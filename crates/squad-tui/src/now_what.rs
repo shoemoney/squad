@@ -12,11 +12,14 @@ use std::{
     path::PathBuf,
 };
 
+const ERROR_DETAILS_KEY: char = 'e';
+
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
 )]
 pub enum Action {
     Read,
+    ErrorDetails,
     BlowUp,
     Nancy,
     Grill,
@@ -39,7 +42,7 @@ impl Action {
     pub fn icon(self) -> &'static str {
         match self {
             Self::FreshChain | Self::ChainFolder => "▤",
-            Self::Read => "▤",
+            Self::Read | Self::ErrorDetails => "▤",
             Self::BlowUp => "💣",
             Self::Nancy => "!",
             Self::Grill => "♨",
@@ -93,6 +96,7 @@ pub struct ResultPlan {
 }
 #[derive(Default)]
 pub struct NowWhat {
+    pub prd_recovery: crate::followup_recovery::PrdRecoveryState,
     pub chains: BTreeMap<EventId, crate::plan_chain::PlanChain>,
     pub chain_path: Option<PathBuf>,
     pub chain_error: Option<String>,
@@ -110,8 +114,15 @@ pub struct NowWhat {
     pub quote_pending: bool,
     pub saving: bool,
     pub reading: bool,
-    pub read_scroll: u16,
+    pub read_scroll: usize,
+    pub reader_height: usize,
+    pub reading_details: bool,
+    pub result_scroll: usize,
+    pub details_scroll: usize,
+    pub reader_details: Option<String>,
     pub reader_markdown: Option<crate::markdown::MarkdownRenderer>,
+    /// Original bytes and their human projection; rebuilt only when the saved file changes.
+    pub reader_source: Option<(String, String)>,
     pub return_to_start: bool,
     pub pending_reply: Option<(MessageId, EventId)>,
     pub retry_save: Option<(ContestId, SaveJob)>,
@@ -153,6 +164,25 @@ fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
     (current, next)
 }
 
+fn review_first_result(result: &ResultPlan) -> bool {
+    result.action.is_none()
+        && matches!(
+            result.kind,
+            ContestKind::Forecast
+                | ContestKind::Negotiate
+                | ContestKind::Decide
+                | ContestKind::Rank
+                | ContestKind::Survey
+                | ContestKind::Probe
+                | ContestKind::Crosscheck
+                | ContestKind::Census
+                | ContestKind::Readback
+                | ContestKind::Tune
+                | ContestKind::Debugging
+                | ContestKind::Trace
+        )
+}
+
 /// Both startup and result menus use the persisted guidance preference.
 pub fn expert_mode(app: &App) -> bool {
     !app.guided_menus_enabled()
@@ -171,10 +201,12 @@ fn row(
         compact_label: Some(
             match action {
                 _ if label.starts_with("Retry") => label,
+                _ if label.starts_with("Write PRD") => label,
                 Action::FreshChain => "Start a fresh chain from this result",
                 Action::ChainFolder => "Open the file's folder path",
                 Action::Read if label == "Read the PRD" => "Read the PRD",
                 Action::Read => "Read the result",
+                Action::ErrorDetails => "Read full error",
                 Action::BlowUp => "low it up",
                 Action::Nancy => "ancy",
                 Action::Patch => "atch",
@@ -209,7 +241,7 @@ fn row(
         price: price.or_else(|| {
             matches!(
                 action,
-                Action::Read | Action::Save | Action::Leave | Action::Back
+                Action::Read | Action::ErrorDetails | Action::Save | Action::Leave | Action::Back
             )
             .then(|| "free".into())
         }),
@@ -355,6 +387,107 @@ impl App {
         {
             return None;
         }
+        // A cancelled admission has no result to recover or export. Use durable
+        // preflight results so replay and live reduction make the same decision.
+        let cancelled_admission = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(|event| match &event.content {
+                EnvelopePayload::ContestPreflightResult(p) if p.contest_id == lifecycle.id => {
+                    Some(p.status == PreflightStatus::Cancelled)
+                }
+                EnvelopePayload::DebatePreflightResult(p)
+                    if p.debate_id.to_string() == lifecycle.id.to_string() =>
+                {
+                    Some(p.status == PreflightStatus::Cancelled)
+                }
+                _ => None,
+            })
+            .unwrap_or(false);
+        let admitted_work = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .any(|event| match &event.content {
+                EnvelopePayload::WorkState(work) => {
+                    work.contest_id == Some(lifecycle.id) || work.debate_id == Some(lifecycle.id)
+                }
+                EnvelopePayload::TournamentEntry(entry) => entry.contest_id == lifecycle.id,
+                EnvelopePayload::DebateTurn(turn) => turn.debate_id == lifecycle.id,
+                _ => false,
+            });
+        if cancelled_admission
+            && !admitted_work
+            && matches!(
+                lifecycle.status,
+                LifecycleStatus::Stopped | LifecycleStatus::Cancelled
+            )
+        {
+            self.now_what.seen.insert((lifecycle.id, version));
+            self.composed.dismiss_outcome(Some(lifecycle.id));
+            let cancellation_seq =
+                self.session
+                    .snapshot
+                    .events
+                    .iter()
+                    .rev()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::ContestPreflightResult(p)
+                            if p.contest_id == lifecycle.id
+                                && p.status == PreflightStatus::Cancelled =>
+                        {
+                            Some(event.commit.seq)
+                        }
+                        EnvelopePayload::DebatePreflightResult(p)
+                            if p.debate_id == lifecycle.id
+                                && p.status == PreflightStatus::Cancelled =>
+                        {
+                            Some(event.commit.seq)
+                        }
+                        _ => None,
+                    });
+            let newer_message = self
+                .session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find(|event| matches!(event.content, EnvelopePayload::UserMessage(_)))
+                .is_some_and(|event| cancellation_seq.is_some_and(|seq| event.commit.seq > seq));
+            if !newer_message {
+                let input = self
+                    .session
+                    .snapshot
+                    .cancelled_admissions
+                    .get(&lifecycle.id)
+                    .cloned()
+                    .or_else(|| {
+                        self.session.snapshot.events.iter().rev().find_map(|event| {
+                            match &event.content {
+                                EnvelopePayload::UserMessage(message)
+                                    if message.contest_id == Some(lifecycle.id)
+                                        || message.debate_id == Some(lifecycle.id) =>
+                                {
+                                    Some(message.input.clone())
+                                }
+                                _ => None,
+                            }
+                        })
+                    });
+                if let Some(input) = input {
+                    if self.input.text().is_empty() {
+                        self.quotes.ids = input.quote.unwrap_or_default();
+                        self.quotes.reply_to = input.reply_to.unwrap_or_default();
+                    }
+                    self.restore_cancelled_admission(Some(input.text.as_str()));
+                }
+            }
+            return None;
+        }
         if !self.result_matches_latest_user(lifecycle.id) {
             self.now_what.seen.insert((lifecycle.id, version));
             return None;
@@ -365,7 +498,10 @@ impl App {
         self.now_what.seen.insert((lifecycle.id, version));
         self.guided.admission_origin = None;
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        let job = save::plan(&self.session, None, None, EventId::new(), cwd);
+        let job = save::plan(&self.session, None, None, EventId::new(), cwd).map(|mut job| {
+            job.meta.session_id.clone_from(&self.session_id);
+            job
+        });
         let champion = self
             .session
             .tournaments
@@ -474,13 +610,64 @@ impl App {
                 .lineage
                 .as_ref()
                 .and_then(|(p, _)| p.chain.clone()),
-            repeat: self.now_what.pending_request.as_ref().and_then(|r| {
-                if let Request::FollowupStart { source, .. } = r {
-                    Some(source.clone())
-                } else {
-                    None
-                }
-            }),
+            // Read the committed admission, including a fitting recovery variant.
+            // A volatile pending request may name the original rejected variant.
+            repeat: self
+                .session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| {
+                    let EnvelopePayload::UserMessage(message) = &event.content else {
+                        return None;
+                    };
+                    if message.contest_id != Some(lifecycle.id) {
+                        return None;
+                    }
+                    message
+                        .input
+                        .text
+                        .as_str()
+                        .strip_prefix(SAVED_FOLLOWUP_PREFIX)
+                        .and_then(|raw| serde_json::from_str(raw).ok())
+                })
+                .or_else(|| {
+                    (lifecycle.kind == ContestKind::BassAckwardsPrd)
+                        .then(|| {
+                            crate::followup_sources::prd_setup_source(
+                                &self.session.snapshot.events,
+                                lifecycle.id,
+                                false,
+                            )
+                        })
+                        .flatten()
+                })
+                .or_else(|| {
+                    self.now_what.pending_request.as_ref().and_then(|r| {
+                        if let Request::FollowupStart { source, .. } = r {
+                            Some(source.clone())
+                        } else {
+                            None
+                        }
+                    })
+                })
+                .or_else(|| {
+                    (lifecycle.kind == ContestKind::BassAckwardsPrd)
+                        .then(|| self.now_what.prd_recovery.source.clone())
+                        .flatten()
+                })
+                .or_else(|| {
+                    (lifecycle.kind == ContestKind::BassAckwardsPrd)
+                        .then(|| {
+                            crate::followup_sources::prd_setup_source(
+                                &self.session.snapshot.events,
+                                lifecycle.id,
+                                true,
+                            )
+                        })
+                        .flatten()
+                }),
             id: lifecycle.id,
             kind: lifecycle.kind,
             question,
@@ -848,6 +1035,11 @@ impl App {
                 "The key was rejected. Check and correct it before retrying.",
             ));
         }
+        // A fresh PRD quote can repair stage bounds and choose a checked free
+        // judge. Reopening models alone must not become the restored default.
+        if result.kind == ContestKind::BassAckwardsPrd {
+            return None;
+        }
         if terminal_reason.as_deref() == Some("MODEL_UNAVAILABLE")
             || errors
                 .iter()
@@ -878,6 +1070,7 @@ impl App {
         let Some(result) = self.now_what.result.as_ref() else {
             return;
         };
+        let saving = self.now_what.saving || self.now_what.retry_save_requested;
         let good = matches!(
             result.status,
             LifecycleStatus::Complete
@@ -887,7 +1080,7 @@ impl App {
         let deterministic = (!good)
             .then(|| self.deterministic_result_recovery(result))
             .flatten();
-        let save_failed = !self.now_what.saving
+        let save_failed = !saving
             && result.error.is_some()
             && (self
                 .now_what
@@ -958,7 +1151,7 @@ impl App {
                 ),
             }
         };
-        let save_line = if self.now_what.saving {
+        let save_line = if saving {
             "Saving result".into()
         } else if let Some(saved) = &result.saved {
             format!(
@@ -983,7 +1176,13 @@ impl App {
         {
             title.insert(0, reminder.clone());
         }
-        if let Some(finished) =
+        if let Some(summary) = result
+            .saved
+            .as_ref()
+            .and_then(|saved| squad_core::export::result::outcome_summary(&saved.markdown))
+        {
+            title.push(summary);
+        } else if let Some(finished) =
             self.session
                 .contests
                 .get(&result.id)
@@ -1006,28 +1205,27 @@ impl App {
                     "The revision addressed every recorded reason."
                 }
             ));
-        } else if let Some(chain) = &result.chain {
-            let remaining = chain.surviving();
-            title.push(format!(
-                "{remaining} {} · {} fixed{}",
-                if remaining == 1 {
-                    "finding remains"
-                } else {
-                    "findings remain"
-                },
-                chain.fixed(),
-                if remaining > 0 {
-                    ". Review before using the plan."
-                } else {
-                    ""
-                }
-            ));
-        } else if result.findings.is_some() {
-            title.push("Findings remain. Review before using the plan.".into());
         } else if good {
-            title.push("Result ready · no unresolved findings recorded.".into());
+            title.push("Result ready. Read the report for its outcome and evidence.".into());
+        } else if result.findings.is_some() {
+            title.push("Accepted findings are available. Review the partial result.".into());
         }
-        title.push(save_line);
+        if good
+            && result.kind == ContestKind::Tournament
+            && result.action.is_none()
+            && let Some(caveat) = result.saved.as_ref().and_then(|_| {
+                squad_core::export::result::participation_caveat(
+                    &self.session.snapshot.events,
+                    result.id,
+                    &result.members,
+                )
+            })
+        {
+            title.insert(1, caveat);
+        }
+        if !is_prd {
+            title.push(save_line);
+        }
         if !good
             && let Some(state) = self
                 .session
@@ -1048,22 +1246,18 @@ impl App {
                 }));
             }
             if !self.input.text().is_empty() {
-                let draft = self
-                    .input
-                    .text()
-                    .lines()
-                    .next()
-                    .unwrap_or_default()
-                    .chars()
-                    .take(60)
-                    .collect::<String>();
+                let draft = crate::widgets::menu::compact_prose(
+                    self.input.text().lines().next().unwrap_or_default(),
+                    60,
+                );
                 title.push(format!("> {draft}"));
             }
         }
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let summary = first.chars().take(120).collect::<String>();
+            title.push(format!("Read full error: {ERROR_DETAILS_KEY}."));
+            let summary = first.to_owned();
             title.push(
                 summary
                     .replace(
@@ -1128,10 +1322,26 @@ impl App {
             Action::Rematch
         };
         let retry_label = if !good && retry == Action::Patch {
-            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+            self.followup_preview(result, retry)
                 .ok()
-                .and_then(|s| s.leader)
+                .and_then(|(s, _)| s.leader)
                 .map(|n| format!("Retry with {}", display_member(n.as_str())))
+        } else if !good {
+            self.followup_preview(result, retry).ok().map(|(s, _)| {
+                format!(
+                    "{} with {}",
+                    if crate::followup_sources::prd_action(result, retry) {
+                        "Write PRD"
+                    } else {
+                        "Retry"
+                    },
+                    s.participants
+                        .iter()
+                        .map(|n| display_member(n.as_str()))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })
         } else {
             None
         };
@@ -1139,6 +1349,8 @@ impl App {
             'r',
             if let Some(label) = retry_label.as_deref() {
                 label
+            } else if crate::followup_sources::prd_action(result, retry) {
+                "Write PRD again"
             } else if !good {
                 "Retry"
             } else if result.kind == ContestKind::BlowItUp {
@@ -1146,8 +1358,15 @@ impl App {
             } else {
                 "Rematch"
             },
-            if retry_label.is_some() {
-                "Run the saved patch with the next available member"
+            if retry == Action::Rematch
+                && crate::followup_sources::rematch_roster_changed(
+                    result,
+                    &self.session.snapshot.context,
+                )
+            {
+                "A previous member is gone; using the current room"
+            } else if retry_label.is_some() {
+                "Run the admitted material with the current room members"
             } else {
                 "Same prompt, same models, run it again"
             },
@@ -1198,6 +1417,8 @@ impl App {
             'w',
             if is_prd {
                 "Revise the PRD"
+            } else if result.kind == ContestKind::BassAckwardsPrd {
+                "Write PRD (build spec)"
             } else {
                 "Write the PRD (build spec)"
             },
@@ -1228,12 +1449,20 @@ impl App {
             .map(|c| c.surviving())
             .unwrap_or(usize::from(result.findings.is_some()));
         let (current, next) = chain_next(result, remaining > 0);
+        let patch_exhausted = !good
+            && retry == Action::Patch
+            && crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .is_ok_and(|mut source| self.rebind_patch_retry(&mut source).is_err());
         let recommended = if save_failed {
             Action::Save
         } else if let Some((repair, _)) = deterministic {
             repair
+        } else if patch_exhausted {
+            Action::Models
         } else if !good {
             retry
+        } else if review_first_result(result) {
+            Action::Read
         } else {
             next
         };
@@ -1251,6 +1480,18 @@ impl App {
                     "Open the saved report",
                     None,
                     Action::Read,
+                ),
+            );
+        }
+        if result.error.is_some() {
+            options.insert(
+                options.len() - 1,
+                row(
+                    ERROR_DETAILS_KEY,
+                    "Read full error",
+                    "Open scrollable error details; Esc returns to these choices.",
+                    None,
+                    Action::ErrorDetails,
                 ),
             );
         }
@@ -1289,10 +1530,22 @@ impl App {
         );
         if !good {
             menu.trail = Some("Suggested path: Recover → Review result → Write the PRD".into());
+        } else if review_first_result(result) {
+            menu.trail = Some(format!(
+                "[{}] → Read the result",
+                squad_protocol::human::label(&result.kind)
+            ));
         }
         menu.selected = selected;
+        if patch_exhausted {
+            for (index, option) in menu.options.iter().enumerate() {
+                if option.action == Action::Patch {
+                    menu.unavailable.insert(index, "Every current author failed for this material; choose different models or leave.".into());
+                }
+            }
+        }
         for (index, option) in menu.options.iter().enumerate() {
-            if self.now_what.saving && option.action != Action::Leave {
+            if saving && option.action != Action::Leave {
                 menu.unavailable.insert(
                     index,
                     "Saving result… wait for the saved files, or leave while saving continues."
@@ -1302,7 +1555,12 @@ impl App {
             }
             if matches!(
                 option.action,
-                Action::Leave | Action::Models | Action::CheckKey | Action::Save | Action::Read
+                Action::Leave
+                    | Action::Models
+                    | Action::CheckKey
+                    | Action::Save
+                    | Action::Read
+                    | Action::ErrorDetails
             ) {
                 continue;
             }
@@ -1313,7 +1571,9 @@ impl App {
                     .insert(index, format!("Unavailable: {reason}"));
                 continue;
             }
-            if option.action == Action::Rematch {
+            if option.action == Action::Rematch
+                && !crate::followup_sources::prd_action(result, option.action)
+            {
                 if let Err(reason) =
                     followup_request(result, option.action, &self.session.snapshot.context)
                 {
@@ -1326,7 +1586,73 @@ impl App {
                 menu.unavailable.insert(index, reason.clone());
             }
         }
-        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept".into();
+        if !good
+            && result
+                .plan
+                .as_deref()
+                .is_none_or(|plan| plan.trim().is_empty())
+        {
+            let selected_action = menu.options[menu.selected].action;
+            let mut unavailable = std::collections::BTreeMap::new();
+            menu.options = menu
+                .options
+                .into_iter()
+                .enumerate()
+                .filter_map(|(old, row)| {
+                    if row.key != 'r'
+                        && matches!(
+                            row.action,
+                            Action::BlowUp
+                                | Action::Nancy
+                                | Action::Patch
+                                | Action::Grill
+                                | Action::Forge
+                                | Action::Ask
+                                | Action::Prd
+                        )
+                    {
+                        return None;
+                    }
+                    Some((old, row))
+                })
+                .enumerate()
+                .map(|(new, (old, row))| {
+                    if let Some(reason) = menu.unavailable.get(&old) {
+                        unavailable.insert(new, reason.clone());
+                    }
+                    row
+                })
+                .collect();
+            menu.unavailable = unavailable;
+            menu.selected = menu
+                .options
+                .iter()
+                .position(|o| o.action == selected_action)
+                .unwrap_or(0);
+            menu.exit = menu
+                .options
+                .iter()
+                .position(|o| o.action == Action::Leave)
+                .unwrap_or(menu.options.len() - 1);
+            menu.groups = vec![(0, "Recover".into())];
+            menu.trail = None;
+        }
+        if menu.unavailable.contains_key(&menu.selected) {
+            menu.selected = [Action::Prd, Action::Read, Action::Leave]
+                .iter()
+                .find_map(|action| {
+                    menu.options
+                        .iter()
+                        .enumerate()
+                        .find(|(i, o)| o.action == *action && !menu.unavailable.contains_key(i))
+                        .map(|(i, _)| i)
+                })
+                .unwrap_or(menu.exit);
+        }
+        menu.folded_primary = Some(menu.selected);
+        menu.hint =
+            "↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept"
+                .into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -1335,6 +1661,10 @@ impl App {
         if self.now_what.menu.is_none() {
             return false;
         }
+        if self.read_only_surface() || self.search_open || self.export_path.is_some() {
+            return false;
+        }
+
         let Event::Key(key) = event else {
             if matches!(event, Event::Paste(_)) {
                 self.now_what.menu = None;
@@ -1344,7 +1674,45 @@ impl App {
         if key.kind == KeyEventKind::Release {
             return true;
         }
+        if crate::help::bindings::matches(key, crate::help::bindings::Action::Focus) {
+            self.now_what.menu = None;
+            self.now_what.confirmation = None;
+            self.now_what.reading = false;
+            self.focus_input = true;
+            self.dirty = true;
+            return false;
+        }
+        if matches!(key.code, KeyCode::F(_))
+            || !(key.modifiers.is_empty()
+                || (self.now_what.reading
+                    && key.modifiers == crossterm::event::KeyModifiers::SHIFT))
+        {
+            return false;
+        }
         if self.now_what.reading {
+            if (key.code == crate::help::bindings::RESULT_DETAILS
+                && key.modifiers.is_empty()
+                && self.now_what.reader_details.is_some())
+                || (key.code == KeyCode::Esc && self.now_what.reading_details)
+            {
+                if self.now_what.reading_details {
+                    self.now_what.details_scroll = self.now_what.read_scroll;
+                    self.now_what.read_scroll = self.now_what.result_scroll;
+                } else {
+                    self.now_what.result_scroll = self.now_what.read_scroll;
+                    self.now_what.read_scroll = self.now_what.details_scroll;
+                }
+                self.now_what.reading_details = !self.now_what.reading_details;
+                self.dirty = true;
+                return true;
+            }
+            let height = self.now_what.reader_height.max(1);
+            let rows = self
+                .now_what
+                .reader_markdown
+                .as_ref()
+                .map_or(0, |r| r.reader_row_count());
+            let max = rows.saturating_sub(height);
             match key.code {
                 KeyCode::Esc | KeyCode::Char('v') => self.now_what.reading = false,
                 KeyCode::Enter | KeyCode::Char('q') => {
@@ -1358,20 +1726,21 @@ impl App {
                     self.now_what.read_scroll = self.now_what.read_scroll.saturating_sub(1)
                 }
                 KeyCode::PageDown => {
-                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_add(16)
+                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_add(height)
                 }
                 KeyCode::PageUp => {
-                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_sub(16)
+                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_sub(height)
                 }
+                KeyCode::Home | KeyCode::Char('g') => self.now_what.read_scroll = 0,
+                KeyCode::End | KeyCode::Char('G') => self.now_what.read_scroll = max,
                 _ if key.modifiers.is_empty() => {}
                 _ => return false,
             }
+            self.now_what.read_scroll = self.now_what.read_scroll.min(max);
             self.dirty = true;
             return true;
         }
-        if matches!(key.code, KeyCode::Char('$' | '@' | '/') | KeyCode::F(1))
-            || !key.modifiers.is_empty()
-        {
+        if matches!(key.code, KeyCode::Char('$' | '@' | '/')) {
             self.now_what.menu = None;
             self.now_what.confirmation = None;
             self.focus_input = true;
@@ -1380,6 +1749,11 @@ impl App {
         }
         match self.now_what.menu.as_mut().unwrap().key(*key) {
             Choice::Pending => {
+                if let Some(menu) = &self.now_what.menu
+                    && let Some(reason) = menu.unavailable.get(&menu.selected)
+                {
+                    self.notice = Some(reason.clone());
+                }
                 self.dirty = true;
                 true
             }
@@ -1401,8 +1775,26 @@ impl App {
         }
         // Palette actions can start a follow-up while the saved report is open.
         self.now_what.reading = false;
+        if action == Action::ErrorDetails {
+            if let Some(error) = self
+                .now_what
+                .result
+                .as_ref()
+                .and_then(|result| result.error.as_deref())
+            {
+                self.transient = Some(format!(
+                    "Full error\n\n{error}\n\nEsc: back to this result · ↑/↓: scroll"
+                ));
+                self.status_scroll = 0;
+                self.dirty = true;
+            }
+            return;
+        }
         if action == Action::Read {
             self.now_what.reading = true;
+            self.now_what.reading_details = false;
+            self.now_what.result_scroll = 0;
+            self.now_what.details_scroll = 0;
             self.now_what.read_scroll = 0;
             self.dirty = true;
             return;
@@ -1419,10 +1811,25 @@ impl App {
             }
         }
         if action == Action::Back {
+            let origin = self
+                .now_what
+                .confirmation
+                .filter(|_| self.now_what.blocked_action.is_none());
             self.now_what.blocked_action = None;
             self.now_what.overrides = None;
             self.now_what.confirmation = None;
             self.rebuild_now_what();
+            if let Some(origin) = origin
+                && let Some(menu) = &mut self.now_what.menu
+                && let Some(index) = menu
+                    .options
+                    .iter()
+                    .position(|option| option.action == origin)
+                && !menu.unavailable.contains_key(&index)
+            {
+                menu.selected = index;
+                menu.reveal_selection();
+            }
             return;
         }
         if action == Action::Leave {
@@ -1455,11 +1862,17 @@ impl App {
             return;
         }
         if action == Action::CheckKey {
-            self.transient = Some("Repair the OpenRouter key\nThe provider rejected the configured key. Your draft and result are kept.\n1. Run squad doctor in another terminal using the same --env-file and environment.\n2. Correct the configured OPENROUTER_API_KEY, then restart Squad with -r to resume.\n3. Check models before retrying.\nEsc: back to this result (selected) · Ctrl+C: exit Squad".into());
+            self.transient = Some("Repair the OpenRouter key\nThe provider rejected the configured key. Your draft and result are kept.\n1. Run squad doctor in another terminal using the same --env-file and environment.\n2. Correct the configured OPENROUTER_API_KEY, then restart Squad with -r to resume.\n3. Check models before retrying.\nEsc: back to this result (selected) · Ctrl+C: cancel work / quit if idle".into());
             self.dirty = true;
             return;
         }
         if action == Action::Models {
+            if let Err(error) = self.prepare_prd_model_change() {
+                self.notice = Some(error);
+                self.dirty = true;
+                return;
+            }
+            self.recovery_review = true;
             self.picker_requested = true;
             self.quit = true;
             return;
@@ -1540,7 +1953,12 @@ impl App {
             self.dirty = true;
             return;
         }
-        if (!self.free_room() || action != Action::Rematch)
+        let prd_action = self
+            .now_what
+            .result
+            .as_ref()
+            .is_some_and(|result| crate::followup_sources::prd_action(result, action));
+        if (!self.free_room() || action != Action::Rematch || prd_action)
             && self.now_what.confirmation != Some(action)
         {
             let estimate = self.now_what.result.as_ref().map_or_else(
@@ -1548,12 +1966,19 @@ impl App {
                 |r| result_price_preview(self, r, action),
             );
             self.now_what.confirmation = Some(action);
-            if matches!(
+            if (matches!(
                 action,
                 Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
-            ) && let Some(result) = &self.now_what.result
+            ) || prd_action)
+                && let Some(result) = &self.now_what.result
                 && let Ok((source, _)) = self.followup_preview(result, action)
             {
+                self.remember_prd_source(&source);
+                if let Err(error) = self.persist_plan_chains() {
+                    self.notice = Some(format!(
+                        "Source not saved; this price check is read-only. Continue retries saving before any work starts. {error}"
+                    ));
+                }
                 self.pending = Some(Request::FollowupQuote {
                     request_id: EventId::new(),
                     source,
@@ -1569,7 +1994,10 @@ impl App {
                             self.followup_preview(r, action)
                                 .ok()
                                 .map(|(source, content)| {
-                                    let subject = if content.plan.is_empty() {
+                                    let bounded_prd_summary = source.mode == FollowupMode::Prd && source.summary;
+                                    let subject = if bounded_prd_summary {
+                                        "a context-sized extractive summary of the saved goal, plan and findings (partial coverage)".into()
+                                    } else if content.plan.is_empty() {
                                         "the original question (no final plan yet)".into()
                                     } else if action == Action::Forge {
                                         if source.summary {
@@ -1599,7 +2027,13 @@ impl App {
                                             display_member(r.champion.as_deref().unwrap_or("the saved author"))
                                         )
                                     };
-                                    let words = if content.plan.is_empty() {
+                                    let subject = if source.mode == FollowupMode::Prd && source.prd_staged {
+                                        format!("{subject}, with smaller PRD stages")
+                                    } else { subject };
+                                    let words = if bounded_prd_summary {
+                                        content.question.split_whitespace().count() + content.plan.split_whitespace().count()
+                                            + content.findings.iter().map(|finding| finding.split_whitespace().count()).sum::<usize>()
+                                    } else if content.plan.is_empty() {
                                         content.question.split_whitespace().count()
                                     } else if action == Action::Forge {
                                         let count=|s:&str|if source.summary {squad_protocol::extractive_summary(s).split_whitespace().count()}else{s.split_whitespace().count()};
@@ -1627,7 +2061,16 @@ impl App {
                                     } else {
                                         String::new()
                                     };
-                                    format!("Using: {subject}, {words} words{ledger}")
+                                    let roster_notice = if action == Action::Rematch
+                                        && crate::followup_sources::rematch_roster_changed(r, &self.session.snapshot.context)
+                                    {
+                                        "; a previous member is gone; using the current room"
+                                    } else { "" };
+                                    if bounded_prd_summary {
+                                        format!("Using: {subject}; original source {words} words{ledger}{roster_notice}")
+                                    } else {
+                                        format!("Using: {subject}, {words} words{ledger}{roster_notice}")
+                                    }
                                 })
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
@@ -1646,9 +2089,35 @@ impl App {
                 ],
                 1,
             ));
+            self.now_what.menu.as_mut().unwrap().title.insert(
+                0,
+                format!(
+                    "For: {}",
+                    if prd_action {
+                        "Write PRD"
+                    } else {
+                        crate::help::menus::action_label(action)
+                    }
+                ),
+            );
+            if !self.now_what.quote_pending {
+                let free = self.free_room();
+                let remaining = self.session.snapshot.daily_spend.limit_usd
+                    - self.session.snapshot.daily_spend.spent_usd
+                    - self.session.snapshot.daily_spend.reserved_usd;
+                let menu = self.now_what.menu.as_mut().unwrap();
+                menu.options[0].label = if free {
+                    "Continue to admission · free"
+                } else {
+                    "Continue to admission · Enter starts paid work"
+                }
+                .into();
+                menu.options[0].compact_label = Some(menu.options[0].label.clone());
+                menu.title
+                    .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
+            }
             self.now_what.menu.as_mut().unwrap().hint =
-                "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad"
-                    .into();
+                "Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Continue to admission".into());
             if self.now_what.quote_pending {
@@ -1660,16 +2129,22 @@ impl App {
                     "Wait for the price quote, or choose Back to keep your result.".into(),
                 );
                 menu.hint =
-                    "Calculating price · q/Esc: back to the result · Ctrl+C: exit Squad".into();
+                    "Calculating price · q/Esc: back to the result · Ctrl+C: cancel work / quit if idle".into();
             }
             self.dirty = true;
             return;
         }
         let result = self.now_what.result.as_ref().unwrap().clone();
-        match followup_request(&result, action, &self.session.snapshot.context) {
+        match self
+            .followup_preview(&result, action)
+            .map(|(source, _)| Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            }) {
             Ok(mut request) => {
                 if let Request::FollowupStart { source, .. } = &mut request {
                     self.apply_followup_overrides(action, source);
+                    self.remember_prd_source(source);
                 }
                 if let Request::FreshMessage {
                     input,
@@ -1717,11 +2192,7 @@ pub fn followup_request(
     action: Action,
     context: &parser::ParseContext,
 ) -> Result<Request, String> {
-    let source = if action == Action::Rematch && result.repeat.is_some() {
-        result.repeat.clone().unwrap()
-    } else {
-        crate::followup_sources::source(result, action, context)?
-    };
+    let source = crate::followup_sources::source(result, action, context)?;
     Ok(Request::FollowupStart {
         request_id: EventId::new(),
         source,

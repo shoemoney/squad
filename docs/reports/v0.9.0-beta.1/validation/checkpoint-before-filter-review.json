@@ -1,0 +1,8 @@
+{
+  "source": "71e412ab",
+  "status": "interrupted before completion to close independently identified help-filter bypasses",
+  "exit_code": 130,
+  "format": "passed",
+  "clippy": "passed",
+  "completed_gate_claimed": false
+}

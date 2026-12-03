@@ -1,0 +1,24 @@
+design-a-synthetic-b-1.md
+  Tournament: Design a synthetic bounded offline queue
+  Result
+  member2 won the tournament after 3 elimination rounds (3 accepted rankings,
+  including replays). Champion's final answer: # Synthetic 64 KiB saved result
+  A synthetic component validates input, queues bounded work, and records a
+  measurable outcome. A synthetic component validates input, queues bounded
+  work, and records a measurable outcome. A synthetic component validates
+  input, queues bounded work, and records a measurable outcome. A synthetic
+  component validates input, queues bounded work, and records a measurable
+  outcome. A synthetic component validates input, queues bounded work, and
+  records a measurable outcome. A synthetic component validates input, queues
+  bounded work, and records a measurable outcome. A synthetic component
+  validates input, queues bounded work, and records a measurable outcome. A
+  synthetic component validates input, queues bounded work, and records a
+  measurable outcome. A synthetic component validates input, queues bounded
+  work, and records a measurable outcome. A synthetic component validates
+  input, queues bounded work, and records a measurable outcome. A synthetic
+  component validates input, queues bounded work, and records a measurable
+  outcome. A synthetic component validates input, queues bounded work, and
+  records a measurable outcome. A synthetic component validates input, queues
+  bounded work, and records a measurable outcome. A synthetic component
+  validates input, queues bounded work, and records a measurable outcome. A
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

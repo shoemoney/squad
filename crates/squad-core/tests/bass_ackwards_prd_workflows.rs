@@ -956,3 +956,116 @@ async fn accepted_sparse_revision_and_final_addition_are_saved() {
     f.assert_ledger();
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn rejected_five_member_prd_then_smaller_saved_prd_reopens_without_pending_preflight() {
+    let f = Fixture::new().await;
+    let mut h = Harness::new(&f);
+    let config = h.config.clone();
+    let id = EventId::new();
+    let rejected = h
+        .store
+        .commit(
+            id,
+            "fixture-admission".into(),
+            "neutral-budget-refusal".into(),
+            move |tx, g| {
+                let raw =
+                    "@all $bass_ackwards_prd an offline queue with bounded admission".to_owned();
+                let bindings = config
+                    .agents
+                    .iter()
+                    .map(|a| {
+                        (
+                            a.nick.to_string(),
+                            ExecutorBinding {
+                                model: a.model.parse().unwrap(),
+                                effort: ReasoningEffort::Low,
+                            },
+                        )
+                    })
+                    .chain(std::iter::once((
+                        "judge".into(),
+                        ExecutorBinding {
+                            model: config.judge.model.parse().unwrap(),
+                            effort: ReasoningEffort::Low,
+                        },
+                    )))
+                    .collect();
+                let input = UserMessageInput {
+                    message_id: MessageId::from_event(id),
+                    text: raw.clone().parse().unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                };
+                let parsed = ParsedInput::BassAckwardsPrd {
+                    input: parser::ConversationalInput {
+                        raw,
+                        quote: vec![],
+                        variable_updates: vec![],
+                    },
+                    participants: config
+                        .agents
+                        .iter()
+                        .take(5)
+                        .map(|a| a.nick.clone())
+                        .collect(),
+                    end_result: "an offline queue with bounded admission".into(),
+                    today: None,
+                };
+                squad_core::router::bass_ackwards_prd::prepare(
+                    tx,
+                    g,
+                    id,
+                    &input,
+                    &parsed,
+                    &squad_core::router::NewModeAdmission {
+                        bindings: &bindings,
+                        config: Some(&config),
+                        daily_max: 0,
+                        confirmation_threshold: 0.,
+                        preconfirmed: false,
+                    },
+                )
+            },
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(rejected,RequestResult::Rejected {error,..} if error.code==ErrorCode::DAILY_MAX_REACHED)
+    );
+    let refused = h.state().contest_id;
+    h.config.agents.truncate(3);
+    assert!(matches!(
+        h.send("@all $bass_ackwards_prd an offline queue with bounded admission"),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    let state = h.state();
+    assert_eq!(state.state, BassAckwardsPrdStatus::Complete);
+    assert_ne!(state.contest_id, refused);
+    let saved = h
+        .store
+        .call(move |db| {
+            squad_store::bass_ackwards_prd::get::<
+                squad_protocol::bass_ackwards_prd::BassAckwardsPrdSaved,
+            >(db, state.contest_id, "saved")
+        })
+        .unwrap();
+    let document = std::fs::read_to_string(&saved.path).unwrap();
+    assert!(document.contains("## Dependency order"));
+    drop(h);
+    let reopened = squad_store::Store::open(f.config.data_dir.join("squad.db")).unwrap();
+    reopened.call(move|db| {
+        let roster=f.config.agents.iter().map(|a|a.nick.clone()).collect::<Vec<_>>();
+        let snapshot=squad_core::state::snapshot(db,&roster,&BTreeMap::new(),"2026-12-03",200_000_000)?;
+        assert!(snapshot.pending_preflights.is_empty());
+        assert!(snapshot.active_contest.is_none());
+        assert_eq!(squad_store::bass_ackwards_prd::state(db,refused)?.state,BassAckwardsPrdStatus::Failed);
+        let rejected:i64=db.query_row("SELECT COUNT(*) FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.status')='rejected'",[refused.to_string()],|r|r.get(0))?;
+        assert_eq!(rejected,1);
+        Ok(())
+    }).unwrap();
+    assert_eq!(std::fs::read_to_string(saved.path).unwrap(), document);
+}

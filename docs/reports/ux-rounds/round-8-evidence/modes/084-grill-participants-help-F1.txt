@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose who takes part                                                                            ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose participants for Grill mode.                                                              ┃
+          ┃ Available: 1: member0 · 2: member1 · 3: member2 · 4: perplexity                                  ┃
+          ┃ Current choice: Everyone (default)                                                               ┃
+          ┃ Enter: use these participants and review normal cost approval. Esc: return to the material.      ┃
+          ┃ Close help first; this page never starts work.                                                   ┃
+          ┃ Leave the field empty for everyone, or enter space-separated model numbers or names shown on     ┃
+          ┃ screen. Enter advances to the normal cost preview. Esc returns to your material so you can edit  ┃
+          ┃ it. Unavailable choices explain what needs changing.                                             ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If a choice is refused, keep the material and follow its repair text before retrying. Esc closes ┃
+          ┃ help and returns to this step with your selection and material kept.                             ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help guided-menus: Guided menus and expert mode                                                 ┃
+          ┃ /help commands: Commands                                                                         ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Choose who takes part · / search · Tab index                                             ┃
+          ┃ 1-21 of 21 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

@@ -1,0 +1,24 @@
+                                                                                
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Errors and recovery                                                          ┃
+┃ What can I do here?                                                          ┃
+┃ Read the diagnostic before retrying. Only failed ordinary replies that have  ┃
+┃ not been retried offer t; cancelled replies: send again (Up recalls it);     ┃
+┃ contest work: wait while it runs, or rerun after it ends; /help lists        ┃
+┃ recovery topics.                                                             ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Close / stop / dismiss outcome                                          ┃
+┃ F6: Focus                                                                    ┃
+┃ /help: Open contextual help                                                  ┃
+┃ If this went wrong                                                           ┃
+┃ 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in ┃
+┃ the selected --env-file (default .env) or environment.                       ┃
+┃ 429: rate limited; wait for any provider retry-after detail before retrying. ┃
+┃ 5xx or network: temporary provider problem; retry or ask another member.     ┃
+┃ Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's     ┃
+┃ reset.                                                                       ┃
+┃ Topics: Errors and recovery · / search · Tab index                           ┃
+┃ 1-18 of 26 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+                                                                                

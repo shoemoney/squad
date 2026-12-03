@@ -1,0 +1,442 @@
+{
+  "schema": 7,
+  "source_width": 1320,
+  "source_height": 900,
+  "published_body_height": 900,
+  "fps": 10,
+  "raw_frame_count": 532,
+  "output_frame_count": 133,
+  "anchors": {
+    "mocha": {
+      "raw_frame": 117,
+      "tape_line": 36,
+      "match_error": 0.45193001443001446,
+      "key_moment": true,
+      "output_frame": 4,
+      "source_anchor": "mocha",
+      "spotlight_box": [
+        790,
+        104,
+        502,
+        68
+      ],
+      "render_cell_px": 20.22405081081081,
+      "spotlight_panels": [
+        {
+          "box": [
+            802,
+            116,
+            478,
+            44
+          ],
+          "render_cell_px": 20.22405081081081
+        }
+      ]
+    },
+    "everforest": {
+      "raw_frame": 227,
+      "tape_line": 43,
+      "match_error": 0.4742965367965368,
+      "key_moment": true,
+      "output_frame": 29,
+      "source_anchor": "everforest",
+      "spotlight_box": [
+        790,
+        104,
+        502,
+        68
+      ],
+      "render_cell_px": 20.22405081081081,
+      "spotlight_panels": [
+        {
+          "box": [
+            802,
+            116,
+            478,
+            44
+          ],
+          "render_cell_px": 20.22405081081081
+        }
+      ]
+    },
+    "light": {
+      "raw_frame": 354,
+      "tape_line": 50,
+      "match_error": 0.5274170274170275,
+      "key_moment": true,
+      "output_frame": 54,
+      "source_anchor": "light",
+      "spotlight_box": [
+        790,
+        104,
+        502,
+        64
+      ],
+      "render_cell_px": 20.22405081081081,
+      "spotlight_panels": [
+        {
+          "box": [
+            802,
+            116,
+            478,
+            40
+          ],
+          "render_cell_px": 20.22405081081081
+        }
+      ]
+    },
+    "saved-theme": {
+      "raw_frame": 461,
+      "tape_line": 55,
+      "match_error": 0.35858585858585856,
+      "key_moment": true,
+      "output_frame": 83,
+      "source_anchor": "saved-theme",
+      "spotlight_box": [
+        66,
+        473,
+        1188,
+        81
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            485,
+            1164,
+            57
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "kept-theme": {
+      "raw_frame": 501,
+      "tape_line": 57,
+      "match_error": 0.3814935064935065,
+      "key_moment": true,
+      "output_frame": 108,
+      "source_anchor": "kept-theme"
+    },
+    "nav-one-start": {
+      "raw_frame": 217,
+      "tape_line": 38,
+      "match_error": 0.3069083694083694,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "nav-two-start": {
+      "raw_frame": 327,
+      "tape_line": 45,
+      "match_error": 0.31953463203463206,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 142,
+      "end_frame": 227,
+      "removed_seconds": 8.5,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 25
+    },
+    {
+      "start_frame": 252,
+      "end_frame": 354,
+      "removed_seconds": 10.2,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 50
+    },
+    {
+      "start_frame": 379,
+      "end_frame": 461,
+      "removed_seconds": 8.2,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 75
+    },
+    {
+      "start_frame": 494,
+      "end_frame": 501,
+      "removed_seconds": 0.7,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 108
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "mocha",
+      "start": 0.0,
+      "end": 2.5,
+      "stable_start": 0.0,
+      "stable_end": 2.5,
+      "stable_seconds": 2.5,
+      "hold_end": false,
+      "ease_seconds": 0,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 1,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            880,
+            222,
+            370,
+            34
+          ],
+          "source_anchor": "mocha",
+          "source_frame": 117,
+          "ocr_text": "> catppuccin-mocha",
+          "words": 1,
+          "scale_width": 370,
+          "dynamic": true,
+          "scale": 1.2918918918918918,
+          "top": 12,
+          "height": 44,
+          "render_cell_px": 20.22405081081081
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.22405081081081,
+      "kind": "inset",
+      "card_width": 502,
+      "card_height": 68,
+      "card_box": [
+        790,
+        40,
+        502,
+        68
+      ]
+    },
+    {
+      "moment": "everforest",
+      "start": 2.5,
+      "end": 5.0,
+      "stable_start": 2.5,
+      "stable_end": 5.0,
+      "stable_seconds": 2.5,
+      "hold_end": false,
+      "ease_seconds": 0,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 1,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            880,
+            313,
+            370,
+            34
+          ],
+          "source_anchor": "everforest",
+          "source_frame": 227,
+          "ocr_text": "> everforest-dark",
+          "words": 1,
+          "scale_width": 370,
+          "dynamic": true,
+          "scale": 1.2918918918918918,
+          "top": 12,
+          "height": 44,
+          "render_cell_px": 20.22405081081081
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.22405081081081,
+      "kind": "inset",
+      "card_width": 502,
+      "card_height": 68,
+      "card_box": [
+        790,
+        40,
+        502,
+        68
+      ]
+    },
+    {
+      "moment": "light",
+      "start": 5.0,
+      "end": 7.5,
+      "stable_start": 5.0,
+      "stable_end": 7.5,
+      "stable_seconds": 2.5,
+      "hold_end": false,
+      "ease_seconds": 0,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 1,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            880,
+            588,
+            370,
+            31
+          ],
+          "source_anchor": "light",
+          "source_frame": 354,
+          "ocr_text": "> gruvbox-Light",
+          "words": 1,
+          "scale_width": 370,
+          "dynamic": true,
+          "scale": 1.2918918918918918,
+          "top": 12,
+          "height": 40,
+          "render_cell_px": 20.22405081081081
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 20.22405081081081,
+      "kind": "inset",
+      "card_width": 502,
+      "card_height": 64,
+      "card_box": [
+        790,
+        40,
+        502,
+        64
+      ]
+    },
+    {
+      "moment": "saved-theme",
+      "start": 7.5,
+      "end": 10.8,
+      "stable_start": 7.9,
+      "stable_end": 10.4,
+      "stable_seconds": 2.5,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 3,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 1,
+      "panel_layout": [
+        {
+          "box": [
+            44,
+            735,
+            388,
+            36
+          ],
+          "source_anchor": "saved-theme",
+          "source_frame": 461,
+          "ocr_text": "Theme gruvbox-light saved",
+          "words": 3,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 57,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 81,
+      "card_box": [
+        66,
+        409,
+        1188,
+        81
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 7.5,
+      "end": 10.8,
+      "text": "Enter"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "mocha",
+      "source_anchor": "mocha",
+      "raw_start": 117,
+      "raw_end": 142,
+      "output_start": 0,
+      "output_end": 25,
+      "kind": "inset",
+      "words": 1,
+      "stable_seconds": 2.5,
+      "context_y": 0
+    },
+    {
+      "moment": "everforest",
+      "source_anchor": "everforest",
+      "raw_start": 227,
+      "raw_end": 252,
+      "output_start": 25,
+      "output_end": 50,
+      "kind": "inset",
+      "words": 1,
+      "stable_seconds": 2.5,
+      "context_y": 0
+    },
+    {
+      "moment": "light",
+      "source_anchor": "light",
+      "raw_start": 354,
+      "raw_end": 379,
+      "output_start": 50,
+      "output_end": 75,
+      "kind": "inset",
+      "words": 1,
+      "stable_seconds": 2.5,
+      "context_y": 0
+    },
+    {
+      "moment": "saved-theme",
+      "source_anchor": "saved-theme",
+      "raw_start": 461,
+      "raw_end": 494,
+      "output_start": 75,
+      "output_end": 108,
+      "kind": "spotlight",
+      "words": 3,
+      "stable_seconds": 2.5,
+      "context_y": 0
+    },
+    {
+      "moment": "kept-theme",
+      "source_anchor": "kept-theme",
+      "raw_start": 501,
+      "raw_end": 526,
+      "output_start": 108,
+      "output_end": 133,
+      "kind": "room",
+      "words": 0,
+      "stable_seconds": 2.5,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "light",
+    "description": "light",
+    "begins": 5.4
+  },
+  "round_5_duration": 14.8,
+  "round_6_duration": 12.4,
+  "duration_limit": 13.9,
+  "source_capture_sha256": "a1f2f6397a902fa9ed8712e82cea15d947eca5971d6e0def4c9ddcb6b5b5d084",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

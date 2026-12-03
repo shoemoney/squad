@@ -1,0 +1,24 @@
+┏ Choose models · 0 proven ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                               ┃
+┃ > [x] member0        FREE ✓ ready            fixture                         ┃
+┃   [x] member1        FREE ✓ ready            fixture                         ┃
+┃   [x] member2        FREE ✓ ready            fixture                         ┃
+┃   [x] judge2         FREE ✓ ready            fixture                         ┃
+┃   [x] member3        FREE ✓ ready            fixture                         ┃
+┃ PAID  each message is charged to your OpenRouter credits                     ┃
+┃   [ ] claude         PAID ○ not checked      price unavailable; retry scan   ┃
+┃   [ ] fable          PAID ○ not checked      price unavailable; retry scan   ┃
+┃   [ ] openai         PAID ○ not checked      price unavailable; retry scan   ┃
+┃   [ ] gemini         PAID ○ not checked      price unavailable; retry scan   ┃
+┃   [ ] grok           PAID ○ not checked      price unavailable; retry scan   ┃
+┃   [ ] muse           PAID ○ not checked      price unavailable; retry scan   ┃
+┃   [ ] perplexity     PAID ○ not checked      price unavailable; retry scan   ┃
+┃ member0  OpenRouter ID: fixture/member0                                      ┃
+┃ Strict ballot JSON and labels passed                                         ┃
+┃ 5 ticked. You can tick up to 12.                                             ┃
+┃ Debate judge: member0 (FREE)                                                 ┃
+┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).      ┃
+┃                                                                              ┃
+┃ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

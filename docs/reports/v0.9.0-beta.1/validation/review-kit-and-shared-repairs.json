@@ -1,0 +1,75 @@
+{
+  "code_head": "be9372dd9922e4d6c1abb0083c3929bb25192b58",
+  "incoming_kit": "ca6ac50c",
+  "merge": "bb60f892",
+  "latest_tui": {
+    "targets": [
+      "help_coverage",
+      "now_what",
+      "polish_d"
+    ],
+    "passed": 139,
+    "failed": 0
+  },
+  "additional_tui_earlier_passes": {
+    "targets": [
+      "terminal_states",
+      "census",
+      "guided_menus"
+    ],
+    "passed": 66,
+    "failed": 0,
+    "note": "Latest focused sweep had2 failures in other targets; both repaired and their entire targets rechecked with help_coverage."
+  },
+  "pty_harness": {
+    "passed": 49,
+    "failed": 0
+  },
+  "python": {
+    "passed": 18,
+    "failed": 0
+  },
+  "fixture_example_passed": 3,
+  "inventory_passed": 1,
+  "privacy_passed": 1,
+  "actual_panic_journey": {
+    "passed": 1,
+    "exit": 101,
+    "restoration": "all five checks true",
+    "capture": "Linux raster, explicitly not native"
+  },
+  "strict_clippy": {
+    "packages": [
+      "squad-cli",
+      "squad-tui"
+    ],
+    "all_targets": true,
+    "features": [
+      "squad-cli/review-state"
+    ],
+    "exit_code": 0
+  },
+  "help_audit": {
+    "sites": 738,
+    "contracts": 688,
+    "exit_code": 0
+  },
+  "repairs": [
+    "Panic nonzero exit receipt",
+    "Exception-safe fixture and Run constructors; process/server/log cleanup",
+    "One rich setup telemetry event instead of competing writers",
+    "Synthetic fault confined to review builds",
+    "Read-first defaults and own trails for eleven analytical/investigation modes",
+    "Display-only fence removal with inline content retained",
+    "Blank Enter waits while provider work runs; F7 retains active saved-material access",
+    "Census human pause header/lifecycle/continuation syntax",
+    "Readable Rank terminal report with real accepted-comparison regression",
+    "Word-boundary error preview and full scrollable error, own help and retained choice",
+    "Tune delimiter hint and cancel-first/idle-quit help wording"
+  ],
+  "limits": [
+    "Worker178 native journeys and affected CLI/TUI gate are documented receipts, not parent reproduced native/full-workspace results.",
+    "Full merged-union workspace gate remains pending."
+  ],
+  "test_changes": "No test/domain/seed/deadline removed or weakened. Existing exit wording assertion now requires both cancellation and idle quit. Existing active-material test now asserts Enter waits plus advertised F7 opens the same complete material."
+}

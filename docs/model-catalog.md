@@ -112,18 +112,39 @@ capabilities. This is a discovery catalog; the existing alias resolver is separa
 
 `.github/workflows/model-catalog.yml` runs daily at 09:23 UTC and via manual dispatch.
 It tests the comparison, fetches the public endpoint once, and runs
-`scripts/update-model-catalog.py`. Newly eligible models get an empty note; vanished,
-paid or no-longer-tool-capable entries are removed, including already-hidden
-stale entries, except that recorded paid proof is retained while its exact ID still exists. Intentional hides and opinions for currently eligible models are
-preserved. The script refuses to publish more than the client's 512-entry limit;
-clients show the validation reason when falling back to a cached or built-in
-catalog. Reviewers can unhide a currently eligible model explicitly. The script never changes prices or picks roster members.
+`scripts/update-model-catalog.py`. Automation is additive: every existing entry,
+note, order, hide and proof field is preserved, including paid/non-tool models.
+New free tool-capable models receive `Needs a note: newly discovered free
+tool-capable model.` Reviewers must supply a useful opinion before merging.
+Exact IDs missing upstream are listed in a separate **Proposed removals — review
+separately (NOT applied)** PR-body section. Reviewers decide whether to remove
+them manually; eligibility changes alone never propose deletion of curated hints.
+Runtime discovery still uses upstream pricing/tools and availability as described above.
 
-Only the `automation/model-catalog` branch is pushed. An existing open PR from that
-branch suppresses another run; no diff means no commit or PR. PR creation requires
-GitHub Actions to be permitted to create pull requests in repository settings.
-The repo and packaged fallback hints are updated together. The fallback models are
-an independently captured release snapshot, not generated from the opinion catalog.
+If more than **three** curated IDs vanish, the comparison fails before writing or
+pushing anything and lists every missing ID. Inspect the saved endpoint response;
+only after checking each ID, a maintainer may rerun locally with `--max-missing N`
+to generate a proposal. This never enables deletion. The 512-entry client limit
+also fails closed. Both root and packaged fallback hints stay in sync.
+
+An open catalog proposal suppresses duplicate work. With no additions or missing
+IDs, no commit or PR is made. Missing-only proposals use an empty commit so their
+PR body can be reviewed. The script pushes `automation/model-catalog`; if that
+branch already exists without an open PR, it preserves it and uses
+`automation/model-catalog-<run-id>-<attempt>` instead. It never force-pushes or
+deletes a proposal branch. Fetch, validation and push failures still fail the job.
+If PR creation fails, the job succeeds with a warning and a job summary containing
+the preserved branch, compare link, proposed removals and next steps.
+
+To permit automatic PR creation, enable **Settings → Actions → General → Workflow
+permissions → Allow GitHub Actions to create and approve pull requests**. The
+workflow already requests `contents: write` and `pull-requests: write`; those scopes
+alone do not enable that repository setting. Otherwise use the summary's compare
+link to open the PR manually, or leave the branch for later review. No repository
+setting is changed by the automation.
+
+The fallback models are an independently captured release snapshot, not generated
+from the opinion catalog.
 
 Run locally, with a **saved** endpoint response:
 
@@ -137,7 +158,8 @@ The checked-in endpoint fixture retains only IDs, pricing and supported paramete
 from the public 2026-11-30 response. It has 472 models, 13 with zero prompt/completion
 prices, 11 supporting tools, and 9 offered after hides. The live dry run adds
 `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` and
-`google/gemma-4-26b-a4b-it:free`, each with an empty note; nothing vanishes.
+`google/gemma-4-26b-a4b-it:free`, each flagged Needs a note; the two hidden Lyria IDs remain curated even though
+they are no longer eligible. These counts describe the saved fixture, not today’s endpoint.
 The raw catalog returned HTTP 404 before this branch landed, exercising the expected
 need for fallback. The initial brief's 473 model count had already drifted to 472.
 

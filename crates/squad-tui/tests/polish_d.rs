@@ -52,6 +52,8 @@ fn fixture() -> (App, SavedFollowup) {
         r.data = serde_json::json!({"findings":[{"finding":{"title":"Queue drops work", "severity":"high", "sourceVectorIds":["internal-vector-id"]}}]});
     }
     let s = SavedFollowup {
+        prd_staged: false,
+        prd_free_roster: false,
         mode: FollowupMode::Patch,
         question: refs.question,
         plan: refs.plan,
@@ -153,6 +155,24 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         ),
         "Design a reliable job queue for"
     );
+    for fence in ["```", "```markdown", "~~~text"] {
+        let material = format!(
+            "@all $blow_it_up\n{fence}\nA reliable queue for overnight imports\n{}",
+            if fence.starts_with('`') { "```" } else { "~~~" }
+        );
+        assert_eq!(
+            room_title(None, Some(&material)),
+            "A reliable queue for overnight imports"
+        );
+        assert!(
+            material.contains(fence),
+            "title projection must preserve submitted material"
+        );
+    }
+    for inline in ["```retry queue```", "~~~retry queue~~~"] {
+        assert_eq!(room_title(None, Some(inline)), "retry queue");
+    }
+    assert_eq!(room_title(Some("``` My room"), None), "``` My room");
     for mode in [
         FollowupMode::BlowItUp,
         FollowupMode::NegativeNancy,
@@ -204,7 +224,8 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         assert!(!text.contains("Saved evidence") && !text.contains("sourceVectorIds"));
         assert!(text.contains("Design a reliable job queue for"));
         assert!(text.contains("Patch the holes: fixing 1 surviving"));
-        assert!(text.contains("1 finding · Enter or F7 to view"));
+        assert!(text.contains("1 finding · F7 to view"));
+        assert!(!text.contains("Enter or F7 to view"));
         let snapshot = a.session.snapshot.clone();
         a.session.restore(snapshot);
         assert_eq!(a.session.followup_cards.len(), 1);
@@ -255,12 +276,21 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
             Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
             Duration::ZERO,
         );
+        assert!(
+            a.transient.is_none(),
+            "Enter must keep waiting while the patch runs"
+        );
+        assert!(a.pending.is_none());
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
         assert!(a.transient.as_ref().unwrap().contains("raised by alice"));
         capture(&mut a, width, "patch-details");
     }
 }
 #[test]
-fn every_result_strip_keeps_all_keys_on_one_row_at_supported_widths() {
+fn every_result_folds_four_actions_and_expands_all_keys_at_supported_widths() {
     for kind in [
         ContestKind::Debate,
         ContestKind::Tournament,
@@ -298,27 +328,33 @@ fn every_result_strip_keeps_all_keys_on_one_row_at_supported_widths() {
             let rows = (0..50)
                 .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
                 .collect::<Vec<_>>();
-            let row = rows
-                .iter()
-                .find(|s| s.contains(&format!("[{}]", menu.options[0].key)))
-                .unwrap();
-            for o in &menu.options {
-                assert!(
-                    row.contains(&format!("[{}]", o.key)),
-                    "{kind:?} {width}: {row}"
-                );
-            }
+            let text = rows.join("\n");
+            assert!(text.contains("More actions"));
+            assert_eq!(
+                menu.options
+                    .iter()
+                    .filter(|o| text.contains(&format!("[{}]", o.key)))
+                    .count(),
+                4
+            );
+            assert!(text.contains(&format!("> [{}]", menu.options[menu.selected].key)));
             if kind == ContestKind::Tournament && [80, 98].contains(&width) {
                 save_buffer(&b, width, 24, "expert-strip");
             }
             let menu = a.now_what.menu.as_mut().unwrap();
-            menu.key(KeyEvent::new(KeyCode::Char('?'), KeyModifiers::NONE));
+            menu.key(KeyEvent::new(
+                squad_tui::help::bindings::COMPLETE,
+                KeyModifiers::NONE,
+            ));
             assert!(menu.full_list);
             let mut full =
                 ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, 24));
             menu.render(full.area, &mut full, &theme, true);
             let full_text = full.content.iter().map(|c| c.symbol()).collect::<String>();
             assert!(full_text.contains("Back to the room"));
+            for o in &menu.options {
+                assert!(full_text.contains(&format!("[{}]", o.key)));
+            }
             if kind == ContestKind::Tournament && width == 80 {
                 save_buffer(&full, width, 24, "expert-more");
             }
@@ -411,6 +447,8 @@ fn guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details(
             menu.render(b.area, &mut b, &theme, false);
             save_buffer(&b, width, 24, "guided-menu-rows");
         }
+        menu.key(KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+        assert!(menu.full_list);
         menu.title.push("Provider failure detail ".repeat(20));
         menu.unavailable.clear();
         for (i, o) in menu.options.iter_mut().enumerate() {
@@ -435,15 +473,26 @@ fn guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details(
                 .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
                 .collect::<Vec<_>>();
             assert!(rows.iter().all(|row| !row.trim_end().ends_with('…')));
-            for option in &menu.options {
+            for (index, option) in menu.options.iter().enumerate() {
                 let row = rows
                     .iter()
                     .find(|row| row.contains(&format!("[{}]", option.key)))
-                    .unwrap();
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "missing {} at width {width}, selected {selected}: {}",
+                            option.key,
+                            rows.join("\n")
+                        )
+                    });
                 assert!(row.contains(&option.label));
                 assert!(!row.contains("EXPLANATION"));
                 assert!(!row.contains("No surviving findings"));
-                if let Some(price) = &option.price {
+                if menu.unavailable.contains_key(&index) {
+                    assert!(row.contains("unavailable"));
+                    if let Some(price) = &option.price {
+                        assert!(!row.contains(price));
+                    }
+                } else if let Some(price) = &option.price {
                     assert!(row.contains(price));
                 }
             }
@@ -498,7 +547,7 @@ fn ready_picker() -> squad_tui::wizard::Picker {
     )
 }
 #[test]
-fn model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width() {
+fn model_picker_footer_is_one_row_with_help_and_back_at_every_supported_width() {
     let picker = ready_picker();
     let theme = squad_tui::theme::Theme::with_mode(
         squad_tui::fx::ColorTier::TrueColor,
@@ -511,7 +560,7 @@ fn model_picker_footer_is_one_row_with_help_and_exit_at_every_supported_width() 
             .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
             .collect::<Vec<_>>();
         let help = rows.iter().position(|row| row.contains("? Help")).unwrap();
-        assert!(rows[help].contains("q Quit"));
+        assert!(rows[help].contains("q Back"));
         assert!(rows[help].contains("Esc Back"));
         assert!(rows[help].contains("Enter Save and open"));
         assert_eq!(rows.iter().filter(|r| r.contains("Space Tick")).count(), 1);
@@ -668,7 +717,11 @@ async fn theme_switch_recolours_retained_report_rows_like_a_fresh_frame() {
         .unwrap()
         .widget_rows
         .clone();
-    assert_ne!(old_preview, old, "preview must reflow the populated room");
+    assert_eq!(
+        old_preview, old,
+        "compact preview keeps the useful reading width and cached layout"
+    );
+    assert!(a.composed.viewport.width >= squad_tui::layout::MIN_PROSE_PANE);
     let picker = a.theme_picker.as_mut().unwrap();
     picker.dir = dir.path().into();
     picker.menu.selected = picker

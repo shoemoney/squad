@@ -145,11 +145,17 @@ impl<S: Subscriber> Layer<S> for BusLayer {
     }
 }
 
-fn now_ms() -> u128 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis()
+fn now_ms() -> u64 {
+    elapsed_ms(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default(),
+    )
+}
+// json! rejects u128 values above u64::MAX. Saturate diagnostic clocks before
+// serialization so an extreme clock cannot panic while reporting another error.
+fn elapsed_ms(elapsed: std::time::Duration) -> u64 {
+    u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
 }
 
 /// Captures human-visible transcript text from the feed when bodies are enabled.
@@ -228,5 +234,22 @@ mod tests {
             std::fs::metadata(&file).unwrap().permissions().mode() & 0o777,
             0o600
         );
+    }
+}
+
+#[cfg(test)]
+mod clock_bounds_tests {
+    #[test]
+    fn diagnostic_milliseconds_always_fit_json_numbers() {
+        for (elapsed, expected) in [
+            (std::time::Duration::ZERO, 0),
+            (std::time::Duration::from_millis(1), 1),
+            (std::time::Duration::from_millis(u64::MAX), u64::MAX),
+            (std::time::Duration::MAX, u64::MAX),
+        ] {
+            let millis = super::elapsed_ms(elapsed);
+            assert_eq!(millis, expected);
+            assert_eq!(serde_json::json!(millis).as_u64(), Some(expected));
+        }
     }
 }

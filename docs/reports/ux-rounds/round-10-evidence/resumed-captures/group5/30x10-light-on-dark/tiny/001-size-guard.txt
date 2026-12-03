@@ -1,0 +1,10 @@
+
+
+
+   Terminal too small: needs
+  80×24, has 30×10. Resize to
+ continue, or Ctrl+C to quit.
+     > Resize to continue
+
+
+

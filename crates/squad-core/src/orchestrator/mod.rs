@@ -54,3 +54,11 @@ pub mod tune;
 pub mod bass_ackwards_prd;
 
 pub mod watchdog;
+
+/// Counts beyond the wire range cannot wrap into a deceptively small budget.
+pub(crate) fn bounded_calls(calls: u128, attempts: u128) -> (u32, u32) {
+    (
+        u32::try_from(calls).unwrap_or(u32::MAX),
+        u32::try_from(attempts).unwrap_or(u32::MAX),
+    )
+}

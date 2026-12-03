@@ -102,6 +102,8 @@ pub fn assemble_verdict(
     for suggestion in &judge.what_to_steal_from_loser {
         bounded(suggestion, 2000, "borrowing suggestion")?;
     }
+    // Exact two-debater coverage and unique score nicks above prove the
+    // admitted winner occurs in these totals. CriterionId serializes as an enum.
     let winner_total = weighted_totals
         .iter()
         .find(|t| t.nick == judge.winner)

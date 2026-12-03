@@ -14,7 +14,7 @@ fn invalid() -> StoreError {
     StoreError::Domain(ErrorCode::INVALID_STATE_TRANSITION, "Invalid tune move")
 }
 fn text(s: impl Into<String>) -> Text {
-    Text::new(s).expect("nonempty tune text")
+    Text::diagnostic(s)
 }
 fn carrier(id: EventId, payload: EnvelopePayload) -> ProducerEnvelope {
     super::envelope(id, Actor::System, vec![Recipient::Me], payload)
@@ -33,7 +33,7 @@ pub fn load_state(db: &Connection, id: ContestId) -> Result<TuneState> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&raw)?)
+    squad_store::error::decode_state(&raw, TuneState::validate)
 }
 fn save_state(
     tx: &Transaction<'_>,
@@ -43,7 +43,7 @@ fn save_state(
 ) -> Result<()> {
     state.validate().map_err(|_| invalid())?;
     let seq = g.push(tx, carrier(id, EnvelopePayload::TuneState(state.clone())))?;
-    let changed=tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![state.state_version as i64,serde_json::to_string(state)?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),(state.state_version-1) as i64])?;
+    let changed=tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND state_version=?",params![i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(state)?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),i64::try_from(state.state_version.saturating_sub(1)).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?])?;
     if changed != 1 {
         return Err(invalid());
     }
@@ -130,7 +130,7 @@ pub fn steps(
             template: if kind.is_executor() {
                 0
             } else {
-                template(pack, work_name(&kind))?
+                template(pack, try_work_name(&kind).map_err(|_| invalid())?)?
             },
             kind: kind.clone(),
             target,
@@ -263,8 +263,10 @@ pub fn prepare(
         estimate: DebateEstimate {
             estimated_usd: priced.estimated_usd,
             reserved_usd: priced.reserved_usd(),
-            remaining_usd: (admission.daily_max - spend.spent_micros - spend.reserved_micros)
-                as f64
+            remaining_usd: (admission
+                .daily_max
+                .saturating_sub(spend.spent_micros)
+                .saturating_sub(spend.reserved_micros)) as f64
                 / 1e6,
             model_calls: participants.len() as u32 + 13 * u32::from(*generations) + 15,
         },
@@ -461,7 +463,7 @@ pub fn resolve(
         reserve(tx, &p, p.settings["dailyMax"].as_i64().ok_or_else(invalid)?)?;
         state.state = TuneStatus::WaitingForParticipants;
     }
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     save_state(tx, g, id, &state)?;
     confirmed(
         tx,
@@ -489,7 +491,7 @@ pub fn accepted_work(
     let state = load_state(tx, work.contest_id.ok_or_else(invalid)?)?;
     if state.state.is_terminal()
         || state.step_id != work.step_id
-        || artifact.artifact_kind.as_str() != work_name(&work.kind)
+        || artifact.artifact_kind.as_str() != try_work_name(&work.kind).map_err(|_| invalid())?
         || artifact.round != work.round
         || artifact.audience != Some(ArtifactAudience::Human)
     {
@@ -516,9 +518,7 @@ pub fn accepted_work(
         math::validate_word_budget(
             &job.input,
             body,
-            plan(tx, state.contest_id)?.settings["roomWords"]
-                .as_u64()
-                .ok_or_else(invalid)? as usize,
+            super::bounds::saved_usize(&plan(tx, state.contest_id)?.settings, "roomWords", None)?,
         )
         .map_err(|_| invalid())?;
     }
@@ -542,7 +542,7 @@ pub fn stop(
         return Err(invalid());
     }
     state.state = TuneStatus::Stopped;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     state.terminal_reason = Some(text("stopped"));
     save_state(tx, g, id, &state)
 }
@@ -565,7 +565,7 @@ pub fn transition(
             let mut s = s;
             s.state = TuneStatus::Failed;
             s.terminal_reason = Some(text("judge_failed"));
-            s.state_version += 1;
+            s.state_version = s.state_version.saturating_add(1);
             save_state(tx, g, id, &s)
         }
         _ => Err(invalid()),
@@ -645,7 +645,14 @@ fn nominate(s: &mut TuneState, run: &mut TuneRun) {
         s.terminal_reason = None;
         return;
     }
-    run.finalists = vec![run.candidates[0].id.clone()];
+    let Some(original) = run.candidates.first() else {
+        failure(
+            s,
+            "Saved Tune candidates are missing. Start a new Tune run.",
+        );
+        return;
+    };
+    run.finalists = vec![original.id.clone()];
     for c in run
         .champions
         .iter()
@@ -706,8 +713,13 @@ fn consume(
                 if !run.skipped_members.contains(nick) {
                     run.skipped_members.push(nick.clone());
                 }
-                run.skipped_steps
-                    .insert(job.work_id, (nick.clone(), work_name(&work.kind).into()));
+                run.skipped_steps.insert(
+                    job.work_id,
+                    (
+                        nick.clone(),
+                        try_work_name(&work.kind).map_err(|_| invalid())?.into(),
+                    ),
+                );
             }
             squad_store::contest_steps::settle_if_pending(
                 tx,
@@ -834,18 +846,32 @@ fn consume(
                     let scores = math::scores(&sheet, &run.maps);
                     let holdout = s.state == TuneStatus::HoldoutScoring;
                     if holdout {
-                        let original = &run.candidates[0].id;
+                        let original = &run
+                            .candidates
+                            .first()
+                            .ok_or_else(|| {
+                                StoreError::Domain(
+                                    ErrorCode::INVALID_REFERENCE,
+                                    "Saved Tune candidates are missing",
+                                )
+                            })?
+                            .id;
                         let chronological: Vec<_> = run
                             .champions
                             .iter()
                             .filter(|c| run.finalists.contains(c))
                             .cloned()
                             .collect();
-                        let winner = math::final_pick(original, &chronological, &scores);
+                        let winner = math::final_pick(original, &chronological, &scores)?;
                         let dropped = run
                             .suite
                             .as_ref()
-                            .expect("suite")
+                            .ok_or_else(|| {
+                                StoreError::Domain(
+                                    ErrorCode::INVALID_REFERENCE,
+                                    "Saved Tune state is incomplete; start a new Tune run",
+                                )
+                            })?
                             .holdout
                             .iter()
                             .filter(|c| !sheet.cases.iter().any(|s| s.case_label == c.label))
@@ -876,7 +902,7 @@ fn consume(
                                 &run.champion,
                                 &scores,
                                 &run.setup.seed,
-                            );
+                            )?;
                             if generation.promoted {
                                 run.champion = generation.champion.clone();
                                 run.champions.push(run.champion.clone());
@@ -896,11 +922,19 @@ fn consume(
                             &sheet,
                             &run.maps,
                             &run.champion,
-                            &run.suite.as_ref().expect("suite").train,
+                            &run.suite
+                                .as_ref()
+                                .ok_or_else(|| {
+                                    StoreError::Domain(
+                                        ErrorCode::INVALID_REFERENCE,
+                                        "Saved Tune state is incomplete; start a new Tune run",
+                                    )
+                                })?
+                                .train,
                         );
                         app_artifact(tx, g, id, s, step, "tune.digest", serde_json::to_value(&d)?)?;
                         run.digests.push(d);
-                        if scores[&run.champion] >= 1.0 - 1e-12 {
+                        if (*scores.get(&run.champion).ok_or_else(invalid)?) >= 1.0 - 1e-12 {
                             if run.generation == 0 {
                                 s.state = TuneStatus::Reporting;
                             } else {
@@ -990,7 +1024,10 @@ fn score_input(
     let ids: Vec<_> = if holdout {
         run.finalists.clone()
     } else {
-        let mut ids = vec![run.candidates[0].id.clone(), run.champion.clone()];
+        let mut ids = vec![
+            run.candidates.first().ok_or_else(invalid)?.id.clone(),
+            run.champion.clone(),
+        ];
         ids.extend(
             run.candidates
                 .iter()
@@ -1092,7 +1129,13 @@ fn allocate(
         let case_id = (target == Target::Judge).then(CaseId::new);
         let context_id = match &target {
             Target::Member(n) => ContextId(format!("contest:{}:{step_id}:{n}", s.contest_id)),
-            Target::Judge => ContextId(format!("judge:{}", case_id.expect("case"))),
+            Target::Judge => ContextId(format!(
+                "judge:{}",
+                case_id.ok_or_else(|| StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Saved Tune state is incomplete; start a new Tune run"
+                ))?
+            )),
         };
         let binding = if kind.is_executor() {
             run.setup.executor.clone()
@@ -1122,8 +1165,8 @@ fn allocate(
             redact_value(&mut v, &run.redaction);
             input = serde_json::from_value(v)?;
         }
-        let frozen = p.settings["prompts"][work_name(&kind)].clone();
-        let projection = serde_json::json!({"input":input,"frozen":frozen,"model":model,"candidateId":candidate,"caseLabel":case_label,"roomWords":p.settings["roomWords"],"stepWords":if kind==WorkKind::TuneMutate{run.setup.length_budget+150}else if kind==WorkKind::TuneScore{600}else{p.settings["roomWords"].as_u64().unwrap_or(300) as usize}});
+        let frozen = p.settings["prompts"][try_work_name(&kind).map_err(|_| invalid())?].clone();
+        let projection = serde_json::json!({"input":input,"frozen":frozen,"model":model,"candidateId":candidate,"caseLabel":case_label,"roomWords":p.settings["roomWords"],"stepWords":if kind==WorkKind::TuneMutate{run.setup.length_budget.checked_add(150).ok_or_else(invalid)?}else if kind==WorkKind::TuneScore{600}else{super::bounds::saved_usize(&p.settings,"roomWords",Some(300))?}});
         let w = Work {
             work_id: WorkId::new(),
             message_id: MessageId::new(),
@@ -1136,7 +1179,7 @@ fn allocate(
             } else {
                 Some(PromptRef {
                     pack_version: text(p.settings["packVersion"].as_str().ok_or_else(invalid)?),
-                    template_id: text(work_name(&kind)),
+                    template_id: text(try_work_name(&kind).map_err(|_| invalid())?),
                     template_hash: text(frozen["hash"].as_str().ok_or_else(invalid)?),
                 })
             },
@@ -1207,7 +1250,7 @@ fn allocate(
                         author: Actor::System,
                         text: serde_json::to_string(&input)?,
                     }],
-                    question: text(work_name(&w.kind)),
+                    question: text(try_work_name(&w.kind).map_err(|_| invalid())?),
                 },
                 debate_id: None,
                 contest_id: Some(s.contest_id),
@@ -1318,7 +1361,7 @@ pub fn advance(
                     .iter()
                     .find(|c| c.id == run.champion)
                     .ok_or_else(invalid)?;
-                actors = math::mutators(&run.setup.rotation, run.generation)
+                actors = math::mutators(&run.setup.rotation, run.generation)?
                     .into_iter()
                     .map(|n| {
                         (
@@ -1380,7 +1423,12 @@ pub fn advance(
                     if holdout {
                         s.state = TuneStatus::HoldoutScoring;
                     } else if run.generation == 0 {
-                        let suite = run.suite.as_mut().expect("suite");
+                        let suite = run.suite.as_mut().ok_or_else(|| {
+                            StoreError::Domain(
+                                ErrorCode::INVALID_REFERENCE,
+                                "Saved Tune state is incomplete; start a new Tune run",
+                            )
+                        })?;
                         let mut train = vec![];
                         for c in &suite.train {
                             if squad_store::tune::execution(tx, contest, &run.champion, &c.label)?
@@ -1401,7 +1449,12 @@ pub fn advance(
                             s.state = TuneStatus::Scoring;
                         }
                     } else {
-                        let suite = run.suite.as_ref().expect("suite");
+                        let suite = run.suite.as_ref().ok_or_else(|| {
+                            StoreError::Domain(
+                                ErrorCode::INVALID_REFERENCE,
+                                "Saved Tune state is incomplete; start a new Tune run",
+                            )
+                        })?;
                         for c in run
                             .candidates
                             .iter_mut()
@@ -1469,7 +1522,7 @@ pub fn advance(
         .map(|r| r?.parse().map_err(|_| invalid()))
         .collect::<Result<Vec<_>>>()?;
     resize_reservation(tx, &s, &run)?;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save_state(tx, g, id, &s)?;
     squad_store::tune::save(tx, contest, &run)?;
     Ok(())
@@ -1484,7 +1537,7 @@ fn finish(
     let reason = if let Some(reason) = &s.terminal_reason {
         reason.to_string()
     } else if let Some(h) = &run.holdout {
-        if h.winner == run.candidates[0].id {
+        if h.winner == run.candidates.first().ok_or_else(invalid)?.id {
             "original_kept".into()
         } else {
             "tuned".into()
@@ -1494,10 +1547,11 @@ fn finish(
     } else {
         "no_improvement".into()
     };
+    let original = run.candidates.first().ok_or_else(invalid)?.id.clone();
     let winner = run
         .holdout
         .as_ref()
-        .map_or_else(|| run.candidates[0].id.clone(), |h| h.winner.clone());
+        .map_or(original.clone(), |h| h.winner.clone());
     let prompt = run
         .candidates
         .iter()
@@ -1507,10 +1561,16 @@ fn finish(
         .clone();
     let result_line = match reason.as_str() {
         "tuned" => {
-            let h = run.holdout.as_ref().expect("holdout");
+            let h = run.holdout.as_ref().ok_or_else(|| {
+                StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Saved Tune state is incomplete; start a new Tune run",
+                )
+            })?;
             format!(
                 "Tuned: {:.2} to {:.2} on held-out cases.",
-                h.scores[&run.candidates[0].id], h.scores[&winner]
+                *h.scores.get(&original).ok_or_else(invalid)?,
+                (*h.scores.get(&winner).ok_or_else(invalid)?)
             )
         }
         "original_kept" => {
@@ -1518,9 +1578,7 @@ fn finish(
         }
         "nothing_to_fix" => "Nothing to fix: the original already passes every train case.".into(),
         "no_improvement" => "The original stands. No variant beat it.".into(),
-        _ => format!(
-            "Tune failed: {reason}. The train champion was not verified; committed work remains exportable."
-        ),
+        _ => crate::export::tune::failure_result_line(&reason),
     };
     run.report = Some(TuneReport {
         reason: reason.clone(),
@@ -1676,15 +1734,18 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
         } else {
             2
         };
-        needed += p.settings["attemptShares"][kind]
-            .as_i64()
-            .ok_or_else(invalid)?
-            * n as i64
-            * attempts;
+        let cost = super::bounds::reservation_cost(
+            p.settings["attemptShares"][kind]
+                .as_i64()
+                .ok_or_else(invalid)?,
+            n,
+            attempts,
+        )?;
+        needed = needed.checked_add(cost).ok_or_else(invalid)?;
     }
     for job in &run.jobs {
         let kind = job.input.kind();
-        let share = p.settings["attemptShares"][work_name(&kind)]
+        let share = p.settings["attemptShares"][try_work_name(&kind).map_err(|_| invalid())?]
             .as_i64()
             .ok_or_else(invalid)?;
         let attempt: u32 = tx.query_row(
@@ -1692,8 +1753,12 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
             [job.work_id.to_string()],
             |r| r.get(0),
         )?;
-        needed +=
-            share * i64::from(u32::from(constants::attempt_limit(&kind)).saturating_sub(attempt));
+        let cost = super::bounds::reservation_cost(
+            share,
+            1,
+            i64::from(u32::from(constants::attempt_limit(&kind)).saturating_sub(attempt)),
+        )?;
+        needed = needed.checked_add(cost).ok_or_else(invalid)?;
     }
     let key = format!("plan:{}", p.plan_id);
     let row: Option<(String, i64)> = tx
@@ -1704,15 +1769,16 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
         )
         .optional()?;
     if let Some((day, amount)) = row {
-        if needed > amount {
+        if amount < 0 || needed > amount {
             return Err(StoreError::Domain(
                 ErrorCode::INVALID_STATE_TRANSITION,
                 "Tune future work exceeds frozen reservation",
             ));
         }
-        tx.execute(
-            "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-            params![amount - needed, day],
+        squad_store::accounting::release_daily(
+            tx,
+            &day,
+            amount.checked_sub(needed).ok_or_else(invalid)?,
         )?;
         tx.execute(
             "UPDATE reservations SET amount_micros=? WHERE reservation_id=?",

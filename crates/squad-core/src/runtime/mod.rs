@@ -111,7 +111,10 @@ fn wake_scope(
     roster: &[MemberNick],
     work_ids: &[WorkId],
 ) {
-    let mut ids = scope.ids.lock().expect("dispatch scope");
+    let mut ids = scope
+        .ids
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     for id in work_ids {
         if !ids.contains(id) {
             ids.push(*id);
@@ -308,7 +311,7 @@ fn launch_mode(
                     if mode == OpenMode::OneShot && let Ok(FeedItem::Committed(event)) = event
                         && let EnvelopePayload::WorkState(work) = event.content
                         && work.status == WorkStatus::Queued && let Some(contest) = work.contest_id {
-                        let ids=task_scope.ids.lock().expect("dispatch scope").clone();
+                        let ids=task_scope.ids.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
                         let admitted=store.call(move |db| {
                             Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND work_id IN (SELECT value FROM json_each(?)))",rusqlite::params![contest.to_string(),serde_json::to_string(&ids)?],|r|r.get::<_,bool>(0))?)
                         }).map_err(|_|unavailable())?;

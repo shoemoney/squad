@@ -80,3 +80,66 @@ fn committed_census_report_and_scope() {
     );
     insta::assert_snapshot!(output);
 }
+
+#[test]
+fn compact_census_report_keeps_findings_without_internal_provenance() {
+    let report = census::report(ContestId::new(), 1, 1, vec![], vec![], vec![], &[]);
+    let compact = export::census::report_text_with_details(&report, false);
+    let full = export::census::report_text(&report);
+    assert!(compact.starts_with("CENSUS"));
+    assert!(compact.contains(&report.headline()));
+    assert!(compact.contains("Discovery curve"));
+    assert!(!compact.contains("Chao1 provenance:"));
+    assert!(!compact.contains("input gaps:"));
+    assert!(full.contains("Chao1 provenance:"));
+    assert!(full.contains("input gaps:"));
+    let saved = export::result::render(
+        &format!("# CENSUS\n\n{full}"),
+        ContestKind::Census,
+        &export::result::ResultMeta::default(),
+    );
+    let main = saved
+        .split(export::result::APPENDIX_HEADING)
+        .next()
+        .unwrap();
+    assert!(!main.contains("Chao1 provenance:"));
+    assert!(main.contains(&report.headline()));
+    let summary = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
+    assert!(
+        summary.contains(report.headline().split('.').next().unwrap()),
+        "{saved}"
+    );
+}
+
+#[test]
+fn missing_member_phases_use_plain_words_in_compact_and_full_reports() {
+    let report = census::report(
+        ContestId::new(),
+        1,
+        1,
+        vec![],
+        vec![],
+        vec![
+            CensusMissing {
+                member: "alpha".parse().unwrap(),
+                step: text("census.hunt"),
+            },
+            CensusMissing {
+                member: "beta".parse().unwrap(),
+                step: text("census.rate"),
+            },
+            CensusMissing {
+                member: "gamma".parse().unwrap(),
+                step: text("unique-needle"),
+            },
+        ],
+        &[],
+    );
+    for details in [false, true] {
+        let shown = export::census::report_text_with_details(&report, details);
+        assert!(shown.contains("Missing: @alpha · gap search"));
+        assert!(shown.contains("Missing: @beta · gap review"));
+        assert!(shown.contains("Missing: @gamma · unique-needle"));
+        assert!(!shown.contains("census.hunt") && !shown.contains("census.rate"));
+    }
+}

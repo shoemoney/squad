@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│   1. [p] Build a plan                                                                                                │
+│ > 2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Test, attack or improve what already exists                                                                      │
+│     You provide: an existing plan, spec or failure, then choose models.                                              │
+│     You get: findings and a result you can read, repair and save.                                                    │
+│     Cost: priced when you start.                                                                                     │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

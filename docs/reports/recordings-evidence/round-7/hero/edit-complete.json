@@ -1,0 +1,129 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "13aa3304cc88b43c28f0ee6e407d50dcaddac962cfbc0b66cff2b803e951fd63",
+    "mp4": "2fbca8723389c0e795900d6c6e53f29682c17fcccda6d84635d2e1e708c8de22"
+  },
+  "plan": {
+    "payoff": "elimination",
+    "shots": [
+      {
+        "moment": "entry-a",
+        "source": "entry-a",
+        "panels": [
+          {
+            "anchor": "entry-a",
+            "box": [
+              314,
+              528,
+              720,
+              121
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "entry-b",
+        "source": "entry-b",
+        "panels": [
+          {
+            "anchor": "entry-b",
+            "box": [
+              314,
+              190,
+              720,
+              96
+            ]
+          },
+          {
+            "anchor": "entry-b",
+            "box": [
+              314,
+              405,
+              720,
+              32
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "elimination",
+        "source": "elimination",
+        "panels": [
+          {
+            "anchor": "entry-a",
+            "box": [
+              535,
+              222,
+              370,
+              29
+            ],
+            "scale_width": 800
+          },
+          {
+            "anchor": "elimination",
+            "box": [
+              465,
+              466,
+              800,
+              92
+            ]
+          }
+        ]
+      },
+      {
+        "moment": "champion-next-step",
+        "source": "champion",
+        "panels": [
+          {
+            "anchor": "champion",
+            "box": [
+              345,
+              65,
+              430,
+              37
+            ],
+            "scale_width": 740
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              40,
+              161,
+              230,
+              34
+            ],
+            "scale_width": 740
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              222,
+              280,
+              160,
+              36
+            ],
+            "scale_width": 740
+          },
+          {
+            "anchor": "champion",
+            "box": [
+              222,
+              557,
+              210,
+              32
+            ],
+            "scale_width": 740
+          }
+        ]
+      }
+    ],
+    "canvas_height": 480
+  },
+  "scripts": {
+    "spotlight-camera-r7.py": "78b2f74379ee5fd472606341a5ebeab878febcfc3393e3a51f6c1944b5367f19",
+    "evidence.py": "f6a5504153f43f68bc55aacbc97fd2ffd716f715ecac2ac166d6230f35a73414",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}

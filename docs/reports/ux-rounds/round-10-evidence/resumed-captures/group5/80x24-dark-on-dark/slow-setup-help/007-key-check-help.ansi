@@ -1,0 +1,24 @@
+[1m[38;2;255;210;63m[48;2;0;0;0m┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mChecking your key[0m[38;2;255;255;255m[48;2;0;0;0m                                                            [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Squad is checking the key with the configured provider. Keep waiting is the  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m default. A successful check leads to scan choices; a failed check returns to [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m key entry with its cause. Esc or Ctrl+C cancels the check and returns to key [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m entry without saving.                                                        [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mLocal keys[0m[38;2;255;255;255m[48;2;0;0;0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Ctrl+C: Cancel running work; otherwise quit                                  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mIf this went wrong[0m[38;2;255;255;255m[48;2;0;0;0m                                                           [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Close help with Esc to return to the check. If the provider is unreachable,  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m check connectivity with squad doctor --online after quitting, then retry     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m setup.                                                                       [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mRelated topics[0m[38;2;255;255;255m[48;2;0;0;0m                                                               [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m /help setup-key: OpenRouter key                                              [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m /help model-scan: Checking the models                                        [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m g: Global keys                                                               [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Checking your key · / search · Tab index                            [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-17 of 17 · end                                                            [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

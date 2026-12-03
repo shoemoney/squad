@@ -67,38 +67,23 @@ pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
-/// Keep one footer row. Movement, expert and bulk selection hints yield first;
-/// help and the direct exit are retained at supported terminal widths.
+/// Wrap labelled controls without hiding a choice, its default or the exit.
 fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
-    let mut kept = pairs.to_vec();
-    let priority = |key: &str| match key {
-        "?" | "F1" | "q" | "Ctrl+C" => 100,
-        "Esc" => 90,
-        "Enter" => 80,
-        "Space" => 70,
-        "↑/↓" => 10,
-        "f" => 30,
-        "e" => 20,
-        "r" => 60,
-        _ => 40,
-    };
-    while hint_line(theme, &kept).width() > width {
-        let Some(index) = kept
-            .iter()
-            .enumerate()
-            .filter(|(_, (key, _))| priority(key) < 100)
-            .min_by_key(|(_, (key, _))| priority(key))
-            .map(|(i, _)| i)
-        else {
-            break;
-        };
-        kept.remove(index);
+    let mut lines = Vec::new();
+    let mut row = Vec::new();
+    for &pair in pairs {
+        row.push(pair);
+        if row.len() > 1 && hint_line(theme, &row).width() > width {
+            row.pop();
+            lines.push(hint_line(theme, &row));
+            row.clear();
+            row.push(pair);
+        }
     }
-    if kept.is_empty() {
-        vec![]
-    } else {
-        vec![hint_line(theme, &kept)]
+    if !row.is_empty() {
+        lines.push(hint_line(theme, &row));
     }
+    lines
 }
 
 /// The frame every first-run screen shares: the overlay surface with its title, the key
@@ -189,10 +174,10 @@ pub fn render_key_at(
         buffer,
         "Squad setup · 1 of 3 · Your OpenRouter key",
         &[
-            ("o", "Open key page"),
+            ("Alt+o", "Open key page"),
             ("Enter", "Check key"),
-            ("Esc", "Quit"),
-            ("?", "Help"),
+            ("Esc", "Quit setup options"),
+            ("F1", "Help"),
         ],
     );
     let link = match theme.palette.role(Role::Link) {
@@ -231,6 +216,16 @@ pub fn render_key_at(
     ]))
     .block(theme.panel_focused("Key: paste it here"))
     .render(field, buffer);
+    let action_y = field.bottom();
+    if action_y < body.bottom() {
+        Paragraph::new(format!(
+            "{:<width$}",
+            "> [Enter] Check this key",
+            width = body.width as usize
+        ))
+        .style(theme.selected())
+        .render(Rect::new(body.x, action_y, body.width, 1), buffer);
+    }
     let mut y = field.bottom() + 1;
     let (symbol, style) = match tone {
         Tone::Problem => ("✗ ", theme.error()),
@@ -265,16 +260,32 @@ pub fn render_key_at(
 
 /// Paid checks are an explicit choice, with a price bound supplied by the caller.
 pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estimate: &str) {
+    render_scan_consent_with_default(theme, area, buffer, estimate, false);
+}
+
+pub fn render_scan_consent_with_default(
+    theme: &Theme,
+    area: Rect,
+    buffer: &mut Buffer,
+    estimate: &str,
+    include_paid: bool,
+) {
     let body = frame(
         theme,
         area,
         buffer,
         "Squad setup · 2 of 3 · Scan models before choosing",
         &[
-            ("Enter/f", "Check free models"),
-            ("a", "Include paid models"),
+            (
+                if include_paid { "f" } else { "Enter/f" },
+                "Check free models",
+            ),
+            (
+                if include_paid { "Enter/a" } else { "a" },
+                "Include paid models",
+            ),
             ("Esc", "Back to key"),
-            ("q", "Quit"),
+            ("q", "Back"),
             ("?", "Help"),
         ],
     );
@@ -283,15 +294,37 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
             "Squad asks each model for a short reply, so you only choose ones that work.",
         ),
         ratatui::text::Line::from(""),
-        ratatui::text::Line::from(vec![
-            ratatui::text::Span::styled("Free scan: $0.00", theme.chrome()),
-            ratatui::text::Span::raw(" (Enter/f Check free models) "),
-            ratatui::text::Span::styled("(no charge)", theme.quiet_chrome()),
-        ]),
+        ratatui::text::Line::styled(
+            format!(
+                "{:<width$}",
+                if include_paid {
+                    "  Free scan: $0.00 (f Check free models) (no charge)"
+                } else {
+                    "> Free scan: $0.00 (Enter/f Check free models) (no charge)"
+                },
+                width = body.width as usize
+            ),
+            if include_paid {
+                theme.chrome()
+            } else {
+                theme.selected()
+            },
+        ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::from(vec![
-            ratatui::text::Span::styled("a  ", theme.chrome()),
-            ratatui::text::Span::raw("Optional paid scan "),
+            ratatui::text::Span::styled(
+                if include_paid { "> Enter/a  " } else { "a  " },
+                if include_paid {
+                    theme.selected()
+                } else {
+                    theme.chrome()
+                },
+            ),
+            ratatui::text::Span::raw(if include_paid {
+                "Include paid models for this saved room "
+            } else {
+                "Optional paid scan "
+            }),
             ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
         ]),
         ratatui::text::Line::styled(estimate.to_owned(), theme.quiet_chrome()),
@@ -300,7 +333,11 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
         ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::styled(
-            "No paid model is called unless you choose a.",
+            if include_paid {
+                "This saved room uses paid models. Enter includes them; f switches to free-only."
+            } else {
+                "No paid model is called unless you choose a."
+            },
             theme.quiet_chrome(),
         ),
     ])
@@ -322,7 +359,66 @@ pub struct Picker {
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
 }
+fn help_explanation(result: &PingResult) -> String {
+    let mut answer = result.explanation();
+    if let Some(check) = &result.readiness {
+        answer.push_str(&format!(
+            " · {}: {}",
+            check.status.label(),
+            crate::markdown::sanitize(&check.reason)
+        ));
+    }
+    if result.ok && !result.price_known {
+        answer.push_str(" · Price is unconfirmed. This model cannot be selected yet; r rescans, or choose a model with a confirmed price.");
+    }
+    answer
+}
+
 impl Picker {
+    pub fn help(&self) -> crate::widgets::help::HelpState {
+        let mut help =
+            crate::widgets::help::HelpState::read_only(crate::help::HelpContext::ModelPicker);
+        let mut lines = vec![format!(
+            "Choose models: {} ready; {} selected.",
+            self.ready_count(),
+            self.count()
+        )];
+        if self.nothing_works() {
+            let action = [
+                "retry the scan",
+                "change the key",
+                "use free models ($0)",
+                "go back",
+            ][self.selected.min(3)];
+            lines.push(format!("Enter will {action} (preselected). r retries; k changes the key; f scans free models; b goes back. ↑/↓ choose. Nothing is saved."));
+        } else if self.low_ready() {
+            let default = [
+                "use the ready models",
+                "include shaky models",
+                "return to the key",
+            ][self.low_ready_default()];
+            lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a returns to the key; e opens the expert picker. Esc or q exits."));
+        } else if let Some(result) = self.results.get(self.selected) {
+            lines.push(format!(
+                "Highlighted member {}: {}",
+                result.nick,
+                help_explanation(result)
+            ));
+        }
+        if self.nothing_works() || self.low_ready() {
+            lines.extend(
+                self.results
+                    .iter()
+                    .map(|result| format!("{}: {}", result.nick, help_explanation(result))),
+            );
+        }
+        if !self.message.is_empty() {
+            lines.push(crate::markdown::sanitize(&self.message));
+        }
+        help.notice = Some(lines.join("\n"));
+        help
+    }
+
     pub fn new(mut candidates: Vec<PickerCandidate>, report: PingReport, free_only: bool) -> Self {
         candidates.retain(|c| !c.hidden);
         candidates.sort_by_key(|c| c.order);
@@ -419,6 +515,24 @@ impl Picker {
         });
         (self.candidates, self.results) = pairs.into_iter().unzip();
         let mut remaining = DEFAULT_ROSTER_SIZE;
+        if self.free_only {
+            let eligible = self
+                .results
+                .iter()
+                .filter(|r| {
+                    r.ok && r.price_known
+                        && r.free
+                        && self.proven.contains(&r.model)
+                        && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+                })
+                .map(|r| &r.model)
+                .collect::<std::collections::BTreeSet<_>>()
+                .len();
+            if eligible >= 4 {
+                remaining = remaining.min(eligible - 1);
+            }
+        }
+        let mut selected_models = std::collections::BTreeSet::new();
         self.checked = self
             .results
             .iter()
@@ -427,10 +541,12 @@ impl Picker {
                     && r.ok
                     && r.price_known
                     && (!self.free_only || r.free)
+                    && (!self.free_only || self.proven.contains(&r.model))
                     && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
                     && (self.proven.contains(&r.model)
                         || r.contest_readiness() == squad_core::ping::readiness::Readiness::Ready
-                        || (r.readiness.is_none() && r.free));
+                        || (r.readiness.is_none() && r.free))
+                    && (!self.free_only || selected_models.insert(r.model.clone()));
                 if choose {
                     remaining -= 1;
                 }
@@ -468,7 +584,8 @@ impl Picker {
         }
     }
     pub fn low_ready(&self) -> bool {
-        !self.low_ready_ack
+        !self.nothing_works()
+            && !self.low_ready_ack
             && self.results.iter().any(|r| r.readiness.is_some())
             && self.ready_count() < 3
     }
@@ -490,6 +607,11 @@ impl Picker {
     }
     pub fn toggle_expert(&mut self) {
         self.expert = !self.expert;
+        self.message = if self.expert {
+            "Expert model list on: all readiness levels are visible. Ctrl+G changes room guidance after saving.".into()
+        } else {
+            "Expert model list off: not-ready models are hidden.".into()
+        };
         if !self.expert {
             for (tick, r) in self.checked.iter_mut().zip(&self.results) {
                 if r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady {
@@ -631,7 +753,7 @@ impl Picker {
                     ("e", "Expert picker"),
                     ("s", "Include shaky"),
                     ("a", "Add paid key"),
-                    ("Esc/q", "Leave"),
+                    ("Esc/q", "Back"),
                 ],
             );
             Paragraph::new(vec![
@@ -657,7 +779,7 @@ impl Picker {
                     "  a       Add a key for paid models"
                 }),
                 Line::raw("  e       Expert: choose not-ready models"),
-                Line::raw("  Esc/q  Leave setup"),
+                Line::raw("  Esc/q  Back"),
             ])
             .wrap(Wrap { trim: false })
             .render(body, buffer);
@@ -666,27 +788,28 @@ impl Picker {
         if self.nothing_works() {
             return self.render_none(theme, area, buffer);
         }
-        let mut footer: Vec<(&str, &str)> =
-            vec![("↑/↓", "Move"), ("Space", "Tick"), ("e", "Expert")];
+        // Keep the decision keys together at 80 columns. Secondary shortcuts live
+        // in the title so none are dropped and the model list keeps its height.
+        let mut title = format!(
+            "Choose models · {} proven · ↑/↓ Move · e Expert{}",
+            self.proven.len(),
+            if self.expert { " ON" } else { "" }
+        );
         if self.results.iter().any(|r| r.free && r.ok) {
-            footer.push(("f", "All free"));
+            title.push_str(" · f All free");
         }
+        title.push_str(" · F1 Help");
+        let mut footer = vec![("Space", "Tick")];
         if self.count() > 0 {
             footer.push(("Enter", "Save and open"));
         }
         footer.extend([
             ("r", "Retry scan"),
             ("Esc", "Back"),
-            ("q", "Quit"),
+            ("q", "Back"),
             ("?", "Help"),
         ]);
-        let body = frame(
-            theme,
-            area,
-            buffer,
-            &format!("Choose models · {} proven", self.proven.len()),
-            &footer,
-        );
+        let body = frame(theme, area, buffer, &title, &footer);
         let width = usize::from(body.width);
         let count = self.count();
         let (free_n, paid_n) = self
@@ -733,7 +856,7 @@ impl Picker {
                 theme.warning(),
             ));
             bottom.push(Line::raw(
-                "> Space Tick a paid model · r Retry the check · q Quit",
+                "> Space Tick a paid model · r Retry the check · q Back",
             ));
         } else if paid_n + paid_judge > 0 || free_n > 0 {
             bottom.push(self.notice(
@@ -1123,11 +1246,37 @@ impl Picker {
                 "Squad setup · 3 of 3 · No models answered"
             },
             &[
+                ("Enter", "Select recovery"),
+                ("↑/↓", "Choose"),
                 ("r", "Retry scan"),
                 ("Esc", "Back to change key"),
-                ("q", "Quit"),
+                ("q", "Back"),
                 ("?", "Help"),
             ],
+        );
+        let actions = [
+            "[r] Retry scan",
+            "[k] Change key",
+            "[f] Use free models ($0)",
+            "[b] Back",
+        ];
+        for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {
+            Paragraph::new(format!(
+                "{} {label}",
+                if i == self.selected { ">" } else { " " }
+            ))
+            .style(if i == self.selected {
+                theme.selected()
+            } else {
+                theme.chrome()
+            })
+            .render(Rect::new(body.x, body.y + i as u16, body.width, 1), buffer);
+        }
+        let body = Rect::new(
+            body.x,
+            body.y + 5,
+            body.width,
+            body.height.saturating_sub(5),
         );
         let checked: Vec<&PingResult> = self
             .results
@@ -1151,6 +1300,7 @@ impl Picker {
                     Span::styled("There are no models to choose from yet.", theme.error()),
                 ]),
                 Line::raw(""),
+                Line::raw(self.message.clone()),
                 Line::raw("Press r to fetch the list again. If it keeps happening, press Esc to check your key."),
             ])
             .wrap(Wrap { trim: false })

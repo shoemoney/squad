@@ -6,6 +6,19 @@ use rmcp::{
 };
 use std::{collections::HashMap, sync::Mutex, time::Duration};
 
+fn rejection(message: &'static str, fix: &'static str) -> ErrorData {
+    ErrorData::invalid_params(
+        message,
+        Some(serde_json::json!({
+            "fix": fix,
+            "options": [
+                {"key":"1", "selected":true, "action":"edit", "label":"Correct the request using the repair, then retry"},
+                {"key":"Esc", "selected":false, "action":"cancel", "label":"Leave this request; keep existing work"}
+            ]
+        })),
+    )
+}
+
 const MAX_TASKS: usize = 64;
 const MAX_RUNNING: usize = 16;
 const RETENTION: Duration = Duration::from_secs(300);
@@ -49,7 +62,10 @@ impl Tasks {
         &self,
         make_future: impl FnOnce(TaskContext) -> TaskFuture,
     ) -> Result<Task, ErrorData> {
-        let mut entries = self.entries.lock().expect("task store lock");
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.sweep(&mut entries);
         if entries
             .values()
@@ -57,9 +73,9 @@ impl Tasks {
             .sum::<usize>()
             >= MAX_RUNNING
         {
-            return Err(ErrorData::invalid_params(
+            return Err(rejection(
                 "Session already has 16 running tasks",
-                None,
+                "Wait for an active task to finish, or cancel one using its returned task identifier through tasks/cancel. Then submit the new request.",
             ));
         }
         while entries.len() >= self.limit {
@@ -74,9 +90,9 @@ impl Tasks {
                 .min_by(|a, b| a.1.cmp(&b.1))
                 .map(|(id, _)| id);
             let Some(id) = oldest else {
-                return Err(ErrorData::invalid_params(
+                return Err(rejection(
                     "Session task limit reached",
-                    None,
+                    "Wait for an active task to finish, or cancel a task through tasks/cancel using its returned identifier. Completed tasks are evicted before new work starts.",
                 ));
             };
             if let Some(manager) = entries.remove(&id) {
@@ -94,12 +110,15 @@ impl Tasks {
         Ok(task)
     }
     fn manager(&self, id: &str) -> Result<TaskManager, ErrorData> {
-        let mut entries = self.entries.lock().expect("task store lock");
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.sweep(&mut entries);
         entries
             .get(id)
             .cloned()
-            .ok_or_else(|| ErrorData::invalid_params("Unknown or expired task", None))
+            .ok_or_else(|| rejection("Unknown or expired task", "Use a task identifier returned in this session. If the result expired, submit a new review request; polling the old identifier cannot recover it."))
     }
     pub fn get_task(&self, id: &str) -> Result<DetailedTask, ErrorData> {
         self.manager(id)?.get_task(id)
@@ -126,6 +145,15 @@ impl Tasks {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn help_task_limit_tracks_the_admission_limit() {
+        let cause = format!("Session already has {MAX_RUNNING} running tasks");
+        assert!(
+            squad_tui::help::mcp::REPAIRS
+                .iter()
+                .any(|(message, _)| *message == cause)
+        );
+    }
     use super::*;
     async fn completed(tasks: &Tasks) -> String {
         let task = tasks

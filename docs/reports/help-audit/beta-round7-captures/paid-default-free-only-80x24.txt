@@ -1,0 +1,24 @@
+┏ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                               ┃
+┃ > [x] ernie          FREE ✓ ready            general chat and reasoning      ┃
+┃   [x] super          FREE ✓ ready            reads images and video          ┃
+┃   [x] ultra          FREE ✓ ready            large open model                ┃
+┃   [x] lightning      FREE ✓ ready            open model for chat             ┃
+┃   [x] gemma          FREE ✓ ready            Google open model for chat      ┃
+┃   [x] particle       FREE ✓ ready            general chat; lightly tested    ┃
+┃   [x] flint          FREE ✓ ready            built for coding                ┃
+┃   [ ] nano           FREE ✓ ready            small open model                ┃
+┃   [ ] gemma_26b      FREE ✓ ready            open model for chat             ┃
+┃ PAID  each message is charged to your OpenRouter credits                     ┃
+┃   [ ] claude         PAID ✓ ready            about $0.002 per reply          ┃
+┃   [ ] fable          PAID ✓ ready            about $0.002 per reply          ┃
+┃   [ ] openai         PAID ✓ ready            about $0.002 per reply          ┃
+┃ ernie  OpenRouter ID: baidu/ernie-5.5-flash-preview:free                     ┃
+┃ Strict ballot JSON and labels passed                                         ┃
+┃ 7 ticked. You can tick up to 12. 4 more models below ↓                       ┃
+┃ nano will judge debates; it is not in the room (FREE)                        ┃
+┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).      ┃
+┃                                                                              ┃
+┃ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

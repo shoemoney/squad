@@ -124,6 +124,8 @@ fn request(mode: FollowupMode) -> Request {
     Request::FollowupStart {
         request_id: EventId::new(),
         source: SavedFollowup {
+            prd_staged: false,
+            prd_free_roster: false,
             mode,
             question: EventId::new(),
             plan: None,
@@ -141,6 +143,45 @@ fn press(app: &mut App, code: KeyCode) {
         Duration::ZERO,
     );
 }
+#[test]
+fn free_defaults_require_proof_and_reserve_a_distinct_judge() {
+    let mut p = picker(false, 5);
+    p.free_only = true;
+    let proof = p.results.iter().take(4).map(|r| r.model.clone()).collect();
+    p.apply_proven(proof);
+    assert_eq!(p.count(), 3);
+    assert!(
+        p.results
+            .iter()
+            .zip(&p.checked)
+            .all(|(r, checked)| !checked || p.proven.contains(&r.model))
+    );
+    assert!(
+        p.results
+            .iter()
+            .zip(&p.checked)
+            .any(|(r, checked)| !checked && p.proven.contains(&r.model))
+    );
+
+    p.apply_proven(Default::default());
+    assert_eq!(
+        p.count(),
+        0,
+        "ballot readiness alone cannot seed free defaults"
+    );
+    p.toggle_expert();
+    p.selected = 0;
+    p.toggle();
+    assert_eq!(p.count(), 1, "explicit expert selection remains available");
+
+    let proof = p.results.iter().map(|r| r.model.clone()).collect();
+    for r in &mut p.results {
+        r.readiness = Some(check(Readiness::NotReady));
+    }
+    p.apply_proven(proof);
+    assert_eq!(p.count(), 0, "current failure overrides catalog proof");
+}
+
 #[test]
 fn ready_defaults_shaky_warning_expert_fold_and_low_ready_choices() {
     let mut p = picker(false, 3);
@@ -261,7 +302,7 @@ fn captures_every_requested_screen_at_both_sizes() {
                     "Use the ones that are ready (default)",
                     "Include shaky",
                     "Add a key",
-                    "Leave setup",
+                    "Esc/q  Back",
                 ] {
                     assert!(t.contains(label), "{t}");
                 }
@@ -362,4 +403,31 @@ fn typed_contest_commands_warn_and_swap_but_typed_chat_does_not() {
     .unwrap();
     app.queue(request);
     assert!(app.pending.is_some() && app.readiness_admission.pending.is_none());
+}
+
+#[test]
+fn expert_model_list_change_is_visible_even_when_every_model_is_ready() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut p = picker(false, 5);
+        let chosen = p.checked.clone();
+        let area = Rect::new(0, 0, width, height);
+        let text = |p: &Picker| {
+            let mut buffer = Buffer::empty(area);
+            p.render(area, &mut buffer);
+            buffer
+                .content()
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+        };
+        assert!(!text(&p).contains("Expert ON"));
+        p.toggle_expert();
+        assert!(text(&p).contains("Expert ON"));
+        assert!(p.message.contains("Expert model list on"));
+        assert_eq!(p.checked, chosen);
+        p.toggle_expert();
+        assert!(!text(&p).contains("Expert ON"));
+        assert!(p.message.contains("Expert model list off"));
+        assert_eq!(p.checked, chosen);
+    }
 }

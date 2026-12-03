@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Errors and recovery                                                          ┃
+┃ Choose a computed smaller-roster or shorter-plan option when offered;        ┃
+┃ /models changes the models. Esc cancels and keeps your draft.                ┃
+┃ Contest requests exceed these model contexts (conservative UTF-8 byte bound, ┃
+┃ not a tokenizer count):                                                      ┃
+┃ judge / judge.tournament (fixture/judge): context 1024; needs up to 141391   ┃
+┃ including output and safety; over by 140367.                                 ┃
+┃ member0 / reply (fixture/member0): context 1024; needs up to 174702          ┃
+┃ including output and safety; over by 173678.                                 ┃
+┃ member1 / reply (fixture/member1): context 1024; needs up to 174702          ┃
+┃ including output and safety; over by 173678.                                 ┃
+┃ member2 / reply (fixture/member2): context 1024; needs up to 174702          ┃
+┃ including output and safety; over by 173678.                                 ┃
+┃ perplexity / reply (fixture/member3): context 1024; needs up to 174702       ┃
+┃ including output and safety; over by 173678.                                 ┃
+┃ /help: Open contextual help                                                  ┃
+┃ Read the diagnostic before retrying. Only failed ordinary replies that have  ┃
+┃ not been retried offer t; cancelled replies: send again (Up recalls it);     ┃
+┃ Topics: Errors and recovery · / search · Tab index                           ┃
+┃ 1-18 of 40 · PgDn more                                                       ┃
+┗ PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━┛
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

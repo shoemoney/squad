@@ -131,6 +131,10 @@ fn check_tools(list: &Value) {
         .collect();
     names.sort_unstable();
     assert_eq!(names, TOOLS);
+    for tool in tools {
+        jsonschema::validator_for(&tool["inputSchema"]).expect("valid input schema");
+        jsonschema::validator_for(&tool["outputSchema"]).expect("valid output schema");
+    }
     for (name, max) in [("squad_negative_nancy", 5.0), ("squad_grill", 10.0)] {
         let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
         assert_eq!(
@@ -1429,6 +1433,8 @@ fn mode_call(name: &str, args: Value) -> Value {
 fn assert_review(root: &Path, result: &Value) {
     assert_ne!(result["isError"], true, "{result}");
     let result = &result["structuredContent"];
+    assert!(!result["summary"].as_str().unwrap().is_empty());
+    assert!(!result.to_string().contains("/sessions/"), "{result}");
     assert_eq!(result["status"], "COMPLETE", "{result}");
     assert!(
         !result["revised_plan"].as_str().unwrap().is_empty(),
@@ -1506,8 +1512,29 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
         .unwrap();
     }
     let path = &response["structuredContent"]["report_path"];
+    let private_root = root.path().join("room").to_string_lossy().into_owned();
+    let report = std::fs::read_to_string(path.as_str().unwrap()).unwrap();
+    assert!(
+        !report.contains(&private_root),
+        "public report exposes private cache root"
+    );
+    assert!(
+        !report.contains("/sessions/"),
+        "public report exposes a session locator"
+    );
+    let before_chain = provider.chat_bodies().len();
     let chained=session.call("tools/call",mode_call("squad_negative_nancy",json!({"path":path,"members":["member0","member1","member2"],"rounds":1,"max_usd":100}))).await;
     assert_review(root.path(), &chained);
+    for body in provider.chat_bodies().iter().skip(before_chain) {
+        assert!(
+            !body.to_string().contains(&private_root),
+            "chained input exposes private cache root"
+        );
+        assert!(
+            !body.to_string().contains("/sessions/"),
+            "chained input exposes a session locator"
+        );
+    }
     let requests = provider.chat_bodies().len();
     for args in [
         json!({"subject":"Plan","members":["member0"]}),
@@ -1545,6 +1572,10 @@ async fn modes_other_fronts_use_existing_engines() {
         let response = session.call("tools/call", mode_call(name, args)).await;
         assert_ne!(response["isError"], true, "{name}: {response}");
         let result = &response["structuredContent"];
+        assert!(!result["summary"].as_str().unwrap().is_empty());
+        assert!(!result.to_string().contains("/sessions/"), "{result}");
+        let schema = squad_cli::mcp::types::output_schema(true);
+        jsonschema::validate(&json!(schema), result).unwrap();
         assert_eq!(result["status"], "COMPLETE", "{name}: {result}");
         assert!(Path::new(result["report_path"].as_str().unwrap()).is_file());
         if name == "squad_tournament" {
@@ -1737,7 +1768,7 @@ async fn modes_tasks_extension_completes_and_cancels() {
     let start = session
         .call(
             "tools/call",
-            mode_call(
+            task_mode_call(
                 "squad_negative_nancy",
                 json!({"subject":"Plan","rounds":1,"max_usd":100}),
             ),
@@ -1761,7 +1792,7 @@ async fn modes_tasks_extension_completes_and_cancels() {
     let start = session
         .call(
             "tools/call",
-            mode_call(
+            task_mode_call(
                 "squad_negative_nancy",
                 json!({"subject":"Plan","rounds":5,"max_usd":100}),
             ),
@@ -2140,7 +2171,11 @@ async fn modes_max_usd_covers_all_rounds_and_repairs_before_dispatch() {
         let plan: String = db
             .query_row(
                 "SELECT plan_json FROM contests WHERE contest_id=?",
-                [first["contest_id"].as_str().unwrap()],
+                [Path::new(first["report_path"].as_str().unwrap())
+                    .file_stem()
+                    .unwrap()
+                    .to_str()
+                    .unwrap()],
                 |row| row.get(0),
             )
             .unwrap();
@@ -2252,19 +2287,31 @@ async fn modes_http_tasks_are_bound_to_the_creating_session() {
     let token_path = root.path().join("token");
     std::fs::write(&token_path, token).unwrap();
     std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let addr = listener.local_addr().unwrap();
-    drop(listener);
     let mut child = offline_squad(root.path(), &provider)
-        .args(["--http", &addr.to_string(), "--token-file"])
+        .args(["--http", "127.0.0.1:0", "--token-file"])
         .arg(token_path)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
-    let endpoint = format!("http://{addr}/mcp");
+    let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+    let endpoint =
+        squad_test_support::timeout(Duration::from_secs(10), "HTTP session startup", async {
+            loop {
+                let line = lines
+                    .next_line()
+                    .await
+                    .unwrap()
+                    .expect("HTTP server exited before listening");
+                if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
+                    break format!("http://{address}");
+                }
+            }
+        })
+        .await
+        .unwrap();
     let post = || {
         client
             .post(&endpoint)
@@ -2315,7 +2362,7 @@ async fn modes_http_tasks_are_bound_to_the_creating_session() {
         .json(&request(
             2,
             "tools/call",
-            mode_call(
+            task_mode_call(
                 "squad_negative_nancy",
                 json!({"subject":"Plan", "rounds":1,"max_usd":100}),
             ),
@@ -2370,4 +2417,450 @@ async fn modes_http_tasks_are_bound_to_the_creating_session() {
     assert_eq!(http_message(response).await["error"]["code"], -32602);
     child.kill().await.unwrap();
     child.wait().await.unwrap();
+}
+
+const DIRECT_TOOLS: [&str; 5] = [
+    "squad_negative_nancy",
+    "squad_blow_it_up",
+    "squad_tournament",
+    "squad_grill",
+    "squad_forge",
+];
+
+fn direct_args(name: &str) -> Value {
+    let mut args = json!({"subject":"Build a database with authentication and rollback.", "members":["member0","member1","member2"], "max_usd":100});
+    if matches!(name, "squad_negative_nancy" | "squad_grill") {
+        args["rounds"] = json!(1);
+    }
+    args
+}
+
+struct ConformanceHttp {
+    next_id: std::sync::atomic::AtomicU64,
+    child: Child,
+    client: reqwest::Client,
+    endpoint: String,
+    session: reqwest::header::HeaderValue,
+}
+
+impl ConformanceHttp {
+    async fn start(root: &Path, provider: &offline::OfflineServer, daily: &str) -> Self {
+        let path = root.join("http-token");
+        std::fs::write(&path, "conformance-fixture-token-0123456789abcdef").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
+        let mut child = offline_squad(root, provider)
+            .env("SQUAD_DAILY_MAX_USD", daily)
+            .args(["--http", "127.0.0.1:0", "--token-file"])
+            .arg(path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+        let endpoint =
+            squad_test_support::timeout(Duration::from_secs(10), "HTTP startup", async {
+                loop {
+                    let line = lines.next_line().await.unwrap().expect("server startup");
+                    if let Some(addr) = line.strip_prefix("Squad MCP HTTP listening on ") {
+                        break format!("http://{addr}");
+                    }
+                }
+            })
+            .await
+            .unwrap();
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let response = client
+            .post(&endpoint)
+            .bearer_auth("conformance-fixture-token-0123456789abcdef")
+            .header("Accept", "application/json, text/event-stream")
+            .json(&request(1, "initialize", initialize_params()))
+            .send()
+            .await
+            .unwrap();
+        let session = response.headers()["Mcp-Session-Id"].clone();
+        check_initialize(&rpc_result(http_message(response).await, 1));
+        let http = Self {
+            child,
+            client,
+            endpoint,
+            session,
+            next_id: std::sync::atomic::AtomicU64::new(100),
+        };
+        assert_eq!(
+            http.post()
+                .json(&initialized())
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            202
+        );
+        http
+    }
+
+    fn post(&self) -> reqwest::RequestBuilder {
+        self.client
+            .post(&self.endpoint)
+            .bearer_auth("conformance-fixture-token-0123456789abcdef")
+            .header("Accept", "application/json, text/event-stream")
+            .header("Mcp-Session-Id", self.session.clone())
+            .header("MCP-Protocol-Version", PROTOCOL_VERSION)
+    }
+
+    async fn call(&self, method: &str, params: Value) -> Value {
+        let id = self
+            .next_id
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let response = http_send(self.post().json(&request(id, method, params)))
+            .await
+            .unwrap();
+        rpc_result(http_message(response).await, id)
+    }
+
+    async fn finish(mut self) {
+        self.child.kill().await.unwrap();
+        self.child.wait().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    let list = session.call("tools/list", json!({})).await;
+    check_tools(&list);
+    for name in TOOLS
+        .into_iter()
+        .filter(|name| !DIRECT_TOOLS.contains(name))
+    {
+        let tool = list["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["name"] == name)
+            .unwrap();
+        let invalid = tool["inputSchema"]["required"]
+            .as_array()
+            .map(|keys| {
+                keys.iter()
+                    .map(|key| (key.as_str().unwrap().to_owned(), json!(42)))
+                    .collect::<serde_json::Map<_, _>>()
+            })
+            .unwrap_or_else(|| serde_json::Map::from_iter([("unexpected".into(), json!(true))]));
+        let result = session.tool_response(name, json!(invalid)).await;
+        assert_eq!(result["isError"], true, "{name}: {result}");
+    }
+    assert!(provider.chat_bodies().is_empty());
+    for name in DIRECT_TOOLS {
+        let tool = list["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["name"] == name)
+            .unwrap();
+        let args = direct_args(name);
+        jsonschema::validate(&tool["inputSchema"], &args).unwrap();
+        let result = session.tool(name, args).await;
+        jsonschema::validate(&tool["outputSchema"], &result).unwrap();
+        assert!(!result["summary"].as_str().unwrap().is_empty());
+        assert!(!result.to_string().contains("/sessions/"));
+        let count = provider.chat_bodies().len();
+        for args in [
+            json!({}),
+            json!({"subject":42}),
+            json!({"subject":"x".repeat(1048577)}),
+            json!({"subject":"x".repeat(900_000),"rounds":255}),
+            json!({"subject":"x".repeat(900_000),"path":"plan.md"}),
+            json!({"path":"../outside.md"}),
+            json!({"path":"/etc/passwd"}),
+        ] {
+            let result = session.tool_error(name, args).await;
+            assert!(
+                result.to_string().len() < 16384,
+                "refusal echoes rejected material"
+            );
+            jsonschema::validate(&tool["outputSchema"], &result).unwrap();
+        }
+        assert_eq!(provider.chat_bodies().len(), count);
+    }
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn conformance_http_every_direct_tool_schema_validity_and_refusals() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("oversized.md"), "x".repeat(1048577)).unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let http = ConformanceHttp::start(root.path(), &provider, "200").await;
+    let list = http.call("tools/list", json!({})).await;
+    check_tools(&list);
+    for name in DIRECT_TOOLS {
+        let schema = &list["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["name"] == name)
+            .unwrap()["outputSchema"];
+        let result = http
+            .call("tools/call", mode_call(name, direct_args(name)))
+            .await;
+        assert_ne!(result["isError"], true, "{result}");
+        jsonschema::validate(schema, &result["structuredContent"]).unwrap();
+        assert!(
+            !result["structuredContent"]
+                .to_string()
+                .contains("/sessions/")
+        );
+        let count = provider.chat_bodies().len();
+        for args in [
+            json!({}),
+            json!({"subject":42}),
+            json!({"path":"oversized.md"}),
+            json!({"path":"../outside.md"}),
+            json!({"path":"/etc/passwd"}),
+        ] {
+            let result = http.call("tools/call", mode_call(name, args)).await;
+            assert_eq!(result["isError"], true, "{result}");
+            jsonschema::validate(schema, &result["structuredContent"]).unwrap();
+        }
+        assert_eq!(provider.chat_bodies().len(), count);
+    }
+    let oversized = http
+        .post()
+        .json(&request(
+            3,
+            "tools/call",
+            mode_call(DIRECT_TOOLS[0], json!({"subject":"x".repeat(1048577)})),
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(oversized.status(), 413);
+    // One contest and one read can share a transport session without blocking.
+    let (contest, roster) = tokio::join!(
+        http.call(
+            "tools/call",
+            mode_call("squad_grill", direct_args("squad_grill"))
+        ),
+        http.call("tools/call", json!({"name":"squad_roster","arguments":{}}))
+    );
+    assert_ne!(contest["isError"], true, "{contest}");
+    assert_ne!(roster["isError"], true, "{roster}");
+    http.finish().await;
+    let root = tempfile::tempdir().unwrap();
+    let http = ConformanceHttp::start(root.path(), &provider, "0.000001").await;
+    let count = provider.chat_bodies().len();
+    for name in DIRECT_TOOLS {
+        let result = http
+            .call("tools/call", mode_call(name, direct_args(name)))
+            .await;
+        assert_eq!(result["isError"], true, "{result}");
+        assert_eq!(
+            result["structuredContent"]["code"], "DAILY_MAX_REACHED",
+            "{result}"
+        );
+    }
+    assert_eq!(provider.chat_bodies().len(), count);
+    http.finish().await;
+}
+
+async fn assert_direct_idle(root: &Path, live: Option<&ConformanceHttp>) {
+    let session = squad_cli::sessions::select(&root.join("room"), Some(""), false).unwrap();
+    let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+    squad_test_support::timeout(Duration::from_secs(8),"direct contest stopped",async {
+        loop {
+            let active:i64=db.query_row("SELECT COUNT(*) FROM contests WHERE active=1",[],|r|r.get(0)).unwrap();
+            let work:i64=db.query_row("SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL AND status IN ('queued','running')",[],|r|r.get(0)).unwrap();
+            let plans:i64=db.query_row("SELECT COUNT(*) FROM reservations WHERE attempt IS NULL",[],|r|r.get(0)).unwrap();
+            if active==0 && work==0 && plans==0 {
+                let settled = if let Some(http) = live {
+                    // Durable cancellation fences work immediately. A member
+                    // acknowledges transport/accounting completion separately.
+                    let stopped: String = db.query_row("SELECT MAX(e.accepted_at) FROM events e JOIN contests c ON c.updated_seq=e.seq WHERE c.active=0", [], |r| r.get(0)).unwrap();
+                    let stopped = chrono::DateTime::parse_from_rfc3339(&stopped).unwrap();
+                    let owners = db.prepare("SELECT DISTINCT w.target FROM work w JOIN attempts a ON a.work_id=w.work_id WHERE w.contest_id IS NOT NULL AND w.target<>'judge'").unwrap().query_map([], |r| r.get::<_, String>(0)).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+                    assert!(!owners.is_empty(), "contest must include a started member; work={:?}; session={}", db.prepare("SELECT w.target,w.status,COUNT(a.work_id) FROM work w LEFT JOIN attempts a ON a.work_id=w.work_id GROUP BY w.work_id").unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,i64>(2)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap(), session.data_dir.display());
+                    let result = http.call("tools/call", json!({"name":"squad_roster","arguments":{}})).await;
+                    let participants = result["structuredContent"]["participants"].as_array().unwrap();
+                    owners.iter().all(|owner| participants.iter().any(|p| {
+                        p["nick"] == owner.as_str()
+                            && p["workId"].is_null()
+                            && matches!(p["status"].as_str(), Some("idle" | "error" | "offline"))
+                            && p["observedAt"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).is_some_and(|at| at > stopped)
+                    }))
+                } else { true };
+                if settled { break; }
+            }
+            sleep(Duration::from_millis(20)).await;
+        }
+    }).await.unwrap();
+}
+
+#[tokio::test]
+async fn conformance_disconnect_stdio_stops_contest_before_room_shutdown() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 1500)
+        .await
+        .unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    session
+        .write(request(
+            2,
+            "tools/call",
+            mode_call(DIRECT_TOOLS[0], direct_args(DIRECT_TOOLS[0])),
+        ))
+        .await;
+    squad_test_support::timeout(Duration::from_secs(8), "provider started", async {
+        while provider.chat_bodies().is_empty() {
+            sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let StdioMcp {
+        mut child,
+        input,
+        output,
+        ..
+    } = session;
+    drop(input);
+    drop(output);
+    assert!(
+        squad_test_support::timeout(
+            Duration::from_secs(8),
+            "stdio disconnect exit",
+            child.wait()
+        )
+        .await
+        .unwrap()
+        .unwrap()
+        .success()
+    );
+    assert_direct_idle(root.path(), None).await;
+    let count = provider.chat_bodies().len();
+    sleep(Duration::from_millis(1700)).await;
+    assert_eq!(
+        provider.chat_bodies().len(),
+        count,
+        "no calls after disconnect"
+    );
+    #[cfg(feature = "review-state")]
+    for failed_tool in DIRECT_TOOLS {
+        let failed_root = tempfile::tempdir().unwrap();
+        let failed_provider = offline::OfflineServer::start("happy", 0, 1500)
+            .await
+            .unwrap();
+        let mut command = offline_squad(failed_root.path(), &failed_provider);
+        command.env("SQUAD_REVIEW_MCP_ADMISSION_ERROR", "1");
+        let mut failed = StdioMcp::start(&mut command).await;
+        let error = failed
+            .tool_error(failed_tool, direct_args(failed_tool))
+            .await;
+        assert_eq!(error["code"], "UNAVAILABLE", "{error}");
+        let selected =
+            squad_cli::sessions::select(&failed_root.path().join("room"), Some(""), false).unwrap();
+        let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+        let contests: i64 = db
+            .query_row("SELECT COUNT(*) FROM contests", [], |r| r.get(0))
+            .unwrap();
+        assert!(contests > 0, "injected error must occur after admission");
+        failed.finish().await;
+        // Shutdown success must imply cleanup is durable, without waiting for a
+        // background task after process exit.
+        let active: i64 = db
+            .query_row("SELECT COUNT(*) FROM contests WHERE active=1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        let work: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL AND status IN ('queued','running')", [], |r| r.get(0)).unwrap();
+        let plans: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM reservations WHERE attempt IS NULL",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!((active, work, plans), (0, 0, 0));
+        let calls = failed_provider.chat_bodies().len();
+        sleep(Duration::from_millis(1700)).await;
+        assert_eq!(
+            failed_provider.chat_bodies().len(),
+            calls,
+            "no calls after error shutdown"
+        );
+    }
+}
+
+#[tokio::test]
+async fn conformance_http_cancellation_and_abrupt_post_disconnect_stop_work() {
+    for cancel in [true, false] {
+        eprintln!("cancellation fixture explicit_notification={cancel}");
+        let root = tempfile::tempdir().unwrap();
+        let provider = offline::OfflineServer::start("happy", 0, 1500)
+            .await
+            .unwrap();
+        let http = ConformanceHttp::start(root.path(), &provider, "200").await;
+        let response = http
+            .post()
+            .json(&request(
+                10,
+                "tools/call",
+                mode_call(DIRECT_TOOLS[0], direct_args(DIRECT_TOOLS[0])),
+            ))
+            .send()
+            .await
+            .unwrap();
+        squad_test_support::timeout(Duration::from_secs(8), "provider started", async {
+            while provider.chat_bodies().is_empty() {
+                sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        if cancel {
+            assert_eq!(http.post().json(&json!({"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":10,"reason":"test cancellation"}})).send().await.unwrap().status(),202);
+        }
+        // No DELETE and no cancellation notification in the disconnect case.
+        drop(response);
+        assert_direct_idle(root.path(), Some(&http)).await;
+        let count = provider.chat_bodies().len();
+        sleep(Duration::from_millis(1700)).await;
+        assert_eq!(
+            provider.chat_bodies().len(),
+            count,
+            "no calls after cancellation/disconnect"
+        );
+        http.finish().await;
+    }
+}
+
+fn task_mode_call(name: &str, args: Value) -> Value {
+    let mut call = mode_call(name, args);
+    call["_meta"]["io.modelcontextprotocol/clientCapabilities"] =
+        json!({"extensions":{"io.modelcontextprotocol/tasks":{}}});
+    call
+}
+
+#[tokio::test]
+async fn conformance_task_capable_client_can_request_a_blocking_result() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut init = initialize_params();
+    init["capabilities"] = json!({"extensions":{"io.modelcontextprotocol/tasks":{}}});
+    let mut session =
+        StdioMcp::start_params(&mut offline_squad(root.path(), &provider), init).await;
+    let result = session
+        .call(
+            "tools/call",
+            mode_call(DIRECT_TOOLS[0], direct_args(DIRECT_TOOLS[0])),
+        )
+        .await;
+    assert_review(root.path(), &result);
+    session.finish().await;
 }

@@ -47,15 +47,24 @@ pub fn tidy_path(path: &std::path::Path) -> String {
     }
 }
 
-/// Wrap at directory separators; never split a path component in the middle.
+/// Wrap at directory separators; mark oversized components without splitting
+/// graphemes or allowing path control characters into terminal output.
 pub fn wrap_path(path: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
+    let path = crate::markdown::sanitize(path).replace(['\n', '\t'], " ");
     let mut lines = vec![String::new()];
     for part in path.split_inclusive('/') {
-        if lines.last().unwrap().width() + part.width() > width && !lines.last().unwrap().is_empty()
+        let part = shorten_middle(part, width);
+        if crate::text::display_width(lines.last().unwrap())
+            .saturating_add(crate::text::display_width(&part))
+            > width
+            && !lines.last().unwrap().is_empty()
         {
             lines.push(String::new());
         }
-        lines.last_mut().unwrap().push_str(part);
+        lines.last_mut().unwrap().push_str(&part);
     }
     lines.join("\n")
 }
@@ -102,6 +111,28 @@ pub struct StartupScreen {
     judge_model: String,
 }
 impl StartupScreen {
+    pub fn help(&self) -> crate::widgets::help::HelpState {
+        let mut help =
+            crate::widgets::help::HelpState::read_only(crate::help::HelpContext::ModelScan);
+        let mut lines = vec![if self.setup {
+            "Setup scan: wait for the results, or Ctrl+C to quit. Esc/q outside help also quits setup.".to_owned()
+        } else {
+            "Opening the room: wait for the checks, or Ctrl+C to quit.".to_owned()
+        }];
+        if let Some(status) = &self.catalog_status {
+            lines.push(crate::markdown::sanitize(status));
+        }
+        for seat in &self.seats {
+            let status = match &seat.result {
+                None => "waiting for this check".into(),
+                Some(Ok(result)) | Some(Err(result)) => crate::markdown::sanitize(result),
+            };
+            lines.push(format!("{}: {status}", seat.nick));
+        }
+        help.notice = Some(lines.join("\n"));
+        help
+    }
+
     pub fn new(config: &SquadConfig) -> Self {
         Self {
             notice: None,
@@ -175,7 +206,7 @@ impl StartupScreen {
         }
         let theme = &self.theme;
         let footer: &[(&str, &str)] = if self.setup {
-            &[("Esc", "Quit"), ("?", "Help")]
+            &[("Esc", "Back"), ("?", "Help")]
         } else {
             &[("Ctrl+C", "Quit"), ("?", "Help")]
         };
@@ -355,15 +386,11 @@ impl StartupScreen {
 
 /// Cut to `width` columns with an ellipsis; only ever used on identifiers.
 fn clip(text: &str, width: usize) -> String {
-    if text.width() <= width {
-        return text.to_owned();
-    }
-    let kept: String = text.chars().take(width.saturating_sub(1)).collect();
-    format!("{kept}…")
+    crate::text::help_prefix(text, width)
 }
 
 fn fit_nick(nick: &str, width: usize) -> String {
-    nick.chars().take(width).collect()
+    crate::text::help_prefix(nick, width)
 }
 
 /// Terminal ownership begins synchronously, before the async worker pool and
@@ -497,7 +524,13 @@ pub async fn wait<T>(
     let mut progress_open = true;
     let mut help: Option<crate::widgets::help::HelpState> = None;
     let mut background = None;
+    let mut completed = None;
     loop {
+        if help.is_none()
+            && let Some(result) = completed.take()
+        {
+            return Ok(Some((result, guard, terminal)));
+        }
         if guard.capabilities().background != background {
             background = guard.capabilities().background;
             screen.set_background(background);
@@ -511,11 +544,12 @@ pub async fn wait<T>(
                     }
                     if !event::poll(Duration::ZERO)? { break; }
                     for event in guard.filter_event(event::read()?) {
+                    if let Event::Paste(text) = &event && let Some(help) = &mut help { help.paste(text); continue; }
                     if let Event::Key(key) = event && key.kind != KeyEventKind::Release {
                         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) { return Ok(None); }
-                        if screen.notice.is_some() && key.code == KeyCode::Enter { screen.notice = None; }
+                        if help.is_none() && screen.notice.is_some() && key.code == KeyCode::Enter { screen.notice = None; }
                         if let Some(state) = &mut help { if state.key(&key) { help = None; } }
-                        else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Help) { help = Some(crate::widgets::help::HelpState::new(crate::help::HelpContext::Startup)); }
+                        else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Help) { help = Some(screen.help()); }
                     }
                     }
                 }
@@ -532,11 +566,16 @@ pub async fn wait<T>(
                 })?;
             }
             signal = signals.wait() => { return Err(io::Error::new(io::ErrorKind::Interrupted, Interrupted(signal))); },
-            result = &mut opening, if screen.notice.is_none() => {
+            result = &mut opening, if screen.notice.is_none() && completed.is_none() => {
                 while let Ok(update) = progress.try_recv() { screen.update(update); }
-                terminal.draw(|frame| screen.render(frame.area(),frame.buffer_mut(),started.elapsed()))?;
-                tokio::time::sleep(Duration::from_millis(750)).await;
-                return Ok(Some((result, guard, terminal)));
+                if let Some(help) = &mut help {
+                    help.set_origin_notice("Startup checks finished. Close help to return to the room or its recovery options.".into());
+                    completed = Some(result);
+                } else {
+                    terminal.draw(|frame| screen.render(frame.area(),frame.buffer_mut(),started.elapsed()))?;
+                    tokio::time::sleep(Duration::from_millis(750)).await;
+                    return Ok(Some((result, guard, terminal)));
+                }
             },
         }
     }
@@ -759,7 +798,7 @@ pub fn render_ping_failure_themed(
         &[
             ("Enter/r", "Retry check"),
             ("m", "Choose different models"),
-            ("q/Esc", "Quit"),
+            ("q", "Quit"),
             ("?", "Help"),
         ],
     );
@@ -871,7 +910,7 @@ pub fn render_ping_failure_themed(
     if credits {
         lines.push(Line::raw("  a        Add credits (show link)"));
     }
-    lines.push(Line::raw("  q/Esc    Quit"));
+    lines.push(Line::raw("  q        Quit"));
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(body, buffer);
@@ -889,7 +928,11 @@ pub fn render_ping_help_themed(theme: &Theme, area: Rect, buffer: &mut ratatui::
         area,
         buffer,
         "Model check help",
-        &[("?", "Close help"), ("Esc", "Close help"), ("q", "Quit")],
+        &[
+            ("?", "Close help"),
+            ("Esc", "Close help"),
+            ("q", "Close help"),
+        ],
     );
     Paragraph::new("Retry after waiting for a rate limit. If OpenRouter no longer has a model, press m to choose different models here.\n\nContinue leaves failed members out of this session only; nothing is changed on disk.\n\nA working judge and at least one working member are required.\n\nFree models are limited and unreliable; /ping rechecks them inside the room.")
         .wrap(ratatui::widgets::Wrap { trim: false })
@@ -919,18 +962,49 @@ pub fn render_scan_help_themed(theme: &Theme, area: Rect, buffer: &mut ratatui::
         .render(body, buffer);
 }
 
+pub fn recovery_help(report: &squad_core::ping::PingReport) -> crate::widgets::help::HelpState {
+    let mut help = crate::widgets::help::HelpState::read_only(crate::help::HelpContext::Startup);
+    let mut lines = vec![
+        format!(
+            "Model checks need attention: {} answered; {} failed.",
+            report.models.iter().filter(|m| m.ok).count(),
+            report.models.iter().filter(|m| !m.ok).count()
+        ),
+        "> Enter/r: Retry the check (preselected). m: Choose different models. q/Esc: Quit.".into(),
+    ];
+    if report.can_continue() {
+        lines.push("c: Continue without failed members for this session only.".into());
+    }
+    if report
+        .models
+        .iter()
+        .any(|m| m.failure() == Some(squad_core::ping::FailureKind::NeedsCredits))
+    {
+        lines.push("a: Show the account credits link.".into());
+    }
+    lines.extend(
+        report
+            .models
+            .iter()
+            .filter(|m| !m.ok)
+            .map(|model| format!("{}: {}", model.nick, model.explanation())),
+    );
+    help.notice = Some(lines.join("\n"));
+    help
+}
+
 pub async fn recover(
     report: &squad_core::ping::PingReport,
     mut guard: TerminalGuard,
     mut terminal: StartupTerminal,
     config: &SquadConfig,
 ) -> io::Result<(Recovery, StartupSession)> {
-    let mut help = false;
+    let mut help: Option<crate::widgets::help::HelpState> = None;
     let mut credits_link = false;
     loop {
         let theme = crate::wizard::setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
-            if !help && !credits_link {
+            if help.is_none() && !credits_link {
                 render_ping_failure_themed(&theme, report, frame.area(), frame.buffer_mut());
             }
             if credits_link {
@@ -939,7 +1013,7 @@ pub async fn recover(
                     frame.area(),
                     frame.buffer_mut(),
                     "Add OpenRouter credits",
-                    &[("Enter/Esc", "Back to options"), ("q", "Quit")],
+                    &[("Enter/Esc/q", "Back to options"), ("F1/?", "Help")],
                 );
                 use ratatui::widgets::Widget;
                 Paragraph::new(
@@ -947,8 +1021,8 @@ pub async fn recover(
                 )
                 .render(body, frame.buffer_mut());
             }
-            if help {
-                render_ping_help_themed(&theme, frame.area(), frame.buffer_mut());
+            if let Some(help) = &help {
+                crate::widgets::help::render_themed(help, frame.area(), frame.buffer_mut(), &theme);
             }
         })?;
         tokio::time::sleep(Duration::from_millis(30)).await;
@@ -956,16 +1030,31 @@ pub async fn recover(
             continue;
         }
         for event in guard.filter_event(event::read()?) {
+            if let Event::Paste(text) = &event
+                && let Some(help) = &mut help
+            {
+                help.paste(text);
+                continue;
+            }
             if let Event::Key(key) = event
                 && key.kind != KeyEventKind::Release
             {
+                if let Some(open) = &mut help
+                    && !(key.code == KeyCode::Char('c')
+                        && key.modifiers.contains(KeyModifiers::CONTROL))
+                {
+                    if open.key(&key) {
+                        help = None;
+                    }
+                    continue;
+                }
                 match key.code {
                     KeyCode::Enter | KeyCode::Esc if credits_link => {
                         credits_link = false;
                         continue;
                     }
                     KeyCode::Char('a')
-                        if !help
+                        if help.is_none()
                             && report.models.iter().any(|m| {
                                 m.failure() == Some(squad_core::ping::FailureKind::NeedsCredits)
                             }) =>
@@ -973,7 +1062,7 @@ pub async fn recover(
                         credits_link = true;
                         continue;
                     }
-                    KeyCode::Char('m') if !help && !credits_link => {
+                    KeyCode::Char('m') if help.is_none() && !credits_link => {
                         return Ok((
                             Recovery::ChooseModels,
                             StartupSession {
@@ -984,8 +1073,12 @@ pub async fn recover(
                             },
                         ));
                     }
+                    KeyCode::Char('q') if credits_link => {
+                        credits_link = false;
+                        continue;
+                    }
                     KeyCode::Char('q') => (),
-                    KeyCode::Esc if !help => (),
+                    KeyCode::Esc if help.is_none() => continue,
                     KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                         return Ok((
                             Recovery::Interrupted,
@@ -997,15 +1090,17 @@ pub async fn recover(
                             },
                         ));
                     }
-                    KeyCode::Esc if help => {
-                        help = false;
-                        continue;
-                    }
                     KeyCode::Char('?') | KeyCode::F(1) => {
-                        help = !help;
+                        help = Some(if credits_link {
+                            crate::widgets::help::HelpState::read_only(
+                                crate::help::HelpContext::CreditsLink,
+                            )
+                        } else {
+                            recovery_help(report)
+                        });
                         continue;
                     }
-                    KeyCode::Char('r') | KeyCode::Enter if !help && !credits_link => {
+                    KeyCode::Char('r') | KeyCode::Enter if help.is_none() && !credits_link => {
                         return Ok((
                             Recovery::Retry,
                             StartupSession {
@@ -1016,7 +1111,9 @@ pub async fn recover(
                             },
                         ));
                     }
-                    KeyCode::Char('c') if !help && !credits_link && report.can_continue() => {
+                    KeyCode::Char('c')
+                        if help.is_none() && !credits_link && report.can_continue() =>
+                    {
                         return Ok((
                             Recovery::Continue,
                             StartupSession {
@@ -1045,30 +1142,37 @@ pub async fn recover(
 
 /// Fit one locator line, retaining both ends (especially the filename suffix).
 pub fn shorten_middle(text: &str, width: usize) -> String {
-    use unicode_width::UnicodeWidthChar;
-    if text.width() <= width {
-        return text.into();
-    }
+    use unicode_segmentation::UnicodeSegmentation;
     if width == 0 {
         return String::new();
     }
+    let clean = crate::text::single_line(text);
+    let text = clean.as_ref();
+    if crate::text::display_width(text) <= width {
+        return text.into();
+    }
     let left = (width - 1) / 2;
     let right = width - 1 - left;
-    let take = |chars: Vec<char>, budget: usize| {
-        let mut used = 0;
-        chars
-            .into_iter()
-            .take_while(|c| {
-                used += c.width().unwrap_or(0);
-                used <= budget
-            })
-            .collect::<String>()
-    };
-    let prefix = take(text.chars().collect(), left);
-    let suffix = take(text.chars().rev().collect(), right)
-        .chars()
-        .rev()
-        .collect::<String>();
+    let mut used = 0usize;
+    let mut prefix_end = 0;
+    for (offset, grapheme) in text.grapheme_indices(true) {
+        used = used.saturating_add(crate::text::grapheme_width(grapheme));
+        if used > left {
+            break;
+        }
+        prefix_end = offset + grapheme.len();
+    }
+    let mut used = 0usize;
+    let mut suffix_start = text.len();
+    for (offset, grapheme) in text.grapheme_indices(true).rev() {
+        used = used.saturating_add(crate::text::grapheme_width(grapheme));
+        if used > right {
+            break;
+        }
+        suffix_start = offset;
+    }
+    let prefix = &text[..prefix_end];
+    let suffix = &text[suffix_start..];
     format!("{prefix}…{suffix}")
 }
 

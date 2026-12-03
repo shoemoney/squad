@@ -1,0 +1,1370 @@
+[
+  {
+    "group": 4,
+    "name": "forecast",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/forecast",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "blow_it_up",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/blow_it_up",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "grill",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/grill",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "decide",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/decide",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "trace",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/trace",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negotiate",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/negotiate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "bass_ackwards_prd",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/bass_ackwards_prd",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tournament",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/tournament",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negative_nancy",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/negative_nancy",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debate",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/debate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forge",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/forge",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tune",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/tune",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "census",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/census",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "crosscheck",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/crosscheck",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "survey",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/survey",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "rank",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/rank",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "readback",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/readback",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "probe",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/probe",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debug",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-dark-on-dark/debug",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forecast",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/forecast",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "blow_it_up",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/blow_it_up",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "grill",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/grill",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "decide",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/decide",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "trace",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/trace",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negotiate",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/negotiate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "bass_ackwards_prd",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/bass_ackwards_prd",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tournament",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/tournament",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negative_nancy",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/negative_nancy",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debate",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/debate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forge",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/forge",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tune",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/tune",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "census",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/census",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "crosscheck",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/crosscheck",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "survey",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/survey",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "rank",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/rank",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "readback",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/readback",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "probe",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/probe",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debug",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-dark/debug",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forecast",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/forecast",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "blow_it_up",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/blow_it_up",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "grill",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/grill",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "decide",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/decide",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "trace",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/trace",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negotiate",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/negotiate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "bass_ackwards_prd",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/bass_ackwards_prd",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tournament",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/tournament",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negative_nancy",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/negative_nancy",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debate",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/debate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forge",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/forge",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tune",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/tune",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "census",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/census",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "crosscheck",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/crosscheck",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "survey",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/survey",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "rank",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/rank",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "readback",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/readback",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "probe",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/probe",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debug",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-light/debug",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forecast",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/forecast",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "blow_it_up",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/blow_it_up",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "grill",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/grill",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "decide",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/decide",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "trace",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/trace",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negotiate",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/negotiate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "bass_ackwards_prd",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/bass_ackwards_prd",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tournament",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/tournament",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negative_nancy",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/negative_nancy",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debate",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/debate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forge",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/forge",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tune",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/tune",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "census",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/census",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "crosscheck",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/crosscheck",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "survey",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/survey",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "rank",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/rank",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "readback",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/readback",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "probe",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/probe",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debug",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "dark",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-dark-on-dark/debug",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forecast",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/forecast",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "blow_it_up",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/blow_it_up",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "grill",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/grill",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "decide",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/decide",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "trace",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/trace",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negotiate",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/negotiate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "bass_ackwards_prd",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/bass_ackwards_prd",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tournament",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/tournament",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negative_nancy",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/negative_nancy",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debate",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/debate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forge",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/forge",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tune",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/tune",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "census",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/census",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "crosscheck",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/crosscheck",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "survey",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/survey",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "rank",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/rank",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "readback",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/readback",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "probe",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/probe",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debug",
+    "size": [
+      120,
+      36
+    ],
+    "theme": "light",
+    "profile": "dark",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/120x36-light-on-dark/debug",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forecast",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/forecast",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "blow_it_up",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/blow_it_up",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "grill",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/grill",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "decide",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/decide",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "trace",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/trace",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negotiate",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/negotiate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "bass_ackwards_prd",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/bass_ackwards_prd",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tournament",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/tournament",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "negative_nancy",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/negative_nancy",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debate",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/debate",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "forge",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/forge",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "tune",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/tune",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "census",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/census",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "crosscheck",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/crosscheck",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "survey",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/survey",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "rank",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/rank",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "readback",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/readback",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "probe",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/probe",
+    "status": "reached"
+  },
+  {
+    "group": 4,
+    "name": "debug",
+    "size": [
+      80,
+      24
+    ],
+    "theme": "light",
+    "profile": "light",
+    "path": "/Users/shoemoney/squad-review10-retained/resumed/group4/80x24-light-on-light/debug",
+    "status": "reached"
+  }
+]

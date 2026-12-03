@@ -111,3 +111,88 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
     assert!(!output.contains("Entrant A") && !output.contains("labelMap"));
     insta::assert_snapshot!(output);
 }
+
+#[test]
+fn stored_round_and_replay_maps_survive_export_and_save_without_guessing_from_rank_order() {
+    use squad_core::export::{
+        ExportSource, StoreExportSource,
+        result::{self, ResultMeta},
+    };
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("room.db");
+    let mut db = squad_store::open(&path).unwrap();
+    squad_store::schema::migrate(&mut db).unwrap();
+    let contest = ContestId::new();
+    let cases = [CaseId::new(), CaseId::new()];
+    db.execute("INSERT INTO room_meta(room_id,schema_version,epoch,next_event_seq,next_history_pos) VALUES('main',1,1,4,1)", []).unwrap();
+    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES(?,'tournament',1,1,'{}',0)", [contest.to_string()]).unwrap();
+    let setup = TournamentSetup {
+        entry_tokens: None,
+        jury: TournamentJury::Judge,
+        contest_id: contest,
+        prompt_message_id: MessageId::new(),
+        prompt: "A public status plan".into(),
+        entrants: vec![nick("alpha"), nick("beta")],
+        judge_model: "fixture/judge".into(),
+        total_rounds: 1,
+    };
+    db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(1,?,'main',1,1,'tournament.setup',?,NULL,'system','[\"me\"]',?,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z',1,0,1)", rusqlite::params![EventId::new().to_string(), contest.to_string(), serde_json::to_string(&setup).unwrap()]).unwrap();
+    for (i, case) in cases.iter().enumerate() {
+        let ranking = TournamentRanking {
+            peer: None,
+            contest_id: contest,
+            case_id: *case,
+            round: 1,
+            replay: i as u8,
+            ranking: vec![TournamentRank {
+                nick: nick("alpha"),
+                rank: 1,
+                score: Some(9),
+                critique: Some("More complete than B's plan.".into()),
+                forfeited: false,
+            }],
+        };
+        let seq = i as i64 + 2;
+        db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(?,?,'main',1,1,'tournament.ranking',?,NULL,'system','[\"me\"]',?,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z',?,0,1)", rusqlite::params![seq, EventId::new().to_string(), contest.to_string(), serde_json::to_string(&ranking).unwrap(), seq]).unwrap();
+        for (label, member) in if i == 0 {
+            [("A", "beta"), ("B", "alpha")]
+        } else {
+            [("A", "alpha"), ("B", "beta")]
+        } {
+            db.execute("INSERT INTO tournament_labels(contest_id,round,replay,label,nick) VALUES(?,1,?,?,?)", rusqlite::params![contest.to_string(), i as i64, label, member]).unwrap();
+        }
+    }
+    db.execute("UPDATE room_meta SET next_event_seq=4", [])
+        .unwrap();
+    drop(db);
+    let snapshot = StoreExportSource::new(&path).snapshot().unwrap();
+    assert_eq!(
+        snapshot.tournament_labels[&cases[0]][1],
+        ("B".into(), nick("alpha"))
+    );
+    assert_eq!(
+        snapshot.tournament_labels[&cases[1]][1],
+        ("B".into(), nick("beta"))
+    );
+    let output = render(&snapshot, ExportScope::Tournament, Some(contest)).unwrap();
+    for legend in ["A = beta; B = alpha", "A = alpha; B = beta"] {
+        assert!(output.contains(legend), "{output}");
+    }
+    assert!(output.contains("More complete than B's plan."));
+    let mut missing = snapshot.clone();
+    missing.tournament_labels.clear();
+    let unknown = render(&missing, ExportScope::Tournament, Some(contest)).unwrap();
+    assert!(unknown.contains("stored round/replay map is unavailable"));
+    assert!(!unknown.contains("A = alpha") && !unknown.contains("B = alpha"));
+    let saved = result::render(
+        &output,
+        ContestKind::Tournament,
+        &ResultMeta {
+            label: "Tournament".into(),
+            topic: "Public status plan".into(),
+            partial: true,
+            ..Default::default()
+        },
+    );
+    assert!(saved.contains("A = beta; B = alpha") && saved.contains("A = alpha; B = beta"));
+}

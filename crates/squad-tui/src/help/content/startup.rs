@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Startup: HelpTopic = HelpTopic {
     id: "startup",
     title: "Startup checklist",
-    summary: "Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits are temporary: a busy model usually answers again in a minute. A model OpenRouter no longer has needs a replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID marks models that cost money. Ctrl+C exits.",
+    summary: "Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits can be temporary: follow the provider retry time before trying again. A model OpenRouter no longer has needs a replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID marks models that cost money. Ctrl+C exits.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -55,7 +55,7 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste it privately; Enter validates, o opens the key page, Esc quits without saving.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately; Enter validates. Alt+o opens the key page; all unmodified printable characters enter text; Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -70,7 +70,7 @@ pub static WizardKey: HelpTopic = HelpTopic {
 pub static ModelPicker: HelpTopic = HelpTopic {
     id: "models",
     title: "Choose models",
-    summary: "/models opens the model picker. Arrows or j and k move; Space toggles; f selects working free models. Enter saves 1–12 members. r retries, Esc goes back, q quits. Free models are listed first and marked FREE: zero prompt and completion prices, but limited and unreliable. PAID models are charged to your OpenRouter credits and need credits to be ticked. The highlighted row shows the full model name and what to do about a failure. Paid scans need approval.",
+    summary: "/models opens the model picker. Arrows or j and k move; Space toggles; f selects working free models. Enter saves 1–12 members. r retries, Esc and q go back one step. Free models are listed first and marked FREE: zero prompt and completion prices, but limited and unreliable. PAID models are charged to your OpenRouter credits and need credits to be ticked. The highlighted row shows the full model name and what to do about a failure. Paid scans need approval.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -90,14 +90,14 @@ pub static ModelPicker: HelpTopic = HelpTopic {
 pub static ModelCheck: HelpTopic = HelpTopic {
     id: "ping",
     title: "Model reachability",
-    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes. Rate limited means busy; retry later. Paid checks use the ordinary daily budget. Esc closes the table.",
+    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary daily budget. Esc closes the table.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("/ping", "Check the room models")],
     tips: &[
-        "squad doctor runs the same check. --no-ping skips it; --ping forces fresh startup requests.",
+        "squad doctor checks configuration offline. squad doctor --online reads catalog and key status without billed model probes. Use /ping for reachability checks; --no-ping skips startup checks and --ping forces fresh startup requests.",
     ],
     see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
 };
@@ -106,15 +106,101 @@ pub static ModelCheck: HelpTopic = HelpTopic {
 pub static ScanConsent: HelpTopic = HelpTopic {
     id: "scan-approval",
     title: "Approve a model scan",
-    summary: "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured daily cap. No paid model is called before approval. Esc returns to the key, q quits, and ? closes help.",
+    summary: "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured daily cap. No paid model is called before approval. Esc and q return to the key; ? closes help.",
     keys: &[
         ("f", "Scan free models"),
         ("a", "Approve paid checks"),
         ("Esc", "Back to key"),
-        ("q", "Quit"),
+        ("q", "Back to key"),
         ("?", "Help"),
     ],
     commands: &[],
     tips: &["Free-tier keys skip this choice and check only free candidates."],
     see_also: &[HelpContext::WizardKey, HelpContext::ModelPicker],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ModelScan: HelpTopic = HelpTopic {
+    id: "model-scan",
+    title: "Checking the models",
+    summary: "Squad is checking which models can answer and follow the contest format. Keep waiting is the default. Results lead to model selection or the room. Ctrl+C stops the check. Help never approves paid checks or starts another scan.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help; during setup, Esc or q outside help cancels the check and returns to the prior step without saving.",
+    ],
+    see_also: &[HelpContext::ModelPicker, HelpContext::Startup],
+};
+#[allow(non_upper_case_globals)]
+pub static KeyCheck: HelpTopic = HelpTopic {
+    id: "key-check",
+    title: "Checking your key",
+    summary: "Squad is checking the key with the configured provider. Keep waiting is the default. A successful check leads to scan choices; a failed check returns to key entry with its cause. Esc or Ctrl+C cancels the check and returns to key entry without saving.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "Close help with Esc to return to the check. If the provider is unreachable, check connectivity with squad doctor --online after quitting, then retry setup.",
+    ],
+    see_also: &[HelpContext::WizardKey, HelpContext::ModelScan],
+};
+
+#[allow(non_upper_case_globals)]
+pub static CatalogWait: HelpTopic = HelpTopic {
+    id: "catalog-wait",
+    title: "Reading model information",
+    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc, q or Ctrl+C outside help cancels the lookup. Setup returns to key entry or keeps the model picker; no settings are saved.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If the catalog is unreachable, the next step explains whether an included list or missing price estimate was used. Close help to continue. Never assume a failed price lookup makes a paid model free.",
+    ],
+    see_also: &[HelpContext::ScanConsent, HelpContext::ModelPicker],
+};
+
+#[allow(non_upper_case_globals)]
+pub static CreditsLink: HelpTopic = HelpTopic {
+    id: "account-credits",
+    title: "Account credits",
+    summary: "A selected model needs account credits. This screen only shows the OpenRouter credits link; it does not make a payment or start another check. Enter or Esc returns to the recovery options. q also returns to the recovery options; Ctrl+C exits when no work is running.",
+    keys: &[
+        ("Enter", "Back to recovery options"),
+        ("Esc", "Back to recovery options"),
+        ("q", "Quit"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit"),
+    ],
+    commands: &[],
+    tips: &[
+        "After adding credits in your browser, return to the recovery options and retry. You can choose different models instead of adding credits.",
+    ],
+    see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ReadinessGate: HelpTopic = HelpTopic {
+    id: "contest-readiness",
+    title: "Models are not ready for this contest",
+    summary: "Some chosen models did not pass the contest checks. s swaps them for ready models and is the initial default; r runs anyway; c, q or Esc cancels. Arrows change the choice and Enter chooses it. Running anyway can stall or end early. Normal budget checks still apply. Ctrl+C exits.",
+    keys: &[
+        ("Up", "Previous choice"),
+        ("Down", "Next choice"),
+        ("Enter", "Choose the highlighted option"),
+        ("Esc", "Cancel this contest request"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit Squad"),
+    ],
+    commands: &[],
+    tips: &[
+        "If there are too few ready replacements, Swap opens model selection. Cancel keeps the request from being sent. Recheck or replace the affected models before starting again. Opening help never chooses Run anyway.",
+    ],
+    see_also: &[HelpContext::ModelPicker, HelpContext::ModelCheck],
 };

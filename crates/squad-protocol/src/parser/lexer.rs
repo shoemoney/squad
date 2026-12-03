@@ -19,6 +19,7 @@ pub struct Token {
     pub span: Span,
 }
 
+#[allow(clippy::unwrap_used)] // The cursors stay below raw.len() and advance only by complete UTF-8 characters.
 pub fn tokenize(raw: &str) -> Result<Vec<Token>, ParseError> {
     let mut tokens = Vec::new();
     let mut i = 0;

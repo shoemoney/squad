@@ -555,7 +555,7 @@ async fn prepare_artifact(
             result::render_answers(text, &meta)
         }
         (SaveSource::Text(text) | SaveSource::PartialText(text), _) => {
-            text.trim().to_owned() + "\n"
+            squad_protocol::human::deduplicate_finding_descriptions(text.trim()) + "\n"
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
             result::render(&md, kind, &meta)

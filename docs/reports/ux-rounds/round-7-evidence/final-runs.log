@@ -1,0 +1,282 @@
+cancel-final-80x24 Expected screen not reached; current screen preserved in unreached.txt
+cancel-final-120x36 Expected screen not reached; current screen preserved in unreached.txt
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 45036)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 45037)
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 45038)
+Exception occurred during processing of request from ('127.0.0.1', 45039)
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 437, in handle
+    self.handle_one_request()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 425, in handle_one_request
+    method()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 85, in do_POST
+    self.reply()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 110, in reply
+    connection.request(self.command, self.path, body, {'Content-Type': 'application/json', 'Authorization': 'Bearer fixture-key'})
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1303, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1349, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1298, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1058, in _send_output
+    self.send(msg)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 996, in send
+    self.connect()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 962, in connect
+    self.sock = self._create_connection(
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 857, in create_connection
+    raise err
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 845, in create_connection
+    sock.connect(sa)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 437, in handle
+    self.handle_one_request()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 425, in handle_one_request
+    method()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 85, in do_POST
+    self.reply()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 110, in reply
+    connection.request(self.command, self.path, body, {'Content-Type': 'application/json', 'Authorization': 'Bearer fixture-key'})
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1303, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1349, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1298, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1058, in _send_output
+    self.send(msg)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 996, in send
+    self.connect()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 962, in connect
+    self.sock = self._create_connection(
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 857, in create_connection
+    raise err
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 845, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 61] Connection refused
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 437, in handle
+    self.handle_one_request()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 425, in handle_one_request
+    method()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 85, in do_POST
+    self.reply()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 110, in reply
+    connection.request(self.command, self.path, body, {'Content-Type': 'application/json', 'Authorization': 'Bearer fixture-key'})
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1303, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1349, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1298, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1058, in _send_output
+    self.send(msg)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 996, in send
+    self.connect()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 962, in connect
+    self.sock = self._create_connection(
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 857, in create_connection
+    raise err
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 845, in create_connection
+    sock.connect(sa)
+----------------------------------------
+Traceback (most recent call last):
+ConnectionRefusedError: [Errno 61] Connection refused
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 437, in handle
+    self.handle_one_request()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 425, in handle_one_request
+    method()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 85, in do_POST
+    self.reply()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 110, in reply
+    connection.request(self.command, self.path, body, {'Content-Type': 'application/json', 'Authorization': 'Bearer fixture-key'})
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1303, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1349, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1298, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1058, in _send_output
+    self.send(msg)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 996, in send
+    self.connect()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 962, in connect
+    self.sock = self._create_connection(
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 857, in create_connection
+    raise err
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 845, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 61] Connection refused
+ConnectionRefusedError: [Errno 61] Connection refused
+----------------------------------------
+----------------------------------------
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 45059)
+Traceback (most recent call last):
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 437, in handle
+    self.handle_one_request()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 425, in handle_one_request
+    method()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 85, in do_POST
+    self.reply()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 110, in reply
+    connection.request(self.command, self.path, body, {'Content-Type': 'application/json', 'Authorization': 'Bearer fixture-key'})
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1303, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1349, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1298, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1058, in _send_output
+    self.send(msg)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 996, in send
+    self.connect()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 962, in connect
+    self.sock = self._create_connection(
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 857, in create_connection
+    raise err
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 845, in create_connection
+    sock.connect(sa)
+----------------------------------------
+ConnectionRefusedError: [Errno 61] Connection refused
+Exception occurred during processing of request from ('127.0.0.1', 45060)
+----------------------------------------
+Traceback (most recent call last):
+----------------------------------------
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 437, in handle
+    self.handle_one_request()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 425, in handle_one_request
+    method()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 85, in do_POST
+    self.reply()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 110, in reply
+    connection.request(self.command, self.path, body, {'Content-Type': 'application/json', 'Authorization': 'Bearer fixture-key'})
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1303, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1349, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1298, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1058, in _send_output
+    self.send(msg)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 996, in send
+    self.connect()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 962, in connect
+    self.sock = self._create_connection(
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 857, in create_connection
+    raise err
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 845, in create_connection
+    sock.connect(sa)
+Exception occurred during processing of request from ('127.0.0.1', 45061)
+ConnectionRefusedError: [Errno 61] Connection refused
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 45062)
+Traceback (most recent call last):
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 437, in handle
+    self.handle_one_request()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 425, in handle_one_request
+    method()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 85, in do_POST
+    self.reply()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 110, in reply
+    connection.request(self.command, self.path, body, {'Content-Type': 'application/json', 'Authorization': 'Bearer fixture-key'})
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1303, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1349, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1298, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1058, in _send_output
+    self.send(msg)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 996, in send
+    self.connect()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 962, in connect
+    self.sock = self._create_connection(
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 857, in create_connection
+    raise err
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 845, in create_connection
+    sock.connect(sa)
+Traceback (most recent call last):
+ConnectionRefusedError: [Errno 61] Connection refused
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 683, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 360, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socketserver.py", line 747, in __init__
+    self.handle()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 437, in handle
+    self.handle_one_request()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/server.py", line 425, in handle_one_request
+    method()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 85, in do_POST
+    self.reply()
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/provider.py", line 110, in reply
+    connection.request(self.command, self.path, body, {'Content-Type': 'application/json', 'Authorization': 'Bearer fixture-key'})
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1303, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1349, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1298, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 1058, in _send_output
+    self.send(msg)
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 996, in send
+    self.connect()
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/http/client.py", line 962, in connect
+    self.sock = self._create_connection(
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 857, in create_connection
+    raise err
+  File "/Users/shoemoney/.local/share/uv/python/cpython-3.10-macos-aarch64-none/lib/python3.10/socket.py", line 845, in create_connection
+    sock.connect(sa)
+----------------------------------------
+ConnectionRefusedError: [Errno 61] Connection refused
+----------------------------------------

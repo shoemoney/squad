@@ -1,0 +1,3 @@
+changed_pixels=263059 (0.801227) diff=docs/reports/ux-rounds/round-7-evidence/theme-diff.png
+changed_pixels=SIZE MISMATCH: 720x456 / 1080x684 diff=docs/reports/ux-rounds/round-7-evidence/size-diff.png
+changed_pixels=0 (0) diff=docs/reports/ux-rounds/round-7-evidence/self-diff.png

@@ -1,0 +1,145 @@
+//! Specific repairs for every setup failure construction site.
+pub const REPAIRS: &[(&str, &str)] = &[
+    (
+        "Cannot draw setup choices.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. No changes were saved; Continue setup is the safe default when the choices can be displayed.",
+    ),
+    (
+        "Cannot read setup choices.",
+        "Check terminal input and restart squad setup. No changes were saved. Enter or Esc keeps editing when the choices can accept input; q explicitly quits setup.",
+    ),
+    (
+        "Cannot create configuration directory.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "Cannot create private configuration.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "Cannot draw catalog update.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot draw model picker.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot draw setup scan.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot draw setup.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot prepare existing settings privately.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "Cannot read catalog input.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot read configuration file.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "Cannot read existing settings; choose a new --env-file for setup.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "Cannot read picker input.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot read price-check input.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot read scan input.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot read setup input.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot replace configuration.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "Cannot save configuration.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "Cannot start setup screen.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Cannot start setup terminal.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. No new settings are saved until confirmation.",
+    ),
+    (
+        "Could not reach OpenRouter; check connectivity and retry.",
+        "Open Quit setup choices with Esc, check connectivity and system TLS with squad doctor --online, then restart setup. The key has not been saved.",
+    ),
+    (
+        "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "HTTP client unavailable.",
+        "Open Quit setup choices with Esc, check connectivity and system TLS with squad doctor --online, then restart setup. The key has not been saved.",
+    ),
+    (
+        "Invalid candidate nick.",
+        "The catalog contains an invalid member name. Refresh with squad catalog and restart setup using valid catalog entries. Nothing was saved.",
+    ),
+    (
+        "Invalid configuration path.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+    (
+        "Invalid key format.",
+        "Paste a valid key without spaces, then press Enter. Nothing is saved yet. Esc opens Quit setup choices; Continue setup is selected.",
+    ),
+    (
+        "Invalid key response; retry.",
+        "The provider did not return a usable key check. Press Enter to check again after the provider recovers, or open Quit setup choices with Esc.",
+    ),
+    (
+        "Invalid provider URL.",
+        "Open Quit setup choices with Esc and correct OPENROUTER_BASE_URL to an HTTP or HTTPS endpoint without a username or password. Restart setup after correcting the endpoint.",
+    ),
+    (
+        "Key rejected; create or paste another key.",
+        "Paste a valid key without spaces, then press Enter. Nothing is saved yet. Esc opens Quit setup choices; Continue setup is selected.",
+    ),
+    (
+        "No free models available; retry catalog update.",
+        "Run squad doctor --online to check catalog access, then restart squad setup. Choose available free models or explicitly approve a paid scan when offered.",
+    ),
+    (
+        "Paste a key without whitespace.",
+        "Paste a valid key without spaces, then press Enter. Nothing is saved yet. Esc opens Quit setup choices; Continue setup is selected.",
+    ),
+    (
+        "Provider error; try again.",
+        "The provider did not return a usable key check. Press Enter to check again after the provider recovers, or open Quit setup choices with Esc.",
+    ),
+    (
+        "Rate limited; wait and try again.",
+        "Wait for the provider retry time before pressing Enter again. Esc exits without saving; retrying immediately may hit the same limit.",
+    ),
+    (
+        "Setup destination must be a regular configuration file; choose --env-file with a writable file path.",
+        "Keep the existing private settings file unchanged. Choose a new writable file with squad setup --env-file <new-file>, or repair the directory permissions and retry.",
+    ),
+];
+pub fn repair(cause: &str) -> Option<&'static str> {
+    REPAIRS
+        .iter()
+        .find(|(known, _)| cause.starts_with(known.trim_end_matches('.')))
+        .map(|(_, fix)| *fix)
+}

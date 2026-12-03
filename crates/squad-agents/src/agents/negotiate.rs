@@ -58,7 +58,12 @@ pub async fn execute(
                         epoch: grant.epoch,
                         output: EnvelopePayload::ContestArtifact(ContestArtifact {
                             kind: Some(ContestKind::Negotiate),
-                            round: Some(data["round"].as_u64().unwrap_or(0) as u32),
+                            round: Some(
+                                data.get("round")
+                                    .map(super::stored_u32)
+                                    .transpose()?
+                                    .unwrap_or(0),
+                            ),
                             actor: Some(actor),
                             audience: Some(ArtifactAudience::Human),
                             body: Some(body.clone()),

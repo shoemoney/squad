@@ -3,11 +3,26 @@ source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
 🏆  Congratulations! Member0 is your champion.                                   
-0 findings remain · 0 fixed                                                     
+Result ready. Read the report for its outcome and evidence.                     
 Saved to shoe-marketplace-plan.md                                               
 Now what?                                                                       
 [Tournament] → Blow it up → Patch → Negative Nancy → PRD                        
->[b] [n] [p] [g] [f] [r] [a] [w] [v] [q] ? more                                 
-Unavailable: No surviving findings yet. Run an attack, write the PRD, or leave. 
-↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad        
-Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept
+                                                                                
+> [b] 💣  Blow it up · quote at start                                            
+  [n] !  Negative Nancy · quote at start                                        
+  [p] ✎  Patch the holes · unavailable                                          
+  [q] →  Back to the room · free                                                
+  More actions · Enter expands · Tab folds                                      
+                                                                                
+    Everyone attacks the plan; keep the holes that survive                      
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

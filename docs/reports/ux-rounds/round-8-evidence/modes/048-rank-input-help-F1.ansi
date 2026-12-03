@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / New room
+          [1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mRank mode[0m                                                                                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Enter material for Rank mode.                                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Ranking criterion, then a line --, then one item per line.                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Ctrl+J: insert a newline, or paste multiple lines.                                               [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Choose the participants after entering the material. The next preview checks the format and      [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m cost.                                                                                            [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Enter: review participants next. Esc: return to mode selection with your material kept. Close    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m help first to edit; opening help never submits.                                                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m If the format is refused, keep the draft and correct the named missing section.                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Order items through pairwise comparisons. Choose it to order existing items pairwise; choose     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Decide for an explicit scoring rubric. Review the order and explanations.                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Enter: Continue to participants                                                                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Ctrl+J: Insert a newline                                                                         [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Esc: Return to mode selection                                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m F1: Help                                                                                         [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Command-prompt examples below include the mode command. In this guided step, enter only the      [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m material described above.                                                                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m @all $rank impact for effort                                                                     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m --                                                                                               [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m feature A                                                                                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m feature B                                                                                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m feature C: Start (use your configured roster)                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m /stop: Stop active work                                                                          [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m /save: Save selected result                                                                      [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m /export rank: Export latest contest transcript and evidence for this mode                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mIf this went wrong[0m                                                                               [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Results appear in the transcript. Esc twice within two seconds also stops the active contest.    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Availability and participant requirements are checked before admission.                          [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mTopics: Rank mode · / search · Tab index                                                        [39m [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [38;2;145;149;157m1-30 of 45 · PgDn more                                                                          [39m [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;145;149;157m
+

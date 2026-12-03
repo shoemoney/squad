@@ -90,6 +90,7 @@ pub fn rank(ruling: &BlowItUpRuling, pool: &BlowItUpPool) -> Vec<RankedFinding> 
     });
     rows.into_iter().map(|(_, r)| r).collect()
 }
+#[allow(clippy::unwrap_used)] // Each defeating quote was cloned from an existing Text value, whose constructor rejects empty strings.
 pub fn report(
     ruling: &BlowItUpRuling,
     pool: &BlowItUpPool,
@@ -152,6 +153,7 @@ pub fn report(
 }
 /// Preserve every finding that the application did not kill. This is an
 /// evidence projection, not a substitute model verdict or an invented mitigation.
+#[allow(clippy::unwrap_used)] // The generated unruled reason and summary contain nonempty fixed prose.
 pub fn unruled(pool: &BlowItUpPool, tally: &BlowItUpTally) -> BlowItUpRuling {
     BlowItUpRuling {
         findings: pool

@@ -10,7 +10,8 @@ fn report() -> RankReport {
         "b".parse().unwrap(),
         "c".parse().unwrap(),
     ];
-    let (pairs, votes_per_pair, deal) = squad_core::orchestrator::rank::design(3, &nicks, 9);
+    let (pairs, votes_per_pair, deal) =
+        squad_core::orchestrator::rank::try_design(3, &nicks, 9).unwrap();
     RankReport {
         setup: RankSetup {
             criterion: "Impact".into(),
@@ -37,10 +38,13 @@ fn report() -> RankReport {
             room_words: 500,
         },
         batches: BTreeMap::new(),
-        tally: Some(squad_core::orchestrator::rank::fit(
-            &[vec![0, 3, 3], vec![0, 0, 2], vec![0, 1, 0]],
-            &[],
-        )),
+        tally: Some(
+            squad_core::orchestrator::rank::try_fit(
+                &[vec![0, 3, 3], vec![0, 0, 2], vec![0, 1, 0]],
+                &[],
+            )
+            .unwrap(),
+        ),
         explanation: None,
         skipped: vec!["b".parse().unwrap()],
         reason: "judge_failed".into(),
@@ -57,11 +61,18 @@ fn report_preserves_app_order_audit_and_judge_failure() {
         .unwrap();
     r.tally.as_mut().unwrap().split_pairs = vec![pair.pair_id.clone()];
     let human = report_text(&r, false);
-    assert!(human.contains("I2 vs I3 (2–1)"));
+    assert!(human.contains("Search vs Icons (2–1)"));
+    assert!(report_text(&r, true).contains("I2 vs I3 (2–1)"));
     let full = report_text(&r, true);
-    assert!(human.contains("1. I1 — Fix data loss"));
-    assert!(human.contains("judge_failed"));
-    assert!(human.contains("Skipped at rank.compare: @b"));
+    assert!(human.contains("1. Fix data loss"));
+    assert!(full.contains("1. I1 — Fix data loss"));
+    assert!(human.contains("The judge could not finish this step."));
+    assert!(!human.contains("judge_failed"));
+    assert!(human.contains("Members without usable comparisons: @b"));
+    assert!(full.contains("Skipped at rank.compare: @b"));
+    for internal in ["I1", "I2", "I3", "P1", "C1-2-3", "rank.compare"] {
+        assert!(!human.contains(internal), "human report leaks {internal}");
+    }
     assert!(full.contains("Win matrix and fitted strengths"));
     assert!(full.contains("All judgments"));
     assert!(!full.contains("promptRefs") && !full.contains("models"));
@@ -91,6 +102,10 @@ fn full_export_maps_raw_judgments_and_honors_visibility() {
             }],
         },
     );
+    let expected = format!(
+        "Compared “{}” with “{}”; chose “{}”: More impact",
+        r.setup.items[d.a].text, r.setup.items[d.b].text, r.setup.items[d.b].text
+    );
     let id = ContestId::new();
     let a = ContestArtifact {
         contest_id: id,
@@ -110,14 +125,26 @@ fn full_export_maps_raw_judgments_and_honors_visibility() {
         ..Default::default()
     };
     let output = render(&snapshot, id).unwrap();
-    assert!(output.contains("winner=B; More impact"));
+    assert!(output.contains(&expected));
     for leak in ["Some(", "Member(", "Nick("] {
         assert!(!output.contains(leak), "export leaks {leak}: {output}");
     }
-    assert!(output.contains("A=I") && output.contains("B=I"));
+    assert!(!output.contains("A=I") && !output.contains("B=I"));
     assert!(render(&snapshot, ContestId::new()).is_err());
     let mut hidden = a;
     hidden.audience = Some(ArtifactAudience::Case);
     snapshot.events = vec![event(serde_json::to_value(hidden).unwrap())];
     assert!(render(&snapshot, id).is_err());
+}
+
+#[test]
+fn readable_rank_outcome_preserves_existing_prose_and_explains_the_success_token() {
+    let mut report = report();
+    report.reason = "ranked".into();
+    assert!(
+        report_text(&report, false)
+            .contains("Result: ranked by the accepted pairwise comparisons.")
+    );
+    report.reason = "Too few valid comparisons were returned to rank the items.".into();
+    assert!(report_text(&report, false).contains("Too few valid comparisons"));
 }

@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+ready                │ Ask everyone: @all <question>                                            │
+member1 · 1          │ Ask one: @member0 …                                                      │
+ready                │ Run a contest: type $ to see 19 modes                                    │
+member2 · 2          │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+ready                ╰──────────────────────────────────────────────────────────────────────────╯
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Next: Write @all and a question, then press Enter. · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> Design a synthetic bounded offline queue
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

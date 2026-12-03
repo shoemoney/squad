@@ -278,7 +278,8 @@ async fn repairs_survive_recovery_and_round_boundaries_remain_frozen() {
                     HistoryRole::User,
                     None,
                     "LATE_FUTURE_CANARY".into(),
-                ),
+                )
+                .unwrap(),
             )?;
             tx.execute("UPDATE room_meta SET epoch=epoch+1", [])?;
             tx.execute("UPDATE cases SET epoch=(SELECT epoch FROM room_meta)", [])?;

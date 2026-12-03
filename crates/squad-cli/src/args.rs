@@ -8,10 +8,19 @@ use squad_protocol::{ContestId, ExportScope};
     name = "squad",
     version,
     about = "Start a new session and run the TUI",
-    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 130 interrupted",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted",
     propagate_version = true
 )]
 pub struct Cli {
+    /// Emit versioned JSON for programs; never prompt
+    #[arg(long, global = true)]
+    pub json: bool,
+    /// Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+    #[arg(long, global = true)]
+    pub plain: bool,
+    /// Suppress human command output and progress (JSON results remain available)
+    #[arg(long, global = true)]
+    pub quiet: bool,
     /// Colour theme (squad theme list shows available names)
     #[arg(long, global = true)]
     pub theme: Option<String>,
@@ -164,7 +173,23 @@ impl Parser for Cli {
             normalized.remove(normalized.len() - 2);
         }
         let matches = Self::command().try_get_matches_from(normalized)?;
-        Self::from_arg_matches(&matches)
+        let mut cli = Self::from_arg_matches(&matches)?;
+        match &mut cli.command {
+            Some(Command::Send(args)) => args.json = cli.json,
+            Some(Command::Sessions { json }) => *json = cli.json,
+            Some(Command::Run {
+                command: RunCommand::Plan(args),
+            }) => args.json = cli.json,
+            _ => {}
+        }
+        if matches!(&cli.command, Some(Command::Send(args)) if args.message.is_empty() && args.file.is_none())
+        {
+            return Err(clap::Error::raw(
+                clap::error::ErrorKind::MissingRequiredArgument,
+                "Supply a message, - for stdin, or --file <path>",
+            ));
+        }
+        Ok(cli)
     }
 }
 
@@ -172,7 +197,14 @@ impl Parser for Cli {
 fn normalization_value_arg(arg: &str) -> bool {
     matches!(
         arg,
-        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "--theme" | "--from" | "-o"
+        "--env-file"
+            | "--data-dir"
+            | "--bus-log"
+            | "--quote"
+            | "--theme"
+            | "--from"
+            | "--file"
+            | "-o"
     )
 }
 
@@ -193,6 +225,15 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// List available modes without configuration or provider calls
+    #[command(after_help = "Examples:\n  squad modes\n  squad modes --json")]
+    Modes,
+    /// Run a planning chain without opening the terminal UI
+    #[command(after_help = "Examples:\n  squad run plan 'Build a task service' -o service-prd.md")]
+    Run {
+        #[command(subcommand)]
+        command: RunCommand,
+    },
     /// List themes or create a custom TOML theme
     #[command(
         after_help = "Examples:\n  squad theme list\n  squad theme new my-theme --from dracula"
@@ -242,8 +283,8 @@ pub enum Command {
         after_help = "Examples:\n  squad sessions\n  squad sessions --json\n  squad -r <short-id>"
     )]
     Sessions {
-        /// Print one JSON array instead of the table
-        #[arg(long)]
+        /// Print a versioned sessions envelope instead of the table
+        #[arg(skip)]
         json: bool,
     },
     /// Run independent checks and print one labeled result per check
@@ -294,14 +335,17 @@ pub struct Mcp {
     pub oauth_subject: Option<String>,
 }
 
-#[derive(Debug, Args)]
+#[derive(Debug, Default, Args)]
 pub struct Send {
     /// Smaller tournament entry ceiling; admission reprices it before any work
     #[arg(long, value_parser = clap::value_parser!(u32).range(256..=8192))]
     pub tournament_entry_tokens: Option<u32>,
     /// Message with recipients, for example @all hello
-    #[arg(value_name = "message")]
+    #[arg(value_name = "message", default_value = "", conflicts_with = "file")]
     pub message: String,
+    /// Read the complete message from a UTF-8 file; use - for stdin
+    #[arg(long, value_name = "path")]
+    pub file: Option<PathBuf>,
     /// Resolve committed event sequences to quote references; accept at most 12
     #[arg(long, value_name = "seq", num_args = 1, value_delimiter = ',', value_parser = clap::value_parser!(u64).range(1..))]
     pub quote: Vec<u64>,
@@ -309,9 +353,9 @@ pub struct Send {
     #[arg(long)]
     pub yes: bool,
     /// Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
-    #[arg(long)]
+    #[arg(skip)]
     pub json: bool,
-    /// Print raw accounting updates instead of coalesced call summaries
+    /// Print diagnostic event payloads and raw accounting updates
     #[arg(long)]
     pub verbose: bool,
     /// Exit after durable commit, print the accepted cursor, and leave accepted work for the next interactive open
@@ -327,6 +371,7 @@ pub struct Export {
 }
 
 impl Export {
+    // ExportScope is a derived unit enum: serialization always yields a string.
     fn scopes() -> impl Iterator<Item = (ExportScope, String)> {
         [
             ExportScope::Room,
@@ -409,10 +454,20 @@ impl Args for Export {
 
 impl FromArgMatches for Export {
     fn from_arg_matches(matches: &clap::ArgMatches) -> Result<Self, clap::Error> {
-        let (name, args) = matches.subcommand().expect("required export scope");
+        let (name, args) = matches.subcommand().ok_or_else(|| {
+            clap::Error::raw(
+                clap::error::ErrorKind::MissingSubcommand,
+                "An export scope is required",
+            )
+        })?;
         let scope = Self::scopes()
             .find(|(_, candidate)| candidate == name)
-            .expect("clap validated scope")
+            .ok_or_else(|| {
+                clap::Error::raw(
+                    clap::error::ErrorKind::InvalidSubcommand,
+                    "Unknown export scope",
+                )
+            })?
             .0;
         let id = if scope == ExportScope::Room {
             None
@@ -435,9 +490,10 @@ impl FromArgMatches for Export {
 impl Cli {
     fn exit_argument_error(error: clap::Error) -> ! {
         let usage = error.use_stderr();
-        let json = usage && std::env::args().any(|arg| arg == "--json");
+        let json = usage && std::env::args_os().any(|arg| arg == "--json");
         if json {
             let _ = crate::output::Output {
+                quiet: false,
                 json: true,
                 stdout: &mut std::io::stdout(),
                 stderr: &mut std::io::stderr(),
@@ -794,4 +850,45 @@ pub enum CatalogCommand {
         #[arg(long)]
         max_usd: Option<f64>,
     },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum RunCommand {
+    /// Tournament, attack, patch, Nancy, then save a PRD; no human picks are guessed
+    #[command(
+        after_help = "Examples:\n  squad run plan 'Build a task service' -o service-prd.md\n  squad run plan --file goal.txt --json"
+    )]
+    Plan(Plan),
+}
+#[derive(Debug, clap::Args)]
+pub struct Plan {
+    /// Goal to plan, or - for stdin
+    #[arg(default_value = "", conflicts_with = "file")]
+    pub goal: String,
+    /// Read the goal from a UTF-8 file
+    #[arg(long)]
+    pub file: Option<PathBuf>,
+    /// Destination must end in -prd.md (otherwise use the core's saved path)
+    #[arg(short = 'o', long)]
+    pub output: Option<PathBuf>,
+    /// Emit schemaVersion 1 JSON lines
+    #[arg(skip)]
+    pub json: bool,
+}
+
+#[cfg(test)]
+mod malformed_export_matches {
+    use super::*;
+    #[test]
+    fn missing_and_unrecognized_export_scopes_return_clap_errors() {
+        let error = Export::from_arg_matches(&clap::ArgMatches::default()).unwrap_err();
+        assert_eq!(error.kind(), clap::error::ErrorKind::MissingSubcommand);
+        let matches = clap::Command::new("export")
+            .subcommand(clap::Command::new("unknown"))
+            .try_get_matches_from(["export", "unknown"])
+            .unwrap();
+        let error = Export::from_arg_matches(&matches).unwrap_err();
+        assert_eq!(error.kind(), clap::error::ErrorKind::InvalidSubcommand);
+        assert!(error.to_string().contains("export scope"));
+    }
 }

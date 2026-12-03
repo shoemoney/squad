@@ -25,17 +25,23 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
         "# Forecast: Will the project launch by 2027-12-31?"
     );
     assert!(saved.contains("> **PARTIAL — stopped before completion.**"));
-    let main = saved
-        .split("## Appendix: evidence and provenance")
-        .next()
-        .unwrap();
+    let main = saved.split("## Run details").next().unwrap();
     assert!(!main.contains('{') && !main.contains("```json"), "{main}");
     assert!(
         main.contains("- **Resolution criteria:** Public production release"),
         "{main}"
     );
-    assert!(main.contains("| Direction | Text |"), "{main}");
-    assert!(main.contains("It ended as: cancelled."), "{main}");
+    assert!(
+        main.contains("| Direction")
+            && main.contains("| Text")
+            && main.contains("Team staffed")
+            && main.contains("No validation"),
+        "{main}"
+    );
+    assert!(
+        main.replace('\n', " ").contains("It ended as: cancelled."),
+        "{main}"
+    );
     assert!(
         !main.contains("01a228a1-1f30-70dd"),
         "no UUID in the body: {main}"
@@ -48,13 +54,13 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
 
 #[test]
 fn saved_title_opens_the_document_and_appendix_names_the_evidence_command() {
-    assert!(result::export_note().starts_with("<!-- Squad /export"));
+    assert!(result::export_note().starts_with("> Squad /export"));
     assert!(result::export_note().contains("/save"));
     let saved = result::render(PARTIAL_FORECAST, ContestKind::Forecast, &meta(true));
     let first = saved.lines().next().unwrap();
     assert!(first.starts_with("# Forecast:"), "{first}");
     assert!(saved.contains("`/export forecast "));
-    assert!(saved.contains("<details>"));
+    assert!(!saved.contains("<details>") && saved.contains("## Run details"));
 }
 
 #[test]
@@ -68,23 +74,20 @@ fn a_finished_run_has_no_partial_label_and_no_uuid_before_the_appendix() {
     };
     let saved = result::render(export, ContestKind::Forge, &m);
     assert!(!saved.contains("PARTIAL"));
-    let main = saved
-        .split("## Appendix: evidence and provenance")
-        .next()
-        .unwrap();
-    assert!(main.contains("The artifact 01a228a1 body."), "{main}");
-    assert!(
-        main.contains("## Result\n\nFusion by @a beat the best draft."),
-        "{main}"
-    );
+    let main = saved.split("## Run details").next().unwrap();
+    assert!(main.contains("The artifact Reference 1 body."), "{main}");
+    assert!(main.contains("Fusion by @a beat the best draft."), "{main}");
 }
 
 #[test]
-fn topic_title_shortens_uuids() {
+fn topic_title_names_uuid_references() {
     let mut m = meta(false);
     m.topic = "Review 01a228a1-1f30-70dd-a385-6e9fd6dd5abd".into();
     let saved = result::render_answers("## @a\n\nAnswer\n", &m);
-    assert_eq!(saved.lines().next().unwrap(), "# Forecast: Review 01a228a1");
+    assert_eq!(
+        saved.lines().next().unwrap(),
+        "# Forecast: Review Reference 1"
+    );
 }
 
 #[test]
@@ -103,7 +106,7 @@ fn tournament_summary_includes_the_champions_final_answer_or_non_answer_label() 
         );
         let saved = result::render(&source, ContestKind::Tournament, &ResultMeta::default());
         let summary = saved.split("## Full result").next().unwrap();
-        assert!(summary.contains(answer), "{saved}");
+        assert!(summary.replace('\n', " ").contains(answer), "{saved}");
         assert!(
             saved.contains(&format!("### Champion's final answer\n\n{answer}")),
             "{saved}"
@@ -215,7 +218,10 @@ fn resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable() {
             ..Default::default()
         },
     );
-    assert!(saved.starts_with("# Queue PRD\n\nA durable queue with fenced workers."));
+    assert!(
+        saved.starts_with("# Queue PRD\n\n")
+            && saved.contains("A durable queue with fenced workers.")
+    );
     let opening = saved.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
         !opening.contains('{') && !opening.contains("01900000") && !opening.contains("<!--"),
@@ -230,7 +236,7 @@ fn resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable() {
 }
 
 #[test]
-fn partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix() {
+fn partial_prd_points_to_its_complete_machine_record_without_dumping_it() {
     let source = serde_json::json!({"endResult":"Saved evidence 1:\n{\"source\":\"01900000-0000-7000-8000-000000000001\"}"});
     let full = format!(
         "# Bass ackwards PRD\n\nNo PRD saved. State: stopped.\n\n## Full contest record\n\n### bass_ackwards_prd.setup\n\n```json\n{source}\n```\n"
@@ -243,8 +249,221 @@ fn partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix() {
         "{main}"
     );
     assert!(
-        appendix.contains("<details>")
-            && appendix.contains("```json")
-            && appendix.contains("01900000-0000-7000-8000-000000000001")
+        !appendix.contains("<details>")
+            && !appendix.contains("```json")
+            && appendix.contains("/export forecast 01a228a1-1f30-70dd-a385-6e9fd6dd5abd")
+    );
+}
+
+#[test]
+fn findings_keep_distinct_evidence_and_do_not_repeat_titles_in_any_saved_result_kind() {
+    use ContestKind::*;
+    let title = "Stale worker can commit twice";
+    let material = format!(
+        "Goal\nSaved evidence 1:\n{}",
+        serde_json::json!({
+            "detail":{"title":title,"exploit":format!("{title}."),"raisedBy":"alpha"},
+            "status":"fixed","handling":"Fence stale writes."
+        })
+    );
+    let risks = squad_core::export::bass_ackwards_prd::readable_risks(&material);
+    for kind in [
+        Debate,
+        Tournament,
+        Grill,
+        Census,
+        Crosscheck,
+        Survey,
+        Probe,
+        Forge,
+        Tune,
+        BassAckwardsPrd,
+        Forecast,
+        Decide,
+        Negotiate,
+        BlowItUp,
+        NegativeNancy,
+        Readback,
+        Debugging,
+        Trace,
+        Rank,
+    ] {
+        let full = format!("# Patched queue\n\n## Overview\nA durable queue.\n{risks}");
+        let saved = result::render_answers(
+            &full,
+            &ResultMeta {
+                label: kind.as_str().into(),
+                scope: kind.as_str().into(),
+                topic: "Queue".into(),
+                ..Default::default()
+            },
+        );
+        let main = saved.split(result::APPENDIX_HEADING).next().unwrap();
+        let risk_line = main
+            .lines()
+            .find(|line| line.contains(title))
+            .unwrap_or_else(|| panic!("missing risk in {kind:?}: {main}"));
+        assert_eq!(risk_line.matches(title).count(), 1, "{kind:?}: {risk_line}");
+        assert!(
+            main.contains("Raised by alpha.") && main.contains("Fence stale writes."),
+            "{kind:?}: {main}"
+        );
+    }
+    let full = format!(
+        "Reasons this will fail\n\nOne risk remains.\n\n### high · R1 · {title} · 1 members · fixed\nAlready raised: 0\n\n- @alpha, before revision round 1: {title}.\n\nREVISED PLAN\n\nUse a fenced queue.\n\nWhat the revision fixed\n- R1 · addressed: Fence stale writes.\n\n## Target snapshot\nOriginal plan\n"
+    );
+    let saved = result::render(&full, NegativeNancy, &meta(false));
+    let main = saved.split(result::APPENDIX_HEADING).next().unwrap();
+    assert_eq!(main.matches(title).count(), 1, "{main}");
+    assert!(main.contains("Raised by alpha.") && main.contains("Fence stale writes."));
+}
+
+#[test]
+fn tournament_discloses_rate_limits_and_format_forfeits_once_even_without_work_errors() {
+    for (reason, expected) in [
+        ("rate limit HTTP 429", "was rate limited"),
+        ("malformed format", "returned an unusable reply"),
+        (
+            "Forfeit",
+            "forfeited after failing to provide a usable entry",
+        ),
+    ] {
+        let source = format!(
+            "# Tournament\n\n## Round 1 · replay 0 · bob · attempt 1\n\nForfeit: {reason}\n\n## Accepted ranking · round 1 · replay 0\n\n1. alice\n2. bob · forfeit · No critique (forfeit)\n\n## Champion: alice · trophies 1\n\n1. alice\n2. bob\n"
+        );
+        let saved = result::render(&source, ContestKind::Tournament, &ResultMeta::default());
+        let summary = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
+        assert!(
+            summary.contains(&format!("bob {expected}")) && summary.contains("did not contribute"),
+            "{saved}"
+        );
+        assert_eq!(saved.matches(expected).count(), 1, "{saved}");
+        assert!(
+            !saved.contains("No critique (forfeit)") && !saved.contains(" · forfeit"),
+            "{saved}"
+        );
+    }
+}
+
+#[test]
+fn skipped_format_replies_are_disclosed_once_without_internal_step_names() {
+    for kind in [
+        ContestKind::Forecast,
+        ContestKind::Forge,
+        ContestKind::Decide,
+        ContestKind::Negotiate,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::Rank,
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::Trace,
+        ContestKind::Tune,
+        ContestKind::BassAckwardsPrd,
+    ] {
+        let source = "# Result\n\nAccepted result from the available members.\n\n## Skipped members and steps\n\n- bob: tune.execute\n- bob: tune.mutate\n";
+        let saved = result::render(source, kind, &meta(false));
+        let body = saved.split(result::APPENDIX_HEADING).next().unwrap();
+        assert!(
+            body.replace('\n', " ")
+                .contains("bob did not provide a usable reply for a required step"),
+            "{kind:?}: {saved}"
+        );
+        assert!(
+            body.replace('\n', " ").contains("did not contribute"),
+            "{saved}"
+        );
+        assert_eq!(saved.matches("bob did not provide").count(), 1);
+        assert!(!body.contains("tune.execute") && !body.contains("tune.mutate"));
+    }
+}
+
+#[test]
+fn saved_titles_and_long_finding_summaries_retain_complete_text() {
+    let title = "A public status service with a complete deployment and recovery plan ".repeat(3);
+    let finding = format!(
+        "{}ends with an actionable control",
+        "A long neutral finding title ".repeat(12)
+    );
+    let export = format!(
+        "BLOW IT UP\n\nWHAT SURVIVED\n\nUnruled: treat as surviving. No accepted ruling is available.\n\n### high / likely · {finding} · risk score 9 points\n\nMitigation: Verify recovery.\n"
+    );
+    let saved = result::render(
+        &export,
+        ContestKind::BlowItUp,
+        &ResultMeta {
+            label: "Blow it up".into(),
+            topic: title.clone(),
+            ..Default::default()
+        },
+    );
+    assert!(saved.lines().next().unwrap().contains(title.trim()));
+    let summary = result::outcome_summary(&saved).unwrap();
+    assert!(summary.contains("1 vector remains unruled"), "{summary}");
+    assert!(summary.contains(&finding), "{summary}");
+    assert!(summary.ends_with("risk score 9 points."), "{summary}");
+    assert!(!summary.contains('…'));
+}
+
+#[test]
+fn tournament_summary_points_to_the_complete_answer_instead_of_flattening_markdown() {
+    let export = "## Round 1 · replay 0 · alpha · attempt 1\n\n**Answer**\n> # A status service\n>\n> ## Recommendation\n>\n> Use replicated storage and retain audit evidence.\n\n## Accepted ranking · round 1 · replay 0\n\n1. alpha · 9/10 · Clear result.\n\n## Champion: alpha · trophies 1\n\n1. alpha\n";
+    let saved = result::render(
+        export,
+        ContestKind::Tournament,
+        &ResultMeta {
+            label: "Tournament".into(),
+            topic: "Status plan".into(),
+            ..Default::default()
+        },
+    );
+    let summary = result::outcome_summary(&saved).unwrap();
+    assert!(summary.contains("alpha won the tournament"));
+    assert!(summary.contains("complete champion answer follows below"));
+    assert!(!summary.contains('#'));
+    assert!(saved.contains("Use replicated storage and retain audit evidence."));
+}
+
+#[test]
+fn captured_sixty_six_crosscheck_gaps_stay_in_the_summary() {
+    let mut source = String::from("# Crosscheck\n\n## Ruling\n\n");
+    for number in 0..66 {
+        source.push_str(&format!(
+            "- C{number} · gap: No recovery path\n  Proposed fix: Verify restart\n"
+        ));
+    }
+    source.push_str("\n## Coverage ledger\n\nClean audit: true\n");
+    let saved = result::render(&source, ContestKind::Crosscheck, &ResultMeta::default());
+    assert!(
+        result::outcome_summary(&saved).unwrap().contains("66 gaps"),
+        "{saved}"
+    );
+    assert!(!saved.contains("0 findings remain"));
+}
+
+#[test]
+fn debate_judge_binding_is_in_details_while_the_summary_names_its_role() {
+    let source = "# Debate\n\n## Verdict · judge fixture/judge\n\nWinner: alpha\n\n## Decision\n\nThe plan fits the brief.\n";
+    let saved = result::render(source, ContestKind::Debate, &ResultMeta::default());
+    let (body, details) = saved.split_once(result::APPENDIX_HEADING).unwrap();
+    assert!(
+        result::outcome_summary(&saved)
+            .unwrap()
+            .contains("assessed by the debate judge")
+    );
+    assert!(!body.contains("fixture/judge"));
+    assert!(details.contains("fixture/judge"));
+}
+
+#[test]
+fn captured_launch_answer_is_complete_in_summary_or_full_result() {
+    let source = "## Round 1 · replay 0 · alpha · attempt 1\n\n**Answer**\n> Keep the complete plan through launch.\n\n## Accepted ranking · round 1 · replay 0\n\n1. alpha\n\n## Champion: alpha · trophies 1\n\n1. alpha\n";
+    let saved = result::render(source, ContestKind::Tournament, &ResultMeta::default());
+    assert!(saved.contains("Keep the complete plan through launch."));
+    let summary = result::outcome_summary(&saved).unwrap();
+    assert!(!summary.contains("launc…") && !summary.contains("launc..."));
+    assert!(
+        summary.contains("through launch.")
+            || summary.contains("complete champion answer follows below")
     );
 }

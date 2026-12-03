@@ -49,7 +49,7 @@ fn report_uses_the_winning_prompt_byte_for_byte_and_lineage() {
         }],
         incomplete: false,
     };
-    let run = squad_store::tune::TuneRun {
+    let mut run = squad_store::tune::TuneRun {
         setup,
         proposals: BTreeMap::new(),
         suite: None,
@@ -81,4 +81,29 @@ fn report_uses_the_winning_prompt_byte_for_byte_and_lineage() {
     assert!(report.contains("Added precision"));
     assert!(report.contains("alice"));
     assert!(report.contains("Generation 1"));
+    assert!(report.contains("Original prompt"));
+    assert!(!report.contains("Generation 0"));
+    // A provider may omit the final newline. The closing fence must remain a
+    // separate Markdown line, rather than becoming part of the diff content.
+    run.report.as_mut().unwrap().diff = "-old\n+new".into();
+    let fenced = squad_core::export::tune::report(&run);
+    assert!(fenced.contains("```diff\n-old\n+new\n```\n"));
+    let mut in_diff = false;
+    let mut code = String::new();
+    for event in pulldown_cmark::Parser::new(&fenced) {
+        match event {
+            pulldown_cmark::Event::Start(pulldown_cmark::Tag::CodeBlock(
+                pulldown_cmark::CodeBlockKind::Fenced(language),
+            )) if language.as_ref() == "diff" => in_diff = true,
+            pulldown_cmark::Event::Text(text) if in_diff => code.push_str(&text),
+            pulldown_cmark::Event::End(pulldown_cmark::TagEnd::CodeBlock) => in_diff = false,
+            _ => {}
+        }
+    }
+    assert_eq!(code, "-old\n+new\n");
+    run.report.as_mut().unwrap().reason = "holdout_unavailable".into();
+    let report = squad_core::export::tune::report(&run);
+    assert!(report.contains("Reason: holdout unavailable"));
+    assert!(!report.contains("holdout_unavailable"));
+    assert!(report.contains(prompt));
 }

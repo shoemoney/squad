@@ -3,29 +3,36 @@ use squad_protocol::{negative_nancy::*, *};
 use std::fmt::Write;
 pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
     let mut out = format!("Reasons this will fail\n\n{}\n\n", r.summary);
-    for reason in &r.reasons {
+    for (index, reason) in r.reasons.iter().enumerate() {
         let _ = writeln!(
             out,
-            "### {} · {} · {} · {} members · {}\nAlready raised: {}\n",
+            "### {} · {}{} · {} members · {}\nAlready raised: {}\n",
             human::label(&reason.severity),
-            reason.reason_id,
+            if expanded {
+                format!("{} · ", reason.reason_id)
+            } else {
+                format!("Finding {} · ", index + 1)
+            },
             reason.title,
             reason.member_count,
             human::label(&reason.status),
             reason.already_raised
         );
         for o in &reason.occurrences {
+            let detail =
+                human::distinct_finding_description(reason.title.as_str(), o.evidence.as_str())
+                    .map(|text| format!(": {text}"))
+                    .unwrap_or_default();
             let _ = writeln!(
                 out,
-                "- @{}, {} round {}: {}",
+                "- @{}, {} round {}{detail}",
                 o.member,
                 if o.after_revision {
                     "after revision"
                 } else {
                     "before revision"
                 },
-                o.round,
-                o.evidence
+                o.round
             );
         }
     }
@@ -36,7 +43,17 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
         let _ = writeln!(
             out,
             "- {} · {}: {}",
-            d.reason_id,
+            if expanded {
+                d.reason_id.to_string()
+            } else {
+                r.reasons
+                    .iter()
+                    .position(|reason| reason.reason_id == d.reason_id)
+                    .map_or_else(
+                        || "Finding".into(),
+                        |index| format!("Finding {}", index + 1),
+                    )
+            },
             if d.addressed { "addressed" } else { "rejected" },
             d.why
         );
@@ -61,7 +78,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
     }
     let _ = writeln!(
         out,
-        "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · /quit leave",
+        "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave",
         r.summary,
         if expanded {
             r.finished
@@ -74,7 +91,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             "not written; use /save to keep the result"
         }
     );
-    out
+    human::deduplicate_finding_descriptions(&out)
 }
 pub fn render(
     snapshot: &super::ExportSnapshot,

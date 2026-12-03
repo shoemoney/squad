@@ -1,0 +1,24 @@
+write-a-launch-plan-1.md
+    Host available; after: ; done: D1; risk: Host outage)
+  M2 — Alerts
+  Goal: Notify operators
+  Serves: D2
+  Phase M2.P1 — Notify
+  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page
+    available; after: M1.P1.L1; done: D2; risk: Delivery failure)
+  Open questions
+  Checks have findings; see Appendix → Checks.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0005
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  Section: Evidence and provenance
+    • Contest ID: 01a23967-f7db-777a-94c0-75e05be5d961
+    • Complete transcript and evidence: in the original room, run /export
+      bass_ackwards_prd 01a23967-f7db-777a-94c0-75e05be5d961.
+    Appendix from the PRD
+    Checks
+    • Every line maps to DoD: true
+86% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

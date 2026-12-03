@@ -1,0 +1,36 @@
+  "day": "2026-12-03",
+  "endedAt": "2026-12-03T06:49:02.659118Z",
+  "model": "fixture/member2",
+  "outcome": "completed",
+  "providerRequestId": "review-fixture",
+  "responseModel": null,
+  "startedAt": "2026-12-03T06:49:02.644793Z",
+  "target": "member2",
+  "usage": {
+    "costUsd": 0.00001,
+    "inputTokens": 10,
+    "outputTokens": 37
+  },
+  "workId": "01a23aa9-e5b0-7149-9f76-e732562aed59"
+}
+system [usage.record] {
+  "attempt": 1,
+  "contextId": "perplexity",
+  "day": "2026-12-03",
+  "endedAt": "2026-12-03T06:49:02.662798Z",
+  "model": "fixture/member3",
+  "outcome": "completed",
+  "providerRequestId": "review-fixture",
+  "responseModel": null,
+  "startedAt": "2026-12-03T06:49:02.643201Z",
+  "target": "perplexity",
+  "usage": {
+    "costUsd": 0.00001,
+    "inputTokens": 10,
+    "outputTokens": 37
+  },
+  "workId": "01a23aa9-e5b0-7149-9f76-e734e49f6110"
+}
+Usage: 4 calls; known cost $0.000040; unknown-cost calls: 0
+
+Pane is dead (status 0, Thu Dec  3 00:49:02 2026)

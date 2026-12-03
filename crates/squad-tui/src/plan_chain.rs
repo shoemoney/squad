@@ -306,6 +306,8 @@ struct Manifest {
     #[serde(default)]
     pending_request: Option<Request>,
     #[serde(default)]
+    prd_recovery: crate::followup_recovery::PrdRecoveryState,
+    #[serde(default)]
     retry_save: Option<(ContestId, crate::save::SaveJob)>,
     seen: BTreeSet<(ContestId, u64)>,
     saved: BTreeMap<ContestId, crate::save::SavedResult>,
@@ -334,6 +336,7 @@ impl App {
                 self.now_what.lineage = m.lineage;
                 self.now_what.pending_reply = m.pending_reply;
                 self.now_what.pending_request = m.pending_request;
+                self.now_what.prd_recovery = m.prd_recovery;
                 self.now_what.retry_save = m.retry_save;
                 self.now_what.retry_save_requested = self.now_what.retry_save.is_some();
                 self.now_what.seen = m.seen;
@@ -386,6 +389,9 @@ impl App {
             ],
             2,
         ));
+        let menu = self.now_what.menu.as_mut().unwrap();
+        menu.folded_primary = Some(menu.selected);
+        menu.hint = "↓ Enter · q/Esc room · Ctrl+C quit · F1 help".into();
         self.dirty = true;
     }
     pub(crate) fn recover_plan_chain(&mut self, action: Action) {
@@ -469,6 +475,7 @@ impl App {
             lineage: self.now_what.lineage.clone(),
             pending_reply: self.now_what.pending_reply,
             pending_request: self.now_what.pending_request.clone(),
+            prd_recovery: self.now_what.prd_recovery.clone(),
             retry_save: self.now_what.retry_save.clone(),
             seen: self.now_what.seen.clone(),
             saved: self.now_what.saved.clone(),

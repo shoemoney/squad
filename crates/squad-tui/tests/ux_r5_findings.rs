@@ -223,7 +223,7 @@ fn finding_7_palette_has_one_help_destination_and_diagnostics() {
     let p = squad_tui::palette::Palette::from_app(&app());
     let help: Vec<_> = p.entries.iter().filter(|e| e.title == "Help").collect();
     assert_eq!(help.len(), 1);
-    assert!(help[0].key.contains("F1") && help[0].key.contains('?'));
+    assert_eq!(help[0].key, "F1");
     assert!(
         p.entries
             .iter()

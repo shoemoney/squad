@@ -23,21 +23,36 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
             "Usable answers: {attacks}/{participants} attackers (quorum 2); {challenges}/{participants} rebuttals. Missing replies did not vote.\n"
         );
     }
+    let mut residual_counts = std::collections::BTreeMap::new();
+    for row in &report.findings {
+        let residual = row.finding.residual.as_str().trim();
+        if !residual.is_empty() {
+            *residual_counts.entry(residual).or_insert(0usize) += 1;
+        }
+    }
     for row in &report.findings {
         let f = &row.finding;
+        let description = human::distinct_finding_description(f.title.as_str(), f.exploit.as_str())
+            .map(|detail| format!("{detail}\n\n"))
+            .unwrap_or_default();
         let _ = writeln!(
             out,
-            "### {} / {} · {} · score {}\n\n{}\n\nBlast radius: {}\n\nMitigation: {}\n\nRebuttal: {}. Residual: {}\n",
+            "### {} / {} · {} · risk score {} points\n\n{description}Blast radius: {}\n\nMitigation: {}\n\nRebuttal: {}. Residual: {}\n",
             squad_protocol::human::label(&f.severity),
             squad_protocol::human::label(&f.likelihood),
             f.title,
             row.score,
-            f.exploit,
             f.blast_radius,
             f.mitigation,
             squad_protocol::human::label(&f.rebuttal_status),
             f.residual
         );
+        if residual_counts
+            .get(f.residual.as_str().trim())
+            .is_some_and(|count| *count > 1)
+        {
+            out.push_str("Source quality note: this residual was supplied unchanged for multiple findings. It is generic repeated material, not a verified per-finding explanation; review its relevance.\n\n");
+        }
         let _ = writeln!(
             out,
             "Blind finders: {}{}{}\n",
@@ -61,7 +76,10 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
         out.push_str("No surviving findings were reported. This does not establish safety.\n\n");
     }
     for v in &report.additions {
-        let _ = writeln!(out, "Addition · {}: {}\n", v.title, v.exploit);
+        let detail = human::distinct_finding_description(v.title.as_str(), v.exploit.as_str())
+            .map(|text| format!(": {text}"))
+            .unwrap_or_default();
+        let _ = writeln!(out, "Addition · {}{detail}\n", v.title);
     }
     if !report.unchallenged.is_empty() {
         let _ = writeln!(
@@ -86,7 +104,7 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
         for k in &report.killed {
             let _ = writeln!(
                 out,
-                "- {} · false_positive {}/{}; weak {}\n",
+                "- {} · False positive: {} of {} accepted votes; weak votes: {}\n",
                 k.vector.title, k.tally.false_positive, k.tally.accepted, k.tally.weak
             );
             for q in &k.defeating_quotes {
@@ -131,14 +149,7 @@ pub fn render(
             }
             EnvelopePayload::BlowItUpState(s) if s.contest_id == id => {
                 found = true;
-                status = Some(format!(
-                    "Status: {}{}\n\n",
-                    squad_protocol::human::label(&s.state),
-                    s.terminal_reason
-                        .as_ref()
-                        .map(|r| format!(" · {r}"))
-                        .unwrap_or_default()
-                ));
+                status = Some(status_text(s));
             }
             EnvelopePayload::ContestArtifact(a)
                 if a.contest_id == id && a.kind == Some(ContestKind::BlowItUp) =>
@@ -177,4 +188,37 @@ pub fn render(
     }
     out.push_str(&evidence);
     Ok(out)
+}
+
+fn status_text(state: &BlowItUpState) -> String {
+    let reason = state
+        .terminal_reason
+        .as_ref()
+        .filter(|reason| reason.as_str() != "reported")
+        .map(|reason| format!(" · {}", human::humanize(reason.as_str())))
+        .unwrap_or_default();
+    format!("Status: {}{reason}\n\n", human::label(&state.state))
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+    #[test]
+    fn human_status_omits_reported_and_explains_failure_codes() {
+        let mut state = BlowItUpState {
+            contest_id: ContestId::new(),
+            state_version: 1,
+            state: BlowItUpStatus::Complete,
+            step_id: None,
+            round: 0,
+            artifact_event_ids: vec![],
+            terminal_reason: Some("reported".parse().unwrap()),
+        };
+        assert_eq!(status_text(&state), "Status: complete\n\n");
+        state.state = BlowItUpStatus::Failed;
+        state.terminal_reason = Some("insufficient_attacks".parse().unwrap());
+        let shown = status_text(&state);
+        assert!(shown.contains("Too few members supplied usable findings."));
+        assert!(!shown.contains("insufficient_attacks"));
+    }
 }

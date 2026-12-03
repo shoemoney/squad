@@ -314,7 +314,13 @@ impl Composed {
                         .as_ref()
                         .filter(|p| p.contest_id == lifecycle.id)
                         .map(|p| p.prompt.as_str())
-                        .unwrap_or("Choose participants");
+                        .unwrap_or_else(|| {
+                            if matches!(&session.snapshot.context.active_contest, Some(ContestState::Census(state)) if state.status == squad_protocol::census::CensusStatus::WaitingForPlan) {
+                                "Review the plan"
+                            } else {
+                                "Choose participants"
+                            }
+                        });
                     format!(
                         "{} · {} · {}",
                         lifecycle.kind.as_str(),
@@ -331,10 +337,17 @@ impl Composed {
                         crate::help::bindings::key(crate::help::bindings::Action::Escape)
                     )
                 } else {
-                    format!(
-                        "{} · {} help",
-                        lifecycle.next_actions,
+                    let suffix = format!(
+                        " · {} help",
                         crate::help::bindings::key(crate::help::bindings::Action::Help)
+                    );
+                    let actions = crate::pause::default_row(&session.snapshot.context)
+                        .unwrap_or_else(|| lifecycle.next_actions.clone());
+                    let available = usize::from(self.outcome_width.unwrap_or(width))
+                        .saturating_sub(crate::text::display_width(&suffix));
+                    format!(
+                        "{}{suffix}",
+                        widgets::contest_status::fit_summary(&actions, available)
                     )
                 },
             ];
@@ -394,8 +407,28 @@ impl Composed {
                 &card.text
             };
             let mut model = TranscriptMessage::new(card.id, author, body);
+            if card.complete
+                && card.author != Actor::Me
+                && model.source.contains('#')
+                && model.source.contains(':')
+            {
+                model.source =
+                    squad_protocol::human::deduplicate_finding_descriptions(&model.source);
+            }
             if let Some(display) = session.followup_cards.get(&card.id) {
-                model.after_body.push(Line::raw(display.attachment.clone()));
+                let attachment = if session.execution_in_flight() {
+                    let title = display
+                        .attachment
+                        .split_once(" · ")
+                        .map_or(display.attachment.as_str(), |(title, _)| title);
+                    format!(
+                        "{title} · {} to view",
+                        crate::help::bindings::key(crate::help::bindings::Action::Detail)
+                    )
+                } else {
+                    display.attachment.clone()
+                };
+                model.after_body.push(Line::raw(attachment));
             }
             model.slot = session
                 .snapshot

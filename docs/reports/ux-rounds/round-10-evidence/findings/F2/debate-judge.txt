@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md
+  Debate: Keep jobs in a bounded queue. Authenticate requests. Retain daily
+  backups.
+  member0 won the debate, ruled by fixture/judge. Reason: Tie breaker.
+  Read the result and its supporting evidence below.
+  Full result
+  Winner: member0
+  Decision
+  Tie breaker
+  Scores
+  Member  │ Criterion        │ Score │ Reason
+  member0 │ fit              │ 5/10  │ supported
+  member0 │ feasibility      │ 5/10  │ supported
+  member0 │ originality      │ 5/10  │ supported
+  member0 │ survived attacks │ 5/10  │ supported
+  member1 │ fit              │ 5/10  │ supported
+  member1 │ feasibility      │ 5/10  │ supported
+  member1 │ originality      │ 5/10  │ supported
+  member1 │ survived attacks │ 5/10  │ supported
+  Totals
+  • Weighted total (points) · member0: 5
+  • Weighted total (points) · member1: 5
+  • Round score total (points, not rounds won) · member0: 7
+44% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

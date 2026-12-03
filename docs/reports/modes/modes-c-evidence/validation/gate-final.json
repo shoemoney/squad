@@ -1,0 +1,16 @@
+{
+  "command": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast",
+  "source_at_start": "9b0b2ad6ef661b052a050d940a24638436731195",
+  "source_at_end": "9b0b2ad6ef661b052a050d940a24638436731195",
+  "exit_code": 0,
+  "seconds": 1396.859201669693,
+  "targets": 406,
+  "passed": 3121,
+  "failed": 0,
+  "ignored": 16,
+  "cargo_target_dir": "/home/shoemoney/squad-targets/modes-c",
+  "cargo_build_jobs": 8,
+  "integration": "da4339c2cad0ea6034d566b6c0b26cc98270c235",
+  "target_removed": true,
+  "review_binary_copies_removed": true
+}

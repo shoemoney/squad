@@ -1,0 +1,19 @@
+final: 48/48 complete; captures=3524; changed PTY frames=5147; pattern hits={'json': 0, 'markdown': 6, 'uuid': 1367}; examples={'uuid': 'trace-happy-80x24:                 • Contest ID: 01a23888-f50e-7534-84c0-cfce666d1a77                               • Complete transcript and evidence: in ', 'markdown': 'tune-happy-80x24:                                 ```diff                                                                  '}
+wrong: 6/6 complete; captures=465; changed PTY frames=723; pattern hits={'json': 0, 'markdown': 2, 'uuid': 591}; examples={'uuid': 'crosscheck-wrong-120x36:                 • Contest ID: 01a23888-a034-7104-a723-8ae453b519c9                                                                      ', 'markdown': 'tune-wrong-80x24:                                 ```diff                                                                  '}
+pauses: 4/4 complete; captures=295; changed PTY frames=423; pattern hits={'json': 0, 'markdown': 0, 'uuid': 17}; examples={'uuid': 'readback-happy-80x24:                 • Contest ID: 01a2388b-2a6b-77ea-a97c-ee193cb62738                               • Complete transcript and evidence: in '}
+wait: 12/12 complete; captures=708; changed PTY frames=932; pattern hits={'json': 0, 'markdown': 0, 'uuid': 18}; examples={'uuid': 'debug-cancel-80x24:                 • Contest ID: 01a23889-48d9-7311-a561-4cee46c9a0e1                               • Complete transcript and evidence: in '}
+All final contests inactive; 36 primary complete and 12 primary stopped.
+merged-happy: 12/12 complete; captures=939; changed PTY frames=1388; raw JSON object hits=0; all contests inactive and matching requested mode.
+merged-wrong: 6/6 complete; captures=525; changed PTY frames=783; raw JSON object hits=0; all contests inactive and matching requested mode.
+merged-wait: 12/12 complete; captures=716; changed PTY frames=932; raw JSON object hits=0; all contests inactive and matching requested mode.
+All 100 acceptance/recheck journeys passed; report links resolve.
+postfix: 16/16 passed; captures=1320; changed PTY frames=2004; raw JSON object hits=0; all contests inactive and matching requested mode.
+postfix-open: 2/2 passed; captures=139; changed PTY frames=187; raw JSON object hits=0; all contests inactive and matching requested mode.
+118 accepted journeys passed; one failed exit-observation attempt retained separately. All report links resolve.
+
+Canonical final source 9b0b2ad6:
+current: 48/48 passed; actual exit status 0, matching inactive contest, export/title-first result, fresh resume; captures=3512; PTY frames=4974; raw JSON object hits=0.
+current-wrong: 6/6 passed; actual exit status 0, matching inactive contest, export/title-first result, fresh resume; captures=499; PTY frames=746; raw JSON object hits=0.
+current-open: 2/2 passed; actual exit status 0, matching inactive contest, export/title-first result, fresh resume; captures=135; PTY frames=186; raw JSON object hits=0.
+current-wait: 12/12 passed; actual exit status 0, matching inactive contest, export/title-first result, fresh resume; captures=695; PTY frames=924; raw JSON object hits=0.
+{"journeys": 68, "states": {"STOPPED": 24, "COMPLETE": 44}, "readers": 56, "documents": 180, "captures": 4841, "pty_frames": 6830}

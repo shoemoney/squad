@@ -1,18 +1,31 @@
 //! Human report and full audit export. Never serialize private prompt/model maps.
 use squad_protocol::{rank::*, *};
 use std::fmt::Write;
+fn result_description(reason: &str) -> String {
+    match reason {
+        "ranked" => "ranked by the accepted pairwise comparisons.".into(),
+        "insufficient_comparisons" => "Too few usable comparisons to produce an order.".into(),
+        other if other.chars().any(char::is_whitespace) && !other.contains('_') => other.into(),
+        _ => squad_protocol::human::humanize(reason),
+    }
+}
 pub fn report_text(report: &RankReport, full: bool) -> String {
+    if validate_report(report).is_err() {
+        return "Saved Rank report is damaged; reopen the session or start a new Rank run.\n"
+            .into();
+    }
     let mut out = format!(
         "# RANK\n\nCriterion: {}\n\nResult: {}\n\n",
-        report.setup.criterion, report.reason
+        report.setup.criterion,
+        result_description(&report.reason)
     );
     let s = &report.setup;
     let _ = writeln!(
         out,
-        "Design: Q = {}, v = {}, {} planned judgments.\n",
+        "Plan: {} comparisons with {} votes per comparison; {} planned judgments.\n",
         s.pairs.len(),
         s.votes_per_pair,
-        s.pairs.len() * s.votes_per_pair
+        s.pairs.len().saturating_mul(s.votes_per_pair)
     );
     for (n, ds) in &s.deal {
         let _ = writeln!(out, "- @{n}: {} judgments", ds.len());
@@ -24,11 +37,18 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             let losses: u32 = t.wins.iter().map(|r| r[i]).sum();
             let _ = writeln!(
                 out,
-                "{}. {} — {} (score {:.9}; {wins}–{losses})",
+                "{}. {} (score {:.2} points; {wins} wins, {losses} losses)",
                 pos + 1,
-                s.items[i].item_id,
-                s.items[i].text,
-                t.scores[i]
+                if full {
+                    format!("{} — {}", s.items[i].item_id, s.items[i].text)
+                } else {
+                    s.items[i].text.clone()
+                },
+                if t.scores[i].abs() < 0.005 {
+                    0.0
+                } else {
+                    t.scores[i]
+                }
             );
             if let Some(g) = t.gaps.get(pos) {
                 let _ = writeln!(
@@ -42,7 +62,19 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
         if let Some(e) = &report.explanation {
             out.push_str("\n### Why the top items\n\n");
             for top in &e.top {
-                let _ = writeln!(out, "- {}: {}", top.item_id, top.why);
+                let _ = writeln!(
+                    out,
+                    "- {}: {}",
+                    if full {
+                        top.item_id.as_str()
+                    } else {
+                        s.items
+                            .iter()
+                            .find(|i| i.item_id == top.item_id)
+                            .map_or("Unknown item", |i| i.text.as_str())
+                    },
+                    top.why
+                );
             }
             let _ = writeln!(out, "\nCaveats: {}", e.caveats);
         }
@@ -53,11 +85,26 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             t.cycles.len()
         );
         for c in &t.cycles {
-            let ids = c.items.map(|i| s.items[i].item_id.clone());
+            let ids = c.items.map(|i| {
+                if full {
+                    s.items[i].item_id.clone()
+                } else {
+                    s.items[i].text.clone()
+                }
+            });
             let _ = writeln!(
                 out,
-                "- {}: {} → {} → {} → {} (margin {})",
-                c.cycle_id, ids[0], ids[1], ids[2], ids[0], c.margin
+                "- {}{} → {} → {} → {} (margin {})",
+                if full {
+                    format!("{}: ", c.cycle_id)
+                } else {
+                    String::new()
+                },
+                ids[0],
+                ids[1],
+                ids[2],
+                ids[0],
+                c.margin
             );
             if let Some(reading) = report
                 .explanation
@@ -77,13 +124,31 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                     .iter()
                     .map(|id| {
                         s.pairs.iter().find(|p| p.pair_id == *id).map_or_else(
-                            || id.clone(),
+                            || {
+                                if full {
+                                    id.clone()
+                                } else {
+                                    "Comparison unavailable".into()
+                                }
+                            },
                             |p| {
                                 format!(
-                                    "{}: {} vs {} ({}–{})",
-                                    id,
-                                    s.items[p.left].item_id,
-                                    s.items[p.right].item_id,
+                                    "{}{} vs {} ({}–{})",
+                                    if full {
+                                        format!("{id}: ")
+                                    } else {
+                                        String::new()
+                                    },
+                                    if full {
+                                        &s.items[p.left].item_id
+                                    } else {
+                                        &s.items[p.left].text
+                                    },
+                                    if full {
+                                        &s.items[p.right].item_id
+                                    } else {
+                                        &s.items[p.right].text
+                                    },
                                     t.wins[p.left][p.right],
                                     t.wins[p.right][p.left]
                                 )
@@ -101,7 +166,11 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                     out,
                     "- Component: {}",
                     c.iter()
-                        .map(|i| s.items[*i].item_id.as_str())
+                        .map(|i| if full {
+                            s.items[*i].item_id.as_str()
+                        } else {
+                            s.items[*i].text.as_str()
+                        })
                         .collect::<Vec<_>>()
                         .join(", ")
                 );
@@ -111,7 +180,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             out,
             "\nJudgments returned: {}/{}\n",
             t.judgments,
-            s.pairs.len() * s.votes_per_pair
+            s.pairs.len().saturating_mul(s.votes_per_pair)
         );
         if full {
             out.push_str(
@@ -136,7 +205,12 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
     if !report.skipped.is_empty() {
         let _ = writeln!(
             out,
-            "\nSkipped at rank.compare: {}\n",
+            "\n{}: {}\n",
+            if full {
+                "Skipped at rank.compare"
+            } else {
+                "Members without usable comparisons"
+            },
             report
                 .skipped
                 .iter()
@@ -152,11 +226,14 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                 if let Some(d) = s.deal[nick].iter().find(|d| d.pair_id == choice.pair_id) {
                     let _ = writeln!(
                         out,
-                        "- @{nick} {}: A={} B={}; winner={}; {}",
-                        choice.pair_id,
-                        s.items[d.a].item_id,
-                        s.items[d.b].item_id,
-                        squad_protocol::human::label(&choice.winner),
+                        "- @{nick}: Compared “{}” with “{}”; chose “{}”: {}",
+                        s.items[d.a].text,
+                        s.items[d.b].text,
+                        s.items[match choice.winner {
+                            RankWinner::A => d.a,
+                            RankWinner::B => d.b,
+                        }]
+                        .text,
                         choice.reason
                     );
                 }
@@ -164,6 +241,35 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
         }
     }
     out
+}
+fn validate_report(report: &RankReport) -> Result<(), super::ExportError> {
+    let invalid = || super::ExportError::InvalidSnapshot;
+    let s = &report.setup;
+    // A failed run can have no frozen items or judgments. Its summary indexes neither.
+    if report.tally.is_none() && report.batches.is_empty() {
+        return Ok(());
+    }
+    s.validate().map_err(|_| invalid())?;
+    for (nick, batch) in &report.batches {
+        let deal = s.deal.get(nick).ok_or_else(invalid)?;
+        // Saved partial reports retain the accepted subset, even if a member stopped.
+        let retained = batch
+            .choices
+            .iter()
+            .map(|c| c.pair_id.clone())
+            .collect::<Vec<_>>();
+        batch.validate(&retained).map_err(|_| invalid())?;
+        if retained
+            .iter()
+            .any(|pair| !deal.iter().any(|d| &d.pair_id == pair))
+        {
+            return Err(invalid());
+        }
+    }
+    if let Some(t) = &report.tally {
+        t.validate(s.items.len()).map_err(|_| invalid())?;
+    }
+    Ok(())
 }
 pub fn render(
     snapshot: &super::ExportSnapshot,
@@ -193,6 +299,7 @@ pub fn render(
         }
     }
     if let Some(report) = report {
+        validate_report(&report)?;
         return Ok(report_text(&report, true));
     }
     if setup.is_none() && state.is_none() {

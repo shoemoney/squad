@@ -1,6 +1,7 @@
 //! Contextual help. The registry macro generates both the enum and exhaustive inventory.
 mod content {
     pub mod errors;
+    pub mod guided;
     pub mod modes;
     pub mod palette;
     pub mod panels;
@@ -8,6 +9,13 @@ mod content {
     pub mod startup;
 }
 pub mod bindings;
+pub mod costs;
+pub mod details;
+pub mod mcp;
+pub mod menus;
+pub mod recovery;
+pub mod setup;
+pub mod states;
 #[derive(Debug)]
 pub struct HelpTopic {
     pub id: &'static str,
@@ -25,11 +33,26 @@ macro_rules! contexts { ($($v:ident => $area:ident),+ $(,)?) => {
 }; }
 contexts! {
 GuidedMenus => room,
+GuidedStart => guided,
+GuidedBuild => guided,
+GuidedBreak => guided,
+GuidedMaterial => guided,
+GuidedParticipants => guided,
+GuidedOffer => guided,
+ResultMenu => guided,
+FollowupConfirm => guided,
+ResultReader => room,
+ThemePicker => room,
 Palette => palette,
 Startup => startup,
 ModelCheck => startup,
+ModelScan => startup,
+KeyCheck => startup,
+CatalogWait => startup,
+CreditsLink => startup,
 WizardKey => startup,
 ModelPicker => startup,
+ReadinessGate => startup,
 ScanConsent => startup,
 RoomLocked => startup,
 Case => panels,
@@ -41,13 +64,17 @@ ProbeReport => panels,
 MissingKey => startup,
 TooSmall => startup,
 Composer => room,
+PatchRunning => room,
 Commands => room,
 Settings => room,
+StatusDetails => room,
 Sessions => room,
 Transcript => room,
 Search => room,
 Typeahead => room,
 Confirm => room,
+QuitConfirm => room,
+AdmissionWaiting => room,
 ExportPath => room,
 Pick => room,
 HumanStep => room,
@@ -95,13 +122,13 @@ pub struct NextAction {
 pub fn next_action(state: DeadEnd) -> NextAction {
     let message = match state {
         DeadEnd::ScanConsent => {
-            "Press f to check free models, a to approve paid checks, Esc to go back, or q to exit."
+            "Press f to check free models, a to approve paid checks, Esc or q to go back."
         }
         DeadEnd::WizardKey => {
-            "Paste your OpenRouter key and press Enter, open its page with o, or quit with Esc."
+            "Paste your OpenRouter key and press Enter, open its page with o, or open Quit setup choices with Esc."
         }
         DeadEnd::ModelPicker => {
-            "Select 1–12 models with Space; f selects all working free models. Enter saves, Esc goes back, q exits."
+            "Select 1–12 models with Space; f selects all working free models. Enter saves, Esc and q go back."
         }
         DeadEnd::PingFailure => {
             "Retry with r, continue without failed members with c when available, or quit with q."
@@ -232,6 +259,19 @@ pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
     {
         return "Your draft is kept. Repair storage, then press Enter again. If active work was interrupted, reopen with squad -r.".into();
     }
+    if let Some(error) = &app.session.error_payload
+        && !matches!(
+            dead_end,
+            DeadEnd::Credentials
+                | DeadEnd::Provider
+                | DeadEnd::RateLimit
+                | DeadEnd::OfflineMember
+                | DeadEnd::CancelledReply
+                | DeadEnd::NoJudge
+        )
+    {
+        return recovery::repair(error.code).into();
+    }
     next_action(dead_end).message
 }
 
@@ -262,6 +302,9 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
         S::Trace(_) => HelpContext::Trace,
         S::Rank(_) => HelpContext::Rank,
         S::Generic(s) => kind_context(s.kind),
+        S::Selection(s) if s.state == squad_protocol::ContestSelectionStatus::CollectingAnswers => {
+            kind_context(s.kind)
+        }
         S::Selection(_) => HelpContext::Pick,
     }
 }
@@ -288,7 +331,15 @@ pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
         | E::JUDGE_INVALID_MODE_OUTPUT
         | E::JUDGE_INVALID_VERDICT
         | E::JUDGE_INVALID_RANKING => DeadEnd::InvalidOutput,
-        E::COST_UNKNOWN if error.work_id.is_none() && error.recovery.is_some() => {
+        E::COST_UNKNOWN
+            if error.work_id.is_none()
+                && error.recovery.as_ref().is_some_and(|decision| {
+                    decision
+                        .options
+                        .iter()
+                        .any(|option| option.action == squad_protocol::RecoveryAction::Models)
+                }) =>
+        {
             DeadEnd::ModelSelection
         }
         E::COST_UNKNOWN => DeadEnd::Accounting,
@@ -489,7 +540,12 @@ pub fn reference(
             })
             .collect::<Vec<_>>()
             .join("\n"),
-        _ => String::new(),
+        HelpContext::ResultMenu | HelpContext::FollowupConfirm => menus::reference(),
+        _ => [costs::reference(ctx), details::reference(ctx)]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n"),
     }
 }
 pub fn command_hint(name: &str) -> String {
@@ -530,16 +586,57 @@ pub fn accounting_uncertain(app: &crate::app::App) -> bool {
     }) {
         return true;
     }
-    let running = work
-        .values()
-        .filter(|s| {
+    let mut running = work
+        .iter()
+        .filter(|(_, s)| {
             matches!(
                 s,
                 squad_protocol::WorkStatus::Queued | squad_protocol::WorkStatus::Running
             )
         })
-        .count();
-    usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX) > running
+        .map(|(id, _)| *id)
+        .collect::<std::collections::BTreeSet<_>>();
+    // A restored/live presence can precede its WorkState projection. Count its
+    // active call once, while an explicit terminal WorkState always wins.
+    running.extend(
+        app.session
+            .snapshot
+            .participants
+            .iter()
+            .filter_map(|presence| {
+                let id = presence.work_id?;
+                (matches!(
+                    presence.status,
+                    squad_protocol::PresenceStatus::Thinking
+                        | squad_protocol::PresenceStatus::Streaming
+                ) && !work.get(&id).is_some_and(|status| {
+                    !matches!(
+                        status,
+                        squad_protocol::WorkStatus::Queued | squad_protocol::WorkStatus::Running
+                    )
+                }))
+                .then_some(id)
+            }),
+    );
+    usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX)
+        > running.len()
+}
+
+/// Patch is an ordinary saved-plan reply, so it has no active contest state.
+pub fn patch_running(app: &crate::app::App) -> bool {
+    app.session.snapshot.events.iter().any(|event| {
+        let squad_protocol::EnvelopePayload::WorkState(work) = &event.content else {
+            return false;
+        };
+        app.session.work_in_flight(work.work_id)
+            && app.session.snapshot.events.iter().any(|trigger| {
+                trigger.base.id == work.trigger_event_id
+                    && matches!(&trigger.content,
+                squad_protocol::EnvelopePayload::UserMessage(message) if
+                squad_protocol::saved_followup_source(message.input.text.as_str())
+                    .is_some_and(|source| source.mode == squad_protocol::FollowupMode::Patch))
+            })
+    })
 }
 
 /// Single lifecycle seam; replace this projection with Session's shared accessor when integrated.
@@ -616,16 +713,26 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
             "The contest was cancelled; review retained evidence or start again.",
         ),
     };
+    let phase_help = states::phase_help(mode, phase);
+    let phase_label = phase_help
+        .as_ref()
+        .map_or("Current step", |p| p.label.as_str());
+    let phase_answer = phase_help.as_ref().map_or(explanation, |p| p.answer);
+    let terminal_repair = value["state"]["terminalReason"]
+        .as_str()
+        .filter(|reason| !reason.trim().is_empty())
+        .map(|reason| format!("\n{}", recovery::terminal_explanation(reason)))
+        .unwrap_or_default();
     let notice = if let squad_protocol::ContestState::Selection(selection) = state
         && selection.state == squad_protocol::ContestSelectionStatus::AwaitingPick
     {
         let count = selection.required_picks;
         format!(
-            "Waiting for you: Participant selection · {phase}\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
+            "Waiting for you: Participant selection\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
         )
     } else if outcome == RunOutcome::Running {
         format!(
-            "Now running: {} · {phase}\n{explanation}{}",
+            "Now running: {} · {phase_label}\n{phase_answer}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
             topic(mode).title,
             if contest_status::has_details(state) {
                 "\nF7 details"
@@ -641,8 +748,8 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
                 String::new()
             };
         format!(
-            "Latest result: {} · {label}\n{explanation}\n{}{judge}",
-            kind.as_str(),
+            "Latest result: {} · {label}\n{explanation}{terminal_repair}\n{}{judge}",
+            topic(mode).title,
             contest_status::action_row(&app.session, state)
         )
     };
@@ -688,4 +795,95 @@ pub fn pending_human(app: &crate::app::App) -> Option<&squad_protocol::parser::P
         return None;
     }
     Some(pending)
+}
+
+/// Capture the precise guided surface before the event loop dismisses its menu.
+/// All help entry points that have an App use this same routing seam.
+pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpContext {
+    use crate::guided::{Door, Screen};
+    if fallback == HelpContext::TooSmall {
+        return fallback;
+    }
+    if app.quit_confirmation {
+        return HelpContext::QuitConfirm;
+    }
+    if app.readiness_admission.pending.is_some() {
+        return HelpContext::ReadinessGate;
+    }
+    if app.palette.is_some() {
+        return HelpContext::Palette;
+    }
+    if app.theme_picker.is_some() {
+        return HelpContext::ThemePicker;
+    }
+    if app
+        .transient
+        .as_ref()
+        .is_some_and(|text| text.starts_with("Full error\n"))
+    {
+        return HelpContext::StatusDetails;
+    }
+    if app.awaiting_ack
+        && matches!(
+            fallback,
+            HelpContext::Composer | HelpContext::Confirm | HelpContext::GuidedMenus
+        )
+    {
+        return HelpContext::AdmissionWaiting;
+    }
+    if fallback == HelpContext::Settings
+        && app.transient.as_ref().is_some_and(|text| {
+            text.starts_with("Status details\n")
+                || text.starts_with("Saved material\n")
+                || text.contains("\nSession:")
+        })
+    {
+        return HelpContext::StatusDetails;
+    }
+    if fallback != HelpContext::GuidedMenus {
+        return fallback;
+    }
+    if app.now_what.confirmation.is_some() && app.now_what.menu.is_some() {
+        return HelpContext::FollowupConfirm;
+    }
+    if app.now_what.reading && app.now_what.menu.is_some() {
+        return HelpContext::ResultReader;
+    }
+    match app.guided.screen.as_ref() {
+        Some(Screen::Start) => HelpContext::GuidedStart,
+        Some(Screen::Modes(Door::Build)) => HelpContext::GuidedBuild,
+        Some(Screen::Modes(Door::Break)) => HelpContext::GuidedBreak,
+        Some(Screen::Input(_, mode)) => mode_input_context(mode),
+        Some(Screen::Participants(..)) => HelpContext::GuidedParticipants,
+        Some(Screen::Offer) => HelpContext::GuidedOffer,
+        None if app.now_what.menu.is_some() => HelpContext::ResultMenu,
+        None => fallback,
+    }
+}
+
+/// The same mode answer is used for typed commands and guided material entry.
+pub fn mode_input_context(mode: &str) -> HelpContext {
+    match mode {
+        "$debate" => HelpContext::Debate,
+        "$grill" => HelpContext::Grill,
+        "$tournament" => HelpContext::Tournament,
+        "$census" => HelpContext::Census,
+        "$crosscheck" => HelpContext::Crosscheck,
+        "$survey" => HelpContext::Survey,
+        "$probe" => HelpContext::Probe,
+        "$forge" => HelpContext::Forge,
+        "$forecast" => HelpContext::Forecast,
+        "$decide" => HelpContext::Decide,
+        "$negotiate" => HelpContext::Negotiate,
+        "$blow_it_up" => HelpContext::BlowItUp,
+        "$negative_nancy" => HelpContext::NegativeNancy,
+        "$readback" => HelpContext::Readback,
+        "$debug" => HelpContext::Debugging,
+        "$trace" => HelpContext::Trace,
+        "$rank" => HelpContext::Rank,
+        "$tune" => HelpContext::Tune,
+        "$bass_ackwards_prd" => HelpContext::BassAckwardsPrd,
+        "$why_it_fails" => HelpContext::NegativeNancy,
+        _ => HelpContext::GuidedMaterial,
+    }
 }

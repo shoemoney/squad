@@ -22,7 +22,7 @@
   "Add a question after $trace.",
   "Add what to rank by after $rank.",
   "Add something to attack for $blow_it_up: quote one message, paste it, or use @nick for that member's latest reply.",
-  "Use @all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]. Or /quit to leave.",
+  "Use @all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]. Or Ctrl+C when idle to leave.",
   "Add a spec for $readback: quote one message, paste it, or use @nick for that member's latest reply.",
   "$decide takes two to four options after --, one per line.",
   "$rank takes three to forty items after --, one per line.",

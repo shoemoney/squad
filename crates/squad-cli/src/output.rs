@@ -3,7 +3,63 @@ use squad_protocol::*;
 use squad_tui::markdown::sanitize;
 use std::io::{self, Write};
 
+fn human_typed_report(kind: &str, value: &Value) -> Option<String> {
+    macro_rules! report {
+        ($ty:ty, $render:expr) => {
+            serde_json::from_value::<$ty>(value.clone())
+                .ok()
+                .map($render)
+        };
+    }
+    match kind {
+        "blow_it_up.report" => report!(blow_it_up::BlowItUpReport, |r| {
+            squad_core::export::blow_it_up::report_text(&r, false)
+        }),
+        "bass_ackwards_prd.report" => value.get("markdown").and_then(Value::as_str).map(|text| {
+            squad_core::export::result::outcome_summary(text).unwrap_or_else(|| {
+                "A PRD has been generated; the saved file contains the complete requirements."
+                    .into()
+            })
+        }),
+        "forecast.report" => report!(forecast::ForecastReport, |r| {
+            squad_core::export::forecast::report_text(&r)
+        }),
+        "decide.report" => report!(decide::DecideReport, |r| {
+            squad_core::export::decide::report_text(&r)
+        }),
+        "forge.report" => report!(forge::ForgeReport, |r| squad_core::export::forge::report(
+            &r
+        )),
+        "negative_nancy.report" => report!(negative_nancy::NegativeNancyReport, |r| {
+            squad_core::export::negative_nancy::report_text(&r, false)
+        }),
+        "rank.report" => report!(rank::RankReport, |r| squad_core::export::rank::report_text(
+            &r, false
+        )),
+        "readback.report" => report!(readback::ReadbackReport, |r| {
+            squad_core::export::readback::report_text(&r, false)
+        }),
+        "debug.report" => report!(debugging::DebuggingReport, |r| {
+            squad_core::export::debugging::report_text(&r, false)
+        }),
+        "trace.report" => report!(trace::TraceReport, |r| {
+            squad_core::export::trace::report_text(&r, false)
+        }),
+        "negotiate.report" => report!(negotiate::NegotiateReport, |r| {
+            squad_core::export::negotiate::report(&r)
+        }),
+        _ => None,
+    }
+}
+
+#[derive(Default)]
+pub struct HumanContext {
+    survey_claims: std::collections::BTreeMap<String, String>,
+    progress_shown: bool,
+}
+
 pub struct Output<'a> {
+    pub quiet: bool,
     pub json: bool,
     pub stdout: &'a mut dyn Write,
     pub stderr: &'a mut dyn Write,
@@ -13,12 +69,7 @@ impl Output<'_> {
         if self.json {
             self.record(json!({"type":"contest.awaiting_human","contestId":pending.contest_id,"pending":pending}))
         } else {
-            writeln!(
-                self.stdout,
-                "{} · AWAITING_HUMAN · {}",
-                pending.kind.as_str(),
-                pending.contest_id
-            )?;
+            writeln!(self.stdout, "{} · AWAITING_HUMAN", pending.kind.as_str())?;
             for line in squad_tui::widgets::human_step::lines(pending) {
                 writeln!(self.stdout, "{}", sanitize(&line))?;
             }
@@ -103,8 +154,6 @@ impl Output<'_> {
                 value["cursor"] = json!(cursor);
             }
             self.record(value)
-        } else if let Some(cursor) = cursor {
-            writeln!(self.stdout, "Accepted (cursor {}).", cursor.get())
         } else {
             writeln!(self.stdout, "Accepted.")
         }
@@ -182,6 +231,376 @@ impl Output<'_> {
             Ok(())
         }
     }
+    /// Human send output deliberately has no catch-all event serialization.
+    /// Protocol receipts and provider diagnostics belong to --json/--verbose.
+    pub fn human_event(
+        &mut self,
+        event: &CommittedEnvelope,
+        latest_round: Option<u32>,
+    ) -> io::Result<()> {
+        self.human_event_with_context(event, latest_round, &mut HumanContext::default())
+    }
+
+    pub fn human_event_with_context(
+        &mut self,
+        event: &CommittedEnvelope,
+        latest_round: Option<u32>,
+        context: &mut HumanContext,
+    ) -> io::Result<()> {
+        // Fast work can already be terminal when the durable page is read.
+        // We still collect its result; do not require observing a transient state.
+        if matches!(event.content, EnvelopePayload::WorkState(_))
+            && !self.quiet
+            && !context.progress_shown
+        {
+            writeln!(self.stderr, "Collecting results. Press Ctrl+C to cancel.")?;
+            context.progress_shown = true;
+        }
+        let value = serde_json::to_value(event)?;
+        let kind = value["kind"].as_str().unwrap_or("");
+        let payload = &value["payload"];
+        let author = value["sender"].as_str().unwrap_or("system");
+        if let EnvelopePayload::DebateRoundScore(score) = &event.content {
+            let late = if latest_round.is_some_and(|round| round > score.round) {
+                " (late)"
+            } else {
+                ""
+            };
+            let status = if score.scores.is_some() {
+                "score"
+            } else {
+                "unscored"
+            };
+            self.human_line(&format!("Round {} {status}{late}:", score.round))?;
+            if let Some(scores) = payload["scores"].as_object() {
+                for (nick, score) in scores {
+                    self.human_line(&format!(
+                        "{nick}: {} — {}",
+                        score["score"],
+                        score["reason"].as_str().unwrap_or("")
+                    ))?;
+                }
+            }
+            if let Some(tally) = payload["tally"].as_object() {
+                let totals = tally
+                    .iter()
+                    .map(|(nick, total)| format!("{nick}: {total}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                self.human_line(&format!("Tally: {totals}"))?;
+            }
+            return Ok(());
+        }
+        if let EnvelopePayload::ContestArtifact(artifact) = &event.content
+            && !matches!(artifact.audience, Some(ArtifactAudience::Human))
+        {
+            return Ok(());
+        }
+        if let EnvelopePayload::TournamentChampion(champion) = &event.content {
+            return self.human_line(&format!("Champion: {}", champion.champion));
+        }
+        if let EnvelopePayload::TournamentResult(result) = &event.content {
+            self.human_line(&format!(
+                "{}: rank {}{}",
+                result.entrant,
+                result.rank,
+                if result.survived {
+                    "; advances"
+                } else {
+                    "; eliminated"
+                }
+            ))?;
+            if let Some(critique) = &result.critique {
+                self.human_line(critique)?;
+            }
+            return Ok(());
+        }
+        if let EnvelopePayload::ContestArtifact(artifact) = &event.content
+            && artifact.artifact_kind.as_str() == "bass_ackwards_prd.saved"
+            && matches!(artifact.audience, Some(ArtifactAudience::Human))
+            && let Some(path) = artifact
+                .body
+                .as_ref()
+                .and_then(|body| body["path"].as_str())
+        {
+            return self.human_line(&format!("PRD saved to {path}"));
+        }
+        if let EnvelopePayload::ContestArtifact(artifact) = &event.content {
+            let value = artifact.body.as_ref().unwrap_or(&artifact.data);
+            if let Some(report) = human_typed_report(artifact.artifact_kind.as_str(), value) {
+                return self.human_line(&report);
+            }
+            return self.human_result(value);
+        }
+        match &event.content {
+            EnvelopePayload::CrosscheckReport(report) => {
+                self.human_line("Crosscheck coverage report")?;
+                for (index, item) in report.ledger.iter().enumerate() {
+                    let topic = item
+                        .cell
+                        .items
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    if let Some(review) = item.ruling.as_ref().or(item.review.as_ref()) {
+                        self.human_line(&format!(
+                            "Check {}: {} · {topic}. {}",
+                            index + 1,
+                            squad_protocol::human::label(&review.status),
+                            review.reason
+                        ))?;
+                        if let Some(fix) = &review.proposed_fix {
+                            self.human_line(&format!("Proposed fix: {fix}"))?;
+                        }
+                    } else {
+                        self.human_line(&format!("Check {}: open · {topic}", index + 1))?;
+                    }
+                }
+                for risk in &report.residual_risks {
+                    self.human_line(&format!(
+                        "Residual risk: {}. Proposed fix: {}",
+                        risk.case, risk.proposed_fix
+                    ))?;
+                }
+                return Ok(());
+            }
+            EnvelopePayload::SurveyClaims(claims) => {
+                for claim in &claims.extraction.claims {
+                    context
+                        .survey_claims
+                        .insert(claim.id.clone(), claim.claim.clone());
+                }
+                return Ok(());
+            }
+            EnvelopePayload::SurveyReport(report) => {
+                self.human_line("Survey claim map")?;
+                for (label, entries) in [
+                    ("Consensus", &report.report.consensus),
+                    ("Contested", &report.report.contested),
+                    ("Lone insight", &report.report.lone_insights),
+                    ("Lone dissent", &report.report.lone_dissents),
+                    ("Rejected outlier", &report.report.rejected_outliers),
+                ] {
+                    for entry in entries {
+                        let claim = context
+                            .survey_claims
+                            .get(&entry.claim_id)
+                            .map(String::as_str)
+                            .unwrap_or("Claim text is retained in the full room export");
+                        self.human_line(&format!("{label}: {claim}. {}", entry.explanation))?;
+                        self.human_line(&format!("Check next: {}", entry.settling_question))?;
+                    }
+                }
+                self.human_line(&format!("Limitations: {}", report.report.limitations))?;
+                return Ok(());
+            }
+            EnvelopePayload::ProbeReport(report) => {
+                self.human_line("Probe decision tree")?;
+                let steps = report
+                    .data
+                    .decision_tree
+                    .nodes
+                    .keys()
+                    .enumerate()
+                    .map(|(index, id)| (id.as_str(), index + 1))
+                    .collect::<std::collections::BTreeMap<_, _>>();
+                let step = |id: &str| {
+                    steps.get(id).map_or_else(
+                        || "unavailable step; inspect the full export".into(),
+                        |number| format!("step {number}"),
+                    )
+                };
+                self.human_line(&format!(
+                    "Start at {}.",
+                    step(report.data.decision_tree.root.as_str())
+                ))?;
+                for (id, node) in &report.data.decision_tree.nodes {
+                    match node {
+                        ProbeNode::Check {
+                            measurement,
+                            branches,
+                            unexpected,
+                            ..
+                        } => {
+                            self.human_line(&format!("{}: {measurement}", step(id)))?;
+                            for (outcome, next) in branches {
+                                self.human_line(&format!(
+                                    "If {outcome}: go to {}.",
+                                    step(next.as_str())
+                                ))?;
+                            }
+                            self.human_line(&format!(
+                                "Unexpected result: go to {}.",
+                                step(unexpected.as_str())
+                            ))?;
+                        }
+                        ProbeNode::Leaf {
+                            remaining,
+                            next_action,
+                            reassess,
+                        } => {
+                            self.human_line(&format!(
+                                "{}: {} possibilities remain. {next_action}{}",
+                                step(id),
+                                remaining.len(),
+                                if *reassess {
+                                    " Reassess the evidence."
+                                } else {
+                                    ""
+                                }
+                            ))?;
+                        }
+                    }
+                }
+                for limit in &report.data.limitations {
+                    self.human_line(&format!("Limitation: {limit}"))?;
+                }
+                return Ok(());
+            }
+            EnvelopePayload::GrillQuestion(question) => {
+                for (index, text) in question.questions.iter().enumerate() {
+                    self.human_line(&format!(
+                        "{} asks {} (question {}): {text}",
+                        question.griller,
+                        question.leader,
+                        index + 1
+                    ))?;
+                }
+                return Ok(());
+            }
+            EnvelopePayload::GrillAnswer(answer) => {
+                for item in &answer.answers {
+                    self.human_line(&format!(
+                        "{} (answer {}): {}",
+                        answer.leader,
+                        item.question_index + 1,
+                        item.answer
+                    ))?;
+                    if !item.plan_changes.is_empty() {
+                        self.human_line(&format!("Plan changes: {}", item.plan_changes))?;
+                    }
+                }
+                return Ok(());
+            }
+            _ => {}
+        }
+        match kind {
+            "user.message" | "system.notice" | "work.state" | "budget.state" | "usage.record"
+            | "presence" | "contest.step" => Ok(()),
+            "message.final" | "agent.reply" | "case.ruling" => {
+                let text = payload["content"]
+                    .as_str()
+                    .or_else(|| payload["body"].as_str());
+                if let Some(text) = text {
+                    self.human_line(&format!("{author}: {text}"))?;
+                }
+                Ok(())
+            }
+            "error" => {
+                let text = payload["text"].as_str().unwrap_or("A member failed.");
+                writeln!(self.stderr, "{}", sanitize(text))
+            }
+            "tournament.entry" | "debate.turn" => {
+                let speaker = payload["entrant"]
+                    .as_str()
+                    .or_else(|| payload["speaker"].as_str())
+                    .unwrap_or(author);
+                let outcome = &payload["outcome"];
+                let text = outcome["content"]
+                    .as_str()
+                    .or_else(|| outcome["text"].as_str());
+                if let Some(text) = text {
+                    self.human_line(&format!("{speaker}: {text}"))?;
+                }
+                Ok(())
+            }
+            _ => {
+                if kind.ends_with(".state") || kind == "contest.collecting" {
+                    if !self.quiet
+                        && let Some(status) = payload["status"]
+                            .as_str()
+                            .or_else(|| payload["state"].as_str())
+                            .or_else(|| payload["question"].as_str())
+                    {
+                        writeln!(self.stderr, "{}", sanitize(status))?;
+                    }
+                    return Ok(());
+                }
+                if let EnvelopePayload::CensusReport(report) = &event.content {
+                    return self.human_line(&squad_core::export::census::report_text(report));
+                }
+                // Render public result prose, never identifiers or provider fields.
+                // New protocol fields are hidden until explicitly supported here.
+                self.human_result(payload)
+            }
+        }
+    }
+
+    fn human_result(&mut self, value: &Value) -> io::Result<()> {
+        if let Some(text) = value.as_str() {
+            return self.human_line(text);
+        }
+        if let Some(items) = value.as_array() {
+            for item in items {
+                self.human_result(item)?;
+            }
+        } else if let Some(fields) = value.as_object() {
+            for key in [
+                "title",
+                "content",
+                "text",
+                "body",
+                "summary",
+                "banner",
+                "question",
+                "report",
+                "data",
+                "findings",
+                "recommendations",
+                "skippedMembers",
+                "caveat",
+                "estimate",
+                "unexpectedResult",
+                "bands",
+                "nicks",
+                "answer",
+                "rationale",
+                "critique",
+                "reason",
+                "winner",
+                "champion",
+            ] {
+                if let Some(value) = fields.get(key) {
+                    self.human_result(value)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn human_line(&mut self, text: &str) -> io::Result<()> {
+        let width = crossterm::terminal::size().map_or(80, |(width, _)| usize::from(width.max(1)));
+        self.human_line_at_width(text, width)
+    }
+
+    fn human_line_at_width(&mut self, text: &str, width: usize) -> io::Result<()> {
+        let clean = sanitize(text);
+        let lines = clean
+            .lines()
+            .map(ratatui::text::Line::from)
+            .collect::<Vec<_>>();
+        // The shared document wrapper reserves two cells at each edge. Remove
+        // its padding while retaining its word and grapheme wrapping policy.
+        for line in squad_tui::markdown::wrap_lines(&lines, width.max(1).saturating_add(4)) {
+            for span in &line.spans[1..line.spans.len() - 1] {
+                write!(self.stdout, "{}", span.content)?;
+            }
+            writeln!(self.stdout)?;
+        }
+        Ok(())
+    }
+
     /// Serialize the shared event intact, including scores, unscored markers,
     /// tallies and mode-specific reports. No ephemeral deltas reach this method.
     pub fn event(&mut self, event: &CommittedEnvelope) -> io::Result<()> {
@@ -211,26 +630,36 @@ impl Output<'_> {
             let author = value["sender"].as_str().unwrap_or("system");
             let kind = value["kind"].as_str().unwrap_or("event");
             let payload = &value["payload"];
+            let progress =
+                kind.ends_with(".state") || kind == "contest.collecting" || kind == "presence";
+            if self.quiet && progress {
+                return Ok(());
+            }
+            let destination: &mut dyn Write = if progress || kind == "error" {
+                self.stderr
+            } else {
+                self.stdout
+            };
             if let EnvelopePayload::ContestArtifact(artifact) = &event.content
                 && artifact.artifact_kind.as_str().ends_with(".report")
                 && matches!(artifact.audience, Some(ArtifactAudience::Human))
             {
                 return writeln!(
-                    self.stdout,
+                    destination,
                     "{}",
                     sanitize(&serde_json::to_string_pretty(&artifact.body)?)
                 );
             }
             if let EnvelopePayload::CensusReport(report) = &event.content {
                 return writeln!(
-                    self.stdout,
+                    destination,
                     "{}",
                     squad_core::export::census::report_text(report)
                 );
             }
             if let EnvelopePayload::CensusState(state) = &event.content {
                 return writeln!(
-                    self.stdout,
+                    destination,
                     "CENSUS · pass {} · plan {} · {}",
                     state.pass,
                     state.plan_version,
@@ -249,18 +678,18 @@ impl Output<'_> {
                     "score"
                 };
                 return writeln!(
-                    self.stdout,
+                    destination,
                     "Round {} {status}{late}: {}",
                     score.round,
                     terminal_json(serde_json::to_string_pretty(payload)?)
                 );
             }
             if let Some(text) = squad_core::export::survey::render(&event.content) {
-                return writeln!(self.stdout, "{text}");
+                return writeln!(destination, "{text}");
             }
             if kind == "message.final" {
                 writeln!(
-                    self.stdout,
+                    destination,
                     "{author}: {}",
                     sanitize(
                         payload["content"]
@@ -273,7 +702,7 @@ impl Output<'_> {
                 // Field labels retain the owning round/step and attribution even
                 // for late scores; committed values are never recomputed here.
                 writeln!(
-                    self.stdout,
+                    destination,
                     "{author} [{kind}] {}",
                     terminal_json(serde_json::to_string_pretty(payload)?)
                 )
@@ -314,4 +743,33 @@ fn public_settings(settings: &serde_json::Value) -> serde_json::Value {
         map.remove("stepInputBounds");
     }
     settings
+}
+
+#[cfg(test)]
+mod human_tests {
+    use super::*;
+
+    #[test]
+    fn human_wrap_preserves_graphemes_and_sanitizes_controls() {
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let mut output = Output {
+            quiet: false,
+            json: false,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        };
+        output
+            .human_line_at_width("A 漢字 e\u{301} 😀 end\nsecond\x1b[31m line", 12)
+            .unwrap();
+        let text = String::from_utf8(stdout).unwrap();
+        assert!(!text.contains('\x1b'));
+        assert!(text.contains("e\u{301}"));
+        assert!(text.contains("漢字"));
+        assert!(text.contains("😀"));
+        assert!(text.lines().count() >= 3, "{text}");
+        for line in text.lines() {
+            assert!(ratatui::text::Line::from(line).width() <= 12, "{line}");
+        }
+    }
 }

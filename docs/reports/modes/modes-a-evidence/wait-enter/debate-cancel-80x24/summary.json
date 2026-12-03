@@ -1,0 +1,176 @@
+{
+  "mode": "debate",
+  "case": "cancel",
+  "size": "80x24",
+  "completed": true,
+  "input_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "default_action": "Rematch",
+  "result": "\n Request cannot start as configured\n\n The command is not supported here. Open /help commands, choose a listed\n command and edit the draft.\n\n Enter a message or command.\n\n\n\n\n\n\n\n\n\n\n\n\n\n > 1. Edit the draft and retry\n   Esc. Cancel; keep the draft\n \u2191/\u2193 move \u00b7 Enter choose \u00b7 PgUp/PgDn read \u00b7 F1 help \u00b7 Esc cancel \u00b7 Ctrl+C exit\n\n",
+  "result_help": {
+    "filter_length": 0,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "guided-menus"
+  },
+  "mode_help": {
+    "filter_length": 6,
+    "filtering": false,
+    "globals": false,
+    "index": false,
+    "scroll": 0,
+    "selected": 0,
+    "topic": "debate"
+  },
+  "read": false,
+  "resume_state": {
+    "action": "Rematch",
+    "help": null,
+    "id": "decision.ready",
+    "mode": null,
+    "quit": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "decision"
+  },
+  "files": [
+    {
+      "name": "squad-export.md",
+      "bytes": 1266,
+      "title": "<!-- Squad /export \u00b7 complete transcript and evidence. For the shareable result, run /save. -->"
+    }
+  ],
+  "requests": [
+    {
+      "t": 1204362.677734446,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204362.700176838,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member0",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204362.700347365,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member1",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204362.700497645,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member3",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204362.700617369,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/judge",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204362.700742001,
+      "path": "/api/v1/chat/completions",
+      "mode": "happy",
+      "model": "fixture/member2",
+      "stream": false,
+      "status": 200
+    },
+    {
+      "t": 1204365.44457144,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member0",
+      "stream": true
+    },
+    {
+      "t": 1204365.446770627,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member3",
+      "stream": true
+    },
+    {
+      "t": 1204365.448778073,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member2",
+      "stream": true
+    },
+    {
+      "t": 1204365.451110213,
+      "path": "/api/v1/chat/completions",
+      "mode": "cancelled",
+      "model": "fixture/member1",
+      "stream": true
+    },
+    {
+      "t": 1204370.134568979,
+      "path": "/api/v1/models",
+      "mode": "happy",
+      "model": null,
+      "stream": false,
+      "status": 200
+    }
+  ],
+  "work_audit": [
+    {
+      "kind": "reply",
+      "target": "member0",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "reply",
+      "target": "member1",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "reply",
+      "target": "member2",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    },
+    {
+      "kind": "reply",
+      "target": "perplexity",
+      "status": "cancelled",
+      "error": "",
+      "count": 1
+    }
+  ],
+  "contest_audit": [
+    {
+      "kind": "debate",
+      "active": 0,
+      "state": "STOPPED"
+    }
+  ]
+}

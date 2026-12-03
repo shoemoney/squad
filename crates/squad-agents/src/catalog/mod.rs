@@ -43,6 +43,9 @@ fn proof_version() -> u64 {
 /// Additive v1 extension: old clients ignore it; absent proof means unproven.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Proof {
+    /// Squad release that ran these contracts; absent on older catalog records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub squad_version: Option<String>,
     pub ballot: bool,
     pub attack: bool,
     pub ruling: bool,
@@ -429,7 +432,9 @@ fn skip_string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) {
     }
 }
 pub fn merge(models: &[u8], catalog: &Catalog) -> Result<Vec<Candidate>, &'static str> {
-    debug_assert_eq!(catalog.schema_version, 1);
+    if catalog.schema_version != 1 {
+        return Err("Unsupported saved catalog schema version");
+    }
     let mut seen = BTreeSet::new();
     let mut candidates = Vec::new();
     for model in parse_models(models)?.data {
@@ -483,6 +488,8 @@ fn read_cache(dir: &Path, source: Source) -> Option<Cache> {
     let cache: Cache = serde_json::from_slice(&bytes).ok()?;
     source.valid(cache.body.as_bytes()).then_some(cache)
 }
+// Private callers append a fixed cache filename under data_dir/catalog, so
+// even an empty or root data_dir yields a path with a parent directory.
 fn save(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::create_dir_all(path.parent().expect("cache parent"))?;
     // Unique sibling temporary file; rename keeps a failed write from poisoning last good data.
@@ -607,6 +614,8 @@ pub async fn load_with(options: &LoadOptions, fetcher: &impl Fetcher, now: u64) 
         resolve(options, &dir, Source::Models, now, fetcher),
         resolve(options, &dir, Source::Hints, now, fetcher)
     );
+    // resolve admits only Source::valid bytes or the validated embedded source;
+    // these owned byte vectors cannot change between admission and parsing.
     let catalog = parse_catalog(&hints.bytes).expect("validated source or built-in catalog");
     let candidates = merge(&models.bytes, &catalog).expect("validated source or built-in models");
     let ids: BTreeSet<_> = candidates.iter().map(|c| c.model_id.clone()).collect();
@@ -719,5 +728,20 @@ mod transport_tests {
             assert!(result.is_err() || parse_catalog(&result.unwrap()).is_err());
         }
         assert_eq!(server.received_requests().await.unwrap().len(), 4);
+    }
+}
+
+#[cfg(test)]
+mod hostile_catalog_tests {
+    use super::*;
+    #[test]
+    fn an_unsupported_typed_catalog_version_returns_an_error() {
+        let mut catalog = parse_catalog(BUILTIN_CATALOG).unwrap();
+        catalog.schema_version = 2;
+        assert!(
+            merge(BUILTIN_MODELS, &catalog)
+                .unwrap_err()
+                .contains("schema version")
+        );
     }
 }

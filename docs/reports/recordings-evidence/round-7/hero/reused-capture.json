@@ -1,0 +1,7 @@
+{
+  "from_round": 6,
+  "raw_sha256": "2fbca8723389c0e795900d6c6e53f29682c17fcccda6d84635d2e1e708c8de22",
+  "original_tape_sha256": "1bf013d61504fedf76de493da105e69a32e3a4e5fedf4982c97222c8f54029c9",
+  "rerunnable_tape_sha256": "13aa3304cc88b43c28f0ee6e407d50dcaddac962cfbc0b66cff2b803e951fd63",
+  "reason": "Named edit-only finishing pass; same verified binary and fixture. Tape path/header substitutions only."
+}

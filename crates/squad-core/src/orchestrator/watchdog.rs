@@ -9,6 +9,13 @@ use squad_store::{Result, StoreError, commit::CommitOutcome};
 pub const SETTLEMENT_GRACE_SECONDS: i64 = 30;
 
 pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
+    let cutoff = now
+        .checked_sub_signed(chrono::Duration::seconds(SETTLEMENT_GRACE_SECONDS))
+        .ok_or(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Watchdog timestamp is outside the supported time range",
+        ))?
+        .to_rfc3339();
     let scope = router.engine_scope.clone();
     let ids = router.store.call(move |db| {
         let mut q = db.prepare("SELECT work_id FROM work WHERE status IN ('queued','running') AND runnable=1 AND held_by_contest_id IS NULL AND epoch=(SELECT epoch FROM room_meta) AND json_type(scheduling_meta,'$.openModeDormant') IS NULL")?;
@@ -24,7 +31,7 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             let expired = record.deadline.is_some_and(|d| now >= d);
             let abandoned = record.status == WorkStatus::Running && (
                 record.lease_until.is_none_or(|d| now >= d)
-                || db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND ended_at IS NOT NULL AND julianday(ended_at)<=julianday(?))", params![raw, record.attempt, (now - chrono::Duration::seconds(SETTLEMENT_GRACE_SECONDS)).to_rfc3339()], |r| r.get::<_, bool>(0))?
+                || db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND ended_at IS NOT NULL AND julianday(ended_at)<=julianday(?))", params![raw, record.attempt, cutoff], |r| r.get::<_, bool>(0))?
             );
             let exhausted = record.status == WorkStatus::Queued && record.attempt >= u32::from(super::rounds::attempt_limit(&work.kind));
             if expired || abandoned || exhausted { stale.push(id); }

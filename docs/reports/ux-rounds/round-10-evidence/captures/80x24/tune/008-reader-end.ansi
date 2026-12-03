@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0manswer-in-one-concis-1.md
+  T1   │ Correctness │        2 │      4
+  T1   │ Conciseness │        2 │      4
+  T2   │ Correctness │        2 │      4
+  T2   │ Conciseness │        2 │      4
+  T3   │ Correctness │        2 │      4
+  T3   │ Conciseness │        2 │      4
+  [1mGenerations[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1mGeneration[0m[38;2;255;255;255m[48;2;0;0;0m │ [1mChampion[0m[38;2;255;255;255m[48;2;0;0;0m │ [1mBest variant[0m[38;2;255;255;255m[48;2;0;0;0m │ [1mPromoted[0m[38;2;255;255;255m[48;2;0;0;0m
+           1 │     0.50 │         1.00 │ true
+  Dropped case Comparison 4:a: duplicate
+  Dropped case Comparison 4:b: duplicate
+  Dropped case Comparison 5:a: duplicate
+  Dropped case Comparison 5:b: duplicate
+  [1mRun details[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mHow this was produced[0m[38;2;255;255;255m[48;2;0;0;0m
+  • [1mMembers:[0m[38;2;255;255;255m[48;2;0;0;0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m[38;2;255;255;255m[48;2;0;0;0m $0.0027
+  • [1mDate:[0m[38;2;255;255;255m[48;2;0;0;0m 2026-12-03
+  • [1mSession:[0m[38;2;255;255;255m[48;2;0;0;0m not recorded
+  • [1mContest ID:[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;230;200;120m01a23a66-891f-7791-8df4-963b4f07b7c7[38;2;255;255;255m
+  • [1mComplete transcript and evidence:[0m[38;2;255;255;255m[48;2;0;0;0m in the original room, run [38;2;230;200;120m/export tune[38;2;255;255;255m
+    [38;2;230;200;120m01a23a66-891f-7791-8df4-963b4f07b7c7[38;2;255;255;255m.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                      │
+│                                                                                                                      │
+│ > 1. [a] Blow it up · priced when you start                                                                          │
+│   2. [b] Negative Nancy · priced when you start                                                                      │
+│   3. [c] grill · priced when you start                                                                               │
+│   4. [d] debug · priced when you start                                                                               │
+│   5. [e] trace · priced when you start                                                                               │
+│   6. [f] probe · priced when you start                                                                               │
+│   7. [g] crosscheck · priced when you start                                                                          │
+│   8. [h] readback · priced when you start                                                                            │
+│   9. [i] tune · priced when you start                                                                                │
+│      [q] Back                                                                                                        │
+│                                                                                                                      │
+│     Attack a plan and rank its holes                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                 │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

@@ -193,14 +193,20 @@ impl GrillSetup {
             .collect()
     }
     pub fn normal_calls(&self) -> u32 {
-        self.total_rounds * (self.grillers.len() as u32 * 2 + 1)
+        self.total_rounds.saturating_mul(
+            u32::try_from(self.grillers.len())
+                .unwrap_or(u32::MAX)
+                .saturating_mul(2)
+                .saturating_add(1),
+        )
     }
 }
 impl GrillState {
     pub fn validate(&self) -> validation::ValidationResult {
         use validation::ensure;
         ensure(
-            self.state_version > 0 && (1..=10).contains(&self.total_rounds),
+            (1..=i64::MAX as u64).contains(&self.state_version)
+                && (1..=10).contains(&self.total_rounds),
             "invalid grill version or rounds",
         )?;
         ensure(
@@ -334,7 +340,11 @@ impl GrillWorkInput {
         };
         match kind {
             WorkKind::GrillQuestion if s.state == GrillStatus::Questioning => {
-                let griller = s.griller_order[s.turn as usize].clone();
+                let griller = s
+                    .griller_order
+                    .get(usize::try_from(s.turn).map_err(|_| invalid())?)
+                    .ok_or_else(invalid)?
+                    .clone();
                 if raw == "PASS" {
                     return Ok(EnvelopePayload::GrillPass(GrillPass {
                         contest_id: s.contest_id,
@@ -393,7 +403,7 @@ impl GrillWorkInput {
                 let plan = GrillPlan {
                     contest_id: s.contest_id,
                     round: s.round,
-                    version: s.plan_version + 1,
+                    version: s.plan_version.checked_add(1).ok_or_else(invalid)?,
                     leader: s.leader.clone(),
                     text: raw.into(),
                 };
@@ -415,7 +425,9 @@ pub fn grill_angle(state: &GrillState) -> String {
         "user experience",
         "operations",
     ];
-    ANGLES[((state.round - 1) as usize * state.griller_order.len() + state.turn as usize)
+    ANGLES[((state.round.saturating_sub(1) as usize)
+        .saturating_mul(state.griller_order.len())
+        .saturating_add(state.turn as usize))
         % ANGLES.len()]
     .into()
 }

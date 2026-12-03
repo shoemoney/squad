@@ -65,6 +65,7 @@ pub struct RoomSnapshot {
     pub participants: Vec<Presence>,
     pub models: Vec<Model>,
     pub preflights: Vec<PendingPreflight>,
+    pub cancelled_admissions: BTreeMap<ContestId, UserMessageInput>,
     pub daily_spend: DailySpendView,
     pub trophies: BTreeMap<Nick, u64>,
     pub scoreboard: Vec<Score>,
@@ -226,6 +227,10 @@ impl ContestView {
         out
     }
     pub fn report_header(&self) -> String {
+        if matches!(self.state.as_ref(), Some(ContestState::Census(s)) if s.status == CensusStatus::WaitingForPlan)
+        {
+            return "Waiting for your plan · /continue keeps this plan · /continue \"replacement plan\" revises it · /stop cancels".into();
+        }
         crate::widgets::contest_status::report_header(
             self.outcome()
                 .unwrap_or(crate::widgets::contest_status::RunOutcome::Running),
@@ -299,6 +304,8 @@ pub struct Session {
     work_started: BTreeMap<WorkId, DateTime>,
     provider_limits: BTreeMap<WorkId, String>,
     provider_retry: BTreeMap<WorkId, String>,
+    /// Replacement identity belongs to the new work, not its logical target.
+    replacements: BTreeMap<WorkId, (String, String)>,
     retried: BTreeSet<WorkId>,
     pending_retries: BTreeMap<EventId, WorkId>,
     pub contests: BTreeMap<ContestId, ContestView>,
@@ -394,6 +401,7 @@ impl Session {
         let active_work_times = std::mem::take(&mut self.work_started);
         self.provider_limits.clear();
         self.provider_retry.clear();
+        self.replacements.clear();
         self.retried.clear();
         self.pending_retries.clear();
         // Reduce history, then restore the newer authoritative room snapshot.
@@ -438,6 +446,7 @@ impl Session {
         self.snapshot.cursor = authoritative.cursor;
         self.snapshot.participants = authoritative.participants;
         self.snapshot.preflights = authoritative.preflights;
+        self.snapshot.cancelled_admissions = authoritative.cancelled_admissions;
         self.snapshot.daily_spend = authoritative.daily_spend;
         self.snapshot.trophies = authoritative.trophies;
         self.snapshot.scoreboard = authoritative.scoreboard;
@@ -668,6 +677,12 @@ impl Session {
     /// Register every request, including local save/export jobs, before its result.
     /// Recovery only retires request errors from the same request kind.
     pub fn begin_request(&mut self, request: &Request) {
+        if matches!(
+            request,
+            Request::Retry { .. } | Request::FollowupStart { .. }
+        ) {
+            self.dismiss_error();
+        }
         self.current_kind = Some(std::mem::discriminant(request));
         if let Request::Retry {
             request_id,
@@ -716,7 +731,26 @@ impl Session {
                         _ => format!("PRD step {}", step.ordinal),
                     }
                 } else {
-                    crate::widgets::contest_status::step_label(step)
+                    let failed = step
+                        .assignments
+                        .iter()
+                        .filter(|a| {
+                            a.work_id.is_some_and(|id| {
+                                Some(id) == error.work_id
+                                    || self
+                                        .work_states
+                                        .get(&id)
+                                        .is_some_and(|(_, w)| w.status == WorkStatus::Failed)
+                            })
+                        })
+                        .count();
+                    format!(
+                        "Step {} · {} · {}/{} assignments",
+                        step.ordinal,
+                        crate::widgets::contest_status::move_label(&step.move_name),
+                        failed,
+                        step.assignments.len()
+                    )
                 }
             })
             .unwrap_or_else(|| "contest call".into());
@@ -865,6 +899,11 @@ impl Session {
                 status = LifecycleStatus::CompleteWithOpenItems;
             }
             contest_status::action_row(self, state)
+        } else if matches!(state, ContestState::Census(s) if s.status == CensusStatus::WaitingForPlan)
+        {
+            status = LifecycleStatus::HumanWaiting;
+            "/continue keeps this plan · /continue \"replacement plan\" revises it · /stop cancels"
+                .into()
         } else if let Some(pending) = self
             .snapshot
             .context
@@ -1091,6 +1130,44 @@ impl Session {
             );
         }
         if let EnvelopePayload::SystemNotice(notice) = content
+            && notice.code.as_str() == "MODEL_FAILOVER"
+            && let Some(failed) = notice.work_id.and_then(|id| self.work_states.get(&id))
+        {
+            // The router commits failed work, queued replacement, then this
+            // notice together. Recover the same association during live/replay.
+            let replacement = self.snapshot.events.iter().rev().find_map(|event| {
+                let EnvelopePayload::WorkState(work) = &event.content else {
+                    return None;
+                };
+                (work.status == WorkStatus::Queued
+                    && work.work_id != failed.1.work_id
+                    && work.trigger_event_id == failed.1.trigger_event_id
+                    && work.target == failed.1.target
+                    && work.contest_id == failed.1.contest_id
+                    && work.case_id == failed.1.case_id)
+                    .then_some(work.work_id)
+            });
+            // Keep compatibility with already committed failover notices.
+            let member = notice
+                .text
+                .as_str()
+                .split_once(". ")
+                .and_then(|(_, tail)| tail.split_once(" is "))
+                .map(|(member, _)| member);
+            if let (Some(work), Some(member)) = (replacement, member) {
+                self.replacements
+                    .insert(work, (member.to_owned(), notice.text.to_string()));
+                if let Some(contest) = notice.contest_id
+                    && let Some(card) = self
+                        .contests
+                        .get_mut(&contest)
+                        .and_then(|view| view.work.get_mut(&work))
+                {
+                    card.target = format!("{} · {member}", failed.1.target);
+                }
+            }
+        }
+        if let EnvelopePayload::SystemNotice(notice) = content
             && notice.code.as_str() == "JUDGE_FALLBACK"
             && let Some(contest) = notice.contest_id
         {
@@ -1127,6 +1204,17 @@ impl Session {
         {
             if matches!(w.status, WorkStatus::Queued | WorkStatus::Running) {
                 if self
+                    .error_payload
+                    .as_ref()
+                    .is_some_and(|e| e.work_id == Some(w.work_id))
+                    && self
+                        .work_states
+                        .get(&w.work_id)
+                        .is_some_and(|(_, old)| w.attempt > old.attempt)
+                {
+                    self.dismiss_error();
+                }
+                if self
                     .work_states
                     .get(&w.work_id)
                     .is_none_or(|(_, old)| old.attempt != w.attempt || old.status != w.status)
@@ -1149,7 +1237,12 @@ impl Session {
         if let EnvelopePayload::WorkState(w) = content
             && let Some(id) = w.contest_id
         {
-            let card = crate::widgets::contest_status::WorkCard::from_event(w);
+            let mut card = crate::widgets::contest_status::WorkCard::from_event(w);
+            if self.replacements.contains_key(&w.work_id)
+                && let Some(actor) = self.work_actor(w.work_id)
+            {
+                card.target = actor;
+            }
             let view = self.contests.entry(id).or_default();
             match view.work.get(&w.work_id) {
                 Some(old) if !old.accepts(&card) => {}
@@ -2229,7 +2322,21 @@ impl Session {
                 self.restore_contest(state);
             }
             EnvelopePayload::BassAckwardsPrdState(s) => {
-                self.restore_contest(ContestState::BassAckwardsPrd(s.clone()));
+                // Historical logs may lack a preflight result on admission refusal.
+                // Only this contest's admission modal expires when its state advances.
+                if s.state != BassAckwardsPrdStatus::Preflight {
+                    self.snapshot.preflights.retain(
+                        |p| !matches!(p, PendingPreflight::Contest(p) if p.contest_id == s.contest_id),
+                    );
+                }
+                let state = ContestState::BassAckwardsPrd(s.clone());
+                if contest_active(&state)
+                    || self.snapshot.context.active_contest.as_ref()
+                        .is_some_and(|active| matches!(active, ContestState::BassAckwardsPrd(active) if active.contest_id == s.contest_id))
+                {
+                    self.snapshot.context.active_contest = contest_active(&state).then(|| state.clone());
+                }
+                self.restore_contest(state);
             }
             EnvelopePayload::ForgeState(s) => {
                 self.restore_contest(ContestState::Forge(s.clone()));
@@ -2469,6 +2576,7 @@ impl Session {
                 self.work_started.clear();
                 self.provider_limits.clear();
                 self.provider_retry.clear();
+                self.replacements.clear();
                 self.retried.clear();
                 self.pending_retries.clear();
                 self.contests.clear();
@@ -2485,6 +2593,7 @@ impl Session {
                 self.snapshot.context.active_contest = None;
                 self.snapshot.context.pending_pick = None;
                 self.snapshot.preflights.clear();
+                self.snapshot.cancelled_admissions.clear();
                 self.snapshot.trophies.clear();
                 self.snapshot.scoreboard.clear();
             }
@@ -3531,6 +3640,20 @@ impl Session {
             .filter(move |(_, work)| self.work_contest_id(work) == Some(id))
             .filter_map(|(_, work)| work.error.as_ref())
     }
+    fn work_actor(&self, id: WorkId) -> Option<String> {
+        let (_, work) = self.work_states.get(&id)?;
+        let role = work.target.to_string();
+        Some(match self.replacements.get(&id) {
+            Some((member, _)) => format!("{role} · {member}"),
+            None => role,
+        })
+    }
+    pub fn active_replacement_notice(&self) -> Option<String> {
+        self.replacements
+            .iter()
+            .rfind(|(id, _)| self.work_in_flight(**id))
+            .map(|(_, (_, notice))| notice.clone())
+    }
     pub fn provider_failure_summary(&self, id: ContestId) -> Option<(String, String)> {
         let errors: Vec<_> = self
             .work_states
@@ -3538,6 +3661,17 @@ impl Session {
             .filter(|(_, w)| self.work_contest_id(w) == Some(id))
             .filter_map(|(_, w)| w.error.as_ref())
             .collect();
+        if self.contests.get(&id).and_then(|view| view.state.as_ref()).is_some_and(|state| {
+            matches!(state, ContestState::BlowItUp(s) if s.terminal_reason.as_ref().map(Text::as_str) == Some("insufficient_attacks"))
+        }) {
+            let causes = self.work_states.iter()
+                .filter(|(_, (_, work))| self.work_contest_id(work) == Some(id))
+                .filter_map(|(work_id, (_, work))| work.error.as_ref().map(|error| {
+                    format!("{}: {}.", self.work_actor(*work_id).unwrap_or_else(|| work.target.to_string()), squad_core::contest_failure::reason(error))
+                }))
+                .collect::<Vec<_>>().join("\n");
+            return Some(("Not enough usable attack responses".into(), format!("{causes}\nReview the retained partial findings, then retry or change models; your material is kept.")));
+        }
         if errors.iter().any(|e| {
             matches!(e.provider_status, Some(401 | 403)) || e.code == ErrorCode::CREDENTIALS_MISSING
         }) {
@@ -3555,10 +3689,10 @@ impl Session {
         {
             return Some(("The model timed out (504)".into(), "The provider did not finish in time. Try again later or choose another model; your draft is kept.".into()));
         }
-        if errors.iter().any(|e| {
-            e.code == ErrorCode::PROVIDER_NETWORK_ERROR
-                || (e.code == ErrorCode::PROVIDER_ERROR && e.provider_status.is_none())
-        }) {
+        if errors
+            .iter()
+            .any(|e| e.code == ErrorCode::PROVIDER_NETWORK_ERROR)
+        {
             return Some((
                 "The connection dropped".into(),
                 "Check the connection, then try again; your draft is kept.".into(),
@@ -3585,7 +3719,7 @@ impl Session {
         let who = self
             .work_states
             .get(work)
-            .map(|(_, w)| w.target.to_string())
+            .and_then(|_| self.work_actor(*work))
             .or_else(|| {
                 self.snapshot
                     .participants
@@ -3651,13 +3785,30 @@ impl Session {
                 let who = self
                     .work_states
                     .get(id)
-                    .map(|(_, w)| w.target.to_string())
+                    .and_then(|_| self.work_actor(*id))
                     .unwrap_or_else(|| "Model".into());
                 format!("{who}: {text}")
             })
             .collect::<Vec<_>>()
             .join("\n")
     }
+    /// Durable replacements, including ordinary Patch work without a contest id.
+    pub fn model_recovery_details(&self) -> String {
+        self.snapshot
+            .events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::SystemNotice(notice)
+                    if notice.code.as_str() == "MODEL_FAILOVER" =>
+                {
+                    Some(notice.text.as_str())
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
     pub fn contest_call_details(&self) -> String {
         let mut recorded_limits = BTreeMap::new();
         for event in &self.snapshot.events {
@@ -3683,7 +3834,7 @@ impl Session {
                 let who = self
                     .work_states
                     .get(&work)
-                    .map(|(_, w)| w.target.to_string())
+                    .and_then(|_| self.work_actor(work))
                     .unwrap_or_else(|| "Model".into());
                 format!("{who} · recorded call limits: {text}")
             })
@@ -3706,8 +3857,8 @@ impl Session {
                 ));
             }
         }
-        lines
-            .into_iter()
+        std::iter::once(self.model_recovery_details())
+            .chain(lines)
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join("\n")

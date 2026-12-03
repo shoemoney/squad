@@ -44,6 +44,32 @@ pub fn report_text(r: &ForecastReport) -> String {
                 crux.lower_labels.join(", ")
             );
         }
+        out.push_str("\n### Forecast reference key\n\n");
+        for member in &r.members {
+            let _ = writeln!(
+                out,
+                "- {}: @{} (initial forecast {}%).",
+                member.label, member.member, member.first.probability_pct
+            );
+        }
+        let recorded = r
+            .members
+            .iter()
+            .map(|m| m.label.as_str())
+            .collect::<std::collections::BTreeSet<_>>();
+        for label in c
+            .cruxes
+            .iter()
+            .flat_map(|c| c.higher_labels.iter().chain(&c.lower_labels))
+            .collect::<std::collections::BTreeSet<_>>()
+        {
+            if !recorded.contains(label.as_str()) {
+                let _ = writeln!(
+                    out,
+                    "- {label}: original source assignment was not retained; do not infer its author."
+                );
+            }
+        }
         out.push_str("\n## Update if you see\n");
         for signpost in &c.signposts {
             let _ = writeln!(

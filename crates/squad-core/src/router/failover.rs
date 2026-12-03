@@ -16,12 +16,37 @@ pub(crate) fn try_next(
                 | ErrorCode::RATE_LIMITED
                 | ErrorCode::PROVIDER_ERROR
                 | ErrorCode::PROVIDER_NETWORK_ERROR
+                | ErrorCode::CONTEXT_TOO_LARGE
                 | ErrorCode::MODE_INVALID_OUTPUT
                 | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
                 | ErrorCode::JUDGE_INVALID_VERDICT
         ))
     {
         return Ok(false);
+    }
+    // Tune compares prompt versions using one frozen executor. Substituting a
+    // different model would change the experiment and misattribute its outputs.
+    if work.kind == WorkKind::TuneExecute {
+        return Ok(false);
+    }
+    if work.kind == WorkKind::JudgeTournament
+        && let Some(contest) = work.contest_id
+    {
+        // A peer ballot belongs to one entrant. Another entrant cannot vote in
+        // that seat: its blind labels exclude the original voter's own entry.
+        // The separate tie/quorum fallback judge has no voter and may fail over.
+        let scope = format!(
+            "tournament.jury.{}.{}.current",
+            work.round.unwrap_or(0),
+            work.replay.unwrap_or(0)
+        );
+        let fixed_voter: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key=? AND json_type(map_json,'$.voter')='text')",
+            params![contest.to_string(), scope], |r| r.get(0),
+        )?;
+        if fixed_voter {
+            return Ok(false);
+        }
     }
     let patch: bool = tx.query_row("SELECT json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL FROM work WHERE work_id=?", [work.work_id.to_string()], |r| r.get(0))?;
     let single: bool = if let Some(step) = work.step_id {
@@ -38,15 +63,10 @@ pub(crate) fn try_next(
             work.kind,
             WorkKind::Judge | WorkKind::JudgeRound | WorkKind::JudgeTournament
         )
-        && !(single
-            && matches!(
-                work.kind.new_mode_kind(),
-                Some(
-                    ContestKind::BlowItUp
-                        | ContestKind::NegativeNancy
-                        | ContestKind::BassAckwardsPrd
-                )
-            ))
+        && !single
+        // PRD needs independent usable trees and completion criteria on its first
+        // attempt too. Replace failed seats before the barrier counts quorum.
+        && !matches!(work.kind, WorkKind::BassAckwardsPrdDone | WorkKind::BassAckwardsPrdTree)
     {
         return Ok(false);
     }
@@ -63,6 +83,15 @@ pub(crate) fn try_next(
         .map(serde_json::from_value)
         .transpose()?
         .unwrap_or_default();
+    if patch {
+        let event = squad_store::events::by_id(tx, work.trigger_event_id)?;
+        if let Some(EnvelopePayload::UserMessage(message)) =
+            event.as_ref().map(|event| &event.content)
+            && let Some(source) = saved_followup_source(message.input.text.as_str())
+        {
+            tried.extend(super::followups::failed_patch_models(tx, &source)?);
+        }
+    }
     tried.push(binding.model.to_string());
     let mut ranks = std::collections::BTreeMap::new();
     let mut rankings =
@@ -85,13 +114,14 @@ pub(crate) fn try_next(
     let mut members = query
         .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    members.sort_by_key(|(nick, _)| ranks.get(nick).copied().unwrap_or(u32::MAX));
-    for (nick, model) in members {
+    let mut ranked = Vec::new();
+    for (nick, model) in members.drain(..) {
+        ranked.push((recently_failed(tx, &model, group.accepted_at)?, nick, model));
+    }
+    ranked.sort_by_key(|(recent, nick, _)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
+    let mut eligible = Vec::new();
+    for (recent, nick, model) in ranked {
         if tried.contains(&model) {
-            continue;
-        }
-        let recent = recently_failed(tx, &model, group.accepted_at)?;
-        if recent {
             continue;
         }
         // A replacement uses an already previewed attempt slot. Free rooms may
@@ -109,6 +139,25 @@ pub(crate) fn try_next(
         let free = pricing.is_some_and(|raw| {
             serde_json::from_str(&raw).is_ok_and(|p| squad_protocol::pricing_is_free(&p))
         });
+        // Automatic Patch recovery stays in the admitted pricing class. An
+        // explicit model change starts a newly checked request on that roster.
+        if patch {
+            let original_pricing: Option<String> = tx
+                .query_row(
+                    "SELECT pricing_json FROM catalog WHERE slug=?",
+                    [binding.model.as_str()],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            let Some(original_pricing) = original_pricing else {
+                continue;
+            };
+            let original_free =
+                squad_protocol::pricing_is_free(&serde_json::from_str(&original_pricing)?);
+            if original_free != free {
+                continue;
+            }
+        }
         let fallback_budget = if free {
             Some(0)
         } else {
@@ -129,6 +178,13 @@ pub(crate) fn try_next(
         let Some(fallback_budget) = fallback_budget else {
             continue;
         };
+        eligible.push((recent, nick, model, fallback_budget));
+    }
+    let fresh_available = eligible.iter().any(|(recent, ..)| !recent);
+    for (recent, nick, model, fallback_budget) in eligible {
+        if recent && fresh_available {
+            continue;
+        }
         let replacement_binding = ExecutorBinding {
             model: Text::new(model.clone()).map_err(|_| StoreError::Unavailable)?,
             ..binding.clone()
@@ -181,6 +237,60 @@ pub(crate) fn try_next(
                 &material,
             )?;
         }
+        if work.kind.new_mode_kind() == Some(ContestKind::Decide) {
+            let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
+            let material: serde_json::Value =
+                squad_store::decide::get(tx, contest, &format!("input:{}", work.work_id))?;
+            squad_store::decide::put(
+                tx,
+                contest,
+                &format!("input:{}", replacement.work_id),
+                &material,
+            )?;
+        }
+        if let Some(contest) = work.contest_id {
+            // Legacy executors keep their scoped input outside history. A new
+            // work identity must inherit those exact per-work capabilities too.
+            for prefix in ["grill.work:", "crosscheck.input:", "survey.work:"] {
+                tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) SELECT contest_id,?,map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?", params![format!("{prefix}{}", replacement.work_id),contest.to_string(),format!("{prefix}{}",work.work_id)])?;
+            }
+
+            if work.kind.new_mode_kind() == Some(ContestKind::Tune) {
+                let raw: Option<String> = tx
+                    .query_row(
+                        "SELECT run_json FROM tune_runs WHERE contest_id=?",
+                        [contest.to_string()],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                if let Some(raw) = raw {
+                    let mut run: serde_json::Value = serde_json::from_str(&raw)?;
+                    let corrupt = || {
+                        StoreError::Domain(
+                            ErrorCode::INVALID_REFERENCE,
+                            "Saved Tune state is damaged. Keep the saved result, return to the room, and start a new Tune run.",
+                        )
+                    };
+                    let jobs = run
+                        .get_mut("jobs")
+                        .and_then(serde_json::Value::as_array_mut)
+                        .ok_or_else(corrupt)?;
+                    let old_id = work.work_id.to_string();
+                    for job in jobs {
+                        let object = job.as_object_mut().ok_or_else(corrupt)?;
+                        if object.get("workId").and_then(serde_json::Value::as_str)
+                            == Some(old_id.as_str())
+                        {
+                            object.insert("workId".into(), serde_json::json!(replacement.work_id));
+                        }
+                    }
+                    tx.execute(
+                        "UPDATE tune_runs SET run_json=? WHERE contest_id=?",
+                        params![run.to_string(), contest.to_string()],
+                    )?;
+                }
+            }
+        }
         let fallback_data = if work.kind == WorkKind::BlowItUpRule {
             let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
             tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
@@ -215,8 +325,22 @@ pub(crate) fn try_next(
             }
         }
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
+        tx.execute("INSERT INTO census_work_inputs(work_id,values_json) SELECT ?,values_json FROM census_work_inputs WHERE work_id=?",params![replacement.work_id.to_string(),work.work_id.to_string()])?;
+        for table in ["forge_inputs", "forecast_work_inputs", "negotiate_inputs"] {
+            tx.execute(&format!("INSERT INTO {table}(work_id,input_json) SELECT ?,input_json FROM {table} WHERE work_id=?"), params![replacement.work_id.to_string(), work.work_id.to_string()])?;
+        }
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET work_id=? WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
+        }
+        if work.kind.census_composition().is_some() {
+            super::census::replace_work(
+                tx,
+                group,
+                id,
+                work.contest_id.ok_or(StoreError::Unavailable)?,
+                work.work_id,
+                replacement.work_id,
+            )?;
         }
         if work.kind == WorkKind::JudgeTournament {
             tx.execute(
@@ -230,6 +354,15 @@ pub(crate) fn try_next(
             |r| r.get(0),
         )?;
         let mut replacement_meta: serde_json::Value = serde_json::from_str(&replacement_meta)?;
+        if !replacement_meta.is_object() {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved work metadata is damaged; start a new run",
+            ));
+        }
+        if let Some(bound) = meta.get("frozenInputBound") {
+            replacement_meta["frozenInputBound"] = bound.clone();
+        }
         replacement_meta["failedModels"] = serde_json::json!(tried);
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
         if let Some(data) = fallback_data {
@@ -262,7 +395,7 @@ pub(crate) fn try_next(
                 EnvelopePayload::SystemNotice(SystemNotice {
                     code: Text::new("MODEL_FAILOVER").expect("code"),
                     text: Text::new(format!(
-                        "{} {}. {} is {} instead.",
+                        "{} {}. {} is {} instead.{}",
                         failed_nick.as_deref().unwrap_or(binding.model.as_str()),
                         if failure.provider_status == Some(429)
                             || failure.code == ErrorCode::RATE_LIMITED
@@ -272,7 +405,8 @@ pub(crate) fn try_next(
                             "could not answer"
                         },
                         nick,
-                        if patch { "patching" } else { "answering" }
+                        if patch { "patching" } else { "answering" },
+                        if recent { " Every other eligible model is unavailable; using a recently failed model only as a last resort." } else { "" }
                     ))
                     .map_err(|_| StoreError::Unavailable)?,
                     work_id: Some(work.work_id),
@@ -288,7 +422,7 @@ pub(crate) fn try_next(
 }
 
 fn recently_failed(db: &rusqlite::Connection, model: &str, now: DateTime) -> Result<bool> {
-    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND COALESCE(ended_at,started_at)>?)",params![model,(now-chrono::Duration::minutes(5)).to_rfc3339()],|r|r.get(0))?)
+    Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE model=? AND outcome='failed' AND COALESCE(ended_at,started_at)>?)",params![model,now.checked_sub_signed(chrono::Duration::minutes(5)).ok_or_else(|| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored failure timestamp overflow"))?.to_rfc3339()],|r|r.get(0))?)
 }
 #[cfg(test)]
 mod tests {
@@ -323,3 +457,7 @@ mod tests {
         assert!(super::recently_failed(&db, "fixture/model", now).unwrap());
     }
 }
+
+#[cfg(test)]
+#[path = "failover_tests.rs"]
+mod coverage;

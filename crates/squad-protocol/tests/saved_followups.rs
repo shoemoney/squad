@@ -39,6 +39,8 @@ fn source() -> (SavedFollowup, BTreeMap<EventId, EnvelopePayload>) {
     events.insert(plan,report(serde_json::json!({"finished":{"revisedPlan":format!("CHAMPION {}",vec!["secure";4999].join(" "))}})));
     (
         SavedFollowup {
+            prd_staged: false,
+            prd_free_roster: false,
             mode: FollowupMode::BlowItUp,
             question,
             plan: Some(plan),
@@ -165,5 +167,46 @@ fn attack_provenance_survives_patch_and_prd_ledgers() {
         let row: serde_json::Value = serde_json::from_str(&content.findings[0]).unwrap();
         assert_eq!(row["detail"]["raisedBy"], "alpha, beta");
         assert!(!content.findings[0].contains("unrelated"));
+    }
+}
+
+#[test]
+fn context_summary_bounds_all_material_and_preserves_valid_ledger_dispositions() {
+    let content = FollowupContent {
+        question: "Original goal 🦀 ".repeat(500), plan: "Plan paragraph 🦀.\n\n".repeat(3000), final_entries: vec![],
+        findings: (0..100).map(|i| serde_json::json!({"id": format!("F{i}"), "status": "accepted", "detail": {"title": format!("Risk {i}")}, "handling": "Verify retained rationale. ".repeat(100)}).to_string()).collect(),
+    };
+    for budget in [512, 2048, 4096, 8192] {
+        let summary = content.context_summary(FollowupMode::Prd, budget);
+        assert!(summary.len() <= budget, "{} > {budget}", summary.len());
+        assert!(summary.contains("partial coverage"));
+        assert!(!summary.contains(&"Verify retained rationale. ".repeat(10)));
+    }
+    let summary = content.context_summary(FollowupMode::Prd, 8192);
+    assert!(summary.contains("accepted"));
+    assert!(summary.contains("\"id\":\"F0\""));
+}
+
+#[test]
+fn smallest_context_summary_retains_a_real_goal_and_plan_for_every_chain_stage() {
+    let content = FollowupContent {
+        question: "retain-goal-token a bounded offline queue".repeat(20),
+        plan: "retain-plan-token authenticate and bound every request".repeat(20),
+        final_entries: vec![],
+        findings: vec!["Saved evidence remains available".into()],
+    };
+    for mode in [
+        FollowupMode::BlowItUp,
+        FollowupMode::Patch,
+        FollowupMode::NegativeNancy,
+        FollowupMode::Prd,
+    ] {
+        let summary = content.context_summary(mode, 512);
+        assert!(summary.len() <= 512);
+        assert!(
+            summary.contains("retain-goal-token") && summary.contains("retain-plan-token"),
+            "{mode:?}: {summary}"
+        );
+        assert!(summary.contains("partial coverage"));
     }
 }

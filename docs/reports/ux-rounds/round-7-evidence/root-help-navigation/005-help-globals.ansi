@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mGlobal keys[0m                                                                  [1m[38;2;255;210;63m┃
+┃[0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m ?: Help                                                                      [1m[38;2;255;210;63m┃
+┃[0m Esc: Close / stop / dismiss outcome                                          [1m[38;2;255;210;63m┃
+┃[0m F6: Focus                                                                    [1m[38;2;255;210;63m┃
+┃[0m F8: Models                                                                   [1m[38;2;255;210;63m┃
+┃[0m F7: Details                                                                  [1m[38;2;255;210;63m┃
+┃[0m F5: Grid                                                                     [1m[38;2;255;210;63m┃
+┃[0m F9: Trace claim                                                              [1m[38;2;255;210;63m┃
+┃[0m F12: Diagnostics                                                             [1m[38;2;255;210;63m┃
+┃[0m PgUp: Page up                                                                [1m[38;2;255;210;63m┃
+┃[0m PgDn: Page down                                                              [1m[38;2;255;210;63m┃
+┃[0m End: Return live                                                             [1m[38;2;255;210;63m┃
+┃[0m Ctrl+F: Search                                                               [1m[38;2;255;210;63m┃
+┃[0m Ctrl+Y: Copy                                                                 [1m[38;2;255;210;63m┃
+┃[0m Ctrl+C: Exit                                                                 [1m[38;2;255;210;63m┃
+┃[0m q: Close panel                                                               [1m[38;2;255;210;63m┃
+┃[0m q: Close panel                                                               [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Guided menus and expert mode · / search · Tab index                 [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 21 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m PgUp/PgDn scroll · Tab index · / search · g topic [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -31,7 +31,9 @@ pub(super) fn delay(header: Option<Duration>, attempt: u32) -> Duration {
         })
 }
 pub(super) fn cool_down(key: Key, delay: Duration) {
-    let mut state = state().lock().expect("rate limit lock");
+    let mut state = state()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let now = Instant::now();
     // Clean this provider's entries only. Independent loopback providers in
     // parallel tests may have separately paused Tokio clocks.
@@ -39,6 +41,7 @@ pub(super) fn cool_down(key: Key, delay: Duration) {
         .cooldowns
         .retain(|(endpoint, _), until| endpoint != &key.0 || *until > now);
     let until = state.cooldowns.entry(key).or_insert(now);
+    // Production callers pass delay(), which bounds provider Retry-After to 60s.
     *until = (*until).max(now + delay);
 }
 struct Waiter(u64);
@@ -46,7 +49,7 @@ impl Drop for Waiter {
     fn drop(&mut self) {
         state()
             .lock()
-            .expect("rate limit lock")
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .waiters
             .remove(&self.0);
     }
@@ -73,13 +76,15 @@ async fn wait_inner(
     deadline: Instant,
     show_notice: bool,
 ) -> Result<(), super::TransportError> {
-    let mut waiter = None;
+    let mut waiter: Option<Waiter> = None;
     loop {
         if cancel.is_cancelled() {
             return Err(super::TransportError::Cancelled);
         }
         let until = {
-            let mut state = state().lock().expect("rate limit lock");
+            let mut state = state()
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let Some(until) = state
                 .cooldowns
                 .get(key)
@@ -101,12 +106,15 @@ async fn wait_inner(
                 });
             }
             if show_notice {
-                let id = waiter
-                    .get_or_insert_with(|| {
-                        state.next += 1;
-                        Waiter(state.next)
-                    })
-                    .0;
+                let id = if let Some(waiter) = waiter.as_ref() {
+                    waiter.0
+                } else {
+                    state.next = state
+                        .next
+                        .checked_add(1)
+                        .ok_or(super::TransportError::Deadline)?;
+                    waiter.insert(Waiter(state.next)).0
+                };
                 state.waiters.insert(id, (key.clone(), attempt.clamp(1, 3)));
             }
             until
@@ -124,7 +132,7 @@ async fn wait_inner(
 pub(super) fn has_waiter(key: &Key) -> bool {
     state()
         .lock()
-        .expect("rate limit lock")
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .waiters
         .values()
         .any(|(waiting, _)| waiting == key)
@@ -132,7 +140,9 @@ pub(super) fn has_waiter(key: &Key) -> bool {
 /// Notices exist only while a live caller waits; dropping or cancelling clears them.
 pub fn waiting_notices() -> Vec<String> {
     let now = Instant::now();
-    let state = state().lock().expect("rate limit lock");
+    let state = state()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut models = HashMap::new();
     for (key, _) in state.waiters.values() {
         if let Some(until) = state.cooldowns.get(key).filter(|until| **until > now) {

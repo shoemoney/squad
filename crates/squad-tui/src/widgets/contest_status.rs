@@ -229,6 +229,9 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         "insufficient_comparisons" => {
             "Too few valid comparisons were returned to rank the items.".into()
         }
+        "ranked" => "The accepted comparisons have been used to rank the items.".into(),
+        "reported" => "The report is ready to review.".into(),
+        "fusion_won" | "fusion won" => "The combined plan was selected.".into(),
         "" | "stopped" | "cancelled" | "completed" | "complete" => fallback.into(),
         other
             if (other.contains('_') && !other.chars().any(char::is_whitespace))
@@ -287,14 +290,7 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
             if report.reason == "insufficient_comparisons" {
                 report.reason = "Too few valid comparisons were returned to rank the items.".into();
             }
-            let full = squad_core::export::rank::report_text(&report, details);
-            if details {
-                full
-            } else if let Some((_, order)) = full.split_once("## ORDER") {
-                format!("Result: {}\n\n## ORDER{}", report.reason, order)
-            } else {
-                full
-            }
+            squad_core::export::rank::report_text(&report, details)
         }),
         "forge.report" => report!(forge::ForgeReport, |r: &forge::ForgeReport| {
             if details {
@@ -863,10 +859,13 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
 
 /// Clip by terminal cells, retaining whole words where possible and marking omission.
 pub fn fit_summary(text: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
     let plain = crate::markdown::plain_summary(text);
     let plain = crate::markdown::rendered_lines(
         &plain,
-        unicode_width::UnicodeWidthStr::width(plain.as_str()).saturating_add(8),
+        crate::text::display_width(&plain).saturating_add(8),
     )
     .into_iter()
     .map(|line| line.to_string().trim().to_owned())
@@ -875,21 +874,17 @@ pub fn fit_summary(text: &str, width: usize) -> String {
     .join(" ");
     let text = plain.as_str();
     use unicode_segmentation::UnicodeSegmentation;
-    use unicode_width::UnicodeWidthStr;
-    if text.width() <= width {
+    if crate::text::display_width(text) <= width {
         return text.into();
     }
-    if width == 0 {
-        return String::new();
-    }
-    let mut used = 0;
+    let mut used = 0usize;
     let mut end = 0;
     for (i, grapheme) in text.grapheme_indices(true) {
-        let cells = grapheme.width();
-        if used + cells > width - 1 {
+        let cells = crate::text::grapheme_width(grapheme);
+        if used.saturating_add(cells) > width - 1 {
             break;
         }
-        used += cells;
+        used = used.saturating_add(cells);
         end = i + grapheme.len();
     }
     let prefix = &text[..end];

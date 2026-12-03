@@ -236,6 +236,33 @@ fn committed_probe_export_snapshot_and_scope_matching() {
         ..Default::default()
     };
     insta::assert_snapshot!(render(&snapshot, ExportScope::Probe, Some(contest)).unwrap());
+    let mut long_labels = snapshot.clone();
+    for event in &mut long_labels.events {
+        if let EnvelopePayload::CaseOpened(case) = &mut event.content
+            && let CaseMaterial::Probe(material) = &mut case.material
+        {
+            for explanation in &mut material.explanations {
+                explanation.data.explanation = text(&format!(
+                    "{}\nAdditional explanation",
+                    "Detailed cause ".repeat(30)
+                ));
+            }
+            for check in &mut material.checks {
+                check.data.check = text(&format!(
+                    "{}\nAdditional check",
+                    "Detailed check ".repeat(30)
+                ));
+            }
+        }
+    }
+    let rendered = render(&long_labels, ExportScope::Probe, Some(contest)).unwrap();
+    for heading in rendered.lines().filter(|line| line.starts_with("## ")) {
+        assert!(
+            heading.chars().count() <= 100,
+            "unbounded public Probe heading: {heading}"
+        );
+    }
+
     assert_eq!(
         render(&snapshot, ExportScope::Debate, Some(contest)),
         Err(ExportError::ScopeMismatch)

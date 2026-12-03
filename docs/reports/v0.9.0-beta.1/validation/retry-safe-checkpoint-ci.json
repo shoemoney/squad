@@ -1,0 +1,55 @@
+{
+  "run_id": 47010168999,
+  "url": "https://github.com/shoemoney/squad/actions/runs/47010168999",
+  "source": "78f03e93a60e8495d0a53dc1770069d80fcbe3f1",
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "setup-containers (debian:stable-slim)",
+      "id": 143925660434,
+      "conclusion": "success"
+    },
+    {
+      "name": "rust (ubuntu-latest)",
+      "id": 143925660858,
+      "conclusion": "success"
+    },
+    {
+      "name": "rust (macos-latest)",
+      "id": 143925660881,
+      "conclusion": "success"
+    },
+    {
+      "name": "setup (macos-latest)",
+      "id": 143925660924,
+      "conclusion": "success"
+    },
+    {
+      "name": "setup (ubuntu-latest)",
+      "id": 143925660954,
+      "conclusion": "success"
+    },
+    {
+      "name": "setup-containers (fedora:latest)",
+      "id": 143925660967,
+      "conclusion": "success"
+    },
+    {
+      "name": "shellcheck",
+      "id": 143925661153,
+      "conclusion": "success"
+    }
+  ],
+  "scope": "Completed checkpoint on78f03e93 before round-nine reader/theme and remaining fixes; final updated-source validation still required.",
+  "linux": {
+    "tests_run": 3536,
+    "passed": 3536,
+    "skipped": 16
+  },
+  "macos": {
+    "tests_run": 3534,
+    "passed": 3534,
+    "skipped": 14
+  }
+}

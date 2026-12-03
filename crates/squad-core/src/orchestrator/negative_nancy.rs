@@ -34,6 +34,7 @@ pub fn collected_before(
 ) -> squad_store::Result<Vec<RankedReason>> {
     collect_through(db, id, step.saturating_sub(1))
 }
+#[allow(clippy::unwrap_used)] // Generated reason IDs always start with the nonempty literal R.
 fn collect_through(
     db: &rusqlite::Connection,
     id: ContestId,
@@ -56,7 +57,7 @@ fn collect_through(
                         || key(old.title.as_str()) == key(r.title.as_str())
                 });
                 let index = if let Some(i) = found {
-                    rows[i].already_raised += 1;
+                    rows[i].already_raised = rows[i].already_raised.saturating_add(1);
                     i
                 } else {
                     let i = rows.len();
@@ -90,12 +91,15 @@ fn collect_through(
                     after_revision: round > u32::from(setup.rounds) + 1,
                     evidence: r.evidence,
                 });
-                rows[index].member_count = rows[index]
-                    .occurrences
-                    .iter()
-                    .map(|o| &o.member)
-                    .collect::<BTreeSet<_>>()
-                    .len() as u32;
+                rows[index].member_count = u32::try_from(
+                    rows[index]
+                        .occurrences
+                        .iter()
+                        .map(|o| &o.member)
+                        .collect::<BTreeSet<_>>()
+                        .len(),
+                )
+                .unwrap_or(u32::MAX);
             }
         }
     }

@@ -1,4 +1,5 @@
 //! Guided startup is a presentation layer over the ordinary composer and admission path.
+use crate::help::bindings::{self, Action};
 use crate::{app::App, widgets::input::EditorAction};
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -12,7 +13,6 @@ use std::{
 };
 
 pub const COMPACT: &str = "[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode";
-pub const ESCAPE_HINT: &str = "$ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Door {
     Build,
@@ -53,6 +53,7 @@ pub enum Screen {
 pub struct Guidance {
     pub screen: Option<Screen>,
     pub selected: usize,
+    selections: [usize; 3],
     pub enabled: bool,
     saved_enabled: bool,
     pub answered_offer: bool,
@@ -65,6 +66,7 @@ impl Default for Guidance {
         Self {
             screen: None,
             selected: 0,
+            selections: [0; 3],
             enabled: true,
             saved_enabled: true,
             answered_offer: false,
@@ -265,8 +267,20 @@ impl App {
         }
     }
     fn menu_screen(&mut self, screen: Option<Screen>) {
+        let slot = |screen: &Option<Screen>| match screen {
+            Some(Screen::Start) => Some(0),
+            Some(Screen::Modes(Door::Build)) => Some(1),
+            Some(Screen::Modes(Door::Break)) => Some(2),
+            _ => None,
+        };
+        if let Some(i) = slot(&self.guided.screen) {
+            self.guided.selections[i] = self.guided.selected;
+        }
+        self.guided.selected = slot(&screen).map_or(0, |i| self.guided.selections[i]);
+        if matches!(&screen, Some(Screen::Input(..) | Screen::Participants(..))) {
+            self.focus_input = true;
+        }
         self.guided.screen = screen;
-        self.guided.selected = 0;
         self.completion_open = false;
     }
     pub fn return_to_guided_admission(&mut self, edit: bool) -> bool {
@@ -305,6 +319,10 @@ impl App {
         let Some(screen) = self.guided.screen.clone() else {
             return false;
         };
+        if self.read_only_surface() || self.search_open || self.export_path.is_some() {
+            return false;
+        }
+
         if let Event::Paste(text) = event {
             if matches!(screen, Screen::Input(..) | Screen::Participants(..)) {
                 let _ = self.input.apply(EditorAction::Paste(text.clone()));
@@ -318,10 +336,18 @@ impl App {
         if key.kind != KeyEventKind::Press {
             return false;
         }
-        if matches!(key.code, KeyCode::Char('$' | '@') | KeyCode::F(_))
-            || (key.code == KeyCode::Char('/') && self.input.text().is_empty())
-            || crate::help::bindings::matches(key, crate::help::bindings::Action::Palette)
-            || crate::help::bindings::matches(key, crate::help::bindings::Action::Search)
+        if bindings::matches(key, Action::Focus) {
+            self.menu_screen(None);
+            return false;
+        }
+        if matches!(key.code, KeyCode::F(_))
+            || bindings::matches(key, Action::Palette)
+            || bindings::matches(key, Action::Search)
+        {
+            return false;
+        }
+        if matches!(key.code, bindings::COMMAND_PREFIX | bindings::MEMBER_PREFIX)
+            || (key.code == bindings::FILTER_PREFIX && self.input.text().is_empty())
         {
             self.menu_screen(None);
             return false;
@@ -329,7 +355,13 @@ impl App {
         if key.modifiers.contains(KeyModifiers::CONTROL) {
             return false;
         }
-        if key.code == KeyCode::Esc {
+        if key.code == bindings::TRANSCRIPT_QUIT && matches!(screen, Screen::Start) {
+            self.request_quit();
+            return true;
+        }
+        if bindings::matches(key, Action::Escape)
+            || (key.code == bindings::QUIT_LETTER && screen == Screen::Offer)
+        {
             if screen == Screen::Offer {
                 self.guided.answered_offer = true;
                 self.save_guidance();
@@ -341,10 +373,10 @@ impl App {
             return true;
         }
         // Startup and result menus share number/letter/arrow dispatch.
-        let mut choice = (key.code == KeyCode::Enter).then_some(self.guided.selected);
+        let mut choice = (bindings::matches(key, Action::Enter)).then_some(self.guided.selected);
         if let Some(mut menu) = decision_menu(&screen) {
             menu.selected = self.guided.selected;
-            if matches!(screen, Screen::Modes(_)) && key.code == KeyCode::Char('0') {
+            if matches!(screen, Screen::Modes(_)) && key.code == bindings::BACK_NUMBER {
                 choice = Some(menu.exit);
             } else {
                 choice = match menu.key(*key) {
@@ -396,10 +428,7 @@ impl App {
                     Ok(raw)
                 };
                 match material {
-                    Ok(mut input) if !input.is_empty() => {
-                        if m == "$blow_it_up" && !input.contains("```") {
-                            input = format!("```{input}```");
-                        }
+                    Ok(input) if !input.is_empty() => {
                         self.input.save_for_replacement();
                         self.notice = None;
                         self.menu_screen(Some(Screen::Participants(d, m, input)));
@@ -449,7 +478,19 @@ impl App {
                     return true;
                 }
                 self.input.save_for_replacement();
-                let command = format!("{recipients} {m} {input}");
+                // Protect attack material only in the outgoing command. Back keeps
+                // the user's original editable material, without synthetic fences.
+                let material = if m == "$blow_it_up" && !input.contains("```") {
+                    format!("```\n{input}\n```")
+                } else {
+                    input.clone()
+                };
+                let separator = if material.trim_start().starts_with("```") {
+                    "\n"
+                } else {
+                    " "
+                };
+                let command = format!("{recipients} {m}{separator}{material}");
                 let _ = self.input.apply(EditorAction::Insert(command));
                 self.refresh_preview();
                 if let Err(error) = &self.preview {
@@ -518,16 +559,22 @@ fn mode_label(mode: &str) -> String {
         "$bass_ackwards_prd" => "Write the PRD (build spec)".into(),
         "$negative_nancy" => "Negative Nancy".into(),
         "$blow_it_up" => "Blow it up".into(),
-        _ => mode.trim_start_matches('$').replace('_', " "),
+        _ => {
+            let mut label = mode.trim_start_matches('$').replace('_', " ");
+            if let Some(first) = label.get_mut(..1) {
+                first.make_ascii_uppercase();
+            }
+            label
+        }
     }
 }
-fn input_hint(mode: &str) -> &'static str {
+pub(crate) fn input_hint(mode: &str) -> &'static str {
     match mode {
         "$trace" => "Question, then a line --, then source text.",
-        "$crosscheck" => "Goal, then a line --, then the plan to audit.",
+        "$crosscheck" => "Plan to audit, then a line --, then your goal and constraints.",
         "$rank" => "Ranking criterion, then a line --, then one item per line.",
-        "$tune" => "PROMPT <prompt>, then a line --, then the task to test.",
-        "$negotiate" => "Your goal -- the counterpart's position.",
+        "$tune" => "Your prompt, then a line --, then the task to test.",
+        "$negotiate" => "Your goal, then a line --, then the counterpart's position.",
         "$blow_it_up" => "Paste the plan inside triple backticks, or file:<path>.",
         "$readback" => "Paste the spec to clarify, or file:<path>.",
         "$debug" => "Describe the failure and what you can test.",
@@ -554,16 +601,46 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                             unreachable!()
                         };
                         let inventory = modes(*door);
-                        option.price = Some(crate::now_what::mode_price_preview(
-                            app,
-                            inventory[option.action].0,
-                            app.input.text().len(),
-                        ));
+                        let mode = inventory[option.action].0;
+                        option.description = format!(
+                            "{}\nYou provide: {}\nYou get: {}.\nCost: {}.",
+                            option.description,
+                            input_hint(mode),
+                            mode_output(mode),
+                            if app.free_room() {
+                                "free with free models"
+                            } else {
+                                "priced when you start"
+                            }
+                        );
                     }
                 }
             }
+            if *screen == Screen::Start {
+                for option in &mut menu.options {
+                    option.description.push_str(match option.key {
+                        'p' => "\nYou provide: a goal or question, then choose models.\nYou get: a plan you can test, improve and save as a PRD.",
+                        'b' => "\nYou provide: an existing plan, spec or failure, then choose models.\nYou get: findings and a result you can read, repair and save.",
+                        _ => "\nYou provide: a message and the models to answer it.\nYou get: replies in the room.",
+                    });
+                    option.description.push_str(if app.free_room() {
+                        "\nCost: free with free models."
+                    } else {
+                        "\nCost: priced when you start."
+                    });
+                }
+            }
+            let area = Rect::new(
+                area.x,
+                area.y,
+                area.width,
+                area.height
+                    .min(menu.content_height(area.width.saturating_sub(2)) + 2),
+            );
             Clear.render(area, buf);
-            let panel = app.theme.panel("Start here");
+            let panel = app
+                .theme
+                .panel_focused("Start here · Ctrl+G: expert/guided");
             let inner = panel.inner(area);
             panel.render(area, buf);
             menu.render(inner, buf, &app.theme, false);
@@ -608,12 +685,12 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         }
         _ => unreachable!("decision menus rendered above"),
     }
-    lines.push(ESCAPE_HINT.into());
+    lines.push(bindings::guided_prompt_hint(true));
     let rect = Rect::new(area.x, area.y, area.width, area.height);
     Clear.render(rect, buf);
     Paragraph::new(lines.join("\n"))
         .style(app.theme.quiet_chrome())
-        .block(app.theme.panel("Start here"))
+        .block(app.theme.panel_focused("Start here"))
         .wrap(Wrap { trim: false })
         .render(rect, buf);
 }
@@ -643,12 +720,37 @@ fn mode_summary<'a>(mode: &str, fallback: &'a str) -> &'a str {
     }
 }
 
+fn mode_output(mode: &str) -> &'static str {
+    match mode {
+        "$tournament" => "a winning plan and the comparison behind it",
+        "$forge" => "one merged plan built from the drafts",
+        "$debate" => "opposing arguments and a judged conclusion",
+        "$decide" => "scored options and a recommended choice",
+        "$forecast" => "a probability estimate with risks and assumptions",
+        "$bass_ackwards_prd" => "a build specification you can save and read",
+        "$negotiate" => "a rehearsed negotiation and proposed agreement",
+        "$rank" => "an ordered list with reasons for its priorities",
+        "$survey" => "independent answers and a comparison",
+        "$census" => "independent plans refined against shared criteria",
+        "$blow_it_up" => "ranked findings about holes in the plan",
+        "$negative_nancy" => "a revised plan and findings that remain",
+        "$grill" => "cross-examination and a revised plan",
+        "$debug" => "testable hypotheses and a diagnosis",
+        "$trace" => "claims checked against your source text",
+        "$probe" => "an evidence-led investigation",
+        "$crosscheck" => "gaps and risks checked against your goal",
+        "$readback" => "ambiguities and a clearer specification",
+        "$tune" => "an improved prompt tested against your task",
+        _ => "a saved result to read and continue",
+    }
+}
+
 fn mode_key(index: usize) -> char {
     "abcdefghilmnoprstuvwxyz".chars().nth(index).unwrap_or('z')
 }
 fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
     use crate::widgets::menu::{Menu, OptionRow};
-    let (title, rows, exit, hint) = match screen {
+    let (title, rows, exit, _hint) = match screen {
         Screen::Start => (
             "What are you here to do?".to_owned(),
             vec![
@@ -672,7 +774,7 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
                 ),
             ],
             2,
-            "Enter chooses · Esc opens plain chat · Ctrl+C exits",
+            "Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits",
         ),
         Screen::Offer => (
             "You seem to know your way around. Switch to expert mode?".to_owned(),
@@ -742,6 +844,13 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
             .collect(),
         exit,
     );
-    menu.hint = format!("{hint}\n{ESCAPE_HINT}");
+    menu.hint = match screen {
+        Screen::Start => "↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt",
+        Screen::Modes(_) => {
+            "↑/↓ Enter · 0/[q] Back · Esc · Ctrl+C quit · F1/? help · $/@ normal prompt"
+        }
+        _ => "↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt",
+    }
+    .into();
     Some(menu)
 }

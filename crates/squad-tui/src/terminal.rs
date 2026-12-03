@@ -173,7 +173,11 @@ impl TerminalOutput {
             self.frame.clear();
             return Ok(());
         }
-        output.write_all(&self.frame)?;
+        if crate::accessibility::Presentation::detect().color {
+            output.write_all(&self.frame)?;
+        } else {
+            output.write_all(&crate::accessibility::without_color_sgr(&self.frame))?;
+        }
         self.frame.clear();
         output.flush()
     }
@@ -198,7 +202,26 @@ impl<W: Write> Backend for FrameBackend<W> {
     where
         I: Iterator<Item = (u16, u16, &'a Cell)>,
     {
-        self.inner.draw(content)
+        if crate::accessibility::Presentation::detect().ascii {
+            let cells: Vec<_> = content
+                .map(|(x, y, cell)| {
+                    let mut cell = cell.clone();
+                    let width = unicode_width::UnicodeWidthStr::width(cell.symbol()).max(1);
+                    let mut symbol: String = crate::accessibility::ascii(cell.symbol())
+                        .chars()
+                        .take(width)
+                        .collect();
+                    while symbol.len() < width {
+                        symbol.push(' ');
+                    }
+                    cell.set_symbol(&symbol);
+                    (x, y, cell)
+                })
+                .collect();
+            self.inner.draw(cells.iter().map(|(x, y, c)| (*x, *y, c)))
+        } else {
+            self.inner.draw(content)
+        }
     }
     fn hide_cursor(&mut self) -> io::Result<()> {
         queue!(self.inner, Hide)
@@ -408,7 +431,15 @@ pub fn exit_deadline(resume_hint: Option<String>) -> Option<ExitDeadline> {
             let _ = std::thread::spawn(move || {
                 let _ = cleanup(None);
                 if let Some(hint) = resume_hint {
-                    eprintln!("{hint}");
+                    let hint = crate::markdown::sanitize(&hint);
+                    eprintln!(
+                        "{}",
+                        if crate::accessibility::Presentation::detect().ascii {
+                            crate::accessibility::ascii(&hint)
+                        } else {
+                            hint
+                        }
+                    );
                 }
                 std::process::exit(exit_code);
             });

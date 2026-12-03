@@ -10,33 +10,72 @@ pub fn render_document(
     c: &BassAckwardsPrdChecks,
 ) -> String {
     let mut numbers = BTreeMap::new();
-    for (mi, m) in d.milestones.iter().enumerate() {
-        for (pi, p) in m.phases.iter().enumerate() {
-            for (li, l) in p.line_items.iter().enumerate() {
-                numbers.insert(
-                    identity(&l.key, &l.local_id).to_owned(),
-                    format!("M{}.P{}.L{}", mi + 1, pi + 1, li + 1),
-                );
+    for milestone in &d.milestones {
+        for phase in &milestone.phases {
+            for item in &phase.line_items {
+                let label = format!("Task {}", numbers.len() + 1);
+                numbers.insert(identity(&item.key, &item.local_id).to_owned(), label);
             }
         }
     }
+    let done_labels: BTreeMap<_, _> = done
+        .items
+        .iter()
+        .enumerate()
+        .map(|(i, item)| (item.id.as_str(), format!("Done item {}", i + 1)))
+        .collect();
+    let done_refs = |ids: &[String]| {
+        ids.iter()
+            .map(|id| {
+                done_labels
+                    .get(id.as_str())
+                    .map(String::as_str)
+                    .unwrap_or("Unrecorded acceptance check")
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let refs = |ids: &[String]| {
         ids.iter()
-            .map(|id| numbers.get(id).cloned().unwrap_or_else(|| id.clone()))
+            .map(|id| {
+                numbers
+                    .get(id)
+                    .cloned()
+                    .unwrap_or_else(|| "Unrecorded task".into())
+            })
             .collect::<Vec<_>>()
             .join(" → ")
     };
+    let task_names = task_references(d, &numbers);
+    let prose = |text: &str| task_prose(text, &task_names);
+    let overview = super::readable::map_prose(&d.overview, |text| {
+        let text = if s.today.is_none() {
+            text.replace("Today state is null", "Starting state was not supplied")
+        } else {
+            text.to_owned()
+        };
+        regex::Regex::new(r"\A(\s*Merged(?: [^\n.;!?]*?)? into )(?:one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+) (ordered )?milestones\b")
+            .expect("constant milestone count pattern")
+            .replace(&text, |c: &regex::Captures<'_>| format!("{}{} {}milestones", &c[1], d.milestones.len(), c.get(2).map_or("", |m| m.as_str())))
+            .into_owned()
+    });
     let checkline = if c.mapped && c.covered && c.dependencies && c.acyclic {
-        "Checks passed: 4/4."
+        "PRD structure checks passed: 4/4."
     } else {
-        "Checks have findings; see Appendix → Checks."
+        "Checks have findings; review the PRD structure checks below."
     };
     // The setup goal is model input, including the follow-up ledger. It is not
     // document prose. Keep that machine record in the full contest export.
     let mut out = format!(
-        "# {}\n\n## Overview\n{}\n\n## Requirements\n",
-        d.title, d.overview
+        "# {}\n\nA PRD with {} milestones and {} acceptance checks.\n{checkline}\n\n## Overview\n{}\n\n## Requirements\n",
+        d.title,
+        d.milestones.len(),
+        done.items.len(),
+        prose(&overview)
     );
+    if s.end_result.contains("[Context-sized extractive summary:") {
+        out.push_str("\nInput coverage: partial coverage from an extractive summary. Complete original plan and findings remain saved; verify omitted evidence before implementation.\n\n");
+    }
     for item in &done.items {
         let _ = writeln!(out, "- {}", item.test);
     }
@@ -44,8 +83,8 @@ pub fn render_document(
     for item in &done.items {
         let _ = writeln!(
             out,
-            "- {} — {} (verified by: {}; support: {}){}",
-            item.id,
+            "- {} — {} (verified by: {}; support: {} members){}",
+            done_labels[item.id.as_str()],
             item.test,
             item.verified_by,
             item.support,
@@ -58,56 +97,79 @@ pub fn render_document(
     }
     let _ = write!(
         out,
-        "\n## Dependency order\n**Critical path:** {}\n**Can run in parallel:** {}\n\n## Milestones\n",
-        refs(&c.critical_path),
-        c.levels
-            .iter()
-            .enumerate()
-            .map(|(i, l)| format!("level {}: {}", i + 1, refs(l)))
-            .collect::<Vec<_>>()
-            .join(" · ")
+        "\n## Dependency order\n**Critical path:** {}\n\n**Can run in parallel:**\n",
+        refs(&c.critical_path)
     );
+    for (i, level) in c.levels.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "- Level {}: {}",
+            i + 1,
+            refs(level).replace(" → ", ", ")
+        );
+    }
+    out.push_str("\n## Milestones\n");
     for (mi, m) in d.milestones.iter().enumerate() {
         let serves = m
             .phases
             .iter()
             .flat_map(|p| &p.line_items)
-            .flat_map(|l| l.serves.clone())
+            .flat_map(|l| {
+                l.serves.iter().map(|id| {
+                    done_labels
+                        .get(id.as_str())
+                        .cloned()
+                        .unwrap_or_else(|| "Unrecorded acceptance check".into())
+                })
+            })
             .collect::<std::collections::BTreeSet<_>>()
             .into_iter()
             .collect::<Vec<_>>()
             .join(", ");
         let _ = write!(
             out,
-            "\n### M{} — {}\n**Goal:** {}\n**Serves:** {}\n",
+            "\n### Milestone {} — {}\n**Goal:** {}\n**Serves:** {}\n",
             mi + 1,
-            m.title,
-            m.goal,
+            milestone_title(&m.title, mi + 1),
+            prose(&m.goal),
             serves
         );
         for (pi, p) in m.phases.iter().enumerate() {
-            let _ = write!(out, "\n#### Phase M{}.P{} — {}\n", mi + 1, pi + 1, p.title);
+            let _ = write!(
+                out,
+                "\n#### Phase {} of milestone {} — {}\n",
+                pi + 1,
+                mi + 1,
+                p.title
+            );
             for l in &p.line_items {
                 let _ = writeln!(
                     out,
                     "- [ ] {} — {} (owner: {}; needs: {}; after: {}; done: {}; risk: {})",
                     numbers[identity(&l.key, &l.local_id)],
-                    l.text,
+                    prose(&l.text),
                     l.owner_role,
-                    l.precondition,
-                    refs(&l.depends_on),
-                    l.serves.join(", "),
-                    l.risk
+                    if l.precondition.trim().is_empty() {
+                        "Not specified".into()
+                    } else {
+                        prose(&l.precondition)
+                    },
+                    if l.depends_on.is_empty() {
+                        "No prerequisites".into()
+                    } else {
+                        refs(&l.depends_on).replace(" → ", ", ")
+                    },
+                    done_refs(&l.serves),
+                    prose(&l.risk)
                 );
             }
         }
     }
     out.push_str("\n## Open questions\n");
     for q in &d.open_questions {
-        let _ = writeln!(out, "- {q}");
+        let _ = writeln!(out, "- {}", prose(q));
     }
     out.push_str(&readable_risks(&s.end_result));
-    let _ = writeln!(out, "\n{checkline}");
     out.push_str("\n## Appendix\n\n### Single-source done items\n");
     for g in &done.single_source {
         let _ = writeln!(out, "- {}", g.text);
@@ -119,10 +181,177 @@ pub fn render_document(
         c.covered,
         c.dependencies,
         c.acyclic,
-        c.uncovered.join(", ")
+        if c.uncovered.is_empty() {
+            "None".into()
+        } else {
+            done_refs(&c.uncovered)
+        }
     );
+    let mut used = std::collections::BTreeSet::new();
+    let mut retain_references = |text: &str| {
+        let _ = super::readable::map_prose(text, |prose| {
+            for token in reference_pattern().find_iter(prose) {
+                if task_names.contains_key(token.as_str()) {
+                    used.insert(token.as_str().to_owned());
+                }
+            }
+            prose.to_owned()
+        });
+    };
+    retain_references(&d.overview);
+    for m in &d.milestones {
+        retain_references(&m.goal);
+        for p in &m.phases {
+            for l in &p.line_items {
+                for text in [&l.text, &l.precondition, &l.risk] {
+                    retain_references(text);
+                }
+            }
+        }
+    }
+    for q in &d.open_questions {
+        retain_references(q);
+    }
+    if !used.is_empty() {
+        out.push_str("\n### Task source reference map\n\nReferences below name final tasks; source identifiers are retained for tracing. Ambiguous source references list candidate tasks; verify the owning source tree before using them as prerequisites.\n\n");
+        for source in used {
+            let _ = writeln!(
+                out,
+                "- `{source}`: {}",
+                task_names[&source]
+                    .iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
+    }
+    let changed_items: Vec<_> = d
+        .milestones
+        .iter()
+        .flat_map(|m| &m.phases)
+        .flat_map(|p| &p.line_items)
+        .filter(|l| {
+            prose(&l.text) != l.text
+                || prose(&l.precondition) != l.precondition
+                || prose(&l.risk) != l.risk
+        })
+        .collect();
+    let other_changed: Vec<_> = d
+        .milestones
+        .iter()
+        .map(|m| &m.goal)
+        .chain(d.open_questions.iter())
+        .filter(|text| prose(text) != **text)
+        .collect();
+    if prose(&overview) != d.overview || !changed_items.is_empty() || !other_changed.is_empty() {
+        out.push_str("\n### Supplied PRD prose\n\nThe following evidence preserves the supplied prose before reference/count presentation changes.\n\n");
+        if prose(&overview) != d.overview {
+            super::readable::verbatim(&mut out, &d.overview);
+        }
+        for text in other_changed {
+            super::readable::verbatim(&mut out, text);
+        }
+        for l in changed_items {
+            super::readable::verbatim(
+                &mut out,
+                &format!("{}\nNeeds: {}\nRisk: {}", l.text, l.precondition, l.risk),
+            );
+        }
+    }
     out
 }
+
+fn milestone_title(title: &str, number: usize) -> String {
+    let prefix = format!("Milestone {number}");
+    title
+        .strip_prefix(&prefix)
+        .and_then(|tail| tail.strip_prefix(": ").or_else(|| tail.strip_prefix(" — ")))
+        .unwrap_or(title)
+        .to_owned()
+}
+
+fn task_references(
+    d: &BassAckwardsPrdDocument,
+    numbers: &BTreeMap<String, String>,
+) -> BTreeMap<String, std::collections::BTreeSet<String>> {
+    let mut names = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
+    for m in &d.milestones {
+        for p in &m.phases {
+            for l in &p.line_items {
+                let task = numbers[identity(&l.key, &l.local_id)].clone();
+                for alias in std::iter::once(l.local_id.as_str())
+                    .chain(l.key.as_deref())
+                    .chain(l.sources.iter().map(String::as_str))
+                {
+                    names
+                        .entry(alias.to_owned())
+                        .or_default()
+                        .insert(task.clone());
+                }
+            }
+        }
+    }
+    // A bare node shared by multiple source trees gets an explicit candidate
+    // legend. task_prose replaces only references with one final target.
+    let mut sources = BTreeMap::<String, Vec<String>>::new();
+    for key in names
+        .keys()
+        .filter(|s| s.starts_with('T') && s.contains(':'))
+    {
+        if let Some((_, node)) = key.split_once(':') {
+            sources.entry(node.into()).or_default().push(key.clone());
+        }
+    }
+    for (node, qualified) in sources {
+        let candidates = qualified
+            .iter()
+            .filter_map(|source| names.get(source))
+            .flat_map(|targets| targets.iter().cloned())
+            .collect::<std::collections::BTreeSet<_>>();
+        names.entry(node).or_default().extend(candidates);
+    }
+    names
+}
+
+fn reference_pattern() -> &'static regex::Regex {
+    static PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"[A-Za-z0-9]+(?:[:.-][A-Za-z0-9]+)*")
+            .expect("constant task reference pattern")
+    });
+    &PATTERN
+}
+
+fn task_prose(text: &str, names: &BTreeMap<String, std::collections::BTreeSet<String>>) -> String {
+    super::readable::map_prose(text, |prose| {
+        // Whole reference tokens only: URLs, paths, email addresses and code are
+        // protected by map_prose. No document-wide identifier normalization.
+        reference_pattern()
+            .replace_all(prose, |c: &regex::Captures<'_>| {
+                names
+                    .get(&c[0])
+                    .filter(|tasks| tasks.len() == 1)
+                    .and_then(|tasks| tasks.first())
+                    .cloned()
+                    .unwrap_or_else(|| c[0].to_owned())
+            })
+            .into_owned()
+    })
+}
+
+pub(crate) fn review_prose(text: &str) -> String {
+    super::readable::map_prose(text, |prose| {
+        let prose = prose.replace(
+            "existing dependsOn stays frozen",
+            "existing task dependencies remain unchanged",
+        );
+        regex::Regex::new(r"\bdependsOn\b")
+            .expect("constant field token")
+            .replace_all(&prose, "task dependency list")
+            .into_owned()
+    })
+}
+
 pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,
@@ -210,7 +439,9 @@ pub fn render(
 pub fn readable_risks(material: &str) -> String {
     let mut addressed = Vec::new();
     let mut open = Vec::new();
-    for chunk in material.split("\nSaved evidence ").skip(1) {
+    let mut sources = String::new();
+    let excerpts = material.contains("[Context-sized extractive summary:");
+    for (index, chunk) in material.split("\nSaved evidence ").skip(1).enumerate() {
         let Some((_, raw)) = chunk.split_once('\n') else {
             continue;
         };
@@ -218,6 +449,14 @@ pub fn readable_risks(material: &str) -> String {
         let Some(Ok(finding)) = stream.next() else {
             continue;
         };
+        if excerpts {
+            let _ = writeln!(
+                sources,
+                "\n### Imported finding excerpt {}\n\nExact admitted excerpt; complete originals remain in the saved plan/finding ledger.\n",
+                index + 1
+            );
+            super::readable::verbatim(&mut sources, &raw[..stream.byte_offset()]);
+        }
         let detail = &finding["detail"];
         let title = detail["title"].as_str().unwrap_or("Retained risk");
         let evidence = detail["exploit"]
@@ -246,9 +485,34 @@ pub fn readable_risks(material: &str) -> String {
         let handling = finding["handling"]
             .as_str()
             .unwrap_or("Unresolved; verify before release.");
+        let caption = squad_protocol::human::distinct_finding_description(title, evidence)
+            .map_or_else(
+                || {
+                    format!(
+                        "**{title}**{}",
+                        if title.ends_with(['.', '!', '?', '。', '！', '？']) {
+                            ""
+                        } else {
+                            "."
+                        }
+                    )
+                },
+                |detail| format!("**{title}:** {}", detail.replace('\n', " ")),
+            );
+        let source_note = if excerpts {
+            format!(
+                " [Source excerpt {}](#imported-finding-excerpt-{}) (partial title/mitigation as supplied; verify the complete saved finding before implementation).",
+                finding["id"]
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| (index + 1).to_string()),
+                index + 1
+            )
+        } else {
+            String::new()
+        };
         let line = format!(
-            "- **{title}:** {}{who} {}\n",
-            evidence.replace('\n', " "),
+            "- {caption}{who} {}{source_note}\n",
             handling.replace('\n', " ")
         );
         let target = if finding["status"].as_str() == Some("fixed") {
@@ -264,14 +528,14 @@ pub fn readable_risks(material: &str) -> String {
         return String::new();
     }
     format!(
-        "\n## Risks addressed\n{}\n## Risks still open\n{}",
+        "\n## Risks addressed\n{}\n## Risks still open\n{}{sources}",
         if addressed.is_empty() {
             "- None recorded.\n".into()
         } else {
             addressed.concat()
         },
         if open.is_empty() {
-            "- None recorded.\n".into()
+            "- No unresolved imported findings recorded. This does not resolve the open questions or task risks above.\n".into()
         } else {
             open.concat()
         }

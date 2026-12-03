@@ -139,23 +139,34 @@ pub fn claim(
     if boundary == 0 {
         return Ok(None);
     }
-    let lease = now + chrono::Duration::milliseconds(constants::WORK_LEASE_MS as i64);
-    let changed=db.execute("UPDATE work SET status='running',attempt=attempt+1,provider_may_have_started=0,history_through=COALESCE(history_through,?1),lease_owner=?2,lease_fence=lease_fence+1,lease_until=?3 WHERE work_id=?4 AND status='queued' AND runnable=1 AND held_by_contest_id IS NULL AND epoch=(SELECT epoch FROM room_meta) AND (execution_deadline IS NULL OR execution_deadline>?5) AND attempt<?7 AND NOT EXISTS(SELECT 1 FROM work prior WHERE (?6 IS NULL OR prior.work_id IN (SELECT value FROM json_each(?6))) AND json_type(prior.scheduling_meta,'$.openModeDormant') IS NULL AND prior.context_id=work.context_id AND prior.runnable=1 AND prior.held_by_contest_id IS NULL AND prior.status IN ('queued','running') AND (prior.trigger_event_seq<work.trigger_event_seq OR (prior.trigger_event_seq=work.trigger_event_seq AND prior.rowid<work.rowid)))",params![boundary,serde_json::to_string(key)?,lease.to_rfc3339(),id.to_string(),now.to_rfc3339(),scope,constants::attempt_limit(&work.kind)])?;
-    if changed == 0 {
-        return Ok(None);
-    }
-    if work.kind.is_probe()
+    let lease = now
+        .checked_add_signed(chrono::Duration::milliseconds(
+            constants::WORK_LEASE_MS as i64,
+        ))
+        .ok_or_else(|| crate::error::invalid("Lease timestamp overflow"))?;
+    let execution_deadline = if work.kind.is_probe()
         || work.kind.grill_composition().is_some()
         || work.kind.new_mode_kind().is_some()
     {
         let deadline = now
-            + chrono::Duration::milliseconds(if work.kind == WorkKind::ProbeReport
-                || work.kind.new_mode_judge()
-            {
-                constants::FINAL_JUDGE_DEADLINE_MS
-            } else {
-                constants::DEBATE_TURN_DEADLINE_MS
-            } as i64);
+            .checked_add_signed(chrono::Duration::milliseconds(
+                if work.kind == WorkKind::ProbeReport || work.kind.new_mode_judge() {
+                    constants::FINAL_JUDGE_DEADLINE_MS
+                } else {
+                    constants::DEBATE_TURN_DEADLINE_MS
+                } as i64,
+            ))
+            .ok_or_else(|| invalid("Execution deadline timestamp overflow"))?;
+        Some(deadline)
+    } else {
+        None
+    };
+
+    let changed=db.execute("UPDATE work SET status='running',attempt=attempt+1,provider_may_have_started=0,history_through=COALESCE(history_through,?1),lease_owner=?2,lease_fence=lease_fence+1,lease_until=?3 WHERE work_id=?4 AND status='queued' AND runnable=1 AND held_by_contest_id IS NULL AND epoch=(SELECT epoch FROM room_meta) AND (execution_deadline IS NULL OR execution_deadline>?5) AND attempt<?7 AND NOT EXISTS(SELECT 1 FROM work prior WHERE (?6 IS NULL OR prior.work_id IN (SELECT value FROM json_each(?6))) AND json_type(prior.scheduling_meta,'$.openModeDormant') IS NULL AND prior.context_id=work.context_id AND prior.runnable=1 AND prior.held_by_contest_id IS NULL AND prior.status IN ('queued','running') AND (prior.trigger_event_seq<work.trigger_event_seq OR (prior.trigger_event_seq=work.trigger_event_seq AND prior.rowid<work.rowid)))",params![boundary,serde_json::to_string(key)?,lease.to_rfc3339(),id.to_string(),now.to_rfc3339(),scope,constants::attempt_limit(&work.kind)])?;
+    if changed == 0 {
+        return Ok(None);
+    }
+    if let Some(deadline) = execution_deadline {
         db.execute(
             "UPDATE work SET execution_deadline=? WHERE work_id=?",
             params![deadline.to_rfc3339(), id.to_string()],
@@ -168,8 +179,8 @@ pub fn claim(
         binding,
         work,
         owner: key.clone(),
-        fence: fence as u64,
-        epoch: epoch as u64,
+        fence: u64::try_from(fence).map_err(|_| invalid("Negative stored lease fence"))?,
+        epoch: u64::try_from(epoch).map_err(|_| invalid("Negative stored epoch"))?,
         lease_until: lease,
         deadline: deadline
             .map(|s| s.parse().map_err(|_| invalid("Invalid stored deadline")))

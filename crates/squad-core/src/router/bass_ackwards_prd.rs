@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use squad_protocol::bass_ackwards_prd::*;
 use squad_protocol::bass_ackwards_prd::{composition, judge, output_schema, validate_output};
 use squad_protocol::*;
-use squad_store::{Result, bass_ackwards_prd as store, commit::CommitGroup};
+use squad_store::{Result, StoreError, bass_ackwards_prd as store, commit::CommitGroup};
 use std::collections::BTreeMap;
 use store::invalid;
 pub fn load_state(db: &Connection, id: ContestId) -> Result<BassAckwardsPrdState> {
@@ -47,10 +47,7 @@ pub fn save(
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (r, day, amount) in rows {
-            tx.execute(
-                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-                params![amount, day],
-            )?;
+            squad_store::accounting::release_daily(tx, &day, amount)?;
             tx.execute("DELETE FROM reservations WHERE reservation_id=?", [r])?;
         }
     }
@@ -66,9 +63,9 @@ fn advance(
 ) -> Result<()> {
     let version = s.state_version;
     s.state = next;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     s.step_id = None;
-    s.terminal_reason = reason.map(|s| Text::new(s).expect("reason"));
+    s.terminal_reason = reason.map(Text::diagnostic);
     save(tx, g, id, s, Some(version))
 }
 pub fn artifact(
@@ -104,6 +101,16 @@ pub fn artifact(
     squad_store::contest_steps::artifact(tx, &a, seq)?;
     Ok(seq)
 }
+// Small-context summaries keep the same isolated, separately generated PRD stages,
+// with bounded documents instead of reserving three full 8K-token versions.
+fn visible_tokens(setup: &BassAckwardsPrdSetup, kind: &WorkKind) -> u32 {
+    let ceiling = match setup.prd_words {
+        0..=600 => 2048,
+        601..=1200 => 4096,
+        _ => 8192,
+    };
+    kind.new_mode_visible_tokens().unwrap_or(2048).min(ceiling)
+}
 pub fn steps(
     setup: &BassAckwardsPrdSetup,
     pack: &crate::prompts::PromptPack,
@@ -115,9 +122,20 @@ pub fn steps(
     let done = 12 * limited(2048, 50);
     // Later versions can retain the merge plus each accepted sparse patch.
     // Reserve their accumulated input size, including minted keys/projection framing.
-    let document = project(artifact(8192));
-    let revised = document + project(artifact(8192));
-    let assembled = revised + project(artifact(8192));
+    let document = project(artifact(visible_tokens(
+        setup,
+        &WorkKind::BassAckwardsPrdMerge,
+    )));
+    let revised = document
+        + project(artifact(visible_tokens(
+            setup,
+            &WorkKind::BassAckwardsPrdRevise,
+        )));
+    let assembled = revised
+        + project(artifact(visible_tokens(
+            setup,
+            &WorkKind::BassAckwardsPrdFinalize,
+        )));
     let member = project(limited(2048, setup.room_words));
     let tree = project(limited(4096, setup.plan_words));
     let mut out = vec![];
@@ -156,6 +174,7 @@ pub fn steps(
             8192,
         ),
     ] {
+        let visible = visible.min(visible_tokens(setup, &kind));
         if kind == WorkKind::BassAckwardsPrdApply && !setup.human_review {
             continue;
         }
@@ -181,6 +200,46 @@ pub fn steps(
         }
     }
     Ok(out)
+}
+/// A refused PRD still owns durable typed material for Retry, model changes and resume.
+fn retain_source(
+    tx: &Transaction<'_>,
+    g: &mut CommitGroup,
+    id: EventId,
+    input: &UserMessageInput,
+    setup: &BassAckwardsPrdSetup,
+    updates: &[VariableUpdate],
+) -> Result<()> {
+    let source = squad_protocol::followup::saved_followup_source(input.text.as_str());
+    let mut settings =
+        json!({"endResult":setup.end_result,"today":setup.today,"variableUpdates":updates});
+    let mut references = Vec::new();
+    if let Some(source) = source {
+        references.extend(
+            std::iter::once(source.question)
+                .chain(source.plan)
+                .chain(source.findings.iter().copied()),
+        );
+        settings["savedFollowup"] = serde_json::to_value(source)?;
+    }
+    let seq = g.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+                contest_id: setup.contest_id,
+                kind: ContestKind::BassAckwardsPrd,
+                script_version: Text::new("bass-ackwards-prd-v1").map_err(|_| invalid())?,
+                participants: setup.participants.clone(),
+                source_event_ids: references,
+                settings,
+            }),
+        ),
+    )?;
+    squad_store::contests::associate(tx, setup.contest_id, ContestKind::BassAckwardsPrd, seq)?;
+    Ok(())
 }
 pub fn prepare(
     tx: &Transaction<'_>,
@@ -258,6 +317,33 @@ pub fn prepare(
     {
         human = i64::from(update.value);
     }
+    let summary_context = if end_result.contains("[Context-sized extractive summary:") {
+        participants
+            .iter()
+            .map(|n| n.as_str())
+            .chain(std::iter::once("judge"))
+            .filter_map(|nick| models.get(nick))
+            .map(|b| {
+                tx.query_row(
+                    "SELECT context_length FROM catalog WHERE slug=?",
+                    [b.model.as_str()],
+                    |r| r.get::<_, i64>(0),
+                )
+            })
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .into_iter()
+            .min()
+            .unwrap_or(i64::MAX)
+    } else {
+        i64::MAX
+    };
+    let prd_words = if end_result.contains("[Staged PRD:") || summary_context < 100_000 {
+        600
+    } else if summary_context < 192_000 {
+        1200
+    } else {
+        2400
+    };
     let setup = BassAckwardsPrdSetup {
         contest_id: contest,
         end_result: end_result.clone(),
@@ -268,8 +354,8 @@ pub fn prepare(
         models,
         prompt_refs: refs,
         room_words: config.prompts.limits.room_words,
-        plan_words: config.prompts.limits.plan_words,
-        prd_words: 2400,
+        plan_words: config.prompts.limits.plan_words.min(prd_words),
+        prd_words,
         data_dir: config.data_dir.to_string_lossy().into_owned(),
         redaction_tokens: config
             .agents
@@ -278,7 +364,41 @@ pub fn prepare(
             .chain(std::iter::once(config.judge.model.clone()))
             .collect(),
     };
-    let priced = super::bounds::price(tx, &setup.models, &steps(&setup, &pack)?)?;
+    let priced = match super::bounds::price(tx, &setup.models, &steps(&setup, &pack)?) {
+        Ok(priced) => priced,
+        Err(error) if error.domain_code().is_some() => {
+            let mut refusal = match error {
+                StoreError::Refusal(error) => *error,
+                StoreError::DomainOwned(code, text) => super::error(code, text),
+                StoreError::Domain(code, text) => super::error(code, text),
+                _ => unreachable!(),
+            };
+            let state = BassAckwardsPrdState {
+                contest_id: contest,
+                state_version: 1,
+                state: BassAckwardsPrdStatus::Failed,
+                step_id: None,
+                round: 0,
+                artifact_event_ids: vec![],
+                terminal_reason: Some(
+                    Text::new("The retained PRD needs a smaller checked configuration.")
+                        .map_err(|_| invalid())?,
+                ),
+            };
+            save(tx, g, id, &state, None)?;
+            store::put(tx, contest, "setup", &setup)?;
+            retain_source(tx, g, id, input, &setup, &conversation.variable_updates)?;
+            refusal.contest_id = Some(contest);
+            if let Some(recovery) = &mut refusal.recovery {
+                recovery.details["preStart"] = true.into();
+            }
+            return Ok(RequestResult::Rejected {
+                request_id: id,
+                error: refusal,
+            });
+        }
+        Err(error) => return Err(error),
+    };
     let daily =
         squad_store::accounting::daily(tx, &chrono::Local::now().format("%Y-%m-%d").to_string())?;
     let (calls, reserved) = script::calls(participants.len() as u32, setup.human_review);
@@ -299,7 +419,7 @@ pub fn prepare(
             reserved_usd: priced.reserved_usd(),
             remaining_usd: a
                 .daily_max
-                .saturating_sub(daily.spent_micros + daily.reserved_micros)
+                .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
                 as f64
                 / 1e6,
             model_calls: calls,
@@ -320,25 +440,7 @@ pub fn prepare(
     };
     save(tx, g, id, &s, None)?;
     store::put(tx, contest, "setup", &setup)?;
-    // Native scripts do not emit a UserMessage. Retain the requested goal as a
-    // canonical source event for saved-result follow-ups and session replay.
-    let source_seq = g.push(
-        tx,
-        super::envelope(
-            id,
-            Actor::System,
-            vec![Recipient::Me],
-            EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
-                contest_id: contest,
-                kind: ContestKind::BassAckwardsPrd,
-                script_version: Text::new("bass-ackwards-prd-v1").map_err(|_| invalid())?,
-                participants: participants.clone(),
-                source_event_ids: vec![],
-                settings: json!({"endResult":setup.end_result,"today":setup.today}),
-            }),
-        ),
-    )?;
-    squad_store::contests::associate(tx, contest, ContestKind::BassAckwardsPrd, source_seq)?;
+    retain_source(tx, g, id, input, &setup, &conversation.variable_updates)?;
     store::put(tx, contest, "prompts", &prompts)?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
     let seq = g.push(
@@ -354,7 +456,7 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),json!({"input":input,"preconfirmed":a.preconfirmed,"max":a.daily_max}).to_string(),contest.to_string()])?;
     if priced.reserved_micros
         > a.daily_max
-            .saturating_sub(daily.spent_micros + daily.reserved_micros)
+            .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         let mut state = s;
         advance(
@@ -365,14 +467,31 @@ pub fn prepare(
             BassAckwardsPrdStatus::Failed,
             Some("daily_max_reached"),
         )?;
+        let error = super::daily_cap_error(
+            tx,
+            &chrono::Local::now().format("%Y-%m-%d").to_string(),
+            priced.reserved_micros,
+            a.daily_max,
+        );
+        let seq = g.push(
+            tx,
+            super::envelope(
+                id,
+                Actor::System,
+                vec![Recipient::Me],
+                EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
+                    contest_id: contest,
+                    plan_id: plan.plan_id,
+                    status: PreflightStatus::Rejected,
+                    confirmation: None,
+                    error: Some(error.clone()),
+                }),
+            ),
+        )?;
+        squad_store::contests::associate(tx, contest, ContestKind::BassAckwardsPrd, seq)?;
         return Ok(RequestResult::Rejected {
             request_id: id,
-            error: super::daily_cap_error(
-                tx,
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
-                priced.reserved_micros,
-                a.daily_max,
-            ),
+            error,
         });
     }
     if a.preconfirmed || !plan.confirmation_required {
@@ -406,7 +525,7 @@ pub fn resolve(
     }
     let expired = g.accepted_at >= plan.expires_at;
     let version = state.state_version;
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     if cancel || expired {
         state.state = BassAckwardsPrdStatus::Stopped;
         state.terminal_reason =
@@ -526,10 +645,10 @@ fn projection(
                 let Target::Member(nick) = target else {
                     return Err(invalid());
                 };
-                let lens = script::lens(&setup.rotation, nick);
+                let lens = script::lens(&setup.rotation, nick)?;
                 data["lens"] = lens.into();
                 if lens == "READBACK" {
-                    let mi = script::readback(&setup.rotation, nick, d.milestones.len());
+                    let mi = script::readback(&setup.rotation, nick, d.milestones.len())?;
                     data["milestone"] =
                         json!({"display":format!("M{}",mi+1),"title":d.milestones[mi].title});
                 }
@@ -637,7 +756,7 @@ fn allocate(
             .get(&target.to_string())
             .ok_or_else(invalid)?
             .clone();
-        let visible = kind.new_mode_visible_tokens().ok_or_else(invalid)?;
+        let visible = visible_tokens(setup, &kind);
         let words = match kind {
             WorkKind::BassAckwardsPrdDone | WorkKind::BassAckwardsPrdMustHave => 300,
             WorkKind::BassAckwardsPrdTree => setup.plan_words,
@@ -671,7 +790,7 @@ fn allocate(
             round: None,
             replay: None,
             case_id: case,
-            prompt_ref: Some(setup.prompt_refs[name].clone()),
+            prompt_ref: Some((*setup.prompt_refs.get(name).ok_or_else(|| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved run references missing model, prompt, or score data; start a new run"))?).clone()),
             max_output_tokens: Some(visible),
             contest_id: Some(s.contest_id),
             step_id: Some(step),
@@ -780,7 +899,7 @@ fn allocate(
     }
     let mut next = s.clone();
     next.step_id = Some(step);
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
 fn binding_context(db: &Connection, model: &Text) -> Result<u32> {
@@ -1042,7 +1161,7 @@ pub fn drive_move(
                     group.text = original.into();
                 }
             }
-            let frozen = script::freeze(&grouping, &items);
+            let frozen = script::freeze(&grouping, &items)?;
             store::put(tx, s.contest_id, "grouping", &grouping)?;
             store::put(tx, s.contest_id, "done", &frozen)?;
             artifact(tx, g, id, &s, "definition", serde_json::to_value(&frozen)?)?;
@@ -1131,10 +1250,11 @@ pub fn drive_move(
             doc.validate().map_err(|_| invalid())?;
             mint_committed(tx, s.contest_id, &mut doc)?;
             let version: u32 = store::get(tx, s.contest_id, "version")?;
+            let next_version = version.checked_add(1).ok_or_else(invalid)?;
             store::put(tx, s.contest_id, "document", &doc)?;
             artifact(tx, g, id, &s, "version", serde_json::to_value(&doc)?)?;
-            store::put(tx, s.contest_id, &format!("version:{}", version + 1), &doc)?;
-            store::put(tx, s.contest_id, "version", &(version + 1))?;
+            store::put(tx, s.contest_id, &format!("version:{}", next_version), &doc)?;
+            store::put(tx, s.contest_id, "version", &next_version)?;
             store::put(
                 tx,
                 s.contest_id,
@@ -1227,7 +1347,7 @@ fn enter_human(
     let version = s.state_version;
     s.step_id = None;
     empty_step(tx, g, id, s, 9)?;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, s, Some(version))?;
     let d = document(tx, s.contest_id)?;
     let checks = script::checks(&d, &done(tx, s.contest_id)?);
@@ -1248,7 +1368,7 @@ fn enter_human(
         &parser::PendingHuman {
             contest_id: s.contest_id,
             kind: ContestKind::BassAckwardsPrd,
-            state_version: s.state_version + 1,
+            state_version: s.state_version.saturating_add(1),
             step_id: s.step_id.ok_or_else(invalid)?,
             prompt,
             items: vec![],
@@ -1283,7 +1403,7 @@ pub fn human_answered(
     let mut s = store::state(tx, p.contest_id)?;
     let version = s.state_version;
     s.step_id = None;
-    s.state_version += 1;
+    s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(version))
 }
 pub fn stop(
@@ -1379,7 +1499,9 @@ fn full_document(
                         "- {} ({}): {}\n",
                         decision["ref"].as_str().unwrap_or(""),
                         author,
-                        decision["reason"].as_str().unwrap_or("")
+                        crate::export::bass_ackwards_prd::review_prose(
+                            decision["reason"].as_str().unwrap_or("")
+                        )
                     ));
                 }
             }
@@ -1413,9 +1535,13 @@ fn full_document(
         out.push_str("\n### Skipped members\n\n");
         for skip in skipped {
             out.push_str(&format!(
-                "- {} at {}\n",
+                "- {} during {}\n",
                 skip["member"].as_str().unwrap_or("unknown"),
-                skip["step"].as_str().unwrap_or("unknown")
+                match skip["step"].as_str().unwrap_or("unknown") {
+                    "REVIEWING" => "review".into(),
+                    "MUST_HAVES" => "the final requirements check".into(),
+                    step => squad_protocol::human::humanize(step),
+                }
             ));
         }
     }
@@ -1438,15 +1564,15 @@ fn release_skipped(tx: &Connection, contest: ContestId, kind: &WorkKind) -> Resu
         [&reservation],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    let release = (share * 3).min(remaining);
+    if share < 0 || remaining < 0 {
+        return Err(invalid());
+    }
+    let release = super::bounds::reservation_cost(share, 1, 3)?.min(remaining);
     tx.execute(
         "UPDATE reservations SET amount_micros=amount_micros-? WHERE reservation_id=?",
         params![release, reservation],
     )?;
-    tx.execute(
-        "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
-        params![release, day],
-    )?;
+    squad_store::accounting::release_daily(tx, &day, release)?;
     Ok(())
 }
 
@@ -1456,6 +1582,6 @@ fn mint_committed(
     doc: &mut BassAckwardsPrdDocument,
 ) -> Result<()> {
     let mut counter: u64 = store::optional(tx, contest, "key_counter")?.unwrap_or(0);
-    script::mint_keys_after(doc, &mut counter);
+    script::mint_keys_after(doc, &mut counter)?;
     store::put(tx, contest, "key_counter", &counter)
 }

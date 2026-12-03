@@ -41,7 +41,7 @@ pub struct ForecastState {
 impl ForecastState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0 && unique(&self.artifact_event_ids),
+            (1..=i64::MAX as u64).contains(&self.state_version) && unique(&self.artifact_event_ids),
             "invalid forecast state",
         )?;
         ensure(
@@ -212,10 +212,16 @@ pub struct ForecastCaseMaterial {
 
 impl ForecastSetup {
     pub fn normal_calls(&self) -> u32 {
-        2 * self.participants.len() as u32 + 2
+        u32::try_from(self.participants.len())
+            .unwrap_or(u32::MAX)
+            .saturating_mul(2)
+            .saturating_add(2)
     }
     pub fn reserved_attempts(&self) -> u32 {
-        4 * self.participants.len() as u32 + 6
+        u32::try_from(self.participants.len())
+            .unwrap_or(u32::MAX)
+            .saturating_mul(4)
+            .saturating_add(6)
     }
     pub fn validate(&self) -> ValidationResult {
         ensure(
@@ -350,7 +356,7 @@ pub fn validate_output(
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
-    let words = data["wordLimit"].as_u64().unwrap_or(500) as usize;
+    let words = validation::usize_field(data, "wordLimit", Some(500))?;
     ensure(
         prose_words(output) <= words,
         "forecast prose word budget exceeded",

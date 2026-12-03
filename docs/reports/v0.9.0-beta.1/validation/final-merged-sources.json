@@ -1,0 +1,140 @@
+{
+  "integrated_sources": [
+    {
+      "branch": "docs/ux-round-7",
+      "source": "73ec28f36a94dba61ac8a8200d82e97f35f3545a",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-chain-e",
+      "source": "65054487deea7b98f648cb86057a8c194a6188d1",
+      "ancestor": true
+    },
+    {
+      "branch": "tools/review-kit-v2",
+      "source": "b98a53893e5dbd471bef8fd2ca0cbc16db12a742",
+      "ancestor": true
+    },
+    {
+      "branch": "feat/v0.9.0-ux-a-keys",
+      "source": "94be241c4579790a6bc21a2e8cf320f50297400f",
+      "ancestor": true
+    },
+    {
+      "branch": "feat/v0.9.0-help-everywhere",
+      "source": "b255eba4126c14ee123a6fe8ecee53e209eabd05",
+      "ancestor": true
+    },
+    {
+      "branch": "feat/v0.9.0-ux-c-layout",
+      "source": "f711c297f8e7b216a43af76d62c4308e7d449b54",
+      "ancestor": true
+    },
+    {
+      "branch": "docs/v0.8.0-recordings",
+      "source": "ff3eead99a27e8c15ed932451835b23d2714613e",
+      "ancestor": true
+    },
+    {
+      "branch": "docs/ux-round-8",
+      "source": "e21df8e0216e68efbaa21f47396631cd83907815",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-r8-help",
+      "source": "806a3e8f6692e3d522dd2220b0863c0e5dabd4bb",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-r8-layout",
+      "source": "b15d6e3c8c402441fdd5bdcf5d3177b7e8b7ea5f",
+      "ancestor": true
+    },
+    {
+      "branch": "tools/review-kit-v3",
+      "source": "ca6ac50c3aed882856b0923017d9caa7f3cc1995",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-catalog-and-install",
+      "source": "e959f2f916d13d2b0876da4ea69cabb51c2179c1",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-modes-a",
+      "source": "c12b5be51e8ea1e9413ebbd915da712e22ed45ea",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-modes-b",
+      "source": "918531f834194f421d078ab298e88bbb3d87eefd",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-modes-c",
+      "source": "b9b17b5b92cd31b5c9b0425aae2857ce8ece3d29",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-no-panics",
+      "source": "05747cf58fb4f34091776d35058a30e689043bec",
+      "ancestor": true
+    },
+    {
+      "branch": "feat/v0.9.0-mcp-conformance",
+      "source": "b64a4c0cbb24009294041aea1f9055a87cac6675",
+      "ancestor": true
+    },
+    {
+      "branch": "test/v0.9.0-text-safety",
+      "source": "c73d0b068d54a10bbf52859088e20f185d004463",
+      "ancestor": true
+    },
+    {
+      "branch": "feat/v0.9.0-plain-and-a11y",
+      "source": "4dbba0b663293bdaaa0fb5bf1ff9b6d8341d2d49",
+      "ancestor": true
+    },
+    {
+      "branch": "data/v0.9.0-proven-models",
+      "source": "03a1c3051824a911bf9d57cf770088bbe7289411",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-chain-f",
+      "source": "e5c9192c00ce71485b9321185ba7c162cb97dd0a",
+      "ancestor": true
+    },
+    {
+      "branch": "docs/ux-round-9",
+      "source": "344b6aa0629c326095e37da53628aacc30d6ec97",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-r9-reader",
+      "source": "9a7023b41144ea1aa25b6a1f3e25a0e242c47e40",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-r9-flow",
+      "source": "c48147c36aee146c724e3d4c1dfa31bd74f58dc4",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-chain-g",
+      "source": "5cf6fcbd3c6d9c1ff12f8813249d8c9e03d9f780",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-r9-writers",
+      "source": "4440adb059bb5850634a2ca15def9a98362cf355",
+      "ancestor": true
+    },
+    {
+      "branch": "fix/v0.9.0-r9-theme-plain",
+      "source": "24ed7dfd98e1fe4966cf97e0cc69c730f022b45e",
+      "ancestor": true
+    }
+  ],
+  "count": 27
+}

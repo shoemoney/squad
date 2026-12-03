@@ -121,6 +121,6 @@ fn committed_matrix_marks_contested_cells_and_toggle_selects_leave_out() {
     assert!(rendered.contains("8.00*"));
     view.toggle();
     let toggled = render(&view).join("\n");
-    assert!(toggled.contains("b (9.0000) > a (3.0000)"));
+    assert!(toggled.contains("b (9.00 points) > a (3.00 points)"));
     assert!(!toggled.contains("Winner: a"));
 }

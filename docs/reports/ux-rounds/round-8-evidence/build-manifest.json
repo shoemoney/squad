@@ -1,0 +1,8 @@
+{
+  "source": "c15a4fed9f7e012c6a3214879f5ef8ae2ef14894",
+  "binary_sha256": "3910eefb5178a6f45fb85b4bdfcf659d4acedfb5ac5252075b320a0557dc77d1",
+  "build": "cargo build --release --workspace --features squad-tui/review-state",
+  "result": "exit 0; Finished release profile in 1m19s",
+  "capture": "macOS permission denied; labelled rasterised tmux ANSI; text authoritative",
+  "platform": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131\n"
+}

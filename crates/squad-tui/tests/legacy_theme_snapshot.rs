@@ -1,4 +1,4 @@
-//! Cell-level legacy style contract, updated for the round-six readable quiet-text repair.
+//! Cell-level original-theme contract: explicit colored pairs and inherited mono pairs.
 use squad_tui::{
     fx::{ColorTier, ThemeMode},
     theme::Theme,

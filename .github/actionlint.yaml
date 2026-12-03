@@ -1,0 +1,4 @@
+self-hosted-runner:
+  labels:
+    - squad-ci
+    - squad-mac-release

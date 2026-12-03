@@ -1,0 +1,59 @@
+{
+  "server_commit": "1deb329f54450b464bc9ee9cbc6432bde241930f",
+  "matrix": [
+    {
+      "empty argument rejection": "pass",
+      "client": "python",
+      "transport": "stdio",
+      "discovered": 13,
+      "schemas": "pass",
+      "direct tools": 5,
+      "progress per tool": "pass"
+    },
+    {
+      "empty argument rejection": "pass",
+      "client": "python",
+      "transport": "http",
+      "discovered": 13,
+      "schemas": "pass",
+      "direct tools": 5,
+      "progress per tool": "pass"
+    },
+    {
+      "empty argument rejection": "pass",
+      "client": "typescript",
+      "transport": "stdio",
+      "discovered": 13,
+      "schemas": "pass",
+      "direct tools": 5,
+      "progress per tool": "pass"
+    },
+    {
+      "empty argument rejection": "pass",
+      "client": "typescript",
+      "transport": "http",
+      "discovered": 13,
+      "schemas": "pass",
+      "direct tools": 5,
+      "progress per tool": "pass"
+    },
+    {
+      "empty argument rejection": "pass",
+      "client": "inspector",
+      "transport": "stdio",
+      "discovered": 13,
+      "schemas": "pass",
+      "direct tools": 5,
+      "progress per tool": "pass"
+    },
+    {
+      "empty argument rejection": "pass",
+      "client": "inspector",
+      "transport": "http",
+      "discovered": 13,
+      "schemas": "pass",
+      "direct tools": 5,
+      "progress per tool": "pass"
+    }
+  ]
+}

@@ -235,41 +235,71 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 44);
-    for name in [
-        "patch-champion-429",
-        "patch-all-429",
-        "judge-429",
-        "ready-shaky",
-        "ready-repair",
-        "ready-unusable",
-        "proof-cheap",
-        "attack-degraded",
-        "attack-unusable",
-        "attack-single",
-        "attack-fallback",
-        "attack-unruled",
-        "happy",
-        "mcp-free",
-        "slow",
-        "auth-401",
-        "rate-429",
-        "server-500",
-        "malformed",
-        "partial-stream",
-        "catalog-down",
+    let unique: std::collections::BTreeSet<_> = offline::SCENARIOS.iter().collect();
+    assert_eq!(
+        unique.len(),
+        offline::SCENARIOS.len(),
+        "fixture names must be unique"
+    );
+    let required = [
         "accounting-timeout",
-        "one-member-offline",
-        "human-steps",
+        "attack-degraded",
+        "attack-fallback",
+        "attack-single",
+        "attack-unruled",
+        "attack-unusable",
+        "auth-401",
+        "catalog-down",
+        "chaos-chain",
+        "chaos-chain-paid",
+        "chain-paid-8192",
         "fail-once-429",
         "fail-once-500",
-        "soak",
+        "happy",
+        "human-steps",
+        "judge-429",
+        "large-plans",
+        "malformed",
+        "mcp-free",
+        "nancy-all-format",
+        "one-member-offline",
+        "partial-stream",
+        "patch-all-429",
+        "patch-champion-429",
+        "patch-format",
+        "patch-length",
         "peer-jury",
         "peer-showcase",
-        "large-plans",
+        "ping-all-pass",
+        "ping-free",
+        "ping-member-failed",
+        "ping-mixed",
+        "ping-rate-limited",
+        "ping-timeout",
         "ping-timeout-response",
-    ] {
-        assert!(offline::SCENARIOS.contains(&name));
+        "proof-cheap",
+        "rate-429",
+        "ready-repair",
+        "ready-shaky",
+        "ready-unusable",
+        "recording-compact",
+        "recording-showcase",
+        "server-500",
+        "singleton-429",
+        "slow",
+        "soak",
+        "stream-barrier",
+        "wizard-all-fail",
+        "wizard-bad-key",
+        "wizard-free",
+        "wizard-paid",
+        "wizard-recording-compact",
+    ];
+    for name in required {
+        assert!(
+            offline::SCENARIOS.contains(&name),
+            "missing required fixture: {name}"
+        );
     }
 }
 
@@ -852,6 +882,7 @@ async fn assert_fixture_transcript_is_human(room: &RoomHandle, command: &str) {
     let mut composed = Composed::default();
     let mut queue = FxQueue::new();
     let mut cursor = None;
+    let mut human_context = squad_cli::output::HumanContext::default();
     loop {
         let page = room.events_after(cursor, 500).await.unwrap();
         if page.is_empty() {
@@ -859,6 +890,7 @@ async fn assert_fixture_transcript_is_human(room: &RoomHandle, command: &str) {
         }
         cursor = page.last().map(|e| e.commit.seq);
         for event in page {
+            assert_default_headless_result(&event, command, &mut human_context);
             session.reduce(
                 FeedItem::Committed(event),
                 FeedOrigin::Live,
@@ -869,6 +901,110 @@ async fn assert_fixture_transcript_is_human(room: &RoomHandle, command: &str) {
         }
     }
     assert_rendered_transcript(&session, &mut composed, command);
+}
+
+fn assert_default_headless_result(
+    event: &CommittedEnvelope,
+    command: &str,
+    context: &mut squad_cli::output::HumanContext,
+) {
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    squad_cli::output::Output {
+        quiet: false,
+        json: false,
+        stdout: &mut stdout,
+        stderr: &mut stderr,
+    }
+    .human_event_with_context(event, None, context)
+    .unwrap();
+    let output = String::from_utf8(stdout).unwrap();
+    let normalized = output.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        !output.contains(&event.base.id.to_string()),
+        "internal event identity in {command}: {output}"
+    );
+    if matches!(
+        &event.content,
+        EnvelopePayload::CensusReport(_)
+            | EnvelopePayload::CrosscheckReport(_)
+            | EnvelopePayload::SurveyReport(_)
+            | EnvelopePayload::ProbeReport(_)
+    ) || matches!(&event.content, EnvelopePayload::ContestArtifact(artifact) if artifact.audience == Some(ArtifactAudience::Human) && artifact.artifact_kind.as_str().ends_with(".report"))
+    {
+        assert!(
+            !normalized.is_empty(),
+            "a completed human report was omitted for {command}: {}",
+            serde_json::to_value(&event.content).unwrap()["kind"]
+        );
+    }
+    match &event.content {
+        EnvelopePayload::ContestArtifact(artifact) => {
+            let value = artifact.body.as_ref().unwrap_or(&artifact.data);
+            match artifact.artifact_kind.as_str() {
+                "forecast.report" => {
+                    let report: forecast::ForecastReport =
+                        serde_json::from_value(value.clone()).unwrap();
+                    assert!(normalized.contains("Pooled probability:"), "{output}");
+                    assert!(
+                        normalized.contains(
+                            &report
+                                .frame
+                                .question
+                                .as_str()
+                                .split_whitespace()
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        ),
+                        "{output}"
+                    );
+                }
+                "decide.report" => {
+                    let report: decide::DecideReport =
+                        serde_json::from_value(value.clone()).unwrap();
+                    for option in report.options {
+                        assert!(
+                            normalized.contains(option.name.as_str()),
+                            "missing option {}: {output}",
+                            option.name
+                        );
+                    }
+                }
+                "forge.report" => {
+                    let report: forge::ForgeReport = serde_json::from_value(value.clone()).unwrap();
+                    let body = report.body.split_whitespace().collect::<Vec<_>>().join(" ");
+                    assert_eq!(
+                        normalized.matches(&body).count(),
+                        1,
+                        "mirrored artifact repeated or missing in {output}"
+                    );
+                }
+                _ => {}
+            }
+        }
+        EnvelopePayload::GrillQuestion(questions) => {
+            for text in &questions.questions {
+                assert!(
+                    normalized.contains(&text.split_whitespace().collect::<Vec<_>>().join(" ")),
+                    "{output}"
+                );
+            }
+        }
+        EnvelopePayload::GrillAnswer(answers) => {
+            for answer in &answers.answers {
+                assert!(
+                    normalized.contains(
+                        &answer
+                            .answer
+                            .split_whitespace()
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    ),
+                    "{output}"
+                );
+            }
+        }
+        _ => {}
+    }
 }
 fn assert_rendered_transcript(
     session: &squad_tui::session::Session,

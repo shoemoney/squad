@@ -33,7 +33,7 @@ fn settle_orphaned_probes(store: &Store) -> squad_store::Result<()> {
         let rows=q.query_map([cutoff],|r|Ok((r.get::<_,String>(0)?,r.get::<_,u32>(1)?,r.get::<_,String>(2)?,r.get::<_,i64>(3)?)))?.collect::<Result<Vec<_>,_>>()?;
         drop(q);
         for (id,attempt,day,amount) in rows {
-            tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-?,spent_micros=spent_micros+?,unknown_calls=unknown_calls-1 WHERE day=?",params![amount,amount,day])?;
+            squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
             tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
             tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
         }
@@ -58,7 +58,7 @@ impl Drop for ResolutionPersistence {
                 drop(query);
                 for attempt in attempts {
                     let (day, amount): (String,i64) = tx.query_row("SELECT day,amount_micros FROM reservations WHERE work_id=? AND attempt=?", params![id,attempt], |r| Ok((r.get(0)?,r.get(1)?)))?;
-                    tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-?,spent_micros=spent_micros+?,unknown_calls=unknown_calls-1 WHERE day=?",params![amount,amount,day])?;
+                    squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
                     tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
                     tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
                 }
@@ -140,15 +140,16 @@ impl ResolutionStore for ResolutionPersistence {
         let snapshot = snapshot.clone();
         let id = EventId::new();
         let digest = squad_store::commit::digest(&snapshot)?;
+        let resolved_at = catalog_timestamp(snapshot.catalog.fetched_at)?;
         self.store.commit(id,"model-resolver".into(),digest,move |tx,group| {
             tx.execute("DELETE FROM catalog",[])?;
             for model in snapshot.catalog.models.values(){
-                tx.execute("INSERT INTO catalog VALUES (?,?,?,?,?,?)",params![model.id,model.context_length,model.output_limit,model.pricing.to_string(),serde_json::to_string(&model.supported_parameters)?,chrono::DateTime::from_timestamp(snapshot.catalog.fetched_at as i64,0).ok_or(StoreError::Unavailable)?.to_rfc3339()])?;
+                tx.execute("INSERT INTO catalog VALUES (?,?,?,?,?,?)",params![model.id,model.context_length,model.output_limit,model.pricing.to_string(),serde_json::to_string(&model.supported_parameters)?,resolved_at])?;
             }
             let mut members=Vec::new();
             for (order,pinned) in snapshot.members.iter().enumerate() {
                 if let Some(model)=&pinned.model {
-                    members.push(Model { nick: Actor::Member(pinned.nick.parse().map_err(|_|StoreError::Unavailable)?), requested_slug: Text::new(pinned.configured.clone()).map_err(|_|StoreError::Unavailable)?, resolved_slug: Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?, roster_order: Some(order as u32), context_length: u64::from(model.context_length), pricing:model.pricing.clone(),resolved_at:chrono::Utc::now() });
+                    members.push(Model { nick: Actor::Member(pinned.nick.parse().map_err(|_|StoreError::Unavailable)?), requested_slug: Text::new(pinned.configured.clone()).map_err(|_|StoreError::Unavailable)?, resolved_slug: Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?, roster_order: Some(u32::try_from(order).map_err(|_|StoreError::Unavailable)?), context_length: u64::from(model.context_length), pricing:model.pricing.clone(),resolved_at:chrono::Utc::now() });
                 }
             }
             // Offline members keep their configured roster position in the
@@ -226,7 +227,7 @@ impl ResolutionStore for ResolutionPersistence {
             if let Some(cost)=cost {
                 let reservation = format!("startup:{id}:{attempt}");
                 let reserve: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE reservation_id=?",[&reservation],|r|r.get(0)).optional()?.unwrap_or(0);
-                tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",params![reserve,day])?;
+                squad_store::accounting::release_daily(&tx,&day,reserve)?;
                 tx.execute("DELETE FROM reservations WHERE reservation_id=?",[reservation])?;
                 tx.execute("UPDATE spend_daily SET spent_micros=spent_micros+?,unknown_calls=unknown_calls-? WHERE day=?",params![cost-old.unwrap_or(0),u32::from(unknown),day])?;}
             tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?,reported_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
@@ -316,7 +317,7 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
                 &client,
                 &self.config,
                 &model,
-                chrono::Utc::now().timestamp() as u64,
+                u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
                 &mut persistence,
             )
             .await
@@ -326,6 +327,14 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
             }
         })
     }
+}
+
+// Saved cache timestamps must fit both SQLite's signed integer and Chrono.
+fn catalog_timestamp(seconds: u64) -> squad_store::Result<String> {
+    let seconds = i64::try_from(seconds).map_err(|_| StoreError::Unavailable)?;
+    chrono::DateTime::from_timestamp(seconds, 0)
+        .map(|time| time.to_rfc3339())
+        .ok_or(StoreError::Unavailable)
 }
 
 #[cfg(test)]

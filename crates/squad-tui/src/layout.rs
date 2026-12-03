@@ -3,6 +3,23 @@ use ratatui::layout::Rect;
 
 pub const MIN_WIDTH: u16 = 80;
 pub const MIN_HEIGHT: u16 = 24;
+/// Prose needs 72 cells after its four-cell gutter.
+pub const MIN_PROSE_PANE: u16 = 76;
+pub const ROSTER_BREAKPOINT: u16 = 100;
+
+pub fn drawer_width(width: u16) -> u16 {
+    let panel = (width / 3).max(24).min(width);
+    let transcript = if width < ROSTER_BREAKPOINT {
+        width
+    } else {
+        width.saturating_sub(21)
+    };
+    if transcript.saturating_sub(panel) >= MIN_PROSE_PANE {
+        panel
+    } else {
+        0
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Viewport {
@@ -50,22 +67,27 @@ pub fn with_input_rows(area: Rect, input_rows: u16) -> ViewportLayout {
     if area.width < MIN_WIDTH || area.height < MIN_HEIGHT {
         return result;
     }
-    let rail = if area.width >= 120 { 20 } else { 16 };
-    result.viewport = if area.width >= 120 {
+    let rail = 20;
+    result.viewport = if area.width >= ROSTER_BREAKPOINT {
         Viewport::Wide
     } else {
         Viewport::Narrow
     };
     let input_rows = input_rows.clamp(2, crate::widgets::input::max_input_rows(area.height));
     let body_height = area.height - 3 - input_rows;
-    result.participants = Rect::new(area.x, area.y + 2, rail, body_height);
-    result.divider = Rect::new(area.x + rail, area.y + 2, 1, body_height);
-    result.transcript = Rect::new(
-        area.x + rail + 1,
-        area.y + 2,
-        area.width - rail - 1,
-        body_height,
-    );
+    if result.viewport == Viewport::Narrow {
+        result.participants = row(2, 1);
+        result.transcript = Rect::new(area.x, area.y + 3, area.width, body_height - 1);
+    } else {
+        result.participants = Rect::new(area.x, area.y + 2, rail, body_height);
+        result.divider = Rect::new(area.x + rail, area.y + 2, 1, body_height);
+        result.transcript = Rect::new(
+            area.x + rail + 1,
+            area.y + 2,
+            area.width - rail - 1,
+            body_height,
+        );
+    }
     result.input = row(area.height - 1 - input_rows, input_rows);
     result.help = row(area.height - 1, 1);
     result

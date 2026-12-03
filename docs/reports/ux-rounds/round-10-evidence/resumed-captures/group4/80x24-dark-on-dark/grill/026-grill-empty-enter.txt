@@ -1,0 +1,24 @@
+
+ Request cannot start as configured
+
+ The command is not supported here. Open /help commands, choose a listed
+ command and edit the draft.
+
+ Enter a message or command.
+
+
+
+
+
+
+
+
+
+ Ways forward
+ > 1. [1] Edit the draft and retry
+   2. [E] Cancel; keep the draft
+
+     Currently selected: Edit the draft and retry
+
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+

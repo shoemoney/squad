@@ -11,7 +11,7 @@ fn invalid() -> StoreError {
 }
 pub fn state(db: &Connection, id: ContestId) -> Result<ForgeState> {
     let s:String=db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='forge' AND epoch=(SELECT epoch FROM room_meta)",[id.to_string()],|r|r.get(0))?;
-    Ok(serde_json::from_str(&s)?)
+    crate::error::decode_state(&s, ForgeState::validate)
 }
 pub fn save(db: &Connection, s: &ForgeState, expected: Option<u64>, seq: Cursor) -> Result<()> {
     s.validate().map_err(|_| invalid())?;
@@ -22,10 +22,10 @@ pub fn save(db: &Connection, s: &ForgeState, expected: Option<u64>, seq: Cursor)
             |r| r.get(0),
         )
         .optional()?;
-    if old != expected.map(|v| v as i64) {
+    if old != expected.map(crate::error::sqlite_integer).transpose()? {
         return Err(invalid());
     }
-    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'forge',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),s.state_version as i64,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
+    db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,updated_seq) VALUES (?,'forge',(SELECT epoch FROM room_meta),?,?,?,?) ON CONFLICT(contest_id) DO UPDATE SET state_version=excluded.state_version,state_json=excluded.state_json,active=excluded.active,updated_seq=excluded.updated_seq",params![s.contest_id.to_string(),crate::error::sqlite_integer(s.state_version)?,serde_json::to_string(s)?,!s.state.is_terminal(),seq.get()])?;
     crate::contests::associate(db, s.contest_id, ContestKind::Forge, seq)
 }
 pub fn put(db: &Connection, id: ContestId, key: &str, v: &serde_json::Value) -> Result<()> {

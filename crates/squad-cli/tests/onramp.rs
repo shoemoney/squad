@@ -205,6 +205,22 @@ async fn free_example_opens_without_paid_spend_and_notes_match_roster_data() {
         default_data_dir: root.path().into(),
     };
     let cfg = SquadConfig::load_with_env(&options, &env).unwrap();
+    assert_eq!(cfg.judge.model, "baidu/ernie-5.5-flash-preview:free");
+    assert_eq!(
+        cfg.agents
+            .iter()
+            .map(|a| a.nick.as_str())
+            .collect::<Vec<_>>(),
+        ["super", "ultra", "nano"]
+    );
+    assert_eq!(
+        cfg.judge
+            .conflict_fallbacks
+            .iter()
+            .map(|n| n.as_str())
+            .collect::<Vec<_>>(),
+        ["super", "ultra", "nano"]
+    );
     let room = squad_core::RoomHandle::open(cfg, "main", squad_protocol::OpenMode::OneShot)
         .await
         .unwrap();
@@ -264,13 +280,17 @@ async fn picker_limits_failed_toggles_and_screens_at_both_sizes() {
         picker.render(buffer.area, &mut buffer);
         let frame = text(&buffer);
         // Nothing answered: the screen says so and offers only what can help.
-        for needle in ["No models answered", "q Quit", "Retry scan", "Esc Back"] {
+        for needle in ["No models answered", "q Back", "Retry scan", "Esc Back"] {
             assert!(frame.contains(needle), "{needle}: {frame}");
         }
         assert!(!frame.contains("Save and open") && !frame.contains("All free"));
         squad_cli::wizard::render_key(buffer.area, &mut buffer, 12, "Key rejected; try again.");
         let key = text(&buffer);
-        assert!(key.contains("Esc Quit") && key.contains("Key rejected"));
+        assert!(
+            key.contains("Esc Quit setup options")
+                && key.contains("F1 Help")
+                && key.contains("Key rejected")
+        );
         assert!(!key.contains("fixture-key"));
     }
 }
@@ -612,6 +632,9 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
         frame.contains("12 ticked. You can tick up to 12."),
         "{frame}"
     );
+    for control in ["↑/↓ Move", "e Expert", "f All free", "F1 Help"] {
+        assert!(frame.contains(control), "missing {control}: {frame}");
+    }
     assert!(frame.contains("3 more models below ↓"), "{frame}");
     assert!(
         frame.contains("model13"),
@@ -807,7 +830,10 @@ async fn review_cancelled_paid_scan_releases_inflight_holds() {
     let root = tempfile::tempdir().unwrap();
     let mut cfg = config(root.path(), &server);
     cfg.ping.force = true;
-    let task = tokio::spawn(async move { diagnose(&cfg).await });
+    // Prepare the database before timing an in-flight provider cancellation.
+    // Concurrent cold schema migrations are setup, not evidence of dispatch.
+    let store = squad_store::Store::open(root.path().join("squad.db")).unwrap();
+    let mut task = tokio::spawn(async move { diagnose(&cfg).await });
     squad_test_support::timeout(
         std::time::Duration::from_secs(5),
         "onramp.rs::review_cancelled_paid_scan_releases_inflight_holds",
@@ -817,13 +843,21 @@ async fn review_cancelled_paid_scan_releases_inflight_holds() {
                 .iter()
                 .any(|m| m == "fixture/member0")
             {
-                tokio::task::yield_now().await;
+                if task.is_finished() {
+                    panic!(
+                        "diagnose ended before the paid request: {:?}; observed pings: {:?}",
+                        (&mut task).await,
+                        server.ping_requests()
+                    );
+                }
+                // Let the current-thread runtime poll the fixture's HTTP socket,
+                // rather than continuously rescheduling this observation loop.
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
             }
         },
     )
     .await
     .unwrap();
-    let store = squad_store::Store::open(root.path().join("squad.db")).unwrap();
     let before = store
         .call(|db| {
             Ok(
@@ -1027,6 +1061,7 @@ fn a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes() {
             true,
         );
         // Two ticked, one left over to judge.
+        picker.proven = picker.results.iter().map(|r| r.model.clone()).collect();
         picker.checked = vec![false, true, true];
         let (judge, notice) = squad_cli::wizard::debate_judge(&picker).unwrap();
         assert!(judge.contains(nick));
@@ -1225,22 +1260,53 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
         ] {
             let mut buf = Buffer::empty(area);
             render_key_themed(&theme, area, &mut buf, 100, message, tone);
-            if mode == squad_tui::fx::ThemeMode::Mono {
-                assert!(
-                    buf.content
-                        .iter()
-                        .all(|c| !c.modifier.contains(ratatui::style::Modifier::REVERSED)),
-                    "Key screen must not resemble a selected row"
-                );
+            let selected_row = buf
+                .content
+                .chunks(usize::from(area.width))
+                .position(|row| {
+                    row.iter()
+                        .map(|c| c.symbol())
+                        .collect::<String>()
+                        .contains("> [Enter] Check this key")
+                })
+                .expect("key setup visibly selects its default action");
+            let row = &buf.content[selected_row * usize::from(area.width)
+                ..(selected_row + 1) * usize::from(area.width)];
+            let selected_columns = row
+                .iter()
+                .enumerate()
+                .filter_map(|(x, c)| {
+                    c.modifier
+                        .contains(ratatui::style::Modifier::REVERSED)
+                        .then_some(x)
+                })
+                .collect::<Vec<_>>();
+            assert!(
+                selected_columns.len() >= usize::from(area.width.saturating_sub(4)),
+                "default action fills the content row"
+            );
+            assert_eq!(
+                selected_columns,
+                (*selected_columns.first().unwrap()..=*selected_columns.last().unwrap())
+                    .collect::<Vec<_>>(),
+                "selection is one continuous bar"
+            );
+            for (index, cell) in buf.content.iter().enumerate() {
+                if index / usize::from(area.width) != selected_row {
+                    assert!(
+                        !cell.modifier.contains(ratatui::style::Modifier::REVERSED),
+                        "the key field and recovery copy remain unselected"
+                    );
+                }
             }
             check(
                 &buf,
                 &[
                     message,
-                    "o Open key page",
+                    "Alt+o Open key page",
                     "Enter Check key",
-                    "Esc Quit",
-                    "? Help",
+                    "Esc Quit setup options",
+                    "F1 Help",
                     "Saved only after you choose models, where only you can read it:",
                 ],
             );
@@ -1261,7 +1327,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     "Optional paid scan (billed)",
                     "a Include paid models",
                     "Esc Back to key",
-                    "q Quit",
+                    "q Back",
                     "? Help",
                 ],
             );
@@ -1303,7 +1369,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 }
                 let mut buf = Buffer::empty(area);
                 screen.render(area, &mut buf, std::time::Duration::ZERO);
-                check(&buf, &["Esc Quit", "? Help"]);
+                check(&buf, &["Esc Back", "? Help"]);
                 assert!(!text(&buf).contains("private/raw-model"), "{}", text(&buf));
                 if detail.contains("private/raw-model") {
                     assert!(text(&buf).contains("no reason given"), "{}", text(&buf));
@@ -1367,7 +1433,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                         let notice = squad_cli::wizard::debate_judge(&picker).and_then(|(_, n)| n);
                         let mut buf = Buffer::empty(area);
                         picker.render_themed_with_judge(&theme, area, &mut buf, notice.as_deref());
-                        check(&buf, &["r Retry scan", "q Quit", "? Help"]);
+                        check(&buf, &["r Retry scan", "q Back", "? Help"]);
                         if !picker.nothing_works() {
                             check(&buf, &["Space Tick", "Esc Back", &picker.message]);
                             if picker.count() >= 2
@@ -1424,7 +1490,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
             picker.render(area, &mut buf);
             check(
                 &buf,
-                &["r Retry scan", "Esc Back to change key", "q Quit", "? Help"],
+                &["r Retry scan", "Esc Back to change key", "q Back", "? Help"],
             );
             check(
                 &buf,
@@ -1460,7 +1526,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     &buf,
                     &[
                         "Enter/r Retry check",
-                        "q/Esc Quit",
+                        "q Quit",
                         "? Help",
                         "m Choose different models",
                         "not found: OpenRouter has no model by this name any more.",
@@ -1476,7 +1542,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                         &[
                             "> Enter/r Retry the check",
                             "m Choose different models",
-                            "q/Esc Quit",
+                            "q Quit",
                         ],
                     );
                 }
@@ -1628,7 +1694,16 @@ fn two_model_warning_counts_concrete_models_instead_of_alias_rows() {
 
 #[test]
 fn paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation() {
-    let candidates = squad_protocol::roster::picker_candidates();
+    let candidates = (0..13)
+        .map(|i| squad_protocol::roster::PickerCandidate {
+            id: format!("fixture/limit-{i}"),
+            nick: format!("member{i}"),
+            free: i < 4,
+            note: None,
+            order: i,
+            hidden: false,
+        })
+        .collect::<Vec<_>>();
     let models = candidates
         .iter()
         .map(|c| PingResult {
@@ -1748,7 +1823,7 @@ fn crowded_later_check_keeps_each_reason_names_and_all_available_actions() {
                 "> Enter/r  Retry the check",
                 "m        Choose different models",
                 "a        Add credits",
-                "q/Esc    Quit",
+                "q        Quit",
             ] {
                 assert!(frame.contains(action), "{action}: {frame}");
             }
@@ -1966,7 +2041,7 @@ fn wrapped_failure_reasons_keep_every_recovery_choice_visible() {
             "m        Choose different models",
             "c        Continue without the failed ones",
             "a        Add credits",
-            "q/Esc    Quit",
+            "q        Quit",
         ] {
             assert!(frame.contains(choice), "{choice}: {frame}");
         }

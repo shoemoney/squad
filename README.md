@@ -18,36 +18,21 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ✨ **Potential.** Up to twelve models argue in one room, and a judge names the answer that survives.
 
-✅ **Proof.** The clip is a **v0.5.0 offline-fixture workflow recording with synthetic answers**. Separately, a historical live ten-round debate cost **$2.81** (two runs, [source](docs/costs.md)).
+✅ **Proof.** These **Squad v0.8.0 offline-fixture recordings with synthetic answers** show a blind peer tournament and the attack-to-PRD chain. Separately, a historical live ten-round debate cost **$2.81** (two runs, [source](docs/costs.md)).
 
 ⬇️ [Other ways to install, and key setup](#-quick-start)
 
-![Squad v0.5.0 on the offline fixture: six members answer an @all question, a judged debate runs, then /save, /export room, quit and squad -r resume the same session.](docs/media/squad-demo.gif)
+![Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/hero.gif)
 
-<p align="center"><sub><b>v0.5.0 workflow recording, 2026-11-29: offline fixture, synthetic responses.</b></sub></p>
+Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
-<details>
-<summary><b>🎞️ About this recording, plus the longer version of the three beats</b></summary>
+![Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/chain.gif)
 
-**The longer version of the three beats**
+Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
-😖 **Pain.** You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed.
+[Recording provenance and round-seven checks](docs/reports/recordings-evidence/round-7/index.md) · [Onboarding checklist](docs/onboarding-checklist.md) · [Terminal support](docs/terminal-support.md)
 
-✨ **Potential.** What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them?
-
-✅ **Proof.** The clip is a **v0.5.0 workflow recording** (2026-11-29) on an **offline fixture with synthetic responses**: it shows the steps, not a model's answer. The **$2.81** is a **separate historical live measurement**, the mean of **two** ten-round judged debates ([source](docs/costs.md)).
-
----
-
-<p align="center"><sub><i>Recorded on 2026-11-29 from the <b>v0.5.0</b> build (commit <code>2529c89</code>, debug binary, so it starts a little slower than a release build) against the <b>offline fixture</b>: a loopback fake provider with <b>synthetic answers, no network, no key and no spend</b>. The members' replies read <code>SOURCE_fixture/member0</code> because the fixture is a workflow exerciser, not a language model. Nothing is sped up or cut. Tape: <a href="docs/demo/squad.tape"><code>docs/demo/squad.tape</code></a>. All recordings and their provenance: <a href="docs/demo.md">docs/demo.md</a>.</i></sub></p>
-
-> 🏁 **What the clip shows, in text** (the terminal is small on a phone): `squad --version` and `squad doctor` pass; `@all` gets six replies; `@member0 @member1 $debate Compare designs @judge` finishes with a verdict card (the fixture scores it 5.00 to 5.00, a tie-break win for `member0`, which is synthetic, not a model's opinion); `/save` writes `Saved Debate result (79 lines) → …`; `/export room` writes `squad-export.md`; quitting prints `Resume this session: squad -r <id>`; `squad -r` brings the room back with the result bar restored.
-
-> 🔍 [View the clip full size](docs/media/squad-demo.gif) · 📋 [Onboarding checklist](docs/onboarding-checklist.md) · 🖥️ [Terminal support](docs/terminal-support.md)
-
-</details>
-
-> 🧪 **Early beta (v0.8.x).** 🖥️ **macOS arm64 and Linux x64 builds only.** 💸 **Spends real money on your own OpenRouter key**, behind a daily cap (default `$150`) and a cost preview before anything runs.
+> 🧪 **Prerelease (v0.9.0-beta.1).** 🖥️ **macOS arm64 and Linux x64 builds only.** 💸 **Spends real money on your own OpenRouter key**, behind a daily cap (default `$150`) and a cost preview before anything runs.
 
 <details>
 <summary><b>📜 The full beta, platform and spending notice</b></summary>
@@ -66,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
 ![Modes](https://img.shields.io/badge/contest%20modes-19%20available-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
-![Status](https://img.shields.io/badge/status-early%20beta%200.8.x-e0916f?style=flat-square&labelColor=1e1e2e)
+![Status](https://img.shields.io/badge/status-prerelease%200.9.0--beta.1-e0916f?style=flat-square&labelColor=1e1e2e)
 
 ![SQLite](https://img.shields.io/badge/store-SQLite%20event%20log-4fae82?style=flat-square&logo=sqlite&logoColor=white&labelColor=1e1e2e)
 ![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20Streamable%20HTTP-8b9cf0?style=flat-square&labelColor=1e1e2e)
@@ -80,12 +65,16 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 | Topic | Links |
 |:--|:--|
-| **🚀 Get going** | [Quick start](#-quick-start) · [Architecture](#-architecture) · [Finish setup](#-finish-setup-key-doctor-first-message) · [At a glance](#-squad-at-a-glance) · [What's new](#-whats-new-in-v080) · [Guided mode](#-guided-mode) · [Start free](#-start-free) · [Now what?](#-now-what-v080) |
+| **🚀 Get going** | [Quick start](#-quick-start) · [Architecture](#-architecture) · [Finish setup](#-finish-setup-key-doctor-first-message) · [At a glance](#-squad-at-a-glance) · [What's new](#-whats-new-in-v090-beta1) · [Guided mode](#-guided-mode) · [Start free](#-start-free) · [Now what?](#-now-what-v080) |
 | **🥋 Play** | [The arena](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Commands and keys](#-commands-and-keys) · [Costs](#-costs-and-the-safety-net) |
 | **🔌 Plug in** | [Coding agents](#-use-squad-from-your-coding-agent) · [MCP server](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Configuration](#-configuration) |
 | **🛟 Look up** | [Reference manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limits](#-known-limitations-beta) · [Roadmap](#-roadmap) · [Public repo](#-public-repository) · [Dev checks](#-development-checks) · [Contributing](#-contributing) · [Notices](#-notices) · [Licence](#-licence) |
 
 ## 🚀 Quick start
+
+![Choose Build a plan and tournament; a question/participants excerpt leads to real scores, an elimination, then the named champion and plan. Setup panels are an explicit comparison of separate real steps. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/guided-start.gif)
+
+Choose Build a plan and tournament; a question/participants excerpt leads to real scores, an elimination, then the named champion and plan. Setup panels are an explicit comparison of separate real steps. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
 Squad runs on your machine. You bring an [OpenRouter key](https://openrouter.ai/keys), and Squad talks to the models for you.
 
@@ -113,7 +102,17 @@ No `curl`? Use `wget`:
 wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-It downloads the latest release for your platform, verifies its SHA-256 checksum, and puts `squad` in `~/.local/bin`. No `sudo`, and nothing else is touched. It needs `tar` and `xz`, and supports **macOS on Apple silicon** and **Linux x64** (glibc 2.35 or newer; not Alpine). If `~/.local/bin` is not on your `PATH`, it prints the exact line to add.
+It downloads the latest release for your platform, verifies its SHA-256 checksum, and puts `squad` in `~/.local/bin`. The installer uses no `sudo`. It needs `bash`, `curl` (or `wget`), trusted CA certificates, `tar`, `xz` (Linux only: the macOS system `tar` unpacks `.tar.xz` by itself, so a stock Mac needs nothing extra), and `sha256sum` (or macOS's `shasum`), plus the standard system utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux package: `coreutils`). Linux also needs `ldd` from its glibc package; macOS Rosetta detection uses the system `sysctl`. Optional macOS `xattr` removes quarantine when available. No `awk` or other external text parser is needed. Missing commands are diagnosed before any download, with package-manager instructions. Supported: **macOS on Apple silicon** and **Linux x64** (glibc 2.35 or newer; not Alpine). If the install directory is not on your `PATH`, it prints the exact line to add to a profile under the effective `HOME`. The removal command repeats your installation directory; retain its `--dir` when uninstalling a custom location.
+
+On minimal Linux installations, install the download/unpack prerequisites first
+(as root, or prefix the package-manager commands with `sudo`):
+
+```bash
+# Debian / Ubuntu
+apt-get update && apt-get install -y ca-certificates curl tar xz-utils
+# Fedora
+dnf install -y ca-certificates curl tar xz
+```
 
 Then three steps:
 
@@ -150,7 +149,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
 
 </details>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**v0.8.0**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is a **prerelease** (**v0.9.0-beta.1**). There are **nineteen** contest modes. The original modes run end to end against OpenRouter; Negative Nancy is verified with the offline fixture. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 <details>
 <summary><b>📦 Other ways to install</b></summary>
@@ -164,17 +163,47 @@ brew update && brew upgrade squad
 squad --version
 ```
 
-See [Homebrew release automation](docs/homebrew.md) for tap updates and maintainer setup.
-
-**Manual download.** Get the archive for your platform and its `.sha256` file from [GitHub Releases](https://github.com/shoemoney/squad/releases): `squad-cli-x86_64-unknown-linux-gnu.tar.xz` (Linux x64) or `squad-cli-aarch64-apple-darwin.tar.xz` (macOS arm64). Check the checksum, unpack, and copy the `squad` binary onto your `PATH`:
+The stable formula stays on the last stable release during a beta. To opt into
+`v0.9.0-beta.1` explicitly after it is published (outside Homebrew):
 
 ```bash
-sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
-tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
-install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad ~/.local/bin/squad
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
+  | bash -s -- --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"
+"$HOME/.local/bin/squad-beta/squad" --version
 ```
 
-On macOS use `shasum -a 256 -c` instead of `sha256sum -c`.
+This leaves the Homebrew binary in place. Remove the beta with
+`rm "$HOME/.local/bin/squad-beta/squad"` to return to your stable command.
+
+See [Homebrew release automation](docs/homebrew.md) for tap updates and maintainer setup.
+
+**Manual download.** Get the archive for your platform and its `.sha256` file from [GitHub Releases](https://github.com/shoemoney/squad/releases): `squad-cli-x86_64-unknown-linux-gnu.tar.xz` (Linux x64) or `squad-cli-aarch64-apple-darwin.tar.xz` (macOS arm64). For v0.8.0 on Linux x64, download both files, check the checksum, create the destination, and add it to your `PATH`:
+
+```bash
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
+mkdir -p ~/.local/bin
+install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad ~/.local/bin/squad
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad --help
+```
+
+On macOS, replace `x86_64-unknown-linux-gnu` with `aarch64-apple-darwin` in each
+URL and path, and use `shasum -a 256 -c` instead of `sha256sum -c`.
+
+The repository and v0.8.0 assets were public when verified on 2026-12-02: the
+installer, archives and Homebrew worked anonymously; none needed a token.
+See the [clean-container install evidence](docs/reports/v0.9.0-catalog-install/README.md)
+for exact commands, outputs and first-run key screens.
+
+| Observed symptom in a clean environment | Next step |
+|:--|:--|
+| `curl` or `xz` is absent | Install the prerequisites above, then rerun the same install command. |
+| `install: cannot create regular file '…/.local/bin/squad': No such file or directory` | Run `mkdir -p ~/.local/bin`, then repeat `install`. |
+| Installer says `~/.local/bin` is not on PATH | Run `export PATH="$HOME/.local/bin:$PATH"` now; add the printed line to your shell profile for future terminals. |
 
 **From source** (a checkout of this repository; needs no release):
 
@@ -182,7 +211,12 @@ On macOS use `shasum -a 256 -c` instead of `sha256sum -c`.
 ./setup.sh
 ```
 
-`./setup.sh --help` lists its options. By default it installs only the runtime toolchain (add `--dev-tools` for cargo-nextest and cargo-insta), builds the locked release binary at `target/release/squad` inside the checkout, creates a private `.env` if none exists (or the config-directory file with `--config-dir`, which works from any directory), and runs `squad doctor`. If the only thing missing is your key, it finishes with `Install complete: set your key, then run squad doctor.` instead of failing. It does not put the binary on your `PATH`. A `.env` in the directory you run `squad` from is read first, so run it from the checkout or use the config-directory file from step 2. Prefer plain Cargo? `cargo install --path crates/squad-cli --root <empty-temp-directory>` installs the same binary.
+`./setup.sh --help` lists its options. By default it installs only the runtime toolchain (add `--dev-tools` for cargo-nextest and cargo-insta), builds the locked release binary at `target/release/squad` inside the checkout, creates a private `.env` if none exists (or the config-directory file with `--config-dir`, which works from any directory), and runs `squad doctor`. If the only thing missing is your key, it finishes with `Install complete: set your key, then run squad doctor.` instead of failing. It does not put the binary on your `PATH`. A `.env` in the directory you run `squad` from is read first, so run it from the checkout or use the config-directory file from step 2. Prefer plain Cargo? With the pinned Rust toolchain and C build prerequisites installed, run
+`cargo install --locked --path crates/squad-cli --root /your/install/prefix`
+from the checkout, then add `/your/install/prefix/bin` to `PATH`.
+This builds the checked-out version; use a v0.8.0 checkout to build v0.8.0.
+Source instructions were checked by reading the scripts and manifests; no source build
+was run for the install evidence.
 
 </details>
 
@@ -536,9 +570,10 @@ squad
 
 `squad doctor` runs the offline checks; add `--online` to also test OpenRouter reachability and your key. Every failing check prints a `Fix:` line, and the last line names the single next step. `squad` opens the room, as a new session (`squad -r` resumes the newest one, `squad -r <id>` a specific one, `squad sessions` lists them).
 
-<p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.7.0, and the check lines of squad doctor report Configuration PASS, Credential presence present, a writable data directory, a local model catalog and Overall PASS." width="760"></p>
+![A readable 1.5-second empty-key setup leads to an editorial comparison of free-scan consent and a working free picker row, then the actual @all question and contrasting answers with both real bylines. The fresh profile has zero historical proven models; proven-first ordering is not demonstrated. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/first-run.gif)
 
-<p align="center"><sub><i>What you should see (the screenshot keeps only the check lines; the full output is longer): <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 1 (starting <code>squad</code> itself exits 3); the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and <code>doctor</code> never says you are ready; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
+A readable 1.5-second empty-key setup leads to an editorial comparison of free-scan consent and a working free picker row, then the actual @all question and contrasting answers with both real bylines. The fresh profile has zero historical proven models; proven-first ordering is not demonstrated. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
+
 
 ### 4️⃣ Say hello to the squad
 
@@ -587,7 +622,24 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 
 </details>
 
-## 🆕 What's new in v0.8.0
+## 🆕 What's new in v0.9.0-beta.1
+
+**Prerelease:** v0.8.0 remains the latest stable version used by the installation examples. This beta addresses the [round-seven](docs/reports/ux-rounds/round-7.md) through [round-ten UX findings](docs/reports/ux-rounds/round-10.md); the updated candidate still needs its independent acceptance review.
+
+- **Retained recovery material:** Retry reconstructs the admitted input and uses the current room roster. Refused PRD previews no longer trap navigation after saving; exhausted Patch bindings lead to model repair. Native PRD recovery keeps the goal, starting point and inline settings; larger-context, staged and free-roster alternatives are checked before being offered.
+- **Broader fail-over:** every frozen single-member step can replace a failed model within its approved bounds. The offline Enter-only chaos chain verifies the path through injected failures to a saved PRD.
+- **Review tooling:** structural telemetry, help-control checks and the [expanded review kit](docs/review-kit/v2/README.md) drive offline journeys, including native macOS capture. Receipts distinguish worker captures from integration checks.
+
+- **Predictable keys:** Ctrl+C cancels active work in place before quitting; Esc backs out without quitting setup. q exits root menus, returns from submenus and remains literal in text fields. Unsaved draft discard defaults to keeping your text.
+- **Help in place:** mode-specific F1 help keeps drafts, participant choices, menu selection and reader position. Normal work opens task help; current errors open recovery help. Setup uses the same help controller; theme and palette help return to their exact origin.
+- **Readable narrow screens:** folded member lists preserve prose width, selected explanations wrap, shortened cells show an ellipsis, and failed runs present recovery before result-dependent actions. Repeated finding descriptions appear once.
+- **Saved files and readers:** title-first results preserve complete prose, name Probe explanations and PRD structure checks, disclose failed replies and retain accepted partial evidence. Comparison/task references use stored mappings and disclose ambiguity. Code, identifiers and technical JSON stay copyable; the reader stops at the final page and supports Home/End and g/G. Press `d` for technical run details and return to the same reading position.
+- **Theme portability:** colored themes use explicit contrast-checked foreground/background pairs; Mono and NO_COLOR keep terminal colors and textual selection.
+- **Human headless output:** `squad send` shows replies, readable results and a short usage summary; `--json` and `--verbose` retain diagnostic records. Plain startup explains that interactive plain menus are unavailable and offers headless commands. `squad modes` lists the modes offline.
+
+The [six-minute walkthrough](docs/demo/walkthrough.md) includes offline preparation, resumable checkpoints and clearly labelled recording cuts. The [beta report](docs/reports/v0.9.0-beta.1/report.md) tracks integration checks, Linux/macOS CI and remaining review limits. The recordings below remain labelled **Squad v0.8.0, offline fixture**.
+
+### Guided workflow from v0.8.0
 
 Squad now opens with one question: **What are you here to do?** Pick **Build a plan** to compete for a plan and make it stronger, **Break something** to test or attack something that already exists, or **Just chat** to open the room.
 
@@ -603,7 +655,7 @@ When a contest ends, **Now what?** suggests the next step and keeps the rest a k
 | 4 | 💁 **Negative Nancy** `[n]` | Every model lists why the plan will fail, the plan is revised, then attacked again. |
 | 5 | 📋 **Write the PRD** `[w]` | Everything so far becomes a build spec, saved as a file. It is available at any step. |
 
-Choose **Back to the room** `[q]` or Esc to keep the result and return; Ctrl+C exits Squad. The suggested Enter default advances from the tournament through attack, Patch and Nancy to the saved PRD, then opens the PRD reader. The reader preselects the way back to the room. Paid spending still follows the displayed approval step.
+Choose **Back to the room** `[q]` or Esc to keep the result and return; Ctrl+C cancels running work first; when idle it quits. The suggested Enter default advances from the tournament through attack, Patch and Nancy to the saved PRD, then opens the PRD reader. The reader preselects the way back to the room. Paid spending still follows the displayed approval step.
 
 - ⌨️ **Expert mode:** press **Ctrl+G** to switch guidance off. Decisions then take one line each, and every existing command, `$` mode, `@` member and palette entry still works. `squad --expert` and `squad --guided` override the saved choice for one run.
 - 💁 **Negative Nancy:** `$negative_nancy`, or its plain alias `$why_it_fails`. Three attack-only rounds, one full revision, then three more. Choose one to five rounds per half with `--rounds`.
@@ -629,7 +681,7 @@ Without a `max_usd` cap, MCP runs use verified free members only. Paid runs need
 
 Opening an idle room asks **What are you here to do?** Choose **Build a plan**, **Break something**, or **Just chat**. The first option is selected: arrows and Enter work, as do the displayed numbers and letters. Resumed rooms preserve their transcript with the same three choices on a compact line; incoming work dismisses it. Each door lists its modes with a short description and a free or priced-when-you-start label. Paid prices are calculated for the material at admission, rather than showing a generic catalog maximum. Enter the requested question or material, then press Enter for everyone or type member names (without `@`) to select participants. Normal admission, budget checks and cost approval still apply; free rooms say FREE.
 
-Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file up to 64 KiB. Modes that need multiple sections explain the `--` separator; Ctrl+J inserts a newline. Esc goes back at each step and opens plain chat at the first screen. `$`, `@`, `/`, Ctrl+P and F1 leave any menu for normal commands or help. `$` retains every registered mode and groups suggestions under the same doors.
+Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file up to 64 KiB. Modes that need multiple sections explain the `--` separator; Ctrl+J inserts a newline. Esc goes back at each step and opens plain chat at the first screen. `$`, `@` and `/` switch to the normal prompt. Ctrl+P opens commands; F1 and ? open help and return to the same menu. `$` retains every registered mode and groups suggestions under the same doors.
 
 | 🚪 Door | Modes |
 |---|---|
@@ -637,12 +689,20 @@ Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file u
 | 💥 Break something | `blow_it_up`, `negative_nancy`, `grill`, `debug`, `trace`, `probe`, `crosscheck`, `readback`, `tune` |
 | ➕ More | None of the current modes needs this category. |
 
+### ⌨️ Expert mode
+
+**Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert result menus use Tab to expand the action list; ? opens help. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C cancels running work first; when idle it quits, confirming unsaved drafts.
+
+![Two seconds of the guided menu, Ctrl+G into the full action-key strip, b · Blow it up, its actual finding, then Ctrl+G back to the Guided menu. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/expert.gif)
+
+Two seconds of the guided menu, Ctrl+G into the full action-key strip, b · Blow it up, its actual finding, then Ctrl+G back to the Guided menu. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
+
 <details>
 <summary><b>🔬 More: where each mode lives, expert mode, plan chains and the saved ledger</b></summary>
 
 Census belongs to Build because it collects and refines independent plans. Trace and Probe investigate supplied material or evidence, so they belong to Break. Negative Nancy is available under Break and after a saved result: `$negative_nancy` (alias `$why_it_fails`) runs three attack-only rounds, one complete revision, then three more attack rounds. `--rounds 1..5` changes the rounds per half. The report groups repeated reasons and separates fixed, surviving and new findings.
 
-**Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
+
 
 A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch with no remaining findings, Negative Nancy is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
 
@@ -709,7 +769,7 @@ ticks every free one that answered, `r` retries the check and `Esc` goes back. `
 
 “Proven” means the model passed ballot, attack, ruling and revision checks recorded in the catalog. “Ready” means your recent ballot check passed; shaky models may fumble contests but are fine for chat, and expert mode can select not-ready models.
 
-<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to quit." width="560"></p>
+<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to open Quit setup choices." width="560"></p>
 
 <p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-06-free-picker.png" alt="Third screen, Choose models: nine FREE models with a tick and an ok status each, paid models below marked needs credits, the highlighted model's full name and note, and Selected 9 of 12." width="560"></p>
 
@@ -733,7 +793,10 @@ Two things reach the network before the room opens, and both have an off switch:
 | 📚 **The free-model catalog** | A public, keyless fetch of OpenRouter's model list and Squad's own notes from GitHub, with a three-second limit and a one-day cache. Startup distinguishes a current list from saved or included fallbacks; failed notes downloads are remembered for six hours. It sends no credentials or user data. | `SQUAD_CATALOG=off` or `--no-catalog-update` |
 
 Prefer a file? Copy [`.env.example.free`](.env.example.free) to `.env` and add your key:
-seven free members, a free judge and a zero-dollar paid cap.
+three Nvidia entrants, Ernie as the separate free judge, Super/Ultra/Nano judge
+fallbacks and a zero-dollar paid cap. Ernie completed the observed tournament-to-attack
+chain on v0.8.0, but has not passed the strict all-four proof gate; see the
+[December 3 recheck and limits](docs/reports/proven-models-2026-12-03-recheck.md).
 
 ## 🎯 Now what? (v0.8.0)
 
@@ -762,8 +825,8 @@ Keep going offers **Revise the PRD** alongside attacks.
 The most useful next step is selected: attack after a tournament, patch after findings,
 Nancy after a clean patch, then PRD after a clean Nancy result. Use **↑/↓** or **j/k**, a displayed **number or letter**,
 and **Enter**. **Esc** selects the leave option. Failed and cancelled runs offer
-retry, model changes and leaving. Deterministic failures select a cause-specific repair and mark unchanged Retry unavailable with its reason. Save recovery appears only after saving actually fails. Type **$**, **@**, **/**,
-open the palette, or press **F1** to return to the normal prompt while retaining the result.
+retry, model changes and leaving. Deterministic failures select a cause-specific repair and mark unchanged Retry unavailable with its reason. Save recovery appears only after saving actually fails. Type **$**, **@** or **/**
+to return to the normal prompt while retaining the result. **Ctrl+P** opens the palette; **F1** or **?** opens help and returns to the same menu.
 
 The engine loads follow-ups from saved references. Attacks, Nancy, Grill and PRD use
 only the current best plan and original question; Forge uses every entrant’s final
@@ -1079,9 +1142,10 @@ A timeout retry announces the cause before starting another paid attempt.
 
 #### Peer jury
 
-![Squad v0.7.0 on the offline fixture: five models write a pitch, every model scores and critiques every other model's entry, the lowest is eliminated each round, and the survivors rewrite from the critiques until @fable wins with 9.0.](docs/media/tournament-peers.gif)
+![Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/hero.gif)
 
-> 🗳️ **In the clip:** the command is `@all $tournament <brief> @peers`. The offline fixture's `peer-showcase` scenario supplies the words, so the scores are scripted, not a model ranking. 🔍 [Full size, with MP4](docs/media/full/tournament-peers.gif)
+Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
+
 
 Use `@all $tournament <brief> @peers` to have every original entrant vote in
 every round, including eliminated entrants. Each voter sees shuffled blind
@@ -1725,17 +1789,18 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
   <details>
   <summary>▶️ Watch the <code>$blow_it_up</code> clip</summary>
 
-  <img src="docs/media/blow_it_up.gif" alt="The room attacking a one-line spec, then the offline export with severity-ranked findings. Recorded on v0.2.1." width="860" loading="lazy">
+  <img src="docs/media/v0.8.0/chain.gif" alt="Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes." width="860" loading="lazy">
+
+  Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
   </details>
 
-  _On v0.2.1 the live room stayed on "awaiting ruling" after this contest finished (fixed in v0.2.2), so the clip ends with a labelled `squad export` of the same finished run (no new model call). Recorded on v0.2.1 with the default six-model roster._
 
   Starter command: `@all $blow_it_up <paste a plan here>`
 
-  Result in the clip: two **critical / likely** findings, each scored 12: anonymous access to every operation, and no verified identity for per-user or per-tenant isolation.
+  The v0.8.0 offline-fixture chain above follows a stale-worker finding through its patch and saved PRD.
 
-  Measured: **~$1.77** on the default roster, 197 s ([guide](docs/modes/blow_it_up.md)). · 🔍 [clip full size](docs/media/blow_it_up.gif)
+  Measured: **~$1.77** on the default roster, 197 s ([guide](docs/modes/blow_it_up.md)). · 🔍 [clip full size](docs/media/v0.8.0/chain.gif)
 
 - 📖 **`$readback`**: A spec that reads the same to every reader.
 
@@ -1822,7 +1887,6 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
 
   </details>
 
-  _On v0.2.1 the live room stayed on "awaiting ruling" after this contest finished (fixed in v0.2.2), so the clip ends with a labelled `squad export` of the same finished run (no new model call). Recorded on v0.2.1 with the default six-model roster._
 
   Starter command (the `--` goes on its own line, then the goal):
 
@@ -1841,15 +1905,17 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
   <details>
   <summary>▶️ Watch the <code>$bass_ackwards_prd</code> clip</summary>
 
-  <img src="docs/media/bass_ackwards_prd.gif" alt="Acceptance tests, backward prerequisites, a human `LAST LOOK` and the saved file. Recorded on v0.2.1." width="860" loading="lazy">
+  <img src="docs/media/v0.8.0/chain.gif" alt="Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes." width="860" loading="lazy">
+
+  Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
   </details>
 
   Starter command: `@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts`
 
-  Result in the clip: the PRD is saved to a file by `squad` and the clip ends on `SAVED`.
+  The v0.8.0 offline-fixture chain above ends with the saved PRD, its Overview and Definition of done.
 
-  Measured: **~$2.15** on the default roster, 411 s ([guide](docs/modes/bass_ackwards_prd.md)). · 🔍 [clip full size](docs/media/bass_ackwards_prd.gif)
+  Measured: **~$2.15** on the default roster, 411 s ([guide](docs/modes/bass_ackwards_prd.md)). · 🔍 [clip full size](docs/media/v0.8.0/chain.gif)
 
 ## 🎬 The room
 
@@ -1916,6 +1982,10 @@ Squad's effects (banners, the verdict reveal, motion in the room) scale down wit
 
 ### 🎨 Themes and colours
 
+![Three palettes preview the same completed transcript at the same scroll position, including a light palette. A real saved-theme notice is enlarged before the unobstructed kept room. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/themes.gif)
+
+Three palettes preview the same completed transcript at the same scroll position, including a light palette. A real saved-theme notice is enlarged before the unobstructed kept room. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
+
 Open `/theme` (or **Themes** in the command palette) to preview editor palettes
 live. **↑/↓** previews, **Enter** keeps and saves, **Esc** restores. Choose at
 launch with `squad --theme catppuccin-mocha` or `SQUAD_THEME=nord`.
@@ -1962,9 +2032,7 @@ With no colour, nothing relies on hue: the focused input label is bold, the sele
 </tr>
 </table>
 
-<p align="center"><img src="docs/media/light-theme.gif" alt="SQUAD_THEME=light on a light terminal: a survey finishes and /save writes its result." width="900"></p>
-
-<p align="center"><sub><i>Recorded 2026-11-29 on <b>v0.5.0</b> with <code>SQUAD_THEME=light</code> in a light terminal theme, against the <b>offline fixture</b>. <a href="docs/demo/light-theme.tape"><code>docs/demo/light-theme.tape</code></a>. The still screenshots above are older captures of the same themes.</i></sub></p>
+[Watch the v0.8.0 offline-fixture theme preview](docs/media/v0.8.0/themes.gif). The static swatches above are older captures.
 
 Try any of them without touching your own environment: `SQUAD_THEME=light scripts/offline-room.sh` (see [the offline fixture](docs/offline-fixture.md)). Which terminals have actually been tried is in [docs/terminal-support.md](docs/terminal-support.md).
 
@@ -2122,12 +2190,12 @@ The bottom bar shows the most useful keys for your terminal width.
 | `r` (room focused) | Regenerates the focused member reply, or the latest reply when none is focused. |
 | `t` (room focused) | Retries the focused reply's failed or cancelled work item. Siblings are not restarted. |
 | `x` (room focused) | Stops only the focused reply's member. |
-| `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, clears attached quotes, and dismisses notices and the pinned outcome bar before stopping work. Press `Esc` twice (`Esc Esc`, within 2 seconds) to stop a running contest; any other key cancels confirmation. Idle, it does nothing. |
-| `q` | Quits, when focus is not in the input. |
+| `Esc` | Goes back exactly one step and never quits. At the first setup screen it opens explicit Quit setup choices with Continue setup selected. Closes the topmost open panel first. Then it cancels a pending cost preview, clears attached quotes, and dismisses notices and the pinned outcome bar before stopping work. Press `Esc` twice (`Esc Esc`, within 2 seconds) to stop a running contest; any other key cancels confirmation. Idle, it does nothing. |
+| `q` | Quits from root menus and the transcript; goes back from submenus and readers. Types a letter in text fields. Unsaved drafts require confirmation. |
 | `F1` | Context help from anywhere, including while typing. Esc closes; `/` filters topics; `g` shows the global keys. |
 | `?` | Context help when focus is not in a text field. In the composer, help filter, export path and search it types a literal `?`. |
 | Mouse wheel, left click | The wheel scrolls the transcript or the roster under the pointer; a click focuses the composer or the transcript and selects the clicked reply. `SQUAD_MOUSE=off` turns mouse capture off so your terminal's own selection works. |
-| `Ctrl+C` | Quits. |
+| `Ctrl+C` | Cancels running work first, keeping the room, partial output and recovery menu open. When idle, quits; asks before discarding an unsaved draft. |
 
 </details>
 
@@ -2382,19 +2450,28 @@ Apply the changes to `docs/plan.md` and the implementation, then review the upda
 To attack Squad's full saved result instead, use the exact `report_path` returned above:
 
 ```json
-{"name":"squad_negative_nancy","arguments":{"path":"/your/repo/.squad/mcp-reports/<contest-id>.md","rounds":3}}
+{"name":"squad_negative_nancy","arguments":{"path":"/your/repo/squad-mcp-reports/<report-id>.md","rounds":3}}
 ```
 
 The caller can also inspect prices with `squad_roster`, or finish without another call.
-Supply `_meta.progressToken` for step notifications. Task-capable clients receive a task
-and poll `tasks/get`; other clients keep the call open. Cancel with `tasks/cancel` or
-`notifications/cancelled`. See [MCP details and schemas](docs/mcp.md).
+Supply `_meta.progressToken` for step notifications. Task execution is enabled per call
+with the tasks extension in `_meta["io.modelcontextprotocol/clientCapabilities"]`;
+poll `tasks/get` and cancel with `tasks/cancel`. Ordinary calls remain open and stop
+on `notifications/cancelled` or transport loss. Results include a human summary,
+structured findings, ledger cost and the saved report path. See [pasteable client
+configurations](docs/mcp-clients.md), [fixture examples](docs/mcp-fixture-examples.md),
+the [conformance matrix](docs/reports/mcp-conformance/README.md), and
+[MCP details and schemas](docs/mcp.md).
 
 Squad ships the official stdio and Streamable HTTP transports. WebSocket is not an
 official MCP transport and its proposal is dormant. Squad will follow the specification
 as it evolves; no custom WebSocket transport is provided.
 
 ## 🔌 MCP server
+
+![A demo shell client calls Squad’s squad_negative_nancy tool over MCP stdio with rounds=2. The foreground identifies the real tool, request and progress, then two findings, the saved file and report-derived model agreement. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/mcp.gif)
+
+A demo shell client calls Squad’s squad_negative_nancy tool over MCP stdio with rounds=2. The foreground identifies the real tool, request and progress, then two findings, the saved file and report-derived model agreement. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
 With `--allow-remote`, the listener uses plain HTTP and prints the bearer token to stderr once; use a TLS-terminating proxy for remote use.
 
@@ -2848,9 +2925,11 @@ Benchmark-only variables, read by `cargo bench` and not used by the app:
 ### 🆓 Try a free roster
 
 Copy [`.env.example.free`](.env.example.free) to `.env` and add an OpenRouter key.
-Its seven members and judge use free models. A normal seven-entrant tournament
-makes 33 requests, plus up to eight startup pings: about 41, within a new
-account's 50/day allowance without retries. The 20/minute limit still applies.
+Its Super/Ultra/Nano entrants and separate Ernie judge use free models.
+The zero-dollar cap and existing entrant fallbacks remain. Flint v1.0 is no longer
+available; the [December 3 recheck](docs/reports/proven-models-2026-12-03-recheck.md)
+completed tournament and attack with Ernie, without granting new proof flags.
+Startup checks, repairs and retries consume requests; the 20/minute limit still applies.
 Accounts with $10 or more in credits get 1,000 free requests/day.
 Using free models is fun, but they are limited and not reliable. `FREE` identifies
 them in a mixed room; the startup notice also includes a free judge.
@@ -2899,7 +2978,7 @@ Quick reference. Every rule is in the full text below.
 
 Run `squad` in a terminal with no key to start guided setup, or use `squad setup`
 later. One free-to-create OpenRouter key runs both free and paid models. Paste it
-into the masked field; Enter checks it, `o` opens the key page, and Esc quits.
+into the masked field; Enter checks it, `o` opens the key page, and Esc opens **Quit setup** choices (Enter keeps editing).
 Over SSH, Squad prints a link to copy instead. No key or roster is saved until
 model selection is confirmed; the saved file is private to its owner. Key entry
 shows that destination and its privacy before you save. Deliberate setup or
@@ -2947,7 +3026,7 @@ and shows the available actions:
 - 🤖 **m: Choose different models** in setup here; quitting setup exits directly.
 - 🚨 **c: Continue without failed members**, when enough working models remain.
 - 🚨 **a: Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
-- **q/Esc: Quit**; `?` opens help.
+- **q: Back**; Esc goes back one step; `?` opens help.
 
 Scan failures distinguish overloaded, unavailable, rejected, timed-out and
 unreadable responses. Only an explicit negative-balance response says the account
@@ -3268,12 +3347,16 @@ Terminal requirements:
 - `TERM` must be set and must not be `dumb`.
 - 🎨 Colour follows `NO_COLOR`, `SQUAD_THEME`, `COLORTERM` and `TERM`. `squad doctor` reports the colour level and the terminal size.
 - 🎨 With `NO_COLOR` set (or `SQUAD_THEME=mono`), the room draws no foreground or background colours.
-- ⌨️ Ctrl+C inside the room quits and exits `0`. A SIGINT sent to the process exits `130`. Both leave the alternate screen, show the cursor and turn raw mode off.
+- ⌨️ Ctrl+C inside the room cancels running work and keeps its recovery menu open; when idle it quits and exits `0`. A SIGINT sent to the process exits `130`. Both leave the alternate screen, show the cursor and turn raw mode off.
 - 🖥️ A terminal that closes mid-reply sends SIGHUP, which ends the process without a clean room shutdown. The unfinished replies stay queued in the database, and the next start runs them again.
 
 </details>
 
 ## 🔧 Troubleshooting
+
+![A rejected fixture key leads to a visible masked replacement and prior-key explanation, a labelled scan wait cut, then a working free roster; the repair story and reading holds remain in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/failure.gif)
+
+A rejected fixture key leads to a visible masked replacement and prior-key explanation, a labelled scan wait cut, then a working free roster; the repair story and reading holds remain in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
@@ -3298,7 +3381,7 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 The first start of v0.8.0 upgrades the database schema from version 23 to 26 in one step, with no downgrade path. A v0.7.0 build cannot open the upgraded database; copy your data directory before upgrading.
 
-Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and captures are recorded in [the RC report](docs/reports/v0.8.0-rc1/report.md). The first three are the ones most likely to surprise you.
+Stable v0.8.0 was released on 2026-12-02. Its historical release-candidate evidence is retained. Offline checks and captures are recorded in [the RC report](docs/reports/v0.8.0-rc1/report.md). The first three are the ones most likely to surprise you.
 
 - 🖥️ **Terminals:** builds exist for macOS arm64 and Linux x64 only. Real-terminal checks cover kitty and xterm on Linux and tmux on Linux; everything else (macOS Terminal.app and iTerm2, other Linux terminals, Windows, SSH, screen readers) is **unverified**. The per-feature matrix, with how and when each cell was checked, is in [docs/terminal-support.md](docs/terminal-support.md). Key bindings follow the table in [Keyboard](#-keyboard-tui) and may differ in terminals that do not pass Ctrl, Alt or function keys through.
 - 📋 **Clipboard is not confirmed:** `Ctrl+Y` sends an OSC 52 copy request and says so; whether text reaches your clipboard depends on your terminal. `/save` and `/export` write files instead. No host clipboard delivery has been tested in any terminal.
@@ -3327,7 +3410,9 @@ Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and
 | ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all modes available in that release | 2026-11-29 |
 | ✅ | **v0.6.0** | `@perplexity` as the seventh default member with search-aware budgets and cited sources, one panel frame for every screen, retry and recovery fixes, versioned CLI JSON records, private exports | 2026-11-30 |
 | ✅ | **v0.7.0** | Guided free first run, model checks before the room opens, a live free-model catalog, peer-voted tournaments, `squad_ask` over MCP, an in-room session picker, and the fix for a vanished terminal leaving Squad spinning | 2026-12-01 |
-| 🚧 | **v0.8.0** | Three-choice guided start, Now what? after contests, Write the PRD at any step, expert mode (Ctrl+G), Negative Nancy (`$why_it_fails`), 19 colour themes and five direct MCP review tools | Release candidate, 2026-12-02 |
+| ✅ | **v0.8.0** | Three-choice guided start, Now what? after contests, Write the PRD at any step, expert mode (Ctrl+G), Negative Nancy (`$why_it_fails`), 19 colour themes and five direct MCP review tools | Stable, 2026-12-02 |
+
+| 🚧 | **v0.9.0-beta.1** | Round-seven through round-ten repairs; retained drafts, task help, reader details and human headless results | Prerelease; independent acceptance required |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -3402,3 +3487,15 @@ Squad embeds two FIGlet fonts, **Standard** and **Small**, for its banners. They
 <sub>[⬆️ Back to the top](#top) · [🚀 Quick start](#-quick-start) · [🧱 Architecture](#-architecture) · [🐛 Open an issue](https://github.com/shoemoney/Squad/issues)</sub>
 
 </div>
+
+## Accessibility and scripting
+
+Use `squad send --file message.txt --json` or `squad run plan --file goal.txt -o service-prd.md`
+without opening the TUI. `--quiet` suppresses human output; JSON records carry
+`schemaVersion: 1`. SIGINT cancels with exit 130; budget refusal uses 6 and
+partial results use 1. `NO_COLOR`, `SQUAD_FX=off`, `SQUAD_REDUCED_MOTION=1`, and
+`LC_ALL=C` control colour, motion and ASCII presentation. `TERM=dumb` and
+redirected terminals receive headless alternatives. `--plain` / `SQUAD_PLAIN=1`
+prevent fullscreen startup; interactive linear menu wiring is still pending.
+See [Accessibility and scripting](docs/accessibility-and-scripting.md) for all
+commands, schemas, exit codes, tested fixture examples and the menu integration handoff.

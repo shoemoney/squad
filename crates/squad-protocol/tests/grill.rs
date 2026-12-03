@@ -296,3 +296,31 @@ fn one_surrounding_code_fence_is_removed_and_nothing_looser() {
         assert_eq!(strip_code_fence(&unchanged), unchanged);
     }
 }
+
+#[test]
+fn saved_rebuild_version_overflow_returns_a_validation_error() {
+    let input = GrillWorkInput {
+        state: GrillState {
+            contest_id: ContestId::new(),
+            state: GrillStatus::Rebuilding,
+            state_version: 1,
+            round: 1,
+            total_rounds: 1,
+            leader: "alpha".parse().unwrap(),
+            griller_order: vec!["beta".parse().unwrap()],
+            turn: 0,
+            plan_version: u32::MAX,
+            questions_asked: 1,
+            passed: 0,
+            terminal_reason: None,
+        },
+        question: None,
+        earlier_questions: vec![],
+        answer_words: 10,
+        plan_words: 30,
+    };
+    let error = input
+        .parse_output(&WorkKind::GrillRebuild, "Rebuilt plan")
+        .unwrap_err();
+    assert!(error.message.contains("Invalid grill output"));
+}

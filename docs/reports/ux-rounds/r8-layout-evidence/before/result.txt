@@ -1,0 +1,24 @@
+PRD saved: shoe-marketplace-plan.md
+0 findings remain · 0 fixed
+Saved to shoe-marketplace-plan.md
+Now what?
+Tournament → Blow it up → Patch → Negative Nancy → [PRD]
+
+Keep going
+  1. [b] 💣  Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [w] ▤  Revise the PRD · quote at start
+  4. [p] ✎  Patch the holes · unavailable
+  5. [g] ♨  Grill the plan · priced when you start
+  6. [f] ⚒  Forge it · quote at start
+  7. [r] ↻  Rematch · priced when you start
+  8. [a] ?  Ask the champion · priced when you start
+> 9. [v] ▤  Read the PRD · free
+
+Finish
+     [q] →  Back to the room · free
+
+    Open the saved report
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

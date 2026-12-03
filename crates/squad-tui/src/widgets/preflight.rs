@@ -401,10 +401,10 @@ pub fn source_preview(plan: &PendingPreflight, session: &crate::session::Session
             .map(|s| format!("Brief: {}", s.brief.observation)),
         _ => None,
     };
-    crate::markdown::sanitize(text.as_deref().unwrap_or(""))
-        .chars()
-        .take(240)
-        .collect()
+    super::menu::compact_text(
+        &crate::markdown::sanitize(text.as_deref().unwrap_or("")),
+        240,
+    )
 }
 
 pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer: &mut Buffer) {
@@ -543,13 +543,26 @@ pub fn render_themed(
     buffer: &mut Buffer,
     theme: &crate::theme::Theme,
 ) {
+    render_themed_with_default(view, source, area, buffer, theme, false);
+}
+pub fn render_themed_with_default(
+    view: &PreflightView,
+    source: &str,
+    area: Rect,
+    buffer: &mut Buffer,
+    theme: &crate::theme::Theme,
+    confirm_selected: bool,
+) {
     let block = theme.overlay("Preflight");
     let inner = block.inner(area);
     block.render(area, buffer);
     if inner.height == 0 {
         return;
     }
-    let (rows, controls) = table(view, source, inner.width, theme);
+    let (rows, mut controls) = table(view, source, inner.width, theme);
+    if confirm_selected && !view.pending && view.confirmation_required() {
+        controls = "▶ [Enter/Y Confirm] · [N Cancel] · Esc cancels; review the cost above".into();
+    }
     // The composer can occupy eight rows. Keep plan-bound controls visible even
     // when the table exceeds the remaining height.
     Paragraph::new(rows).render(

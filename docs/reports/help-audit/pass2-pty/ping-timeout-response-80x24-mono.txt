@@ -1,0 +1,24 @@
+┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 7 models answered; 1 did not.                                                ┃
+┃                                                                              ┃
+┃ timed out: The model did not answer in time.                                 ┃
+┃   member0                                                                    ┃
+┃                                                                              ┃
+┃ > Enter/r  Retry the check                                                   ┃
+┃   m        Choose different models                                           ┃
+┃   c        Continue without the failed ones                                  ┃
+┃   q/Esc    Quit                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Enter/r Retry check · m Choose different models · q/Esc Quit · ? Help        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

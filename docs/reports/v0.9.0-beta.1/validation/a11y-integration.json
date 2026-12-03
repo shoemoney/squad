@@ -1,0 +1,19 @@
+{
+  "source": "24eb7f9270e45137cb013d5f56546af869a6b243",
+  "incoming": "4dbba0b6",
+  "merge": "374b75f8",
+  "worker_gate": "Fullworkspacefmt/clippy/tests0 at8f804657,3055pass0failed14ignored.",
+  "distinct_passes": 102,
+  "accessibility_cli": 12,
+  "send": 22,
+  "capability_effects_theme": 23,
+  "all_physical_pty": 45,
+  "cli_all_target_clippy_exit": 0,
+  "fixed_review_findings": [
+    "RejectunsupportedUIJSONbeforeplainhandoffandhonorquiet",
+    "Completedtypedoutputs countpartialresult;forfeitswithoutoutputsremaingenerationfailure",
+    "Planoutputdestinationerrorsarestorageexit4andidentifyretainedPRD"
+  ],
+  "known_large_handoff": "Interactiveplainmenucontrollerwiringnotimplemented;entrypointoffersheadlessalternatives",
+  "initial_failure": "NewtypedfixtureomittedrequiredmessageId;fixedfixtureandreransend22/0. Noexistingtestweakened."
+}

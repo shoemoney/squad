@@ -39,7 +39,10 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_MODEL_A", MODEL)
         .env("SQUAD_MODEL_B", MODEL)
@@ -144,7 +147,10 @@ async fn bound_commands_only_report_real_provider_output() {
     assert!(output.stdout.is_empty(), "{output:?}");
     assert_eq!(
         String::from_utf8_lossy(&output.stderr).trim(),
-        squad_cli::onboarding::TERMINAL_HELP
+        format!(
+            "Full-screen UI unavailable: no interactive TTY. {}",
+            squad_cli::onboarding::TERMINAL_HELP
+        )
     );
     assert!(server.captured_bodies().await.is_empty());
     // Terminal setup now precedes room startup, so a piped interactive
@@ -157,7 +163,7 @@ async fn bound_commands_only_report_real_provider_output() {
     )
     .await;
     assert!(output.status.success(), "{output:?}");
-    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_only_progress(&output.stderr);
     assert!(String::from_utf8_lossy(&output.stdout).contains("Provider supplied answer"));
     assert_eq!(server.captured_bodies().await.len(), 1);
     assert_eq!(user_messages(&data)[0].1["text"], "@a hello");
@@ -170,7 +176,7 @@ async fn bound_commands_only_report_real_provider_output() {
         &server,
     )
     .await;
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(output.status.code(), Some(5), "{output:?}");
     assert!(output.stderr.is_empty(), "{output:?}");
     let records: Vec<serde_json::Value> = String::from_utf8(output.stdout)
         .unwrap()
@@ -216,7 +222,7 @@ async fn bound_commands_validate_before_provider_calls() {
         &server,
     )
     .await;
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
     assert_eq!(
         String::from_utf8(output.stderr).unwrap().trim(),
@@ -248,7 +254,7 @@ async fn unavailable_quoted_references_preserve_the_exact_error() {
     ] {
         args.extend(["--data-dir", "data"]);
         let output = invoke_provider(temp.path(), &args, &server).await;
-        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
         assert!(output.stdout.is_empty(), "{output:?}");
         assert_eq!(
             String::from_utf8(output.stderr).unwrap().trim(),
@@ -336,7 +342,10 @@ fn non_utf8_environment_never_panics_or_prints_values() {
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env(
                 variable,
                 OsString::from_vec(b"never-print-this-secret\xff".to_vec()),
@@ -441,7 +450,7 @@ async fn doctor_warns_about_existing_public_directory_and_send_accepts_symlinks(
         )
         .await;
         assert!(output.status.success(), "{output:?}");
-        assert!(output.stderr.is_empty(), "{output:?}");
+        assert_only_progress(&output.stderr);
         assert!(String::from_utf8_lossy(&output.stdout).contains("Directory answer"));
         assert_eq!(
             std::fs::metadata(&data).unwrap().permissions().mode() & 0o777,
@@ -471,7 +480,10 @@ fn no_home_requires_explicit_data_directory() {
             .env_clear()
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .current_dir(temp.path())
             .args(args)
             .output()
@@ -516,7 +528,7 @@ async fn quoted_references_do_not_consume_the_message() {
         args.extend(["--data-dir", "data"]);
         let output = invoke_provider(temp.path(), &args, &server).await;
         assert!(output.status.success(), "{output:?}");
-        assert!(output.stderr.is_empty(), "{output:?}");
+        assert_only_progress(&output.stderr);
         let messages = user_messages(&temp.path().join("data"));
         let last = &messages.last().unwrap().1;
         assert_eq!(last["text"], "@a hello");
@@ -596,13 +608,25 @@ fn invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command() {
             .unwrap();
         assert_eq!(
             output.status.code(),
-            Some(if args == ["doctor"] { 1 } else { 3 })
+            Some(if args.is_empty() {
+                2
+            } else if args == ["doctor"] {
+                1
+            } else {
+                3
+            })
         );
         let text = format!(
             "{}{}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
+        if args.is_empty() {
+            assert!(text.contains("needs an interactive terminal"));
+            assert!(!text.contains("secret-never-print"));
+            assert!(!text.contains("OPENROUTER_API_KEY"));
+            continue;
+        }
         assert_eq!(text.matches("OPENROUTER_API_KEY").count(), 1, "{text}");
         assert!(text.contains("OPENROUTER_API_KEY must contain valid UTF-8."));
         assert!(!text.contains("is required"));
@@ -683,9 +707,17 @@ fn missing_credentials_fail_before_opening_the_room() {
         vec!["send", "hello", "--data-dir", data.to_str().unwrap()],
     ] {
         let output = invoke(temp.path(), &args, None);
-        assert_eq!(output.status.code(), Some(3));
+        assert_eq!(
+            output.status.code(),
+            Some(if args.is_empty() { 2 } else { 3 })
+        );
         assert!(output.stdout.is_empty());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("OPENROUTER_API_KEY is required"));
+        let diagnostic = String::from_utf8_lossy(&output.stderr);
+        assert!(diagnostic.contains(if args.is_empty() {
+            "needs an interactive terminal"
+        } else {
+            "OPENROUTER_API_KEY is required"
+        }));
     }
     assert!(!data.exists());
 }
@@ -788,4 +820,12 @@ fn help_help_flag_is_successful_without_configuration() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert!(String::from_utf8_lossy(&output.stdout).contains("Usage:"));
+}
+
+fn assert_only_progress(bytes: &[u8]) {
+    let text = std::str::from_utf8(bytes).unwrap();
+    assert_eq!(
+        text, "Collecting results. Press Ctrl+C to cancel.\n",
+        "human progress must be present once, with no internal event objects or metadata"
+    );
 }

@@ -34,6 +34,8 @@ setup_colour() {
 }
 
 say() { printf '%s\n' "$*"; }
+# Here-documents without a dependency on cat (also used by --help).
+lines() { local line; while IFS= read -r line || [ -n "$line" ]; do say "$line"; done; }
 ok() { printf '%s%s%s\n' "$GREEN" "$*" "$RESET"; }
 warn() { printf '%s%s%s\n' "$YELLOW" "$*" "$RESET" >&2; }
 die() {
@@ -48,7 +50,7 @@ cleanup() {
 }
 
 usage() {
-  cat <<'EOF'
+  lines <<'EOF'
 Squad installer
 
 Usage: install.sh [options]
@@ -108,13 +110,41 @@ parse_args() {
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
+need() {
+  have "$1" && return 0
+  local packages
+  case "$1" in
+    curl|wget) packages="Debian/Ubuntu: apt-get install $1 ca-certificates; Fedora/Rocky: dnf install $1 ca-certificates; openSUSE: zypper install $1 ca-certificates; Arch: pacman -S $1 ca-certificates; macOS: use the system curl" ;;
+    tar) packages="Debian/Ubuntu: apt-get install tar; Fedora/Rocky: dnf install tar; openSUSE: zypper install tar; Arch: pacman -S tar; macOS: restore the system tar" ;;
+    xz) packages="Debian/Ubuntu: apt-get install xz-utils; Fedora/Rocky: dnf install xz; openSUSE: zypper install xz; Arch: pacman -S xz; macOS: restore the system /usr/bin/tar, which reads .xz itself" ;;
+    ldd) packages="Debian/Ubuntu: apt-get install libc-bin; Fedora/Rocky: dnf install glibc-common; openSUSE: zypper install glibc-tools; Arch: pacman -S glibc" ;;
+    sysctl) packages="macOS: restore the system /usr/sbin/sysctl or include /usr/sbin in PATH" ;;
+    *) packages="Debian/Ubuntu: apt-get install coreutils; Fedora/Rocky: dnf install coreutils; openSUSE: zypper install coreutils; Arch: pacman -S coreutils; macOS: restore the standard system utilities" ;;
+  esac
+  die "need $1 before installing Squad. Install its package ($packages), then rerun this command. Nothing was downloaded or installed."
+}
+
+preflight() {
+  local tool
+  for tool in mkdir mktemp rm cp mv chmod tar; do need "$tool"; done
+  # A tar built on libarchive with liblzma (the macOS system tar) unpacks .tar.xz
+  # by itself; a stock Mac has no xz command. Every other tar needs the xz program.
+  case "$(tar --version 2>/dev/null)" in
+    *liblzma*) ;;
+    *) need xz ;;
+  esac
+  if ! have sha256sum && ! have shasum; then
+    die "need sha256sum or shasum to verify downloads. Install coreutils (Debian/Ubuntu: apt-get install coreutils; Fedora/Rocky: dnf install coreutils; openSUSE: zypper install coreutils; Arch: pacman -S coreutils), or restore macOS /usr/bin/shasum. Nothing was downloaded or installed."
+  fi
+}
+
 pick_fetcher() {
   if have curl; then
     FETCH=curl
   elif have wget; then
     FETCH=wget
   else
-    die "need curl or wget to download Squad, and found neither. Install one with your package manager and run this again."
+    need curl
   fi
 }
 
@@ -130,14 +160,16 @@ download() {
 # Prints the platform triple that has a release build, or exits with a message.
 detect_target() {
   local os arch
-  os=$(uname -s 2>/dev/null || echo unknown)
-  arch=$(uname -m 2>/dev/null || echo unknown)
+  need uname
+  os=$(uname -s) || die "cannot determine the OS with uname -s. Check your system utilities, then retry."
+  arch=$(uname -m) || die "cannot determine the architecture with uname -m. Check your system utilities, then retry."
 
   case "$os" in
     Darwin)
       # An x86_64 shell on Apple silicon is Rosetta: the machine is still arm64.
-      if [ "$arch" = x86_64 ] && [ "$(sysctl -in hw.optional.arm64 2>/dev/null || true)" = 1 ]; then
-        arch=arm64
+      if [ "$arch" = x86_64 ]; then
+        need sysctl
+        if [ "$(sysctl -in hw.optional.arm64 2>/dev/null || true)" = 1 ]; then arch=arm64; fi
       fi
       case "$arch" in
         arm64 | aarch64) echo "aarch64-apple-darwin"; return 0 ;;
@@ -157,7 +189,7 @@ detect_target() {
 }
 
 unsupported() {
-  cat >&2 <<EOF
+  lines >&2 <<EOF
 Squad has no prebuilt release for $1 on $2.
 
 Prebuilt releases exist for:
@@ -171,10 +203,16 @@ EOF
 }
 
 check_linux_libc() {
-  local out ver major minor
-  out=$( (ldd --version 2>&1 || true) | head -n 1)
-  if printf '%s' "$out" | grep -qi musl || ls /lib/ld-musl-* >/dev/null 2>&1; then
-    cat >&2 <<EOF
+  local out ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
+  for loader in /lib/ld-musl-*; do [ ! -e "$loader" ] || musl=1; done
+  if [ "$musl" = 0 ]; then
+    need ldd
+    out=$(ldd --version 2>&1 || true)
+    out=${out%%$'\n'*}
+    case "$out" in *musl*|*Musl*) musl=1 ;; esac
+  fi
+  if [ "$musl" = 1 ]; then
+    lines >&2 <<EOF
 This looks like a musl system (for example Alpine). The Squad release is built
 for glibc and will not run here, so it was not installed.
 
@@ -183,7 +221,11 @@ Use a glibc distribution (Debian, Ubuntu, Fedora) or build from source:
 EOF
     exit 1
   fi
-  ver=$(printf '%s' "$out" | grep -Eo '[0-9]+\.[0-9]+' | tail -n 1 || true)
+  rest=$out
+  while [[ $rest =~ $version_pattern ]]; do
+    ver=${BASH_REMATCH[0]}
+    rest=${rest#*"$ver"}
+  done
   if [ -z "$ver" ]; then
     warn "could not read the glibc version; continuing (Squad needs glibc $MIN_GLIBC or newer)."
     return 0
@@ -192,7 +234,7 @@ EOF
   minor=${ver#*.}
   if [ "$major" -lt "${MIN_GLIBC%%.*}" ] ||
     { [ "$major" -eq "${MIN_GLIBC%%.*}" ] && [ "$minor" -lt "${MIN_GLIBC#*.}" ]; }; then
-    cat >&2 <<EOF
+    lines >&2 <<EOF
 This system has glibc $ver, and the Squad release needs glibc $MIN_GLIBC or newer
 (Ubuntu 22.04, Debian 12, Fedora 36 or later). It was not installed.
 
@@ -205,23 +247,32 @@ EOF
 
 # Prints the latest release tag, without jq.
 resolve_latest() {
-  local url tag=""
+  local url tag="" headers header value _rest line
   url="https://github.com/$REPO/releases/latest"
   if [ "$FETCH" = curl ]; then
     tag=$(curl -fsSLI --retry 2 --connect-timeout 20 -o /dev/null -w '%{url_effective}' "$url" 2>/dev/null || true)
     tag=${tag##*/}
   else
-    tag=$(wget -S --spider --max-redirect=0 "$url" 2>&1 | sed -n 's/^ *[Ll]ocation: *//p' | head -n 1 | tr -d '\r' || true)
+    headers=$(wget -S --spider --max-redirect=0 "$url" 2>&1 || true)
+    while read -r header value _rest; do
+      case "$header" in [Ll]ocation:) tag=${value%$'\r'}; break ;; esac
+    done <<< "$headers"
     tag=${tag##*/}
   fi
   case "$tag" in
     v[0-9]*) ;;
     *)
-      # Fallback: the API, parsed with sed.
+      # GitHub's tag_name field, parsed without external text utilities.
       local json
       json=$(mktemp "$TMP/api.XXXXXX")
       download "https://api.github.com/repos/$REPO/releases/latest" "$json" 2>/dev/null || true
-      tag=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$json" | head -n 1)
+      while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in
+          *\"tag_name\"*)
+            tag=${line#*\"tag_name\"}; tag=${tag#*:}; tag=${tag#*\"}; tag=${tag%%\"*}
+            break ;;
+        esac
+      done < "$json"
       ;;
   esac
   case "$tag" in
@@ -231,13 +282,29 @@ resolve_latest() {
 }
 
 sha256_of() {
+  local output digest _rest
   if have sha256sum; then
-    sha256sum "$1" | cut -d' ' -f1
-  elif have shasum; then
-    shasum -a 256 "$1" | cut -d' ' -f1
+    output=$(sha256sum "$1") || die "could not calculate the download's SHA-256. Nothing was installed."
   else
-    die "no sha256sum or shasum found, so the download cannot be verified. Nothing was installed."
+    output=$(shasum -a 256 "$1") || die "could not calculate the download's SHA-256. Nothing was installed."
   fi
+  read -r digest _rest <<< "$output"
+  printf '%s\n' "$digest"
+}
+
+checksum_from_file() {
+  local digest="" _rest
+  # Release tooling includes comments. Do not pass the sidecar to shasum -c.
+  while IFS=$' \t\r' read -r digest _rest || [ -n "$digest" ]; do
+    case "$digest" in ''|\#*) continue ;; esac
+    case "$digest" in *[!0123456789abcdefABCDEF]*) die "invalid SHA-256 checksum in the release sidecar. Nothing was installed." ;; esac
+    [ "${#digest}" = 64 ] || die "invalid SHA-256 checksum length in the release sidecar. Nothing was installed."
+    digest=${digest//A/a}; digest=${digest//B/b}; digest=${digest//C/c}
+    digest=${digest//D/d}; digest=${digest//E/e}; digest=${digest//F/f}
+    printf '%s\n' "$digest"
+    return 0
+  done < "$1"
+  die "no SHA-256 checksum in the release sidecar. Nothing was installed."
 }
 
 default_dir() {
@@ -254,27 +321,37 @@ on_path() {
 }
 
 path_advice() {
-  local dir="$1" shell_name rc line
-  shell_name=$(basename "${SHELL:-bash}")
+  local dir="$1" shell_name rc line quoted
+  printf -v quoted '%q' "$dir"
+  if [ -z "${HOME:-}" ]; then
+    say "HOME is not set; no shell profile was changed. Run $quoted/squad directly, or set HOME and rerun with SQUAD_MODIFY_PATH=1."
+    return 0
+  fi
+  shell_name=${SHELL:-bash}; shell_name=${shell_name##*/}
   case "$shell_name" in
     zsh)
-      rc="${ZDOTDIR:-${HOME:-~}}/.zshrc"
-      line="export PATH=\"$dir:\$PATH\""
+      # Never advise or modify a profile in an inherited, different home.
+      rc="$HOME/.zshrc"
+      line="export PATH=$quoted:\"\$PATH\""
       ;;
     fish)
-      rc="${HOME:-~}/.config/fish/config.fish"
-      line="fish_add_path \"$dir\""
+      rc="$HOME/.config/fish/config.fish"
+      line="fish_add_path -- $quoted"
       ;;
     *)
-      if [ "$(uname -s)" = Darwin ]; then rc="${HOME:-~}/.bash_profile"; else rc="${HOME:-~}/.bashrc"; fi
-      line="export PATH=\"$dir:\$PATH\""
+      if [ "$(uname -s)" = Darwin ]; then rc="$HOME/.bash_profile"; else rc="$HOME/.bashrc"; fi
+      line="export PATH=$quoted:\"\$PATH\""
       ;;
   esac
 
   if [ "${SQUAD_MODIFY_PATH:-0}" = 1 ]; then
-    mkdir -p "$(dirname "$rc")"
-    touch "$rc"
-    if grep -qxF "$line" "$rc"; then
+    mkdir -p "${rc%/*}"
+    : >> "$rc"
+    local existing present=0
+    while IFS= read -r existing || [ -n "$existing" ]; do
+      if [ "$existing" = "$line" ]; then present=1; break; fi
+    done < "$rc"
+    if [ "$present" = 1 ]; then
       say "$rc already has the PATH line."
     else
       printf '%s\n' "$line" >>"$rc"
@@ -296,6 +373,9 @@ do_uninstall() {
   dir="${INSTALL_DIR:-$(default_dir)}"
   target="$dir/squad"
   if [ ! -e "$target" ]; then
+    if [ -z "$INSTALL_DIR" ]; then
+      die "no Squad found at the default location $target. If you installed with --dir, repeat --uninstall --dir <that-directory>. To inspect installer options, use --help. No files were removed."
+    fi
     say "No squad found at $target. Nothing to remove."
     return 0
   fi
@@ -320,9 +400,9 @@ main() {
   trap cleanup EXIT
   setup_colour
   parse_args "$@"
-  pick_fetcher
 
   if [ "$UNINSTALL" = 1 ]; then
+    need rm
     do_uninstall
     return 0
   fi
@@ -333,6 +413,10 @@ main() {
   dir="${dir%/}"
   [ -n "$dir" ] || die "install directory resolves to /; choose another with --dir."
   archive="squad-cli-$target.tar.xz"
+
+  # Check every mandatory external command before creating staging or fetching.
+  pick_fetcher
+  preflight
 
   TMP=$(mktemp -d "${TMPDIR:-/tmp}/squad-install.XXXXXX") || die "could not create a temporary directory."
 
@@ -366,8 +450,6 @@ main() {
     return 0
   fi
 
-  have tar || die "need tar to unpack the release."
-  have xz || die "need xz to unpack the release. Install it (Debian and Ubuntu: sudo apt-get install -y xz-utils) and run this again."
   sha256_of /dev/null >/dev/null
 
   say "Installing squad $tag for $target"
@@ -375,7 +457,7 @@ main() {
   download "$url/$archive.sha256" "$TMP/$archive.sha256" || die "download failed: $url/$archive.sha256"
 
   local want got
-  want=$(awk 'NF { print $1; exit }' "$TMP/$archive.sha256")
+  want=$(checksum_from_file "$TMP/$archive.sha256")
   got=$(sha256_of "$TMP/$archive")
   if [ -z "$want" ] || [ "$want" != "$got" ]; then
     die "checksum mismatch for $archive (expected ${want:-nothing}, got $got). Nothing was installed."
@@ -422,7 +504,20 @@ main() {
   say "  2. Run: squad doctor     (it checks your setup and says what to fix)"
   say "  3. Run: squad            (opens the room)"
   say ""
-  say "To remove it later, run this installer again with --uninstall."
+  local removal quoted_dir quoted_version
+  printf -v quoted_dir '%q' "$dir"
+  if [ "$FETCH" = curl ]; then
+    removal="curl -fsSL https://raw.githubusercontent.com/$REPO/main/install.sh"
+  else
+    removal="wget -qO- https://raw.githubusercontent.com/$REPO/main/install.sh"
+  fi
+  removal="$removal | bash -s -- --uninstall --dir $quoted_dir"
+  if [ -n "$VERSION" ]; then
+    printf -v quoted_version '%q' "$tag"
+    removal="$removal --version $quoted_version"
+  fi
+  say "To remove this copy (your config and sessions are kept):"
+  say "  $removal"
 }
 
 main "$@"

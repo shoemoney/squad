@@ -1,0 +1,6 @@
+---- review_cancelled_paid_scan_releases_inflight_holds stdout ----
+
+thread 'review_cancelled_paid_scan_releases_inflight_holds' (76857) panicked at crates/squad-cli/tests/onramp.rs:832:6:
+called `Result::unwrap()` on an `Err` value: timed out waiting for onramp.rs::review_cancelled_paid_scan_releases_inflight_holds after 5s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+

@@ -1,0 +1,2184 @@
+
+===== 0001-start.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0002-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.0s                             ┃
+┃                                                                              ┃
+┃ Loading model catalog                                                        ┃
+┃                                                                              ┃
+┃   [ ] member0             · waiting for an answer                            ┃
+┃   [ ] member1             · waiting for an answer                            ┃
+┃   [ ] member2             · waiting for an answer                            ┃
+┃   [ ] perplexity          · waiting for an answer                            ┃
+┃   [ ] judge               · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0003-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  0 of 5 · 0.4s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0             · waiting for an answer                            ┃
+┃   [ ] member1             · waiting for an answer                            ┃
+┃   [ ] member2             · waiting for an answer                            ┃
+┃   [ ] perplexity          · waiting for an answer                            ┃
+┃   [ ] judge               · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0004-start.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.4s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (36 ms)                                 ┃
+┃   [ ] member1        PAID ✓ answered (35 ms)                                 ┃
+┃   [ ] member2        PAID ✓ answered (21 ms)                                 ┃
+┃   [ ] perplexity     PAID ✓ answered (32 ms)                                 ┃
+┃   [ ] judge          PAID ✓ answered (19 ms)                                 ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0005-start.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0006-break-category.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│   1. [p] Build a plan                                                        │
+│ > 2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Test, attack or improve what already exists                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0007-break-menu.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│ > 1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Attack a plan and rank its holes                                         │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0008-modes.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│ > 1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Attack a plan and rank its holes                                         │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0009-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│ > 2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Attack, rewrite, then attack again                                       │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0010-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│ > 3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Cross-examine one model's plan                                           │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0011-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│ > 4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Narrow a failure with tests you run                                      │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0012-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│ > 5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Check claims against source text                                         │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0013-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│ > 6. [f] probe · priced when you start                                       │
+│   7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Investigate evidence and hypotheses                                      │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0014-select-mode.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│   1. [a] Blow it up · priced when you start                                  │
+│   2. [b] Negative Nancy · priced when you start                              │
+│   3. [c] grill · priced when you start                                       │
+│   4. [d] debug · priced when you start                                       │
+│   5. [e] trace · priced when you start                                       │
+│   6. [f] probe · priced when you start                                       │
+│ > 7. [g] crosscheck · priced when you start                                  │
+│   8. [h] readback · priced when you start                                    │
+│   9. [i] tune · priced when you start                                        │
+│      [q] Back                                                                │
+│                                                                              │
+│     Audit a plan for gaps and risks                                          │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0015-mode-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ crosscheck · priced when you start                                           │
+│ Goal, then a line --, then the plan to audit.                                │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0016-input.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ crosscheck · priced when you start                                           │
+│ Goal, then a line --, then the plan to audit.                                │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0017-input-help.txt =====
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Crosscheck mode                                                              ┃
+┃ What can I do here?                                                          ┃
+┃ Enter material for Crosscheck mode.                                          ┃
+┃ Goal, then a line --, then the plan to audit.                                ┃
+┃ Ctrl+J: insert a newline, or paste multiple lines.                           ┃
+┃ Choose the participants after entering the material. The next preview checks ┃
+┃ the format and cost.                                                         ┃
+┃ Enter: review participants next. Esc: return to mode selection with your     ┃
+┃ material kept. Close help first to edit; opening help never submits.         ┃
+┃ If the format is refused, keep the draft and correct the named missing       ┃
+┃ section.                                                                     ┃
+┃ Audit a plan for gaps and risks. Choose it to find gaps in an existing plan; ┃
+┃ choose Census to revise through passes. Review findings and their supporting ┃
+┃ evidence.                                                                    ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Esc: Return to mode selection                                                ┃
+┃ Topics: Crosscheck mode · / search · Tab index                               ┃
+┃ 1-18 of 51 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+
+
+===== 0018-close-help.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ crosscheck · priced when you start                                           │
+│ Goal, then a line --, then the plan to audit.                                │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0019-material.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ crosscheck · priced when you start                                           │
+│ Goal, then a line --, then the plan to audit.                                │
+│ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits         │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · pasted 3 lines · To squad ───────────────────────────────── line 3/3 ─
+> Keep jobs in a bounded queue. Authenticate requests. Retain daily backups.
+  --
+  Prevent data loss and recover failed jobs.
+
+
+===== 0020-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in crosscheck? · priced when you start                        │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0021-participants.txt =====
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Who takes part in crosscheck? · priced when you start                        │
+│ > Enter: everyone (all) · or type model numbers below                        │
+│ Available: [1] Member0 · [2] Member1 · [3] Member2 · [4] Perplexity          │
+│ Enter starts via normal cost approval · Esc back · Ctrl+C exits              │
+│ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0022-start-work.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.97 · remaining $199.02
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   Keep jobs in a bounded queue. Authenticate requests. Retain daily backups.
+
+ CROSSCHECK
+ inventorying · plan v1 · grid v0
+ 12 normal calls · 26 reserved attempts · optional extraction not needed
+ Plan: Keep jobs in a bounded queue. Authenticate requests. Retain daily
+ backups.
+ Goal: Prevent data loss and recover failed jobs.
+ Blind inventories: 0 · plan hidden from writers
+ Report in progress
+ Step 2 · fan out · 4 assignments
+ member0 · queued
+ member1 · queued
+ member2 · done
+ perplexity · queued
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0023-result.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.97 · remaining $199.02 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ 12 normal calls · 26 reserved attempts · optional extraction not needed
+ Plan: Keep jobs in a bounded queue. Authenticate requests. Retain daily
+ backups.
+ Goal: Prevent data loss and recover failed jobs.
+ Blind inventories: 4 · plan hidden from writers
+ member0 · stakeholders lens · 3 independent cases
+ member1 · operating conditions lens · 3 independent cases
+ member2 · phases lens · 3 independent cases
+ perplexity · failure states lens · 3 independent cases
+ Report in progress
+ Step 3 · judge · 1 assignment
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · queued
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0024-result.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.92 · remaining $199.07
+Members · member0 · member1 · member2 · perplexity
+ 12 normal calls · 26 reserved attempts · optional extraction not needed
+ Plan: Keep jobs in a bounded queue. Authenticate requests. Retain daily
+ backups.
+ Goal: Prevent data loss and recover failed jobs.
+ Blind inventories: 4 · plan hidden from writers
+ member0 · stakeholders lens · 3 independent cases
+ member1 · operating conditions lens · 3 independent cases
+ member2 · phases lens · 3 independent cases
+ perplexity · failure states lens · 3 independent cases
+ Report in progress
+ Step 3 · judge · 1 assignment
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · queued
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0025-result.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.92 · remaining $199.07 · 4 unknown
+Members · member0 · member1 · member2 · perplexity
+ item · open · "failure_states" case 1
+ item · open · "failure_states" case 2
+ Stop rule: every retained cell has evidence, justified exclusion or explicit
+ human acceptance; audit has no unresolved material finding. Bounded coverage is
+ not proof of completeness.
+ Report in progress
+ Step 4 · fan out · 4 assignments
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · done
+ member0 · queued
+ member1 · queued
+ member2 · queued
+ perplexity · queued
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0026-result.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.78 · remaining $199.21
+Members · member0 · member1 · member2 · perplexity
+   Missing handling
+   Fix: Add a concrete control
+ Stop rule: every retained cell has evidence, justified exclusion or explicit
+ human acceptance; audit has no unresolved material finding. Bounded coverage is
+ not proof of completeness.
+ Report in progress
+ Step 4 · fan out · 4 assignments
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · done
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · queued
+
+perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0027-result.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.78 · remaining $199.21
+Members · member0 · member1 · member2 · perplexity
+ Stop rule: every retained cell has evidence, justified exclusion or explicit
+ human acceptance; audit has no unresolved material finding. Bounded coverage is
+ not proof of completeness.
+ Report in progress
+ Step 5 · fan out · 2 assignments
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · done
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ member0 · queued
+ member1 · queued
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0028-result.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.67 · remaining $199.32
+Members · member0 · member1 · member2 · perplexity
+ Stop rule: every retained cell has evidence, justified exclusion or explicit
+ human acceptance; audit has no unresolved material finding. Bounded coverage is
+ not proof of completeness.
+ Report in progress
+ Step 5 · fan out · 2 assignments
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · done
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ member0 · queued
+ member1 · queued
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0029-result.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.67 · remaining $199.32
+Members · member0 · member1 · member2 · perplexity
+ Stop rule: every retained cell has evidence, justified exclusion or explicit
+ human acceptance; audit has no unresolved material finding. Bounded coverage is
+ not proof of completeness.
+ Report in progress
+ Step 5 · fan out · 2 assignments
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · done
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ member0 · queued
+ member1 · done
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0030-result.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.59 · remaining $199.40
+Members · member0 · member1 · member2 · perplexity
+ human acceptance; audit has no unresolved material finding. Bounded coverage is
+ not proof of completeness.
+ Report in progress
+ Step 6 · judge · 1 assignment
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ judge · done
+ member0 · done
+ member1 · done
+ member2 · done
+ perplexity · done
+ member0 · done
+ member1 · done
+ judge · queued
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands
+
+===== 0031-result.txt =====
+crosscheck · Complete
+0 findings remain · 0 fixed
+Saved to keep-jobs-in-a-bound-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0032-result.txt =====
+crosscheck · Complete
+0 findings remain · 0 fixed
+Saved to keep-jobs-in-a-bound-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0033-result-menu.txt =====
+crosscheck · Complete
+0 findings remain · 0 fixed
+Saved to keep-jobs-in-a-bound-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0034-result-default.txt =====
+Using: The saved author's final plan, 769 words
+Likely $0.91; at most $2.30. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · at most $2.30
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter: continue to admission · q/Esc: back to the result · Ctrl+C: cancel / quit
+
+===== 0035-back-from-default.txt =====
+crosscheck · Complete
+0 findings remain · 0 fixed
+Saved to keep-jobs-in-a-bound-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0036-result-help.txt =====
+crosscheck · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ crosscheck · Complete                                                        ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to keep-jobs-in-a-bound-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃   f: Forge it · quote at start                                               ┃
+┃   r: Rematch · quote at start                                                ┃
+┃   a: Ask the champion · priced when you start · Unavailable: No champion is  ┃
+┃ available. Use @member at the prompt, write the PRD, or leave.               ┃
+┃   w: Write the PRD (build spec) · quote at start                             ┃
+┃ Topics: Choose the next step · / search · Tab index                          ┃
+┃ 1-18 of 59 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0037-help-search.txt =====
+crosscheck · Complete
+┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ crosscheck · Complete                                                        ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to keep-jobs-in-a-bound-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃ What can I do here? · Tab reader · 1/73 · / filter:                          ┃
+┃ > What can I do here?                                                        ┃
+┃   Guided menus and expert mode                                               ┃
+┃   Choose a task                                                              ┃
+┃   Choose how to build                                                        ┃
+┃   Choose how to review                                                       ┃
+┃ 1-13 of 59 · PgDn more                                                       ┃
+┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0038-help-mode-query.txt =====
+crosscheck · Complete
+┏ Help · Esc / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C exits.                                                        ┃
+┃ crosscheck · Complete                                                        ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to keep-jobs-in-a-bound-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃ > Enter / b: Blow it up · quote at start                                     ┃
+┃   n: Negative Nancy · quote at start                                         ┃
+┃   p: Patch the holes · priced when you start · Unavailable: No surviving     ┃
+┃ findings yet. Run an attack, write the PRD, or leave.                        ┃
+┃   g: Grill the plan · priced when you start                                  ┃
+┃ What can I do here? · Tab reader · 1/5 · / filter: crosscheck                ┃
+┃ > Crosscheck mode                                                            ┃
+┃   Crosscheck grid report                                                     ┃
+┃   Commands                                                                   ┃
+┃   Crosscheck grid                                                            ┃
+┃   Grill mode                                                                 ┃
+┃ 1-13 of 59 · PgDn more                                                       ┃
+┗ Type to search · Backspace edit · Enter open topic · Tab reader ━━━━━━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0039-mode-help.txt =====
+crosscheck · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Crosscheck mode                                                              ┃
+┃ What can I do here?                                                          ┃
+┃ Latest result: Crosscheck mode · Complete                                    ┃
+┃ The contest finished; review or save the result.                             ┃
+┃ /save · /export crosscheck                                                   ┃
+┃ /help crosscheck: mode reference                                             ┃
+┃ See also: /help participants · budget and pending reserves                   ┃
+┃ Audit a plan for gaps and risks. Choose it to find gaps in an existing plan; ┃
+┃ choose Census to revise through passes. Review findings and their supporting ┃
+┃ evidence.                                                                    ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ @all $crosscheck Launch one region first                                     ┃
+┃ --                                                                           ┃
+┃ Recover safely from outages: Start (use your configured roster)              ┃
+┃ Topics: Crosscheck mode · / search · Tab index                               ┃
+┃ 1-18 of 45 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0040-mode-help-page.txt =====
+crosscheck · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ @all $crosscheck Launch one region first                                     ┃
+┃ --                                                                           ┃
+┃ Recover safely from outages: Start (use your configured roster)              ┃
+┃ /stop: Stop active work                                                      ┃
+┃ /save: Save selected result                                                  ┃
+┃ /export crosscheck: Export latest contest transcript and evidence for this   ┃
+┃ mode                                                                         ┃
+┃ If this went wrong                                                           ┃
+┃ Paste the plan first, then -- on its own line, then the goal and             ┃
+┃ constraints. Without the separator, the whole input is treated as a plan and ┃
+┃ the goal is inferred. Review the resulting gaps and supporting evidence.     ┃
+┃ Results appear in the transcript. Esc twice within two seconds also stops    ┃
+┃ the active contest.                                                          ┃
+┃ Topics: Crosscheck mode · / search · Tab index                               ┃
+┃ 11-28 of 45 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0041-mode-help-page.txt =====
+crosscheck · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ /export crosscheck: Export latest contest transcript and evidence for this   ┃
+┃ mode                                                                         ┃
+┃ If this went wrong                                                           ┃
+┃ Paste the plan first, then -- on its own line, then the goal and             ┃
+┃ constraints. Without the separator, the whole input is treated as a plan and ┃
+┃ the goal is inferred. Review the resulting gaps and supporting evidence.     ┃
+┃ Results appear in the transcript. Esc twice within two seconds also stops    ┃
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $2.516–$2.542 per run (cost study). ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Topics: Crosscheck mode · / search · Tab index                               ┃
+┃ 21-38 of 45 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0042-mode-help-page.txt =====
+crosscheck · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $2.516–$2.542 per run (cost study). ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Crosscheck mode · / search · Tab index                               ┃
+┃ 28-45 of 45 · end                                                            ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0043-mode-help-page.txt =====
+crosscheck · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $2.516–$2.542 per run (cost study). ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Expected cost is a forecast; the upper bound includes retries. The daily cap ┃
+┃ still applies after approval.                                                ┃
+┃ If this went wrong                                                           ┃
+┃ Keep your draft. Read the refusal before changing participants or models.    ┃
+┃ Wait while other work runs; after a failed contest, start again from its     ┃
+┃ example. Reply retry does not restart a contest.                             ┃
+┃ Related: /help error · /help participants · /help commands                   ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Crosscheck mode · / search · Tab index                               ┃
+┃ 28-45 of 45 · end                                                            ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0044-close-result-help.txt =====
+crosscheck · Complete
+0 findings remain · 0 fixed
+Saved to keep-jobs-in-a-bound-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0045-read-result.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Crosscheck: Keep jobs in a bounded queue. Authenticate requests. Retain
+  daily backups.
+  Result
+  66 gaps ruled on the grid; the audit was clean.
+  Full result
+  Ruling
+  Finding │ Count
+  gap: Missing handling → fix: Add a concrete control │ 66
+  Additions
+  • kind: rejected: Already represented
+  • kind: rejected: Already represented
+  Audit
+  Missing inventories: —
+  Failed reviewers: —
+  Failed auditors: —
+  Cap omissions: 0
+  Clean audit: true
+  Bounded stop: false. COMPLETE means script execution finished. This is not
+  proof of completeness.
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0002
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0046-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Clean audit: true
+  Bounded stop: false. COMPLETE means script execution finished. This is not
+  proof of completeness.
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a238b8-5b81-7319-a20c-a85bc6ad5d01
+  • Complete transcript and evidence: in the original room, run /export
+  crosscheck 01a238b8-5b81-7319-a20c-a85bc6ad5d01.
+  Coverage ledger
+  • d2e3c8b3-c81c-437c-9c74-ff6f46a16731 · "stakeholders" case 0, "
+  operating_conditions" case 0 · acceptance none
+  • d2e3c8b3-c81c-437c-9c74-ff6f46a16731 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 8293f093-daaf-4155-8678-5715ddd96154 · "stakeholders" case 0, "
+  operating_conditions" case 1 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0047-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • d2e3c8b3-c81c-437c-9c74-ff6f46a16731 · "stakeholders" case 0, "
+  operating_conditions" case 0 · acceptance none
+  • d2e3c8b3-c81c-437c-9c74-ff6f46a16731 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 8293f093-daaf-4155-8678-5715ddd96154 · "stakeholders" case 0, "
+  operating_conditions" case 1 · acceptance none
+  • 8293f093-daaf-4155-8678-5715ddd96154 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • c716ba32-c6f7-4097-a1a0-af4d322a2ac3 · "stakeholders" case 0, "
+  operating_conditions" case 2 · acceptance none
+  • c716ba32-c6f7-4097-a1a0-af4d322a2ac3 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 7ace3d84-36e1-4f10-8cad-3766955e368c · "stakeholders" case 0, "phases"
+  case 0 · acceptance none
+  • 7ace3d84-36e1-4f10-8cad-3766955e368c · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • fa2e935f-d968-4cd2-ad95-2b0959c74668 · "stakeholders" case 0, "phases"
+  case 1 · acceptance none
+  • fa2e935f-d968-4cd2-ad95-2b0959c74668 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 5e8da8f6-2090-41df-8072-b9b7e0bb4861 · "stakeholders" case 0, "phases"
+  case 2 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0048-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • fa2e935f-d968-4cd2-ad95-2b0959c74668 · "stakeholders" case 0, "phases"
+  case 1 · acceptance none
+  • fa2e935f-d968-4cd2-ad95-2b0959c74668 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 5e8da8f6-2090-41df-8072-b9b7e0bb4861 · "stakeholders" case 0, "phases"
+  case 2 · acceptance none
+  • 5e8da8f6-2090-41df-8072-b9b7e0bb4861 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 5489ffdc-1f22-4608-a234-73673b08a71b · "stakeholders" case 0, "
+  failure_states" case 0 · acceptance none
+  • 5489ffdc-1f22-4608-a234-73673b08a71b · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 983f7206-d826-4836-b8e9-fc266a38c88f · "stakeholders" case 0, "
+  failure_states" case 1 · acceptance none
+  • 983f7206-d826-4836-b8e9-fc266a38c88f · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 52cdfb2e-689e-437f-85b4-6a37d770f51e · "stakeholders" case 0, "
+  failure_states" case 2 · acceptance none
+  • 52cdfb2e-689e-437f-85b4-6a37d770f51e · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 6ed6c013-7884-464c-98ed-21d93bc49a23 · "stakeholders" case 1, "
+  operating_conditions" case 0 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0049-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 52cdfb2e-689e-437f-85b4-6a37d770f51e · "stakeholders" case 0, "
+  failure_states" case 2 · acceptance none
+  • 52cdfb2e-689e-437f-85b4-6a37d770f51e · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 6ed6c013-7884-464c-98ed-21d93bc49a23 · "stakeholders" case 1, "
+  operating_conditions" case 0 · acceptance none
+  • 6ed6c013-7884-464c-98ed-21d93bc49a23 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • f4558230-76e6-4803-8797-50ed28935a7f · "stakeholders" case 1, "
+  operating_conditions" case 1 · acceptance none
+  • f4558230-76e6-4803-8797-50ed28935a7f · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 6b70bd04-b7b4-45c0-89b0-0f5c326fe051 · "stakeholders" case 1, "
+  operating_conditions" case 2 · acceptance none
+  • 6b70bd04-b7b4-45c0-89b0-0f5c326fe051 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 8cf77778-0fe2-4201-a6c3-d6bc59f64f8b · "stakeholders" case 1, "phases"
+  case 0 · acceptance none
+  • 8cf77778-0fe2-4201-a6c3-d6bc59f64f8b · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 07df75e2-b617-4a1d-b0bb-1847dd9039b9 · "stakeholders" case 1, "phases"
+  case 1 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0050-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 8cf77778-0fe2-4201-a6c3-d6bc59f64f8b · "stakeholders" case 1, "phases"
+  case 0 · acceptance none
+  • 8cf77778-0fe2-4201-a6c3-d6bc59f64f8b · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 07df75e2-b617-4a1d-b0bb-1847dd9039b9 · "stakeholders" case 1, "phases"
+  case 1 · acceptance none
+  • 07df75e2-b617-4a1d-b0bb-1847dd9039b9 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • c82ac4d0-d1fc-466f-85a9-1903b32fc36d · "stakeholders" case 1, "phases"
+  case 2 · acceptance none
+  • c82ac4d0-d1fc-466f-85a9-1903b32fc36d · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 27b12f02-a07b-4022-aa71-7eb060277f1d · "stakeholders" case 1, "
+  failure_states" case 0 · acceptance none
+  • 27b12f02-a07b-4022-aa71-7eb060277f1d · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 65b8e768-a189-4b2e-9141-7e292b6273ad · "stakeholders" case 1, "
+  failure_states" case 1 · acceptance none
+  • 65b8e768-a189-4b2e-9141-7e292b6273ad · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • c47463be-ebb5-4e80-9600-fd14cde58d62 · "stakeholders" case 1, "
+  failure_states" case 2 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0051-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 65b8e768-a189-4b2e-9141-7e292b6273ad · "stakeholders" case 1, "
+  failure_states" case 1 · acceptance none
+  • 65b8e768-a189-4b2e-9141-7e292b6273ad · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • c47463be-ebb5-4e80-9600-fd14cde58d62 · "stakeholders" case 1, "
+  failure_states" case 2 · acceptance none
+  • c47463be-ebb5-4e80-9600-fd14cde58d62 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 8b2f608d-287d-4a46-a92b-3c56cec4adf9 · "stakeholders" case 2, "
+  operating_conditions" case 0 · acceptance none
+  • 8b2f608d-287d-4a46-a92b-3c56cec4adf9 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 6eea5f49-8b64-4ba7-a4b0-04975ce7d3a4 · "stakeholders" case 2, "
+  operating_conditions" case 1 · acceptance none
+  • 6eea5f49-8b64-4ba7-a4b0-04975ce7d3a4 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 691af8e9-1d32-4175-add3-ed1e5544e6b0 · "stakeholders" case 2, "
+  operating_conditions" case 2 · acceptance none
+  • 691af8e9-1d32-4175-add3-ed1e5544e6b0 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 34692ae7-62ae-4529-b58e-54f2ae1ab4aa · "stakeholders" case 2, "phases"
+  case 0 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0052-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 691af8e9-1d32-4175-add3-ed1e5544e6b0 · "stakeholders" case 2, "
+  operating_conditions" case 2 · acceptance none
+  • 691af8e9-1d32-4175-add3-ed1e5544e6b0 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 34692ae7-62ae-4529-b58e-54f2ae1ab4aa · "stakeholders" case 2, "phases"
+  case 0 · acceptance none
+  • 34692ae7-62ae-4529-b58e-54f2ae1ab4aa · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 3d05ad03-d962-410a-b9df-b05ee05fc1cb · "stakeholders" case 2, "phases"
+  case 1 · acceptance none
+  • 3d05ad03-d962-410a-b9df-b05ee05fc1cb · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 4977fa0c-9587-45d3-87a1-f4c089036639 · "stakeholders" case 2, "phases"
+  case 2 · acceptance none
+  • 4977fa0c-9587-45d3-87a1-f4c089036639 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 69dd54e0-fe07-49ad-985e-31fd32fa41b6 · "stakeholders" case 2, "
+  failure_states" case 0 · acceptance none
+  • 69dd54e0-fe07-49ad-985e-31fd32fa41b6 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • a33eef0f-ad51-4ed0-b361-0e114198d51a · "stakeholders" case 2, "
+  failure_states" case 1 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0053-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 69dd54e0-fe07-49ad-985e-31fd32fa41b6 · "stakeholders" case 2, "
+  failure_states" case 0 · acceptance none
+  • 69dd54e0-fe07-49ad-985e-31fd32fa41b6 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • a33eef0f-ad51-4ed0-b361-0e114198d51a · "stakeholders" case 2, "
+  failure_states" case 1 · acceptance none
+  • a33eef0f-ad51-4ed0-b361-0e114198d51a · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • d5f21e1b-5c14-430e-93ad-c4ee541ab30c · "stakeholders" case 2, "
+  failure_states" case 2 · acceptance none
+  • d5f21e1b-5c14-430e-93ad-c4ee541ab30c · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • c5210e30-29f4-4fdb-82ac-e3bc7dc78e63 · "operating_conditions" case 0, "
+  phases" case 0 · acceptance none
+  • c5210e30-29f4-4fdb-82ac-e3bc7dc78e63 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 6acb3531-107e-4934-8f61-6fc05d42252c · "operating_conditions" case 0, "
+  phases" case 1 · acceptance none
+  • 6acb3531-107e-4934-8f61-6fc05d42252c · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 887023a0-5934-4cb4-b710-e198f8aad8f8 · "operating_conditions" case 0, "
+  phases" case 2 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0054-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 6acb3531-107e-4934-8f61-6fc05d42252c · "operating_conditions" case 0, "
+  phases" case 1 · acceptance none
+  • 6acb3531-107e-4934-8f61-6fc05d42252c · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 887023a0-5934-4cb4-b710-e198f8aad8f8 · "operating_conditions" case 0, "
+  phases" case 2 · acceptance none
+  • 887023a0-5934-4cb4-b710-e198f8aad8f8 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 932eef95-34d4-4f1c-a959-72e224e5a1c0 · "operating_conditions" case 0, "
+  failure_states" case 0 · acceptance none
+  • 932eef95-34d4-4f1c-a959-72e224e5a1c0 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 23d1c3cf-73b0-4c04-a17f-1602df317ef7 · "operating_conditions" case 0, "
+  failure_states" case 1 · acceptance none
+  • 23d1c3cf-73b0-4c04-a17f-1602df317ef7 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 7a648d0b-d686-4a09-937c-63d3bcfb424b · "operating_conditions" case 0, "
+  failure_states" case 2 · acceptance none
+  • 7a648d0b-d686-4a09-937c-63d3bcfb424b · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • b5c38e50-6f49-416d-8b7f-91dae798e7a7 · "operating_conditions" case 1, "
+  phases" case 0 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0055-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 7a648d0b-d686-4a09-937c-63d3bcfb424b · "operating_conditions" case 0, "
+  failure_states" case 2 · acceptance none
+  • 7a648d0b-d686-4a09-937c-63d3bcfb424b · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • b5c38e50-6f49-416d-8b7f-91dae798e7a7 · "operating_conditions" case 1, "
+  phases" case 0 · acceptance none
+  • b5c38e50-6f49-416d-8b7f-91dae798e7a7 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • bc478fc3-99d0-4d71-a6bf-d9ed8e5aee81 · "operating_conditions" case 1, "
+  phases" case 1 · acceptance none
+  • bc478fc3-99d0-4d71-a6bf-d9ed8e5aee81 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 7fccef70-03ac-4495-85d3-a0efcc4257d0 · "operating_conditions" case 1, "
+  phases" case 2 · acceptance none
+  • 7fccef70-03ac-4495-85d3-a0efcc4257d0 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 8f905164-3bba-469b-a738-b3acc0c2a11a · "operating_conditions" case 1, "
+  failure_states" case 0 · acceptance none
+  • 8f905164-3bba-469b-a738-b3acc0c2a11a · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • fe6c61b3-6f20-4507-925e-acbd398f4a24 · "operating_conditions" case 1, "
+  failure_states" case 1 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0056-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 8f905164-3bba-469b-a738-b3acc0c2a11a · "operating_conditions" case 1, "
+  failure_states" case 0 · acceptance none
+  • 8f905164-3bba-469b-a738-b3acc0c2a11a · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • fe6c61b3-6f20-4507-925e-acbd398f4a24 · "operating_conditions" case 1, "
+  failure_states" case 1 · acceptance none
+  • fe6c61b3-6f20-4507-925e-acbd398f4a24 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • b90eb8b4-20bd-4e4b-a186-e02358e79206 · "operating_conditions" case 1, "
+  failure_states" case 2 · acceptance none
+  • b90eb8b4-20bd-4e4b-a186-e02358e79206 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 9ca3bbe5-8055-4e50-aee1-dd9a29dcb6b0 · "operating_conditions" case 2, "
+  phases" case 0 · acceptance none
+  • 9ca3bbe5-8055-4e50-aee1-dd9a29dcb6b0 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 6847846f-59a6-4820-b5b0-e643a465524a · "operating_conditions" case 2, "
+  phases" case 1 · acceptance none
+  • 6847846f-59a6-4820-b5b0-e643a465524a · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 5bd6a48f-9e2f-41f4-a60c-4c587f7a908b · "operating_conditions" case 2, "
+  phases" case 2 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0057-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 6847846f-59a6-4820-b5b0-e643a465524a · "operating_conditions" case 2, "
+  phases" case 1 · acceptance none
+  • 6847846f-59a6-4820-b5b0-e643a465524a · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 5bd6a48f-9e2f-41f4-a60c-4c587f7a908b · "operating_conditions" case 2, "
+  phases" case 2 · acceptance none
+  • 5bd6a48f-9e2f-41f4-a60c-4c587f7a908b · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 89a7ffef-bf0e-4847-84ab-99c397477ea2 · "operating_conditions" case 2, "
+  failure_states" case 0 · acceptance none
+  • 89a7ffef-bf0e-4847-84ab-99c397477ea2 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 948b5b73-b5a9-4f82-b22d-871871337d7b · "operating_conditions" case 2, "
+  failure_states" case 1 · acceptance none
+  • 948b5b73-b5a9-4f82-b22d-871871337d7b · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 991bb8b2-da46-4890-817a-47b0d16209f0 · "operating_conditions" case 2, "
+  failure_states" case 2 · acceptance none
+  • 991bb8b2-da46-4890-817a-47b0d16209f0 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 9ec58be8-2838-430a-84b3-8ec087a63fd5 · "phases" case 0, "failure_states"
+  case 0 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0058-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 991bb8b2-da46-4890-817a-47b0d16209f0 · "operating_conditions" case 2, "
+  failure_states" case 2 · acceptance none
+  • 991bb8b2-da46-4890-817a-47b0d16209f0 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 9ec58be8-2838-430a-84b3-8ec087a63fd5 · "phases" case 0, "failure_states"
+  case 0 · acceptance none
+  • 9ec58be8-2838-430a-84b3-8ec087a63fd5 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 7add515f-6cd3-48d6-bda1-3379d3872db1 · "phases" case 0, "failure_states"
+  case 1 · acceptance none
+  • 7add515f-6cd3-48d6-bda1-3379d3872db1 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • a1a20d2d-0620-4da9-bf64-e9802e225f08 · "phases" case 0, "failure_states"
+  case 2 · acceptance none
+  • a1a20d2d-0620-4da9-bf64-e9802e225f08 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 590cc4c4-c0b8-4a9a-be3e-6f6a282ff634 · "phases" case 1, "failure_states"
+  case 0 · acceptance none
+  • 590cc4c4-c0b8-4a9a-be3e-6f6a282ff634 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • b4379e42-8f68-415f-89f6-177b6d849f7f · "phases" case 1, "failure_states"
+  case 1 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0059-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 590cc4c4-c0b8-4a9a-be3e-6f6a282ff634 · "phases" case 1, "failure_states"
+  case 0 · acceptance none
+  • 590cc4c4-c0b8-4a9a-be3e-6f6a282ff634 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • b4379e42-8f68-415f-89f6-177b6d849f7f · "phases" case 1, "failure_states"
+  case 1 · acceptance none
+  • b4379e42-8f68-415f-89f6-177b6d849f7f · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 9b76e4fc-5ef2-47b2-9a80-63b603e240b8 · "phases" case 1, "failure_states"
+  case 2 · acceptance none
+  • 9b76e4fc-5ef2-47b2-9a80-63b603e240b8 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 95bf921c-24b6-4423-aa19-95319e54e235 · "phases" case 2, "failure_states"
+  case 0 · acceptance none
+  • 95bf921c-24b6-4423-aa19-95319e54e235 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • ecf2604e-8fcd-47c6-81f1-eb8811d3fc43 · "phases" case 2, "failure_states"
+  case 1 · acceptance none
+  • ecf2604e-8fcd-47c6-81f1-eb8811d3fc43 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 46579595-e902-422a-8ce5-b003ddfba661 · "phases" case 2, "failure_states"
+  case 2 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0060-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • ecf2604e-8fcd-47c6-81f1-eb8811d3fc43 · "phases" case 2, "failure_states"
+  case 1 · acceptance none
+  • ecf2604e-8fcd-47c6-81f1-eb8811d3fc43 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 46579595-e902-422a-8ce5-b003ddfba661 · "phases" case 2, "failure_states"
+  case 2 · acceptance none
+  • 46579595-e902-422a-8ce5-b003ddfba661 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 67f7441e-077e-49ba-a936-5fafb97b37ba · "stakeholders" case 0 · acceptance
+  none
+  • 67f7441e-077e-49ba-a936-5fafb97b37ba · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • b4eb39f3-30f0-4832-8b32-fc4b203f6b89 · "stakeholders" case 1 · acceptance
+  none
+  • b4eb39f3-30f0-4832-8b32-fc4b203f6b89 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 5c6e9886-e6e1-4a96-8a6a-5d9e8ff37c10 · "stakeholders" case 2 · acceptance
+  none
+  • 5c6e9886-e6e1-4a96-8a6a-5d9e8ff37c10 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 41a32ad7-c09d-4d80-8789-1d621376f59c · "operating_conditions" case 0 ·
+  acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0061-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • 5c6e9886-e6e1-4a96-8a6a-5d9e8ff37c10 · "stakeholders" case 2 · acceptance
+  none
+  • 5c6e9886-e6e1-4a96-8a6a-5d9e8ff37c10 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 41a32ad7-c09d-4d80-8789-1d621376f59c · "operating_conditions" case 0 ·
+  acceptance none
+  • 41a32ad7-c09d-4d80-8789-1d621376f59c · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 7fe9c04b-98c5-4666-b5a6-0cee34f148c7 · "operating_conditions" case 1 ·
+  acceptance none
+  • 7fe9c04b-98c5-4666-b5a6-0cee34f148c7 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 7944b611-74ff-44ec-ae9e-2592bbc39473 · "operating_conditions" case 2 ·
+  acceptance none
+  • 7944b611-74ff-44ec-ae9e-2592bbc39473 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • fc6a983f-1e27-4cca-b45f-6ae1943b2b60 · "phases" case 0 · acceptance none
+  • fc6a983f-1e27-4cca-b45f-6ae1943b2b60 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 2c66f3e3-5230-4526-a2df-b756312da0d3 · "phases" case 1 · acceptance none
+  • 2c66f3e3-5230-4526-a2df-b756312da0d3 · gap: Missing handling
+  Proposed fix: Add a concrete control
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0062-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • fc6a983f-1e27-4cca-b45f-6ae1943b2b60 · "phases" case 0 · acceptance none
+  • fc6a983f-1e27-4cca-b45f-6ae1943b2b60 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 2c66f3e3-5230-4526-a2df-b756312da0d3 · "phases" case 1 · acceptance none
+  • 2c66f3e3-5230-4526-a2df-b756312da0d3 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • d5af9fb1-ddaf-496b-be3e-286d2cd14eca · "phases" case 2 · acceptance none
+  • d5af9fb1-ddaf-496b-be3e-286d2cd14eca · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 697ccbf2-aae6-4cdf-baca-5db42a3e0b83 · "failure_states" case 0 ·
+  acceptance none
+  • 697ccbf2-aae6-4cdf-baca-5db42a3e0b83 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 54ffa3b5-521f-4bf9-ba20-66b488a5ce2d · "failure_states" case 1 ·
+  acceptance none
+  • 54ffa3b5-521f-4bf9-ba20-66b488a5ce2d · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 08dcaf32-70f6-47fc-8d59-07d56a0d1fc7 · "failure_states" case 2 ·
+  acceptance none
+  • 08dcaf32-70f6-47fc-8d59-07d56a0d1fc7 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  Missing inventories: —
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0063-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Proposed fix: Add a concrete control
+  • 08dcaf32-70f6-47fc-8d59-07d56a0d1fc7 · "failure_states" case 2 ·
+  acceptance none
+  • 08dcaf32-70f6-47fc-8d59-07d56a0d1fc7 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  Missing inventories: —
+  Failed reviewers: —
+  Failed auditors: —
+  Cap omissions: 0
+  Clean audit: true
+  Bounded stop: false. COMPLETE means script execution finished. This is not
+  proof of completeness.
+  </details>
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0064-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0065-read-page.txt =====
+keep-jobs-in-a-bound-1.md · in this session's folder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit
+
+===== 0066-reader-default-back.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0067-clear-command-draft.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits                │
+│ $ / @: normal prompt · Ctrl+P commands · F1/? help · Ctrl+G: expert/guided   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+
+
+===== 0068-command.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · "failure_states" case 0 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+  /save  [path]
+crosscheck · Complete · Coverage: 66 cases
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /save
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0069-command-submit.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+Saved Crosscheck result (261 lines) → keep-jobs-in-a-bound-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0070-saved.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+Saved Crosscheck result (261 lines) → keep-jobs-in-a-bound-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0071-clear-command-draft.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+Saved Crosscheck result (261 lines) → keep-jobs-in-a-bound-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0072-command.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+Saved Crosscheck result (261 lines) → keep-jobs-in-a-bound-2.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /export crosscheck
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0073-command-submit.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+┏ Export ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Save Markdown export                                                         ┃
+┃                                                                              ┃
+┃ Enter a destination path below. Existing files are preserved.                ┃
+┃ Enter Save · Esc Cancel                                                      ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+crosscheck · Complete · Coverage: 66 cases
+Saved Crosscheck result (261 lines) → keep-jobs-in-a-bound-2.md
+> squad-export.md
+
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0074-export-save.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0075-exported.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+Exported to squad-export.md
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0076-dismiss.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · "failure_states" case 0 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0077-quit-idle.txt =====
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+   • item · "failure_states" case 0 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 1 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   • item · "failure_states" case 2 · acceptance none
+   • item · gap: Missing handling
+   Proposed fix: Add a concrete control
+   Missing inventories: —
+   Failed reviewers: —
+   Failed auditors: —
+   Cap omissions: 0
+   Clean audit: true
+   Bounded stop: false. COMPLETE means script execution finished. This is not
+   proof of completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit
+
+===== 0078-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0079-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 15:45:44 2026)
+
+===== 0080-quit.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 15:45:44 2026)
+
+===== 0081-resumed.txt =====
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 0082-resumed.txt =====
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Checking that each model answers…  5 of 5 · 0.0s                             ┃
+┃                                                                              ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for ┃
+┃ a custom provider.                                                           ┃
+┃                                                                              ┃
+┃   [ ] member0        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] member1        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] member2        PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] perplexity     PAID ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] judge          PAID ✓ answered (checked 0 min ago)                     ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+===== 0083-resumed.txt =====
+Resumed: Step finished; choose the next step.
+crosscheck · Complete
+0 findings remain · 0 fixed
+Saved to keep-jobs-in-a-bound-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept
+
+===== 0084-resume-session.txt =====
+Resumed: Step finished; choose the next step.
+crosscheck · Complete
+0 findings remain · 0 fixed
+Saved to keep-jobs-in-a-bound-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+Keep going
+> 1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · unavailable
+  4. [g] ♨  Grill the plan · priced when you start
+  5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Rematch · quote at start
+  7. [a] ?  Ask the champion · unavailable
+
+Finish
+  8. [w] ▤  Write the PRD (build spec) · quote at start
+  9. [v] ▤  Read the result · free
+     [q] →  Back to the room · free
+
+    Everyone attacks the plan; keep the holes that survive
+↑/↓ choose · Enter · q/Esc: back to the room · Ctrl+C: cancel work / idle quit
+F7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept

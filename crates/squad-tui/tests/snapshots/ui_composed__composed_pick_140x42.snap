@@ -4,43 +4,43 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opus │  responsive presentation should share one test harness.
-ready                │  Round 3 · @claude
-1 win, 0 losses      │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-fable · claude-fable │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
-ready                │  contract: durability is the foundation, and latency is how people experience it.
-openai · gpt-sol-lat │  Round 3 · @openai
-ready                │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-0 wins, 1 loss       │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-gemini · 4-neon      │  product before a real provider is connected.
-ready                │  /save · /export debate · F7 details
+claude · claude-opu…    responsive presentation should share one test harness.
+ready                   Round 3 · @claude
+1 win, 0 losses         Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+fable · claude-fabl…    reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+ready                   contract: durability is the foundation, and latency is how people experience it.
+openai · gpt-sol-la…    Round 3 · @openai
+ready                   Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+0 wins, 1 loss          release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+gemini · 4-neon         product before a real provider is connected.
+ready                   /save · /export debate · F7 details
 grok · grok-latest
-ready                │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-muse · muse-wonder   ││VERDICT                                                                                                             │
-ready                ││Winner: @claude                                                                                                     │
-perplexity · sonar-p ││Weighted score                                                                                                      │
-ready                ││claude 8.00 : 7.00 openai                                                                                           │
-                     ││Round tally 24 : 21 · Judge: judge                                                                                  │
-                     ││Decision                                                                                                            │
-                     ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
-                     ││responsive room that survives restarts.                                                                             │
-                     ││Takeaway · What to steal from the loser                                                                             │
-                     ││• Bounded input-first scheduling                                                                                    │
-                     ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
-                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ready                 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+muse · muse-wonder    │VERDICT                                                                                                             │
+ready                 │Winner: @claude                                                                                                     │
+perplexity · sonar-…  │Weighted score                                                                                                      │
+ready                 │claude 8.00 : 7.00 openai                                                                                           │
+                      │Round tally 24 : 21 · Judge: judge                                                                                  │
+                      │Decision                                                                                                            │
+                      │Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
+                      │responsive room that survives restarts.                                                                             │
+                      │Takeaway · What to steal from the loser                                                                             │
+                      │• Bounded input-first scheduling                                                                                    │
+                      │F7 Expand scores & reasons · Follow up with @judge                                                                  │
+                      ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
-                     │grok · complete
-                     │  Grill me on this plan: ship one writer, one reducer, and a twelve-stream release gate. Ask what happens when the
-                     │  writer stalls; my answer is bounded backpressure and visible pending receipts, never a frozen keyboard.
+                      grok · complete
+                        Grill me on this plan: ship one writer, one reducer, and a twelve-stream release gate. Ask what happens when the
+                        writer stalls; my answer is bounded backpressure and visible pending receipts, never a frozen keyboard.
 
-                     │CHOOSE WHO GETS GRILLED
-                     │Select: @grok · names only · Esc to cancel
-                     │Adding text sends an ordinary message; quotes are not picks.
-                     │pick pending
-                     │▸ @grok · answered · eligible
+                      CHOOSE WHO GETS GRILLED
+                      > [Enter] Use @grok · or type names · Esc to cancel
+                      Adding text sends an ordinary message; quotes are not picks.
+                      pick pending
+                      ▸ @grok · answered · eligible
 
 grill · waiting for you · Choose participants
-Choose 1 @names from the answers above; Enter sends, Esc cancels. · F1 help
+│ [Enter] Use @grok · or type @grok · /stop cancels · F1 help
 ─ Input · To squad · Pick: @grok ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

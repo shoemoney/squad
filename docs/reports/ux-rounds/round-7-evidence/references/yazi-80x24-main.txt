@@ -1,0 +1,24 @@
+/var/tmp/ref-tuis-demo/yazi-80x24/project
+  proj…│ docs                              │  guide.md
+          │  empty                              │
+          │  src                                │
+          │  big.bin                            │
+          │  Cargo.toml                         │
+          │  data.json                          │
+          │  main.rs                            │
+          │ 󰈙 notes.txt                          │
+          │ 󰂺 README.md                          │
+          │  script.sh                          │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+          │                                      │
+ NOR  3B  docs                                     drwxrwxr-x  Top   1/10 

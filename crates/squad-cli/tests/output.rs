@@ -8,6 +8,7 @@ use support::*;
 fn all_mode_preflights_keep_script_estimates_warnings_and_reused_inputs() {
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     let mut output = Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -55,6 +56,7 @@ fn late_round_scores_unscored_markers_and_pick_metadata_keep_shared_shapes() {
     for json in [true, false] {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         let mut output = Output {
+            quiet: false,
             json,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -81,6 +83,7 @@ fn late_round_scores_unscored_markers_and_pick_metadata_keep_shared_shapes() {
 fn ack_does_not_fabricate_a_cursor_or_message_identity() {
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     Output {
+        quiet: false,
         json: true,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -100,6 +103,7 @@ fn human_scores_explicitly_label_late_rounds() {
     );
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     Output {
+        quiet: false,
         json: false,
         stdout: &mut stdout,
         stderr: &mut stderr,
@@ -118,6 +122,7 @@ fn topic_mismatch_explains_shared_question_in_human_and_json_errors() {
     for json in [false, true] {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         squad_cli::output::Output {
+            quiet: false,
             json,
             stdout: &mut stdout,
             stderr: &mut stderr,
@@ -287,6 +292,7 @@ fn saved_prd_prints_path_and_emits_export_ready() {
     for json in [true, false] {
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         Output {
+            quiet: false,
             json,
             stdout: &mut stdout,
             stderr: &mut stderr,

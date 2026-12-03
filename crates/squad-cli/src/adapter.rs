@@ -565,7 +565,7 @@ impl Runtime {
     ) -> Result<(u8, Option<String>), RoomError> {
         let guided_override = config.guided_menus;
         let mut draft = None;
-        let mut reopening_room = false;
+        let mut reopening_room = session_id.is_some();
         'room: loop {
             let (room, guard, terminal) = loop {
                 let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
@@ -620,6 +620,10 @@ impl Runtime {
                 };
                 match room {
                     Ok(room) => {
+                        if let Err(failure) = crate::sessions::remember_config(&config) {
+                            let _ = room.shutdown().await;
+                            return Err(error(failure));
+                        }
                         squad_tui::terminal::set_startup_exit_cleanup(None);
                         let _ = std::fs::remove_file(config.data_dir.join(".startup-pending"));
                         break (Arc::new(room), guard, terminal);
@@ -691,17 +695,22 @@ impl Runtime {
                                         retryable: false,
                                     })?;
                                     let Some(saved) = saved else {
-                                        if reopening_room {
-                                            startup =
-                                                squad_tui::startup::StartupSession::begin(&config)
-                                                    .map_err(|e| RoomError {
-                                                        code: ErrorCode::INTERNAL_ERROR,
-                                                        message: e.to_string(),
-                                                        retryable: false,
-                                                    })?;
-                                            continue;
+                                        if crate::wizard::quit_exit_code() != 0 {
+                                            return Ok((
+                                                crate::wizard::quit_exit_code(),
+                                                session_id,
+                                            ));
                                         }
-                                        return Ok((crate::wizard::quit_exit_code(), session_id));
+                                        // Cancelling the picker returns to its caller; only
+                                        // an explicit quit on that root screen exits Squad.
+                                        startup =
+                                            squad_tui::startup::StartupSession::begin(&config)
+                                                .map_err(|e| RoomError {
+                                                    code: ErrorCode::INTERNAL_ERROR,
+                                                    message: e.to_string(),
+                                                    retryable: false,
+                                                })?;
+                                        continue;
                                     };
                                     {
                                         options.env_file = Some(saved.path);
@@ -773,6 +782,7 @@ impl Runtime {
                     shutdown?;
                     if picker {
                         reopening_room = true;
+                        let prd_free_scan = final_draft.prd_free_scan;
                         draft = Some(final_draft);
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
                             code: ErrorCode::UNAVAILABLE,
@@ -783,13 +793,32 @@ impl Runtime {
                             squad_protocol::config::LoadOptions::from_environment(cwd, environment);
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
-                        let saved = crate::wizard::run(&options, environment, Some(&config), true)
+                        let saved = if prd_free_scan {
+                            crate::wizard::run_prd_free_recovery(&options, environment, &config)
+                                .await
+                        } else {
+                            crate::wizard::run_with_min_context(
+                                &options,
+                                environment,
+                                Some(&config),
+                                true,
+                                draft.as_ref().and_then(|draft| draft.minimum_model_context),
+                            )
                             .await
-                            .map_err(|message| RoomError {
-                                code: ErrorCode::CONFIG_INVALID,
-                                message,
-                                retryable: false,
-                            })?;
+                        }
+                        .map_err(|message| RoomError {
+                            code: ErrorCode::CONFIG_INVALID,
+                            message,
+                            retryable: false,
+                        })?;
+                        if saved.is_none() && crate::wizard::quit_exit_code() != 0 {
+                            return Ok((crate::wizard::quit_exit_code(), session_id));
+                        }
+                        if saved.is_none()
+                            && let Some(draft) = &mut draft
+                        {
+                            draft.edit_after_cancelled_model_repair();
+                        }
                         let next = if let Some(saved) = saved {
                             options.env_file = Some(saved.path);
                             SquadConfig::load_with_env(&options, &saved.environment).map_err(

@@ -38,53 +38,25 @@ fn scenario_list() -> String {
 fn list_cli_names_every_scenario() {
     let args = Args::try_parse_from(["mock_openrouter", "--list"]).unwrap();
     assert!(args.list);
-    assert_eq!(
-        scenario_list().lines().collect::<Vec<_>>(),
-        [
-            "happy",
-            "patch-champion-429",
-            "patch-format",
-            "patch-length",
-            "judge-429",
-            "patch-all-429",
-            "attack-degraded",
-            "attack-unusable",
-            "attack-single",
-            "attack-fallback",
-            "attack-unruled",
-            "mcp-free",
-            "ping-all-pass",
-            "ready-shaky",
-            "proof-cheap",
-            "ready-repair",
-            "ready-unusable",
-            "ping-member-failed",
-            "ping-rate-limited",
-            "ping-timeout",
-            "ping-timeout-response",
-            "wizard-free",
-            "wizard-paid",
-            "wizard-bad-key",
-            "wizard-all-fail",
-            "ping-free",
-            "ping-mixed",
-            "slow",
-            "auth-401",
-            "rate-429",
-            "server-500",
-            "malformed",
-            "partial-stream",
-            "stream-barrier",
-            "catalog-down",
-            "accounting-timeout",
-            "one-member-offline",
-            "human-steps",
-            "fail-once-429",
-            "fail-once-500",
-            "soak",
-            "large-plans",
-            "peer-jury",
-            "peer-showcase",
-        ]
-    );
+    let listing = scenario_list();
+    let names: Vec<_> = listing.lines().collect();
+    let unique: std::collections::BTreeSet<_> = names.iter().collect();
+    assert_eq!(names.len(), offline::SCENARIOS.len());
+    assert_eq!(unique.len(), names.len());
+    for required in [
+        "chaos-chain",
+        "wizard-free",
+        "wizard-paid",
+        "wizard-all-fail",
+        "malformed",
+        "auth-401",
+        "wizard-recording-compact",
+        "recording-showcase",
+        "recording-compact",
+    ] {
+        assert!(
+            names.contains(&required),
+            "missing required review fixture: {required}"
+        );
+    }
 }

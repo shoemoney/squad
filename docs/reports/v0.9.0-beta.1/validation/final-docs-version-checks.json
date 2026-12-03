@@ -1,0 +1,20 @@
+{
+  "workspace_version": "0.9.0-beta.1",
+  "locked_packages": {
+    "squad-agents": "0.9.0-beta.1",
+    "squad-cli": "0.9.0-beta.1",
+    "squad-core": "0.9.0-beta.1",
+    "squad-protocol": "0.9.0-beta.1",
+    "squad-store": "0.9.0-beta.1",
+    "squad-test-support": "0.9.0-beta.1",
+    "squad-tui": "0.9.0-beta.1"
+  },
+  "readme_local_image_references": 53,
+  "readme_unique_local_images": 49,
+  "readme_images_exist": true,
+  "readme_image_max_bytes": 2530318,
+  "recording_key_prefix_matches": 0,
+  "beta_changelog_sections": 1,
+  "stable_install_and_recording_version": "v0.8.0",
+  "checks_exit": 0
+}

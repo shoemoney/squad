@@ -1,0 +1,24 @@
+{
+  "source": "d1772f27c3562c8be14ce694dabb77032c922f13",
+  "incoming": "5cf6fcbd3c6d9c1ff12f8813249d8c9e03d9f780",
+  "merge": "b96c2f8f",
+  "owner_gate": {
+    "passed": 3575,
+    "failed": 0
+  },
+  "checks": {
+    "chain-g-intent-before": 0,
+    "chain-g-intent-after": 0,
+    "chain-g-focused": 0
+  },
+  "negative_control": "Before driver exit0 means both targeted tests failed as expected; see assertions in the log.",
+  "focused_passed": 273,
+  "failed": 0,
+  "ignored": 0,
+  "pty_passed": 54,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "fmt_exit": 0,
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "review": "Bounded static review found no additional concrete defect. Existing route matrix and assertions retained; added exact Edit and admitted human-review checks."
+}

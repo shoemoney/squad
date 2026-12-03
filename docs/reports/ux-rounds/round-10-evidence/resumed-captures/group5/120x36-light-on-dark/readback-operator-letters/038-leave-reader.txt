@@ -1,0 +1,36 @@
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│     You provide: a goal or question, then choose models.                                                             │
+│     You get: a plan you can test, improve and save as a PRD.                                                         │
+│     Cost: priced when you start.                                                                                     │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+                        Backup lifetime differs
+                        • a. Delete daily — @member1
+                        • b. Delete on request — @member2
+                        Chosen meaning: Delete daily
+                        Before: The operator deletes backups.
+                        After: The operator deletes backups daily.
+                        3. Who initiates retries?
+                        │ The client retries requests.
+                        Duplicate side effects may be automatic or manually initiated
+                        • a. Retry automatically — @member1
+                        • b. Retry only on request — @member2
+                        Chosen meaning: Retry automatically
+                        Before: The client retries requests.
+                        After: The client retries requests automatically.
+                        /save · /export readback · F7 details
+
+readback · Complete · Final reading: 0 open items
+/save · /export readback · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

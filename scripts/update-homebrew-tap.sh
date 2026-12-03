@@ -67,7 +67,12 @@ if [[ $latest != "$tag" ]]; then
   echo "Skipping $tag: latest stable release is $latest." >&2
   exit 0
 fi
-: "${GH_TOKEN:?Set GH_TOKEN to a token with Contents and Pull requests write access to $tap}"
+# Bash 3.2 can report success after a fatal parameter expansion when an EXIT
+# cleanup trap runs under nounset. Preserve the failure with an explicit exit.
+if [[ -z ${GH_TOKEN:-} ]]; then
+  echo "Set GH_TOKEN to a token with Contents and Pull requests write access to $tap" >&2
+  exit 1
+fi
 gh repo clone "$tap" "$work/tap" -- --quiet
 cd "$work/tap"
 default_branch=$(gh repo view "$tap" --json defaultBranchRef --jq .defaultBranchRef.name)

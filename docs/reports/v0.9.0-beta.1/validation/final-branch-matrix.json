@@ -1,0 +1,107 @@
+[
+  {
+    "branch": "docs/ux-round-7",
+    "head": "73ec28f36a94dba61ac8a8200d82e97f35f3545a",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-chain-e",
+    "head": "65054487deea7b98f648cb86057a8c194a6188d1",
+    "merged": true
+  },
+  {
+    "branch": "tools/review-kit-v2",
+    "head": "b98a53893e5dbd471bef8fd2ca0cbc16db12a742",
+    "merged": true
+  },
+  {
+    "branch": "feat/v0.9.0-ux-a-keys",
+    "head": "94be241c4579790a6bc21a2e8cf320f50297400f",
+    "merged": true
+  },
+  {
+    "branch": "feat/v0.9.0-help-everywhere",
+    "head": "b255eba4126c14ee123a6fe8ecee53e209eabd05",
+    "merged": true
+  },
+  {
+    "branch": "feat/v0.9.0-ux-c-layout",
+    "head": "f711c297f8e7b216a43af76d62c4308e7d449b54",
+    "merged": true
+  },
+  {
+    "branch": "docs/v0.8.0-recordings",
+    "head": "ff3eead99a27e8c15ed932451835b23d2714613e",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-chain-f",
+    "head": "e5c9192c00ce71485b9321185ba7c162cb97dd0a",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-r8-help",
+    "head": "806a3e8f6692e3d522dd2220b0863c0e5dabd4bb",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-r8-layout",
+    "head": "b15d6e3c8c402441fdd5bdcf5d3177b7e8b7ea5f",
+    "merged": true
+  },
+  {
+    "branch": "tools/review-kit-v3",
+    "head": "ca6ac50c3aed882856b0923017d9caa7f3cc1995",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-catalog-and-install",
+    "head": "e959f2f916d13d2b0876da4ea69cabb51c2179c1",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-modes-a",
+    "head": "c12b5be51e8ea1e9413ebbd915da712e22ed45ea",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-modes-b",
+    "head": "918531f834194f421d078ab298e88bbb3d87eefd",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-modes-c",
+    "head": "b9b17b5b92cd31b5c9b0425aae2857ce8ece3d29",
+    "merged": true
+  },
+  {
+    "branch": "fix/v0.9.0-no-panics",
+    "head": "3369aa7a9d4634b04bdd31b86bf63f0f8fadff4d",
+    "merged": true
+  },
+  {
+    "branch": "feat/v0.9.0-mcp-conformance",
+    "head": "b64a4c0cbb24009294041aea1f9055a87cac6675",
+    "merged": true
+  },
+  {
+    "branch": "test/v0.9.0-text-safety",
+    "head": "c73d0b068d54a10bbf52859088e20f185d004463",
+    "merged": true
+  },
+  {
+    "branch": "feat/v0.9.0-plain-and-a11y",
+    "head": "4dbba0b663293bdaaa0fb5bf1ff9b6d8341d2d49",
+    "merged": true
+  },
+  {
+    "branch": "data/v0.9.0-proven-models",
+    "head": "03a1c3051824a911bf9d57cf770088bbe7289411",
+    "merged": true
+  },
+  {
+    "branch": "docs/ux-round-8",
+    "head": "e21df8e0216e68efbaa21f47396631cd83907815",
+    "merged": true
+  }
+]

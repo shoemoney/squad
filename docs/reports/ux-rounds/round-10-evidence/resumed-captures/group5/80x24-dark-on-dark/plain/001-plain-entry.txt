@@ -1,0 +1,24 @@
+Use these headless commands in this terminal:
+
+Ask a question:
+  squad send '@all What should I build?'
+Run the chain to a saved PRD:
+  squad run plan 'Build a task service' -o service-prd.md
+List modes:
+  squad modes
+Help:
+  squad --help
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Thu Dec  3 00:34:54 2026)

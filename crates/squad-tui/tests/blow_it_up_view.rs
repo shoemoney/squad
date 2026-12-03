@@ -238,7 +238,8 @@ fn report_replay_preserves_severity_and_collapses_killed_evidence() {
     view.toggle_killed();
     let expanded = render(&view).join("\n");
     assert!(expanded.contains("Defeating quote: All writes require authentication."));
-    assert!(expanded.contains("false_positive 2/3"));
+    assert!(expanded.contains("False positive: 2 of 3 accepted votes"));
+    assert!(!expanded.contains("false_positive"));
     assert!(expanded.contains("Judge note: Check authorization separately."));
     view.toggle_killed();
     assert_eq!(render(&view).join("\n"), collapsed);

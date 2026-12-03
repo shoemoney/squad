@@ -146,7 +146,7 @@ impl Rule {
                 "Add something to attack for $blow_it_up: quote one message, paste it, or use @nick for that member's latest reply."
             }
             Self::NegativeNancyMissing => {
-                "Use @all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]. Or /quit to leave."
+                "Use @all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]. Or Ctrl+C when idle to leave."
             }
             Self::ReadbackMissing => {
                 "Add a spec for $readback: quote one message, paste it, or use @nick for that member's latest reply."
@@ -380,6 +380,7 @@ impl Rule {
             Self::ProbeBrief => ErrorCode::PROBE_INPUT_REQUIRED,
         }
     }
+    #[allow(clippy::unwrap_used)] // nearest selects a name from VARIABLE_INVENTORY, which is generated from VariableName.
     pub fn error(self, span: Span, values: &[(&str, &str)]) -> ParseError {
         let mut message = self.template().to_owned();
         for (key, value) in values {

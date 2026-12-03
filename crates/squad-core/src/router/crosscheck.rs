@@ -206,11 +206,15 @@ pub fn prepare(
         plan_version: 1,
         plan: Text::new(source).map_err(|_| invalid())?,
         participants: participants.clone(),
-        goal: goal_constraints.map(|goal| CrosscheckGoal {
-            goal: Text::new(goal).expect("parser nonempty brief"),
-            constraints: vec![],
-            uncertainties: vec![],
-        }),
+        goal: goal_constraints
+            .map(|goal| {
+                Ok::<_, StoreError>(CrosscheckGoal {
+                    goal: Text::new(goal).map_err(|_| invalid())?,
+                    constraints: vec![],
+                    uncertainties: vec![],
+                })
+            })
+            .transpose()?,
     };
     setup.validate().map_err(|_| invalid())?;
     let redaction = crate::orchestrator::crosscheck_redaction::tokens(
@@ -413,7 +417,7 @@ pub fn resolve(
         return Err(invalid());
     }
     let mut next = state.clone();
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     let status = if cancel {
         next.status = CrosscheckStatus::Stopped;
         PreflightStatus::Cancelled
@@ -543,7 +547,7 @@ pub fn allocate(
     }
     let version = state.state_version;
     state.step_id = Some(step.step_id);
-    state.state_version += 1;
+    state.state_version = state.state_version.saturating_add(1);
     let seq = group.push(tx, event(EnvelopePayload::ContestStep(step.clone())))?;
     squad_store::contest_steps::insert(tx, &step, seq)?;
     for (key, value) in private_maps {
@@ -645,8 +649,11 @@ pub fn allocate(
         tx.execute(
             "UPDATE work SET execution_deadline=? WHERE work_id=?",
             params![
-                (group.accepted_at + chrono::Duration::seconds(if judge { 300 } else { 180 }))
-                    .to_rfc3339(),
+                crate::orchestrator::rounds::checked_deadline(
+                    group.accepted_at,
+                    if judge { 300_000 } else { 180_000 }
+                )?
+                .to_rfc3339(),
                 w.work_id.to_string()
             ],
         )?;
@@ -814,7 +821,7 @@ pub fn barrier(tx: &Transaction<'_>, group: &mut CommitGroup, commit: BarrierCom
                         contest_id: state.contest_id,
                         work_id: w.work_id,
                         member: member.clone(),
-                        lens: routing.lens(index),
+                        lens: routing.lens(index).map_err(|_| invalid())?,
                         response: serde_json::from_value(a.data.clone())?,
                     };
                     let seq =
@@ -1042,6 +1049,6 @@ pub fn accept(
     let seq = group.push(tx, event(EnvelopePayload::CrosscheckReport(report)))?;
     squad_store::contests::associate(tx, contest, ContestKind::Crosscheck, seq)?;
     let mut next = state.clone();
-    next.state_version += 1;
+    next.state_version = next.state_version.saturating_add(1);
     save(tx, group, &next, Some(state.state_version))
 }

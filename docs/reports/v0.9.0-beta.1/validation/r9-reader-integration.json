@@ -1,0 +1,27 @@
+{
+  "source": "83cf9dac350972841c4f62ec70387801885f5e5b",
+  "merge": "5a6ee4ef",
+  "incoming": "9a7023b41144ea1aa25b6a1f3e25a0e242c47e40",
+  "gate_receipt": "docs/reports/ux-rounds/r9-reader-evidence/final-gate.json",
+  "focused": {
+    "raw_passed": 258,
+    "failed": 0,
+    "ignored": 0,
+    "tui": 206,
+    "pty": 52,
+    "fmt_exit": 0,
+    "strict_workspace_review_state_clippy_exit": 0
+  },
+  "checks": {
+    "r9-reader-regressions-before": 101,
+    "r9-reader-regressions-after": 101,
+    "r9-reader-regressions-recheck": 0,
+    "r9-reader-focused": 0,
+    "r9-reader-mixed-before": 101,
+    "r9-reader-final-focused": 0
+  },
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "preserved": "All existing assertions, property domains, saved seeds, independent safety policy and historical legacy oracle unchanged. Snapshot differences inspected before validation; no parent regeneration.",
+  "scope": "Focused integration receipt; final all-lane gate and CI remain required."
+}

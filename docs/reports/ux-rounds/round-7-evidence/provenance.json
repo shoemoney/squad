@@ -1,0 +1,10 @@
+{
+  "source_commit": "d1deb9724ee650fc9590dabdd060270226bfa27d",
+  "branch": "docs/ux-round-7",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "binary_sha256": "8983d3f7a1281b14c2bc74b4700c5a09ff25ddbc15cc61e02e312e158a8b20a3",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+  "tmux": "tmux 3.8",
+  "capture": "tmux PTY; ANSI rendered by pyte 0.8.2/Pillow 12.3.0/Menlo 14; no native screenshot",
+  "network": "clean child env, synthetic loopback endpoints; no OS network namespace"
+}

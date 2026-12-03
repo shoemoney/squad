@@ -25,9 +25,8 @@ pub async fn execute(
             .max_output_tokens
             .or_else(|| grant.work.kind.new_mode_visible_tokens())
             .ok_or(ReaderError::NotRunnable)?,
-        published_output_limit: frozen["maxOutput"]
-            .as_u64()
-            .ok_or(ReaderError::NotRunnable)? as u32,
+        published_output_limit: validation::u32_field(&frozen, "maxOutput", None)
+            .map_err(|_| ReaderError::NotRunnable)?,
         supports_reasoning: frozen["reasoning"].as_bool().unwrap_or(false),
         reasoning_effort: grant.binding.effort,
         reasoning_explicit: false,

@@ -95,3 +95,46 @@ fn sql_remedy(error: &rusqlite::Error) -> &'static str {
         }
     }
 }
+
+/// Replay validates the same invariants as admission before any consumer indexes state.
+pub fn decode_state<T: serde::de::DeserializeOwned>(
+    raw: &str,
+    validate: impl FnOnce(&T) -> squad_protocol::validation::ValidationResult,
+) -> Result<T> {
+    let state = serde_json::from_str(raw)?;
+    validate(&state).map_err(|_| {
+        StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved state is inconsistent; keep this session as a backup and start a new run",
+        )
+    })?;
+    Ok(state)
+}
+
+/// Preserve unsigned protocol counters when binding SQLite's signed INTEGER.
+pub(crate) fn sqlite_integer(value: u64) -> Result<i64> {
+    i64::try_from(value).map_err(|_| {
+        StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Counter exceeds the SQLite integer range",
+        )
+    })
+}
+
+#[cfg(test)]
+mod integer_tests {
+    #[test]
+    fn sqlite_counters_preserve_boundaries_without_wrapping() {
+        for value in [0, 1, i64::MAX as u64] {
+            assert_eq!(super::sqlite_integer(value).unwrap() as u64, value);
+        }
+        for value in [i64::MAX as u64 + 1, u64::MAX] {
+            assert!(
+                super::sqlite_integer(value)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("SQLite integer range")
+            );
+        }
+    }
+}

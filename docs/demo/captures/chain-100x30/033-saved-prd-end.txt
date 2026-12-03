@@ -1,0 +1,30 @@
+design-a-public-stat-1-prd.md
+       full revision now requires an explicit release check.
+     • Unauthenticated requests expose records 5 fixture/member3: Review before release. The
+       full revision now requires an explicit release check.
+     • Unauthenticated requests expose records 0 fixture/member1: Review before release. The
+       full revision now requires an explicit release check.
+     • Unauthenticated requests expose records 1 fixture/member1: Review before release. The
+       full revision now requires an explicit release check.
+     Risks still open
+     • None recorded.
+     Validation checks
+     Checks
+     • Every line maps to DoD: true
+     • Every DoD item served: false
+     • No missing dependency: true
+     • No dependency cycle: true
+     • Uncovered DoD: Done item 3
+     Provenance
+     • Foundation: member0 — From member tree
+     • Alerts: member0 — From member tree
+     Run details
+     How this was produced
+     • Members: member0, member1, member2, member3
+     • Cost: $0.0018
+     • Date: 2026-12-03
+     • Session: 01a23a41-a53e-7314-8ed7-40b5a3703afe
+     • Contest ID: 01a23a42-0a7c-7592-a23d-2d2d776ef1e2
+     • Complete transcript and evidence: in the original room, run /export bass_ackwards_prd
+       01a23a42-0a7c-7592-a23d-2d2d776ef1e2.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

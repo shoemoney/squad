@@ -30,10 +30,18 @@ impl WorkExecutor for CensusExecutor {
                 .work
                 .prompt_values_for_work(grant.work.work_id)
                 .await?;
-            let data: Value = serde_json::from_str(&values["mode_data_json"])
-                .map_err(|_| ReaderError::NotRunnable)?;
-            let schema: Value = serde_json::from_str(&values["mode_schema_json"])
-                .map_err(|_| ReaderError::NotRunnable)?;
+            let data: Value = serde_json::from_str(
+                values
+                    .get("mode_data_json")
+                    .ok_or(ReaderError::NotRunnable)?,
+            )
+            .map_err(|_| ReaderError::NotRunnable)?;
+            let schema: Value = serde_json::from_str(
+                values
+                    .get("mode_schema_json")
+                    .ok_or(ReaderError::NotRunnable)?,
+            )
+            .map_err(|_| ReaderError::NotRunnable)?;
             let mut rendered: Composition = serde_json::from_str(
                 values
                     .get("census_rendered_prompt")
@@ -88,13 +96,15 @@ impl WorkExecutor for CensusExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = values["step_word_limit"].parse::<usize>().unwrap_or(0);
+            let word_limit = (*values
+                .get("step_word_limit")
+                .ok_or(ReaderError::NotRunnable)?)
+            .parse::<usize>()
+            .unwrap_or(0);
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );
-            let result = match serde_json::from_str::<Value>(
-                squad_protocol::validation::strip_code_fence(&output.content),
-            ) {
+            let result = match complete_json(&output) {
                 Err(e) => {
                     reason = format!(
                         "The reply was not one complete JSON object ({} bytes, finish reason {:?}); it was probably cut off. Shorten every field and return the whole object.",

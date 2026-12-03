@@ -50,7 +50,7 @@ impl Router {
                         // Recovery consumes interrupted attempts; exhausted queued
                         // work must settle instead of waiting for a nonexistent wake.
                         tx.execute("UPDATE work SET status='failed',runnable=0 WHERE step_id=? AND status='queued' AND attempt>=CASE kind WHEN 'probe.report' THEN 3 ELSE 2 END",[step.to_string()])?;
-                        tx.execute("UPDATE work SET status='queued',lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,completed_event_seq=NULL WHERE step_id=? AND status='failed' AND kind<>'probe.report' AND attempt<2 AND COALESCE(json_extract(error_json,'$.code'),'') NOT IN ('DAILY_MAX_REACHED','WORK_CANCELLED')",[step.to_string()])?;
+                        tx.execute("UPDATE work SET status='queued',lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,completed_event_seq=NULL WHERE step_id=? AND status='failed' AND json_type(scheduling_meta,'$.replacedBy') IS NULL AND kind<>'probe.report' AND attempt<2 AND COALESCE(json_extract(error_json,'$.code'),'') NOT IN ('DAILY_MAX_REACHED','WORK_CANCELLED')",[step.to_string()])?;
                         let pending:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE step_id=? AND status IN ('queued','running'))",[step.to_string()],|r|r.get(0))?;
                         tx.commit()?;Ok(pending)
                     })?;

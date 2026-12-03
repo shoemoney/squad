@@ -8,7 +8,7 @@ use squad_protocol::{bass_ackwards_prd::*, *};
 #[test]
 fn house_style_includes_check_findings_and_positions_not_keys() {
     let mut d: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
-    mint_keys(&mut d);
+    mint_keys(&mut d).unwrap();
     let done = BassAckwardsPrdDone {
         items: ["D1", "D2", "D3"]
             .map(|id| BassAckwardsPrdDoneEntry {
@@ -52,7 +52,11 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     std::fs::write(path.path().join("result.md"), &text).unwrap();
     let saved = std::fs::read_to_string(path.path().join("result.md")).unwrap();
     let first20 = saved.lines().take(20).collect::<Vec<_>>().join("\n");
-    assert!(saved.starts_with("# Status page\n\n## Overview\nA hosted public page with alerts."));
+    assert!(
+        saved.starts_with("# Status page\n\nA PRD with ")
+            && saved.contains("## Overview\nA hosted public page with alerts.")
+    );
+    assert_eq!(saved.split("\n\n").nth(1).unwrap().lines().count(), 2);
     assert!(
         !first20.contains('{') && !first20.contains("<!--") && !first20.contains("01900000-0000"),
         "{first20}"
@@ -75,7 +79,8 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         },
     );
     assert!(
-        shareable.starts_with("# Status page\n\n## Overview\n\nA hosted public page with alerts.")
+        shareable.starts_with("# Status page\n\n")
+            && shareable.contains("## Overview\n\nA hosted public page with alerts.")
     );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
@@ -85,7 +90,16 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
                 .unwrap()
                 .is_match(&opening)
     );
-    assert!(shareable.contains("## Risks still open") && shareable.contains("<details>"));
+    assert!(
+        shareable.contains("## Validation checks")
+            && shareable.contains("Every DoD item served:")
+            && shareable.contains("No missing dependency:")
+    );
+    assert!(
+        shareable.contains("## Risks still open")
+            && shareable.contains("## Run details")
+            && !shareable.contains("<details>")
+    );
     if let Ok(dir) = std::env::var("POLISH_E_CAPTURE") {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(format!("{dir}/saved-prd.md"), &shareable).unwrap();
@@ -96,10 +110,10 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         "## Definition of done",
         "## Dependency order",
         "## Milestones",
-        "#### Phase M1.P1",
-        "- [ ] M1.P1.L1",
+        "#### Phase 1 of milestone 1",
+        "- [ ] Task 1",
         "### Checks",
-        "D3",
+        "Uncovered DoD: Done item 3",
     ] {
         assert!(text.contains(section));
     }
@@ -170,4 +184,179 @@ fn readable_risks_keep_recorded_attackers_and_omit_unknown_attribution() {
             assert!(!text.contains("Raised by") && !text.contains("not recorded"));
         }
     }
+}
+
+#[test]
+fn risk_descriptions_only_repeat_the_title_once_without_losing_attribution_or_resolution() {
+    let title = "Stale worker can commit twice";
+    for status in ["fixed", "surviving"] {
+        let material = format!(
+            "Goal\nSaved evidence 1:\n{}",
+            serde_json::json!({
+                "detail":{"title":title,"exploit":format!("{title}."),"raisedBy":"alpha"},
+                "status":status,"handling":"Fence stale writes."
+            })
+        );
+        let text = squad_core::export::bass_ackwards_prd::readable_risks(&material);
+        assert_eq!(text.matches(title).count(), 1, "{text}");
+        assert!(text.contains("Raised by alpha.") && text.contains("Fence stale writes."));
+    }
+}
+
+#[test]
+fn final_task_references_counts_and_parallel_levels_are_readable_without_editing_literals() {
+    let mut d: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
+    mint_keys(&mut d).unwrap();
+    d.overview = "Merged into four ordered milestones. Keep `four milestones` literally.".into();
+    d.milestones[0].title = "Milestone 1: Foundation".into();
+    let first_key = d.milestones[0].phases[0].line_items[0].key.clone().unwrap();
+    d.milestones[0].phases[0].line_items[0].sources = vec!["T1:N6".into()];
+    d.milestones[1].phases[0].line_items[0].precondition = format!(
+        "{first_key} and N6 complete; keep `{first_key}`, https://example.test/{first_key}, /tmp/{first_key}, {first_key}@example.test, reset_password."
+    );
+    let done = BassAckwardsPrdDone {
+        items: ["D1", "D2"]
+            .map(|id| BassAckwardsPrdDoneEntry {
+                id: id.into(),
+                test: "Verify the result".into(),
+                verified_by: "Inspection".into(),
+                support: 2,
+                source_refs: vec![],
+            })
+            .into(),
+        single_source: vec![],
+    };
+    let setup = BassAckwardsPrdSetup {
+        contest_id: ContestId::new(),
+        end_result: "Public status page".into(),
+        today: None,
+        participants: vec![],
+        human_review: false,
+        rotation: vec![],
+        models: Default::default(),
+        prompt_refs: Default::default(),
+        room_words: 500,
+        plan_words: 1000,
+        prd_words: 2400,
+        data_dir: "/tmp".into(),
+        redaction_tokens: vec![],
+    };
+    let mut c = checks(&d, &done);
+    c.levels = vec![vec![
+        first_key.clone(),
+        d.milestones[1].phases[0].line_items[0].key.clone().unwrap(),
+    ]];
+    let text = render_document(&setup, &done, &d, &c);
+    let body = text.split("## Appendix").next().unwrap();
+    assert!(body.contains("PRD structure checks passed: 4/4."));
+    assert!(body.contains("Merged into 2 ordered milestones. Keep `four milestones` literally."));
+    assert!(body.contains("### Milestone 1 — Foundation\n"));
+    assert!(body.contains("- Level 1: Task 1, Task 2\n"));
+    assert!(body.contains("needs: Task 1 and Task 1 complete;"));
+    assert!(body.contains("after: No prerequisites"));
+    for literal in [
+        format!("`{first_key}`"),
+        format!("https://example.test/{first_key}"),
+        format!("/tmp/{first_key}"),
+        format!("{first_key}@example.test"),
+        "reset_password".into(),
+    ] {
+        assert!(body.contains(&literal), "lost {literal}: {body}");
+    }
+    assert!(text.contains("`N6`: Task 1"));
+    assert!(
+        text.contains(&d.overview),
+        "exact supplied overview remains in evidence"
+    );
+    assert!(text.contains(&d.milestones[1].phases[0].line_items[0].precondition));
+}
+
+#[test]
+fn summarized_risk_fragments_are_disclosed_and_empty_imports_do_not_claim_no_risks() {
+    let material = format!(
+        "[Context-sized extractive summary: partial coverage.]\nSaved evidence 1:\n{}",
+        serde_json::json!({"id":"F1","detail":{"title":"An incomplete retained title frag"},"status":"fixed","handling":"Use a bounded retry before"})
+    );
+    let text = squad_core::export::bass_ackwards_prd::readable_risks(&material);
+    assert!(text.contains("An incomplete retained title frag"));
+    assert!(text.contains("Use a bounded retry before"));
+    assert!(text.contains(
+        "[Source excerpt F1](#imported-finding-excerpt-1) (partial title/mitigation as supplied;"
+    ));
+    assert!(text.contains("### Imported finding excerpt 1"));
+    assert!(text.contains("No unresolved imported findings recorded."));
+    assert!(text.contains("does not resolve the open questions or task risks"));
+}
+
+fn render_review_document(d: &BassAckwardsPrdDocument) -> String {
+    let done = BassAckwardsPrdDone {
+        items: ["D1", "D2"]
+            .map(|id| BassAckwardsPrdDoneEntry {
+                id: id.into(),
+                test: "Verify the result".into(),
+                verified_by: "Inspection".into(),
+                support: 2,
+                source_refs: vec![],
+            })
+            .into(),
+        single_source: vec![],
+    };
+    let setup = BassAckwardsPrdSetup {
+        contest_id: ContestId::new(),
+        end_result: "Public status page".into(),
+        today: None,
+        participants: vec![],
+        human_review: false,
+        rotation: vec![],
+        models: Default::default(),
+        prompt_refs: Default::default(),
+        room_words: 500,
+        plan_words: 1000,
+        prd_words: 2400,
+        data_dir: "/tmp".into(),
+        redaction_tokens: vec![],
+    };
+    render_document(&setup, &done, d, &checks(d, &done))
+}
+
+#[test]
+fn review_milestone_count_only_repairs_the_merge_summary_assertion() {
+    let mut d: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
+    mint_keys(&mut d).unwrap();
+    d.overview = "Merged T1-T3 trees into four ordered milestones; verify coverage.\nDo not split deployment into four milestones. An alternative divides the work into four milestones.".into();
+    let text = render_review_document(&d);
+    let body = text.split("## Appendix").next().unwrap();
+    assert!(
+        body.contains("Merged T1-T3 trees into 2 ordered milestones;"),
+        "{body}"
+    );
+    assert!(
+        body.contains("Do not split deployment into four milestones."),
+        "{body}"
+    );
+    assert!(
+        body.contains("An alternative divides the work into four milestones."),
+        "{body}"
+    );
+    assert!(text.contains(&d.overview));
+}
+
+#[test]
+fn review_bare_local_alias_and_source_suffix_are_disclosed_as_ambiguous() {
+    let mut d: BassAckwardsPrdDocument = serde_json::from_value(fixtures::document()).unwrap();
+    mint_keys(&mut d).unwrap();
+    d.milestones[0].phases[0].line_items[0].local_id = "N6".into();
+    d.milestones[1].phases[0].line_items[0].sources = vec!["T2:N6".into()];
+    d.milestones[1].phases[0].line_items[0].precondition = "N6 complete; T2:N6 complete.".into();
+    let text = render_review_document(&d);
+    let body = text.split("## Appendix").next().unwrap();
+    assert!(
+        body.contains("needs: N6 complete; Task 2 complete."),
+        "{body}"
+    );
+    let legend = text.lines().find(|line| line.contains("`N6`: ")).unwrap();
+    assert!(
+        legend.contains("Task 1") && legend.contains("Task 2"),
+        "{legend}"
+    );
 }

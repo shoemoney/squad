@@ -374,10 +374,18 @@ impl Request {
                     .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?;
                 Ok(Self::CrosscheckAccept {
                     request_id,
-                    contest_id: record.contest_id.expect("validated complete target"),
-                    expected_state_version: record.state_version.expect("validated state version"),
-                    plan_event_id: record.plan_event_id.expect("validated plan"),
-                    grid_event_id: record.grid_event_id.expect("validated grid"),
+                    contest_id: record
+                        .contest_id
+                        .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?,
+                    expected_state_version: record
+                        .state_version
+                        .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?,
+                    plan_event_id: record
+                        .plan_event_id
+                        .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?,
+                    grid_event_id: record
+                        .grid_event_id
+                        .ok_or_else(|| Rule::NoCompleteCrosscheck.error(span.clone(), &[]))?,
                     cell_ids: cell_ids.clone(),
                     reason: Text::new(reason).map_err(|_| {
                         Rule::Usage.error(span, &[("usage", "/accept <cellId…> -- <reason>")])

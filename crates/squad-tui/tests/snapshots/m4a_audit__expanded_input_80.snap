@@ -4,13 +4,13 @@ expression: "draw(&mut app, width, height)"
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-alpha            ╭ Start here ─────────────────────────────────────────────────╮
-ready            │ Ask everyone: @all <question>                               │
-beta             │ Ask one: @alpha …                                           │
-ready            │ Run a contest: type $ to see 19 modes                       │
-gamma            │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
-ready            ╰─────────────────────────────────────────────────────────────╯
-
+Members · alpha · beta · gamma
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @alpha …                                                        │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+╰──────────────────────────────────────────────────────────────────────────╯
 
 
 

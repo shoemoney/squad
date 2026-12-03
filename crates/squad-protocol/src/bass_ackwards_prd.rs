@@ -55,7 +55,7 @@ pub struct BassAckwardsPrdState {
 impl BassAckwardsPrdState {
     pub fn validate(&self) -> ValidationResult {
         ensure(
-            self.state_version > 0 && unique(&self.artifact_event_ids),
+            (1..=i64::MAX as u64).contains(&self.state_version) && unique(&self.artifact_event_ids),
             "invalid bass_ackwards_prd state",
         )?;
         ensure(
@@ -737,16 +737,22 @@ impl BassAckwardsPrdDocument {
             .flat_map(|p| &p.line_items)
             .collect()
     }
+    // These derived structs contain strings, primitive fields and string-keyed
+    // maps; their JSON serialization cannot produce a serializer error.
     pub fn entities(&self) -> std::collections::BTreeMap<String, serde_json::Value> {
         let mut out = std::collections::BTreeMap::new();
         out.insert("$document".into(), serde_json::json!({"title": self.title, "overview": self.overview, "overviewProvenance": self.overview_provenance, "openQuestions": self.open_questions}));
         for m in &self.milestones {
             let mut v = serde_json::to_value(m).expect("typed");
-            v.as_object_mut().unwrap().remove("phases");
+            if let Some(object) = v.as_object_mut() {
+                object.remove("phases");
+            }
             out.insert(identity(&m.key, &m.local_id).into(), v);
             for p in &m.phases {
                 let mut v = serde_json::to_value(p).expect("typed");
-                v.as_object_mut().unwrap().remove("lineItems");
+                if let Some(object) = v.as_object_mut() {
+                    object.remove("lineItems");
+                }
                 out.insert(identity(&p.key, &p.local_id).into(), v);
                 for l in &p.line_items {
                     out.insert(
@@ -1136,8 +1142,18 @@ pub fn validate_output(
                     if let (Some(a), Some(b)) =
                         (prev.get_mut("dependsOn"), next.get_mut("dependsOn"))
                     {
-                        let old_deps = a.as_array().unwrap().clone();
-                        let new_deps = b.as_array().unwrap().clone();
+                        let old_deps = a
+                            .as_array()
+                            .ok_or_else(|| validation::ValidationError {
+                                message: "Invalid saved dependencies".into(),
+                            })?
+                            .clone();
+                        let new_deps = b
+                            .as_array()
+                            .ok_or_else(|| validation::ValidationError {
+                                message: "Invalid saved dependencies".into(),
+                            })?
+                            .clone();
                         ensure(
                             old_deps.iter().all(|d| new_deps.contains(d))
                                 && new_deps

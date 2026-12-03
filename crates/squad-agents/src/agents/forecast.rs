@@ -91,13 +91,20 @@ impl WorkExecutor for ForecastExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
-            let word_limit = data["wordLimit"].as_u64().unwrap_or(500) as usize;
+            let word_limit = data
+                .get("wordLimit")
+                .map(|value| {
+                    value
+                        .as_u64()
+                        .and_then(|n| usize::try_from(n).ok())
+                        .ok_or(ReaderError::NotRunnable)
+                })
+                .transpose()?
+                .unwrap_or(500);
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );
-            let result = match serde_json::from_str::<Value>(
-                squad_protocol::validation::strip_code_fence(&output.content),
-            ) {
+            let result = match complete_json(&output) {
                 Err(e) => {
                     reason = format!(
                         "The reply was not one complete JSON object ({} bytes, finish reason {:?}); it was probably cut off. Shorten every field and return the whole object.",

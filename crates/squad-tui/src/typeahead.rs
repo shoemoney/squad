@@ -182,7 +182,13 @@ pub fn tip(ctx: &ParseContext, seconds: u64) -> String {
 
 pub fn render_tip(text: &str, area: Rect, buf: &mut Buffer, style: Style) {
     if area.width >= 60 && area.height > 0 {
-        buf.set_stringn(area.x, area.y, text, usize::from(area.width), style);
+        buf.set_stringn(
+            area.x,
+            area.y,
+            crate::widgets::menu::compact_text(text, usize::from(area.width)),
+            usize::from(area.width),
+            style,
+        );
     }
 }
 

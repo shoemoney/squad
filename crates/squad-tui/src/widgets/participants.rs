@@ -114,7 +114,7 @@ impl ParticipantView {
                 Style::default().add_modifier(if self.presence == PresenceStatus::Streaming {
                     Modifier::empty()
                 } else {
-                    Modifier::DIM
+                    Modifier::ITALIC
                 }),
             ),
             Line::styled(
@@ -126,7 +126,7 @@ impl ParticipantView {
                         &self.model
                     }
                 ),
-                Style::default().add_modifier(Modifier::DIM),
+                Style::default().add_modifier(Modifier::ITALIC),
             ),
             Line::styled(
                 format!(
@@ -134,7 +134,7 @@ impl ParticipantView {
                     self.tokens.map_or("n/a".into(), |n| n.to_string()),
                     self.cost_usd.map_or("n/a".into(), |n| format!("${n:.3}"))
                 ),
-                Style::default().add_modifier(Modifier::DIM),
+                Style::default().add_modifier(Modifier::ITALIC),
             ),
         ]
     }
@@ -170,7 +170,7 @@ impl ParticipantView {
                 PresenceStatus::Error => Style::default()
                     .fg(palette.role(crate::fx::Role::Error))
                     .add_modifier(Modifier::BOLD),
-                _ => Style::default().add_modifier(Modifier::DIM),
+                _ => Style::default().add_modifier(Modifier::ITALIC),
             },
         ));
         if self.wins > 0 || self.losses > 0 {
@@ -182,7 +182,7 @@ impl ParticipantView {
                     self.losses,
                     if self.losses == 1 { "loss" } else { "losses" }
                 ),
-                Style::default().add_modifier(Modifier::DIM),
+                Style::default().add_modifier(Modifier::ITALIC),
             ));
         }
         if self.eliminated {
@@ -210,7 +210,7 @@ impl ParticipantView {
             };
             rows.push(Line::styled(
                 metric,
-                Style::default().add_modifier(Modifier::DIM),
+                Style::default().add_modifier(Modifier::ITALIC),
             ));
         }
         rows
@@ -257,7 +257,15 @@ pub fn render(view: &ParticipantsView<'_>, area: Rect, buf: &mut Buffer) -> Part
             let absolute = offset + i;
             if absolute >= view.scroll && absolute - view.scroll < usize::from(area.height) {
                 let y = area.y + (absolute - view.scroll) as u16;
-                let text = row.clone();
+                let text = if row.width() > area.width as usize {
+                    Line::styled(
+                        super::menu::compact_text(&row.to_string(), area.width as usize),
+                        row.style
+                            .patch(row.spans.first().map(|s| s.style).unwrap_or_default()),
+                    )
+                } else {
+                    row.clone()
+                };
                 text.render(Rect::new(area.x, y, area.width, 1), buf);
                 let rect = Rect::new(area.x, y, area.width, 1);
                 if i == 0 {
@@ -277,7 +285,7 @@ pub fn render(view: &ParticipantsView<'_>, area: Rect, buf: &mut Buffer) -> Part
         buf.set_stringn(
             area.x,
             area.bottom() - 1,
-            format!("+{hidden} more · scroll"),
+            super::menu::compact_text(&format!("+{hidden} more · scroll"), area.width as usize),
             usize::from(area.width),
             Style::default().fg(view.palette.chrome()),
         );

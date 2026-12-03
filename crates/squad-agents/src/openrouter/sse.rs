@@ -1,3 +1,4 @@
+#![cfg_attr(not(test), deny(clippy::expect_used, clippy::indexing_slicing))]
 use super::TransportError;
 
 // Bound an unfinished event so a broken provider cannot grow memory forever.
@@ -93,5 +94,36 @@ mod tests {
                 .is_err()
         );
         assert!(SseParser::default().push(b"data: \xff\n").is_err());
+    }
+}
+
+#[cfg(test)]
+mod hostile_bytes_tests {
+    use super::*;
+    #[test]
+    fn invalid_utf8_is_rejected_at_every_chunk_boundary() {
+        for input in [
+            b"data: \xff\n\n".as_slice(),
+            b"data: \xe2\x82\n\n",
+            b"data: \xf0\x9f\x92\n\n",
+        ] {
+            for split in 0..=input.len() {
+                let mut parser = SseParser::default();
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    parser.push(&input[..split])?;
+                    parser.push(&input[split..])
+                }))
+                .expect("SSE byte decoder must not panic");
+                assert!(matches!(result, Err(TransportError::MalformedEvent)));
+            }
+        }
+    }
+    #[test]
+    fn enormous_unterminated_events_are_bounded() {
+        let mut parser = SseParser::default();
+        assert!(matches!(
+            parser.push(&vec![b'x'; MAX_EVENT_BYTES + 1]),
+            Err(TransportError::MalformedEvent)
+        ));
     }
 }

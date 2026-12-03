@@ -4,18 +4,18 @@ expression: debug
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-                 ╭ Diagnostics ────────────────────────────────────────────────╮
-                 │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41      │
-                 │ draws = frames · feed = events · max_feed_batch = peak      │
-                 │ events per tick                                             │
-                 │ draws 23                                                    │
-                 │ feed_items 41                                               │
-                 │ max_feed_batch 17                                           │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 ╰─────────────────────────────────────────────────────────────╯
+╭ Diagnostics ─────────────────────────────────────────────────────────────────╮
+│ Diagnostics · Esc / q / F12 close · draws 23 · feed 41                       │
+│ draws = frames · feed = events · max_feed_batch = peak events per tick       │
+│                                                                              │
+│ draws 23                                                                     │
+│ feed_items 41                                                                │
+│ max_feed_batch 17                                                            │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
 Next: Write @all and a question, then press Enter. · F7 details · Esc close
 ─ Input · To squad ──────────────────────────────────────────────── line 10/10 ─
   line 4                                                                       ▲
@@ -25,4 +25,4 @@ Next: Write @all and a question, then press Enter. · F7 details · Esc close
   line 8
   line 9
   line 10
-TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

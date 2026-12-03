@@ -61,7 +61,7 @@ impl ScopedReaders {
         self.store
             .call(move |db| {
                 let current: i64 = db.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
-                if epoch as i64 != current {
+                if crate::error::sqlite_integer(epoch)? != current {
                     return Ok(Err(ReaderError::StaleWork));
                 }
                 Ok(job(db, &owner))
@@ -97,9 +97,17 @@ fn owned(
         work.validate_assignment(owner, &assignment)
             .map_err(|_| ReaderError::Forbidden)?;
     }
-    crate::work::record(db, id)
+    let record = crate::work::record(db, id)
         .map_err(map_error)?
-        .ok_or(ReaderError::NotFound)
+        .ok_or(ReaderError::NotFound)?;
+    if let Some(work) = &record.executable {
+        work.validate().map_err(|_| ReaderError::StoreUnavailable {
+            message:
+                "Saved executable work is incomplete; return to the room and retry with a new run"
+                    .into(),
+        })?;
+    }
+    Ok(record)
 }
 impl HistoryReader for ScopedReaders {
     fn for_work(&self, id: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
@@ -185,7 +193,7 @@ impl HistoryReader for ScopedReaders {
                         match source.content {
                             EnvelopePayload::TournamentResult(r) => {
                                 Some(r.contest_id) == work.contest_id
-                                    && Some(r.round + 1) == work.round
+                                    && r.round.checked_add(1).is_some_and(|next| Some(next) == work.round)
                             }
                             EnvelopePayload::TournamentEntry(e) => {
                                 Some(e.contest_id) == work.contest_id
@@ -203,14 +211,14 @@ impl HistoryReader for ScopedReaders {
                     let (length, output, supported, prices): (u32, Option<u32>, String, String) = db.query_row("SELECT context_length,max_output,supported_params_json,pricing_json FROM catalog WHERE slug=?", [binding.model.as_str()], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(|e|map_error(e.into()))?;
                     let supported: Vec<String> = serde_json::from_str(&supported).map_err(|_|ReaderError::NotRunnable)?;
                     if let Some(entry) = history.last_mut() {
-                        let mut frozen: serde_json::Value = serde_json::from_str(&entry.content).map_err(|_|ReaderError::NotRunnable)?;
+                        let mut frozen: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&entry.content).map_err(|_|ReaderError::StoreUnavailable { message: "Saved fallback projection must be one JSON object".into() })?;
                         let data: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.fallbackData') FROM work WHERE work_id=?",[id.to_string()],|r|r.get(0)).map_err(|e|map_error(e.into()))?;
-                        if let Some(data) = data { frozen["data"] = serde_json::from_str(&data).map_err(|_|ReaderError::NotRunnable)?; }
-                        frozen["contextLength"] = length.into();
-                        frozen["outputLimit"] = output.unwrap_or(length).into();
-                        frozen["supportsReasoning"] = supported.iter().any(|p|p=="reasoning").into();
+                        if let Some(data) = data { frozen.insert("data".into(), serde_json::from_str(&data).map_err(|_|ReaderError::NotRunnable)?); }
+                        frozen.insert("contextLength".into(), length.into());
+                        frozen.insert("outputLimit".into(), output.unwrap_or(length).into());
+                        frozen.insert("supportsReasoning".into(), supported.iter().any(|p|p=="reasoning").into());
                         if frozen.get("model").is_some() {
-                            frozen["model"] = serde_json::json!({"id":binding.model,"context_length":length,"output_limit":output.unwrap_or(length),"supported_parameters":supported,"reasoning_efforts":[],"pricing":serde_json::from_str::<serde_json::Value>(&prices).map_err(|_|ReaderError::NotRunnable)?});
+                            frozen.insert("model".into(), serde_json::json!({"id":binding.model,"context_length":length,"output_limit":output.unwrap_or(length),"supported_parameters":supported,"reasoning_efforts":[],"pricing":serde_json::from_str::<serde_json::Value>(&prices).map_err(|_|ReaderError::NotRunnable)?}));
                         }
                         entry.content = serde_json::to_string(&frozen).map_err(|_|ReaderError::NotRunnable)?;
                     }
@@ -242,13 +250,13 @@ impl WorkReader for ScopedReaders {
             let work = record.executable.ok_or(ReaderError::NotRunnable)?;
             if work.kind.census_composition().is_some() {
                 let (fence,epoch):(i64,i64)=db.query_row("SELECT lease_fence,epoch FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|ReaderError::StaleWork)?;
-                crate::work::check_fence(db,id,owner,work.attempt,fence as u64,epoch as u64,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
+                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
                 return crate::census::input(db,id).map_err(map_error);
             }
             let mut values = std::collections::BTreeMap::new();
             if work.kind.grill_composition().is_some(){
                 let (fence,epoch):(i64,i64)=db.query_row("SELECT lease_fence,epoch FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|ReaderError::StaleWork)?;
-                crate::work::check_fence(db,id,owner,work.attempt,fence as u64,epoch as u64,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
+                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
                 let contest=work.contest_id.ok_or(ReaderError::Forbidden)?;
                 let state=crate::grill::state(db,contest).map_err(map_error)?;
                 if state.state.is_terminal(){return Err(ReaderError::StaleWork);}
@@ -314,7 +322,7 @@ impl WorkReader for ScopedReaders {
             }
             if work.kind==WorkKind::JudgeTournament {
                 crate::tournaments::validate_execution(db,&work).map_err(map_error)?;
-                let raw:String=db.query_row("SELECT state_json FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=? AND judge_work_id=?",rusqlite::params![work.contest_id.unwrap().to_string(),work.round,work.replay,work.work_id.to_string()],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
+                let raw:String=db.query_row("SELECT state_json FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=? AND judge_work_id=?",rusqlite::params![work.contest_id.ok_or(ReaderError::Forbidden)?.to_string(),work.round,work.replay,work.work_id.to_string()],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
                 values.insert("tournament_frozen_judge".into(),raw);
             }
             if let Some(debate) = work.debate_id {
@@ -386,5 +394,35 @@ impl WorkReader for ScopedReaders {
                 crate::judge_repairs::get(db, id, attempt, *case).map_err(map_error)
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod damaged_dispatch_tests {
+    use super::*;
+    #[test]
+    fn recovery_can_inspect_damaged_work_but_dispatch_returns_a_useful_error() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE work(work_id TEXT,scheduling_meta TEXT,status TEXT,attempt INTEGER,runnable INTEGER,history_through INTEGER,lease_until TEXT,execution_deadline TEXT,error_json TEXT)").unwrap();
+        let id = WorkId::new();
+        let nick: MemberNick = "a".parse().unwrap();
+        // Missing inReplyToMessageId is structurally readable but never executable.
+        let meta = serde_json::json!({"work":{
+            "workId":id,"messageId":MessageId::new(),"kind":"reply","target":nick,
+            "contextId":"a","triggerEventId":EventId::new(),"historyThrough":"1","attempt":1
+        },"binding":{"model":"fixture/model","effort":"low"}});
+        db.execute(
+            "INSERT INTO work VALUES (?,?,'running',1,1,1,NULL,NULL,NULL)",
+            rusqlite::params![id.to_string(), meta.to_string()],
+        )
+        .unwrap();
+        assert!(
+            crate::work::record(&db, id).unwrap().is_some(),
+            "watchdog cleanup must retain access"
+        );
+        let error = owned(&db, &ExecutorKey::Member(nick), id).unwrap_err();
+        assert!(
+            matches!(error,ReaderError::StoreUnavailable{message} if message.contains("Saved executable work"))
+        );
     }
 }

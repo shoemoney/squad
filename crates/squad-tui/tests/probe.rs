@@ -172,6 +172,8 @@ fn committed_probe_states_at_both_viewports() {
         assert!(rows.contains("cannot predict"));
         assert!(rows.contains("Unexpected result"));
         assert!(rows.contains("Inseparable"));
+        assert!(rows.contains("Loose connector"));
+        assert!(!rows.contains("00000000-0000-4000-8000-"));
         insta::assert_snapshot!(format!("probe_{width}x{height}"), rows);
     }
 }
