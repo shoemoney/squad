@@ -4,6 +4,7 @@ Run with the review-kit Python dependencies (pyte/Pillow); no native captures.
 """
 import hashlib, json, os, shlex, sqlite3, subprocess as sp, sys, time
 from pathlib import Path
+from datetime import datetime
 sys.path.insert(0,str(Path(__file__).resolve().parent/'review-kit/v2'))
 from harness import Run
 from transcript import squad_session
@@ -69,9 +70,11 @@ class MeasuredRun(Run):
         if self.journal:self.journal.close()
 
 def streams():
-    r=MeasuredRun(binary,out/'eight-streams',(120,36),scenario='slow',members=7)
+    r=MeasuredRun(binary,out/'eight-streams',(120,36),scenario='slow',members=7,extra={'SQUAD_FX':os.environ.get('PERF_FX','off')})
     try:
-        r.launch(); r.wait('wizard.start'); r.send('c',label='chat'); idle(r,'room.ready')
+        r.launch(); r.wait('wizard.start'); r.send('c',label='chat')
+        if r.env['SQUAD_FX']=='full': time.sleep(3)
+        idle(r,'room.ready')
         dbpath=next((r.state_dir/'data').glob('sessions/*/squad.db'))
         def finals():
             with sqlite3.connect(dbpath) as db:return db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]
@@ -86,9 +89,22 @@ def streams():
                 if time.monotonic()>end:raise TimeoutError('eight finals not durable')
                 time.sleep(.01)
         elapsed=time.monotonic()-start
+        cpu_used=cpu(r)-before
         if sampler:sampler.wait()
         assert finals()-original==160, 'fixture roster must complete exactly eight replies per wave'
-        emit(metric='eight_streams',waves=20,completed=finals()-original,seconds=round(elapsed,3),cpu_percent=round(100*(cpu(r)-before)/elapsed,3),frames=len(frames(r))-n,rss_kib=int(ps(r,'rss')))
+        with sqlite3.connect(dbpath) as db:
+            attempts=db.execute('SELECT started_at,ended_at,target FROM attempts').fetchall()
+        edges=[]
+        for begin,end,member in attempts:
+            assert end is not None
+            edges.extend([(datetime.fromisoformat(begin),1),(datetime.fromisoformat(end),-1)])
+        active=peak=0
+        for _,delta in sorted(edges): active+=delta; peak=max(peak,active)
+        assert peak==8,(peak,'expected eight overlapping provider attempts')
+        assert len({row[2] for row in attempts})==8
+        emit(metric='eight_streams',fx=r.env['SQUAD_FX'],peak_overlapping_attempts=peak,waves=20,completed=finals()-original,seconds=round(elapsed,3),cpu_percent=round(100*cpu_used/elapsed,3),frames=len(frames(r))-n,rss_kib=int(ps(r,'rss')))
+        if r.env['SQUAD_FX']=='full':
+            time.sleep(3); idle(r,'room.ready.after-streams')
     finally:r.close()
 
 def chain():
