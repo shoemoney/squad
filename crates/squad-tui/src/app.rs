@@ -1606,7 +1606,11 @@ impl App {
                 .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
                 && matches!(
                     key.code,
-                    bindings::ENTER | bindings::RETRY | bindings::REGENERATE | bindings::STOP
+                    bindings::ENTER
+                        | bindings::SELECT
+                        | bindings::RETRY
+                        | bindings::REGENERATE
+                        | bindings::STOP
                 )
         }
     }
