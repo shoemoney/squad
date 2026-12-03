@@ -90,7 +90,7 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
             }
             _ => None,
         });
-    Paragraph::new(format!("{}\n\n> Enter: wait and resume this saved session later\n[p] Review paid switching\n[q] Quit; keep the saved session\n\n{}", squad_protocol::free_quota::line(reset), quote.or(app.session.last_error.as_deref()).or(app.transient.as_deref()).unwrap_or("")))
+    Paragraph::new(format!("{}\n\n> Enter: wait and resume this saved session later\n[p] Review paid switching\n[q] Quit; keep the saved session\n\n{}\n{}", squad_protocol::free_quota::line(reset), quote.unwrap_or(""), app.session.last_error.as_deref().or(app.transient.as_deref()).unwrap_or("")))
         .block(app.theme.panel_focused("Account free quota exhausted"))
         .wrap(Wrap { trim: false }).render(area, frame.buffer_mut());
     true

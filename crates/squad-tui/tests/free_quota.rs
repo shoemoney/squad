@@ -50,3 +50,36 @@ fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
     let reset = app(1);
     assert!(squad_tui::free_quota::reset(&reset).is_none());
 }
+
+#[test]
+fn paid_quote_and_a_spending_refusal_are_both_visible() {
+    let mut a = app(4102444800000);
+    let mut quoted = a.session.snapshot.events[0].clone();
+    quoted.base.id = EventId::new();
+    quoted.commit.seq = Cursor::new(2).unwrap();
+    quoted.content = EnvelopePayload::SystemNotice(SystemNotice {
+        code: Text::diagnostic("FREE_QUOTA_PAID_QUOTE:1000"),
+        text: Text::diagnostic("Paid continuation quote: up to $0.001000. Press c to accept."),
+        work_id: None,
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+    });
+    a.session.snapshot.events.push(quoted);
+    a.session.last_error =
+        Some("The quote exceeds today's spending cap. Raise the cap or wait for reset.".into());
+    let mut terminal = Terminal::new(TestBackend::new(100, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(text.contains("$0.001000"), "{text}");
+    assert!(text.contains("exceeds today's spending cap"), "{text}");
+    assert!(text.contains("[q] Quit"), "{text}");
+}
