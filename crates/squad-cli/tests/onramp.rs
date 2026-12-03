@@ -824,7 +824,9 @@ async fn review_cancelled_paid_scan_releases_inflight_holds() {
                 .iter()
                 .any(|m| m == "fixture/member0")
             {
-                tokio::task::yield_now().await;
+                // Let the current-thread runtime poll the fixture's HTTP socket,
+                // rather than continuously rescheduling this observation loop.
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
             }
         },
     )
