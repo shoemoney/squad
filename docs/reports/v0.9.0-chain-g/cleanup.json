@@ -1,0 +1,8 @@
+{
+  "target": "/data/cache/targets/chain-g",
+  "bytesBeforeRemoval": 169452579368,
+  "removed": true,
+  "checkedUtc": "2026-12-03T02:53:29.111844+00:00",
+  "source": "5cf6fcbd3c6d9c1ff12f8813249d8c9e03d9f780",
+  "additionalCargoAfterGate": false
+}

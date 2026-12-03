@@ -52,6 +52,8 @@ fn fixture() -> (App, SavedFollowup) {
         r.data = serde_json::json!({"findings":[{"finding":{"title":"Queue drops work", "severity":"high", "sourceVectorIds":["internal-vector-id"]}}]});
     }
     let s = SavedFollowup {
+        prd_staged: false,
+        prd_free_roster: false,
         mode: FollowupMode::Patch,
         question: refs.question,
         plan: refs.plan,

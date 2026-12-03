@@ -96,6 +96,7 @@ pub struct ResultPlan {
 }
 #[derive(Default)]
 pub struct NowWhat {
+    pub prd_recovery: crate::followup_recovery::PrdRecoveryState,
     pub chains: BTreeMap<EventId, crate::plan_chain::PlanChain>,
     pub chain_path: Option<PathBuf>,
     pub chain_error: Option<String>,
@@ -195,6 +196,7 @@ fn row(
         compact_label: Some(
             match action {
                 _ if label.starts_with("Retry") => label,
+                _ if label.starts_with("Write PRD") => label,
                 Action::FreshChain => "Start a fresh chain from this result",
                 Action::ChainFolder => "Open the file's folder path",
                 Action::Read if label == "Read the PRD" => "Read the PRD",
@@ -522,6 +524,17 @@ impl App {
                         .and_then(|raw| serde_json::from_str(raw).ok())
                 })
                 .or_else(|| {
+                    (lifecycle.kind == ContestKind::BassAckwardsPrd)
+                        .then(|| {
+                            crate::followup_sources::prd_setup_source(
+                                &self.session.snapshot.events,
+                                lifecycle.id,
+                                false,
+                            )
+                        })
+                        .flatten()
+                })
+                .or_else(|| {
                     self.now_what.pending_request.as_ref().and_then(|r| {
                         if let Request::FollowupStart { source, .. } = r {
                             Some(source.clone())
@@ -529,6 +542,22 @@ impl App {
                             None
                         }
                     })
+                })
+                .or_else(|| {
+                    (lifecycle.kind == ContestKind::BassAckwardsPrd)
+                        .then(|| self.now_what.prd_recovery.source.clone())
+                        .flatten()
+                })
+                .or_else(|| {
+                    (lifecycle.kind == ContestKind::BassAckwardsPrd)
+                        .then(|| {
+                            crate::followup_sources::prd_setup_source(
+                                &self.session.snapshot.events,
+                                lifecycle.id,
+                                true,
+                            )
+                        })
+                        .flatten()
                 }),
             id: lifecycle.id,
             kind: lifecycle.kind,
@@ -897,6 +926,11 @@ impl App {
                 "The key was rejected. Check and correct it before retrying.",
             ));
         }
+        // A fresh PRD quote can repair stage bounds and choose a checked free
+        // judge. Reopening models alone must not become the restored default.
+        if result.kind == ContestKind::BassAckwardsPrd {
+            return None;
+        }
         if terminal_reason.as_deref() == Some("MODEL_UNAVAILABLE")
             || errors
                 .iter()
@@ -1183,18 +1217,21 @@ impl App {
                 .and_then(|s| s.leader)
                 .map(|n| format!("Retry with {}", display_member(n.as_str())))
         } else if !good {
-            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
-                .ok()
-                .map(|s| {
-                    format!(
-                        "Retry with {}",
-                        s.participants
-                            .iter()
-                            .map(|n| display_member(n.as_str()))
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    )
-                })
+            self.followup_preview(result, retry).ok().map(|(s, _)| {
+                format!(
+                    "{} with {}",
+                    if crate::followup_sources::prd_action(result, retry) {
+                        "Write PRD"
+                    } else {
+                        "Retry"
+                    },
+                    s.participants
+                        .iter()
+                        .map(|n| display_member(n.as_str()))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })
         } else {
             None
         };
@@ -1202,6 +1239,8 @@ impl App {
             'r',
             if let Some(label) = retry_label.as_deref() {
                 label
+            } else if crate::followup_sources::prd_action(result, retry) {
+                "Write PRD again"
             } else if !good {
                 "Retry"
             } else if result.kind == ContestKind::BlowItUp {
@@ -1268,6 +1307,8 @@ impl App {
             'w',
             if is_prd {
                 "Revise the PRD"
+            } else if result.kind == ContestKind::BassAckwardsPrd {
+                "Write PRD (build spec)"
             } else {
                 "Write the PRD (build spec)"
             },
@@ -1407,7 +1448,9 @@ impl App {
                     .insert(index, format!("Unavailable: {reason}"));
                 continue;
             }
-            if option.action == Action::Rematch {
+            if option.action == Action::Rematch
+                && !crate::followup_sources::prd_action(result, option.action)
+            {
                 if let Err(reason) =
                     followup_request(result, option.action, &self.session.snapshot.context)
                 {
@@ -1682,6 +1725,11 @@ impl App {
             return;
         }
         if action == Action::Models {
+            if let Err(error) = self.prepare_prd_model_change() {
+                self.notice = Some(error);
+                self.dirty = true;
+                return;
+            }
             self.recovery_review = true;
             self.picker_requested = true;
             self.quit = true;
@@ -1763,7 +1811,12 @@ impl App {
             self.dirty = true;
             return;
         }
-        if (!self.free_room() || action != Action::Rematch)
+        let prd_action = self
+            .now_what
+            .result
+            .as_ref()
+            .is_some_and(|result| crate::followup_sources::prd_action(result, action));
+        if (!self.free_room() || action != Action::Rematch || prd_action)
             && self.now_what.confirmation != Some(action)
         {
             let estimate = self.now_what.result.as_ref().map_or_else(
@@ -1771,12 +1824,19 @@ impl App {
                 |r| result_price_preview(self, r, action),
             );
             self.now_what.confirmation = Some(action);
-            if matches!(
+            if (matches!(
                 action,
                 Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
-            ) && let Some(result) = &self.now_what.result
+            ) || prd_action)
+                && let Some(result) = &self.now_what.result
                 && let Ok((source, _)) = self.followup_preview(result, action)
             {
+                self.remember_prd_source(&source);
+                if let Err(error) = self.persist_plan_chains() {
+                    self.notice = Some(format!(
+                        "Source not saved; this price check is read-only. Continue retries saving before any work starts. {error}"
+                    ));
+                }
                 self.pending = Some(Request::FollowupQuote {
                     request_id: EventId::new(),
                     source,
@@ -1792,7 +1852,10 @@ impl App {
                             self.followup_preview(r, action)
                                 .ok()
                                 .map(|(source, content)| {
-                                    let subject = if content.plan.is_empty() {
+                                    let bounded_prd_summary = source.mode == FollowupMode::Prd && source.summary;
+                                    let subject = if bounded_prd_summary {
+                                        "a context-sized extractive summary of the saved goal, plan and findings (partial coverage)".into()
+                                    } else if content.plan.is_empty() {
                                         "the original question (no final plan yet)".into()
                                     } else if action == Action::Forge {
                                         if source.summary {
@@ -1822,7 +1885,13 @@ impl App {
                                             display_member(r.champion.as_deref().unwrap_or("the saved author"))
                                         )
                                     };
-                                    let words = if content.plan.is_empty() {
+                                    let subject = if source.mode == FollowupMode::Prd && source.prd_staged {
+                                        format!("{subject}, with smaller PRD stages")
+                                    } else { subject };
+                                    let words = if bounded_prd_summary {
+                                        content.question.split_whitespace().count() + content.plan.split_whitespace().count()
+                                            + content.findings.iter().map(|finding| finding.split_whitespace().count()).sum::<usize>()
+                                    } else if content.plan.is_empty() {
                                         content.question.split_whitespace().count()
                                     } else if action == Action::Forge {
                                         let count=|s:&str|if source.summary {squad_protocol::extractive_summary(s).split_whitespace().count()}else{s.split_whitespace().count()};
@@ -1855,7 +1924,11 @@ impl App {
                                     {
                                         "; a previous member is gone; using the current room"
                                     } else { "" };
-                                    format!("Using: {subject}, {words} words{ledger}{roster_notice}")
+                                    if bounded_prd_summary {
+                                        format!("Using: {subject}; original source {words} words{ledger}{roster_notice}")
+                                    } else {
+                                        format!("Using: {subject}, {words} words{ledger}{roster_notice}")
+                                    }
                                 })
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
@@ -1876,7 +1949,14 @@ impl App {
             ));
             self.now_what.menu.as_mut().unwrap().title.insert(
                 0,
-                format!("For: {}", crate::help::menus::action_label(action)),
+                format!(
+                    "For: {}",
+                    if prd_action {
+                        "Write PRD"
+                    } else {
+                        crate::help::menus::action_label(action)
+                    }
+                ),
             );
             if !self.now_what.quote_pending {
                 let free = self.free_room();
@@ -1913,10 +1993,16 @@ impl App {
             return;
         }
         let result = self.now_what.result.as_ref().unwrap().clone();
-        match followup_request(&result, action, &self.session.snapshot.context) {
+        match self
+            .followup_preview(&result, action)
+            .map(|(source, _)| Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            }) {
             Ok(mut request) => {
                 if let Request::FollowupStart { source, .. } = &mut request {
                     self.apply_followup_overrides(action, source);
+                    self.remember_prd_source(source);
                 }
                 if let Request::FreshMessage {
                     input,
@@ -1964,11 +2050,7 @@ pub fn followup_request(
     action: Action,
     context: &parser::ParseContext,
 ) -> Result<Request, String> {
-    let source = if action == Action::Rematch && result.repeat.is_some() {
-        result.repeat.clone().unwrap()
-    } else {
-        crate::followup_sources::source(result, action, context)?
-    };
+    let source = crate::followup_sources::source(result, action, context)?;
     Ok(Request::FollowupStart {
         request_id: EventId::new(),
         source,

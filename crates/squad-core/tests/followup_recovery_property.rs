@@ -75,6 +75,8 @@ fn fixture(
     (
         router,
         SavedFollowup {
+            prd_staged: false,
+            prd_free_roster: false,
             mode: FollowupMode::Prd,
             question,
             plan: Some(plan),

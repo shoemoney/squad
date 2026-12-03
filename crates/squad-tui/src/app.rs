@@ -58,6 +58,7 @@ pub struct App {
     pub recovery_min_context: Option<u64>,
     pub recovery_review: bool,
     pub picker_requested: bool,
+    pub prd_free_scan_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
@@ -434,6 +435,7 @@ impl App {
             now_what: Default::default(),
             readiness_admission: Default::default(),
             picker_requested: false,
+            prd_free_scan_requested: false,
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
             theme,
@@ -659,6 +661,9 @@ impl App {
             None
         };
         self.session.note_result(&result);
+        if matches!(&result, RequestResult::Rejected { .. }) {
+            self.observe_prd_refusal();
+        }
         self.awaiting_ack = false;
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });
@@ -669,6 +674,11 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                if matches!(&self.now_what.pending_request,
+                    Some(Request::FollowupStart { source, .. }) if source.mode == FollowupMode::Prd)
+                {
+                    self.recovery_review = false;
+                }
                 if std::mem::take(&mut self.now_what.quote_pending)
                     && let Some(action) = self.now_what.confirmation
                 {
@@ -719,7 +729,23 @@ impl App {
                 }
                 self.notice = None;
             }
-            RequestResult::PendingConfirmation { preflight, .. } => {
+            RequestResult::PendingConfirmation {
+                request_id,
+                preflight,
+                ..
+            } => {
+                if let Some(Request::FollowupStart {
+                    request_id: pending_id,
+                    source,
+                }) = self.now_what.pending_request.as_ref()
+                    && source.mode == FollowupMode::Prd
+                {
+                    // A checked PRD recovery still requires this visible review.
+                    // Its Enter default must approve only the matching PRD plan.
+                    self.recovery_review = *pending_id == request_id
+                        && matches!(&preflight, PendingPreflight::Contest(plan)
+                            if plan.kind == ContestKind::BassAckwardsPrd);
+                }
                 self.session.snapshot.preflights = vec![preflight];
                 self.notice = Some(bindings::admission_hint());
                 // The direct request and its draft remain pending until admission.

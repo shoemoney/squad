@@ -213,7 +213,11 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             {
                 return true;
             }
-            if option.action == RecoveryAction::Models {
+            let prd_refusal = recovery.details["prdProgression"].is_object()
+                || app.now_what.blocked_action == Some(crate::now_what::Action::Prd)
+                || app.now_what.confirmation == Some(crate::now_what::Action::Prd);
+            let prd_free_scan = recovery.details["prdFreeScan"] == true;
+            if option.action == RecoveryAction::Models && !prd_refusal {
                 app.recovery_min_context = recovery.details["contextFailures"]
                     .as_array()
                     .and_then(|failures| {
@@ -245,6 +249,12 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     });
                 app.recovery_review = true;
             }
+            if option.action == RecoveryAction::Models && prd_refusal {
+                // Full-source bounds are irrelevant after the PRD draft has
+                // selected summary and smaller stages; quote the new recipe.
+                app.recovery_min_context = None;
+            }
+            app.record_prd_recovery_choice(&option);
             app.session.dismiss_error();
             app.notice = None;
             app.recovery_scroll = 0;
@@ -260,11 +270,25 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     }
                 }
                 RecoveryAction::Models => {
+                    if let Some(source) = option
+                        .draft
+                        .as_deref()
+                        .and_then(|draft| serde_json::from_str::<SavedFollowup>(draft).ok())
+                        .filter(|source| source.mode == squad_protocol::FollowupMode::Prd)
+                    {
+                        app.remember_prd_source(&source);
+                    }
+                    if let Err(error) = app.prepare_prd_model_change() {
+                        app.notice = Some(error);
+                        app.dirty = true;
+                        return true;
+                    }
                     app.recovery_entry_tokens = Some(
                         option
                             .entry_tokens
                             .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
                     );
+                    app.prd_free_scan_requested = prd_free_scan;
                     app.picker_requested = true;
                     app.quit = true;
                 }
@@ -296,6 +320,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     {
                         app.choose_now_what(crate::now_what::Action::Back);
                     } else if !app.return_to_guided_admission(option.action == RecoveryAction::Edit)
+                        && !(option.action == RecoveryAction::Edit
+                            && prd_refusal
+                            && app.edit_prd_recovery())
                     {
                         app.focus_input = true;
                     }
@@ -308,10 +335,18 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                             {
                                 app.now_what.lineage = Some((prior, action));
                             }
-                            app.pending = Some(Request::FollowupStart {
+                            app.remember_prd_source(&source);
+                            let request = Request::FollowupStart {
                                 request_id: EventId::new(),
                                 source,
-                            });
+                            };
+                            app.now_what.pending_request = Some(request.clone());
+                            if let Err(error) = app.persist_plan_chains() {
+                                app.notice = Some(error);
+                                app.dirty = true;
+                                return true;
+                            }
+                            app.pending = Some(request);
                             app.now_what.menu = None;
                             app.now_what.unavailable_actions.clear();
                             app.dirty = true;
@@ -497,6 +532,13 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         std::borrow::Cow::Owned(format!("{repair}\n\n{cause}"))
     } else {
         std::borrow::Cow::Borrowed(cause)
+    };
+    let text = if recovery.details["prdLoopGuard"].is_object() {
+        std::borrow::Cow::Owned(format!(
+            "This PRD configuration was already refused. The selected option changes the approach.\n\n{text}"
+        ))
+    } else {
+        text
     };
     let details = Rect {
         y: inner.y + 2,

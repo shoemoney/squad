@@ -365,12 +365,42 @@ pub async fn run(
 ) -> Result<Option<SavedSetup>, String> {
     run_with_min_context(options, environment, existing, reuse_session, None).await
 }
+
 pub async fn run_with_min_context(
     options: &LoadOptions,
     environment: &BTreeMap<String, String>,
     existing: Option<&SquadConfig>,
     reuse_session: bool,
     minimum_context: Option<u64>,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(
+        options,
+        environment,
+        existing,
+        reuse_session,
+        minimum_context,
+        false,
+    )
+    .await
+}
+
+/// PRD budget recovery explicitly offers a free roster; its scan and defaults
+/// must not silently inherit the paid session's selection or full-source bounds.
+pub async fn run_prd_free_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(options, environment, Some(existing), true, None, true).await
+}
+
+async fn run_with_recovery_class(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+    reuse_session: bool,
+    minimum_context: Option<u64>,
+    prd_free_recovery: bool,
 ) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
     let result = run_inner(
@@ -379,6 +409,7 @@ pub async fn run_with_min_context(
         existing,
         reuse_session,
         minimum_context,
+        prd_free_recovery,
     )
     .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
@@ -392,6 +423,7 @@ async fn run_inner(
     existing: Option<&SquadConfig>,
     reuse_session: bool,
     minimum_context: Option<u64>,
+    prd_free_recovery: bool,
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -434,7 +466,7 @@ async fn run_inner(
     let mut pending = std::collections::VecDeque::new();
     let mut status = String::new();
     let mut tone = Tone::Plain;
-    let mut free_only = false;
+    let mut free_only = prd_free_recovery;
     let mut validated = false;
     if existing.is_some() {
         let theme = setup_theme(guard.capabilities().background);
@@ -454,7 +486,7 @@ async fn run_inner(
         guard.detect_background();
         match validate_key(&base, &key).await {
             Ok(free) => {
-                free_only = free;
+                free_only = prd_free_recovery || free;
                 validated = true;
             }
             Err(message) => {
@@ -651,7 +683,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                 tone = Tone::Plain;
                             }
                             Some(Ok(free)) => {
-                                free_only = free;
+                                free_only = prd_free_recovery || free;
                                 validated = true;
                             }
                             Some(Err(message)) => {

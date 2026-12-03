@@ -638,6 +638,156 @@ fn repaired_roster_review_preselects_confirm_and_enter_submits_the_displayed_pla
     assert!(!a.recovery_review);
 }
 
+fn checked_followup_for_review(request_id: EventId, mode: FollowupMode) -> Request {
+    Request::FollowupStart {
+        request_id,
+        source: SavedFollowup {
+            mode,
+            question: EventId::new(),
+            plan: None,
+            final_entries: vec![],
+            findings: vec![],
+            participants: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into(),
+            leader: Some("a".parse().unwrap()),
+            summary: true,
+            prd_staged: mode == FollowupMode::Prd,
+            prd_free_roster: false,
+        },
+    }
+}
+
+fn paid_confirmation_for_review(request_id: EventId, kind: ContestKind) -> (RequestResult, PlanId) {
+    let plan_id = PlanId::new();
+    (
+        RequestResult::PendingConfirmation {
+            request_id,
+            cursor: Cursor::new(1).unwrap(),
+            preflight: PendingPreflight::Contest(ContestPreflight {
+                contest_id: ContestId::new(),
+                kind,
+                plan_id,
+                expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
+                estimate: DebateEstimate {
+                    estimated_usd: 1.,
+                    reserved_usd: 2.,
+                    remaining_usd: 10.,
+                    model_calls: 9,
+                },
+                participants: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into(),
+                confirmation_required: true,
+                warning: None,
+                settings: serde_json::json!({}),
+            }),
+        },
+        plan_id,
+    )
+}
+
+#[test]
+fn matching_checked_paid_prd_confirmation_preselects_approve_and_enter_confirms() {
+    let mut a = app();
+    a.session.dismiss_error();
+    let request_id = EventId::new();
+    a.now_what.pending_request = Some(checked_followup_for_review(request_id, FollowupMode::Prd));
+    let (result, plan_id) = paid_confirmation_for_review(request_id, ContestKind::BassAckwardsPrd);
+    a.acknowledge(result);
+    assert!(a.recovery_review);
+    assert!(
+        a.pending.is_none(),
+        "review must not dispatch paid work automatically"
+    );
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect();
+    assert!(
+        text.contains("[Enter/Y Confirm]") && text.contains("reserve $2.0000"),
+        "{text}"
+    );
+    a.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        matches!(a.pending, Some(Request::ContestConfirm { plan_id: id, .. }) if id == plan_id)
+    );
+    assert!(!a.recovery_review);
+}
+
+#[test]
+fn unrelated_stale_and_native_direct_confirmations_keep_enter_to_cancel() {
+    for case in [
+        "stale_request",
+        "different_mode",
+        "different_contest",
+        "native_direct",
+    ] {
+        let mut a = app();
+        a.session.dismiss_error();
+        let request_id = EventId::new();
+        let kind = if case == "different_contest" {
+            ContestKind::Forge
+        } else {
+            ContestKind::BassAckwardsPrd
+        };
+        if case != "native_direct" {
+            a.now_what.pending_request = Some(checked_followup_for_review(
+                if case == "stale_request" {
+                    EventId::new()
+                } else {
+                    request_id
+                },
+                if case == "different_mode" {
+                    FollowupMode::Forge
+                } else {
+                    FollowupMode::Prd
+                },
+            ));
+        }
+        // A stale or differently typed PRD response must clear a prior review.
+        a.recovery_review = matches!(case, "stale_request" | "different_contest");
+        let (result, plan_id) = paid_confirmation_for_review(request_id, kind);
+        a.acknowledge(result);
+        assert!(!a.recovery_review, "{case}");
+        a.handle(
+            crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            matches!(a.pending, Some(Request::ContestCancel { plan_id: id, .. }) if id == plan_id),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn rejected_checked_prd_never_arms_or_leaks_the_confirmation_default() {
+    for prior_review in [false, true] {
+        let mut a = app();
+        a.session.dismiss_error();
+        let request_id = EventId::new();
+        a.now_what.pending_request =
+            Some(checked_followup_for_review(request_id, FollowupMode::Prd));
+        a.recovery_review = prior_review;
+        a.acknowledge(RequestResult::Rejected {
+            request_id,
+            error: squad_core::router::error(
+                ErrorCode::DAILY_MAX_REACHED,
+                "Checked PRD no longer fits",
+            ),
+        });
+        assert!(!a.recovery_review);
+        assert!(a.pending.is_none());
+    }
+}
+
 #[test]
 fn missing_source_edit_opens_a_fresh_mode_brief_without_submitting_work() {
     let mut a = app();
