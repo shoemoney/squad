@@ -152,6 +152,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     if cli.mcp_http.is_none()
         && matches!(cli.command, None | Some(Command::Setup))
         && (cli.plain || !presentation.fullscreen)
+        && !(std::io::stdin().is_terminal()
+            && std::io::stdout().is_terminal()
+            && (cli.plain || presentation.plain || std::env::var("TERM").as_deref() == Ok("dumb")))
     {
         let plain =
             cli.plain || presentation.plain || std::env::var("TERM").as_deref() == Ok("dumb");
@@ -292,6 +295,27 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);
     options.env_file = cli.env_file;
     options.data_dir = cli.data_dir;
+    if cli
+        .command
+        .as_ref()
+        .is_none_or(|command| matches!(command, Command::Setup))
+        && (cli.plain || presentation.plain || std::env::var("TERM").as_deref() == Ok("dumb"))
+        && std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal()
+    {
+        return squad_cli::async_runtime::build()
+            .map_err(|_| "Cannot start plain runtime.")?
+            .block_on(squad_cli::plain::run(
+                options,
+                environment,
+                cli.resume,
+                matches!(cli.command, Some(Command::Setup)),
+            ))
+            .map_err(|error| CliFailure {
+                code: error.code,
+                message: error.message,
+            });
+    }
     let mut effective = squad_protocol::config::EffectiveEnvironment::load(&options, &environment);
     effective.errors.extend(environment_errors);
     // Catalog discovery needs neither credentials nor a room/session allocation.
