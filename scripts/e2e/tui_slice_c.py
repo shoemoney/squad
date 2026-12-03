@@ -4,6 +4,7 @@ Each registered case is run at both release geometries. No help-index navigation
 is used to manufacture an origin. Frames and state receipts remain with the run.
 """
 import json
+import hashlib
 import re
 import sqlite3
 import contextlib
@@ -898,6 +899,13 @@ def admission_wait(r):
 
 
 def register(execute, binary, output, sizes):
+    (output / 'slice-c-manifest.json').write_text(json.dumps({
+        'module_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        'mapping_sha256': hashlib.sha256(Path(__file__).with_suffix('.json').read_bytes()).hexdigest(),
+        'sizes': sizes,
+        'cases': [{'name': name, 'feature_ids': ids, 'defect': defect}
+                  for name, ids, _, _, _, defect, _ in CASES],
+    }, indent=2) + '\n')
     def owned_case(name, size, scenario, fn, extra, setup):
         from harness import Run
         r = Run(binary, output / (name + '-' + str(size[0]) + 'x' + str(size[1])),
