@@ -65,8 +65,8 @@ MOCK
 chmod +x "$fixture/bin/gh" "$fixture/bin/curl"
 update() { "$root/scripts/update-homebrew-tap.sh" "$@"; }
 update_env() {
-  # Pass overrides to the subprocess explicitly. Temporary assignments on nested
-  # shell functions do not propagate consistently through Bash 3.2 and newer Bash.
+  # Pass overrides to the subprocess explicitly instead of relying on temporary
+  # assignments propagating through nested functions across Bash versions.
   local assignment=$1
   shift
   env "$assignment" "$root/scripts/update-homebrew-tap.sh" "$@"

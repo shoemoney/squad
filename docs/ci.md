@@ -145,7 +145,7 @@ Keep runner credential files private; do not include them in support archives.
 
 Self-hosted Rust and native setup jobs run `scripts/ci-prune-target.sh` in an
 `always()` cleanup step. Rust also checks storage before building. The guard
-retains warm artifacts until the target exceeds 150 GiB or available disk falls
+retains warm artifacts until the target exceeds 200 GiB or available disk falls
 below 60 GiB, then uses `cargo clean --offline`. Downloaded crates and toolchains
 remain. Each guard logs target size and available disk; runner jobs stay serial
 on each machine.
