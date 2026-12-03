@@ -17,6 +17,28 @@ pub struct ChainReferences {
 #[cfg(test)]
 mod prd_repeat_tests {
     use super::*;
+    fn committed(content: EnvelopePayload) -> CommittedEnvelope {
+        let now = std::time::SystemTime::now().into();
+        CommittedEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::Me,
+                recipients: vec![Recipient::Me],
+                created_at: now,
+            },
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: now,
+                commit_index: 0,
+                commit_size: 1,
+            },
+            content,
+        }
+    }
     fn refused_prd() -> ResultPlan {
         let question = EventId::new();
         let plan = EventId::new();
@@ -147,6 +169,66 @@ mod prd_repeat_tests {
         assert_eq!(retry.action, Action::Prd);
         assert!(retry.label.starts_with("Write PRD"));
         assert!(!retry.label.contains("Rematch"));
+    }
+    #[test]
+    fn native_prd_original_word_count_uses_goal_instead_of_control_placeholder() {
+        const GOAL: &str = "Deliver a usable offline marketplace with clear acceptance tests";
+        for direct_setup in [false, true] {
+            let mut app = App::new(
+                crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+            );
+            app.session.snapshot.context.roster =
+                ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+            let mut result = refused_prd();
+            let control = committed(EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new("@all $bass_ackwards_prd placeholder").unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: "control placeholder".into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(result.id),
+            }));
+            let setup = committed(EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+                contest_id: result.id,
+                kind: ContestKind::BassAckwardsPrd,
+                script_version: Text::new("fixture").unwrap(),
+                participants: app.session.snapshot.context.roster.clone(),
+                source_event_ids: vec![],
+                settings: serde_json::json!({"endResult":GOAL}),
+            }));
+            let source: SavedFollowup = serde_json::from_value(serde_json::json!({
+                "mode":"prd","question":if direct_setup { setup.base.id } else { control.base.id },
+                "plan":null,"finalEntries":[],"findings":[],"participants":["a","b","c"],"leader":"a",
+                "summary":true,"prdStaged":true
+            })).unwrap();
+            result.repeat = Some(source.clone());
+            app.session.snapshot.events.extend([control, setup]);
+            let (preview_source, content) = app.followup_preview(&result, Action::Prd).unwrap();
+            assert_eq!(
+                preview_source, source,
+                "disclosure must not rewrite canonical source identities"
+            );
+            assert_eq!(content.question, GOAL);
+            assert_eq!(content.question.split_whitespace().count(), 9);
+            assert!(content.plan.is_empty() && content.findings.is_empty());
+            app.now_what.result = Some(result);
+            app.choose_now_what(Action::Prd);
+            assert!(
+                app.now_what
+                    .menu
+                    .as_ref()
+                    .unwrap()
+                    .title
+                    .join("\n")
+                    .contains("original source 9 words")
+            );
+        }
     }
 }
 fn belongs(e: &EnvelopePayload, id: ContestId) -> bool {
@@ -347,7 +429,7 @@ impl App {
             source.prd_free_roster = false;
         }
         self.apply_followup_overrides(action, &mut source);
-        let content = resolve_saved_followup(&source, |id| {
+        let mut content = resolve_saved_followup(&source, |id| {
             self.session
                 .snapshot
                 .events
@@ -355,8 +437,51 @@ impl App {
                 .find(|e| e.base.id == id)
                 .map(|e| e.content.clone())
         })?;
+        project_native_prd_goal(&source, &self.session.snapshot.events, &mut content);
         Ok((source, content))
     }
+}
+/// Match the engine's bare-native goal while retaining canonical source IDs.
+pub(crate) fn project_native_prd_goal(
+    source: &SavedFollowup,
+    events: &[CommittedEnvelope],
+    content: &mut FollowupContent,
+) {
+    if source.mode == FollowupMode::Prd
+        && source.plan.is_none()
+        && source.findings.is_empty()
+        && source.final_entries.is_empty()
+        && let Some(goal) = native_prd_goal(events, source.question)
+    {
+        content.question = goal.to_owned();
+    }
+}
+fn native_prd_goal(events: &[CommittedEnvelope], question: EventId) -> Option<&str> {
+    let event = events.iter().find(|event| event.base.id == question)?;
+    let setup = match &event.content {
+        EnvelopePayload::BassAckwardsPrdSetup(setup) => setup,
+        EnvelopePayload::UserMessage(message)
+            if !message
+                .input
+                .text
+                .as_str()
+                .starts_with(SAVED_FOLLOWUP_PREFIX) =>
+        {
+            let contest = message.contest_id?;
+            events
+                .iter()
+                .filter_map(|event| match &event.content {
+                    EnvelopePayload::BassAckwardsPrdSetup(setup) if setup.contest_id == contest => {
+                        Some((event.commit.seq, setup))
+                    }
+                    _ => None,
+                })
+                .min_by_key(|(seq, _)| *seq)?
+                .1
+        }
+        _ => return None,
+    };
+    setup.settings.get("endResult")?.as_str()
 }
 pub(crate) fn rematch_roster_changed(result: &ResultPlan, context: &parser::ParseContext) -> bool {
     if let Some(repeat) = &result.repeat {

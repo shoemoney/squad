@@ -217,7 +217,6 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 || app.now_what.blocked_action == Some(crate::now_what::Action::Prd)
                 || app.now_what.confirmation == Some(crate::now_what::Action::Prd);
             let prd_free_scan = recovery.details["prdFreeScan"] == true;
-            app.record_prd_recovery_choice(&option);
             if option.action == RecoveryAction::Models && !prd_refusal {
                 app.recovery_min_context = recovery.details["contextFailures"]
                     .as_array()
@@ -255,6 +254,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 // selected summary and smaller stages; quote the new recipe.
                 app.recovery_min_context = None;
             }
+            app.record_prd_recovery_choice(&option);
             app.session.dismiss_error();
             app.notice = None;
             app.recovery_scroll = 0;

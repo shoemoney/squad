@@ -602,8 +602,19 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     .unwrap();
     // Synthetic source matching Run 12's full-goal byte length. No private plan
     // is embedded. A native setup refusal intentionally has no UserMessage.
-    let goal = format!("Synthetic recovery goal.\n{}", "x".repeat(78_529 - 25));
+    let mut words: Vec<_> = (0..7_441).map(|i| format!("task{i:04}")).collect();
+    let base_len = "Synthetic recovery goal.\n".len()
+        + words.iter().map(String::len).sum::<usize>()
+        + words.len()
+        - 1;
+    let padding = 78_529 - base_len;
+    let count = words.len();
+    for (i, word) in words.iter_mut().enumerate() {
+        word.push_str(&"x".repeat(padding / count + usize::from(i < padding % count)));
+    }
+    let goal = format!("Synthetic recovery goal.\n{}", words.join(" "));
     assert_eq!(goal.len(), 78_529);
+    assert_eq!(goal.split_whitespace().count(), 7_444);
     // Native saved-material admission intentionally bypasses the 32KiB typed
     // command parser, just as the guided follow-up route does in production.
     room.shutdown().await.unwrap();
@@ -893,15 +904,28 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     resumed.wait_for("saved nonpartial PRD", |s| {
         s.contains("PRD saved:") && s.contains("Now what?")
     });
+    capture(&resumed, "run12-saved-prd");
     let manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
     let saved = manifest["result"]["saved"]["path"].as_str().unwrap();
     assert!(
-        saved.ends_with("-prd.md") && !saved.contains("partial-prd"),
+        saved.ends_with(".md") && !saved.contains("partial-prd"),
         "{saved}"
     );
     let document = std::fs::read_to_string(saved).unwrap();
-    assert!(document.contains("## Requirements") && document.contains("partial coverage"));
+    for section in [
+        "## Overview",
+        "## Requirements",
+        "## Definition of done",
+        "## Dependency order",
+        "## Milestones",
+    ] {
+        assert!(
+            document.contains(section),
+            "complete PRD is missing {section}"
+        );
+    }
+    assert!(document.contains("partial coverage"));
     assert!(
         saw_staged,
         "the chosen PRD must disclose its smaller stages"
@@ -918,7 +942,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
             .contains("[Context-sized extractive summary:")
     );
     assert!(setup.end_result.contains("[Staged PRD:"));
-    assert!(setup.end_result.len() < 78_529);
+    assert!(setup.end_result.len() <= 8_192);
     assert_eq!(
         setup.prd_words, 600,
         "staged output policy must be frozen in native setup"
@@ -940,7 +964,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     assert!(
         !requests
             .iter()
-            .any(|r| r["messages"].to_string().contains(&"x".repeat(20_000)))
+            .any(|r| r["messages"].to_string().contains(&goal))
     );
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);

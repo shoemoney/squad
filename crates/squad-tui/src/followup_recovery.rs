@@ -120,7 +120,15 @@ impl App {
                 .find(|event| event.base.id == id)
                 .map(|event| event.content.clone())
         })
-        .ok();
+        .ok()
+        .map(|mut content| {
+            crate::followup_sources::project_native_prd_goal(
+                &source,
+                &self.session.snapshot.events,
+                &mut content,
+            );
+            content
+        });
         let failure = error.recovery.as_ref().and_then(|recovery| recovery.details["prdStateKey"].as_str()).filter(|key| !key.is_empty()).map_or_else(
             || serde_json::json!({"code":error.code,"text":error.text,"quotedFailure":error.recovery.as_ref().map(|recovery| &recovery.details["quotedFailure"])}),
             |key| serde_json::json!({"prdStateKey":key}),
@@ -227,7 +235,7 @@ impl App {
         let Some(source) = &self.now_what.prd_recovery.source else {
             return false;
         };
-        let Ok(content) = resolve_saved_followup(source, |id| {
+        let Ok(mut content) = resolve_saved_followup(source, |id| {
             self.session
                 .snapshot
                 .events
@@ -237,6 +245,11 @@ impl App {
         }) else {
             return false;
         };
+        crate::followup_sources::project_native_prd_goal(
+            source,
+            &self.session.snapshot.events,
+            &mut content,
+        );
         let prefix = "@all $bass_ackwards_prd ";
         let material = content.material(FollowupMode::Prd, source.summary);
         let draft = format!("{prefix}{}", crate::now_what::literal(&material));
@@ -494,6 +507,58 @@ mod prd_loop_tests {
                 .contains("Actual canonical plan ready for editing")
         );
         assert!(app.input.text().contains("$bass_ackwards_prd"));
+        assert!(app.pending.is_none());
+    }
+    #[test]
+    fn legacy_prd_recovery_edit_opens_native_goal_instead_of_placeholder() {
+        const GOAL: &str = "Actual saved PRD goal for an offline marketplace";
+        let mut app = app();
+        let source = source();
+        let contest = ContestId::new();
+        app.session.snapshot.context.roster = source.participants.clone();
+        app.session.snapshot.events.push(committed(
+            source.question,
+            EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new("@all $bass_ackwards_prd placeholder").unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: "control placeholder".into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(contest),
+            }),
+        ));
+        app.session.snapshot.events.push(committed(
+            EventId::new(),
+            EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+                contest_id: contest,
+                kind: ContestKind::BassAckwardsPrd,
+                script_version: Text::new("fixture").unwrap(),
+                participants: source.participants.clone(),
+                source_event_ids: vec![],
+                settings: serde_json::json!({"endResult":GOAL}),
+            }),
+        ));
+        app.remember_prd_source(&source);
+        app.session.error_payload = Some(refusal(&source));
+        assert!(crate::recovery::key(
+            &mut app,
+            &crossterm::event::KeyEvent::new(
+                crossterm::event::KeyCode::Char('e'),
+                crossterm::event::KeyModifiers::NONE
+            )
+        ));
+        assert!(app.input.text().contains(GOAL));
+        assert!(!app.input.text().contains("control placeholder"));
+        assert_eq!(
+            app.now_what.prd_recovery.source.as_ref().unwrap().question,
+            source.question
+        );
         assert!(app.pending.is_none());
     }
     #[test]

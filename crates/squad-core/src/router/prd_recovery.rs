@@ -298,7 +298,7 @@ impl Router {
             } else {
                 format!(
                     "{label} (maximum ${:.2})",
-                    price.as_ref().unwrap().reserved_usd
+                    (price.as_ref().unwrap().reserved_usd * 100.).ceil() / 100.
                 )
             };
             progression.insert(index.to_string(), kind.into());
