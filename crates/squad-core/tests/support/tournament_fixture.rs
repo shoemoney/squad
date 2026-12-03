@@ -1,13 +1,17 @@
 //! Shared real-router tournament fixture; no provider traffic leaves loopback.
 use super::*;
+#[path = "workflow_capacity.rs"]
+mod workflow_capacity;
 
 pub(super) struct Fixture {
     pub(super) _dir: tempfile::TempDir,
     pub(super) config: SquadConfig,
     pub(super) fake: FakeOpenRouter,
+    _capacity: tokio::sync::OwnedSemaphorePermit,
 }
 impl Fixture {
     pub(super) async fn new() -> Self {
+        let capacity = workflow_capacity::acquire().await;
         let dir = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let options = config::LoadOptions {
             env_file: None,
@@ -44,6 +48,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            _capacity: capacity,
         }
     }
     pub(super) async fn open(&self, mode: OpenMode) -> RoomHandle {

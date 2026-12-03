@@ -10,15 +10,18 @@ retries = 0
 # The largest scaled completion guard is 900s. Leave diagnostic/cleanup room.
 slow-timeout = { period = "60s", terminate-after = 20 }
 
-# This integration test repeatedly restores five 5000-word plans while driving
-# seven follow-up paths. Its original 45s TOTAL settle caps measure real elapsed
-# time and compete with other CPU-heavy tests for runner CPU/memory bandwidth.
-# Reserve every nextest slot so that timing contract has exclusive test CPU.
-# External hunt stress and unrelated services remain running.
+# These two integration scenarios repeatedly restore growing saved histories
+# across many follow-up paths (including five 5000-word plans). Their original
+# 45s TOTAL settle caps compete with heavy tests for runner CPU/memory bandwidth.
+# Reserve every nextest slot for their real-time contracts. External hunt stress
+# and unrelated services remain running; result/privacy/call assertions stay.
 [test-groups.wall-clock-completion]
 max-threads = 1
 
 [[profile.default.overrides]]
-filter = "binary_id(=squad-tui::now_what_workflows) & test(=realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts)"
+filter = """
+(binary_id(=squad-tui::now_what_workflows) & test(=realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts)) |
+(binary_id(=squad-tui::now_what_workflows) & test(=offline_each_menu_option_chains_saves_and_uses_fresh_provider_context))
+"""
 test-group = "wall-clock-completion"
 threads-required = "num-test-threads"

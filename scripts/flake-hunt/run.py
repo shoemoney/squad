@@ -39,7 +39,7 @@ if args.phase == 'verification':
     settings = [settings[i] for i in (0, 2, 3, 4, 6)]
     # Discovery already includes a complete one-thread suite. Confirm fixes
     # with four or sixteen workers, including both slow/midnight conditions.
-    settings[0] = (1, 'UTC', False, False, False)
+    settings[0] = (4, 'UTC', False, False, False)
     # Vary the timezone separately; the final case combines slow syncs and midnight.
     settings[2] = (16, 'Asia/Tokyo', True, False, False)
 overall_code = 0

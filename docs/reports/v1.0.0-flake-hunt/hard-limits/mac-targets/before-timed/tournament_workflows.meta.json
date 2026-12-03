@@ -1,0 +1,24 @@
+{
+  "phase": "before-timed",
+  "target": "tournament_workflows",
+  "command": [
+    "/home/shoemoney/squad-targets/flakes/debug/deps/tournament_workflows-f6793282207b3f82",
+    "--test-threads",
+    "20",
+    "-Z",
+    "unstable-options",
+    "--format",
+    "json",
+    "--report-time"
+  ],
+  "head": "1e4d56b352ef0572cb908c5393a3210deb58e944",
+  "build_revision": "bdcf87b234002df6b9dfd975009e6cb2fb2b4489",
+  "threads": 20,
+  "stress": true,
+  "slow_sync_ms": 2,
+  "realtime_fixture_root": "/home/shoemoney/squad-targets/flakes-tools/mac-target-disk-before-timed",
+  "reporter_only_runtime_bootstrap": true,
+  "started_epoch": 1796333708.6375613,
+  "duration_s": 34.54411292076111,
+  "exit_code": 101
+}

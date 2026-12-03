@@ -1,5 +1,7 @@
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/workflow_capacity.rs"]
+mod workflow_capacity;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -14,9 +16,11 @@ struct Fixture {
     _dir: tempfile::TempDir,
     config: SquadConfig,
     fake: FakeOpenRouter,
+    _capacity: tokio::sync::OwnedSemaphorePermit,
 }
 impl Fixture {
     async fn scenario(count: usize, scenario: Scenario) -> Self {
+        let capacity = workflow_capacity::acquire().await;
         let dir = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let options = config::LoadOptions {
             env_file: None,
@@ -58,6 +62,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            _capacity: capacity,
         }
     }
     async fn open(&self, mode: OpenMode) -> RoomHandle {
