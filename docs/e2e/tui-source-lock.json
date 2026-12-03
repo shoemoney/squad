@@ -1,11 +1,13 @@
 {
   "crates/squad-cli/src/cli.rs": "f1a9c3c139b459475aa56a9fd0901c087d9d4cdcf7b8ccd2cda8ff458af721e9",
   "crates/squad-cli/src/lib.rs": "2409defa2ede548b46eecc871950df7e1b9071ecc76031a5f1ef7b653bd6db35",
-  "crates/squad-cli/src/main.rs": "8d8e21b7ccacad2115c4aa5bcfc76d4613227faf5936d13c204493b49bc7f4a5",
+  "crates/squad-cli/src/main.rs": "cee121d7906064a07b292607c7409bf87b752c11a6a046a29246d757ddf9167d",
   "crates/squad-cli/src/models.rs": "b098a12609d5a8c25b86cf72bc9ddf63384cfa17f402d3d6aaecc5d3ff070f9b",
   "crates/squad-cli/src/onboarding.rs": "8a157e362c24fad29fb721b55e6e2eab48c04b4da2a2646be6bb4bb31601ad65",
   "crates/squad-cli/src/sessions.rs": "2f25281818ba3f9820e4bc722765a3867f1a9c2dc4ae4631041644b7cf4f19d7",
-  "crates/squad-cli/src/wizard.rs": "1201d281fdd84659079d694ce102a31479ea2a8cdbe4d12b135e9c78cbc1c55c",
+  "crates/squad-cli/src/wizard/scan_plan.rs": "290a43621f877a84469216bce813a07699a697c490e4b8532c0ea86c5ef64bd2",
+  "crates/squad-cli/src/wizard/setup_destination.rs": "6104056591ba25fb27df11f5556af45817edeab49da5d5cc371fe359906f8018",
+  "crates/squad-cli/src/wizard.rs": "a3d7c941a1d67ed146b7680cc47d275f274ac0f3c4bace19cdeadebd6b4a1b80",
   "crates/squad-protocol/src/parser/parser.rs": "5841b5c9df6708a3304038cf4020d8704b48d8d71a6648095949904dfc1d4a46",
   "crates/squad-tui/src/accessibility.rs": "508ed0217a3340c4d5153e5fa793d8dd405dbd091710a3c04ca296b7c88dd411",
   "crates/squad-tui/src/actions.rs": "6c62bac57ddc513d9ad210f95d92d6c78639102182f520d5d2c0b3b1b19a7c57",
@@ -153,5 +155,5 @@
   "crates/squad-tui/src/widgets/transcript.rs": "fffee93ebdc96800be69b492d0984c23b05f237cbb98a2163eec2444a1682494",
   "crates/squad-tui/src/widgets/tune.rs": "0d3c31f6fb716968ea44ff5fd52c928b1847fd09bf02148e07da6567d4a88cf3",
   "crates/squad-tui/src/widgets/verdict.rs": "624238c2f64045d4b834bc7d867835f2b012b7e590a6d14ea88c8f870efe7536",
-  "crates/squad-tui/src/wizard.rs": "b78f6fd0d6588f31b9d7620404b4feb4b89f11f953372d869a865d6c834be415"
+  "crates/squad-tui/src/wizard.rs": "6a9274941f9a26c86145173c50cebf7da31759fbe7b687c920202e79f7add90a"
 }

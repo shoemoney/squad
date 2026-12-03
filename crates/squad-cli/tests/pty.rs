@@ -3198,3 +3198,263 @@ async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
         "no provider work is admitted on metadata failure"
     );
 }
+
+fn first_run_authority_surface(pty: &mut Pty) {
+    pty.wait_for(
+        "first-run setup authority before default-model startup",
+        |screen| {
+            screen.contains("Check this key")
+                || screen.contains("Free scan: $0.00")
+                || screen.contains("Choose where to keep setup")
+                || screen.contains("default roster includes")
+                || screen.contains("What are you here to do?")
+        },
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fresh_no_env_file_flag_requires_model_choice_before_default_startup_calls() {
+    if pty_deadline::run_test(
+        "fresh_no_env_file_flag_requires_model_choice_before_default_startup_calls",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    assert!(!wizard_config_path(root.path()).exists());
+    assert!(!root.path().join(".env").exists());
+    // No SQUAD_PTY_ENV_FILE means the actual command has no --env-file flag.
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        100,
+        36,
+    );
+    first_run_authority_surface(&mut pty);
+    assert!(
+        !pty.contents().contains("default roster includes"),
+        "a process credential does not approve paid default members"
+    );
+    assert!(
+        server.ping_requests().is_empty() && server.probe_requests().is_empty(),
+        "no model call may precede the explicit scan choice"
+    );
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for("free/paid scan is an explicit choice", |screen| {
+        screen.contains("Free scan: $0.00") && screen.contains("Optional paid scan (billed)")
+    });
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"q");
+    pty.wait_for("unsaved key retained after leaving scan", |screen| {
+        screen.contains("OpenRouter key")
+    });
+    pty.send(b"\x03");
+    pty.wait_for("explicit setup exit", |screen| {
+        screen.contains("Quit setup?") && screen.contains("Continue setup")
+    });
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn key_only_settings_file_is_not_a_saved_model_roster() {
+    if pty_deadline::run_test("key_only_settings_file_is_not_a_saved_model_roster") {
+        return;
+    }
+    for explicit in [false, true] {
+        let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let path = if explicit {
+            root.path().join("key-only.conf")
+        } else {
+            wizard_config_path(root.path())
+        };
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "OPENROUTER_API_KEY=fixture-key\n").unwrap();
+        let mut env = vec![
+            ("OPENROUTER_BASE_URL", server.base_url.as_str()),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ];
+        if explicit {
+            env.push(("SQUAD_PTY_ENV_FILE", path.to_str().unwrap()));
+        }
+        let mut pty = Pty::spawn_sized(root.path(), None, &env, 100, 36);
+        first_run_authority_surface(&mut pty);
+        assert!(
+            pty.contents().contains("Check this key")
+                || pty.contents().contains("Free scan: $0.00"),
+            "a key-only file must open first model setup, not a default-roster notice"
+        );
+        assert!(
+            server.ping_requests().is_empty() && server.probe_requests().is_empty(),
+            "credential persistence is not paid-model consent"
+        );
+        assert!(
+            pty.contents().contains("•••"),
+            "an accepted file credential must transfer in memory into fresh setup"
+        );
+        assert!(!pty.contents().contains("fixture-key"));
+        pty.send(b"\x03");
+        pty.wait_for("key-only setup exit choice", |screen| {
+            screen.contains("Quit setup?") && screen.contains("Continue setup")
+        });
+        pty.send(b"q");
+        assert_eq!(pty.wait_exit().exit_code(), 130);
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "OPENROUTER_API_KEY=fixture-key\n",
+            "an abandoned model choice keeps the synthetic credential file unchanged"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn bare_null_env_file_cannot_authorize_paid_defaults_or_skip_destination_choice() {
+    if pty_deadline::run_test(
+        "bare_null_env_file_cannot_authorize_paid_defaults_or_skip_destination_choice",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", "/dev/null"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        100,
+        36,
+    );
+    first_run_authority_surface(&mut pty);
+    let screen = pty.contents();
+    assert!(
+        screen.contains("Choose where to keep setup")
+            && screen.contains("Continue for this session only")
+            && screen.contains("Choose a writable settings file")
+            && screen.contains("Exit setup"),
+        "null input is not a saved roster or a writable setup destination: {screen}"
+    );
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    assert!(!wizard_config_path(root.path()).exists());
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn explicit_null_setup_offers_session_only_before_scans_and_never_writes_global_settings() {
+    if pty_deadline::run_test(
+        "explicit_null_setup_offers_session_only_before_scans_and_never_writes_global_settings",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", "/dev/null"),
+            ("SQUAD_PTY_COMMAND", "setup"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        100,
+        36,
+    );
+    first_run_authority_surface(&mut pty);
+    let screen = pty.contents();
+    assert!(
+        screen.contains("Choose where to keep setup")
+            && screen.contains("Continue for this session only")
+            && screen.contains("Choose a writable settings file")
+            && screen.contains("Exit setup"),
+        "invalid destination needs actionable choices before any scan: {screen}"
+    );
+    assert!(
+        screen
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("> 1. [s] Continue for this session only"),
+        "session-only must be an explicit highlighted choice: {screen}"
+    );
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"\x1bOP");
+    pty.wait_for("destination help opens without choosing", |screen| {
+        screen.contains("What can I do here?") && screen.contains("Choose where to keep setup")
+    });
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"\x1b");
+    pty.wait_for("Esc closes destination help before cancelling", |screen| {
+        screen.contains("Choose where to keep setup")
+            && screen.contains("> 1. [s] Continue for this session only")
+            && !screen.contains("What can I do here?")
+    });
+    pty.send(b"\r");
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for("session-only explicit scan choice", |screen| {
+        screen.contains("Free scan: $0.00") && screen.contains("Optional paid scan (billed)")
+    });
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"\r");
+    pty.wait_for("session-only roster", |screen| {
+        screen.contains("Choose models") && screen.contains("3 ticked.")
+    });
+    pty.send(b"\r");
+    pty.wait_for("session-only selected free room", |screen| {
+        screen.contains("What are you here to do?")
+            || screen.contains("FREE:") && screen.contains("Input")
+    });
+    assert!(!wizard_config_path(root.path()).exists());
+    assert!(
+        !root.path().join(".env").exists(),
+        "null-file setup must not silently choose another global or working-directory credential file"
+    );
+    let session = session_dir(root.path());
+    let roster = std::fs::read_to_string(session.join("session-roster.json")).unwrap();
+    assert!(
+        !roster.contains("fixture-key") && !roster.contains("OPENROUTER_API_KEY"),
+        "only nonsecret roster metadata may survive the session-only choice"
+    );
+    let roster: serde_json::Value = serde_json::from_str(&roster).unwrap();
+    assert_eq!(roster["members"].as_array().unwrap().len(), 3);
+    assert!(
+        server
+            .ping_requests()
+            .iter()
+            .all(|model| model.ends_with(":free"))
+    );
+    assert!(
+        server
+            .probe_requests()
+            .iter()
+            .all(|request| request["model"].as_str().unwrap().ends_with(":free"))
+    );
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    assert_eq!(db.query_row("SELECT COALESCE(SUM(spent_micros),0)+COALESCE(SUM(reserved_micros),0) FROM spend_daily",[],|row|row.get::<_,i64>(0)).unwrap(),0);
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}

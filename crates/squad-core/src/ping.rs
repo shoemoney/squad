@@ -561,6 +561,50 @@ pub async fn diagnose_with_progress(
     check_impl(&client, config, &snapshot, &store, progress, true).await
 }
 
+/// Read metadata for a setup quote without identity, ping or readiness calls.
+pub async fn scan_catalog(
+    config: &SquadConfig,
+) -> Result<squad_agents::resolver::CatalogSnapshot, RoomError> {
+    crate::room::check_data_dir(&config.data_dir)?;
+    let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
+    let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
+        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+    let persistence = ResolutionPersistence::new(store, max)?;
+    let cached = persistence
+        .cached_catalog()
+        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    let client = crate::room::configured_client(config)?;
+    squad_agents::resolver::acquire_catalog(
+        &client,
+        cached.as_ref(),
+        u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
+    )
+    .await
+    .map(|(catalog, _)| catalog)
+    .map_err(|error| RoomError::new(ErrorCode::MODEL_CATALOG_UNAVAILABLE, error.to_string()))
+}
+
+/// Execute the exact setup snapshot whose role list and bound were disclosed.
+/// Metadata and alias resolution cannot add targets after paid consent.
+pub async fn diagnose_snapshot_with_progress(
+    config: &SquadConfig,
+    snapshot: &ResolutionSnapshot,
+    progress: &(dyn Fn(&PinnedModel) + Send + Sync),
+) -> Result<PingReport, RoomError> {
+    crate::room::check_data_dir(&config.data_dir)?;
+    let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
+        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
+    let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
+        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+    let mut persistence = ResolutionPersistence::new(store.clone(), max)?;
+    persistence
+        .save_resolution(snapshot)
+        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    let client = crate::room::configured_client(config)?;
+    check_impl(&client, config, snapshot, &store, progress, true).await
+}
+
 pub fn cache_scope(config: &SquadConfig) -> String {
     use sha2::{Digest, Sha256};
     let credential = config

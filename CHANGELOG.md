@@ -30,6 +30,11 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Require free-first model setup for keyed first launches and key-only/null input files; offer session-only or an explicit writable destination before scanning.
+- Quote and dispatch the same frozen scan catalog, including each paid role, readiness repair and request fee; skip unavailable or unpriced bindings without generation calls.
+
+- Show current scan failures and uncalled models ahead of retained proof, and keep unavailable picker bindings disabled.
+
 - Consume one exact checked stage approval across admission, explain changed-plan reviews, retire resolved confirmation overlays, and keep superseded refusals from offering obsolete retries.
 - Persist failed physical attacker bindings independently of usage records and exclude them from replacement selection while preserving truthful readiness checks.
 

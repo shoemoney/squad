@@ -1,4 +1,5 @@
 //! Transactional first-run setup. Secrets stay in memory until the final confirmation.
+mod setup_destination;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
@@ -17,8 +18,10 @@ use std::{
     time::Duration,
 };
 
+mod scan_plan;
+
 pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, Tone, render_key};
-use squad_tui::wizard::{render_key_at, setup_theme};
+use squad_tui::wizard::{render_key_at_destination as render_key_at, setup_theme};
 pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
     if key.trim() != key || key.is_empty() || key.chars().any(char::is_control) {
         return Err("Paste a key without whitespace.".into());
@@ -610,6 +613,20 @@ async fn run_inner(
         squad_tui::terminal::TerminalOutput::default(),
     ))
     .map_err(|_| "Cannot start setup screen.")?;
+    let mut pending = std::collections::VecDeque::new();
+    let Some((path, session_only)) = setup_destination::choose(
+        path,
+        options,
+        reuse_session,
+        &mut terminal,
+        &mut guard,
+        &mut pending,
+    )
+    .await?
+    else {
+        return Ok(None);
+    };
+    let key_destination = (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
     let mut seed_env = environment.clone();
     seed_env.insert(
         "OPENROUTER_API_KEY".into(),
@@ -639,7 +656,6 @@ async fn run_inner(
         })
         .or_else(|| environment.get("OPENROUTER_API_KEY").cloned())
         .unwrap_or_default();
-    let mut pending = std::collections::VecDeque::new();
     let mut status = String::new();
     let mut tone = Tone::Plain;
     let mut free_only = prd_free_recovery;
@@ -655,7 +671,7 @@ async fn run_inner(
                     0,
                     "Checking saved key…",
                     Tone::Working,
-                    &squad_tui::startup::path_line(&path, 48),
+                    key_destination.as_deref(),
                 )
             })
             .map_err(|_| "Cannot draw setup.")?;
@@ -695,7 +711,7 @@ async fn run_inner(
                         key.chars().count(),
                         &status,
                         tone,
-                        &squad_tui::startup::path_line(&path, 48),
+                        key_destination.as_deref(),
                     );
                     if let Some(help) = &key_help {
                         squad_tui::widgets::help::render_themed(
@@ -779,7 +795,7 @@ async fn run_inner(
                                     key.chars().count(),
                                     "Checking your key with OpenRouter… Ctrl+C cancels",
                                     Tone::Working,
-                                    &squad_tui::startup::path_line(&path, 48),
+                                    key_destination.as_deref(),
                                 )
                             })
                             .map_err(|_| "Cannot draw setup.")?;
@@ -810,7 +826,7 @@ async fn run_inner(
                                         key.chars().count(),
                                         "Checking your key with OpenRouter… Ctrl+C cancels",
                                         Tone::Working,
-                                        &squad_tui::startup::tidy_path(&path),
+                                        key_destination.as_deref(),
                                     );
                                     if let Some(help) = &checking_help {
                                         squad_tui::widgets::help::render_themed(
@@ -879,27 +895,83 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
         }
         let mut include_paid = session_scan_includes_paid(existing, free_only);
-        if !free_only {
-            let mut estimate_env = environment.clone();
-            estimate_env.insert("OPENROUTER_API_KEY".into(), key.clone());
-            let config = accepted_scan_config(options, &estimate_env, existing)?;
-            let Some(estimate) = catalog_with_help(
-                paid_scan_estimate(&base, &key, config.budget.daily_max_usd),
-                &mut guard,
-                &mut terminal,
-                &mut pending,
-                "Checking the optional paid scan price",
-                |estimate| estimate.clone(),
-            )
-            .await
-            .map_err(|_| "Cannot read setup input.")?
-            else {
-                INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+        {
+            let theme = setup_theme(guard.capabilities().background);
+            terminal
+                .draw(|f| {
+                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Back")]);
+                    Paragraph::new(vec![
+                        ratatui::text::Line::styled("Fetching the free-model list from OpenRouter and the Squad repository…", theme.chrome()),
+                        ratatui::text::Line::styled("If you are offline, Squad uses the list included with this version.", theme.quiet_chrome()),
+                    ]).wrap(Wrap{trim:false}).render(body, f.buffer_mut())
+                })
+                .map_err(|_| "Cannot draw catalog update.")?;
+        }
+        let Some(catalog) = catalog_with_help(
+            crate::catalog::for_setup(options, environment, &base),
+            &mut guard,
+            &mut terminal,
+            &mut pending,
+            "Getting the model list",
+            |catalog| crate::catalog::status_line(catalog, &base),
+        )
+        .await
+        .map_err(|_| "Cannot read catalog input.")?
+        else {
+            INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+            validated = false;
+            status =
+                "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
+            continue 'setup;
+        };
+        let mut candidates =
+            recovery_candidates(crate::catalog::picker_candidates(&catalog), existing);
+        let mut env = environment.clone();
+        env.insert("OPENROUTER_API_KEY".into(), key.clone());
+        env.insert("OPENROUTER_BASE_URL".into(), base.clone());
+        let mut scan = accepted_scan_config(options, &env, existing)?;
+        scan.ping.force |= force_scan;
+        prepare_scan_session(&mut scan, &mut scan_session, reuse_session)?;
+        let Some(metadata) = catalog_with_help(
+            squad_core::ping::scan_catalog(&scan),
+            &mut guard,
+            &mut terminal,
+            &mut pending,
+            "Reading model identities and scan prices",
+            |result| {
+                if result.is_ok() {
+                    "Model identities and prices are ready.".into()
+                } else {
+                    "Model identities or prices are unavailable. No model checks were sent.".into()
+                }
+            },
+        )
+        .await
+        .map_err(|_| "Cannot read catalog input.")?
+        else {
+            validated = false;
+            status =
+                "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
+            continue 'setup;
+        };
+        let metadata = match metadata {
+            Ok(metadata) => metadata,
+            Err(_) => {
                 validated = false;
-                status = "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup."
-                    .into();
+                status = "Model prices could not be loaded. No model checks were sent. Enter retries; Esc opens Quit setup.".into();
                 continue 'setup;
-            };
+            }
+        };
+        for candidate in &mut candidates {
+            if let Some(model) = metadata.models.get(candidate.id.trim_start_matches('~')) {
+                candidate.free = model.is_free();
+            }
+        }
+        let paid_judge = scan_judge_model(&catalog, existing, true)?;
+        let paid_plan =
+            scan_plan::ScanPlan::build(metadata.clone(), &candidates, &paid_judge, true);
+        if !free_only {
+            let estimate = paid_plan.consent(scan.budget.daily_max_usd);
             let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
             loop {
                 let theme = setup_theme(guard.capabilities().background);
@@ -993,65 +1065,14 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 }
             }
         }
-        {
-            let theme = setup_theme(guard.capabilities().background);
-            terminal
-                .draw(|f| {
-                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Back")]);
-                    Paragraph::new(vec![
-                        ratatui::text::Line::styled("Fetching the free-model list from OpenRouter and the Squad repository…", theme.chrome()),
-                        ratatui::text::Line::styled("If you are offline, Squad uses the list included with this version.", theme.quiet_chrome()),
-                    ]).wrap(Wrap{trim:false}).render(body, f.buffer_mut())
-                })
-                .map_err(|_| "Cannot draw catalog update.")?;
-        }
-        let Some(catalog) = catalog_with_help(
-            crate::catalog::for_setup(options, environment, &base),
-            &mut guard,
-            &mut terminal,
-            &mut pending,
-            "Getting the model list",
-            |catalog| crate::catalog::status_line(catalog, &base),
-        )
-        .await
-        .map_err(|_| "Cannot read catalog input.")?
-        else {
-            INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
-            validated = false;
-            status =
-                "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
-            continue 'setup;
-        };
-        let candidates = recovery_candidates(crate::catalog::picker_candidates(&catalog), existing);
-        let mut env = environment.clone();
-        env.insert("OPENROUTER_API_KEY".into(), key.clone());
-        env.insert("OPENROUTER_BASE_URL".into(), base.clone());
-        let mut scan = accepted_scan_config(options, &env, existing)?;
-        scan.ping.force |= force_scan;
-        scan.judge.model = catalog
-            .candidates
-            .iter()
-            .find(|c| {
-                !include_paid
-                    && c.free
-                    && c.model_id == squad_protocol::roster::DEFAULT_FREE_JUDGE
-                    && c.recommended_judge
-                    && c.proven.as_ref().is_some_and(|proof| proof.ruling)
-            })
-            .or_else(|| {
-                catalog.candidates.iter().find(|c| {
-                    c.recommended_judge && c.proven.as_ref().is_some_and(|proof| proof.ruling)
-                })
-            })
-            .or_else(|| catalog.candidates.first())
-            .map(|c| c.model_id.clone())
-            .ok_or("No free models available; retry catalog update.")?;
         let preserve_room_judge =
             existing.is_some_and(|config| include_paid || judge_is_free(config));
-        if preserve_room_judge && let Some(config) = existing {
-            scan.judge.model = config.judge.model.clone();
-        }
-        prepare_scan_session(&mut scan, &mut scan_session, reuse_session)?;
+        scan.judge.model = scan_judge_model(&catalog, existing, include_paid)?;
+        let scan_plan = if include_paid {
+            paid_plan
+        } else {
+            scan_plan::ScanPlan::build(metadata, &candidates, &scan.judge.model, false)
+        };
         scan.agents = candidates
             .iter()
             .filter(|c| !c.hidden && (include_paid || c.free))
@@ -1090,7 +1111,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let mut screen = squad_tui::startup::StartupScreen::for_setup(&scan);
         screen.set_catalog_status(Some(crate::catalog::status_line(&catalog, &base)));
         let started = std::time::Instant::now();
-        let check = squad_core::ping::diagnose_with_progress(&scan, &progress);
+        let check = squad_core::ping::diagnose_snapshot_with_progress(
+            &scan,
+            &scan_plan.snapshot,
+            &progress,
+        );
         tokio::pin!(check);
         let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
         let mut completed_scan = None;
@@ -1166,12 +1191,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 free: false,
                 price_known: false,
                 ok: false,
-                detail: if free_only {
-                    "no access; needs credits"
-                } else {
-                    "provider error; paid scan not approved"
-                }
-                .into(),
+                // No paid request was made. Do not infer an account-credit
+                // failure from the user's choice of a free-only scan.
+                detail: "provider error; paid scan not approved".into(),
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
@@ -1204,40 +1226,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         if picker.nothing_works() {
             picker.selected = 0;
         }
-        let prices = catalog_with_help(
-            async {
-                tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
-                    let client =
-                        squad_agents::openrouter::OpenRouterClient::new(&base, &key).ok()?;
-                    squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.ok()?)
-                        .ok()
-                })
-                .await
-                .ok()
-                .flatten()
-            },
-            &mut guard, &mut terminal, &mut pending,
-            "Reading reply-price estimates", |prices| if prices.is_some() { "Price estimates are available. Review them before choosing models.".into() } else { "The reply-price estimate is unavailable. Inspect the normal cost preview before approving a contest.".into() },
-        )
-        .await
-        .map_err(|_| "Cannot read price-check input.")?;
-        let prices = prices.flatten().or_else(|| {
-            crate::sessions::saved_resolution(&scan.data_dir)
-                .ok()
-                .flatten()
-                .map(|snapshot| {
-                    snapshot
-                        .members
-                        .into_iter()
-                        .chain(std::iter::once(snapshot.judge))
-                        .filter_map(|seat| seat.model.map(|model| (model.id.clone(), model)))
-                        .collect()
-                })
-        });
-        if prices.is_none() {
-            INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
-            picker.message = "Reply-price lookup cancelled or unavailable. Choose models; normal cost approval still applies before paid work.".into();
-        }
+        // The picker and context/price presets consume the consented snapshot;
+        // refreshing here could silently change availability or quoted prices.
+        let prices = Some(scan_plan.snapshot.catalog.models.clone());
         if let Some(minimum) = minimum_context {
             apply_context_repair(
                 &mut picker,
@@ -1337,7 +1328,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                 let judge = &choices[index].model;
                                 let members = session_member_candidates(current);
                                 let checked = vec![true; members.len()];
-                                if !session_only_destination(&path, reuse_session) {
+                                if !session_only {
                                     save(&path, &key, &members, &checked, judge)?;
                                 }
                                 env = judge_recovery_environment(env, current, judge);
@@ -1619,7 +1610,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             picker.message="No working judge answered. Press r to rescan (recommended), q to change your key, or Esc to go back.".into();
                             continue;
                         };
-                        if !session_only_destination(&path, reuse_session) {
+                        if !session_only {
                             save(&path,&key,&picker.candidates,&picker.checked,judge)?;
                         }
                         let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
@@ -1628,7 +1619,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
                         remember_selected_roster(&scan, options, &env, &path)?;
-                        if !session_only_destination(&path, reuse_session) {
+                        if !session_only {
                             squad_tui::startup::announce_saved(&path);
                         }
                         squad_tui::startup::handoff(guard, terminal);
@@ -2291,8 +2282,38 @@ fn restore_picker_selection(picker: &mut Picker, existing: Option<&SquadConfig>)
     }
 }
 
+fn scan_judge_model(
+    catalog: &squad_agents::catalog::LoadedCatalog,
+    existing: Option<&SquadConfig>,
+    include_paid: bool,
+) -> Result<String, String> {
+    if let Some(config) = existing.filter(|config| include_paid || judge_is_free(config)) {
+        return Ok(config.judge.model.clone());
+    }
+    catalog
+        .candidates
+        .iter()
+        .find(|candidate| {
+            !include_paid
+                && candidate.free
+                && candidate.model_id == squad_protocol::roster::DEFAULT_FREE_JUDGE
+                && candidate.recommended_judge
+                && candidate.proven.as_ref().is_some_and(|proof| proof.ruling)
+        })
+        .or_else(|| {
+            catalog.candidates.iter().find(|candidate| {
+                candidate.recommended_judge
+                    && candidate.proven.as_ref().is_some_and(|proof| proof.ruling)
+            })
+        })
+        .or_else(|| catalog.candidates.first())
+        .map(|candidate| candidate.model_id.clone())
+        .ok_or_else(|| "No free models available; retry catalog update.".into())
+}
+
 /// Price only paid picker candidates, retaining useful estimates when another
 /// candidate has unsupported fees or an alias whose target is not known yet.
+#[cfg(test)]
 fn scan_estimate(
     catalog: &squad_agents::resolver::Catalog,
     budget: f64,
@@ -2300,6 +2321,7 @@ fn scan_estimate(
     scan_estimate_for_candidates(catalog, budget, squad_protocol::roster::picker_candidates())
 }
 
+#[cfg(test)]
 fn scan_estimate_for_candidates(
     catalog: &squad_agents::resolver::Catalog,
     budget: f64,
@@ -2337,6 +2359,7 @@ fn scan_estimate_for_candidates(
     (priced > 0).then_some((total.min(budget), priced, unpriced))
 }
 
+#[cfg(test)]
 async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
     let catalog = tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
         let client = squad_agents::openrouter::OpenRouterClient::new(base, key).ok()?;
@@ -3097,6 +3120,89 @@ mod scan_price_tests {
             "Scan price unavailable right now; daily budget limits it to $2.00."
         );
         server.abort();
+    }
+
+    #[test]
+    fn paid_scan_consent_prices_the_expanded_dispatched_catalog_instead_of_seven_defaults() {
+        let proof = (0..6).map(|i| format!("fixture/proven-paid-{i}")).collect();
+        let loaded = squad_agents::catalog::LoadedCatalog {
+            proven: proof,
+            candidates: vec![],
+            status: squad_agents::catalog::Status::Disabled { count: 0 },
+        };
+        let dispatched = crate::catalog::picker_candidates(&loaded);
+        assert_eq!(
+            dispatched.len(),
+            13,
+            "the public proof list expands seven defaults"
+        );
+        let catalog = dispatched
+            .iter()
+            .map(|candidate| {
+                let model = squad_agents::resolver::Model {
+                    id: candidate.id.clone(),
+                    context_length: 100_000,
+                    output_limit: 4096,
+                    supported_parameters: vec![],
+                    reasoning_efforts: vec![],
+                    pricing: serde_json::json!({"prompt":"0", "completion":"0", "request":"0.001"}),
+                };
+                (model.id.clone(), model)
+            })
+            .collect();
+        let exact = scan_estimate_for_candidates(&catalog, 5.0, dispatched.clone()).unwrap();
+        let plan = scan_plan::ScanPlan::build(
+            squad_agents::resolver::CatalogSnapshot {
+                fetched_at: 1,
+                models: catalog,
+            },
+            &dispatched,
+            "fixture/unlisted-judge",
+            true,
+        );
+        let consent = (plan.bound_usd, plan.paid_models.len());
+        assert_eq!(
+            consent.1, exact.1,
+            "paid consent and generation dispatch must share one expanded resolved model list"
+        );
+        assert!(
+            (consent.0 - exact.0).abs() < 1e-12,
+            "the same list must include each role's ping, ballot repair and fixed fees"
+        );
+    }
+
+    #[test]
+    fn paid_scan_quote_uses_actual_catalog_prices_even_with_a_stale_free_hint() {
+        let model = squad_agents::resolver::Model {
+            id: "fixture/changed-to-paid".into(),
+            context_length: 100_000,
+            output_limit: 4096,
+            supported_parameters: vec![],
+            reasoning_efforts: vec![],
+            pricing: serde_json::json!({"prompt":"0.000001", "completion":"0.000002"}),
+        };
+        let catalog = BTreeMap::from([(model.id.clone(), model)]);
+        let candidate = PickerCandidate {
+            id: "fixture/changed-to-paid".into(),
+            nick: "changed".into(),
+            free: true,
+            note: None,
+            order: 0,
+            hidden: false,
+        };
+        let plan = scan_plan::ScanPlan::build(
+            squad_agents::resolver::CatalogSnapshot {
+                fetched_at: 1,
+                models: catalog,
+            },
+            &[candidate],
+            "fixture/changed-to-paid",
+            true,
+        );
+        assert!(
+            plan.bound_usd > 0.0 && plan.paid_models.len() == 1 && plan.paid_roles == 2,
+            "stale free hints must never omit a currently paid generation from consent"
+        );
     }
 
     #[test]

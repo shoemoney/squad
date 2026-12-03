@@ -168,6 +168,19 @@ pub fn render_key_at(
     tone: Tone,
     path: &str,
 ) {
+    render_key_at_destination(theme, area, buffer, length, status, tone, Some(path));
+}
+
+/// None explicitly means an in-memory credential with no settings-file write.
+pub fn render_key_at_destination(
+    theme: &Theme,
+    area: Rect,
+    buffer: &mut Buffer,
+    length: usize,
+    status: &str,
+    tone: Tone,
+    path: Option<&str>,
+) {
     let body = frame(
         theme,
         area,
@@ -248,10 +261,10 @@ pub fn render_key_at(
         y += used + 1;
     }
     if y < body.bottom() {
-        Paragraph::new(format!(
+        Paragraph::new(path.map_or_else(||"Session only: the key stays in memory and is not saved. Only nonsecret model IDs are retained. Supply the key again after exit.".into(),|path|format!(
             "Saved only after you choose models, where only you can read it:\n{}",
             crate::startup::wrap_path(path, usize::from(body.width))
-        ))
+        )))
         .style(theme.quiet_chrome())
         .wrap(Wrap { trim: false })
         .render(Rect::new(body.x, y, body.width, body.bottom() - y), buffer);
@@ -457,7 +470,12 @@ pub struct Picker {
 }
 fn help_explanation(result: &PingResult) -> String {
     let mut answer = result.explanation();
-    if let Some(check) = &result.readiness {
+    if let Some(age) = result.cached_age_seconds {
+        answer = format!("Earlier cached check {age}s ago. {answer}");
+    }
+    if result.ok
+        && let Some(check) = &result.readiness
+    {
         answer.push_str(&format!(
             " · {}: {}",
             check.status.label(),
@@ -595,6 +613,14 @@ impl Picker {
             top: Cell::new(0),
         }
     }
+    /// Catalog evidence cannot override the latest scan's availability or prices.
+    pub fn currently_proven(&self, result: &PingResult) -> bool {
+        result.ok
+            && result.price_known
+            && result.cached_age_seconds.is_none()
+            && self.proven.contains(&result.model)
+            && result.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+    }
     pub fn apply_proven(&mut self, proven: std::collections::BTreeSet<String>) {
         self.proven = proven
             .into_iter()
@@ -606,14 +632,15 @@ impl Picker {
             .zip(self.results.drain(..))
             .collect();
         pairs.sort_by_key(|(c, r)| {
-            let priority =
-                if r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady {
-                    2
-                } else if self.proven.contains(&r.model) {
-                    0
-                } else {
-                    readiness_order(r)
-                };
+            let priority = if !r.ok || !r.price_known {
+                3
+            } else if r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady {
+                2
+            } else if self.proven.contains(&r.model) {
+                0
+            } else {
+                readiness_order(r)
+            };
             (priority, !c.free, c.order)
         });
         (self.candidates, self.results) = pairs.into_iter().unzip();
@@ -929,7 +956,10 @@ impl Picker {
         // in the title so none are dropped and the model list keeps its height.
         let mut title = format!(
             "Choose models · {} proven · ↑/↓ Move · e Expert{}",
-            self.proven.len(),
+            self.results
+                .iter()
+                .filter(|result| self.currently_proven(result))
+                .count(),
             if self.expert { " ON" } else { "" }
         );
         if self.results.iter().any(|r| r.free && r.ok) {
@@ -1200,9 +1230,21 @@ impl Picker {
 
     /// The status cell for a row: a symbol and a short word, so colour is never the only cue.
     fn status_cell(&self, theme: &Theme, r: &PingResult) -> (String, Style) {
-        if self.proven.contains(&r.model)
-            && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
-        {
+        // A current failed or uncalled scan wins over retained readiness and
+        // catalog evidence. Neither is proof that this binding answered now.
+        if let Some(kind) = r.failure() {
+            return match kind {
+                FailureKind::Busy => (format!("✗ {}", r.short_reason()), theme.warning()),
+                FailureKind::NeedsCredits | FailureKind::NotChecked => {
+                    (format!("○ {}", kind.short()), theme.quiet_chrome())
+                }
+                _ => (format!("✗ {}", r.short_reason()), theme.error()),
+            };
+        }
+        if !r.price_known {
+            return ("○ price unknown".into(), theme.quiet_chrome());
+        }
+        if self.currently_proven(r) {
             return ("✓ proven".into(), theme.success());
         }
         match r.contest_readiness() {
@@ -1245,7 +1287,9 @@ impl Picker {
             .clone()
             .filter(|n| !n.trim().is_empty())
             .unwrap_or_else(|| maker(&c.id));
-        let note = if r.contest_readiness() == squad_core::ping::readiness::Readiness::Shaky {
+        let note = if r.failure().is_some() {
+            r.explanation()
+        } else if r.contest_readiness() == squad_core::ping::readiness::Readiness::Shaky {
             "may fumble contests; fine for chat".into()
         } else if r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady {
             r.readiness
@@ -1309,7 +1353,9 @@ impl Picker {
         ]);
         // One true sentence per kind that fits a single row at 80 columns, with the step that
         // helps: here the next step is always in this picker (untick, tick another, r).
-        let sentence = if let Some(check) = &r.readiness {
+        let sentence = if r.failure().is_none()
+            && let Some(check) = &r.readiness
+        {
             match check.status {
                 squad_core::ping::readiness::Readiness::Shaky => {
                     "may fumble contests; fine for chat".into()
@@ -1348,6 +1394,11 @@ impl Picker {
                 }
                 Some(_) => r.explanation(),
             }
+        };
+        let sentence = if let Some(age) = r.cached_age_seconds {
+            format!("Earlier cached check {age}s ago. {sentence}")
+        } else {
+            sentence
         };
         let style = match r.failure() {
             None => Style::default(),

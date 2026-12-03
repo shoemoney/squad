@@ -373,13 +373,12 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     // launches must scan and select a roster before resolving paid defaults.
     let first_model_setup = cli.resume.is_none()
         && config.as_ref().is_ok_and(|config| {
-            config.env_file.is_none()
-                && config.agents.iter().all(|agent| {
-                    effective.source(&format!(
-                        "SQUAD_MODEL_{}",
-                        agent.nick.as_str().to_ascii_uppercase()
-                    )) == squad_protocol::config::VariableSource::Default
-                })
+            config.agents.iter().all(|agent| {
+                effective.source(&format!(
+                    "SQUAD_MODEL_{}",
+                    agent.nick.as_str().to_ascii_uppercase()
+                )) == squad_protocol::config::VariableSource::Default
+            })
         });
     let needs_setup = first_model_setup
         || config.as_ref().err().is_some_and(|errors| {
@@ -399,6 +398,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     {
         if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
             return Err(CliFailure::config("Setup requires a terminal. Run `squad setup` in an interactive terminal to configure OPENROUTER_API_KEY.".into()));
+        }
+        // A credential-only file is not roster consent. Carry its accepted
+        // credential in memory while starting the fresh model-choice flow.
+        if first_model_setup && let Ok(accepted) = &config {
+            if let Ok(header) = accepted.openrouter_api_key.authorization_header()
+                && let Ok(value) = header.to_str()
+                && let Some(key) = value.strip_prefix("Bearer ")
+            {
+                environment.insert("OPENROUTER_API_KEY".into(), key.to_owned());
+            }
         }
         let saved = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start setup runtime.")?

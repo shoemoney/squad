@@ -161,7 +161,7 @@ def discover():
             "Actual menu key, label and preselected Enter option", "q/Esc leaves or goes back; Ctrl+C exits")
 
     # Setup error construction sites also remain visible even without an F1 hook.
-    for path in ["crates/squad-cli/src/wizard.rs", "crates/squad-tui/src/wizard.rs"]:
+    for path in ["crates/squad-cli/src/wizard.rs", "crates/squad-tui/src/wizard.rs"] + [str(path.relative_to(ROOT)) for path in sorted((ROOT / "crates/squad-cli/src/wizard").rglob("*.rs"))]:
         text = read(path)
         for offset, expression in call_sites(text, r"(?:return Err|\.map_err|\.ok_or)\("):
             for message in re.findall(r'"((?:[^"\\]|\\.)*)"', expression):
