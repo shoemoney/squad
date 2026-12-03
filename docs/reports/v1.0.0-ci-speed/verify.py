@@ -11,6 +11,9 @@ import sys
 import unittest
 
 PLATFORMS = ("macos-latest", "ubuntu-latest")
+LINT_JOBS = ("shellcheck", "setup (macos-latest)", "setup (ubuntu-latest)")
+BASELINE_SKIPPED_JOBS = {"build Linux tests", "build Linux release fixture",
+                         "Linux archive partitions (baseline skip)"}
 
 
 def load(directory):
@@ -42,10 +45,22 @@ def validate(baseline, runs, remote):
         require(timing["status"] == "completed" and timing["conclusion"] == "success",
                 f"{label}: workflow is not completed and green")
         jobs = timing["jobs"]
-        require(bool(jobs) and all(job["status"] == "completed" and job["conclusion"] == "success"
-                                   for job in jobs), f"{label}: not all workflow jobs are green")
+        modern_baseline = (index == 0 and proof.get("scope") != "actual unpartitioned execution"
+                           and all(value.get("partitions") == [0] for value in proof["platforms"].values()))
+        def accepted(job):
+            return ((job["status"] == "completed" and job["conclusion"] == "success")
+                    or (modern_baseline and job["name"] in BASELINE_SKIPPED_JOBS
+                        and job["status"] == "completed" and job["conclusion"] == "skipped"
+                        and all(step.get("conclusion") == "skipped" for step in (job.get("steps") or []))))
+        require(bool(jobs) and all(accepted(job) for job in jobs),
+                f"{label}: executed or unexpectedly skipped workflow jobs are not green")
         if index:
             require(timing.get("run_attempt") == 1, f"{label}: candidate is a rerun attempt")
+            versions = proof.get("shellcheck_versions_by_job", {})
+            require(all(versions.get(name) == ["0.12.0"] for name in LINT_JOBS),
+                    f"{label}: every lint platform must verify ShellCheck 0.12.0")
+            require(all(sum(job["name"] == name for job in jobs) == 1 for name in LINT_JOBS),
+                    f"{label}: required lint jobs missing or duplicated")
         wall = timing["wall_seconds"]
         require(type(wall) in (int, float) and math.isfinite(wall) and wall > 0 and (index == 0 or wall < 1500),
                 f"{label}: invalid wall time or candidate is not below 1500 seconds")
@@ -100,13 +115,16 @@ class VerifierTests(unittest.TestCase):
         def run(number, baseline=False):
             jobs = [{"name": f"rust ({os_name}, {part}/2)", "status": "completed", "conclusion": "success", "seconds": 10}
                     for os_name in PLATFORMS for part in ([0] if baseline else [1, 2])]
+            jobs.extend({"name": name, "status": "completed", "conclusion": "success", "seconds": 1}
+                        for name in LINT_JOBS)
             timing = {"run_id": number, "head_sha": "old" if baseline else "head", "run_attempt": 1, "status": "completed",
                       "conclusion": "success", "wall_seconds": 1600 if baseline else 1499,
                       "created_at": str(number), "jobs": jobs}
             platform = {"partitions": [0] if baseline else [1, 2], "passed_count": 1,
                         "summary_run_total": 1, "summary_passed_total": 1}
             return {"timings": timing, "proof": {"run_id": number, "head_sha": timing["head_sha"],
-                    "valid": True, "errors": [], "platforms": {name: dict(platform) for name in PLATFORMS}},
+                    "valid": True, "errors": [], "platforms": {name: dict(platform) for name in PLATFORMS},
+                    "shellcheck_versions_by_job": {name: ["0.12.0"] for name in LINT_JOBS}},
                     "names": {name: [("binary", "test")] for name in PLATFORMS}}
         baseline, runs = run(1, True), [run(number) for number in (2, 3, 4)]
         remote = [{"databaseId": number, "headSha": "head", "status": "completed", "conclusion": "success",
@@ -128,8 +146,26 @@ class VerifierTests(unittest.TestCase):
         self.assertTrue(validate(baseline, runs, remote)["valid"])
         self.assertFalse(validate(baseline, runs, remote[::-1])["valid"])
 
+    def test_only_expected_modern_baseline_skips_are_allowed(self):
+        baseline, runs, remote = self.fixture()
+        skips = [{"name": name, "status": "completed", "conclusion": "skipped",
+                  "seconds": None, "steps": []} for name in BASELINE_SKIPPED_JOBS]
+        baseline["timings"]["jobs"].extend(skips)
+        self.assertTrue(validate(baseline, runs, remote)["valid"])
+        skips[0]["steps"] = [{"name": "unexecuted", "conclusion": "skipped"}]
+        self.assertTrue(validate(baseline, runs, remote)["valid"])
+        skips[0]["steps"] = [{"name": "executed", "conclusion": "success"}]
+        self.assertFalse(validate(baseline, runs, remote)["valid"])
+        skips[0]["steps"] = []
+        skips[0]["name"] = "shellcheck"
+        self.assertFalse(validate(baseline, runs, remote)["valid"])
+        baseline, runs, remote = self.fixture()
+        runs[0]["timings"]["jobs"].append({"name": "build Linux tests", "status": "completed",
+                                          "conclusion": "skipped", "seconds": None, "steps": []})
+        self.assertFalse(validate(baseline, runs, remote)["valid"])
+
     def test_mismatches_fail(self):
-        for failure in ("duplicates", "names", "summary", "slow", "sha", "remote", "job", "attempt"):
+        for failure in ("duplicates", "names", "summary", "slow", "sha", "remote", "job", "attempt", "shellcheck"):
             with self.subTest(failure=failure):
                 baseline, runs, remote = self.fixture()
                 first = runs[0]
@@ -141,6 +177,7 @@ class VerifierTests(unittest.TestCase):
                 if failure == "remote": remote[0]["conclusion"] = "failure"
                 if failure == "job": first["timings"]["jobs"][0]["conclusion"] = "failure"
                 if failure == "attempt": first["timings"]["run_attempt"] = 2
+                if failure == "shellcheck": first["proof"]["shellcheck_versions_by_job"][LINT_JOBS[0]] = ["0.11.0"]
                 self.assertFalse(validate(baseline, runs, remote)["valid"])
 
 

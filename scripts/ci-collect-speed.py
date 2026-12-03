@@ -20,6 +20,26 @@ RESULT = re.compile(r"\b(PASS|FAIL|SKIP|TIMEOUT|ABORT|LEAK)\s+\[[^\]]*\]\s+"
 SUMMARY = re.compile(r"\bSummary\s+\[\s*([\d.]+)s\]\s+([\d,]+) tests run:\s+([\d,]+) passed(.*)$")
 RUST_JOB = re.compile(r"rust \(([^,]+), (\d+)/2\)")
 LEGACY_RUST_JOB = re.compile(r"rust \((macos-latest|ubuntu-latest)\)")
+BASELINE_SKIPPED_JOBS = {"build Linux tests", "build Linux release fixture",
+                         "Linux archive partitions (baseline skip)"}
+
+
+def modern_baseline(jobs):
+    matches = [RUST_JOB.fullmatch(job["name"]) for job in jobs]
+    matches = [match for match in matches if match]
+    return bool(matches) and all(match.group(2) == "0" for match in matches)
+
+
+def expected_baseline_skip(job, baseline):
+    return (baseline and job["name"] in BASELINE_SKIPPED_JOBS
+            and job.get("status") == "completed" and job.get("conclusion") == "skipped"
+            and all(step.get("conclusion") == "skipped" for step in (job.get("steps") or [])))
+
+
+def unsuccessful_jobs(jobs, baseline):
+    return [job["name"] for job in jobs
+            if not (job.get("status") == "completed" and job.get("conclusion") == "success")
+            and not expected_baseline_skip(job, baseline)]
 
 
 def gh(*args):
@@ -58,6 +78,10 @@ def parse_nextest(contents):
             summaries.append({"seconds": float(duration), "run": int(run.replace(",", "")),
                               "passed": int(passed.replace(",", "")), **counts})
     return dict(results), summaries
+
+
+def verified_shellcheck_versions(contents):
+    return sorted(set(re.findall(r"Verified ShellCheck ([0-9]+\.[0-9]+\.[0-9]+)\.", ANSI.sub("", contents))))
 
 
 def compare(expected, passed):
@@ -178,7 +202,8 @@ def collect(run_id, output, legacy_baseline=False):
                                 "runner": job.get("runner_name"),
                                 "started_at": job.get("started_at"),
                                 "completed_at": job.get("completed_at"),
-                                "seconds": seconds(job.get("started_at"), job.get("completed_at")),
+                                "seconds": (seconds(job.get("started_at"), job.get("completed_at"))
+                                            if job.get("conclusion") != "skipped" else None),
                                 "steps": [{"name": step["name"], "conclusion": step["conclusion"],
                                            "started_at": step.get("started_at"),
                                            "completed_at": step.get("completed_at"),
@@ -189,11 +214,15 @@ def collect(run_id, output, legacy_baseline=False):
         errors.append("Workflow is incomplete or unsuccessful")
     if run.get("name") != "CI":
         errors.append("Run is not the CI workflow")
-    if not jobs or any(job["conclusion"] != "success" for job in jobs):
-        errors.append("Not every workflow job completed successfully")
+    baseline = modern_baseline(jobs)
+    unsuccessful = unsuccessful_jobs(jobs, baseline)
+    if not jobs or unsuccessful:
+        errors.append("Workflow jobs did not complete successfully: " + ", ".join(unsuccessful))
     proofs = {"run_id": run_id, "head_sha": run["head_sha"], "jobs": [], "platforms": {},
               "scope": ("actual unpartitioned execution" if legacy_baseline
                         else "partition execution against unpartitioned inventory"),
+              "expected_baseline_skips": sorted(job["name"] for job in jobs
+                                                if expected_baseline_skip(job, baseline)),
               "errors": errors}
     with tempfile.TemporaryDirectory(prefix="squad-ci-speed-") as directory:
         temporary = Path(directory)
@@ -205,14 +234,21 @@ def collect(run_id, output, legacy_baseline=False):
             # Inspect in memory: do not extract arbitrary archive paths or publish full job logs.
             proofs["workflow_log_files"] = len(archive.namelist())
             log_summaries = {}
+            shellcheck_versions = {}
             for entry in archive.namelist():
-                if "/" not in entry and "rust (" in entry and entry.endswith(".txt"):
-                    contents = archive.read(entry).decode(errors="replace")
+                if "/" in entry or not entry.endswith(".txt"):
+                    continue
+                contents = archive.read(entry).decode(errors="replace")
+                job_name = re.sub(r"^\d+_", "", entry[:-4])
+                versions = verified_shellcheck_versions(contents)
+                if versions:
+                    shellcheck_versions[job_name] = versions
+                if "rust (" in entry:
                     _, summaries = parse_nextest(contents)
                     log_summaries[entry] = summaries
-                    job_name = re.sub(r"^\d+_", "", entry[:-4])
                     workflow_job_logs[job_name].append((entry, contents))
             proofs["workflow_log_summaries"] = log_summaries
+            proofs["shellcheck_versions_by_job"] = shellcheck_versions
             archive.close()
         except (RuntimeError, zipfile.BadZipFile) as error:
             errors.append(str(error))
@@ -344,6 +380,29 @@ class ParsingTests(unittest.TestCase):
     def test_timestamp_missing_and_duration(self):
         self.assertIsNone(seconds("2026-12-03T00:00:00Z", "0001-01-01T00:00:00Z"))
         self.assertEqual(seconds("2026-12-03T00:00:00Z", "2026-12-03T00:01:02Z"), 62)
+
+    def test_only_verified_shellcheck_version_markers_are_recorded(self):
+        text = "version: 0.11.0\nVerified ShellCheck 0.12.0.\nVerified ShellCheck 0.12.0.\n"
+        self.assertEqual(verified_shellcheck_versions(text), ["0.12.0"])
+        self.assertEqual(verified_shellcheck_versions(text + "Verified ShellCheck 0.13.0.\n"),
+                         ["0.12.0", "0.13.0"])
+
+    def test_modern_baseline_only_allows_named_unexecuted_skips(self):
+        jobs = [{"name": f"rust ({name}, 0/2)", "status": "completed", "conclusion": "success"}
+                for name in ("macos-latest", "ubuntu-latest")]
+        skips = [{"name": name, "status": "completed", "conclusion": "skipped", "steps": []}
+                 for name in BASELINE_SKIPPED_JOBS]
+        self.assertTrue(modern_baseline(jobs + skips))
+        self.assertEqual(unsuccessful_jobs(jobs + skips, True), [])
+        skips[0]["steps"] = [{"name": "unexecuted step", "conclusion": "skipped"}]
+        self.assertEqual(unsuccessful_jobs(jobs + skips, True), [])
+        self.assertEqual(len(unsuccessful_jobs(jobs + skips, False)), 3)
+        self.assertEqual(unsuccessful_jobs(jobs + [{"name": "shellcheck", "status": "completed",
+                                                  "conclusion": "skipped"}], True), ["shellcheck"])
+        skips[0]["steps"] = [{"name": "executed step", "conclusion": "success"}]
+        self.assertEqual(unsuccessful_jobs(jobs + skips, True), [skips[0]["name"]])
+        jobs[0]["conclusion"] = "failure"
+        self.assertIn(jobs[0]["name"], unsuccessful_jobs(jobs + skips, True))
 
     def test_legacy_execution_scope_has_no_expected_selection(self):
         jobs = [{"name": f"rust ({os_name})"} for os_name in ("macos-latest", "ubuntu-latest")]

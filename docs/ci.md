@@ -162,6 +162,18 @@ input uses the original serial/native scheduler for comparison. See
 Jobs on each runner execute sequentially; newer pushes cancel older non-main,
 non-tag runs of the same branch.
 
+All lint jobs use ShellCheck **0.12.0**, installed or copied job-locally by
+`scripts/ci-ensure-shellcheck.sh` with verified platform checksums and an actual
+version check. Each current-step invocation uses its returned absolute path;
+`GITHUB_PATH` exposes the same tool to later steps. Host package-manager versions
+do not select CI lint behavior.
+
+Modern `baseline=true` runs intentionally skip the two Linux builders and the
+Linux archive partition job. The evidence tools recognize only those named
+skips; every executed job must pass. Collect modern baseline runs normally,
+and use `ci-collect-speed.py --legacy-baseline` for older workflows with
+unpartitioned `rust (OS)` job names.
+
 CI uses loopback model fixtures and an empty API key. Container installer checks
 use a dummy key. No live OpenRouter key or real `.env` belongs on either worker.
 Registration tokens must never be printed, committed or passed on command lines.

@@ -23,6 +23,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  SHELLCHECK_VERSION: '0.12.0'
   OPENROUTER_API_KEY: ''
   CARGO_BUILD_JOBS: '4'
   # Keep line-number backtraces while avoiding enormous full-debug test links.
@@ -216,7 +217,7 @@ jobs:
       fail-fast: false
       matrix:
         partition: [1, 2]
-    name: rust (ubuntu-latest, ${{ matrix.partition }}/2)
+    name: ${{ inputs.baseline && 'Linux archive partitions (baseline skip)' || format('rust (ubuntu-latest, {0}/2)', matrix.partition) }}
     # Public PR code and artifacts execute only on hosted runners.
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
     env:
@@ -318,7 +319,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check shell scripts
-        run: shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh
+        run: |
+          shellcheck_bin=$(./scripts/ci-ensure-shellcheck.sh)
+          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh
       - name: Check fixture scratch cleanup boundaries
         run: ./scripts/test-ci-nextest-scratch.sh
       - name: Check offline demo script contracts
@@ -343,10 +346,8 @@ jobs:
         run: ./scripts/test-setup.sh
       - name: Check installer shell on both platforms
         run: |
-          if ! command -v shellcheck >/dev/null; then
-            if command -v brew >/dev/null; then brew install shellcheck; else sudo apt-get update && sudo apt-get install -y shellcheck; fi
-          fi
-          shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh
+          shellcheck_bin=$(./scripts/ci-ensure-shellcheck.sh)
+          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh
       - name: Test Homebrew updater without network access
         run: ./scripts/test-update-homebrew-tap.sh
       - name: Run full setup with fixture credential
