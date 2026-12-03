@@ -3,7 +3,7 @@ use squad_agents::resolver::{CatalogSnapshot, PinnedModel, ResolutionSnapshot};
 use squad_protocol::roster::PickerCandidate;
 use std::collections::BTreeSet;
 
-pub(super) struct ScanPlan {
+pub(crate) struct ScanPlan {
     pub snapshot: ResolutionSnapshot,
     pub paid_models: BTreeSet<String>,
     pub paid_roles: usize,

@@ -1,7 +1,7 @@
 //! Setup writes credentials only after an explicit save choice.
 mod credential;
-mod quota;
-mod setup_destination;
+pub(crate) mod quota;
+pub(crate) mod setup_destination;
 mod unavailable;
 static KEY_SAVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -22,7 +22,7 @@ use std::{
     time::Duration,
 };
 
-mod scan_plan;
+pub(crate) mod scan_plan;
 
 pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, Tone, render_key};
 use squad_tui::wizard::{render_key_at_destination as render_key_at, setup_theme};
@@ -105,7 +105,7 @@ pub fn open_key_page() -> String {
     }
 }
 
-fn destination(options: &LoadOptions) -> Result<PathBuf, String> {
+pub(crate) fn destination(options: &LoadOptions) -> Result<PathBuf, String> {
     if let Some(path) = &options.env_file {
         return Ok(if path.is_absolute() {
             path.clone()
@@ -1956,7 +1956,7 @@ fn prepare_scan_session(
     Ok(())
 }
 
-fn accepted_scan_config(
+pub(crate) fn accepted_scan_config(
     options: &LoadOptions,
     env: &BTreeMap<String, String>,
     existing: Option<&SquadConfig>,

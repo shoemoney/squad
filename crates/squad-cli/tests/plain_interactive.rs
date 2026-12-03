@@ -292,6 +292,8 @@ async fn first_run_hides_key_and_saves_free_roster() {
         p.send("fixture-secret-only-for-setup\n");
         p.until("Choice:");
         p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
         p.until("Models (default all):");
         p.send("\n");
         p.until("Choice:");
@@ -464,6 +466,8 @@ async fn interrupt_setup_roster_and_save_prompts_without_writing_credentials() {
             p.until("Choice:");
             if stage > 0 {
                 p.send("\n");
+                p.until("Choice:");
+                p.send("\n");
                 p.until("Models (default all):");
             }
             if stage > 1 {
@@ -623,6 +627,60 @@ async fn resume_after_attack_continues_patch_nancy_and_prd() {
             text.contains("-patched.md") && text.contains("-nancy.md") && text.contains("-prd.md"),
             "{text}"
         );
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn text_answers_are_literal_and_cancelled_requests_keep_the_draft() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        for mode in ["forge", "forecast", "decide"] {
+            for (typed, expected) in [
+                ("1", "1"),
+                ("2", "2"),
+                ("3", "3"),
+                ("\\back", "back"),
+                ("\\quit", "quit"),
+                ("", "Build a task service"),
+                (
+                    "@member0 @member1 @member2 task line one\\nline two",
+                    "task line one\r\nline two",
+                ),
+            ] {
+                let root = tempfile::tempdir().unwrap();
+                let mut p = Plain::start(root.path(), &base, false, "200");
+                p.until("Choice:");
+                p.send("\n");
+                p.until("Choice:");
+                p.send(&format!("{mode}\n"));
+                p.until("Task:");
+                p.send(&format!("{typed}\n"));
+                let preview = p.until("Choice:");
+                assert!(preview.contains("Cost preview"), "{preview}");
+                p.send("2\n");
+                let draft = p.until("Choice:");
+                let target = if typed.starts_with("@member0") {
+                    "@member0 @member1 @member2"
+                } else {
+                    "@all"
+                };
+                assert!(
+                    draft.contains(&format!("{target} ${mode} {expected}\r\n")),
+                    "{draft}"
+                );
+                assert!(
+                    draft.contains("Edit request")
+                        && draft.contains("Run request")
+                        && draft.contains("Discard request"),
+                    "{draft}"
+                );
+                p.send("quit\n");
+                p.finish(0);
+            }
+        }
     })
     .await
     .unwrap();

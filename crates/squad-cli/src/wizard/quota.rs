@@ -4,7 +4,7 @@ use squad_core::ping::{FailureKind, PingReport};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug)]
-pub(super) struct QuotaNotice {
+pub(crate) struct QuotaNotice {
     pub account_daily: bool,
     pub all_free_blocked: bool,
     pub reset_at: Option<DateTime<Utc>>,
@@ -59,7 +59,7 @@ impl QuotaNotice {
     }
 }
 
-pub(super) fn for_report(report: &PingReport, observed_at: DateTime<Utc>) -> Option<QuotaNotice> {
+pub(crate) fn for_report(report: &PingReport, observed_at: DateTime<Utc>) -> Option<QuotaNotice> {
     let free = report
         .models
         .iter()

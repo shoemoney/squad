@@ -111,7 +111,7 @@ fn existing_file_readable(path: &Path, metadata: &std::fs::Metadata) -> Result<(
     Ok(())
 }
 
-pub(super) fn prepare_destination(path: &Path) -> Result<(), String> {
+pub(crate) fn prepare_destination(path: &Path) -> Result<(), String> {
     if path == Path::new("/dev/null") || path == Path::new("NUL") {
         return Err("This input file cannot store private settings. Choose another file or continue session-only.".into());
     }

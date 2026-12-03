@@ -2892,7 +2892,9 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
 
 #[test]
 fn dumb_terminal_offers_plain_setup_without_fullscreen() {
-    if pty_deadline::run_test("dumb_terminal_offers_plain_setup_without_fullscreen") { return; }
+    if pty_deadline::run_test("dumb_terminal_offers_plain_setup_without_fullscreen") {
+        return;
+    }
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[("TERM", "dumb")]);
     pty.wait_for("plain key prompt", |s| s.contains("Key:"));

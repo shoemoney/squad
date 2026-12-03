@@ -139,3 +139,20 @@ human input and cost approvals are restored from durable events.
 Pipes and scripts retain their existing command behavior and do not prompt.
 The PTY tests use an offline provider and check raw bytes for escape sequences;
 they do not substitute for manual testing with a screen reader or braille display.
+
+### Text prompts and drafts
+
+Choice prompts accept numbered options and named commands.
+Text prompts keep numeric answers and whitespace literally.
+At a text prompt, `back` returns and `quit` leaves; prefix any answer with a
+backslash to enter it literally, for example `\back`, `\quit`, or `\?`.
+Enter uses the displayed default. Task entry supports `\n` for a line break
+and leading target names such as `@member0 @member1 @member2`.
+Cancelling a cost preview retains the complete request and offers Edit request,
+Run request, and Discard request. Editing starts with the retained request.
+
+Setup checks the selected private-file destination before contacting a provider.
+An unavailable destination offers another file, this session only, or quitting.
+Model checks disclose their price bound and require a labelled approval.
+A free-quota refusal offers saving the key for later, choosing paid checks, or
+quitting without saving. Only the labelled save action writes credentials.
