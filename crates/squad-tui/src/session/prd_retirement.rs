@@ -19,14 +19,13 @@ fn setup_source(event: &CommittedEnvelope) -> Option<SavedFollowup> {
     let EnvelopePayload::BassAckwardsPrdSetup(setup) = &event.content else {
         return None;
     };
-    if let Some(value) = setup.settings.get("savedFollowup") {
-        if let Some(source) = value
+    if let Some(value) = setup.settings.get("savedFollowup")
+        && let Some(source) = value
             .as_str()
             .and_then(|raw| serde_json::from_str(raw).ok())
             .or_else(|| serde_json::from_value(value.clone()).ok())
-        {
-            return Some(source);
-        }
+    {
+        return Some(source);
     }
     Some(SavedFollowup {
         mode: FollowupMode::Prd,
@@ -71,11 +70,10 @@ fn material_key(events: &[CommittedEnvelope], source: &SavedFollowup) -> Option<
                     .as_str()
                     .starts_with(SAVED_FOLLOWUP_PREFIX) =>
             {
-                if let Some(contest) = message.contest_id {
-                    if let Some(setup) = events.iter().filter(|event| matches!(&event.content, EnvelopePayload::BassAckwardsPrdSetup(setup) if setup.contest_id == contest)).min_by_key(|event| event.commit.seq) {
-                        source.question = setup.base.id;
-                        continue;
-                    }
+                if let Some(contest) = message.contest_id
+                    && let Some(setup) = events.iter().filter(|event| matches!(&event.content, EnvelopePayload::BassAckwardsPrdSetup(setup) if setup.contest_id == contest)).min_by_key(|event| event.commit.seq) {
+                    source.question = setup.base.id;
+                    continue;
                 }
             }
             _ => {}

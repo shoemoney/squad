@@ -113,11 +113,10 @@ impl App {
             .pending
             .as_ref()
             .is_some_and(|request| self.retired_prd_request(request, &scope))
+            && let Some(request) = self.pending.take()
         {
-            if let Some(request) = self.pending.take() {
-                self.retired_prd_requests
-                    .insert(squad_core::router::request_id(&request));
-            }
+            self.retired_prd_requests
+                .insert(squad_core::router::request_id(&request));
         }
         if self
             .now_what

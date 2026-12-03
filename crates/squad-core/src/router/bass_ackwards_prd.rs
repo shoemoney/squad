@@ -590,11 +590,12 @@ pub fn resolve(
     let expired = g.accepted_at >= plan.expires_at;
     let version = state.state_version;
     state.state_version = state.state_version.saturating_add(1);
-    if cancel && !expired {
-        // Preserve exact cancel-to-edit input privately, never as executable intent.
-        if let Some(input) = pending.get("input") {
-            store::put(tx, contest, "cancelled_admission_input", input)?;
-        }
+    // Preserve exact cancel-to-edit input privately, never as executable intent.
+    if cancel
+        && !expired
+        && let Some(input) = pending.get("input")
+    {
+        store::put(tx, contest, "cancelled_admission_input", input)?;
     }
     if cancel || expired {
         state.state = BassAckwardsPrdStatus::Stopped;
