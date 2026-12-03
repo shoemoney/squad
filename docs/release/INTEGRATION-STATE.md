@@ -1,4 +1,4 @@
-# Integration state — 2026-12-03 22:10 UTC
+# Integration state — 2026-12-03 23:17 UTC
 
 ## Active checkpoint and push hold
 
@@ -49,11 +49,11 @@ Merge only when the worker's final commit/report records its full green gate. Re
 
 - **`fix/v1.0.0-first-run-and-attack-recovery` — blocker:** coordinator-assigned follow-up for retained PRD trees/prompts, failed physical identity without usage, exact roster/judge repair, strict quote/wire authority, retry picker selection and stale review retirement. Partial `8c5017683` is explicitly not final-gated; keep real-session evidence separate from D-shaped offline reconstruction.
 - Live modes `242939d7a` is merged locally as `75132d8`: worker full gate passed on `b2807a215`, documentation-only changes followed. Parent repaired remaining Survey literal/reference rewriting and colonless Nancy stage labels: 160 focused passes, strict workspace all-target Clippy green on `c5ec4b0`; exact combined gate at `76a3d58` passes 3,900/0/17 plus four required scripts. This does not establish new real-model completion.
-- `feat/v1.0.0-session-rename-delete` — picker and CLI management; retain accounting and deletion tombstones.
+- Session management6c073cf96 is locally merged47fdf1a with parent containment repair e9b6029; 232 focused checks pass. Integrated full gate follows; retain accounting and tombstones.
 - **`test/v1.0.0-e2e-tui` again:** take only the owner's consolidated final table/branch. Never merge its slice branches independently.
 - `test/v1.0.0-e2e-mcp-data` round two — migration-index E2E-DATA-001 and gap closure.
 - `test/v1.0.0-e2e-inventory-cli` — provenance/assertion repairs plus two unsupported Windows rows marked N/A.
-- `test/v1.0.0-property-tests` — restore existing parser 256 / Unicode 128 default cases while honoring explicit overrides; retain domains/seeds/oracles.
+- Property1badf85c6 is locally merged8b93204, preserving original parser256/Unicode128 defaults and explicit overrides; 1,234 focused checks pass. Integrated full gate follows.
 - Flake-hunt `02b9e90a8` is integrated locally as `41ff906`, with restored original total deadlines and bounded session-index locking. All 152 focused checks pass; exact combined gate at `76a3d58` passes 3,900/0/17 plus four required scripts. Worker green is beta-based `59ebbab86`; later `52d01395d` is not final-revalidated and is held.
 - `fix/v0.9.0-r10b-flow` — no exact final green receipt found yet.
 - `ci/v1.0.0-faster` — three actual full green runs required before early integration/push. Verify complete job/step inventory, not a report label.
@@ -309,3 +309,55 @@ alternates that cannot support the inherited reasoning/output configuration
 when computing a healthy primary's quote. Forecast-only approval is not itself
 a defect under the existing paid-chain scope. Preserve all original frozen
 material, pricing/failover and one-use contest authority through integration.
+
+## Batch-eight local source and completed focus
+
+Two older final receipts were in completed worker handoffs rather than branch
+docs: property1badf85c6 exact4538/0/15 plus fmt/Clippy; session6c073cf96 full
+gate exit0 and both rename/delete journeys. Their reek thread IDs/receipt
+positions are retained in docs/reports/v1.0.0-batch8-focus.json. These are
+worker results, distinct from parent reproduction.
+
+Property merge8b93204 preserves both test-support modules and all old domains
+and seeds. The original parser256/Unicode128 budgets now use an explicit-default
+helper honoring PROPTEST_CASES; new checks keep32 defaults. Parent focus:
+**1234/0/0 across16 targets**, source inventory/negative guards pass.
+
+Session merge47fdf1a preserves root's partial-commit result guard and bounded
+locks. Snapshot changes were read; stale xz-only fixture additions were omitted
+to preserve main's factory-Mac installer behavior. Seven neutral tests on
+4456492 all failed, reproducing directory/database/hard-link aliases, redirected
+receipt/archive writes and unsanitized confirmation controls. Repair e9b6029
+rejects existing managed aliases before opening the store, creates the receipt
+exclusively at0600, archives without replacing a ledger, and sanitizes the
+confirmation. The archive link is synced before source unlink; interrupted
+two-link retirement stays hidden. Busy-reader retention remains before those
+steps. Static review found no blocker within scope; no broad namespace-race
+audit is claimed. Parent focus **232/0/0 across12 targets** includes all seven
+regressions, lifecycle, migration, CLI surfaces, TUI help/dead ends and both-size
+picker PTY. The exact combined workspace gate is next.
+
+Current remote2475 CI47214350498: Mac3896/0/15 plus doctests green; all5 auxiliary
+jobs green; Linux still running. **Do not push until it finishes.**
+
+First-runfc9fde7b0 has production identical to live-tested5a but an updated
+final gate still had the fresh-key driver failure under repair; keep held.
+Round-five live report876a016ac proves Cheap Enter-only saved PRD, all four
+quota key-consent paths, numeric prices and paid-class preservation on5a. Mid
+was stopped at PRD by the independent8USD ceiling, not a product cap failure.
+Stale PRD prose/identifiers remain assigned to quality/document lanes. This
+latest docs-only report is not yet cherry-picked while the source is pinned.
+
+Plainfb8c4763c is now conditional for1.0: owner requires independent wick
+line-mode review plus root's clean read, and forbids merging before that review.
+Root read found numeric1/2/3 text answers consumed as controls, lost draft/mode
+on admission cancellation, and destination checks/recovery absent before key
+validation. Findings are with its owner; keep this head out, without holding
+the tag for unresolved plain mode. TUI expected fixes still arrive only through
+consolidated TUI after first-run; one paid-followup approval screen remains open.
+
+MCPccf615902 is running new complete suites/gate after2475 and fingerprint fixes.
+CLI8b6e94cdc has fresh manifest-bound evidence but final gate is pending. Linux
+verifier96bc467a9 is a synthetic harness-proof milestone; six real container
+rehearsals continue. Take its final branch together witha0b95ed8d only after the
+Linux handoff. Mainf87199d21 is all-seven-jobs green. ARM64 stays after1.0.
