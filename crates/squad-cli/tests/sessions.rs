@@ -159,11 +159,18 @@ async fn unknown_id_returns_stable_code_and_recent_prompt() {
         "{}",
         error.message
     );
-    assert!(
-        error
-            .message
-            .contains(&chrono::Utc::now().format("%Y-%m-%d").to_string())
-    );
+    // The prompt describes when the session opened, which can be yesterday
+    // after the provider workflow crosses midnight.
+    let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
+    let opened: i64 = index
+        .query_row(
+            "SELECT opened FROM sessions WHERE id=?",
+            [&first.id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let date = chrono::DateTime::from_timestamp_millis(opened).unwrap();
+    assert!(error.message.contains(&date.format("%Y-%m-%d").to_string()));
 }
 
 #[test]

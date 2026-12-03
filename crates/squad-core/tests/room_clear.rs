@@ -164,9 +164,20 @@ async fn clear_fences_streaming_text_and_stale_results_but_keeps_daily_accountin
     // The stale attempt's hold is released once its provider call settles.
     f.wait(|| f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily") == 0)
         .await;
-    let after = room.state().await.daily_spend;
-    assert!(after.spent_usd >= before.spent_usd);
-    assert_eq!(after.reserved_usd, 0.);
+    let state = room.state().await;
+    f.assert_daily_projection(&state);
+    // A clear cannot remove the captured day's charges, even if the wall clock
+    // rolls over before the new current-day projection is read.
+    let original_day_spent: i64 = f
+        .db()
+        .query_row(
+            "SELECT spent_micros FROM spend_daily WHERE day=?",
+            [&before.day],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(original_day_spent as f64 / 1e6 >= before.spent_usd);
+    assert_eq!(state.daily_spend.reserved_usd, 0.);
     // No committed or delta item for the cleared reply arrives after the marker.
     let mut after_marker = false;
     while let Ok(item) = feed.try_recv() {

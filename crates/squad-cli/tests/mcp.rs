@@ -1378,22 +1378,32 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
             json!({"run_id":run["run_id"],"confirm":true}),
         )
         .await;
-    squad_test_support::timeout(
-        Duration::from_secs(15),
-        "mcp.rs::stdio_peer_jury_argument_estimate_and_vote_export",
-        async {
-            loop {
-                let status = session.tool("squad_contest_status", run.clone()).await;
-                if status["status"] == "complete" {
-                    break;
-                }
-                assert_eq!(status["status"], "running", "{status}");
-                sleep(Duration::from_millis(25)).await;
-            }
-        },
-    )
-    .await
-    .unwrap();
+    let data = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+        .unwrap()
+        .data_dir;
+    let db = rusqlite::Connection::open(data.join("squad.db")).unwrap();
+    let budget = Duration::from_secs(15);
+    let mut deadline = squad_test_support::Deadline::new(budget, "peer jury committed progress");
+    let mut version: i64 = db
+        .query_row("PRAGMA data_version", [], |row| row.get(0))
+        .unwrap();
+    loop {
+        let status = session.tool("squad_contest_status", run.clone()).await;
+        if status["status"] == "complete" {
+            break;
+        }
+        assert_eq!(status["status"], "running", "{status}");
+        let observed = db
+            .query_row("PRAGMA data_version", [], |row| row.get(0))
+            .unwrap();
+        if observed != version {
+            version = observed;
+            deadline = squad_test_support::Deadline::new(budget, "peer jury committed progress");
+        } else {
+            deadline.check("peer jury has made no committed progress");
+        }
+        sleep(Duration::from_millis(25)).await;
+    }
     let result = session.tool("squad_contest_result", run).await;
     assert!(
         result["juryRule"].as_str().is_some_and(|r| !r.is_empty()),
