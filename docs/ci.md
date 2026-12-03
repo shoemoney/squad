@@ -194,10 +194,14 @@ nextest, and also ran doctests before the separate doctest step. CI now runs
 nextest once plus `cargo test --workspace --doc`. Nextest builds the binaries;
 the separate full build step was redundant too. Clippy still checks all targets.
 
-The unmerged `origin/todo/2026-11-28-ci-speed` branch proposed this same removal
-of duplicate gates. Its dependency/protocol optimization overrides and two-worker
-Linux pool with exclusive heavyweight fixtures were left out: those are speed
-experiments, while this change retains serial fixtures and debug behavior.
+The historical `origin/todo/2026-11-28-ci-speed` branch proposed removing
+duplicate gates and changing dependency optimization and fixture scheduling.
+Those experiments were not adopted then. The v1.0 candidate above keeps the
+existing optimization levels, assertions and deadlines, uses line-table debug
+information, and disables dev/test incremental output to reduce linking time
+and disk usage. Formatting, Clippy and doctests each run once per OS; only
+Nextest is partitioned. Auxiliary installer and shell checks run on standard
+hosted runners so they do not consume the self-hosted test slots.
 
 See [the wait audit](ci-wait-audit.md) for individual guards, observation windows,
 and contention evidence. To reproduce the stalled-contest diagnostic, run:
