@@ -297,7 +297,11 @@ async fn canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive
         (unresolved.reserved_micros, unresolved.unknown_calls),
         (100, 1)
     );
-    let record = account(&grant, Some(0.000045));
+    let mut record = account(&grant, Some(0.000045));
+    // Receipts cannot choose their accounting day. Make the mismatch explicit
+    // so this also verifies the durable attempt identity in every timezone.
+    record.day = (accounting_day() + chrono::Duration::days(1)).to_string();
+    let receipt_day = record.day.clone();
     for _ in 0..2 {
         assert!(matches!(
             submit
@@ -310,7 +314,7 @@ async fn canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive
             RequestResult::Accepted { .. }
         ));
     }
-    let day = record.day;
+    let day = accounting_day().to_string();
     let actual = f
         .store
         .call(move |db| squad_store::accounting::daily(db, &day))
@@ -322,6 +326,18 @@ async fn canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive
             actual.unknown_calls
         ),
         (45, 0, 0)
+    );
+    let foreign = f
+        .store
+        .call(move |db| squad_store::accounting::daily(db, &receipt_day))
+        .unwrap();
+    assert_eq!(
+        (
+            foreign.spent_micros,
+            foreign.reserved_micros,
+            foreign.unknown_calls
+        ),
+        (0, 0, 0)
     );
 }
 
