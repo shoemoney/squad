@@ -896,7 +896,7 @@ fn complete_stage(
                 push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("BLOW_IT_UP_QUORUM").map_err(|_| invalid())?,text:Text::new(format!("Only {}/{participants} attackers supplied usable answers after the allowed attempts; at least 2 are required. The contest has ended. Rerun, choose different models, or leave.",attacks.len())).map_err(|_| invalid())?,work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
                 if !pool.vectors.is_empty() {
                     squad_store::blow_it_up::save_pool(tx, s.contest_id, &pool)?;
-                    let tally = script::tally(&pool, &[]);
+                    let tally = script::try_tally(&pool, &[])?;
                     squad_store::blow_it_up::save_tally(tx, s.contest_id, &tally)?;
                     system_artifact(
                         tx,
@@ -970,7 +970,7 @@ fn complete_stage(
                     );
                 }
             }
-            let tally = script::tally(&pool, &ballots);
+            let tally = script::try_tally(&pool, &ballots)?;
             squad_store::blow_it_up::save_pool(tx, s.contest_id, &pool)?;
             squad_store::blow_it_up::save_tally(tx, s.contest_id, &tally)?;
             system_artifact(

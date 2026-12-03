@@ -86,3 +86,33 @@ fn quote_and_reference_validation_uses_the_shared_matcher() {
     output["verdicts"][0]["vectorId"] = json!("own-hidden");
     assert!(validate_output(&WorkKind::BlowItUpChallenge, &data, &output).is_err());
 }
+
+#[test]
+fn corrupted_saved_challenges_are_rejected_before_counting() {
+    let pool = BlowItUpPool {
+        vectors: vec![pooled("a")],
+        provenance: vec![],
+    };
+    let original = ballots(&["holds", "weak"]);
+    let mut repeated_identity = original.clone();
+    repeated_identity[1].0 = repeated_identity[0].0.clone();
+    let mut repeated_vector = original.clone();
+    let duplicate = repeated_vector[0].1.verdicts[0].clone();
+    repeated_vector[0].1.verdicts.push(duplicate);
+    let too_many = ballots(&["holds"; 13]);
+    for damaged in [repeated_identity, repeated_vector, too_many] {
+        let error = squad_core::orchestrator::blow_it_up::try_tally(&pool, &damaged).unwrap_err();
+        assert_eq!(
+            error.domain_code(),
+            Some(squad_protocol::ErrorCode::INVALID_REFERENCE)
+        );
+        assert!(
+            error.to_string().contains("Saved BlowItUp challenge votes"),
+            "{error}"
+        );
+    }
+    assert_eq!(
+        squad_core::orchestrator::blow_it_up::try_tally(&pool, &original).unwrap(),
+        tally(&pool, &original)
+    );
+}

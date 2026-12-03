@@ -53,6 +53,8 @@ At source snapshot `b7090f29`, the broader reproducible AST scan records 3,954 c
 
 - Decode saved Census lens assignments as checked, roster-bounded indexes; reject malformed map shapes and types. Frozen debate model contexts now share the signed/positive row validator, and history bounds use saturating additions.
 
+- Runtime BlowItUp challenge tallying is fallible: reject too many voters, duplicate voter identities, invalid ballot cardinality/evidence and repeated vector votes before aggregation. Checked count narrowing and saturating majority arithmetic preserve the existing exact-half rules; the infallible fixture compatibility helper fails closed.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -64,6 +66,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- Challenge replay checks passed workspace Clippy, all four BlowItUp tally tests (including corrupted identities/vector votes/counts) and all 12 BlowItUp workflows. Existing majority and workflow assertions were retained.
 
 - The saved lens/context checkpoint passed workspace Clippy, three saved-count/snapshot tests, both Census continuation/map decoder tests, 12 Census workflows, four contest-engine tests and 23 debate-router tests.
 

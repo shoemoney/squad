@@ -14,8 +14,35 @@ pub fn prepare(parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError> 
         ))
     }
 }
+/// Compatibility for already-validated report fixtures. Runtime uses `try_tally`.
 pub fn tally(pool: &BlowItUpPool, ballots: &[(String, BlowItUpChallenge)]) -> BlowItUpTally {
-    BlowItUpTally {
+    try_tally(pool, ballots).unwrap_or_else(|_| BlowItUpTally { vectors: vec![] })
+}
+
+pub fn try_tally(
+    pool: &BlowItUpPool,
+    ballots: &[(String, BlowItUpChallenge)],
+) -> squad_store::Result<BlowItUpTally> {
+    let damaged = || {
+        squad_store::StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved BlowItUp challenge votes have invalid counts or duplicate identities",
+        )
+    };
+    if ballots.len() > constants::MAX_MEMBERS
+        || ballots
+            .iter()
+            .map(|(nick, _)| nick)
+            .collect::<BTreeSet<_>>()
+            .len()
+            != ballots.len()
+    {
+        return Err(damaged());
+    }
+    for (_, ballot) in ballots {
+        ballot.validate().map_err(|_| damaged())?;
+    }
+    Ok(BlowItUpTally {
         vectors: pool
             .vectors
             .iter()
@@ -25,33 +52,41 @@ pub fn tally(pool: &BlowItUpPool, ballots: &[(String, BlowItUpChallenge)]) -> Bl
                     .flat_map(|(_, b)| &b.verdicts)
                     .filter(|b| b.vector_id == v.vector_id)
                     .collect::<Vec<_>>();
-                let n = verdicts.len() as u32;
-                let f = verdicts
-                    .iter()
-                    .filter(|b| b.verdict == Verdict::FalsePositive)
-                    .count() as u32;
-                let w = verdicts
-                    .iter()
-                    .filter(|b| b.verdict == Verdict::Weak)
-                    .count() as u32;
-                VectorTally {
+                // Each validated ballot contains a vector at most once, and the
+                // roster has at most twelve voters. Still reject narrowing explicitly.
+                let n = u32::try_from(verdicts.len()).map_err(|_| damaged())?;
+                let f = u32::try_from(
+                    verdicts
+                        .iter()
+                        .filter(|b| b.verdict == Verdict::FalsePositive)
+                        .count(),
+                )
+                .map_err(|_| damaged())?;
+                let w = u32::try_from(
+                    verdicts
+                        .iter()
+                        .filter(|b| b.verdict == Verdict::Weak)
+                        .count(),
+                )
+                .map_err(|_| damaged())?;
+                Ok(VectorTally {
                     vector_id: v.vector_id.clone(),
                     accepted: n,
                     false_positive: f,
                     weak: w,
                     status: if n < 2 {
                         VectorStatus::Unchallenged
-                    } else if f * 2 > n {
+                    } else if f.saturating_mul(2) > n {
                         VectorStatus::Killed
-                    } else if (f + w) * 2 > n {
+                    } else if f.saturating_add(w).saturating_mul(2) > n {
                         VectorStatus::Contested
                     } else {
                         VectorStatus::Standing
                     },
-                }
+                })
             })
-            .collect(),
-    }
+            .collect::<squad_store::Result<Vec<_>>>()?,
+    })
 }
 pub fn rank(ruling: &BlowItUpRuling, pool: &BlowItUpPool) -> Vec<RankedFinding> {
     let mut rows = ruling
