@@ -25,7 +25,7 @@ pub fn reset(error: &ErrorPayload) -> Option<DateTime> {
 
 pub fn line(reset: DateTime) -> String {
     format!(
-        "Account daily free-request quota exhausted; completed work is saved. Resets {}. Wait and resume this session later (Enter), review paid members and their quote, or quit.",
+        "Account daily free-request quota exhausted; completed work is saved. Resets {}. Wait and resume this session later with squad -r, review a quote for paid members in the resumed session, or quit.",
         reset
             .with_timezone(&chrono::Local)
             .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
