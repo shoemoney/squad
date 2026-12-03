@@ -78,7 +78,15 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
                             .differential
                             .iter()
                             .filter(|h| h.status == DebuggingHypothesisStatus::Eliminated)
-                            .map(|h| format!("| {} |", h.hypothesis.hypothesis_id))
+                            .map(|h| {
+                                format!(
+                                    "| {} |",
+                                    squad_core::export::debugging::hypothesis_label(
+                                        &r,
+                                        &h.hypothesis.hypothesis_id
+                                    )
+                                )
+                            })
                             .collect::<Vec<_>>();
                         out.extend(
                             squad_core::export::debugging::report_text(&r, false)

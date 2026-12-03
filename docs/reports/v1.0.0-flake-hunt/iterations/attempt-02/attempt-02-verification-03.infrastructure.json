@@ -1,0 +1,26 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-tui::memory_audit$retained_growth_per_message_is_bounded",
+    "squad-cli::accessibility_scripting$plan_destination_error_is_storage_failure_and_retains_the_prd",
+    "squad-core::tournament_workflows$tournament_restart_during_answering_keeps_completed_slots",
+    "squad-core::tune_workflows$invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+    "squad-cli::attack_chain$format_exhaustion_switches_member_and_saves_prd_without_consensus",
+    "squad-cli::offline_fixture$happy_negative_nancy_5",
+    "squad-tui::m4b_export_audit$all_scopes_preserve_core_markdown_and_report_success_only_after_flush",
+    "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+    "squad-tui::now_what_workflows$full_and_short_plan_chains_write_prd_from_saved_context_after_resume",
+    "squad-core::forecast_workflows$member_endpoint_repairs_once_and_missing_revision_is_not_unchanged",
+    "squad-core::census_workflows$restart_mid_hunt_reuses_accepted_outputs_and_stop_fences_work",
+    "squad-core::mode_recovery$forecast_recovers_at_every_boundary",
+    "squad-core::blow_it_up_workflows$six_members_make_13_calls_and_reserve_27_attempts_with_blind_owned_projections",
+    "squad-core::tune_workflows$early_ends_and_failures_are_explicit",
+    "squad-core::grill_isolation$shared_floor_reaches_exactly_the_participants_and_keeps_the_human_transcript_verbatim",
+    "squad-core::room_feed$new_mode_events_and_lag_recovery_preserve_identities_and_order"
+  ],
+  "reason": "Stopped the owned verification batch after a receipt-day fixture oracle differed from its injected accounting day in Asia/Tokyo.",
+  "real_failures": [
+    "squad-core::agents_accounting$canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive_plan_release"
+  ]
+}

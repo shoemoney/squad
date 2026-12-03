@@ -818,7 +818,15 @@ async fn run08_prices_admit_blow_it_up_under_six_dollars_or_explain_remaining_bu
         .await;
     let room = f.open().await;
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    f.db().execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES (?,546855,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=546855", [&day]).unwrap();
+    // The quoted remaining budget is a fixture input on both valid local days.
+    let next = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+        .unwrap()
+        .succ_opt()
+        .unwrap()
+        .to_string();
+    for seeded_day in [&day, &next] {
+        f.db().execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES (?,546855,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=546855", [seeded_day]).unwrap();
+    }
     let command = format!(
         "@haiku @sol @neon @grok @flash $blow_it_up {}",
         "Bound every queue and authenticate each write. ".repeat(100)
@@ -917,11 +925,17 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
     )
     .unwrap();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    db.execute(
-        "UPDATE spend_daily SET spent_micros=1178257 WHERE day=?",
-        [&day],
-    )
-    .unwrap();
+    let next = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+        .unwrap()
+        .succ_opt()
+        .unwrap()
+        .to_string();
+    for seeded_day in [&day, &next] {
+        db.execute(
+            "INSERT INTO spend_daily VALUES (?,1178257,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=1178257",
+            [seeded_day],
+        ).unwrap();
+    }
     let source = SavedFollowup {
         prd_staged: false,
         prd_free_roster: false,

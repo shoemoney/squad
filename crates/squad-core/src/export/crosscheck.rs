@@ -201,7 +201,13 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
                 let _ = writeln!(
                     out,
                     "- Residual {}: {} · fix {}",
-                    risk.id, risk.case, risk.proposed_fix
+                    risk.id,
+                    risk.case,
+                    if risk.case == risk.proposed_fix {
+                        crate::orchestrator::crosscheck::MISSING_REMEDIATION
+                    } else {
+                        risk.proposed_fix.as_str()
+                    }
                 );
             }
             let _ = writeln!(

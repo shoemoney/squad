@@ -53,6 +53,7 @@ pub struct Router {
     pub(crate) grill_active: bool,
     storage_capacity: u64,
     stage_quotes: stage_approval::Receipts,
+    accounting_day: Option<chrono::NaiveDate>,
 }
 pub fn envelope(
     correlation: EventId,
@@ -237,8 +238,16 @@ impl Router {
             ephemeral: Default::default(),
             storage_capacity: squad_store::storage::DEFAULT_CAPACITY,
             stage_quotes: Default::default(),
+            accounting_day: None,
         })
     }
+    /// Inject a calendar day for deterministic accounting integration tests.
+    /// Lease and provider deadlines continue to use their normal clocks.
+    pub fn with_accounting_day(mut self, day: chrono::NaiveDate) -> Self {
+        self.accounting_day = Some(day);
+        self
+    }
+
     /// Override the durable-storage ceiling (tests use a small value).
     pub fn with_storage_capacity(mut self, bytes: u64) -> Self {
         self.storage_capacity = bytes;
@@ -266,7 +275,10 @@ impl Router {
             );
         let human = owner.is_none();
         let original_id = request_id(&request);
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = self.accounting_day.map_or_else(
+            || chrono::Local::now().format("%Y-%m-%d").to_string(),
+            |day| day.to_string(),
+        );
         let baseline = self.engine_config.as_ref().map_or(self.daily_max, |c| {
             squad_store::accounting::reported_micros(c.budget.daily_max_usd)
                 .unwrap_or(self.daily_max)
@@ -473,13 +485,17 @@ impl Router {
             })
         {
             let max = self.daily_max;
+            let accounting_day = self.accounting_day;
             let refresh_id = EventId::new();
             let refreshed = self.store.commit(
                 refresh_id,
                 "budget-refresh".into(),
                 refresh_id.to_string(),
                 move |tx, group| {
-                    let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+                    let day = accounting_day.map_or_else(
+                        || group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string(),
+                        |day| day.to_string(),
+                    );
                     let budget = squad_store::accounting::budget(tx, &day, max)?;
                     let published: Option<String> = tx.query_row(
                         "SELECT payload FROM events WHERE kind='budget.state' ORDER BY seq DESC LIMIT 1",
@@ -926,14 +942,17 @@ impl Router {
                 attempt,
                 fence,
                 input_tokens,
-            } => executor::start(
+            } => executor::start_with_budget(
                 &self.store,
                 owner,
                 work_id,
                 attempt,
                 fence,
-                input_tokens,
-                max,
+                executor::StartBudget {
+                    input_tokens,
+                    max,
+                    day: self.accounting_day.map(|day| day.to_string()),
+                },
             ),
             ExecutorRequest::ProviderStatus {
                 work_id,

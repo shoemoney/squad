@@ -1,0 +1,10 @@
+{"event": "start", "run": 2, "threads": 16, "active_test_slots": 16, "epoch": 1796311278.6389923}
+{"event": "start", "run": 4, "threads": 4, "active_test_slots": 20, "epoch": 1796311278.6393397}
+START verification-04 threads=4 TZ=UTC stress=True slow=False midnight=True
+START verification-02 threads=16 TZ=Pacific/Honolulu stress=True slow=False midnight=False
+END verification-02 exit=100 seconds=581.598
+{"event": "finish", "run": 2, "active_test_slots": 4, "epoch": 1796311860.3459532}
+{"event": "start", "run": 3, "threads": 16, "active_test_slots": 20, "epoch": 1796311860.3460798}
+START verification-03 threads=16 TZ=Asia/Tokyo stress=True slow=True midnight=False
+END verification-04 exit=100 seconds=585.921
+END verification-03 exit=100 seconds=4.313

@@ -296,7 +296,14 @@ impl Respond for HiddenProviderLimit {
             if size > 64000 {
                 return ResponseTemplate::new(400).set_body_json(serde_json::json!({"error":{"code":400,"message":"Provider returned error","metadata":{"provider_name":"LimitedFixtureCloud","raw":format!("prompt too long for this provider (fixture limit 64,000 input units; received {size})")}}}));
             }
-            return streaming(&format!("OWN_PLAN_{}", "p".repeat(28000)), "stop");
+            // This regression needs a large retained answer, not 28,009
+            // one-character delta submissions. Batch SSE text without changing
+            // the plan or the round-one/round-two context-size assertions.
+            return raw_sse(stream_body_chunked(
+                &format!("OWN_PLAN_{}", "p".repeat(28000)),
+                "stop",
+                1024,
+            ));
         }
         Rejected {
             status: 400,

@@ -1,0 +1,23 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID fb97ba50-1bd8-4437-aba8-7f50b00c51d1 with nextest profile: ci
+    Starting 16 tests across 5 binaries (26 tests and 403 binaries skipped)
+        PASS [   0.269s] ( 1/16) squad-core::committed_progress lease_heartbeats_cannot_keep_a_stalled_wait_alive
+        PASS [   0.408s] ( 2/16) squad-core::committed_progress real_commits_allow_completion_beyond_one_guard_interval
+        PASS [   1.462s] ( 3/16) squad-core::e2e_room alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache
+        PASS [   2.149s] ( 4/16) squad-core::e2e_room daily_max_refuses_new_calls_and_new_contest_reservations
+        PASS [   4.332s] ( 5/16) squad-core::e2e_room explicit_judge_rejection_restores_prior_terminal_state_and_reservations
+        PASS [   5.385s] ( 6/16) squad-core::e2e_room explicit_judging_of_unjudged_debate_opens_fresh_case_without_replaying_turns
+        PASS [   6.134s] ( 7/16) squad-core::e2e_room room_full_debate
+        PASS [   6.176s] ( 8/16) squad-core::e2e_room admitted_debate_restarts_before_dispatch_and_finishes_without_duplicate_calls
+        PASS [   6.580s] ( 9/16) squad-core::e2e_room restart_pending_debate_reuses_committed_sources_without_duplicate_calls
+        PASS [   6.740s] (10/16) squad-core::e2e_room one_shot_debate_wakes_every_dependent_call_and_leaves_unrelated_work_dormant
+        PASS [   7.028s] (11/16) squad-core::e2e_room question_first_pick_reuses_answers_and_drives_the_selected_debate
+        PASS [   7.132s] (12/16) squad-core::e2e_room room_six_private_workers_and_clear_restart
+        PASS [   7.814s] (13/16) squad-core::census_workflows failed_rater_beside_a_slow_rater_does_not_fail_the_census
+        PASS [  11.238s] (14/16) squad-core::forecast_workflows insufficient_quorum_and_failed_crux_keep_only_accepted_evidence
+        PASS [  17.335s] (15/16) squad-core::census_workflows prose_budget_failures_use_member_plain_retry_and_one_private_judge_repair
+        SLOW [> 60.000s] (─────) squad-core::forge_workflows restart_and_stop_fence_each_provider_state
+        PASS [  96.009s] (16/16) squad-core::forge_workflows restart_and_stop_fence_each_provider_state
+────────────
+     Summary [  96.086s] 16 tests run: 16 passed (1 slow), 26 skipped

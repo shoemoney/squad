@@ -1,0 +1,13 @@
+{
+  "completed_at": "2026-12-03T19:19:58.244595+00:00",
+  "target_removed": true,
+  "owned_paths_removed": {
+    "/home/shoemoney/squad-targets/flakes": true,
+    "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/target": true,
+    "/dev/shm/squad-flakes-diagnostic": true,
+    "/dev/shm/squad-flakes-matrix": true,
+    "/home/shoemoney/squad-targets/flakes-tools": true
+  },
+  "services_stopped": false,
+  "other_workers_stopped": false
+}

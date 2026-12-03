@@ -971,3 +971,77 @@ async fn resume_settled_patch_reopens_same_menu_default_and_reminds_user() {
         }
     }
 }
+
+#[tokio::test]
+async fn patch_result_waits_for_complete_failover_commit() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = app();
+    let prior = result(&dir.path().join("plan.md"));
+    let message = MessageId::new();
+    let trigger = EventId::new();
+    let failed = WorkId::new();
+    let replacement = WorkId::new();
+    let room = FakeRoom::default();
+    let state = |work_id, status| {
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id,
+            trigger_event_id: trigger,
+            target: Target::Member("member0".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        })
+    };
+    room.commit(Actor::System, state(failed, WorkStatus::Failed));
+    room.commit(Actor::System, state(replacement, WorkStatus::Queued));
+    room.commit(
+        Actor::System,
+        EnvelopePayload::SystemNotice(SystemNotice {
+            code: Text::new("MODEL_FAILOVER").unwrap(),
+            text: Text::new("Member0 is patching instead.").unwrap(),
+            work_id: Some(failed),
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    );
+    let mut snapshot = room.state().await;
+    for (index, event) in snapshot.events.iter_mut().enumerate() {
+        event.commit.commit_index = index as u32;
+        event.commit.commit_size = 3;
+    }
+    live.now_what.result = Some(prior.clone());
+    live.now_what.lineage = Some((prior, Action::Patch));
+    live.now_what.pending_reply = Some((message, trigger));
+    // The broadcaster may yield after any envelope, including the terminal
+    // failure that precedes its replacement in this single durable transaction.
+    let remainder = snapshot.events.split_off(1);
+    live.session.restore(snapshot);
+    assert!(live.prepare_now_what().is_none());
+    assert_eq!(
+        live.now_what.pending_reply,
+        Some((message, trigger)),
+        "partial commit must not consume the pending Patch"
+    );
+    live.session.snapshot.events.extend(remainder);
+    assert!(live.prepare_now_what().is_none());
+    assert_eq!(
+        live.now_what.pending_reply,
+        Some((message, trigger)),
+        "queued replacement still owns the Patch"
+    );
+    room.commit(Actor::System, state(replacement, WorkStatus::Completed));
+    let completed = room.state().await.events.pop().unwrap();
+    live.session.snapshot.events.push(completed);
+    assert!(live.prepare_now_what().is_none());
+    assert!(live.now_what.pending_reply.is_none());
+    assert_eq!(
+        live.now_what.result.as_ref().unwrap().status,
+        LifecycleStatus::Complete
+    );
+}
