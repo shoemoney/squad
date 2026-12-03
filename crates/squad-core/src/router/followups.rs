@@ -217,6 +217,11 @@ fn saved_material(
     content: &FollowupContent,
     bare_prd_goal: Option<&str>,
 ) -> Result<String> {
+    // Forge's per-entry summaries retain every requested final entry. The
+    // authoritative quote checks their combined size rather than dropping entries.
+    if source.mode == FollowupMode::Forge {
+        return Ok(content.material(source.mode, source.summary));
+    }
     let staged = source.mode == FollowupMode::Prd && source.prd_staged;
     if !source.summary && !staged {
         return Ok(bare_prd_goal

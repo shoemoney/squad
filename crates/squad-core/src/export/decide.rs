@@ -215,14 +215,9 @@ pub fn render(
     for e in &events {
         if let EnvelopePayload::DecideState(s) = &e.content
             && s.contest_id == id
-            && let Some(reason) = &s.terminal_reason
+            && s.terminal_reason.is_some()
         {
-            writeln!(
-                out,
-                "Status: {} ({reason})\n",
-                squad_protocol::human::label(&s.state)
-            )
-            .expect("string");
+            writeln!(out, "Status: {}\n", squad_protocol::human::label(&s.state)).expect("string");
         }
     }
     let artifacts = events
@@ -253,7 +248,66 @@ pub fn render(
         let m: DecideMatrix =
             serde_json::from_value(a.body.clone().ok_or(super::ExportError::InvalidSnapshot)?)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?;
-        out.push_str(&matrix_text(&m));
+        fn collect_names(
+            value: &serde_json::Value,
+            key: &str,
+            names: &mut std::collections::BTreeMap<String, String>,
+        ) {
+            if let Some(id) = value.get(key).and_then(serde_json::Value::as_str)
+                && let Some(name) = value.get("name").and_then(serde_json::Value::as_str)
+            {
+                names.insert(id.into(), name.into());
+            }
+            match value {
+                serde_json::Value::Object(values) => {
+                    for value in values.values() {
+                        collect_names(value, key, names);
+                    }
+                }
+                serde_json::Value::Array(values) => {
+                    for value in values {
+                        collect_names(value, key, names);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut options = std::collections::BTreeMap::new();
+        let mut criteria = std::collections::BTreeMap::new();
+        for event in &events {
+            if let EnvelopePayload::DecideSetup(setup) = &event.content
+                && setup.contest_id == id
+            {
+                collect_names(&setup.settings, "optionId", &mut options);
+            }
+        }
+        for artifact in &artifacts {
+            if let Some(body) = &artifact.body {
+                collect_names(body, "optionId", &mut options);
+                collect_names(body, "criterionId", &mut criteria);
+            }
+        }
+        out.push_str(&matrix_text_names(
+            &m,
+            &|id| {
+                options.get(id).cloned().unwrap_or_else(|| {
+                    format!(
+                        "Option {}",
+                        m.ranking
+                            .iter()
+                            .position(|row| row.option_id == id)
+                            .unwrap_or(0)
+                            + 1
+                    )
+                })
+            },
+            &|id| {
+                criteria
+                    .get(id)
+                    .cloned()
+                    .unwrap_or_else(|| "Criterion unavailable".into())
+            },
+        ));
     }
     out.push_str("\n## Committed proposals and tally inputs\n\n");
     for a in artifacts {

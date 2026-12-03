@@ -1005,7 +1005,13 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
         .unwrap();
     let saved =
         squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
-    let summary = saved.split("## Full result").next().unwrap();
+    let summary = saved
+        .split("## Full result")
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     assert!(
         summary.contains("member0 did not vote in round 1"),
         "{saved}"
