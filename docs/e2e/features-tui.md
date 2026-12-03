@@ -99,7 +99,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-transcript-q-quit | Transcript: q | crates/squad-tui/src/help/bindings.rs:439 | GAP |
 | tui-binding-wizardkey-alt-o-setup | WizardKey: Alt+o | crates/squad-tui/src/help/bindings.rs:86 | GAP |
 | tui-cancel-mid-run | Cancel active work and complete retry | crates/squad-tui/src/now_what.rs:20 | pty:keyboard_contract_interrupt_retains_completed_sibling_output |
-| tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:108 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
+| tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:120 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-chain-free | Enter-only free chain through saved PRD and reader | crates/squad-tui/src/plan_chain.rs:28 | kit:chaos-chain |
 | tui-chain-prd-budget | Enter-only paid chain with insufficient PRD budget recovers | crates/squad-tui/src/followup_recovery.rs:379 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
 | tui-chain-resume-attack | Quit and resume guided chain at attack | crates/squad-tui/src/plan_chain.rs:28 | GAP |
@@ -577,14 +577,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-palette-sessions | Palette effect Sessions | crates/squad-tui/src/palette.rs:12 | GAP |
 | tui-palette-theme | Palette effect Theme | crates/squad-tui/src/palette.rs:12 | navigation |
 | tui-palette-topic | Palette effect Topic | crates/squad-tui/src/palette.rs:12 | GAP |
-| tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:733 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
-| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2595 | pty:help_coverage_live_results_and_reader_roundtrip |
-| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2532 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
-| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2339 | pty:help_coverage_live_topics_and_origin_roundtrip |
-| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2098 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
-| tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:467 | pty:signals_during_stream_leave_work_resumable |
-| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1663 | pty:startup_ping_recovery_cases_at_both_sizes |
-| tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1340 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
+| tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:772 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
+| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2643 | pty:help_coverage_live_results_and_reader_roundtrip |
+| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2580 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
+| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2387 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2146 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
+| tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:505 | pty:signals_during_stream_leave_work_resumable |
+| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1702 | pty:startup_ping_recovery_cases_at_both_sizes |
+| tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1379 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
 | tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:140 | reader-controls |
 | tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:117 | GAP |
@@ -659,7 +659,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-failure-ready | failure.ready | crates/squad-tui/src/review_state.rs:62 | GAP |
 | tui-state-models-details | models.details | crates/squad-tui/src/review_state.rs:49 | GAP |
 | tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
-| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:230 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:231 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
 | tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:776 | kit:paid-scan |
 | tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:551 | kit:setup-good-key |
@@ -671,7 +671,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:56 | GAP |
 | tui-state-wizard-input | wizard.input | crates/squad-tui/src/review_state.rs:54 | mode:tournament |
 | tui-state-wizard-modes | wizard.modes | crates/squad-tui/src/review_state.rs:53 | mode:tournament |
-| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:260 | mode:tournament |
+| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:261 | mode:tournament |
 | tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:52 | mode:tournament |
 | tui-theme-catppuccin-latte | Apply catppuccin-latte and render screen | crates/squad-tui/src/theme/builtins.rs:15 | themes |
 | tui-theme-catppuccin-mocha | Apply catppuccin-mocha and render screen | crates/squad-tui/src/theme/builtins.rs:14 | themes |

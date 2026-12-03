@@ -122,6 +122,7 @@ fn release_binary_snapshot_survives_source_replacement_and_removal() {
     let output = Command::new(&binary)
         .arg("--version")
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .current_dir(root.path())
@@ -138,6 +139,7 @@ fn squad(root: &Path) -> Command {
     let mut command = Command::new(release_binary());
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
@@ -1036,7 +1038,9 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
         assert!(
             saved.starts_with("# ")
                 && saved.contains("## Run details")
-                && saved.contains("For the shareable result, run /save."),
+                && saved.contains(
+                    "For the shareable result, open Squad’s terminal UI and choose Save (/save)."
+                ),
             "{scope}: {saved}"
         );
         // Full audit content remains exact in saved files and machine output.
@@ -1129,7 +1133,11 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
     let document = record["text"].as_str().unwrap();
     assert!(document.starts_with("# ") && document.contains("## Run details"));
     assert!(!document.contains("<!-- Squad /export"));
-    assert!(document.contains("For the shareable result, run /save."));
+    assert!(
+        document.contains(
+            "For the shareable result, open Squad’s terminal UI and choose Save (/save)."
+        )
+    );
     assert!((2..=4).contains(&document.split("\n\n").nth(1).unwrap().lines().count()));
     let mismatch = squad(root.path())
         .args(["export", "tournament", &id, "--data-dir", "data"])
@@ -1176,12 +1184,17 @@ fn doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero() {
     {
         let mut db = squad_store::open(data.join("squad.db")).unwrap();
         squad_store::schema::migrate(&mut db).unwrap();
-        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-        db.execute(
-            "INSERT INTO spend_daily VALUES (?1,1234567,2500000,2)",
-            [&today],
-        )
-        .unwrap();
+        let today = chrono::Local::now().date_naive();
+        // This tests formatting one current-day balance. A child can start
+        // after midnight (including a cold release build), so seed both valid
+        // days. The assertions still require one day's amounts, not their sum.
+        for day in [today, today.succ_opt().unwrap()] {
+            db.execute(
+                "INSERT INTO spend_daily VALUES (?1,1234567,2500000,2)",
+                [day.to_string()],
+            )
+            .unwrap();
+        }
     }
     let output = squad(root.path())
         .env(

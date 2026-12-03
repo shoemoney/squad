@@ -27,7 +27,7 @@ use std::{
         Arc,
         atomic::{AtomicUsize, Ordering::SeqCst},
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 use wiremock::{
     Mock, Request as HttpRequest, Respond, ResponseTemplate,
@@ -305,7 +305,6 @@ async fn execute(
     let deadline = squad_test_support::Deadline::new(allowance, "mode_recovery.rs completion");
     let mut crash_at = crash_at;
     let mut before = None;
-    let mut reached = None;
     let mut answered = BTreeSet::new();
     loop {
         deadline.check((
@@ -318,12 +317,16 @@ async fn execute(
         let due = match crash_at {
             Some(Crash::AfterCalls(k)) => {
                 let served = state.served.load(SeqCst);
-                if served >= k {
-                    let since = *reached.get_or_insert_with(Instant::now);
-                    state.seen.load(SeqCst) > served || since.elapsed() > Duration::from_millis(500)
-                } else {
-                    false
-                }
+                // The gate has blocked the next call. For later crash points,
+                // also observe the committed work the recovery assertions use;
+                // a served HTTP response can still be awaiting its SQL commit.
+                served >= k
+                    && state.seen.load(SeqCst) > served
+                    && (k < 3
+                        || scalar(
+                            &rig.config,
+                            "SELECT COUNT(*) FROM work WHERE status='completed'",
+                        ) > 0)
             }
             _ => false,
         };

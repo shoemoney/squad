@@ -346,21 +346,31 @@ pub async fn prove_with_progress(
             remaining = (remaining - cap).max(0.0);
             let result = ledger.probe(&client, config, model, probe).await.map_err(|e| format!("Proof admission refused: {e}. Run squad doctor, choose fewer models, or leave."))?;
             calls += 1;
-            // Match ProofLedger's catalog-based free normalization. Absence of
-            // raw provider cost does not make a known zero-cost probe unknown.
-            let normalized_cost = if model.is_free() {
-                Some(0.0)
-            } else {
-                result
-                    .as_ref()
-                    .ok()
-                    .and_then(|value| value.pointer("/usage/cost"))
-                    .and_then(serde_json::Value::as_f64)
-                    .filter(|cost| cost.is_finite() && *cost >= 0.0)
+            // Provider receipts remain authoritative, including failed calls.
+            // Only an absent cost on a catalog-free model is known zero.
+            let reported_cost = squad_agents::resolver::ProbeAttempt::capture(
+                squad_agents::readiness::TOKENS.min(model.output_limit),
+                &result,
+            )
+            .usage
+            .and_then(|usage| usage.cost);
+            let normalized_cost = match reported_cost {
+                Some(cost) if cost.is_finite() && cost >= 0.0 => Some(cost),
+                None if model.is_free() => Some(0.0),
+                _ => None,
             };
             match normalized_cost {
                 Some(cost) => known_cost += cost,
                 None => unknown_cost_calls += 1,
+            }
+            if model.is_free() && normalized_cost.is_none_or(|cost| cost > 0.0) {
+                output.push_str(if normalized_cost.is_some() {
+                    "Free proof returned a nonzero charge; stopped. Inspect provider usage, choose explicitly priced models with a budget, or leave.\n"
+                } else {
+                    "Free proof returned invalid accounting; stopped. Inspect provider usage, choose another model, or leave.\n"
+                });
+                stop_after_model = true;
+                break;
             }
             if let Ok(value) = result {
                 passed[index] = value
@@ -379,7 +389,7 @@ pub async fn prove_with_progress(
                     }
                 }
             } else if !model.is_free() {
-                output.push_str("Paid request did not return usable accounting; stopped. Use --free (recommended), inspect provider usage, or leave.\n");
+                output.push_str("Paid request failed; stopped before another call. Use --free (recommended), inspect provider usage, or leave.\n");
                 stop_after_model = true;
                 break;
             }

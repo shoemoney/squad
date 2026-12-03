@@ -5,6 +5,7 @@ use std::{
 fn run(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root)
         // Keep accidental HTTPS fetches on loopback even if a switch regresses.
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
@@ -169,6 +170,7 @@ async fn keyless_catalog_uses_only_explicit_loopback_test_urls() {
     }
     let output = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root.path())
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env(
@@ -204,6 +206,7 @@ async fn keyless_catalog_uses_only_explicit_loopback_test_urls() {
     server.reset().await;
     let invalid = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root.path())
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env(

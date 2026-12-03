@@ -299,6 +299,39 @@ pub fn start(
     input_tokens: Option<u64>,
     max: i64,
 ) -> Result<CommitOutcome> {
+    start_with_budget(
+        store,
+        owner,
+        work_id,
+        attempt,
+        fence,
+        StartBudget {
+            input_tokens,
+            max,
+            day: None,
+        },
+    )
+}
+
+pub(crate) struct StartBudget {
+    pub input_tokens: Option<u64>,
+    pub max: i64,
+    pub day: Option<String>,
+}
+
+pub(crate) fn start_with_budget(
+    store: &Store,
+    owner: ExecutorKey,
+    work_id: WorkId,
+    attempt: u32,
+    fence: u64,
+    budget: StartBudget,
+) -> Result<CommitOutcome> {
+    let StartBudget {
+        input_tokens,
+        max,
+        day,
+    } = budget;
     let id = EventId::new();
     store.commit(id, serde_json::to_string(&owner)?, squad_store::commit::digest(&(work_id, attempt, fence))?, move |tx, group| {
         let epoch: i64 = tx.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
@@ -333,7 +366,7 @@ pub fn start(
         }
         let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
         let grant = ExecutionGrant { binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
         match squad_store::accounting::start_priced(tx, &grant, group.accepted_at, &day, input_tokens, max) {
             Ok(()) => Ok(RequestResult::Internal(InternalResult::Started(grant))),
             Err(refusal) if refusal.domain_code().is_some() => {

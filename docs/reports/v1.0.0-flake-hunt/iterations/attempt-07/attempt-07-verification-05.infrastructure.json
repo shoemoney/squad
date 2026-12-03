@@ -1,0 +1,22 @@
+{
+  "count_as_complete": false,
+  "reason": "Operator interruption after remaining whole-workflow guards expired despite committed progress; apply shared event-based completion guards",
+  "interrupted_tests": [
+    "squad-cli::mcp$modes_material_cannot_change_members_rounds_or_commands",
+    "squad-cli::offline_fixture$happy_blow_it_up",
+    "squad-cli::offline_fixture$happy_census",
+    "squad-cli::offline_fixture$happy_negative_nancy_3",
+    "squad-cli::offline_fixture$help_example_census",
+    "squad-cli::offline_fixture$help_example_grill",
+    "squad-cli::offline_fixture$help_example_tournament",
+    "squad-cli::pty$guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+    "squad-cli::release$interrupting_a_running_contest_cleans_up_and_leaves_exportable_state",
+    "squad-cli::save_artifacts$golden_trace",
+    "squad-core::agents_worker$ordinary_retry_uses_a_new_started_attempt_and_discards_partial_text",
+    "squad-core::bass_ackwards_prd_workflows$rejected_five_member_prd_then_smaller_saved_prd_reopens_without_pending_preflight",
+    "squad-core::tournament_workflows$real_router_reminds_non_answers_without_lease_stall_and_counts_both_calls",
+    "squad-core::tune_workflows$early_ends_and_failures_are_explicit",
+    "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+    "squad-tui::now_what_workflows$unavailable_free_tournament_judge_is_replaced_in_the_same_round_slot"
+  ]
+}

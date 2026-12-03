@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -592,15 +594,14 @@ async fn public_one_shot_reaches_human_then_isolates_and_exports() {
         )
         .unwrap()
     };
-    squad_test_support::timeout(
+    let progress_db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
+    committed_progress::wait(
+        &progress_db,
         std::time::Duration::from_secs(30),
-        "debugging_workflows.rs::public_one_shot_reaches_human_then_isolates_and_exports",
-        async {
-            while state(&f).state != DebuggingStatus::AwaitingHuman {
-                assert!(!state(&f).state.is_terminal(), "{:?}", state(&f));
-                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-            }
-        },
+        "Debug human selection committed progress",
+        || state(&f).state == DebuggingStatus::AwaitingHuman,
+        || assert!(!state(&f).state.is_terminal(), "{:?}", state(&f)),
+        std::time::Duration::from_millis(20),
     )
     .await
     .expect("public Debug did not reach human selection");
@@ -625,14 +626,13 @@ async fn public_one_shot_reaches_human_then_isolates_and_exports() {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    squad_test_support::timeout(
+    committed_progress::wait(
+        &progress_db,
         std::time::Duration::from_secs(30),
-        "debugging_workflows.rs::public_one_shot_reaches_human_then_isolates_and_exports",
-        async {
-            while !state(&f).state.is_terminal() {
-                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-            }
-        },
+        "Debug completion committed progress",
+        || state(&f).state.is_terminal(),
+        || {},
+        std::time::Duration::from_millis(20),
     )
     .await
     .expect("public Debug did not complete after human result");

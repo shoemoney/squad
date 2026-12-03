@@ -304,6 +304,7 @@ fn doctor_without_a_credential_runs_independent_checks() {
     let root = tempfile::tempdir().unwrap();
     let result = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .current_dir(root.path())
         .args([

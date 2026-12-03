@@ -113,7 +113,7 @@ fn contest_shape_errors_map_to_their_canonical_codes_and_strings() {
         (
             "@member0 @member0 @member1 @member2 $probe Requests stall.",
             ErrorCode::PROBE_PARTICIPANTS_REQUIRED,
-            "$probe needs at least four members; an odd selection leaves the last member out.",
+            "$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.",
         ),
         (
             "@member0 $grill",

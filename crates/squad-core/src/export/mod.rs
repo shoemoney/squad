@@ -128,7 +128,26 @@ pub fn export(
         }
     }
     let kind = scope_kind(&scope);
-    Ok(result::render_export(&body, kind))
+    let mut output = result::render_export(&body, kind);
+    let originals = snapshot
+        .events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::UserMessage(message)
+                if scope == ExportScope::Room || message.contest_id.or(message.debate_id) == id =>
+            {
+                Some(message.input.text.as_str())
+            }
+            _ => None,
+        })
+        .collect::<BTreeSet<_>>();
+    if !originals.is_empty() {
+        output.push_str("\n### Verbatim source\n\n");
+        for source in originals {
+            readable::verbatim(&mut output, source);
+        }
+    }
+    Ok(output)
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.
@@ -557,7 +576,23 @@ fn render_public(
             out.push_str(&text);
             continue;
         }
-        if let Some(text) = survey::render(&e.content) {
+        let survey_claims = if let EnvelopePayload::SurveyReport(report) = &e.content {
+            events
+                .iter()
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::SurveyClaims(claims)
+                        if claims.contest_id == report.contest_id =>
+                    {
+                        Some(claims.extraction.claims.as_slice())
+                    }
+                    _ => None,
+                })
+                .unwrap_or(&[])
+        } else {
+            &[]
+        };
+        if let Some(text) = survey::render_with_claims(&e.content, survey_claims) {
             out.push_str(&text);
             continue;
         }
@@ -749,13 +784,14 @@ fn render_public(
                     );
                 }
                 for (nick, tally) in &v.round_tally {
-                    paragraph(&mut out, &format!("roundTally · {nick}: {tally}"));
+                    paragraph(
+                        &mut out,
+                        &format!("Round score total (points, not rounds won) · {nick}: {tally}"),
+                    );
                 }
-                block(
-                    &mut out,
-                    "tallyOverrideReason",
-                    v.verdict.tally_override_reason.as_deref().unwrap_or("None"),
-                );
+                if let Some(reason) = &v.verdict.tally_override_reason {
+                    block(&mut out, "Why the judge overrode the round score", reason);
+                }
                 for suggestion in &v.verdict.what_to_steal_from_loser {
                     block(&mut out, "What to steal from loser", suggestion);
                 }
@@ -989,6 +1025,21 @@ fn render_public(
                     _ => None,
                 }) {
                     paragraph(&mut out, &plan.text);
+                    if let Some(setup) = events.iter().find_map(|event| match &event.content {
+                        EnvelopePayload::GrillSetup(setup) if setup.contest_id == v.contest_id => {
+                            Some(setup)
+                        }
+                        _ => None,
+                    }) {
+                        paragraph(
+                            &mut out,
+                            "Fixed user constraints (review against the final plan):",
+                        );
+                        readable::verbatim(&mut out, &setup.focus);
+                        for warning in crate::constraints::plan_warnings(&setup.focus, &plan.text) {
+                            paragraph(&mut out, &warning);
+                        }
+                    }
                 }
                 heading(&mut out, "Complete attributed question-and-answer appendix");
                 for item in &v.appendix {
