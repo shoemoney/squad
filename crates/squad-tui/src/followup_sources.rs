@@ -783,7 +783,7 @@ mod prd_repeat_tests {
                     .unwrap()
                     .title
                     .join("\n")
-                    .contains("original source 9 words")
+                    .contains("original source word count: 9")
             );
         }
     }
