@@ -141,7 +141,12 @@ pub fn render(
                 let _ = writeln!(
                     evidence,
                     "## Target snapshot\n\n{}\n\nScope: {}\n\n## Private lens draw\n",
-                    setup.target, setup.scope
+                    setup.target,
+                    if setup.scope.trim().is_empty() {
+                        "None specified"
+                    } else {
+                        &setup.scope
+                    }
                 );
                 for (n, l) in setup.lenses {
                     let _ = writeln!(evidence, "- @{n}: {l}");

@@ -141,7 +141,12 @@ pub fn render(
                 let _ = writeln!(
                     evidence,
                     "## Target snapshot\n\n{}\n\nScope: {}\n\n## Review setup\n",
-                    setup.target, setup.scope
+                    setup.target,
+                    if setup.scope.trim().is_empty() {
+                        "None specified"
+                    } else {
+                        &setup.scope
+                    }
                 );
             }
             EnvelopePayload::NegativeNancyState(s) if s.contest_id == id => {

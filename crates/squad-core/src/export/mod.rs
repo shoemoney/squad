@@ -229,7 +229,7 @@ pub fn render(
         let Some(display) = followup_display(&m.input, &snapshot.events) else {
             continue;
         };
-        let material = display.readable();
+        let material = format!("{}\n\n{}", display.message, display.rows.join("\n"));
         let contest = m
             .contest_id
             .or(m.debate_id)

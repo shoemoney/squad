@@ -1556,7 +1556,9 @@ fn full_document(
         ("Changes after review", "decisions:Revising", "review_log"),
         ("Last must-haves", "decisions:Finalizing", "must_have_log"),
     ] {
+        let section_start = out.len();
         out.push_str(&format!("\n### {heading}\n\n"));
+        let content_start = out.len();
         if let Some(v) = store::optional::<Value>(tx, setup.contest_id, decisions)? {
             let logs: Vec<Value> = store::optional(tx, setup.contest_id, log)?.unwrap_or_default();
             if let Some(entries) = v["decisions"].as_array() {
@@ -1577,8 +1579,13 @@ fn full_document(
                 }
             }
         }
+        if out.len() == content_start {
+            out.truncate(section_start);
+        }
     }
-    if let Some(notes) = store::optional::<Vec<Value>>(tx, setup.contest_id, "notes")? {
+    if let Some(notes) = store::optional::<Vec<Value>>(tx, setup.contest_id, "notes")?
+        && !notes.is_empty()
+    {
         out.push_str("\n### Human notes\n\n");
         let applied: Option<Value> = store::optional(tx, setup.contest_id, "decisions:Applying")?;
         for note in notes {

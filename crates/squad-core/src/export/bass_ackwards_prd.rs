@@ -235,11 +235,17 @@ pub fn render_document(
         }
     }
     out.push_str("\n## Open questions\n");
+    if d.open_questions.is_empty() {
+        out.push_str("None recorded.\n");
+    }
     for q in &d.open_questions {
         let _ = writeln!(out, "- {}", prose(q));
     }
     out.push_str(&readable_risks(&s.end_result));
     out.push_str("\n## Appendix\n\n### Single-source done items\n");
+    if done.single_source.is_empty() {
+        out.push_str("None.\n");
+    }
     for g in &done.single_source {
         let _ = writeln!(out, "- {}", g.text);
     }
