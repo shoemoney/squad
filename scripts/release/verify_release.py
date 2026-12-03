@@ -1,0 +1,607 @@
+#!/usr/bin/env python3
+"""Published artifact acceptance. Stdlib controller; never builds the candidate.
+
+Harness dependencies and source checkout operations are deliberately separate
+from the factory environment passed to the installer and product.
+"""
+import argparse
+import collections
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import pty
+import re
+import select
+import shlex
+import shutil
+import signal
+import struct
+import sqlite3
+import subprocess as sp
+import sys
+import tempfile
+import time
+import fcntl
+import termios
+
+ROOT = Path(__file__).resolve().parents[2]
+FACTORY = '/usr/bin:/bin:/usr/sbin:/sbin'
+SUITES = {
+    'cli': ('test/v1.0.0-e2e-inventory-cli', 'run-all.sh', 'FEATURES.md'),
+    'tui': ('test/v1.0.0-e2e-tui', 'run-tui.sh', 'features-tui.md'),
+    'mcp-data': ('test/v1.0.0-e2e-mcp-data', 'run-mcp-data.sh', 'features-mcp-data.md'),
+}
+
+
+def arguments(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('tag', help='exact published tag, e.g. v1.0.0')
+    p.add_argument('--method', choices=('installer', 'homebrew', 'archive'), default='installer')
+    p.add_argument('--keep', action='store_true', help='retain isolated sandbox after uninstall')
+    p.add_argument('--report', type=Path, help='new, empty evidence directory')
+    p.add_argument('--live', action='store_true', help='explicit opt-in to one real free-model request')
+    p.add_argument('--linux', action='store_true', help='run in disposable linux/amd64 Docker container')
+    args = p.parse_args(argv)
+    if not re.fullmatch(r'v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?', args.tag):
+        p.error('TAG must be a full v-prefixed release version')
+    if args.live and args.linux:
+        p.error('--live must run natively; keys are never forwarded to Docker')
+    if args.keep and args.linux:
+        p.error('--keep is native-only; disposable Docker containers cannot retain a sandbox')
+    return args
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for block in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def exact_version(output, tag):
+    # New releases append compiled provenance after the semantic version.
+    # A prefix comparison would incorrectly accept v1.0.0-beta as v1.0.0.
+    match = re.fullmatch(r'squad (\S+)(?: \(commit [^\n]+\))?', output)
+    return bool(match and match.group(1) == tag[1:])
+
+
+def normalize(raw, inventory):
+    """Keep all source rows, including rows omitted by prerequisite failures."""
+    features = raw.get('features', {})
+    if isinstance(features, list):
+        features = {r['id']: r for r in features}
+    rows = {}
+    for identifier in sorted(set(inventory) | set(features)):
+        row = dict(features.get(identifier, {}))
+        observations = []
+        test = raw.get('tests', {}).get(row.get('test'), {})
+        if test.get('error') or test.get('reason'):
+            observations.append(test.get('error') or test['reason'])
+        for journey in raw.get('journeys', []):
+            if identifier in journey.get('feature_ids', []) and journey.get('error'):
+                observations.append(journey['journey'] + ': ' + journey['error'])
+        if observations:
+            row['detail'] = '\n'.join(dict.fromkeys(observations))
+        status = row.get('status', 'NOT_RUN').upper().replace(' ', '_')
+        # Delegation is only meaningful in the CLI inventory, whose owner rows
+        # are selected before this function. An unexpected delegation is a gap.
+        if status == 'DELEGATED':
+            status = 'NOT_RUN'
+        row['status'] = status
+        rows[identifier] = row
+    counts = dict(collections.Counter(r['status'] for r in rows.values()))
+    failures = [k for k, r in rows.items() if r['status'] not in ('PASS', 'NEEDS_DEV_BUILD', 'NOT_APPLICABLE')]
+    missing_support = []
+    for identifier, row in rows.items():
+        if row['status'] == 'NEEDS_DEV_BUILD':
+            explanation = str(row.get('detail') or row.get('reason') or row.get('error') or '').lower()
+            # Only an explicit absence of a candidate review hook describes
+            # an unsupported shipped capability. Missing test tools fail closed.
+            if 'review-state' not in explanation or not any(word in explanation for word in ('absent', 'unavailable', 'missing')):
+                missing_support.append(identifier)
+    skipped = sum(n for s, n in counts.items() if s in ('NOT_RUN', 'SKIP', 'SKIPPED', 'DELEGATED'))
+    status = 'FAIL' if failures or missing_support or not rows else 'needs dev build' if counts.get('NEEDS_DEV_BUILD') else 'PASS'
+    return dict(status=status, counts=counts, skipped=skipped, failing_row_ids=failures,
+                missing_test_support_row_ids=missing_support,
+                needs_dev_build_row_ids=[k for k, r in rows.items() if r['status'] == 'NEEDS_DEV_BUILD'], rows=rows)
+
+
+def inventory(path, name):
+    ids = []
+    for line in path.read_text().splitlines():
+        if not line.startswith('|'):
+            continue
+        cells = [c.strip().strip('`') for c in line.split('|')[1:-1]]
+        if name == 'cli' and (len(cells) < 4 or cells[3] != 'cli'):
+            continue
+        if cells and re.match(r'^(cli[.-]|tui-|mcp-|data-)', cells[0]):
+            ids.append(cells[0])
+    return ids
+
+
+def write_report(report, summary):
+    (report / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+    lines = ['# Published Squad verification', '',
+             '**Overall: ' + summary['verdict'] + '**', '',
+             f"Tag: `{summary['tag']}`; method: `{summary['method']}`; platform: `{summary['platform']}`.",
+             '', '## Checks', '', '| Check | Status | Detail |', '| --- | --- | --- |']
+    for name, row in summary['checks'].items():
+        detail = row.get('detail', '').replace('|', '\\|').replace('\n', ' ')
+        lines.append(f"| {name} | {row['status']} | {detail} |")
+    lines += ['', '## Suites', '', '| Suite | Status | Counts | Skipped |', '| --- | --- | --- | --- |']
+    for name, row in summary['suites'].items():
+        lines.append(f"| {name} | {row['status']} | {json.dumps(row['counts'], sort_keys=True)} | {row['skipped']} |")
+    lines += ['', 'Tooling, checkout SHAs, exact failing row IDs and reasons are in `summary.json`.',
+              'Install output: `install.log`; smoke output: `smoke-*.log`; suite output: `suite-*.log`.',
+              'Raw suite JSON is retained alongside the normalized report. No known failure is waived.',
+              '', '## Limitations', '']
+    lines += ['- ' + x for x in summary['limitations']]
+    for name, row in summary['suites'].items():
+        lines += ['', '## ' + name + ' nonpassing rows', '']
+        for identifier, item in row['rows'].items():
+            if item['status'] != 'PASS':
+                reason = item.get('error') or item.get('detail') or item.get('reason') or row.get('detail', '')
+                reason = str(reason).replace('\n', ' ')[:1200]
+                lines.append(f"- `{identifier}`: **{item['status']}** — {reason}")
+    (report / 'REPORT.md').write_text('\n'.join(lines) + '\n')
+
+
+class Verification:
+    def __init__(self, args, report):
+        self.args, self.report = args, report
+        # Homebrew's build sandbox deliberately permits the OS temporary tree.
+        # Its own prefix must live outside that tree to prove it is read-only.
+        sandboxes = ROOT / '.release-sandboxes'
+        sandboxes.mkdir(exist_ok=True)
+        self.work = Path(tempfile.mkdtemp(prefix='squad-release-', dir=sandboxes)).resolve()
+        self.home = self.work / 'home'
+        self.cwd = self.work / 'working'
+        self.home.mkdir()
+        self.cwd.mkdir()
+        (self.work / 'tmp').mkdir()
+        self.env = dict(HOME=str(self.home), PATH=FACTORY, TMPDIR=str(self.work / 'tmp'),
+                        TERM='xterm-256color', SHELL='/bin/bash', LANG='C',
+                        XDG_CONFIG_HOME=str(self.home / '.config'),
+                        XDG_DATA_HOME=str(self.home / '.local/share'),
+                        XDG_CACHE_HOME=str(self.home / '.cache'),
+                        SQUAD_CATALOG='off', SQUAD_PING='off',
+                        HTTP_PROXY='http://127.0.0.1:9', HTTPS_PROXY='http://127.0.0.1:9',
+                        ALL_PROXY='http://127.0.0.1:9', NO_PROXY='127.0.0.1,localhost')
+        self.netenv = {k: v for k, v in self.env.items() if 'PROXY' not in k}
+        self.trees = []
+        self.bin = self.home / '.local/bin/squad'
+        self.brew = None
+        self.data = dict(schema_version=1, tag=args.tag, method=args.method,
+                         platform=platform.platform(), factory_path=FACTORY,
+                         checks={}, suites={}, limitations=[], sandbox=str(self.work),
+                         controller_sha=sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip())
+        self.data['tool_versions'] = dict(python=sys.version, bash=sp.check_output(
+            ['/bin/bash', '--version'], env=self.env, text=True).splitlines()[0])
+        self.data['controller_sha256'] = digest(Path(__file__))
+        for name in SUITES:
+            self.data['suites'][name] = dict(normalize({}, ['harness-' + name + '-inventory']),
+                                           detail='Source inventory unavailable; suite not executed')
+
+    def check(self, name, status, detail):
+        self.data['checks'][name] = dict(status=status, detail=str(detail))
+        print(f'{name}: {status}: {detail}', flush=True)
+
+    def run(self, cmd, log, env=None, cwd=None, timeout=180, append=False):
+        with open(self.report / log, 'a' if append else 'w') as f:
+            f.write('$ ' + ' '.join(map(str, cmd)) + '\n')
+            f.flush()
+            proc = sp.Popen(list(map(str, cmd)), stdout=f, stderr=sp.STDOUT,
+                            cwd=cwd or self.cwd, env=env or self.env, start_new_session=True)
+            try:
+                return proc.wait(timeout=timeout)
+            except BaseException:
+                os.killpg(proc.pid, signal.SIGTERM)
+                try:
+                    proc.wait(timeout=10)
+                except sp.TimeoutExpired:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                    proc.wait()
+                raise
+
+    def fetch(self, url, dest):
+        rc = self.run(['/usr/bin/curl', '-qfsSL', '--retry', '2', '--connect-timeout', '20',
+                       '--max-time', '120', '-o', dest, url], 'install.log', self.netenv, append=True)
+        if rc:
+            raise RuntimeError(f'download failed ({rc}): {url}')
+
+    def prepare_sources(self):
+        refs = [self.args.tag]
+        rehearsal = self.args.tag in ('v0.9.0-beta.1', 'v0.8.0')
+        if rehearsal:
+            refs += [v[0] for v in SUITES.values()]
+        # Git uses the caller's normal authentication, but no configuration or
+        # credentials are ever passed to the installed product.
+        if self.run(['git', '-C', ROOT, 'fetch', 'origin', *refs], 'sources.log',
+                    env={'PATH': os.environ['PATH'], 'HOME': os.environ['HOME']}, timeout=180):
+            raise RuntimeError('could not fetch suite sources')
+        for name, (branch, _, _) in SUITES.items():
+            ref = 'origin/' + branch if rehearsal else self.args.tag
+            tree = self.work / ('source-' + name)
+            if self.run(['git', '-C', ROOT, 'worktree', 'add', '--detach', tree, ref],
+                        'sources.log', env=self.netenv, append=True):
+                raise RuntimeError('could not prepare ' + ref)
+            self.trees.append(tree)
+            sha = sp.check_output(['git', '-C', tree, 'rev-parse', 'HEAD'], text=True).strip()
+            table = tree / 'docs/e2e' / SUITES[name][2]
+            ids = inventory(table, name) if table.exists() else ['harness-' + name + '-inventory']
+            self.data['suites'][name] = dict(normalize({}, ids), source_ref=ref, source_sha=sha,
+                                           detail='Suite not yet run')
+        self.check('sources', 'PASS', 'separate detached worktrees; source SHAs in summary.json')
+
+    def install(self):
+        osname, arch = platform.system(), platform.machine()
+        if osname == 'Darwin' and arch in ('arm64', 'aarch64'):
+            target = 'aarch64-apple-darwin'
+        elif osname == 'Linux' and arch == 'x86_64':
+            target = 'x86_64-unknown-linux-gnu'
+        else:
+            raise RuntimeError(f'unsupported release platform: {osname}/{arch}')
+        archive = 'squad-cli-' + target + '.tar.xz'
+        base = 'https://github.com/shoemoney/squad/releases/download/' + self.args.tag
+        for filename in (archive, archive + '.sha256'):
+            self.fetch(base + '/' + filename, self.work / filename)
+        want = (self.work / (archive + '.sha256')).read_text().split()[0]
+        got = digest(self.work / archive)
+        if not re.fullmatch('[0-9a-fA-F]{64}', want) or got.lower() != want.lower():
+            raise RuntimeError('independent SHA-256 mismatch')
+        self.data['archive_sha256'] = got
+        self.check('checksum', 'PASS', got)
+        # System tar uses libarchive on macOS, so archive installation does not
+        # require Homebrew xz. The public installer is tested without a shim.
+        if self.run(['/usr/bin/tar', '-xJf', self.work / archive, '-C', self.work], 'install.log', append=True):
+            raise RuntimeError('archive extraction failed')
+        reference = self.work / ('squad-cli-' + target) / 'squad'
+        self.data['binary_sha256'] = digest(reference)
+        method = self.args.method
+        if method == 'installer':
+            self.fetch('https://raw.githubusercontent.com/shoemoney/squad/main/install.sh', self.work / 'install.sh')
+            self.data['installer_sha256'] = digest(self.work / 'install.sh')
+            rc = self.run(['/bin/bash', self.work / 'install.sh', '--version', self.args.tag],
+                          'install.log', self.netenv, append=True)
+        elif method == 'archive':
+            self.bin.parent.mkdir(parents=True)
+            shutil.copy2(reference, self.bin)
+            rc = 0
+        else:
+            # A disposable Homebrew prefix avoids touching the shared host's
+            # Cellar, taps, caches, locks, or an existing Squad installation.
+            prefix = self.work / 'brew'
+            rc = self.run(['git', 'clone', '--depth=1', 'https://github.com/Homebrew/brew', prefix],
+                          'install.log', self.netenv, timeout=300, append=True)
+            if rc:
+                raise RuntimeError('isolated Homebrew bootstrap failed')
+            self.brew = prefix / 'bin/brew'
+            self.brewenv = dict(self.netenv, HOMEBREW_NO_AUTO_UPDATE='1', HOMEBREW_NO_ANALYTICS='1',
+                                HOMEBREW_CACHE=str(self.work / 'brew-cache'), HOMEBREW_LOGS=str(self.work / 'brew-logs'),
+                                HOMEBREW_TEMP=str(self.work / 'brew-tmp'))
+            self.data['homebrew_commit'] = sp.check_output(['git', '-C', str(prefix), 'rev-parse', 'HEAD'], text=True).strip()
+            rc = self.run([self.brew, 'install', 'shoemoney/tap/squad'], 'install.log',
+                          self.brewenv, timeout=600, append=True)
+            self.bin = prefix / 'bin/squad'
+        if rc or not self.bin.is_file():
+            raise RuntimeError(f'{method} install failed (exit {rc}); see install.log')
+        if digest(self.bin) != digest(reference):
+            raise RuntimeError('installed binary differs from independently verified archive')
+        self.check('install', 'PASS', 'installed bytes match independently verified release archive')
+        version = sp.check_output([str(self.bin), '--version'], env=self.env, cwd=self.cwd, text=True).strip()
+        self.data['installed_version'] = version
+        if not exact_version(version, self.args.tag):
+            raise RuntimeError('version mismatch: ' + version)
+        self.check('version', 'PASS', version)
+
+    def terminal_smoke(self):
+        master, slave = pty.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 24, 80, 0, 0))
+        def controlling_terminal():
+            os.setsid()
+            fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+        proc = sp.Popen([str(self.bin)], stdin=slave, stdout=slave, stderr=slave,
+                        env=self.env, cwd=self.cwd, preexec_fn=controlling_terminal)
+        os.close(slave)
+        output = bytearray()
+        screen = False
+        sent = False
+        confirmed = False
+        start = time.monotonic()
+        try:
+            while time.monotonic() - start < 20:
+                if select.select([master], [], [], .1)[0]:
+                    try:
+                        block = os.read(master, 65536)
+                    except OSError:
+                        break
+                    output.extend(block)
+                    text = output.decode(errors='replace')
+                    visible = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', text)
+                    screen = '\x1b[' in text and bool(re.search(r'Squad|squad|Welcome|setup|API key', visible))
+                if screen and not sent and time.monotonic() - start > 2:
+                    os.write(master, b'\x1b')
+                    sent = True
+                if sent and not confirmed and time.monotonic() - start > 3:
+                    os.write(master, b'q')
+                    confirmed = True
+                if proc.poll() is not None:
+                    break
+            if proc.poll() is None:
+                raise RuntimeError('PTY did not quit within 20 seconds after Esc, q')
+            # Cancelling an unsaved setup is the CLI's documented 130 exit.
+            # Accept it only after using its visible quit menu, never a signal.
+            menu_quit = confirmed and b'Quit setup' in output and proc.returncode == 130
+            if not screen or not sent or (proc.returncode != 0 and not menu_quit):
+                raise RuntimeError(f'PTY first screen/clean quit failed: screen={screen}, exit={proc.returncode}')
+            self.check('first-screen', 'PASS', f'80x24 controlling PTY rendered Squad; Esc, q exited {proc.returncode} (130 means setup cancelled)')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            os.close(master)
+            (self.report / 'smoke-pty.log').write_bytes(output)
+
+    def smoke(self):
+        for label, args in [('help', ['--help']), ('doctor', ['doctor'])]:
+            rc = self.run([self.bin, *args], 'smoke-' + label + '.log')
+            text = (self.report / ('smoke-' + label + '.log')).read_text()
+            # Doctor may return nonzero to describe a missing key. It must
+            # explicitly diagnose it, rather than accepting any failure.
+            expected = label == 'doctor' and re.search(r'(?i)(missing|not set|not found|no key|not configured)', text) and 'key' in text.lower()
+            ok = (rc == 0 and len(text) > 60) or (expected and rc in (1, 2))
+            self.check(label, 'PASS' if ok else 'FAIL', f'exit {rc}; ' + ('missing-key diagnostic expected' if expected else 'see smoke log'))
+        try:
+            self.terminal_smoke()
+        except Exception as e:
+            self.check('first-screen', 'FAIL', e)
+        self.data['limitations'].append('No built-in offline-fixture command is documented by the published CLI. Full offline runs require the development-only mock_openrouter companion; suite evidence is separate from no-key smoke evidence.')
+
+    def suites(self):
+        # Tool Python/dependencies may be supplied by a venv. Do not put them
+        # in product PATH. uv is not used: its implicit cache escapes the sandbox.
+        toolbin = self.work / 'harness-bin'
+        toolbin.mkdir()
+        # A symlink relocated outside a venv loses pyvenv.cfg discovery.
+        python = toolbin / 'python3'
+        python.write_text('#!/bin/sh\nexec ' + shlex.quote(sys.executable) + ' "$@"\n')
+        python.chmod(0o700)
+        env = dict(self.env, PATH=str(toolbin) + ':' + FACTORY, SQUAD_BIN=str(self.bin),
+                   PYTHONDONTWRITEBYTECODE='1')
+        supplied = os.environ.get('SQUAD_VERIFY_FIXTURE')
+        if supplied:
+            fixture = self.work / 'fixture/mock_openrouter'
+            fixture.parent.mkdir()
+            shutil.copy2(Path(supplied).resolve(strict=True), fixture)
+            env.update(SQUAD_E2E_FIXTURE=str(fixture), SQUAD_E2E_PROVIDER=str(fixture))
+            self.data['fixture_sha256'] = digest(fixture)
+            self.data['limitations'].append('Offline provider fixture supplied as test tooling; candidate bytes are never rebuilt. No companion MCP/PTY Rust test executable is supplied implicitly.')
+            self.offline(fixture)
+        else:
+            self.check('offline-saved-result', 'needs dev build', 'Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export')
+        for name, (_, runner, _) in SUITES.items():
+            print('Running suite: ' + name, flush=True)
+            tree = self.work / ('source-' + name)
+            dest = self.report / (name + '-raw.json')
+            suiteenv = dict(env, SQUAD_E2E_RESULTS=str(dest), SQUAD_E2E_RESULT=str(dest))
+            cmd = ['/bin/bash', tree / 'scripts/e2e' / runner]
+            if name == 'cli':
+                cmd.append(self.bin)  # backward-compatible installed-binary contract
+                if (tree / 'scripts/e2e/run_all.py').is_file():
+                    # The newer inventory wrapper also orchestrates sibling
+                    # suites. They run below from their own reviewed worktrees.
+                    cmd += ['--areas', 'cli']
+            if name == 'tui':
+                cmd += ['--output', self.report / 'tui', '--workers', '2']
+                dest = self.report / 'tui/results.json'
+            old = self.data['suites'][name]
+            try:
+                rc = self.run(cmd, 'suite-' + name + '.log', suiteenv, cwd=tree, timeout=2100)
+                raw = json.loads(dest.read_text()) if dest.is_file() else {}
+                if name == 'cli' and isinstance(raw.get('features'), list):
+                    raw['features'] = [r for r in raw['features'] if r.get('area') == 'cli']
+                row = normalize(raw, old['rows'])
+                row.update(exit_code=rc, source_ref=old['source_ref'], source_sha=old['source_sha'],
+                           detail='See suite-' + name + '.log and raw JSON; absent rows are NOT_RUN')
+                if rc and row['status'] == 'PASS':
+                    row['status'] = 'FAIL'
+                    row['detail'] = 'Runner exited nonzero despite passing feature rows'
+                if not dest.is_file():
+                    row['status'] = 'FAIL'
+                    row['detail'] = 'Runner produced no JSON; see suite-' + name + '.log'
+                self.data['suites'][name] = row
+            except Exception as e:
+                old.update(status='FAIL', detail=str(e))
+            write_report(self.report, dict(self.data, verdict='INCOMPLETE'))
+
+    def offline(self, fixture):
+        """One complete tournament and a nonempty private Markdown export."""
+        proc = sp.Popen([str(fixture), '--scenario', 'happy', '--delay-ms', '1'],
+                        stdout=sp.PIPE, stderr=sp.DEVNULL, env=self.env)
+        try:
+            content = b''
+            deadline = time.monotonic() + 15
+            while b'export SQUAD_DEBATE_CONFIRM_USD=100\n' not in content:
+                if proc.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError('fixture startup failed')
+                if select.select([proc.stdout], [], [], .1)[0]:
+                    content += os.read(proc.stdout.fileno(), 65536)
+            env = dict(self.env)
+            for line in content.decode().splitlines():
+                if line.startswith('export '):
+                    key, value = line[7:].split('=', 1)
+                    env[key] = shlex.split(value)[0]
+            if not env.get('OPENROUTER_BASE_URL', '').startswith('http://127.0.0.1:'):
+                raise RuntimeError('fixture endpoint is not loopback')
+            data = self.cwd / 'offline-data'
+            common = [self.bin, '--env-file', '/dev/null', '--data-dir', data]
+            rc = self.run([*common, 'send', '@all $tournament Choose a safe backup policy', '--yes', '--json'],
+                          'smoke-offline.log', env, timeout=240)
+            if rc:
+                raise RuntimeError(f'offline tournament exited {rc}; see smoke-offline.log')
+            databases = list(data.glob('sessions/*/squad.db'))
+            if len(databases) != 1:
+                raise RuntimeError('offline run did not create exactly one session database')
+            with sqlite3.connect(databases[0]) as db:
+                row = db.execute('SELECT contest_id,active,state_json FROM contests ORDER BY rowid DESC LIMIT 1').fetchone()
+            if not row or row[1] or json.loads(row[2]).get('status', json.loads(row[2]).get('state')) not in ('COMPLETE', 'COMPLETED'):
+                raise RuntimeError('offline tournament did not reach a terminal complete state')
+            output = self.report / 'offline-result.md'
+            rc = self.run([*common, 'export', 'tournament', row[0], '-o', output],
+                          'smoke-offline.log', env, append=True)
+            if rc or not output.is_file() or output.stat().st_size < 50 or output.stat().st_mode & 0o077:
+                raise RuntimeError('offline result was not exported as private nonempty Markdown')
+            self.check('offline-saved-result', 'PASS', 'Complete tournament state and private offline-result.md; loopback provider only')
+        except Exception as e:
+            self.check('offline-saved-result', 'FAIL', e)
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except sp.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            proc.stdout.close()
+
+    def live(self):
+        # No key is inspected by the controller, and neither request nor reply
+        # is logged. The caller must supply OPENROUTER_API_KEY in the environment.
+        env = dict(self.netenv)
+        env.update({k: v for k, v in os.environ.items() if k == 'OPENROUTER_API_KEY'})
+        env.update(SQUAD_DAILY_MAX_USD='0', SQUAD_JUDGE_MODEL='openrouter/free',
+                   SQUAD_JUDGE_FALLBACKS='member0,member1,member2,member3',
+                   **{'SQUAD_MODEL_MEMBER' + str(i): 'openrouter/free' for i in range(4)})
+        proc = sp.run([str(self.bin), '--env-file', '/dev/null', 'send', '@all $decide Choose tea or water', '--yes', '--json'],
+                      env=env, cwd=self.cwd, stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=120)
+        self.check('live', 'PASS' if proc.returncode == 0 else 'FAIL', f'one decide mode using free-router models; exit {proc.returncode}; output discarded')
+
+    def uninstall(self):
+        if self.args.method == 'homebrew' and self.brew and self.bin.exists():
+            rc = self.run([self.brew, 'uninstall', 'shoemoney/tap/squad'], 'uninstall.log', self.brewenv)
+        elif self.args.method == 'installer' and (self.work / 'install.sh').is_file():
+            rc = self.run(['/bin/bash', self.work / 'install.sh', '--uninstall'], 'uninstall.log', self.netenv)
+        else:
+            self.bin.unlink(missing_ok=True)
+            rc = 0
+        if self.args.method == 'homebrew':
+            # Bootstrap metadata belongs to the disposable package manager,
+            # not Squad. Record it, then remove it before auditing product files.
+            tooling = self.home / '.config/homebrew'
+            self.data['homebrew_bootstrap_files'] = [str(p.relative_to(self.home)) for p in tooling.rglob('*') if p.is_file()]
+            shutil.rmtree(tooling, ignore_errors=True)
+        # Product promises to keep config/data. Empty parent directories are
+        # harmless; every surviving file outside those locations is unexpected.
+        kept = []
+        unexpected = []
+        for path in self.home.rglob('*'):
+            if not path.is_file() and not path.is_symlink():
+                continue
+            rel = str(path.relative_to(self.home))
+            if rel.startswith(('.config/squad/', '.local/share/squad/', 'Library/Application Support/squad/')):
+                kept.append(rel)
+            else:
+                unexpected.append(rel)
+        if self.args.method == 'homebrew':
+            prefix = self.work / 'brew'
+            residue = [p for pattern in ('Cellar/squad', 'opt/squad', 'bin/squad', 'share/man/man1/squad*',
+                                        'share/zsh/site-functions/_squad', 'share/fish/vendor_completions.d/squad.fish',
+                                        'etc/bash_completion.d/squad') for p in prefix.glob(pattern)]
+            unexpected += [str(p.relative_to(self.work)) for p in residue]
+        self.data['uninstall'] = dict(retained_product_files=kept, unexpected=unexpected,
+                                     working_directory_files=[str(p.relative_to(self.cwd)) for p in self.cwd.rglob('*') if p.is_file()])
+        self.check('uninstall', 'PASS' if not rc and not self.bin.exists() and not unexpected else 'FAIL',
+                   f'exit {rc}; retained config/data: {kept}; unexpected: {unexpected}')
+
+    def execute(self):
+        try:
+            self.prepare_sources()
+            self.install()
+            self.smoke()
+            self.suites()
+            if self.args.live:
+                self.live()
+        except Exception as e:
+            self.check('execution', 'FAIL', e)
+        finally:
+            try:
+                self.uninstall()
+            except Exception as e:
+                self.check('uninstall', 'FAIL', e)
+            for tree in self.trees:
+                rc = self.run(['git', '-C', ROOT, 'worktree', 'remove', '--force', tree],
+                              'cleanup.log', self.netenv, append=True)
+                if rc:
+                    self.check('checkout-cleanup', 'FAIL', f'could not unregister owned worktree: {tree}')
+            if not self.args.keep:
+                shutil.rmtree(self.work)
+                try:
+                    self.work.parent.rmdir()
+                except OSError:
+                    pass
+            self.data['sandbox_retained'] = self.args.keep
+        checks = self.data['checks']
+        suites = self.data['suites']
+        passed = (all(c['status'] in ('PASS', 'needs dev build') for c in checks.values()) and
+                  len(suites) == 3 and all(s['status'] in ('PASS', 'needs dev build') for s in suites.values()))
+        self.data['verdict'] = 'PASS_WITH_DEV_LIMITATIONS' if passed and any(s['status'] == 'needs dev build' for s in suites.values()) else 'PASS' if passed else 'FAIL'
+        write_report(self.report, self.data)
+        print(f"Report: {self.report / 'REPORT.md'}\nOverall: {self.data['verdict']}", flush=True)
+        return 0 if passed else 1
+
+
+def container_run(args, report):
+    # The only writable host mount is the requested report directory. Source is
+    # copied into the container so git metadata/worktrees never cross machines.
+    cmd = ['docker', 'run', '--rm', '--platform', 'linux/amd64',
+           '-v', str(ROOT) + ':/input:ro', '-v', str(report) + ':/report']
+    if platform.system() == 'Linux' and os.environ.get('SQUAD_VERIFY_FIXTURE'):
+        fixture = Path(os.environ['SQUAD_VERIFY_FIXTURE']).resolve(strict=True)
+        cmd += ['-v', str(fixture) + ':/fixture:ro']
+    cmd += ['ubuntu:24.04',
+           '/bin/bash', '-c',
+           'set -eu; apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates; '
+           'git clone https://github.com/shoemoney/squad /repo; '
+           'cp -R /input/scripts/release /repo/scripts/; cd /repo; '
+           'python3 -m venv /tools; /tools/bin/pip install pyte==0.8.2 pillow==12.3.0; '
+           'if [ -f /fixture ]; then cp /fixture /tools/mock_openrouter; chmod 755 /tools/mock_openrouter; '
+           'export SQUAD_VERIFY_FIXTURE=/tools/mock_openrouter; fi; '
+           'useradd -m verifier; install -d -o verifier -g verifier /proof; '
+           'chown -R verifier:verifier /repo /tools; '
+           'set +e; runuser -u verifier -- env PATH=/tools/bin:/usr/bin:/bin:/usr/sbin:/sbin '
+           '/bin/bash scripts/release/verify-release.sh "$@"; result=$?; '
+           'cp -R /proof/. /report/; exit "$result"',
+           'verify-linux', args.tag, '--method', args.method, '--report', '/proof']
+    rc = sp.call(cmd)
+    if not (report / 'summary.json').exists():
+        summary = dict(schema_version=1, tag=args.tag, method=args.method, platform='linux/amd64 Docker',
+                       verdict='FAIL', checks={'container': dict(status='FAIL', detail=f'container setup exited {rc}')},
+                       suites={}, limitations=['Container setup failed before product verification.'])
+        write_report(report, summary)
+    return rc or (0 if json.loads((report / 'summary.json').read_text())['verdict'].startswith('PASS') else 1)
+
+
+def main(argv=None):
+    args = arguments(argv)
+    report = (args.report or Path('release-verification-' + args.tag + '-' + args.method + '-' + time.strftime('%Y%m%d-%H%M%S'))).resolve()
+    report.mkdir(parents=True, exist_ok=True)
+    if any(report.iterdir()):
+        raise SystemExit('report directory must be empty: ' + str(report))
+    os.chmod(report, 0o700)
+    os.umask(0o077)
+    docker = shutil.which('docker')
+    docker_ok = docker and sp.run([docker, 'info'], stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=15).returncode == 0
+    if args.linux or (platform.system() == 'Linux' and docker_ok and not args.keep and not args.live and not Path('/.dockerenv').exists()):
+        if not docker_ok:
+            write_report(report, dict(schema_version=1, tag=args.tag, method=args.method, platform='linux/amd64 Docker',
+                                     verdict='FAIL', checks={'docker': dict(status='FAIL', detail='Docker daemon unavailable; no service was started')},
+                                     suites={}, limitations=['Run natively on a Linux x86_64 host.']))
+            return 1
+        return container_run(args, report)
+    return Verification(args, report).execute()
+
+
+if __name__ == '__main__':
+    sys.exit(main())

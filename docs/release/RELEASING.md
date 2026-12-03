@@ -1,5 +1,7 @@
 # Releasing Squad
 
+After publication, run [post-release artifact verification](POST-RELEASE-VERIFICATION.md) on macOS and Linux.
+
 Release tags publish immediately. Run these commands as the owner only after the
 exact commit has passed the Linux and macOS gates. This runbook was checked on
 2026-12-02; the dry run pushed no tag, created no release and changed no tap.
