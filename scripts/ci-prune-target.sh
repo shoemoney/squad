@@ -4,7 +4,13 @@ set -euo pipefail
 if [[ ${RUNNER_ENVIRONMENT:-} != self-hosted ]]; then
     exit 0
 fi
-target=$(cargo metadata --no-deps --format-version 1 --offline | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+if ! command -v cargo >/dev/null 2>&1; then
+    printf 'Cargo is not installed; no build artifacts to prune.\n'
+    exit 0
+fi
+metadata=$(cargo metadata --no-deps --format-version 1 --offline)
+target=$(printf '%s\n' "$metadata" | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
 if [[ ! -d "$target" ]]; then
     printf 'Build target does not exist yet: %s\n' "$target"
     exit 0
