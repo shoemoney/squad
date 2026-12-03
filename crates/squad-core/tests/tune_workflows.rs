@@ -20,7 +20,7 @@ struct Fixture {
 }
 impl Fixture {
     async fn scenario(count: usize, scenario: Scenario) -> Self {
-        let capacity = workflow_capacity::acquire().await;
+        let capacity = workflow_capacity::acquire(2).await;
         let dir = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let options = config::LoadOptions {
             env_file: None,

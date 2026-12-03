@@ -1,0 +1,24 @@
+{
+  "phase": "after-capacity-and-chunks",
+  "target": "tournament_workflows",
+  "command": [
+    "/home/shoemoney/squad-targets/flakes/debug/deps/tournament_workflows-f6793282207b3f82",
+    "--test-threads",
+    "20",
+    "-Z",
+    "unstable-options",
+    "--format",
+    "json",
+    "--report-time"
+  ],
+  "head": "993e76e9f330ef16e12abcfca5c32007470d4785",
+  "build_revision": "9a8725d5c3081df1c58f9950b79f601509b3d3a3",
+  "threads": 20,
+  "stress": true,
+  "slow_sync_ms": 2,
+  "realtime_fixture_root": "/home/shoemoney/squad-targets/flakes-tools/mac-target-disk-after-capacity-and-chunks",
+  "reporter_only_runtime_bootstrap": true,
+  "started_epoch": 1796334635.8187616,
+  "duration_s": 116.26556873321533,
+  "exit_code": 101
+}

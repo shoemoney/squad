@@ -1,0 +1,26 @@
+{
+  "phase": "peer-alone-slow",
+  "target": "tournament_workflows",
+  "filter": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+  "command": [
+    "/home/shoemoney/squad-targets/flakes/debug/deps/tournament_workflows-f6793282207b3f82",
+    "--test-threads",
+    "20",
+    "-Z",
+    "unstable-options",
+    "--format",
+    "json",
+    "--report-time",
+    "peer_tied_judge_unavailable_uses_roster_and_records_rule"
+  ],
+  "head": "993e76e9f330ef16e12abcfca5c32007470d4785",
+  "build_revision": "9a8725d5c3081df1c58f9950b79f601509b3d3a3",
+  "threads": 20,
+  "stress": true,
+  "slow_sync_ms": 2,
+  "realtime_fixture_root": "/home/shoemoney/squad-targets/flakes-tools/mac-target-disk-peer-alone-slow",
+  "reporter_only_runtime_bootstrap": true,
+  "started_epoch": 1796335005.0816166,
+  "duration_s": 12.438205242156982,
+  "exit_code": 0
+}

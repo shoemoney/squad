@@ -18,5 +18,31 @@
       "hard-limits/final-attempt-01/verification-01",
       "hard-limits/storage-isolation/concurrent-probe/verification-05"
     ]
+  },
+  "squad-core::tournament_workflows$peer_below_quorum_is_labelled_as_judge_fallback": {
+    "reason": "The original 15s total completion cap covers long ordered judge/fallback/replay sequences of durable commits. Two full physical-disk fixtures still exceeded that cap; a peer-tied fixture alone passed under identical external stress. Reserve test CPU/fsync bandwidth; preserve every provider/roster/evidence assertion.",
+    "failed_runs": [
+      "hard-limits/mac-targets/before-timed/tournament_workflows",
+      "hard-limits/mac-targets/after-capacity-2/tournament_workflows"
+    ],
+    "passed_runs": []
+  },
+  "squad-core::tournament_workflows$peer_tied_judge_unavailable_uses_roster_and_records_rule": {
+    "reason": "The original 15s total completion cap covers long ordered judge/fallback/replay sequences of durable commits. Two full physical-disk fixtures still exceeded that cap; a peer-tied fixture alone passed under identical external stress. Reserve test CPU/fsync bandwidth; preserve every provider/roster/evidence assertion.",
+    "failed_runs": [
+      "hard-limits/mac-targets/before-timed/tournament_workflows",
+      "hard-limits/mac-targets/after-capacity-2/tournament_workflows"
+    ],
+    "passed_runs": [
+      "hard-limits/mac-targets/peer-alone-slow/tournament_workflows"
+    ]
+  },
+  "squad-core::tournament_workflows$tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence": {
+    "reason": "The original 15s total completion cap covers long ordered judge/fallback/replay sequences of durable commits. Two full physical-disk fixtures still exceeded that cap; a peer-tied fixture alone passed under identical external stress. Reserve test CPU/fsync bandwidth; preserve every provider/roster/evidence assertion.",
+    "failed_runs": [
+      "hard-limits/mac-targets/before-timed/tournament_workflows",
+      "hard-limits/mac-targets/after-capacity-2/tournament_workflows"
+    ],
+    "passed_runs": []
   }
 }
