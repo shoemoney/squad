@@ -1,0 +1,697 @@
+[
+  {
+    "status": 400,
+    "kind": "BadRequest",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Invalid request parameters; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 401,
+    "kind": "BadKey",
+    "recovery": "FixKey",
+    "body": {
+      "error": {
+        "code": 401,
+        "message": "Invalid API key; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 402,
+    "kind": "NoCredits",
+    "recovery": "AddCredits",
+    "body": {
+      "error": {
+        "code": 402,
+        "message": "Insufficient credits; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 402,
+    "kind": "InFlightBudget",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 402,
+        "message": "In-flight budget exhausted; Bearer planted-provider-key-789",
+        "metadata": {
+          "limit_source": "openrouter_in_flight_budget"
+        }
+      }
+    },
+    "headers": {
+      "retry-after": "1"
+    }
+  },
+  {
+    "status": 403,
+    "kind": "Moderation",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Flagged by moderation; Bearer planted-provider-key-789",
+        "metadata": {
+          "reasons": [
+            "unsafe"
+          ]
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 403,
+    "kind": "BudgetExceeded",
+    "recovery": "ContactAdmin",
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Workspace budget exceeded; Bearer planted-provider-key-789",
+        "metadata": {
+          "limit_source": "openrouter_workspace_budget"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 404,
+    "kind": "ModelUnavailable",
+    "recovery": "SwitchModel",
+    "body": {
+      "error": {
+        "code": 404,
+        "message": "Model not found; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 410,
+    "kind": "ModelUnavailable",
+    "recovery": "SwitchModel",
+    "body": {
+      "error": {
+        "code": 410,
+        "message": "Model deprecated; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "ModelUnavailable",
+    "recovery": "SwitchModel",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "This model is deprecated; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "ContextLength",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Maximum context length exceeded; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 413,
+    "kind": "ContextLength",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 413,
+        "message": "Payload too large; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 408,
+    "kind": "Timeout",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 408,
+        "message": "Request timed out; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 429,
+    "kind": "RateLimited",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 429,
+        "message": "Rate limit exceeded; Bearer planted-provider-key-789",
+        "metadata": {
+          "provider_code": "rate_limit_exceeded"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 502,
+    "kind": "Upstream",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 502,
+        "message": "Provider returned an invalid response; Bearer planted-provider-key-789",
+        "metadata": {
+          "provider_name": "Example",
+          "raw": "{\"error\":{\"message\":\"upstream failed planted-provider-key-789\"}}"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 503,
+    "kind": "Overloaded",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 503,
+        "message": "No available provider; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 504,
+    "kind": "Timeout",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 504,
+        "message": "Upstream timeout; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 529,
+    "kind": "Overloaded",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 529,
+        "message": "Provider overloaded; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 422,
+    "kind": "BadRequest",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 422,
+        "message": "Invalid parameters; Bearer planted-provider-key-789"
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "ContextLength",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "context_length_exceeded",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "MaxTokens",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "max_tokens_exceeded",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "TokenBudget",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "token_limit_exceeded",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "StringTooLong",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "string_too_long",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 401,
+    "kind": "BadKey",
+    "recovery": "FixKey",
+    "body": {
+      "error": {
+        "code": 401,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "authentication",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 403,
+    "kind": "PermissionDenied",
+    "recovery": "ContactAdmin",
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "permission_denied",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 402,
+    "kind": "NoCredits",
+    "recovery": "AddCredits",
+    "body": {
+      "error": {
+        "code": 402,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "payment_required",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 429,
+    "kind": "RateLimited",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 429,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "rate_limit_exceeded",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 503,
+    "kind": "Overloaded",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 503,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "provider_overloaded",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 502,
+    "kind": "Upstream",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 502,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "provider_unavailable",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "BadRequest",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "invalid_request",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "InvalidPrompt",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "invalid_prompt",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 404,
+    "kind": "ModelUnavailable",
+    "recovery": "SwitchModel",
+    "body": {
+      "error": {
+        "code": 404,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "not_found",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 412,
+    "kind": "PreconditionFailed",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 412,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "precondition_failed",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 413,
+    "kind": "PayloadTooLarge",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 413,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "payload_too_large",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 422,
+    "kind": "Unprocessable",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 422,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "unprocessable",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 403,
+    "kind": "Moderation",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "content_policy_violation",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 403,
+    "kind": "Refusal",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 403,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "refusal",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "InvalidImage",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "invalid_image",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "ImageTooLarge",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "image_too_large",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "ImageTooSmall",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "image_too_small",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "UnsupportedImageFormat",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "unsupported_image_format",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 404,
+    "kind": "ImageNotFound",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 404,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "image_not_found",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 400,
+    "kind": "ImageDownloadFailed",
+    "recovery": "EditRequest",
+    "body": {
+      "error": {
+        "code": 400,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "image_download_failed",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 500,
+    "kind": "Server",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 500,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "server",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 504,
+    "kind": "Timeout",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 504,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "timeout",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  },
+  {
+    "status": 500,
+    "kind": "Unmapped",
+    "recovery": "Retry",
+    "body": {
+      "error": {
+        "code": 500,
+        "message": "Provider error; Bearer planted-provider-key-789",
+        "metadata": {
+          "error_type": "unmapped",
+          "provider_name": "Fixture",
+          "provider_code": "native-error"
+        }
+      }
+    },
+    "headers": {}
+  }
+]

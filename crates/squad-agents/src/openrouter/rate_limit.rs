@@ -1,6 +1,6 @@
 //! Process-wide model pacing. Tokio time supports paused-clock tests.
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Mutex, OnceLock},
     time::Duration,
 };
@@ -11,6 +11,7 @@ type Key = (String, String);
 #[derive(Default)]
 struct State {
     cooldowns: HashMap<Key, Instant>,
+    blocked: HashSet<Key>,
     waiters: HashMap<u64, (Key, u32)>,
     next: u64,
 }
@@ -20,7 +21,7 @@ fn state() -> &'static Mutex<State> {
 }
 pub(super) fn delay(header: Option<Duration>, attempt: u32) -> Duration {
     header
-        .map(|d| d.clamp(Duration::from_secs(1), Duration::from_secs(60)))
+        .map(|d| d.max(Duration::from_secs(1)))
         .unwrap_or_else(|| {
             let base = match attempt {
                 0 | 1 => 5_000,
@@ -40,9 +41,13 @@ pub(super) fn cool_down(key: Key, delay: Duration) {
     state
         .cooldowns
         .retain(|(endpoint, _), until| endpoint != &key.0 || *until > now);
-    let until = state.cooldowns.entry(key).or_insert(now);
-    // Production callers pass delay(), which bounds provider Retry-After to 60s.
-    *until = (*until).max(now + delay);
+    if let Some(target) = now.checked_add(delay) {
+        let until = state.cooldowns.entry(key).or_insert(now);
+        *until = (*until).max(target);
+    } else {
+        // An unrepresentable server wait cannot safely be retried in this process.
+        state.blocked.insert(key);
+    }
 }
 struct Waiter(u64);
 impl Drop for Waiter {
@@ -85,6 +90,10 @@ async fn wait_inner(
             let mut state = state()
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if state.blocked.contains(key) {
+                return Err(super::TransportError::Failure { kind: super::ProviderFailureKind::RateLimited, status: Some(429), raw: String::new(),
+                    message: "The provider cooldown exceeds the supported clock range; this call cannot retry".into() });
+            }
             let Some(until) = state
                 .cooldowns
                 .get(key)
@@ -98,8 +107,10 @@ async fn wait_inner(
                     .saturating_duration_since(Instant::now())
                     .as_millis()
                     .div_ceil(1000);
-                return Err(super::TransportError::HttpMessage {
-                    status: 429,
+                return Err(super::TransportError::Failure {
+                    kind: super::ProviderFailureKind::RateLimited,
+                    status: Some(429),
+                    raw: String::new(),
                     message: format!(
                         "busy (rate limited): provider asked for {seconds} s; retry exceeds this call's deadline"
                     ),
@@ -183,7 +194,7 @@ mod tests {
         }
     }
     #[test]
-    fn fallback_grows_with_bounded_jitter_and_header_is_capped() {
+    fn fallback_grows_with_bounded_jitter_and_server_delay_is_never_shortened() {
         for (attempt, seconds) in [(1, 5.0), (2, 15.0), (3, 45.0)] {
             for _ in 0..100 {
                 let wait = delay(None, attempt).as_secs_f64();
@@ -197,7 +208,7 @@ mod tests {
         );
         assert_eq!(
             delay(Some(Duration::from_secs(u64::MAX)), 1),
-            Duration::from_secs(60)
+            Duration::from_secs(u64::MAX)
         );
         assert_eq!(
             delay(Some(Duration::from_secs(12)), 3),
@@ -205,7 +216,7 @@ mod tests {
         );
         assert_eq!(
             delay(Some(Duration::from_secs(600)), 1),
-            Duration::from_secs(60)
+            Duration::from_secs(600)
         );
     }
     #[tokio::test(start_paused = true)]

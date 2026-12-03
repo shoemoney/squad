@@ -1,0 +1,787 @@
+[
+  {
+    "metric": "startup",
+    "case": "first-process-filesystem-cold-uncontrolled",
+    "first_visible_ms": 79.884,
+    "room_ready_ms": 945.582,
+    "rss_kib": 30992,
+    "observed_at": "2026-12-03T00:25:36.482196-06:00",
+    "load": [
+      1.951171875,
+      2.64892578125,
+      3.2021484375
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "startup",
+    "case": "warm-1",
+    "first_visible_ms": 67.755,
+    "room_ready_ms": 930.045,
+    "rss_kib": 31040,
+    "observed_at": "2026-12-03T00:25:37.557441-06:00",
+    "load": [
+      1.951171875,
+      2.64892578125,
+      3.2021484375
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "startup",
+    "case": "warm-2",
+    "first_visible_ms": 77.815,
+    "room_ready_ms": 942.968,
+    "rss_kib": 31088,
+    "observed_at": "2026-12-03T00:25:38.646725-06:00",
+    "load": [
+      1.951171875,
+      2.64892578125,
+      3.2021484375
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "startup",
+    "case": "warm-3",
+    "first_visible_ms": 68.474,
+    "room_ready_ms": 928.043,
+    "rss_kib": 31024,
+    "observed_at": "2026-12-03T00:25:39.713795-06:00",
+    "load": [
+      1.955078125,
+      2.6376953125,
+      3.19482421875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "startup",
+    "case": "chain",
+    "first_visible_ms": 68.327,
+    "room_ready_ms": 932.072,
+    "rss_kib": 31008,
+    "observed_at": "2026-12-03T00:25:40.792562-06:00",
+    "load": [
+      1.955078125,
+      2.6376953125,
+      3.19482421875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.start",
+    "cpu_percent": 0.496,
+    "draws": 0,
+    "rss_kib": 31008,
+    "observed_at": "2026-12-03T00:25:42.881631-06:00",
+    "load": [
+      1.955078125,
+      2.6376953125,
+      3.19482421875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "help",
+    "cpu_percent": 0.99,
+    "draws": 0,
+    "rss_kib": 31616,
+    "observed_at": "2026-12-03T00:25:45.177329-06:00",
+    "load": [
+      1.87841796875,
+      2.6103515625,
+      3.181640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "build",
+    "origin": "wizard.start",
+    "next": "wizard.modes",
+    "ms": 9.08,
+    "observed_at": "2026-12-03T00:25:45.445788-06:00",
+    "load": [
+      1.87841796875,
+      2.6103515625,
+      3.181640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.modes",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 31664,
+    "observed_at": "2026-12-03T00:25:47.702508-06:00",
+    "load": [
+      1.87841796875,
+      2.6103515625,
+      3.181640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "tournament",
+    "origin": "wizard.modes",
+    "next": "wizard.input",
+    "ms": 10.789,
+    "observed_at": "2026-12-03T00:25:47.763368-06:00",
+    "load": [
+      1.87841796875,
+      2.6103515625,
+      3.181640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.input",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 32608,
+    "observed_at": "2026-12-03T00:25:50.002397-06:00",
+    "load": [
+      1.9677734375,
+      2.61669921875,
+      3.18017578125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "brief",
+    "origin": "wizard.input",
+    "next": "wizard.participants",
+    "ms": 10.644,
+    "observed_at": "2026-12-03T00:25:50.282600-06:00",
+    "load": [
+      1.9677734375,
+      2.61669921875,
+      3.18017578125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.participants",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 32768,
+    "observed_at": "2026-12-03T00:25:52.548948-06:00",
+    "load": [
+      1.9677734375,
+      2.61669921875,
+      3.18017578125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "start",
+    "origin": "wizard.participants",
+    "next": "room.ready",
+    "ms": 24.748,
+    "observed_at": "2026-12-03T00:25:52.628328-06:00",
+    "load": [
+      1.9677734375,
+      2.61669921875,
+      3.18017578125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "decision.ready",
+    "cpu_percent": 0.991,
+    "draws": 0,
+    "rss_kib": 98976,
+    "observed_at": "2026-12-03T00:26:26.966737-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "chain-0",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 20.524,
+    "observed_at": "2026-12-03T00:26:27.039388-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "admission-0",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 16.89,
+    "observed_at": "2026-12-03T00:26:27.263046-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "chain-1",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 11.026,
+    "observed_at": "2026-12-03T00:26:27.659076-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "admission-1",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 19.764,
+    "observed_at": "2026-12-03T00:26:27.898331-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "chain-2",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 16.133,
+    "observed_at": "2026-12-03T00:26:28.125797-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "admission-2",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 16.376,
+    "observed_at": "2026-12-03T00:26:28.350292-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "chain-3",
+    "origin": "decision.ready",
+    "next": "decision.admission",
+    "ms": 14.328,
+    "observed_at": "2026-12-03T00:26:29.105911-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "admission-3",
+    "origin": "decision.admission",
+    "next": "room.ready",
+    "ms": 21.284,
+    "observed_at": "2026-12-03T00:26:29.325306-06:00",
+    "load": [
+      1.8232421875,
+      2.5009765625,
+      3.11376953125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "chain-4",
+    "origin": "decision.ready",
+    "next": "reader.ready",
+    "ms": 10.597,
+    "observed_at": "2026-12-03T00:26:30.283101-06:00",
+    "load": [
+      2.0771484375,
+      2.5419921875,
+      3.12451171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "reader.ready",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 122400,
+    "observed_at": "2026-12-03T00:26:32.524475-06:00",
+    "load": [
+      2.0771484375,
+      2.5419921875,
+      3.12451171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "chain_memory",
+    "rss_kib": 122400,
+    "observed_at": "2026-12-03T00:26:32.550798-06:00",
+    "load": [
+      2.0771484375,
+      2.5419921875,
+      3.12451171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "leave-reader",
+    "origin": "reader.ready",
+    "next": "wizard.expert_offer",
+    "ms": 10.725,
+    "observed_at": "2026-12-03T00:26:32.610710-06:00",
+    "load": [
+      2.0771484375,
+      2.5419921875,
+      3.12451171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "wizard.expert_offer",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 122400,
+    "observed_at": "2026-12-03T00:26:34.854938-06:00",
+    "load": [
+      1.91064453125,
+      2.49951171875,
+      3.10595703125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "room.ready",
+    "cpu_percent": 0.989,
+    "draws": 0,
+    "rss_kib": 103648,
+    "observed_at": "2026-12-03T00:26:37.148383-06:00",
+    "load": [
+      1.91064453125,
+      2.49951171875,
+      3.10595703125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "startup",
+    "case": "eight-streams",
+    "first_visible_ms": 88.451,
+    "room_ready_ms": 946.312,
+    "rss_kib": 31104,
+    "observed_at": "2026-12-03T00:26:38.245588-06:00",
+    "load": [
+      1.91064453125,
+      2.49951171875,
+      3.10595703125
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "room.ready",
+    "cpu_percent": 0.99,
+    "draws": 0,
+    "rss_kib": 31440,
+    "observed_at": "2026-12-03T00:26:40.549611-06:00",
+    "load": [
+      1.83740234375,
+      2.474609375,
+      3.09326171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-0",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 10.158,
+    "observed_at": "2026-12-03T00:26:40.849014-06:00",
+    "load": [
+      1.83740234375,
+      2.474609375,
+      3.09326171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-1",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.202,
+    "observed_at": "2026-12-03T00:26:41.453446-06:00",
+    "load": [
+      1.83740234375,
+      2.474609375,
+      3.09326171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-2",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.605,
+    "observed_at": "2026-12-03T00:26:42.049141-06:00",
+    "load": [
+      1.83740234375,
+      2.474609375,
+      3.09326171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-3",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.512,
+    "observed_at": "2026-12-03T00:26:42.653573-06:00",
+    "load": [
+      1.83740234375,
+      2.474609375,
+      3.09326171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-4",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 10.059,
+    "observed_at": "2026-12-03T00:26:43.250860-06:00",
+    "load": [
+      1.83740234375,
+      2.474609375,
+      3.09326171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-5",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.644,
+    "observed_at": "2026-12-03T00:26:43.857260-06:00",
+    "load": [
+      1.83740234375,
+      2.474609375,
+      3.09326171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-6",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.508,
+    "observed_at": "2026-12-03T00:26:44.468575-06:00",
+    "load": [
+      1.83740234375,
+      2.474609375,
+      3.09326171875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-7",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 13.075,
+    "observed_at": "2026-12-03T00:26:45.076545-06:00",
+    "load": [
+      1.77001953125,
+      2.44970703125,
+      3.08056640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-8",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 10.014,
+    "observed_at": "2026-12-03T00:26:45.682452-06:00",
+    "load": [
+      1.77001953125,
+      2.44970703125,
+      3.08056640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-9",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 10.227,
+    "observed_at": "2026-12-03T00:26:46.271014-06:00",
+    "load": [
+      1.77001953125,
+      2.44970703125,
+      3.08056640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-10",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 10.072,
+    "observed_at": "2026-12-03T00:26:46.878136-06:00",
+    "load": [
+      1.77001953125,
+      2.44970703125,
+      3.08056640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-11",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 8.71,
+    "observed_at": "2026-12-03T00:26:47.495424-06:00",
+    "load": [
+      1.77001953125,
+      2.44970703125,
+      3.08056640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-12",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.925,
+    "observed_at": "2026-12-03T00:26:48.108029-06:00",
+    "load": [
+      1.77001953125,
+      2.44970703125,
+      3.08056640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-13",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 11.76,
+    "observed_at": "2026-12-03T00:26:48.727490-06:00",
+    "load": [
+      1.77001953125,
+      2.44970703125,
+      3.08056640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-14",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 10.628,
+    "observed_at": "2026-12-03T00:26:49.344194-06:00",
+    "load": [
+      1.77001953125,
+      2.44970703125,
+      3.08056640625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-15",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.348,
+    "observed_at": "2026-12-03T00:26:49.964204-06:00",
+    "load": [
+      1.6279296875,
+      2.40869140625,
+      3.0625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-16",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 12.125,
+    "observed_at": "2026-12-03T00:26:50.575174-06:00",
+    "load": [
+      1.6279296875,
+      2.40869140625,
+      3.0625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-17",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 10.113,
+    "observed_at": "2026-12-03T00:26:51.172984-06:00",
+    "load": [
+      1.6279296875,
+      2.40869140625,
+      3.0625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-18",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 10.074,
+    "observed_at": "2026-12-03T00:26:51.800914-06:00",
+    "load": [
+      1.6279296875,
+      2.40869140625,
+      3.0625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-19",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 11.699,
+    "observed_at": "2026-12-03T00:26:52.414832-06:00",
+    "load": [
+      1.6279296875,
+      2.40869140625,
+      3.0625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "eight_streams",
+    "fx": "off",
+    "peak_overlapping_attempts": 8,
+    "waves": 20,
+    "completed": 160,
+    "seconds": 12.188,
+    "cpu_percent": 21.005,
+    "frames": 309,
+    "rss_kib": 44128,
+    "observed_at": "2026-12-03T00:26:52.819055-06:00",
+    "load": [
+      1.6279296875,
+      2.40869140625,
+      3.0625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "startup",
+    "case": "resume-65536",
+    "first_visible_ms": 64.361,
+    "room_ready_ms": 872.187,
+    "rss_kib": 32656,
+    "observed_at": "2026-12-03T00:26:54.051074-06:00",
+    "load": [
+      1.6279296875,
+      2.40869140625,
+      3.0625
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "resume-65536",
+    "cpu_percent": 0.494,
+    "draws": 0,
+    "rss_kib": 32720,
+    "observed_at": "2026-12-03T00:26:56.354972-06:00",
+    "load": [
+      1.57763671875,
+      2.38525390625,
+      3.05029296875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "startup",
+    "case": "resume-5000000",
+    "first_visible_ms": 66.555,
+    "room_ready_ms": 1169.938,
+    "rss_kib": 187040,
+    "observed_at": "2026-12-03T00:26:57.965748-06:00",
+    "load": [
+      1.57763671875,
+      2.38525390625,
+      3.05029296875
+    ],
+    "ci_worker": false
+  },
+  {
+    "metric": "idle",
+    "screen": "resume-5000000",
+    "cpu_percent": 0.495,
+    "draws": 0,
+    "rss_kib": 187088,
+    "observed_at": "2026-12-03T00:27:00.256717-06:00",
+    "load": [
+      2.251953125,
+      2.51123046875,
+      3.0908203125
+    ],
+    "ci_worker": false
+  }
+]

@@ -542,7 +542,7 @@ async fn provider_http_error_status_and_message_reach_failure_record_without_sec
     assert_eq!(error.provider_status, Some(400));
     assert_eq!(
         error.text.as_str(),
-        "alice's provider rejected the request: Only one of \"reasoning.effort\" and \"reasoning.max_tokens\" can be specified"
+        "alice's provider rejected the request: Only one of \"reasoning.effort\" and \"reasoning.max_tokens\" can be specified. The request was rejected. Edit it before trying again"
     );
     let json = serde_json::to_string(&error).unwrap();
     assert!(json.contains("providerStatus") && json.contains("providerMessage"));
@@ -1456,4 +1456,49 @@ async fn oversized_tournament_answer_requests_one_shorter_complete_plan() {
             .is_some_and(|s| s.contains("previous answer exceeded") && s.contains("32768"))
     }));
     assert!(f.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if content.starts_with("A shorter complete plan"))));
+}
+
+#[tokio::test]
+async fn cached_usage_cost_is_authoritative_and_generation_fallback_uses_native_tokens() {
+    let f = Fixture::new("alice", "current");
+    let grant = f.grant.lock().unwrap().clone();
+    let mut account = AttemptAccounting::new(&grant, chrono::Utc::now(), "2026-12-02".into());
+    let usage: squad_agents::openrouter::Usage = serde_json::from_value(serde_json::json!({
+        "prompt_tokens":10000,"completion_tokens":100,"total_tokens":10100,"cost":0.00123456,
+        "cost_details":{"upstream_inference_cost":99},
+        "prompt_tokens_details":{"cached_tokens":9000,"cache_write_tokens":1000},
+        "completion_tokens_details":{"reasoning_tokens":50}}))
+    .unwrap();
+    account.metadata(Some("gen-cached".into()), None);
+    account.usage(&usage);
+    let server = fake::FakeOpenRouter::start().await;
+    let client = OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap();
+    account.reconcile(&client).await.unwrap();
+    account.submit(f.as_ref()).await.unwrap();
+    assert_eq!(
+        account.record.usage.as_ref().unwrap().cost_usd,
+        Some(0.00123456)
+    );
+    assert_eq!(account.record.usage.as_ref().unwrap().output_tokens, 100);
+    assert_eq!(
+        account.record.provider_metadata["prompt_tokens_details"]["cached_tokens"],
+        9000
+    );
+    assert_eq!(
+        account.record.provider_metadata["prompt_tokens_details"]["cache_write_tokens"],
+        1000
+    );
+    assert!(
+        server.server.received_requests().await.unwrap().is_empty(),
+        "known API cost must not trigger another lookup"
+    );
+    let mut delayed = AttemptAccounting::new(&grant, chrono::Utc::now(), "2026-12-02".into());
+    delayed.metadata(Some("gen-native".into()), None);
+    server.generation("gen-native",serde_json::json!({"native_tokens_prompt":21,"native_tokens_completion":34,"tokens_prompt":1,"tokens_completion":2,"total_cost":0.00123456})).await;
+    delayed.reconcile(&client).await.unwrap();
+    let usage = delayed.record.usage.unwrap();
+    assert_eq!(
+        (usage.input_tokens, usage.output_tokens, usage.cost_usd),
+        (21, 34, Some(0.00123456))
+    );
 }

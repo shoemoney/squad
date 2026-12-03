@@ -60,3 +60,7 @@ harness = false
 [[bench]]
 name = "render_path"
 harness = false
+
+[[bench]]
+name = "v1_reader"
+harness = false

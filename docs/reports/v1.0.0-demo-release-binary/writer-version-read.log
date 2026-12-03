@@ -1,0 +1,4 @@
+exit 0; read access preserved; writer marker unchanged
+This data directory was written by Squad 1.0.0; newer sessions may not display fully in 0.9.0-beta.1. Use --data-dir /path/to/separate-folder for separate data; read access remains available.
+01a23c7a  2026-12-03 09:18  5 messages  @all $tournament Design a public status page for a model-rou…
+Resume one with: squad -r <short-id>. A bare squad starts a new session.

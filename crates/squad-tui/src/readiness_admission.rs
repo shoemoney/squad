@@ -151,7 +151,7 @@ impl App {
                         (self.readiness_admission.selected + 1).min(CHOICES.len().saturating_sub(1))
                 }
                 KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('c') => {
-                    self.readiness_admission.pending = None;
+                    self.cancel_readiness();
                 }
                 KeyCode::Enter | KeyCode::Char('s') | KeyCode::Char('r') => {
                     let choice = match key.code {
@@ -160,7 +160,7 @@ impl App {
                         _ => self.readiness_admission.selected,
                     };
                     if choice == 2 {
-                        self.readiness_admission.pending = None;
+                        self.cancel_readiness();
                     } else if choice == 1 {
                         let request = self.readiness_admission.pending.take().expect("pending");
                         self.readiness_admission.bypass_once = true;
@@ -179,6 +179,22 @@ impl App {
         }
         self.dirty = true;
         true
+    }
+    fn cancel_readiness(&mut self) {
+        let Some(request) = self.readiness_admission.pending.take() else {
+            return;
+        };
+        if matches!(request, Request::FollowupStart { .. }) {
+            self.now_what.pending_request = None;
+            self.now_what.pending_reply = None;
+            self.now_what.lineage = None;
+            self.now_what.confirmation = None;
+            self.now_what.blocked_action = None;
+            if let Err(error) = self.persist_plan_chains() {
+                self.notice = Some(error);
+            }
+            self.rebuild_now_what();
+        }
     }
     fn swap_ready(&mut self) {
         let Some(request) = self.readiness_admission.pending.as_ref() else {

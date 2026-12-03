@@ -20,7 +20,7 @@ targets = [
 # Cross wrappers are installed before dist's dependency step; no Docker required.
 github-build-setup = "../../dist/linux-cross-setup.yml"
 # Extra static files to include in each App (path relative to this Cargo.toml's dir)
-include = ["README.md", "LICENSE", "NOTICE"]
+include = ["README.md", "LICENSE", "NOTICE", "dist/cli/squad.bash", "dist/cli/_squad", "dist/cli/squad.fish", "dist/cli/squad.1"]
 # The archive format to use for non-windows builds (defaults .tar.xz)
 unix-archive = ".tar.xz"
 # Checksums to generate for each App

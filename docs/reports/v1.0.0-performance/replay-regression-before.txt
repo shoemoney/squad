@@ -1,0 +1,34 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-store v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/perf-v1.0.0-8a507140b0fcfa77/crates/squad-store)
+    Finished `release` profile [optimized] target(s) in 26.24s
+     Running tests/event_pages.rs (/Users/shoemoney/squad-targets/perf/release/build/squad-store/9ffbe434746649a8/out/event_pages-9ffbe434746649a8)
+
+running 1 test
+
+thread 'squad-writer' (6956236) panicked at crates/squad-store/tests/event_pages.rs:325:13:
+replay used 2003 statements; must use a bounded number, including a whole 1000-event commit group
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'replay_statement_count_is_independent_of_page_size_and_preserves_envelopes' (6956228) panicked at crates/squad-store/tests/event_pages.rs:332:8:
+called `Result::unwrap()` on an `Err` value: Unavailable
+test replay_statement_count_is_independent_of_page_size_and_preserves_envelopes ... FAILED
+
+failures:
+
+failures:
+    replay_statement_count_is_independent_of_page_size_and_preserves_envelopes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p squad-store --test event_pages`

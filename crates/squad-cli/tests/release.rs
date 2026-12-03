@@ -128,10 +128,10 @@ fn release_binary_snapshot_survives_source_replacement_and_removal() {
         .output_when_ready()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(
-        text(&output).trim(),
-        format!("squad {}", env!("CARGO_PKG_VERSION"))
-    );
+    assert!(text(&output).starts_with(&format!("squad {} (commit ", env!("CARGO_PKG_VERSION"))));
+    assert!(text(&output).contains("; built "));
+    assert!(text(&output).contains("; target "));
+    assert!(text(&output).ends_with(")\n"));
 }
 
 fn squad(root: &Path) -> Command {
@@ -150,7 +150,7 @@ fn squad(root: &Path) -> Command {
 fn big_catalog() -> serde_json::Value {
     serde_json::json!({"data": [{"id": MODEL, "name": "Fixture reasoner", "context_length": 2000000,
         "top_provider": {"max_completion_tokens": 100000},
-        "supported_parameters": ["reasoning", "response_format"],
+        "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
         "pricing": {"prompt": "0.000001", "completion": "0.000002"}}]})
 }
 
@@ -190,7 +190,10 @@ async fn run_env(
     let mut command = squad(root);
     command.envs(env.iter().copied());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
@@ -332,10 +335,12 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
         .output_when_ready()
         .unwrap();
     assert!(version.status.success());
-    assert_eq!(
-        text(&version),
-        format!("squad {}\n", env!("CARGO_PKG_VERSION"))
-    );
+    let version_text = text(&version);
+    assert!(version_text.starts_with(&format!("squad {} (commit ", env!("CARGO_PKG_VERSION"))));
+    for label in ["; built ", "; target "] {
+        assert!(version_text.contains(label), "{version_text}");
+    }
+    assert!(version_text.ends_with(")\n"));
     let mut helps: Vec<Vec<&str>> = vec![
         vec!["--help"],
         vec!["send", "--help"],
@@ -572,7 +577,12 @@ async fn send_text_and_json_output_and_exit_codes() {
     )
     .await;
     assert_eq!(human.status.code(), Some(0), "{human:?}");
-    assert!(text(&human).starts_with("Accepted.\n"), "{}", text(&human));
+    assert!(
+        text(&human).starts_with("a: Release answer\n"),
+        "{}",
+        text(&human)
+    );
+    assert!(!text(&human).contains("Accepted."));
     assert!(text(&human).contains("a: Release answer"));
     assert_only_progress(&human.stderr);
 
@@ -922,7 +932,10 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
     // models and doctor never open the room, so the lock does not matter.
     for command in ["models", "doctor"] {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_MODEL_A", MODEL)
             .args([command, "--data-dir", "data"])
             .output_when_ready()
@@ -994,12 +1007,8 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             stderr(&exported)
         );
         let document = text(&exported);
-        assert!(
-            document.starts_with("# ")
-                && document.contains("## Run details")
-                && document.contains("For the shareable result, run /save."),
-            "{scope}: {document}"
-        );
+        assert!(document.starts_with("# "), "{scope}: {document}");
+        assert!(!document.contains("## Run details"), "{scope}: {document}");
         assert!(
             !document.contains("<!-- Squad /export"),
             "{scope}: {document}"
@@ -1023,10 +1032,34 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             .output_when_ready()
             .unwrap();
         assert_eq!(text(&to_file).trim(), file.to_str().unwrap(), "{scope}");
-        assert_eq!(
-            std::fs::read_to_string(&file).unwrap(),
-            text(&exported).replace("\r", ""),
-            "{scope}"
+        let saved = std::fs::read_to_string(&file).unwrap();
+        assert!(
+            saved.starts_with("# ")
+                && saved.contains("## Run details")
+                && saved.contains("For the shareable result, run /save."),
+            "{scope}: {saved}"
+        );
+        // Full audit content remains exact in saved files and machine output.
+        let machine = squad(root.path())
+            .args(["export", scope, &id, "--json", "--data-dir", "data"])
+            .output_when_ready()
+            .unwrap();
+        assert!(machine.status.success(), "{scope}: {machine:?}");
+        let record: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
+        assert_eq!(record["text"].as_str().unwrap(), saved, "{scope}");
+        assert_eq!(saved.split("\n\n").nth(1).unwrap(), summary, "{scope}");
+        // Human presentation retains the public summary without protocol data.
+        assert!(
+            !document
+                .split_whitespace()
+                .filter(|word| !word.contains('/'))
+                .any(|word| word.contains(&id)),
+            "{scope}: {document}"
+        );
+        assert!(!document.contains("{\""), "{scope}: {document}");
+        assert!(
+            !document.contains("JUDGE_INVALID_VERDICT"),
+            "{scope}: {document}"
         );
         // A scope that does not match the contest is rejected without output.
         let other = if scope == "survey" {
@@ -1084,7 +1117,16 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
         text(&exported),
         stderr(&exported)
     );
-    let document = text(&exported);
+    let human = text(&exported);
+    assert!(human.starts_with("# "));
+    assert!(!human.contains("## Run details"));
+    let complete = squad(root.path())
+        .args(["export", "grill", &id, "--json", "--data-dir", "data"])
+        .output_when_ready()
+        .unwrap();
+    assert!(complete.status.success(), "{complete:?}");
+    let record: serde_json::Value = serde_json::from_slice(&complete.stdout).unwrap();
+    let document = record["text"].as_str().unwrap();
     assert!(document.starts_with("# ") && document.contains("## Run details"));
     assert!(!document.contains("<!-- Squad /export"));
     assert!(document.contains("For the shareable result, run /save."));
@@ -1142,7 +1184,10 @@ fn doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero() {
         .unwrap();
     }
     let output = squad(root.path())
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .args(["doctor", "--data-dir", "data"])
         .output_when_ready()
         .unwrap();
@@ -1166,7 +1211,10 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
     let root = tempfile::tempdir().unwrap();
     let doctor = |seed: &str| {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_CENSUS_PASSES", seed)
             .args(["doctor", "--data-dir", "data"])
             .output_when_ready()
@@ -1262,7 +1310,10 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     };
     let mut command = squad(root.path());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
@@ -1460,7 +1511,26 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
             .output_when_ready()
             .unwrap();
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-        let markdown = text(&output);
+        let human = text(&output);
+        assert!(human.contains("No rollback plan"), "{human}");
+        assert!(!human.contains("## Run details"), "{human}");
+        if reason.is_some() {
+            assert!(human.contains("stopped by user"), "{human}");
+        }
+        let complete = squad(root.path())
+            .args([
+                "export",
+                "census",
+                &id.to_string(),
+                "--json",
+                "--data-dir",
+                "data",
+            ])
+            .output_when_ready()
+            .unwrap();
+        assert!(complete.status.success(), "{complete:?}");
+        let record: serde_json::Value = serde_json::from_slice(&complete.stdout).unwrap();
+        let markdown = record["text"].as_str().unwrap();
         assert!(markdown.contains("No rollback plan"), "{markdown}");
         assert!(markdown.contains(
             "Models share blind spots; the true number still unfound is at least this estimate."
@@ -1488,7 +1558,7 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
 fn assert_only_progress(bytes: &[u8]) {
     let text = std::str::from_utf8(bytes).unwrap();
     assert_eq!(
-        text, "Collecting results. Press Ctrl+C to cancel.\n",
+        text, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
         "human progress must be present once, with no internal event objects or metadata"
     );
 }
