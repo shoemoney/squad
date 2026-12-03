@@ -421,7 +421,7 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         }
         body.push_str(&sec_md(&sec, 0));
     }
-    let body = format!("{status}\n\n{body}");
+    let mut body = format!("{status}\n\n{body}");
     let count = |name: &str| {
         doc.secs[map_at..]
             .iter()
