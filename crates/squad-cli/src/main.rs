@@ -113,6 +113,29 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             message: "--json is for headless commands; MCP uses its own JSON-RPC protocol".into(),
         });
     }
+    if let Some(Command::Completions { shell }) = &cli.command {
+        use clap::CommandFactory;
+        let shell = match shell {
+            cli::CompletionShell::Bash => clap_complete::Shell::Bash,
+            cli::CompletionShell::Zsh => clap_complete::Shell::Zsh,
+            cli::CompletionShell::Fish => clap_complete::Shell::Fish,
+        };
+        let mut script = Vec::new();
+        clap_complete::generate(shell, &mut Cli::command(), "squad", &mut script);
+        let script = String::from_utf8(script).map_err(|_| "Cannot encode shell completions.")?;
+        emit(cli.json, cli.quiet, "completions", &script)?;
+        return Ok(0);
+    }
+    if matches!(cli.command, Some(Command::Man)) {
+        use clap::CommandFactory;
+        let mut page = Vec::new();
+        clap_mangen::Man::new(Cli::command().version(env!("CARGO_PKG_VERSION")))
+            .render(&mut page)
+            .map_err(|_| "Cannot write manual page.")?;
+        let page = String::from_utf8(page).map_err(|_| "Cannot encode manual page.")?;
+        emit(cli.json, cli.quiet, "man", &page)?;
+        return Ok(0);
+    }
     // Refuse fullscreen before configuration, setup, session allocation or probes.
     let presentation = squad_tui::accessibility::Presentation::detect();
     if cli.mcp_http.is_none()

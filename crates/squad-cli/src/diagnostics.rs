@@ -130,3 +130,18 @@ pub fn integrity(data_dir: &Path) -> Result<String, String> {
     }
     Ok("Store integrity: ok.\n".into())
 }
+
+/// Report the saved schema without opening a writer or applying migrations.
+pub fn database_version(data_dir: &Path) -> Result<String, String> {
+    if !data_dir.join("squad.db").exists() {
+        return Ok("Database version: PASS - no database yet; created on first session.\n".into());
+    }
+    let db = open_readonly(data_dir).map_err(|_| "Could not read database version.".to_owned())?;
+    let version: i64 = db
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .map_err(|_| "Could not read database version.".to_owned())?;
+    Ok(format!(
+        "Database version: PASS - schema {version}; SQLite {}\n",
+        rusqlite::version()
+    ))
+}

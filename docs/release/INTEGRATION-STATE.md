@@ -34,8 +34,8 @@ ShellCheck 0.12 is the latest official release checked; its verified archive is 
 Use the verified beta commit as the base. Gate after roughly three merges and CI after all required inputs. Each new worker lane is ready when its final commit/report says its gate passed.
 
 - Merged provider-fit `43abae8c3` with security-preserving conflict repairs; `d33c15c7` plus module-name repair `8e6ade670`, 127 focused tests pass, formatting green.
-- Code review `d3506f40f` merged as `973c6628f`, retaining both appended test sets and replacement structured-output capability. Initial focused core gate 102 passed / one failed: stricter replay validation rejected the old speculative saved-source fixture. Fixture now seeds actual complete commits without weakening any pricing/history/material assertions; focused rerun in progress.
-- `feat/v1.0.0-cli-surface`
+- Code review `d3506f40f` merged as `973c6628f`, retaining both appended test sets and replacement structured-output capability. Initial focused core gate 102 passed / one failed: stricter replay validation rejected the old speculative saved-source fixture. Fixture now seeds actual complete commits without weakening any pricing/history/material assertions; focused rerun passed all 196 tests.
+- CLI surface `932cbe244` merging third: safe JSON argument diagnostics omit arbitrary values, retaining known suggestions and command-specific help. Generated help/manual/completion assets need checked reconciliation.
 - `perf/v1.0.0`
 - `test/v1.0.0-newcomer`
 - The rest of `docs/v0.9.0-demo-walkthrough`
