@@ -5,7 +5,9 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -14,6 +16,7 @@ SEED=0x5A17
 
 async def seeded_fault(m,kind):
     rng=random.Random(SEED)
+    if kind=='source-control':return
     if kind=='sha256':
         path=m.PINS['binary'].path
         with path.open('r+b') as stream:
@@ -70,7 +73,7 @@ async def negative_checks(m):
                  'sourceFingerprint':m.artifact_identity.source_fingerprint(m.ROOT),
                  'artifacts':{role:{'sha256':m.PINS[role].record['sha256']} for role in ('fixture','companion')}}
         manifest=home/'helpers.json';manifest.write_text(json.dumps(receipt))
-        kinds=('sha256','version','sourceCommit','empty-companion','async-leak','async-entry','http-failure','delete-consent','presence','clock','race','true-companion')
+        kinds=('sha256','version','sourceCommit','empty-companion','async-leak','async-entry','http-failure','delete-consent','presence','clock','race','true-companion','source-migration','source-prompt')
         for kind in kinds:
             report=home/(kind+'.json')
             env={'HOME':str(home),'PATH':'/usr/bin:/bin','SQUAD_E2E_FIXTURE':str(m.FIXTURE),
@@ -80,7 +83,37 @@ async def negative_checks(m):
             if kind in ('version','sourceCommit'):
                 setting={'sha256':'SHA256','version':'VERSION','sourceCommit':'SOURCE_COMMIT'}[kind]
                 env['SQUAD_E2E_EXPECT_BINARY_'+setting]='0'*64 if kind=='sha256' else 'seeded-wrong' 
-            process=await asyncio.create_subprocess_exec(sys.executable,str(m.ROOT/'scripts/e2e/mcp_data.py'),str(m.BINARY),cwd=m.ROOT,env=env,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
+            command=[sys.executable,str(m.ROOT/'scripts/e2e/mcp_data.py'),str(m.BINARY)]
+            if kind.startswith('source-'):
+                shadow=home/kind;shadow.mkdir()
+                # Hard links keep the complete tracked-tree fixture cheap. The
+                # changed file is replaced, never edited through a shared inode.
+                paths=m.artifact_identity.source_paths(m.ROOT)
+                for name in paths:
+                    destination=shadow/name;destination.parent.mkdir(parents=True,exist_ok=True)
+                    try:os.link(m.ROOT/name,destination)
+                    except OSError:shutil.copy2(m.ROOT/name,destination)
+                env['GIT_DIR']=subprocess.check_output(['git','rev-parse','--absolute-git-dir'],cwd=m.ROOT,text=True).strip()
+                env['GIT_WORK_TREE']=str(shadow)
+                # Call the real suite bootstrap with a different source root,
+                # not a mocked digest. Normal runner users cannot override ROOT.
+                program='import asyncio,sys; from pathlib import Path; sys.path.insert(0,'+repr(str(m.ROOT/'scripts/e2e'))+'); import mcp_data as m; m.ROOT=Path('+repr(str(shadow))+'); sys.exit(asyncio.run(m.main()))'
+                command=[sys.executable,'-c',program,str(m.BINARY)]
+                control_report=home/(kind+'-control.json')
+                control=await asyncio.create_subprocess_exec(*command,cwd=m.ROOT,
+                    env={**env,'SQUAD_E2E_NEGATIVE':'source-control','SQUAD_E2E_RESULT':str(control_report)},
+                    stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
+                try:control_out,_=await asyncio.wait_for(control.communicate(),60)
+                finally:
+                    if control.returncode is None:control.kill();await control.wait()
+                m.check(control.returncode==0 and control_report.exists(),'unmutated source control failed: '+control_out.decode()[-1500:])
+                control_value=json.loads(control_report.read_text())
+                m.check(control_value['features']['data-e2e-prerequisites']['status']=='PASS','unmutated manifest was not accepted')
+                name=included_fixture(m,paths,kind)
+                destination=shadow/name;before=destination.read_bytes();data=bytearray(before);offset=rng_offset(SEED,len(data));data[offset]^=1
+                replacement=destination.with_name(destination.name+'.mutated');replacement.write_bytes(data);replacement.chmod(destination.stat().st_mode);replacement.replace(destination)
+                m.check((m.ROOT/name).read_bytes()==before,'mutation changed workspace source')
+            process=await asyncio.create_subprocess_exec(*command,cwd=m.ROOT,env=env,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
             try:out,_=await asyncio.wait_for(process.communicate(),60)
             finally:
                 if process.returncode is None:process.kill();await process.wait()
@@ -94,10 +127,11 @@ async def negative_checks(m):
                 'async-leak':'case leaked','async-entry':'seeded async entry failure',
                 'http-failure':'transport proof failed','delete-consent':'unconfirmed deletion was not explicitly refused',
                 'presence':'unsupported probe-derived presence error','clock':'did not exercise SDK expiry',
-                'race':'never reached post-validation barrier'}[kind]
+                'race':'never reached post-validation barrier',
+                'source-migration':'helper sources changed','source-prompt':'helper sources changed'}[kind]
             m.check(any(expected in failure.get('detail','') for failure in failures),
                     'seeded '+kind+' failed for the wrong reason: '+str(failures))
-            if kind not in ('version','sourceCommit','true-companion','sha256'):
+            if kind not in ('version','sourceCommit','true-companion','sha256','source-migration','source-prompt'):
                 m.check(value['features']['data-e2e-prerequisites']['status']=='PASS',
                         'seeded fault was masked by a prerequisite failure')
 
@@ -105,8 +139,26 @@ async def negative_checks(m):
             if kind=='http-failure':
                 statuses=value['transports']['_seeded_fault']
                 m.check(statuses['stdio']['status']=='PASS' and statuses['http']['status']=='FAIL','transport fault did not preserve distinct outcomes')
-            m.NEGATIVE_CHECKS.append({'item':kind,'seed':SEED,'suiteExit':process.returncode,'observed':'FAIL','detail':failures[0]['detail']})
+            record={'item':kind,'seed':SEED,'suiteExit':process.returncode,'observed':'FAIL','detail':failures[0]['detail']}
+            if kind.startswith('source-'):record.update({'controlExit':control.returncode,'controlPrerequisites':'PASS','mutatedPath':name,'changedBytes':1,'sourceUnchanged':True})
+            m.NEGATIVE_CHECKS.append(record)
     await isolate_entries(m)
+
+
+def rng_offset(seed,length):return random.Random(seed).randrange(length)
+
+
+def included_fixture(m,paths,kind):
+    for name in paths:
+        if not name.endswith('.rs'):continue
+        source=m.ROOT/name
+        for literal in re.findall(r'include_(?:str|bytes)!\s*\(\s*"([^"\n]+)"',source.read_text()):
+            target=(source.parent/literal).resolve()
+            try:relative=target.relative_to(m.ROOT).as_posix()
+            except ValueError:continue
+            matches=(relative.startswith('crates/squad-store/migrations/') and relative.endswith('.sql')) if kind=='source-migration' else ('/prompts/' in relative and relative.endswith('.md'))
+            if matches and relative in paths:return relative
+    raise AssertionError('no actual compile-time include found for '+kind)
 
 
 async def isolate_entries(m):

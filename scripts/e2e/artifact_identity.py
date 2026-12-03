@@ -87,12 +87,39 @@ def verify_companion_result(text,names):
         raise AssertionError('companion did not execute every pinned test (zero exit is insufficient)')
 
 
+# Only this suite's generated evidence and coverage narrative are excluded:
+# hashing the report that records the fingerprint would be self-referential.
+# Everything else tracked by Git is an input, regardless of extension. This
+# includes build scripts, SQL include_str! payloads, embedded prompts/fonts,
+# generators and their source inputs, so a new compile input needs no allowlist.
+EVIDENCE_EXCLUSIONS = (
+    'docs/e2e/features-mcp-data.md',
+    'docs/e2e/results-mcp-data*.json',
+    'docs/e2e/results-mcp-data*.table.txt',
+    'docs/e2e/validation-mcp-data*.md',
+    'docs/e2e/validation-mcp-data*.json',
+    'docs/e2e/installed-mcp-data-receipt.json',
+    'docs/e2e/installed-mcp-companion.log',
+    'docs/e2e/mcp-data-companion.log',
+)
+
+
+def source_paths(root):
+    import fnmatch
+    names=subprocess.check_output(['git','ls-files','--cached','--full-name','-z'],cwd=root)
+    return sorted({os.fsdecode(name) for name in names.split(b'\0') if name and
+                   not any(fnmatch.fnmatchcase(os.fsdecode(name),pattern) for pattern in EVIDENCE_EXCLUSIONS)})
+
+
 def source_fingerprint(root):
     root=Path(root)
-    files=sorted(set(root.glob("crates/**/*.rs")) | set(root.glob("**/Cargo.toml")) | {root/"Cargo.lock"})
     value=hashlib.sha256()
-    for path in files:
-        if 'target' in path.relative_to(root).parts:continue
+    for name in source_paths(root):
+        path=root/name
+        if path.name=='.env':raise AssertionError('tracked credential file cannot be fingerprinted')
         if path.is_symlink():raise AssertionError('source fingerprint refuses symlinks')
-        value.update(str(path.relative_to(root)).encode()+b'\0'+path.read_bytes()+b'\0')
+        info=path.stat()
+        value.update(json.dumps([name,info.st_size,info.st_mode & 0o111],separators=(',',':')).encode()+b'\0')
+        with path.open('rb') as stream:
+            for block in iter(lambda:stream.read(1024*1024),b''):value.update(block)
     return value.hexdigest()

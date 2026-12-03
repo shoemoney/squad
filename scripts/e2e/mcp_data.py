@@ -2602,6 +2602,9 @@ def write_report():
     destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
     destination.write_text(json.dumps({"schemaVersion": 1, "artifacts": ARTIFACT_HEADER, "negativeChecks": NEGATIVE_CHECKS, "transports": TRANSPORT_RESULTS, "binary": str(SOURCE_BINARY or BINARY),
                                       "executionSnapshot": SNAPSHOT is not None,
+                                      "completeInventory": not bool(os.environ.get("SQUAD_E2E_FILTER") or os.environ.get("SQUAD_E2E_NEGATIVE")),
+                                      "diagnosticFilter": os.environ.get("SQUAD_E2E_FILTER"),
+                                      "seededFault": os.environ.get("SQUAD_E2E_NEGATIVE"),
                                       "inputMode": "SQUAD_BIN" if os.environ.get("SQUAD_BIN") else "positional",
                                       "needsDevBuildCount": sum(r["status"] == "NEEDS_DEV_BUILD" for r in RESULTS.values()),
                                       "binarySha256": hashlib.sha256(BINARY.read_bytes()).hexdigest() if BINARY.is_file() else None,
