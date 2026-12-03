@@ -1005,7 +1005,9 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
         assert!(
             document.starts_with("# ")
                 && document.contains("## Run details")
-                && document.contains("For the shareable result, run /save."),
+                && document.contains(
+                    "For the shareable result, open Squad’s terminal UI and choose Save (/save)."
+                ),
             "{scope}: {document}"
         );
         assert!(
@@ -1095,7 +1097,11 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
     let document = text(&exported);
     assert!(document.starts_with("# ") && document.contains("## Run details"));
     assert!(!document.contains("<!-- Squad /export"));
-    assert!(document.contains("For the shareable result, run /save."));
+    assert!(
+        document.contains(
+            "For the shareable result, open Squad’s terminal UI and choose Save (/save)."
+        )
+    );
     assert!((2..=4).contains(&document.split("\n\n").nth(1).unwrap().lines().count()));
     let mismatch = squad(root.path())
         .args(["export", "tournament", &id, "--data-dir", "data"])

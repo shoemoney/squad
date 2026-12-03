@@ -474,3 +474,13 @@ fn captured_launch_answer_is_complete_in_summary_or_full_result() {
             || summary.contains("complete champion answer follows below")
     );
 }
+
+#[test]
+fn nancy_evidence_uses_stage_and_round_rather_than_serialization_order() {
+    let source = "Reasons this will fail\n\nOne risk remains.\n\n### high · R1 · Missing proof · 2 members · survived\n\n- @beta, after revision round 2: Latest observed qualification.\n- @alpha, before revision round 5: Old original-plan evidence.\n- @alpha, after revision round 1: Earlier revised-plan evidence.\n\nREVISED PLAN\n\nUse a queue.\n\nWhat the author proposes to address\n- R1 · rejected: Needs proof.\n\n## Target snapshot\nOriginal plan\n";
+    let saved = result::render(source, ContestKind::NegativeNancy, &ResultMeta::default());
+    assert!(saved.contains("Latest observed qualification."));
+    assert!(saved.contains("Latest evidence: after revision round 2."));
+    assert!(!saved.contains("Old original-plan evidence."));
+    assert!(!saved.contains("Earlier revised-plan evidence."));
+}

@@ -1231,13 +1231,22 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
             continue;
         }
         let mut members = std::collections::BTreeSet::new();
-        let mut evidence = None;
+        let mut occurrences = Vec::new();
         for line in section.body.lines().take_while(|l| *l != "REVISED PLAN") {
             if let Some((member, rest)) = line.strip_prefix("- @").and_then(|l| l.split_once(',')) {
                 members.insert(member);
-                evidence = rest.split_once(": ").map(|(_, text)| text);
+                occurrences.push(rest);
             }
         }
+        let latest = occurrences.into_iter().max_by_key(|rest| {
+            let round = rest
+                .split_once("round ")
+                .and_then(|(_, tail)| tail.split(':').next())
+                .and_then(|round| round.trim().parse::<u32>().ok())
+                .unwrap_or(0);
+            (rest.contains("after revision"), round)
+        });
+        let evidence = latest.and_then(|rest| rest.split_once(": ").map(|(_, text)| text));
         let prefix = format!("- {} · ", fields[1]);
         let handling = dispositions
             .lines()
@@ -1270,13 +1279,8 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
                 },
                 |detail| format!("**{}:** {detail}", fields[2]),
             );
-        let stage = section
-            .body
-            .lines()
-            .filter_map(|line| line.strip_prefix("- @"))
-            .filter_map(|line| line.split_once(',').map(|(_, rest)| rest))
-            .filter_map(|rest| rest.split_once(':').map(|(label, _)| label.trim()))
-            .next_back()
+        let stage = latest
+            .and_then(|rest| rest.split_once(':').map(|(label, _)| label.trim()))
             .unwrap_or("stage not recorded");
         let line = format!(
             "- {caption}{who} Author proposes to address: {handling} Latest evidence: {stage}.\n"
