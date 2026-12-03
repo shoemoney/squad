@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Clamp saved-document scrolling to the final page with position and end cues; add Home/End and g/G navigation, readable HTML sections, aligned responsive tables, hanging lists and a bounded prose measure.
+
 - Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.
 
 - Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.

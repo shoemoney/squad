@@ -33,7 +33,7 @@ fn streamed_tail_can_become_a_table_or_setext_heading() {
         40,
     );
     assert_eq!(renderer.blocks()[1].kind, BlockKind::Table);
-    assert!(rows(&renderer).iter().any(|row| row.contains("A │ B")));
+    assert!(rows(&renderer).iter().any(|row| row.contains("A    │ B")));
     renderer.update("new", "Title\n", false, 40);
     renderer.update("new", "Title\n====\n", false, 40);
     assert_eq!(renderer.blocks()[0].kind, BlockKind::Heading);

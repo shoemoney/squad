@@ -242,12 +242,14 @@ pub static AdmissionWaiting: HelpTopic = HelpTopic {
 pub static ResultReader: HelpTopic = HelpTopic {
     id: "read-result",
     title: "Read the result",
-    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move farther. Esc or v returns to the same options. q leaves the result for the start menu or room. Ctrl+C exits Squad.",
+    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Esc or v returns to the same options. q leaves the result for the start menu or room. Ctrl+C exits Squad.",
     keys: &[
         ("Up", "Read earlier lines"),
         ("Down", "Read later lines"),
         ("PgUp", "Read the previous page"),
         ("PgDn", "Read the next page"),
+        ("Home / g", "Start of document"),
+        ("End / G", "End of document"),
         ("Esc", "Back to result options"),
         ("F1", "Help"),
         ("Ctrl+C", "Exit Squad"),

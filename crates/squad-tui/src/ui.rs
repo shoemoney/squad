@@ -1174,23 +1174,37 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                         .expect("prepared reader source")
                         .1,
                     true,
-                    usize::from(area.width),
+                    usize::from(area.width.min(94)),
                 );
-                let start = usize::from(app.now_what.read_scroll);
+                let height = usize::from(area.height.saturating_sub(2));
+                app.now_what.reader_height = height;
+                let start = crate::markdown::reader_top(
+                    app.now_what.read_scroll,
+                    reader.row_count(),
+                    height,
+                );
+                app.now_what.read_scroll = start;
                 reader.render_rows_themed(
                     start..start + usize::from(area.height.saturating_sub(2)),
                     Rect::new(
-                        area.x,
+                        area.x + area.width.saturating_sub(94) / 2,
                         area.y + 1,
-                        area.width,
+                        area.width.min(94),
                         area.height.saturating_sub(2),
                     ),
                     frame.buffer_mut(),
                     &theme.palette,
                 );
-                Paragraph::new(
-                    "Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit",
-                )
+                let total = reader.row_count().max(1);
+                let end = (start + height).min(total);
+                let position = if end >= total {
+                    "100% · End of document".to_owned()
+                } else {
+                    format!("{}%", end * 100 / total)
+                };
+                Paragraph::new(format!(
+                    "{position} · PgUp/PgDn · Home/End g/G · Esc: menu · q: room · F1"
+                ))
                 .style(theme.body())
                 .render(
                     Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1),
