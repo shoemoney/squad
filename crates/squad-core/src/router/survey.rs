@@ -233,12 +233,7 @@ pub fn admit(
     let mut histories = BTreeMap::new();
     if collect {
         for nick in &setup.participants {
-            let size: i64 = tx.query_row(
-                "SELECT COALESCE(SUM(length(content)),0) FROM history WHERE context_id=?",
-                [nick.as_str()],
-                |r| r.get(0),
-            )?;
-            histories.insert(nick.to_string(), size as u64);
+            histories.insert(nick.to_string(), super::bounds::history_bytes(tx, nick)?);
         }
     }
     let priced = super::bounds::price(

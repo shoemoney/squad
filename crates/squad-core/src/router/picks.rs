@@ -313,12 +313,7 @@ pub fn pick(
         [contest.to_string()],
         |r| r.get(0),
     )?;
-    let rounds = validation::u32_field(
-        &serde_json::from_str::<serde_json::Value>(&pending)?,
-        "rounds",
-        None,
-    )
-    .map_err(|_| super::debates::invalid())?;
+    let rounds = saved_rounds(&serde_json::from_str::<serde_json::Value>(&pending)?)?;
     // Picking reuses the collection's committed answers. Freeze the same
     // admission shape consumed by direct debates, without emitting the question
     // again or sending another ordinary reply request.
@@ -346,7 +341,7 @@ pub fn pick(
             variable_updates: vec![],
         },
         debaters: [nicks[0].clone(), nicks[1].clone()],
-        rounds: rounds as u8,
+        rounds,
         instruction: question.body,
         judge_requested: true,
         reply_to: vec![],
@@ -367,7 +362,7 @@ pub fn pick(
         state: DebateStatus::Preparing,
         debaters: [nicks[0].clone(), nicks[1].clone()],
         round: 1,
-        total_rounds: rounds,
+        total_rounds: u32::from(rounds),
         judge_model,
         judge_requested: true,
         state_version: state.state_version.saturating_add(1),
@@ -376,4 +371,49 @@ pub fn pick(
         case_ids: vec![],
     };
     super::debates::save(tx, group, id, &admitted, Some(state.state_version))
+}
+
+fn saved_rounds(value: &serde_json::Value) -> Result<u8> {
+    let invalid = || {
+        StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved question-selection round limit is invalid; start a new run",
+        )
+    };
+    let rounds = validation::u32_field(value, "rounds", None).map_err(|_| invalid())?;
+    u8::try_from(rounds)
+        .ok()
+        .filter(|rounds| (constants::MIN_ROUNDS..=constants::MAX_ROUNDS).contains(rounds))
+        .ok_or_else(invalid)
+}
+
+#[cfg(test)]
+mod saved_rounds_tests {
+    #[test]
+    fn replay_rounds_do_not_wrap_or_accept_invalid_types() {
+        use serde_json::json;
+        for value in [
+            json!(null),
+            json!({}),
+            json!({"rounds":null}),
+            json!({"rounds":"1"}),
+            json!({"rounds":-1}),
+        ] {
+            assert!(
+                super::saved_rounds(&value)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("Saved question-selection round limit")
+            );
+        }
+        for rounds in [0, 21, 255, 256, 257, u64::from(u32::MAX), u64::MAX] {
+            assert!(super::saved_rounds(&json!({"rounds":rounds})).is_err());
+        }
+        for rounds in [1, 20] {
+            assert_eq!(
+                super::saved_rounds(&json!({"rounds":rounds})).unwrap(),
+                rounds
+            );
+        }
+    }
 }

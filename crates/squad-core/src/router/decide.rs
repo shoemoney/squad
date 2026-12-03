@@ -577,6 +577,29 @@ pub fn blind(mut v: Value, setup: &DecideSetup) -> Value {
     v
 }
 
+/// Saved labels and option lists are untrusted on replay.
+fn rotate_score_options(data: &mut Value, label: &str, participants: usize) -> Result<()> {
+    let invalid_order = || {
+        StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved Decide option order is invalid; start a new run",
+        )
+    };
+    let rank = label
+        .strip_prefix("Member")
+        .and_then(|rank| rank.parse::<usize>().ok())
+        .filter(|rank| (1..=participants).contains(rank))
+        .ok_or_else(invalid_order)?;
+    let order = data
+        .get_mut("options")
+        .and_then(Value::as_array_mut)
+        .filter(|order| !order.is_empty())
+        .ok_or_else(invalid_order)?;
+    let offset = rank.checked_sub(1).ok_or_else(invalid_order)? % order.len();
+    order.rotate_left(offset);
+    Ok(())
+}
+
 fn projection(db: &Connection, c: ContestId, k: &WorkKind, setup: &DecideSetup) -> Result<Value> {
     let decision = blind(json!(setup.decision), setup);
     let options: Vec<DecideOption> = storage::get(db, c, "options")?;
@@ -660,13 +683,11 @@ fn allocate(
             .clone();
         let mut data = data.clone();
         if k == WorkKind::DecideScore {
-            let rank = (*labels.get(&target.to_string()).ok_or_else(invalid)?)
-                .trim_start_matches("Member")
-                .parse::<usize>()
-                .map_err(|_| invalid())?;
-            let order = data["options"].as_array_mut().ok_or_else(invalid)?;
-            let len = order.len();
-            order.rotate_left((rank - 1) % len);
+            rotate_score_options(
+                &mut data,
+                labels.get(&target.to_string()).ok_or_else(invalid)?,
+                setup.participants.len(),
+            )?;
             squad_store::contest_steps::private_map(
                 tx,
                 c,
@@ -1102,6 +1123,46 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
 
 #[cfg(test)]
 mod no_panic_tests {
+    #[test]
+    fn saved_option_order_rejects_bad_shapes_and_labels() {
+        use serde_json::json;
+        for value in [
+            json!(null),
+            json!(false),
+            json!(42),
+            json!("text"),
+            json!([]),
+            json!({}),
+            json!({"options":null}),
+            json!({"options":"bad"}),
+            json!({"options":[]}),
+        ] {
+            let mut value = value;
+            let error = super::rotate_score_options(&mut value, "Member1", 3).unwrap_err();
+            assert!(error.to_string().contains("Saved Decide option order"));
+        }
+        for label in [
+            "Member0",
+            "Member4",
+            "MemberX",
+            "MemberMember1",
+            "",
+            "Member18446744073709551615",
+        ] {
+            let mut value = json!({"options":[1,2,3]});
+            assert!(super::rotate_score_options(&mut value, label, 3).is_err());
+        }
+        for (label, expected) in [
+            ("Member1", json!([1, 2, 3])),
+            ("Member2", json!([2, 3, 1])),
+            ("Member3", json!([3, 1, 2])),
+        ] {
+            let mut value = json!({"options":[1,2,3]});
+            super::rotate_score_options(&mut value, label, 3).unwrap();
+            assert_eq!(value["options"], expected);
+        }
+    }
+
     #[test]
     fn saved_score_proposals_reject_non_object_values() {
         for value in [

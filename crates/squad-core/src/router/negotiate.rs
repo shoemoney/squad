@@ -124,9 +124,9 @@ pub fn steps(
         WorkKind::NegotiatePlaybook,
     ];
     let counts = [
-        m as u32,
+        u32::try_from(m).unwrap_or(u32::MAX),
         1,
-        (m as u32).saturating_sub(p),
+        u32::try_from(m).unwrap_or(u32::MAX).saturating_sub(p),
         p.saturating_mul(rounds),
         p.saturating_mul(rounds),
         1,
