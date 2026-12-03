@@ -24,9 +24,11 @@ import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inventory
+from artifact import Artifact, IdentityError, digest, load_identity
+from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
 
 CASES = {}
-PROVIDER_FREE_CASES = {'discovery', 'completions', 'manual', 'version_identity', 'invalid_arguments', 'themes'}
+PROVIDER_FREE_CASES = {'discovery', 'completions', 'manual', 'version_identity', 'invalid_arguments', 'themes', 'doctor_faults'}
 
 
 def candidate_binary(parser, argument):
@@ -59,8 +61,9 @@ def case(name):
 
 
 class Room:
-    def __init__(self, binary, root, env):
+    def __init__(self, binary, root, env, artifact):
         self.binary, self.root = binary, root
+        self.artifact = artifact
         self.data = root / 'data'
         self.home = root / 'home'
         self.home.mkdir()
@@ -73,6 +76,7 @@ class Room:
         self.commands = []
 
     def invoke(self, *args, code=0, env=None, stdin=None, json_output=False, timeout=120, default_data=True, default_env=True):
+        self.artifact.verify(full=False)
         defaults = []
         if default_env and '--env-file' not in args:
             defaults += ['--env-file', '/dev/null']
@@ -93,11 +97,12 @@ class Room:
             def decoded(value):
                 return value.decode(errors='replace') if isinstance(value, bytes) else value or ''
             self.commands.append(dict(args=list(map(str, args)), environment=sorted((env or {}).keys()),
-                                      exit=None, timedOutSeconds=timeout,
+                                      exit=None, timedOutSeconds=timeout, binarySha256=self.artifact.identity['binarySha256'],
                                       stdout=decoded(error.stdout), stderr=decoded(error.stderr)))
             raise
         self.commands.append(dict(args=list(map(str, args)), environment=sorted((env or {}).keys()), exit=result.returncode,
-                                  stdout=result.stdout, stderr=result.stderr))
+                                  binarySha256=self.artifact.identity['binarySha256'], stdout=result.stdout, stderr=result.stderr))
+        self.artifact.verify(full=False)
         if code is not None:
             assert result.returncode == code, self.commands[-1]
         assert 'fixture-key' not in result.stdout + result.stderr, 'credential exposed'
@@ -304,7 +309,10 @@ def doctor(room):
         assert room.data.stat().st_mode & 0o777 == 0o700
     assert 'SQUAD_DAILY_MAX_USD' in out.stdout and 'SQUAD_ROUNDS' in out.stdout
     out = room.invoke('doctor', '--online', env={'SQUAD_CATALOG': 'on'})
-    assert 'PASS' in out.stdout and not out.stderr
+    doctor_check(out.stdout, 'OpenRouter reachability', 'PASS')
+    doctor_check(out.stdout, 'OpenRouter key validity', 'PASS')
+    doctor_check(out.stdout, 'Overall', 'PASS')
+    assert not out.stderr
     records = room.invoke('--json', 'doctor', '--env', json_output=True)
     assert records[0]['command'] == 'doctor'
     out = room.invoke('doctor', '--setup-status', code=1, env={'OPENROUTER_API_KEY': None})
@@ -319,11 +327,38 @@ def doctor(room):
     room.invoke('send', '@member0 seed doctor state', '--json', json_output=True)
     room.invoke('send', '/set CENSUS_PASSES 3', '--json', json_output=True)
     out = room.invoke('-r', 'doctor', '--env')
-    assert 'Store integrity:' in out.stdout and 'no store yet' not in out.stdout
+    doctor_check(out.stdout, 'Store integrity', 'ok.')
+    doctor_check(out.stdout, 'Model identity', 'no recorded response-model mismatches.')
+    doctor_check(out.stdout, 'Daily accounting', 'reserved $0.00; effective max $200.00; unknown-cost calls: 0')
+    doctor_check(out.stdout, 'Storage', 'MiB used of 1024.0 MiB')
+    doctor_check(out.stdout, 'Overall', 'PASS')
+    with room.db() as db:
+        version = db.execute('PRAGMA user_version').fetchone()[0]
+        assert db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0] > 0
+    doctor_check(out.stdout, 'Database version', f'PASS - schema {version}; SQLite ')
+    assert 'Cached model resolution:' in out.stdout and 'member0 (member): fixture/member0 -> fixture/member0' in out.stdout
     assert 'CENSUS_PASSES: effective 3; source persisted room value' in out.stdout
     log = room.data / 'logs/squad.jsonl'
     assert log.is_file() and log.stat().st_size > 0
     assert 'fixture-key' not in log.read_text()
+
+
+@case('doctor_faults')
+def doctor_faults(room):
+    broken = room.root / 'broken-diagnostics'; broken.mkdir()
+    (broken / 'squad.db').write_text('not a SQLite database')
+    (broken / 'logs').write_text('not a directory')
+    out = room.invoke('--data-dir', broken, 'doctor', code=1)
+    for label in ('Diagnostics', 'Model resolution', 'Logging'):
+        doctor_check(out.stdout, label, 'FAIL -')
+        lines = out.stdout.splitlines()
+        index = next(i for i, line in enumerate(lines) if line.startswith(label + ': FAIL'))
+        assert lines[index + 1].startswith('Fix:'), (label, out.stdout)
+    doctor_check(out.stdout, 'Overall', 'FAIL')
+    out = room.invoke('doctor', '--online', code=1, env={'OPENROUTER_API_KEY': 'synthetic\ninvalid'})
+    doctor_check(out.stdout, 'Configuration', 'FAIL - OPENROUTER_API_KEY')
+    doctor_check(out.stdout, 'Online checks', 'SKIPPED - fix invalid configuration first')
+    doctor_check(out.stdout, 'Overall', 'FAIL')
 
 
 @case('configuration')
@@ -423,18 +458,33 @@ def send_resume_export(room):
     room.invoke('send', '--file', '-', stdin='@member0 file stdin input')
     room.invoke('send', '--file', room.root / 'missing', code=2)
     bus = room.root / 'bus.jsonl'
-    room.invoke('--bus-log', bus, '--bus-log-bodies', 'send', '@member0 bus', '--json', json_output=True)
+    bus_result = room.invoke('--bus-log', bus, '--bus-log-bodies', 'send', '@member0 bus', '--json', json_output=True)
     bus_rows = [json.loads(line) for line in bus.read_text().splitlines()]
-    assert bus_rows and 'fixture-key' not in bus.read_text()
+    bus_ack = next(r for r in bus_result if r['type'] == 'ack')['requestId']
+    bus_log(bus_rows, bus_ack, 'bus', True)
+    assert bus.stat().st_mode & 0o777 == 0o600 and 'fixture-key' not in bus.read_text()
+    redacted = room.root / 'bus-redacted.jsonl'
+    redacted_result = room.invoke('--bus-log', redacted, 'send', '@member0 private-bus-body', '--json', json_output=True)
+    redacted_ack = next(r for r in redacted_result if r['type'] == 'ack')['requestId']
+    bus_log([json.loads(line) for line in redacted.read_text().splitlines()], redacted_ack, 'private-bus-body', False)
     transcript = room.root / 'transcript.md'
     room.invoke('-r', 'export', 'room', '-o', transcript)
     assert 'hello' in transcript.read_text() and 'SOURCE_fixture/member0' in transcript.read_text()
-    room.invoke('--quiet', 'send', '@member0 quiet')
-    room.invoke('-r', 'does-not-exist', 'send', '@member0 hi', code=4)
+    out = room.invoke('--quiet', 'send', '@member0 quiet')
+    with room.db() as db:
+        quiet_send(out, db, '@member0 quiet')
+    invalid = room.invoke('-r', 'does-not-exist', 'send', '@member0 hi', '--json', code=4, json_output=True)
+    json_error(invalid, 'SESSION_NOT_FOUND')
     records = room.invoke('send', '@member0 deferred', '--no-wait', '--json', json_output=True)
-    assert any(r['type'] == 'ack' for r in records)
-    # Reopening drains accepted work durably.
+    with room.db() as db:
+        deferred = deferred_ack(records, db, '@member0 deferred')
+    # One-shot submission is scoped to its new request. Earlier commit-only work
+    # stays queued for an interactive restart; it must neither vanish nor run.
     room.invoke('-r', 'send', '@member0 drain', '--json', json_output=True)
+    with room.db() as db:
+        assert deferred_ack(records, db, '@member0 deferred') == deferred
+        completed_message(db, '@member0 drain')
+        assert db.execute("SELECT COUNT(*) FROM work WHERE status IN ('queued','running')").fetchone()[0] == 1
     assert len(list(room.data.glob('sessions/*/squad.db'))) == 1
 
 
@@ -467,7 +517,7 @@ def mode_run(room, mode, fallback=False):
         room.invoke('send', '@member0 seed resumed session', '--json', json_output=True)
         # A value-taking flag before bare --resume must not steal the message.
         args = ['send', '--tournament-entry-tokens', '256', '--resume', MATERIAL[mode], '--yes', '--json']
-    records = room.invoke(*args, code=1 if mode == 'debug' else None, json_output=True)
+    records = room.invoke(*args, code=1 if mode in ('debug', 'readback') else 0, json_output=True)
     assert any(r['type'] == 'ack' for r in records), records
     for _ in range(12):
         with room.db() as db:
@@ -477,9 +527,11 @@ def mode_run(room, mode, fallback=False):
         state = json.loads(raw)
         status = state.get('status', state.get('state'))
         if not active:
+            assert room.commands[-1]['exit'] == 0
             assert status in ('COMPLETE', 'COMPLETED'), state
             break
         if mode == 'debug':
+            assert status == 'AWAITING_HUMAN' and room.commands[-1]['exit'] == 1, state
             command = '/answer O1 resolver returned no address'
         elif status == 'WAITING_FOR_PLAN' or mode in ('readback', 'bass_ackwards_prd'):
             command = '/continue'
@@ -654,7 +706,7 @@ def environment(room):
         out = room.invoke('doctor', code=1, env={key: 'invalid'})
         assert 'Configuration: FAIL' in out.stdout
     out = room.invoke('doctor', code=1, env={'SQUAD_PROMPTS_DIR': str(room.root / 'absent-prompts')})
-    assert 'Prompt pack' in out.stdout or 'prompt' in out.stdout.lower()
+    doctor_check(out.stdout, 'Prompt pack', 'FAIL -')
     room.invoke('doctor', code=1, env={'SQUAD_JUDGE_FALLBACKS': 'unknown'})
     for flags in [('--ping',), ('--force-ping',), ('--no-ping',), ('--skip-ping',)]:
         room.invoke(*flags, 'send', '@member0 ping flags', '--json', json_output=True)
@@ -676,6 +728,7 @@ def colours(room):
 
 @case('interrupt')
 def interrupt(room):
+    room.artifact.verify()
     command = [room.binary, '--env-file', '/dev/null', '--data-dir', str(room.data),
                'send', '@member0 interrupt me', '--json']
     process = subprocess.Popen(command, env=room.env, cwd=room.home, text=True,
@@ -693,13 +746,17 @@ def interrupt(room):
             time.sleep(.03)
         process.send_signal(signal.SIGINT)
         stdout, stderr = process.communicate(timeout=15)
-        room.commands.append(dict(args=command[1:], exit=process.returncode, stdout=stdout, stderr=stderr))
+        room.commands.append(dict(args=command[1:], exit=process.returncode, stdout=stdout, stderr=stderr,
+                                  binarySha256=room.artifact.identity['binarySha256']))
+        room.artifact.verify()
         assert process.returncode == 130 and not stderr, room.commands[-1]
         records = [json.loads(line) for line in stdout.splitlines()]
         assert any(row['type'] == 'ack' for row in records)
         assert all(row['schemaVersion'] == 1 for row in records)
         with room.db() as db:
             assert db.execute("SELECT COUNT(*) FROM work WHERE status IN ('queued','running')").fetchone()[0] == 0
+            stopped = db.execute("SELECT status FROM work WHERE target='member0' AND kind='reply'").fetchall()
+            assert len(stopped) == 1 and stopped[0][0] in ('failed', 'cancelled'), stopped
     finally:
         if process.poll() is None:
             process.kill()
@@ -712,21 +769,29 @@ def interrupt(room):
 def budgets(room):
     records = room.invoke('send', '@all $tournament Propose a service', '--yes', '--json', code=6,
                           env={'SQUAD_DAILY_MAX_USD': '0'}, json_output=True)
-    assert any(r['type'] == 'error' for r in records)
+    json_error(records, 'DAILY_MAX_REACHED')
+    with room.db() as db:
+        assert db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0] == 0
     records = room.invoke('send', '@all $tournament Propose a service', '--json', code=2,
                           env={'SQUAD_DEBATE_CONFIRM_USD': '0'}, json_output=True)
-    assert any(r['type'].endswith('preflight') for r in records)
+    assert any(r['type'] == 'tournament.preflight' and r['settings']['reservedCalls'] > 0 and r['confirmationRequired'] for r in records)
+    assert 'Confirmation required' in json_error(records, 'INVALID_COMMAND')['error']['message']
     records = room.invoke('send', '@all $tournament Propose a service', '--yes', '--json', json_output=True)
-    assert any(r['type'] == 'usage.total' for r in records)
+    assert any(r['type'] == 'usage.total' and r['calls'] > 0 for r in records)
+    with room.db() as db:
+        state = db.execute("SELECT active,state_json FROM contests WHERE kind='tournament' ORDER BY rowid DESC LIMIT 1").fetchone()
+        assert state and not state[0] and json.loads(state[1])['state'] == 'COMPLETE'
 
 
 @case('provider_failure')
 def provider_failure(room):
     records = room.invoke('send', '@member0 hello', '--json', code=5, json_output=True)
-    assert any(r['type'] == 'error' for r in records)
+    assert 'HTTP 401' in json_error(records, 'PROVIDER_ERROR')['error']['message']
     with room.db() as db:
-        assert db.execute('SELECT COUNT(*) FROM work WHERE error_json IS NOT NULL').fetchone()[0] > 0
+        errors = [json.loads(row[0]) for row in db.execute("SELECT error_json FROM work WHERE target='member0' AND status='failed'")]
+        assert errors and all(e['code'] == 'PROVIDER_ERROR' and e['providerStatus'] == 401 for e in errors), errors
     out = room.invoke('doctor', '--online', code=1)
+    doctor_check(out.stdout, 'OpenRouter key validity', 'FAIL')
     assert '401' in out.stdout and not out.stderr
 
 
@@ -749,18 +814,30 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('binary', nargs='?')
     parser.add_argument('--fixture')
+    parser.add_argument('--identity-file', help=argparse.SUPPRESS)
     parser.add_argument('--output', default=os.environ.get('SQUAD_E2E_RESULTS', 'e2e-results.json'))
     parser.add_argument('--case', action='append', dest='selected')
     args = parser.parse_args()
     args.binary = candidate_binary(parser, args.binary)
     args.fixture = fixture_binary(args.binary, args.fixture)
+    artifact = Artifact(args.binary, load_identity(args.identity_file) if args.identity_file else None)
+    headless_hash = digest(__file__)
+    args.binary = artifact.execution
+    print('Candidate: ' + json.dumps(artifact.identity, sort_keys=True), flush=True)
     selected = args.selected or list(CASES)
     unknown = set(selected) - CASES.keys()
     assert not unknown, unknown
     results = {}
+    identity_error = None
     for name in selected:
         start = time.monotonic()
         commands = []
+        try:
+            artifact.verify()
+        except IdentityError as error:
+            identity_error = str(error)
+            results[name] = dict(status='FAIL', error=identity_error, seconds=0, commands=[])
+            continue
         if not args.fixture and name not in PROVIDER_FREE_CASES:
             results[name] = dict(status='NEEDS_DEV_BUILD', reason='needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter', seconds=0, commands=[])
             print(f'{name:32} NEEDS_DEV_BUILD', flush=True)
@@ -769,17 +846,30 @@ def main():
             scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback'}.get(name, 'happy')
             try:
                 with (fixture(args.fixture, scenario) if args.fixture else nullcontext({})) as env:
-                    room = Room(args.binary, Path(root), env)
+                    room = Room(args.binary, Path(root), env, artifact)
                     commands = room.commands
                     CASES[name](room)
+                    artifact.verify()
                 results[name] = dict(status='PASS')
             except Exception as error:
+                if isinstance(error, IdentityError):
+                    identity_error = str(error)
                 results[name] = dict(status='FAIL', error=str(error) or traceback.format_exc(), traceback=traceback.format_exc())
         results[name].update(seconds=round(time.monotonic() - start, 3), commands=commands)
         print(f'{name:32} {results[name]["status"]}', flush=True)
         if results[name]['status'] == 'FAIL':
             print(results[name]['error'][:3000], file=sys.stderr, flush=True)
     coverage = json.loads((inventory.HERE / 'coverage.json').read_text())
+    try:
+        artifact.verify()
+    except IdentityError as error:
+        identity_error = str(error)
+    if digest(__file__) != headless_hash:
+        identity_error = 'headless assertion code changed during the run'
+    if identity_error:
+        for result in results.values():
+            if result['status'] == 'PASS':
+                result.update(status='FAIL', error='binary identity invalidated: ' + identity_error)
     features = []
     for row in inventory.derive():
         test = coverage.get(row['id']) if row['area'] == 'cli' else None
@@ -798,12 +888,18 @@ def main():
     output = Path(args.output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     counts = {status: sum(row['status'] == status for row in features) for status in ('PASS', 'FAIL', 'GAP', 'NOT_RUN', 'DELEGATED', 'NOT_APPLICABLE', 'NEEDS_DEV_BUILD')}
-    output.write_text(json.dumps(dict(binary=args.binary, binarySelector='SQUAD_BIN' if os.environ.get('SQUAD_BIN') else 'argument', fixture=args.fixture, counts=counts, tests=results, features=features), indent=2) + '\n')
+    report = dict(artifact.identity, identity=dict(artifact.identity), scope='cli',
+                  headlessDriverSha256=headless_hash, runValid=identity_error is None,
+                  binarySelector='SQUAD_BIN' if os.environ.get('SQUAD_BIN') else 'argument',
+                  fixture=args.fixture, fixtureIdentity=dict(path=args.fixture, sha256=digest(args.fixture)) if args.fixture else None,
+                  counts=counts, tests=results, features=features, identityError=identity_error)
+    output.write_text(json.dumps(report, indent=2) + '\n')
     print(f'JSON results: {output}')
     print('Feature counts: ' + json.dumps(counts, sort_keys=True))
     failed = any(r['status'] in ('FAIL', 'NEEDS_DEV_BUILD') for r in results.values())
     gaps = any(r['area'] == 'cli' and r['status'] == 'GAP' for r in features)
-    return int(failed or gaps)
+    artifact.close()
+    return int(failed or gaps or identity_error is not None)
 
 
 if __name__ == '__main__':

@@ -179,7 +179,7 @@ def derive():
                 or any(row['id'].endswith('.' + key) for key in mouse_keys)):
             continue
         if row['id'].startswith(('tui.key.', 'tui.slash.', 'mode.', 'verb.', 'setting.')):
-            rows.append(dict(id='tui.palette.' + row['id'], feature='Palette: ' + row['feature'], area='tui', source=location(path, 'pub fn from_app')))
+            rows.append(dict(id='tui.palette.' + row['id'], feature='Palette: ' + row['feature'], area='tui', source=location('crates/squad-tui/src/palette.rs', 'pub fn from_app')))
     extras = {
         'cli.exit.0': ('Success', 'crates/squad-cli/src/main.rs', 'fn main'),
         'cli.exit.1': ('Operation failure or human intervention required', 'crates/squad-cli/src/send.rs', 'Progress::AwaitingHuman'),
@@ -223,10 +223,18 @@ def derive():
     labels.update(['Configuration', 'Credential presence', 'Data directory', 'Diagnostics', 'Model resolution', 'Logging', 'Terminal capabilities', 'Online checks', 'OpenRouter reachability', 'OpenRouter key validity', 'Store integrity', 'Daily accounting', 'Model identity', 'Storage', 'CENSUS_PASSES', 'Prompt pack'])
     labels -= {'Fix', 'Most important next step', 'Data directory is not writable'}
     for label in sorted(labels):
-        rows.append(dict(id='cli.doctor.' + re.sub('[^a-z0-9]+', '-', label.lower()), feature='Doctor: ' + label, area='cli', source=location(path, label)))
+        origin = 'crates/squad-cli/src/main.rs' if label == 'Online checks' else path
+        rows.append(dict(id='cli.doctor.' + re.sub('[^a-z0-9]+', '-', label.lower()), feature='Doctor: ' + label, area='cli', source=location(origin, label)))
     unique = {r['id']: r for r in rows}
     assert len(unique) == len(rows), 'duplicate feature ids'
+    validate_palette_origins(rows)
     return sorted(rows, key=lambda r: r['id'])
+
+
+def validate_palette_origins(rows):
+    for row in rows:
+        if row['id'].startswith('tui.palette.') and not row['id'].startswith('tui.palette.help.'):
+            assert row['source'].startswith('crates/squad-tui/src/palette.rs:'), 'palette origin is outside palette.rs'
 
 
 def render(rows):

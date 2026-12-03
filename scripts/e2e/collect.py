@@ -9,14 +9,27 @@ from pathlib import Path
 import sys
 
 import inventory
+from artifact import digest, identity_key
 
 
-def digest(path):
-    value = hashlib.sha256()
-    with Path(path).open('rb') as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b''):
-            value.update(chunk)
-    return value.hexdigest()
+def pinned_identity(results):
+    keys = {identity_key(result) for result in results}
+    assert len(keys) == 1, 'cannot combine different candidate hashes, versions or source commits'
+    key = next(iter(keys))
+    assert key[2], 'candidate source commit is unavailable'
+    driver_hashes = {result.get('headlessDriverSha256') for result in results}
+    assert driver_hashes == {digest(inventory.HERE / 'suite.py')}, 'cannot combine stale or different headless assertion code'
+    for result in results:
+        assert result.get('runValid') is True, 'run was invalidated or lacks start-of-run validation'
+        for test in result['tests'].values():
+            if test['status'] == 'PASS':
+                assert test['commands'], 'passing case has no candidate process observations'
+            for command in test['commands']:
+                assert command.get('binarySha256') == key[0], 'command is not bound to the candidate hash'
+        original = result.get('identity', result)['binary']
+        if Path(original).exists():
+            assert digest(original) == key[0], 'candidate changed after execution; collection refused'
+    return dict(results[0].get('identity', results[0]))
 
 
 def main():
@@ -24,13 +37,12 @@ def main():
     parser.add_argument('results', nargs='+', type=Path)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
-    runs, tests, binaries = [], {}, set()
+    runs, tests = [], {}
     for path in args.results:
         result = json.loads(path.read_text())
-        binaries.add(result['binary'])
         runs.append(dict(input=path.name, sha256=digest(path), result=result))
         tests.update(result['tests'])
-    assert len(binaries) == 1, 'results came from different executable paths'
+    identity = pinned_identity([run['result'] for run in runs])
     coverage = json.loads((inventory.HERE / 'coverage.json').read_text())
     features = []
     for row in inventory.derive():
@@ -43,7 +55,6 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     archive = args.output / 'cli-process-evidence.json.gz'
     archive.write_bytes(gzip.compress(json.dumps(dict(runs=runs), indent=2).encode(), mtime=0))
-    binary = next(iter(binaries))
     compact_tests = {}
     for name, result in tests.items():
         commands = []
@@ -56,7 +67,7 @@ def main():
             commands.append(compact)
         compact_tests[name] = dict(result, commands=commands)
     counts = dict(collections.Counter(row['status'] for row in features))
-    summary = dict(binary=binary, binarySha256=digest(binary),
+    summary = dict(identity, identity=identity, scope='cli',
                    evidence=archive.name, evidenceSha256=digest(archive),
                    counts=counts, tests=compact_tests, features=features)
     (args.output / 'cli-results.json').write_text(json.dumps(summary, indent=2) + '\n')

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Process contracts for installed artifact selection and owner passthrough."""
 import json
+import copy
+import sqlite3
+from types import SimpleNamespace
 import os
 from pathlib import Path
 import subprocess
@@ -9,6 +12,13 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import inventory
+from acceptance import final_green, validate_report
+from artifact import Artifact, IdentityError, digest
+from collect import pinned_identity
+from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
+from suite import Room
 
 
 class InstalledRunner(unittest.TestCase):
@@ -17,18 +27,24 @@ class InstalledRunner(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.binary = self.root / 'installed squad'
-        self.binary.write_text('#!/bin/sh\nprintf "fake squad\\n"\n')
+        self.binary.write_text('#!/bin/sh\nprintf "squad 1.0.0 (commit ' + '0' * 40 + '; built seeded; target fixture)\\n"\n')
         self.binary.chmod(0o700)
-        self.env = dict(PATH=os.defpath, HOME=str(self.root), TERM='dumb',
-                        SQUAD_BIN=str(self.binary), SQUAD_E2E_FIXTURE=str(self.root / 'missing fixture'))
+        self.env = dict(PATH=os.defpath, HOME=str(self.root), TERM='dumb', SQUAD_BIN=str(self.binary))
 
-    def owner(self, name, status):
+    def owner(self, name, status, mutation=None):
         script = self.root / name
         script.write_text('#!' + sys.executable + '\n' +
-                          'import json,os,sys\nfrom pathlib import Path\n' +
-                          'assert sys.argv[1] == os.environ["SQUAD_BIN"] == os.environ["SQUAD_E2E_BINARY"]\n' +
+                          'import json,os,sys,hashlib\nfrom pathlib import Path\n' +
+                          'identity=json.loads(Path(os.environ["SQUAD_E2E_IDENTITY"]).read_text())\n' +
+                          'assert sys.argv[1] == os.environ["SQUAD_BIN"] == os.environ["SQUAD_E2E_BINARY"] == identity["executionBinary"]\n' +
+                          'rows=json.loads(Path(os.environ["SQUAD_E2E_REQUIRED_REGISTRY"]).read_text())\n' +
+                          'for r in rows:r.update(status=' + repr(status) + ',test="seed")\n' +
+                          ('rows.pop()\n' if mutation == 'drop' else '') +
                           'p=Path(os.environ["SQUAD_E2E_RESULTS"]);p.parent.mkdir(parents=True)\n' +
-                          'p.write_text(json.dumps({"features":[{"id":"owner-proof","status":' + repr(status) + '}]}))\n' +
+                          'fixture=os.environ.get("SQUAD_E2E_FIXTURE")\n' +
+                          'fi={"path":str(Path(fixture).resolve()),"sha256":hashlib.sha256(Path(fixture).read_bytes()).hexdigest()} if fixture and Path(fixture).is_file() else None\n' +
+                          ('fi=None\n' if mutation == 'ignore-fixture' else '') +
+                          'p.write_text(json.dumps({**identity,"identity":identity,"runValid":True,"fixtureIdentity":fi,"features":rows,"tests":{"seed":{"status":"PASS","commands":[{"exit":0,"binarySha256":identity["binarySha256"]}]}}}))\n' +
                           'print("JSON results: "+str(p))\n')
         script.chmod(0o700)
         return str(script)
@@ -52,7 +68,7 @@ class InstalledRunner(unittest.TestCase):
         self.assertEqual(saved['owners']['tui']['features'][0]['status'], 'FAIL')
         self.assertEqual(saved['owners']['mcp-data']['status'], 'NEEDS_DEV_BUILD')
         self.assertGreater(saved['needsDevBuild'], 0)
-        self.assertEqual(saved['ownerNeedsDevBuild'], 1)
+        self.assertEqual(saved['owners']['mcp-data']['counts']['NEEDS_DEV_BUILD'], 91)
         self.assertFalse((self.root / 'gnu-used').exists())
 
     def test_conflicting_binary_never_falls_back_to_a_development_build(self):
@@ -64,7 +80,7 @@ class InstalledRunner(unittest.TestCase):
 
     def test_missing_fixture_is_counted_as_needing_development_support(self):
         output = self.root / 'missing.json'
-        result = subprocess.run([sys.executable, str(HERE / 'suite.py'), '--case', 'mode_debate', '--output', str(output)],
+        result = subprocess.run([sys.executable, str(HERE / 'suite.py'), '--fixture', str(self.root/'missing fixture'), '--case', 'mode_debate', '--output', str(output)],
                                 env=self.env, capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 1, result.stderr)
         saved = json.loads(output.read_text())
@@ -74,6 +90,138 @@ class InstalledRunner(unittest.TestCase):
         feature = next(f for f in saved['features'] if f['id'] == 'mode.debate')
         self.assertEqual(feature['status'], 'NEEDS_DEV_BUILD')
         self.assertIn('offline test support', feature['reason'])
+
+    def identity(self):
+        return dict(binary=str(self.binary), executionBinary=str(self.binary), binarySha256=digest(self.binary),
+                    binaryVersion='seeded', sourceCommit='0'*40, identityValid=True)
+
+    def seeded_report(self):
+        identity = self.identity()
+        required = inventory.derive()
+        rows = [dict(r, status='NOT_APPLICABLE' if r['id'] in inventory.NOT_APPLICABLE else 'PASS',
+                     reason=inventory.NOT_APPLICABLE.get(r['id']), test='seed') for r in required]
+        report = dict(identity, identity=identity, features=rows,
+                      runValid=True, headlessDriverSha256=digest(HERE/'suite.py'),
+                      tests={'seed': {'status':'PASS', 'commands':[{'exit':0,'binarySha256':identity['binarySha256']}]}})
+        return required, identity, report
+
+    def test_binary_swap_mid_run_fails_and_invalidates_identity(self):
+        marker = self.root / 'version captured'
+        version = 'squad 1.0.0 (commit ' + '0'*40 + '; built seed; target fixture)'
+        self.binary.write_text('#!' + sys.executable + '\nfrom pathlib import Path\n' +
+            'marker=Path(' + repr(str(marker)) + ')\n' +
+            'if marker.exists():\n Path(' + repr(str(self.binary)) + ').write_text("swapped executable")\n' +
+            'else:marker.write_text("captured")\n' + 'print(' + repr(version) + ')\n')
+        output = self.root / 'swapped.json'
+        result = subprocess.run([sys.executable,str(HERE/'suite.py'),'--case','version_identity','--output',str(output)],
+                                env=self.env,capture_output=True,text=True,timeout=15)
+        self.assertEqual(result.returncode,1,result.stderr)
+        saved=json.loads(output.read_text())
+        self.assertFalse(saved['identityValid'])
+        self.assertEqual(saved['tests']['version_identity']['status'],'FAIL')
+        self.assertIn('SHA-256 changed',saved['identityError'])
+
+    def test_collector_rejects_mixed_hashes_at_the_same_binary_path(self):
+        required,identity,report=self.seeded_report()
+        report['headlessDriverSha256']=digest(HERE/'suite.py')
+        pinned_identity([report])
+        changed=copy.deepcopy(report)
+        changed['identity']['binarySha256']='f'*64
+        with self.assertRaisesRegex(AssertionError,'different candidate hashes'):
+            pinned_identity([report,changed])
+
+    def test_exact_registry_and_candidate_identity_are_required(self):
+        required,identity,report=self.seeded_report()
+        validate_report(report,required,identity)
+        mutations=[]
+        dropped=copy.deepcopy(report);dropped['features'].pop();mutations.append(dropped)
+        duplicate=copy.deepcopy(report);duplicate['features'].append(duplicate['features'][0]);mutations.append(duplicate)
+        wrong=copy.deepcopy(report);wrong['identity']['binarySha256']='f'*64;mutations.append(wrong)
+        no_commit=copy.deepcopy(report);no_commit['identity']['sourceCommit']=None;mutations.append(no_commit)
+        unproved=copy.deepcopy(report);unproved['tests']={};mutations.append(unproved)
+        for mutated in mutations:
+            with self.subTest(mutation=mutated['features'][-1]['id']),self.assertRaises(AssertionError):
+                validate_report(mutated,required,identity)
+
+    def test_delegated_gaps_and_xfails_never_exit_green(self):
+        required,identity,report=self.seeded_report()
+        self.assertTrue(final_green(report['features'],required,inventory.NOT_APPLICABLE))
+        for status in ('DELEGATED','GAP','XFAIL','NOT_RUN','NEEDS_DEV_BUILD'):
+            rows=copy.deepcopy(report['features'])
+            next(r for r in rows if r['id'] not in inventory.NOT_APPLICABLE)['status']=status
+            self.assertFalse(final_green(rows,required,inventory.NOT_APPLICABLE),status)
+
+    def test_owner_omitting_a_registry_row_is_rejected_in_a_process(self):
+        output=self.root/'dropped.json';self.env['SQUAD_E2E_TUI_RUNNER']=self.owner('partial owner','PASS','drop')
+        result=subprocess.run(['bash',str(HERE/'run-all.sh'),'--areas','tui','--output',str(output)],
+                              env=self.env,capture_output=True,text=True,timeout=15)
+        saved=json.loads(output.read_text())
+        self.assertEqual(result.returncode,1)
+        self.assertFalse(saved['accepted'])
+        self.assertIn('registry mismatch',saved['owners']['tui']['reason'])
+
+    def test_ignored_explicit_fixture_fails_loudly(self):
+        fixture=self.root/'explicit fixture';fixture.write_text('#!/bin/sh\nexit 0\n');fixture.chmod(0o700)
+        self.env.update(SQUAD_E2E_FIXTURE=str(fixture),SQUAD_E2E_TUI_RUNNER=self.owner('ignoring owner','PASS','ignore-fixture'))
+        output=self.root/'ignored.json'
+        result=subprocess.run(['bash',str(HERE/'run-all.sh'),'--areas','tui','--output',str(output)],
+                              env=self.env,capture_output=True,text=True,timeout=15)
+        saved=json.loads(output.read_text())
+        self.assertEqual(result.returncode,1)
+        self.assertIn('SQUAD_E2E_FIXTURE',saved['owners']['tui']['reason'])
+        self.assertEqual(saved['owners']['tui']['status'],'FAIL')
+
+    def test_missing_explicit_fixture_is_not_silently_replaced(self):
+        self.env.update(SQUAD_E2E_FIXTURE=str(self.root/'missing requested fixture'),
+                        SQUAD_E2E_TUI_RUNNER=self.owner('unused owner','PASS'))
+        output=self.root/'missing-explicit.json'
+        result=subprocess.run(['bash',str(HERE/'run-all.sh'),'--areas','tui','--output',str(output)],
+                              env=self.env,capture_output=True,text=True,timeout=15)
+        saved=json.loads(output.read_text())
+        self.assertEqual(result.returncode,1)
+        self.assertIn('explicit SQUAD_E2E_FIXTURE',saved['acceptanceErrors']['fixture'])
+        self.assertEqual(saved['owners']['tui']['status'],'NEEDS_DEV_BUILD')
+
+    def observations_db(self,queued=False):
+        db=sqlite3.connect(':memory:');self.addCleanup(db.close)
+        db.executescript('CREATE TABLE events(id TEXT,kind TEXT,payload TEXT);CREATE TABLE work(work_id TEXT,kind TEXT,target TEXT,trigger_event_id TEXT,status TEXT,error_json TEXT,attempt INTEGER);')
+        db.execute('INSERT INTO events VALUES (?,?,?)',('r','user.message',json.dumps({'text':'@member0 quiet'})))
+        db.execute('INSERT INTO work VALUES (?,?,?,?,?,?,?)',('w','reply','member0','r','queued' if queued else 'completed',None,0))
+        if not queued:db.execute('INSERT INTO events VALUES (?,?,?)',('f','message.final',json.dumps({'workId':'w','triggerEventId':'r','content':'SOURCE_fixture/member0'})))
+        return db
+
+    def test_quiet_and_deferred_cannot_pass_without_specific_saved_work(self):
+        db=self.observations_db();quiet_send(SimpleNamespace(stdout='',stderr=''),db,'@member0 quiet')
+        with self.assertRaises(AssertionError):quiet_send(SimpleNamespace(stdout='leak',stderr=''),db,'@member0 quiet')
+        db.execute("UPDATE work SET status='queued'")
+        with self.assertRaises(AssertionError):quiet_send(SimpleNamespace(stdout='',stderr=''),db,'@member0 quiet')
+        queued=self.observations_db(True);ack=[dict(type='ack',requestId='r',eventIds=['r'],cursor='1')]
+        deferred_ack(ack,queued,'@member0 quiet')
+        with self.assertRaises(AssertionError):deferred_ack(ack+[{'type':'usage.total'}],queued,'@member0 quiet')
+        queued.execute('DELETE FROM events')
+        with self.assertRaises(AssertionError):deferred_ack(ack,queued,'@member0 quiet')
+
+    def test_bus_rows_must_prove_request_commits_and_body_policy(self):
+        def row(kind,fields):return dict(timestamp_ms=1,kind=kind,fields=fields)
+        rows=[row('request',{'request_id':'r'}),row('commit',{'event_id':'r','seq':1,'commit_size':1}),row('mailbox',{'executor':'member0'}),row('body',{'text':'bus'}),row('body',{'text':'SOURCE_fixture/member0'})]
+        bus_log(rows,'r','bus',True)
+        for bad in ([r for r in rows if r['kind']!='request'],[r for r in rows if r['kind']!='body']):
+            with self.assertRaises(AssertionError):bus_log(bad,'r','bus',True)
+        with self.assertRaises(AssertionError):bus_log(rows,'r','bus',False)
+
+    def test_exit_categories_and_doctor_checks_are_specific(self):
+        with self.assertRaises(AssertionError):json_error([{'type':'error','error':{'code':'INTERNAL_ERROR','message':'failed'}}],'DAILY_MAX_REACHED')
+        with self.assertRaises(AssertionError):doctor_check('Overall: PASS\nUnrelated: PASS','OpenRouter key validity','PASS')
+        coverage=json.loads((HERE/'coverage.json').read_text())
+        for label in ('diagnostics','logging','model-resolution','online-checks'):
+            self.assertEqual(coverage['cli.doctor.'+label],'doctor_faults')
+
+    def test_palette_origin_mutation_is_rejected(self):
+        rows=inventory.derive();inventory.validate_palette_origins(rows)
+        changed=copy.deepcopy(next(r for r in rows if r['id'].startswith('tui.palette.mode.')))
+        changed['source']='crates/squad-cli/src/mcp/mod.rs:1'
+        with self.assertRaisesRegex(AssertionError,'palette origin'):
+            inventory.validate_palette_origins([changed])
 
 
 if __name__ == '__main__':
