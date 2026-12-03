@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Check retained nextest event ordering for exclusive real-time test coverage."""
+import argparse
+import gzip
+import json
+from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument('results', type=Path)
+parser.add_argument('--inventory', type=Path, required=True)
+parser.add_argument('--serial-tests', type=Path, required=True)
+parser.add_argument('--output', type=Path, required=True)
+args = parser.parse_args()
+with gzip.open(args.inventory, 'rt') as source:
+    inventory = json.load(source)
+enabled = {identity.split('::', 1)[0]+'::'+suite['binary-name']+'$'+name
+           for identity, suite in inventory['rust-suites'].items()
+           for name, case in suite['testcases'].items() if not case['ignored']}
+serial = set(json.loads(args.serial_tests.read_text()))
+assert serial <= enabled, serial-enabled
+active = set()
+violations = []
+observed = set()
+with gzip.open(args.results, 'rt') as source:
+    for number, line in enumerate(source, 1):
+        item = json.loads(line)
+        name = item.get('name')
+        if item.get('type') != 'test' or name not in enabled:
+            continue
+        if item['event'] == 'started':
+            if (name in serial and active) or active & serial:
+                violations.append(dict(line=number, starting=name, active=sorted(active)))
+            active.add(name)
+            if name in serial:
+                observed.add(name)
+        elif item['event'] in ('ok', 'failed', 'ignored'):
+            active.discard(name)
+result = dict(serial_tests_observed=len(observed), expected_serial_tests=len(serial),
+              overlap_violations=violations, unfinished_enabled_tests=sorted(active))
+args.output.write_text(json.dumps(result, indent=2)+'\n')
+print(json.dumps(result))
+assert not violations and not active, 'exclusive scheduling was not preserved'
+assert observed == serial, 'not all serialized tests ran'
