@@ -39,6 +39,14 @@ def free_model(model):
     return model.endswith(':free') and '/' in model
 
 
+def selected_free_roster(environ):
+    models = [environ.get('DEMO_FREE_MODEL' + suffix, '') for suffix in ('', '_2', '_3')]
+    judge = environ.get('DEMO_FREE_JUDGE', '')
+    if len(set([*models, judge])) != 4 or not all(free_model(model) for model in [*models, judge]):
+        raise ValueError('Export three distinct :free IDs as DEMO_FREE_MODEL, DEMO_FREE_MODEL_2, DEMO_FREE_MODEL_3 and a fourth as DEMO_FREE_JUDGE')
+    return models, judge
+
+
 def quote(model):
     prices = model['pricing']
     # Bound deliberately far above the tiny ASCII input, including chat overhead.

@@ -224,17 +224,14 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
 
 def live(binary, out):
     # Free-only is a real price ceiling, unlike an estimated paid daily admission cap.
-    from preflight import live_catalog, free_model
-    models = [os.environ.get('DEMO_FREE_MODEL' + suffix, '') for suffix in ('', '_2', '_3')]
-    if len(set(models)) != 3 or not all(free_model(m) for m in models):
-        raise ValueError('Set DEMO_FREE_MODEL, DEMO_FREE_MODEL_2 and DEMO_FREE_MODEL_3 to three distinct :free IDs')
+    from preflight import live_catalog, selected_free_roster, quote
+    models, judge = selected_free_roster(os.environ)
     key = os.environ.get('OPENROUTER_API_KEY', '')
     if not key:
         raise ValueError('Export OPENROUTER_API_KEY off camera')
     catalog = live_catalog(key)
-    for model in models:
-        pricing = catalog[model]['pricing']
-        if any(float(value) != 0 for value in pricing.values()):
+    for model in [*models, judge]:
+        if quote(catalog[model]) != 0:
             raise ValueError('Live preparation requires all catalog price components to be zero')
     out.mkdir(mode=0o700, parents=True)
     home = out / 'home'
@@ -242,9 +239,9 @@ def live(binary, out):
     env = {'PATH': os.environ['PATH'], 'HOME': str(home), 'XDG_CONFIG_HOME': str(home / 'config'),
            'XDG_DATA_HOME': str(home / 'data'), 'OPENROUTER_API_KEY': key,
            'SQUAD_CATALOG': 'off', 'SQUAD_DAILY_MAX_USD': '0.05', 'SQUAD_THEME': 'dark',
-           'SQUAD_JUDGE_MODEL': models[0], 'SQUAD_JUDGE_FALLBACKS': 'member0,member1,member2',
+           'SQUAD_JUDGE_MODEL': judge, 'SQUAD_JUDGE_FALLBACKS': 'member0,member1,member2',
            **{'SQUAD_MODEL_MEMBER' + str(i): model for i, model in enumerate(models)}}
-    print('LIVE: three free models only; catalog token/request price ceiling $0.00. Timeout 15 minutes.', flush=True)
+    print('LIVE: three free members and a distinct free judge; catalog token/request price ceiling $0.00. Timeout 15 minutes.', flush=True)
     result = subprocess.run([str(binary), '--env-file', '/dev/null', '--data-dir', str(out / 'data'),
                              '--no-ping', '--no-catalog-update', 'run', 'plan',
                              'Design a bounded job queue for a model-routing API', '-o', str(out / 'routing-prd.md')],
@@ -305,9 +302,11 @@ def main():
     if out.exists():
         p.error('Output must be new; existing data is never overwritten')
     if a.live:
-        models = [os.environ.get('DEMO_FREE_MODEL' + suffix, '') for suffix in ('', '_2', '_3')]
-        if len(set(models)) != 3 or not all(model.endswith(':free') and '/' in model for model in models):
-            p.error('Export three distinct :free IDs as DEMO_FREE_MODEL, DEMO_FREE_MODEL_2 and DEMO_FREE_MODEL_3 off camera')
+        from preflight import selected_free_roster
+        try:
+            selected_free_roster(os.environ)
+        except ValueError as error:
+            p.error(str(error))
         if not os.environ.get('OPENROUTER_API_KEY', '').strip():
             p.error('Export OPENROUTER_API_KEY off camera; no key file is read')
         if a.capture:

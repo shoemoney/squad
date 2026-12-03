@@ -26,6 +26,17 @@ class DemoTests(unittest.TestCase):
             self.assertIn('SKIP [free/paid model probes]', output.getvalue())
             self.assertNotIn('synthetic-private', output.getvalue())
 
+    def test_live_preparation_requires_a_separate_free_judge(self):
+        env = {'DEMO_FREE_MODEL': 'a/a:free', 'DEMO_FREE_MODEL_2': 'b/b:free',
+               'DEMO_FREE_MODEL_3': 'c/c:free'}
+        with self.assertRaises(ValueError):
+            m.selected_free_roster(env)
+        for judge in ('a/a:free', 'd/paid'):
+            with self.assertRaises(ValueError):
+                m.selected_free_roster({**env, 'DEMO_FREE_JUDGE': judge})
+        self.assertEqual(m.selected_free_roster({**env, 'DEMO_FREE_JUDGE': 'd/d:free'}),
+                         (['a/a:free', 'b/b:free', 'c/c:free'], 'd/d:free'))
+
     def test_missing_models_and_key_make_no_requests(self):
         rows = []
         with patch.object(m, 'request', side_effect=AssertionError('network forbidden')):
