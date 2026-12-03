@@ -81,10 +81,22 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
         app.palette = None;
-        crate::screens::terminal_too_small(
+        let work = app.contest_running() || app.reply_running();
+        let action = if app.awaiting_ack && app.preflight_cancel_pending {
+            "Quit after cancel"
+        } else if !app.session.snapshot.preflights.is_empty() && !app.awaiting_ack {
+            "Cancel preview"
+        } else if work || (app.awaiting_ack && !app.now_what.quote_pending) {
+            "Cancel work"
+        } else {
+            "Quit"
+        };
+        crate::screens::terminal_too_small_with_controls(
             area,
             frame.buffer_mut(),
             &app.session.snapshot.daily_spend.label(),
+            action,
+            app.quit_confirmation,
         );
         if let Some(help) = &app.help {
             crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);

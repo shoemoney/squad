@@ -1275,17 +1275,11 @@ pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
 /// The saved source is never changed; these are presentation-only projections.
 pub fn split_run_details(text: &str) -> (String, Option<String>) {
     let mut heading = None;
-    let mut section = None;
+    let mut headings = Vec::new();
     for (event, range) in Parser::new_ext(text, Options::all()).into_offset_iter() {
         match event {
             Event::Start(Tag::Heading { level, .. }) => {
-                if let Some((start, section_level)) = section
-                    && level <= section_level
-                {
-                    let body = format!("{}{}", &text[..start], &text[range.start..]);
-                    return (body, Some(text[start..range.start].to_owned()));
-                }
-                heading = Some((range.start, level, String::new()));
+                heading = Some((range.start, level, String::new()))
             }
             Event::Text(value) | Event::Code(value) => {
                 if let Some((_, _, title)) = &mut heading {
@@ -1293,20 +1287,29 @@ pub fn split_run_details(text: &str) -> (String, Option<String>) {
                 }
             }
             Event::End(TagEnd::Heading(_)) => {
-                if let Some((start, level, title)) = heading.take()
-                    && section.is_none()
-                    && title.trim() == "Run details"
-                {
-                    section = Some((start, level));
+                if let Some(value) = heading.take() {
+                    headings.push(value);
                 }
             }
             _ => {}
         }
     }
-    match section {
-        Some((start, _)) => (text[..start].to_owned(), Some(text[start..].to_owned())),
-        None => (text.to_owned(), None),
-    }
+    // The writer appends its H2 after authored result sections. Prefer that
+    // final boundary over an earlier authored heading with the same wording.
+    let Some(index) = headings.iter().rposition(|(_, level, title)| {
+        *level == pulldown_cmark::HeadingLevel::H2 && title.trim() == "Run details"
+    }) else {
+        return (text.to_owned(), None);
+    };
+    let start = headings[index].0;
+    let end = headings[index + 1..]
+        .iter()
+        .find(|(_, level, _)| *level <= pulldown_cmark::HeadingLevel::H2)
+        .map_or(text.len(), |(start, _, _)| *start);
+    (
+        format!("{}{}", &text[..start], &text[end..]),
+        Some(text[start..end].to_owned()),
+    )
 }
 
 /// HTML comments are metadata, including in older saved artifacts.

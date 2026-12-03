@@ -1134,3 +1134,44 @@ fn r10_small_guard_highlights_working_quit_and_restores_the_editor_on_resize() {
     );
     assert!(idle.quit);
 }
+
+#[test]
+fn tiny_guard_paints_discard_confirmation_and_keeps_the_default_safe() {
+    for choice in [KeyCode::Enter, KeyCode::Esc, KeyCode::Char('y')] {
+        let mut app = app(&[("TERM", "xterm-256color")], (30, 10));
+        app.input.restore_submission("Keep this draft");
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(app.quit_confirmation && !app.quit);
+        let buffer = draw(&mut app, (30, 10));
+        let text = (0..10)
+            .map(|y| row_text(&buffer, y))
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(text.contains("Discard unsaved draft?"));
+        assert!(text.contains("> Enter/Esc: Keep editing"));
+        assert!(text.contains("y: Discard and quit"));
+        app.handle(
+            Event::Key(KeyEvent::new(choice, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert_eq!(app.quit, choice == KeyCode::Char('y'));
+        assert!(!app.quit_confirmation);
+        assert_eq!(app.input.text(), "Keep this draft");
+    }
+    let mut pending = app(&[("TERM", "xterm-256color")], (30, 10));
+    pending.awaiting_ack = true;
+    let buffer = draw(&mut pending, (30, 10));
+    let text = (0..10)
+        .map(|y| row_text(&buffer, y))
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(text.contains("Ctrl+C: Cancel work"), "{text}");
+    pending.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(!pending.quit && !pending.quit_confirmation);
+}

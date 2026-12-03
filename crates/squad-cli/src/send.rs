@@ -386,6 +386,7 @@ async fn execute<R: RoomApi>(
         }
     };
     let mut usage = std::collections::BTreeMap::new();
+    let mut human_context = crate::output::HumanContext::default();
     let mut seen = BTreeSet::new();
     let mut rounds = std::collections::BTreeMap::<ContestId, u32>::new();
     let mut reported_failure = false;
@@ -462,7 +463,9 @@ async fn execute<R: RoomApi>(
                         .event_with_round(&event, latest_round)
                         .map_err(io_error)?;
                 } else {
-                    output.human_event(&event, latest_round).map_err(io_error)?;
+                    output
+                        .human_event_with_context(&event, latest_round, &mut human_context)
+                        .map_err(io_error)?;
                 }
             }
             watermark = Some(event.commit.seq);

@@ -472,6 +472,13 @@ async fn tournament_confirm_cancel_and_busy_entrant_queue_are_durable() {
         .await;
     assert!(matches!(r, RequestResult::Accepted { .. }));
     assert!(f.terminal("STOPPED"));
+    let retained = room.cancelled_admission_inputs().await.unwrap();
+    assert_eq!(
+        retained.get(&plan.contest_id).unwrap().text.as_str(),
+        COMMAND
+    );
+    assert!(room.events_after(None, 500).await.unwrap().iter().all(|event| !matches!(&event.content, EnvelopePayload::UserMessage(message) if message.contest_id == Some(plan.contest_id))));
+
     let result = room.submit(request(&f.config, COMMAND)).await;
     let RequestResult::PendingConfirmation {
         preflight: PendingPreflight::Contest(plan),
@@ -1593,4 +1600,35 @@ async fn real_router_keeps_the_first_answer_when_reminder_admission_is_refused()
 #[tokio::test]
 async fn real_router_keeps_the_first_answer_when_reminder_provider_fails() {
     check_real_router_reminder(ReminderCase::ProviderFailure).await;
+}
+
+#[tokio::test]
+async fn cancelled_initial_debate_keeps_private_editor_input_without_publishing_it() {
+    let mut fixture = Fixture::new().await;
+    fixture.config.budget.debate_confirm_usd = 0.;
+    let room = fixture.open(OpenMode::Interactive).await;
+    let command = "@member0 @member1 $debate Choose a durable queue";
+    let receipt = room.submit(request(&fixture.config, command)).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Debate(plan),
+        ..
+    } = receipt
+    else {
+        panic!("{receipt:?}");
+    };
+    let cancelled = room
+        .submit(Request::DebateCancel {
+            request_id: EventId::new(),
+            debate_id: plan.debate_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(cancelled, RequestResult::Accepted { .. }),
+        "{cancelled:?}"
+    );
+    let inputs = room.cancelled_admission_inputs().await.unwrap();
+    assert_eq!(inputs.get(&plan.debate_id).unwrap().text.as_str(), command);
+    assert!(room.events_after(None, 500).await.unwrap().iter().all(|event| !matches!(&event.content, EnvelopePayload::UserMessage(message) if message.debate_id == Some(plan.debate_id))));
+    room.shutdown().await.unwrap();
 }

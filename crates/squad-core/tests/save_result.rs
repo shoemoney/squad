@@ -423,3 +423,47 @@ fn tournament_summary_points_to_the_complete_answer_instead_of_flattening_markdo
     assert!(!summary.contains('#'));
     assert!(saved.contains("Use replicated storage and retain audit evidence."));
 }
+
+#[test]
+fn captured_sixty_six_crosscheck_gaps_stay_in_the_summary() {
+    let mut source = String::from("# Crosscheck\n\n## Ruling\n\n");
+    for number in 0..66 {
+        source.push_str(&format!(
+            "- C{number} · gap: No recovery path\n  Proposed fix: Verify restart\n"
+        ));
+    }
+    source.push_str("\n## Coverage ledger\n\nClean audit: true\n");
+    let saved = result::render(&source, ContestKind::Crosscheck, &ResultMeta::default());
+    assert!(
+        result::outcome_summary(&saved).unwrap().contains("66 gaps"),
+        "{saved}"
+    );
+    assert!(!saved.contains("0 findings remain"));
+}
+
+#[test]
+fn debate_judge_binding_is_in_details_while_the_summary_names_its_role() {
+    let source = "# Debate\n\n## Verdict · judge fixture/judge\n\nWinner: alpha\n\n## Decision\n\nThe plan fits the brief.\n";
+    let saved = result::render(source, ContestKind::Debate, &ResultMeta::default());
+    let (body, details) = saved.split_once(result::APPENDIX_HEADING).unwrap();
+    assert!(
+        result::outcome_summary(&saved)
+            .unwrap()
+            .contains("assessed by the debate judge")
+    );
+    assert!(!body.contains("fixture/judge"));
+    assert!(details.contains("fixture/judge"));
+}
+
+#[test]
+fn captured_launch_answer_is_complete_in_summary_or_full_result() {
+    let source = "## Round 1 · replay 0 · alpha · attempt 1\n\n**Answer**\n> Keep the complete plan through launch.\n\n## Accepted ranking · round 1 · replay 0\n\n1. alpha\n\n## Champion: alpha · trophies 1\n\n1. alpha\n";
+    let saved = result::render(source, ContestKind::Tournament, &ResultMeta::default());
+    assert!(saved.contains("Keep the complete plan through launch."));
+    let summary = result::outcome_summary(&saved).unwrap();
+    assert!(!summary.contains("launc…") && !summary.contains("launc..."));
+    assert!(
+        summary.contains("through launch.")
+            || summary.contains("complete champion answer follows below")
+    );
+}

@@ -101,7 +101,7 @@ async fn human_labels_completed_replies() {
     assert_eq!(code, 0);
     assert!(errors.is_empty());
     insta::assert_snapshot!(output, @"
-    Accepted (cursor 1).
+    Accepted.
     alpha: A useful answer.
     Completed.
     ");

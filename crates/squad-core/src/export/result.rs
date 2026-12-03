@@ -10,7 +10,10 @@ use serde_json::Value;
 pub use squad_agents::agents::tournament::{
     is_acknowledgement as is_tournament_acknowledgement, is_non_answer as is_tournament_non_answer,
 };
-use squad_protocol::ContestKind;
+use squad_protocol::{
+    CommittedEnvelope, ContestId, ContestKind, DebateTurnOutcome, EnvelopePayload, Target,
+    WorkStatus,
+};
 use std::fmt::Write;
 
 /// Metadata prefix used only by the full-evidence `/export` file.
@@ -542,8 +545,8 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         .as_deref()
         .or_else(|| doc.secs[v].title.split("judge ").nth(1));
     let mut summary = format!("{winner} won the debate");
-    if let Some(j) = judge {
-        let _ = write!(summary, ", ruled by {j}");
+    if judge.is_some() {
+        summary.push_str(", assessed by the debate judge");
     }
     let assessed = scores
         .lines()
@@ -1990,6 +1993,17 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         .map_or(full, |(_, record)| record);
     let named = super::readable::resolve_titles(full);
     let mut doc = parse(strip_saved_line(strip_note(&named)));
+    let mut display_meta = meta.clone();
+    if kind == ContestKind::Debate && display_meta.judge.is_none() {
+        display_meta.judge = doc.prefixed("Verdict ·").find_map(|section| {
+            section
+                .title
+                .split_once("judge ")
+                .map(|(_, binding)| binding.to_owned())
+        });
+    }
+    let meta = &display_meta;
+
     doc.secs
         .retain(|s| s.title != "Saved follow-up raw evidence");
     let verbatim = doc
@@ -2187,49 +2201,43 @@ pub fn outcome_summary(markdown: &str) -> Option<String> {
         .then(|| summary.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
-/// Concise participation caveat derived from the same disclosure the saved reader
-/// shows. Only inspect the outcome and participation section: quoted plan content
-/// in the full answer must never be mistaken for a provider failure.
-pub fn participation_caveat(markdown: &str, members: &[String]) -> Option<String> {
-    let summary = outcome_summary(markdown)?;
-    let details = markdown
-        .split_once("### Participation details\n\n")
-        .map(|(_, body)| body.split("\n#").next().unwrap_or(body))
-        .unwrap_or("");
-    let disclosure = format!(" {summary} {details} ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
-    let disclosure = format!(" {disclosure} ");
-    let failed = members
+/// Participation comes from committed outcomes, never from provider-authored prose.
+pub fn participation_caveat(
+    events: &[CommittedEnvelope],
+    contest: ContestId,
+    members: &[String],
+) -> Option<String> {
+    let roster = members
         .iter()
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .filter(|member| {
-            [
-                "was rate limited",
-                "returned an unusable reply",
-                "did not reply before the time limit",
-                "could not complete a reply",
-                "forfeited after failing to provide a usable entry",
-                "did not provide",
-                "did not contribute",
-            ]
-            .iter()
-            .any(|reason| {
-                disclosure.contains(&format!(" {member} {reason}"))
-                    || disclosure.contains(&format!(" @{member} {reason}"))
-            }) || disclosure.contains(&format!(" {member}'s provider "))
-                || disclosure.contains(&format!(" @{member}'s provider "))
+        .map(String::as_str)
+        .collect::<std::collections::BTreeSet<_>>();
+    let failed = events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::WorkState(state)
+                if state.contest_id == Some(contest) && state.status == WorkStatus::Failed =>
+            {
+                if let Target::Member(member) = &state.target {
+                    Some(member.as_str())
+                } else {
+                    None
+                }
+            }
+            EnvelopePayload::TournamentEntry(entry)
+                if entry.contest_id == contest
+                    && matches!(entry.outcome, DebateTurnOutcome::Forfeit { .. }) =>
+            {
+                Some(entry.entrant.as_str())
+            }
+            _ => None,
         })
-        .count();
+        .filter(|member| roster.contains(member))
+        .collect::<std::collections::BTreeSet<_>>()
+        .len();
     if failed == 0 {
         return None;
     }
-    let total = members
-        .iter()
-        .collect::<std::collections::BTreeSet<_>>()
-        .len();
+    let total = roster.len();
     Some(format!(
         "Participation: {}/{total} members without failed replies; {failed} with failed replies that did not contribute. See the report.",
         total.saturating_sub(failed)

@@ -3,6 +3,60 @@ use squad_protocol::*;
 use squad_tui::markdown::sanitize;
 use std::io::{self, Write};
 
+fn human_typed_report(kind: &str, value: &Value) -> Option<String> {
+    macro_rules! report {
+        ($ty:ty, $render:expr) => {
+            serde_json::from_value::<$ty>(value.clone())
+                .ok()
+                .map($render)
+        };
+    }
+    match kind {
+        "blow_it_up.report" => report!(blow_it_up::BlowItUpReport, |r| {
+            squad_core::export::blow_it_up::report_text(&r, false)
+        }),
+        "bass_ackwards_prd.report" => value.get("markdown").and_then(Value::as_str).map(|text| {
+            squad_core::export::result::outcome_summary(text).unwrap_or_else(|| {
+                "A PRD has been generated; the saved file contains the complete requirements."
+                    .into()
+            })
+        }),
+        "forecast.report" => report!(forecast::ForecastReport, |r| {
+            squad_core::export::forecast::report_text(&r)
+        }),
+        "decide.report" => report!(decide::DecideReport, |r| {
+            squad_core::export::decide::report_text(&r)
+        }),
+        "forge.report" => report!(forge::ForgeReport, |r| squad_core::export::forge::report(
+            &r
+        )),
+        "negative_nancy.report" => report!(negative_nancy::NegativeNancyReport, |r| {
+            squad_core::export::negative_nancy::report_text(&r, false)
+        }),
+        "rank.report" => report!(rank::RankReport, |r| squad_core::export::rank::report_text(
+            &r, false
+        )),
+        "readback.report" => report!(readback::ReadbackReport, |r| {
+            squad_core::export::readback::report_text(&r, false)
+        }),
+        "debug.report" => report!(debugging::DebuggingReport, |r| {
+            squad_core::export::debugging::report_text(&r, false)
+        }),
+        "trace.report" => report!(trace::TraceReport, |r| {
+            squad_core::export::trace::report_text(&r, false)
+        }),
+        "negotiate.report" => report!(negotiate::NegotiateReport, |r| {
+            squad_core::export::negotiate::report(&r)
+        }),
+        _ => None,
+    }
+}
+
+#[derive(Default)]
+pub struct HumanContext {
+    survey_claims: std::collections::BTreeMap<String, String>,
+}
+
 pub struct Output<'a> {
     pub quiet: bool,
     pub json: bool,
@@ -99,8 +153,6 @@ impl Output<'_> {
                 value["cursor"] = json!(cursor);
             }
             self.record(value)
-        } else if let Some(cursor) = cursor {
-            writeln!(self.stdout, "Accepted (cursor {}).", cursor.get())
         } else {
             writeln!(self.stdout, "Accepted.")
         }
@@ -185,6 +237,15 @@ impl Output<'_> {
         event: &CommittedEnvelope,
         latest_round: Option<u32>,
     ) -> io::Result<()> {
+        self.human_event_with_context(event, latest_round, &mut HumanContext::default())
+    }
+
+    pub fn human_event_with_context(
+        &mut self,
+        event: &CommittedEnvelope,
+        latest_round: Option<u32>,
+        context: &mut HumanContext,
+    ) -> io::Result<()> {
         let value = serde_json::to_value(event)?;
         let kind = value["kind"].as_str().unwrap_or("");
         let payload = &value["payload"];
@@ -253,6 +314,166 @@ impl Output<'_> {
                 .and_then(|body| body["path"].as_str())
         {
             return self.human_line(&format!("PRD saved to {path}"));
+        }
+        if let EnvelopePayload::ContestArtifact(artifact) = &event.content {
+            let value = artifact.body.as_ref().unwrap_or(&artifact.data);
+            if let Some(report) = human_typed_report(artifact.artifact_kind.as_str(), value) {
+                return self.human_line(&report);
+            }
+            return self.human_result(value);
+        }
+        match &event.content {
+            EnvelopePayload::CrosscheckReport(report) => {
+                self.human_line("Crosscheck coverage report")?;
+                for (index, item) in report.ledger.iter().enumerate() {
+                    let topic = item
+                        .cell
+                        .items
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    if let Some(review) = item.ruling.as_ref().or(item.review.as_ref()) {
+                        self.human_line(&format!(
+                            "Check {}: {} · {topic}. {}",
+                            index + 1,
+                            squad_protocol::human::label(&review.status),
+                            review.reason
+                        ))?;
+                        if let Some(fix) = &review.proposed_fix {
+                            self.human_line(&format!("Proposed fix: {fix}"))?;
+                        }
+                    } else {
+                        self.human_line(&format!("Check {}: open · {topic}", index + 1))?;
+                    }
+                }
+                for risk in &report.residual_risks {
+                    self.human_line(&format!(
+                        "Residual risk: {}. Proposed fix: {}",
+                        risk.case, risk.proposed_fix
+                    ))?;
+                }
+                return Ok(());
+            }
+            EnvelopePayload::SurveyClaims(claims) => {
+                for claim in &claims.extraction.claims {
+                    context
+                        .survey_claims
+                        .insert(claim.id.clone(), claim.claim.clone());
+                }
+                return Ok(());
+            }
+            EnvelopePayload::SurveyReport(report) => {
+                self.human_line("Survey claim map")?;
+                for (label, entries) in [
+                    ("Consensus", &report.report.consensus),
+                    ("Contested", &report.report.contested),
+                    ("Lone insight", &report.report.lone_insights),
+                    ("Lone dissent", &report.report.lone_dissents),
+                    ("Rejected outlier", &report.report.rejected_outliers),
+                ] {
+                    for entry in entries {
+                        let claim = context
+                            .survey_claims
+                            .get(&entry.claim_id)
+                            .map(String::as_str)
+                            .unwrap_or("Claim text is retained in the full room export");
+                        self.human_line(&format!("{label}: {claim}. {}", entry.explanation))?;
+                        self.human_line(&format!("Check next: {}", entry.settling_question))?;
+                    }
+                }
+                self.human_line(&format!("Limitations: {}", report.report.limitations))?;
+                return Ok(());
+            }
+            EnvelopePayload::ProbeReport(report) => {
+                self.human_line("Probe decision tree")?;
+                let steps = report
+                    .data
+                    .decision_tree
+                    .nodes
+                    .keys()
+                    .enumerate()
+                    .map(|(index, id)| (id.as_str(), index + 1))
+                    .collect::<std::collections::BTreeMap<_, _>>();
+                let step = |id: &str| {
+                    steps.get(id).map_or_else(
+                        || "unavailable step; inspect the full export".into(),
+                        |number| format!("step {number}"),
+                    )
+                };
+                self.human_line(&format!(
+                    "Start at {}.",
+                    step(report.data.decision_tree.root.as_str())
+                ))?;
+                for (id, node) in &report.data.decision_tree.nodes {
+                    match node {
+                        ProbeNode::Check {
+                            measurement,
+                            branches,
+                            unexpected,
+                            ..
+                        } => {
+                            self.human_line(&format!("{}: {measurement}", step(id)))?;
+                            for (outcome, next) in branches {
+                                self.human_line(&format!(
+                                    "If {outcome}: go to {}.",
+                                    step(next.as_str())
+                                ))?;
+                            }
+                            self.human_line(&format!(
+                                "Unexpected result: go to {}.",
+                                step(unexpected.as_str())
+                            ))?;
+                        }
+                        ProbeNode::Leaf {
+                            remaining,
+                            next_action,
+                            reassess,
+                        } => {
+                            self.human_line(&format!(
+                                "{}: {} possibilities remain. {next_action}{}",
+                                step(id),
+                                remaining.len(),
+                                if *reassess {
+                                    " Reassess the evidence."
+                                } else {
+                                    ""
+                                }
+                            ))?;
+                        }
+                    }
+                }
+                for limit in &report.data.limitations {
+                    self.human_line(&format!("Limitation: {limit}"))?;
+                }
+                return Ok(());
+            }
+            EnvelopePayload::GrillQuestion(question) => {
+                for (index, text) in question.questions.iter().enumerate() {
+                    self.human_line(&format!(
+                        "{} asks {} (question {}): {text}",
+                        question.griller,
+                        question.leader,
+                        index + 1
+                    ))?;
+                }
+                return Ok(());
+            }
+            EnvelopePayload::GrillAnswer(answer) => {
+                for item in &answer.answers {
+                    self.human_line(&format!(
+                        "{} (answer {}): {}",
+                        answer.leader,
+                        item.question_index + 1,
+                        item.answer
+                    ))?;
+                    if !item.plan_changes.is_empty() {
+                        self.human_line(&format!("Plan changes: {}", item.plan_changes))?;
+                    }
+                }
+                return Ok(());
+            }
+            _ => {}
         }
         match kind {
             "user.message" | "system.notice" | "work.state" | "budget.state" | "usage.record"

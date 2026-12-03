@@ -838,6 +838,40 @@ impl RoomHandle {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = state.clone();
         Ok(state)
     }
+    /// Recover the latest never-started cancelled editor submission locally.
+    /// This is not part of public RoomState, events, exports or MCP telemetry.
+    pub async fn cancelled_admission_inputs(
+        &self,
+    ) -> Result<BTreeMap<ContestId, UserMessageInput>, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self.store()?.call(|db| {
+            let mut query = db.prepare("SELECT c.contest_id,c.state_json,c.pending_request_json FROM contests c WHERE c.epoch=(SELECT epoch FROM room_meta) AND c.active=0 AND c.pending_request_json IS NOT NULL AND (c.state_json LIKE '%\"cancelled\"%' OR c.state_json LIKE '%\"CANCELLED\"%') AND NOT EXISTS(SELECT 1 FROM work w WHERE w.contest_id=c.contest_id OR w.debate_id=c.contest_id) ORDER BY c.rowid DESC LIMIT 1")?;
+            let mut drafts = BTreeMap::new();
+            for row in query.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?)))? {
+                let (id, state, pending) = row?;
+                let state: serde_json::Value = serde_json::from_str(&state)?;
+                let reason = state.get("terminalReason").or_else(|| state.pointer("/state/terminalReason"));
+                let cancelled = reason.and_then(serde_json::Value::as_str) == Some("cancelled")
+                    || state.get("state").and_then(serde_json::Value::as_str) == Some("CANCELLED")
+                    || state.pointer("/state/state").and_then(serde_json::Value::as_str) == Some("CANCELLED");
+                if !cancelled { continue; }
+                let pending: serde_json::Value = serde_json::from_str(&pending)?;
+                let input = if let Some(input) = pending.get("input") {
+                    Some(serde_json::from_value(input.clone())?)
+                } else if let Ok(Request::UserMessage { input, .. }) = serde_json::from_value(pending) {
+                    Some(input)
+                } else {
+                    None
+                };
+                if let Some(input) = input {
+                    let id = id.parse().map_err(|_| StoreError::Domain(ErrorCode::INVALID_STATE_TRANSITION, "Invalid retained admission identifier"))?;
+                    drafts.insert(id, input);
+                }
+            }
+            Ok(drafts)
+        })?)
+    }
+
     pub async fn state(&self) -> RoomState {
         match self.try_state().await {
             Ok(state) => state,

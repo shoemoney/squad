@@ -477,11 +477,39 @@ async fn sigint_during_startup_is_also_a_clean_130() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records() {
-    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    // Neutral reply content keeps the provider-model guard independent of the
+    // older privacy fixture, whose answer deliberately spells its own model ID.
+    let server = wiremock::MockServer::start().await;
+    wiremock::Mock::given(wiremock::matchers::method("POST"))
+        .respond_with(wiremock::ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string("data: {\"choices\":[{\"delta\":{\"content\":\"Use a bounded queue.\"},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3,\"completion_tokens\":4,\"total_tokens\":7,\"cost\":0.0001}}\n\ndata: [DONE]\n\n"))
+        .mount(&server).await;
+    let models = (0..6).map(|member| format!("fixture/member{member}"))
+        .chain(std::iter::once("fixture/judge".to_owned()))
+        .map(|id| serde_json::json!({"id":id,"name":"Neutral offline model","context_length":32768,"pricing":{"prompt":"0","completion":"0"},"architecture":{"input_modalities":["text"],"output_modalities":["text"]},"supported_parameters":["max_tokens","response_format"],"top_provider":{"context_length":32768,"max_completion_tokens":8192}}))
+        .collect::<Vec<_>>();
+    wiremock::Mock::given(wiremock::matchers::method("GET"))
+        .and(wiremock::matchers::path("/api/v1/models"))
+        .respond_with(
+            wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})),
+        )
+        .mount(&server)
+        .await;
     for dumb in [false, true] {
         for quiet in [false, true] {
             let root = tempfile::tempdir().unwrap();
-            let mut cmd = command(root.path(), Some(&server));
+            let mut cmd = command(root.path(), None);
+            cmd.env("OPENROUTER_BASE_URL", format!("{}/api/v1/", server.uri()))
+                .env("OPENROUTER_API_KEY", "fixture-key")
+                .env("SQUAD_JUDGE_MODEL", "fixture/judge")
+                .env("SQUAD_DAILY_MAX_USD", "200");
+            for member in 0..6 {
+                cmd.env(
+                    format!("SQUAD_MODEL_MEMBER{member}"),
+                    format!("fixture/member{member}"),
+                );
+            }
             if dumb {
                 cmd.env("TERM", "dumb");
             } else {
@@ -510,6 +538,7 @@ async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records()
                 assert!(stdout.contains("Usage: 6 calls; known cost $"), "{stdout}");
             }
             for forbidden in [
+                "cursor",
                 "workId",
                 "messageId",
                 "triggerEventId",

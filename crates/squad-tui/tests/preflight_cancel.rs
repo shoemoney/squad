@@ -12,7 +12,9 @@ use std::time::Duration;
 fn app() -> App {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
     app.guided.screen = None;
-    app.session.snapshot.context.roster = ["alpha", "beta"].map(|n| n.parse().unwrap()).to_vec();
+    app.session.snapshot.context.roster = ["alpha", "beta", "gamma"]
+        .map(|n| n.parse().unwrap())
+        .to_vec();
     app
 }
 fn key(app: &mut App, key: KeyCode) {
@@ -33,7 +35,11 @@ fn preflight(id: ContestId) -> PendingPreflight {
             remaining_usd: 10.0,
             model_calls: 3,
         },
-        participants: vec!["alpha".parse().unwrap(), "beta".parse().unwrap()],
+        participants: vec![
+            "alpha".parse().unwrap(),
+            "beta".parse().unwrap(),
+            "gamma".parse().unwrap(),
+        ],
         confirmation_required: true,
         warning: None,
         settings: serde_json::json!({}),
@@ -49,7 +55,11 @@ fn cancelling_preview_restores_exact_composer_and_attachments_for_both_keys() {
         (KeyCode::Esc, true),
     ] {
         let mut a = app();
-        let draft = "@alpha @beta $tournament Keep a bounded queue and daily backups";
+        let draft = if debate {
+            "@alpha @beta $debate Keep a bounded queue and daily backups"
+        } else {
+            "@alpha @beta @gamma $tournament Keep a bounded queue and daily backups"
+        };
         a.input.apply(EditorAction::Insert(draft.into())).unwrap();
         key(&mut a, KeyCode::Enter);
         assert!(
@@ -108,24 +118,16 @@ async fn cancelled_admission_has_no_result_detour_in_live_or_replayed_feed() {
     let room = FakeRoom::new();
     let id = ContestId::new();
     let quote = EventId::new();
-    let draft = "@alpha @beta $tournament Keep the original material";
-    room.commit(
-        Actor::Me,
-        EnvelopePayload::UserMessage(UserMessage {
-            input: UserMessageInput {
-                tournament_entry_tokens: None,
-                message_id: MessageId::new(),
-                text: draft.parse().unwrap(),
-                quote: Some(vec![quote]),
-                reply_to: None,
-            },
-            body: "Keep the original material".into(),
-            resolved_quotes: vec![],
-            debate_id: None,
-            case_id: None,
-            contest_id: Some(id),
-        }),
-    );
+    let draft = "@alpha @beta @gamma $tournament Keep the original material";
+    // Real initial cancellations never publish a UserMessage; recovery comes
+    // from the private persisted pending admission supplied by RoomPort.
+    let retained = UserMessageInput {
+        tournament_entry_tokens: None,
+        message_id: MessageId::new(),
+        text: draft.parse().unwrap(),
+        quote: Some(vec![quote]),
+        reply_to: None,
+    };
     room.commit(
         Actor::System,
         EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
@@ -155,6 +157,10 @@ async fn cancelled_admission_has_no_result_detour_in_live_or_replayed_feed() {
                     .apply(EditorAction::Insert("A newer draft".into()))
                     .unwrap();
             }
+            a.session
+                .snapshot
+                .cancelled_admissions
+                .insert(id, retained.clone());
             for event in &snapshot.events {
                 a.session.reduce(
                     FeedItem::Committed(event.clone()),
@@ -261,4 +267,100 @@ fn escaping_genuine_running_work_still_requires_the_stop_guard() {
     );
     key(&mut a, KeyCode::Esc);
     assert!(matches!(a.pending, Some(Request::Stop { .. })));
+}
+
+#[tokio::test]
+async fn cancelling_judge_only_preview_keeps_the_existing_unjudged_result() {
+    let room = FakeRoom::new();
+    let id = DebateId::new();
+    room.commit(
+        Actor::Me,
+        EnvelopePayload::UserMessage(UserMessage {
+            input: UserMessageInput {
+                message_id: MessageId::new(),
+                text: "@alpha @beta $debate Choose a queue".parse().unwrap(),
+                quote: None,
+                reply_to: None,
+                tournament_entry_tokens: None,
+            },
+            body: "Choose a queue".into(),
+            resolved_quotes: vec![],
+            debate_id: Some(id),
+            contest_id: Some(id),
+            case_id: None,
+        }),
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::DebateState(DebateState {
+            debate_id: id,
+            state: DebateStatus::CompleteUnjudged,
+            debaters: ["alpha".parse().unwrap(), "beta".parse().unwrap()],
+            round: 1,
+            total_rounds: 1,
+            judge_model: "fixture/judge".into(),
+            judge_requested: false,
+            state_version: 3,
+            terminal_reason: None,
+            case_id: None,
+            case_ids: vec![],
+        }),
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::DebatePreflightResult(DebatePreflightResult {
+            debate_id: id,
+            plan_id: PlanId::new(),
+            status: PreflightStatus::Cancelled,
+            confirmation: None,
+            error: None,
+        }),
+    );
+    let mut a = app();
+    a.session.restore(room.state().await);
+    let _save = a.prepare_now_what();
+    assert!(
+        a.now_what
+            .result
+            .as_ref()
+            .is_some_and(|result| result.id == id && result.kind == ContestKind::Debate)
+    );
+    assert!(
+        a.input.text().is_empty(),
+        "do not restore the old debate command"
+    );
+}
+
+#[test]
+fn repeated_interrupt_during_preview_cancellation_never_stops_nonexistent_work() {
+    let mut a = app();
+    a.input.restore_submission("Keep this draft");
+    a.session
+        .snapshot
+        .preflights
+        .push(preflight(ContestId::new()));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(matches!(
+        a.pending.take(),
+        Some(Request::ContestCancel { .. })
+    ));
+    assert!(a.awaiting_ack);
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    a.acknowledge(RequestResult::Accepted {
+        request_id: EventId::new(),
+        event_ids: vec![],
+        cursor: None,
+    });
+    assert!(
+        a.pending.is_none(),
+        "no Stop is submitted after cancelling never-started work"
+    );
+    assert!(a.quit_confirmation && !a.quit);
+    assert_eq!(a.input.text(), "Keep this draft");
 }

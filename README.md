@@ -612,18 +612,18 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 
 ## 🆕 What's new in v0.9.0-beta.1
 
-**Prerelease:** v0.8.0 remains the latest stable version used by the installation examples. This beta addresses the [round-seven](docs/reports/ux-rounds/round-7.md) through [round-nine UX findings](docs/reports/ux-rounds/round-9.md); the updated candidate still needs its independent acceptance review.
+**Prerelease:** v0.8.0 remains the latest stable version used by the installation examples. This beta addresses the [round-seven](docs/reports/ux-rounds/round-7.md) through [round-ten UX findings](docs/reports/ux-rounds/round-10.md); the updated candidate still needs its independent acceptance review.
 
 - **Retained recovery material:** Retry reconstructs the admitted input and uses the current room roster. Refused PRD previews no longer trap navigation after saving; exhausted Patch bindings lead to model repair. Native PRD recovery keeps the goal, starting point and inline settings; larger-context, staged and free-roster alternatives are checked before being offered.
 - **Broader fail-over:** every frozen single-member step can replace a failed model within its approved bounds. The offline Enter-only chaos chain verifies the path through injected failures to a saved PRD.
 - **Review tooling:** structural telemetry, help-control checks and the [expanded review kit](docs/review-kit/v2/README.md) drive offline journeys, including native macOS capture. Receipts distinguish worker captures from integration checks.
 
 - **Predictable keys:** Ctrl+C cancels active work in place before quitting; Esc backs out without quitting setup. q exits root menus, returns from submenus and remains literal in text fields. Unsaved draft discard defaults to keeping your text.
-- **Help in place:** mode-specific F1 help keeps drafts, participant choices, menu selection and reader position. Setup uses the same help controller; theme and palette help return to their exact origin.
+- **Help in place:** mode-specific F1 help keeps drafts, participant choices, menu selection and reader position. Normal work opens task help; current errors open recovery help. Setup uses the same help controller; theme and palette help return to their exact origin.
 - **Readable narrow screens:** folded member lists preserve prose width, selected explanations wrap, shortened cells show an ellipsis, and failed runs present recovery before result-dependent actions. Repeated finding descriptions appear once.
-- **Saved files and readers:** title-first results preserve complete prose, name Probe explanations and PRD structure checks, disclose failed replies and retain accepted partial evidence. Comparison/task references use stored mappings and disclose ambiguity. Code, identifiers and technical JSON stay copyable; the reader stops at the final page and supports Home/End and g/G.
+- **Saved files and readers:** title-first results preserve complete prose, name Probe explanations and PRD structure checks, disclose failed replies and retain accepted partial evidence. Comparison/task references use stored mappings and disclose ambiguity. Code, identifiers and technical JSON stay copyable; the reader stops at the final page and supports Home/End and g/G. Press `d` for technical run details and return to the same reading position.
 - **Theme portability:** colored themes use explicit contrast-checked foreground/background pairs; Mono and NO_COLOR keep terminal colors and textual selection.
-- **Honest plain entry:** startup explains that interactive plain menus are unavailable and offers headless commands. `squad modes` lists the modes offline.
+- **Human headless output:** `squad send` shows replies, readable results and a short usage summary; `--json` and `--verbose` retain diagnostic records. Plain startup explains that interactive plain menus are unavailable and offers headless commands. `squad modes` lists the modes offline.
 
 The [beta report](docs/reports/v0.9.0-beta.1/report.md) tracks integration checks, Linux/macOS CI and remaining review limits. The recordings below remain labelled **Squad v0.8.0, offline fixture**.
 
@@ -3400,7 +3400,7 @@ Stable v0.8.0 was released on 2026-12-02. Its historical release-candidate evide
 | ✅ | **v0.7.0** | Guided free first run, model checks before the room opens, a live free-model catalog, peer-voted tournaments, `squad_ask` over MCP, an in-room session picker, and the fix for a vanished terminal leaving Squad spinning | 2026-12-01 |
 | ✅ | **v0.8.0** | Three-choice guided start, Now what? after contests, Write the PRD at any step, expert mode (Ctrl+G), Negative Nancy (`$why_it_fails`), 19 colour themes and five direct MCP review tools | Stable, 2026-12-02 |
 
-| 🚧 | **v0.9.0-beta.1** | Round-seven keyboard, help and layout repairs; retained Retry material and checked recovery; broader member fail-over | Prerelease, validation pending |
+| 🚧 | **v0.9.0-beta.1** | Round-seven through round-ten repairs; retained drafts, task help, reader details and human headless results | Prerelease; independent acceptance required |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 

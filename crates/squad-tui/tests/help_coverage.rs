@@ -405,22 +405,39 @@ fn every_binding_drives_real_dispatch() {
             a.now_what.reader_height = 22;
             a.now_what.read_scroll = 10;
             a.now_what.reading = true;
+            if binding.action == Action::ResultDetails {
+                a.now_what.reader_details = Some("## Run details\nRetained evidence".into());
+            }
             a.handle(
                 Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
                 Duration::ZERO,
             );
             assert!(a.now_what.reading);
             assert!(a.help.is_none() && a.pending.is_none());
-            assert_eq!(
-                a.now_what.read_scroll,
-                if binding.action == Action::End { 78 } else { 0 }
-            );
+            if binding.action == Action::ResultDetails {
+                assert!(a.now_what.reading_details);
+                assert_eq!(a.now_what.result_scroll, 10);
+                assert_eq!(a.now_what.read_scroll, 0);
+                a.handle(
+                    Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
+                    Duration::ZERO,
+                );
+                assert!(!a.now_what.reading_details);
+                assert_eq!(a.now_what.read_scroll, 10);
+            } else {
+                assert_eq!(
+                    a.now_what.read_scroll,
+                    if binding.action == Action::End { 78 } else { 0 }
+                );
+            }
             continue;
         }
         match binding.action {
             Action::Guidance => {}
             Action::Palette => {}
-            Action::Editor | Action::Globals | Action::Setup => unreachable!(),
+            Action::Editor | Action::Globals | Action::Setup | Action::ResultDetails => {
+                unreachable!("context-specific bindings have their own journey checks")
+            }
             Action::Redraw | Action::Suspend => {}
             Action::Help => {}
             Action::Escape => a.debug_open = true,
@@ -549,7 +566,9 @@ fn every_binding_drives_real_dispatch() {
         match binding.action {
             Action::Guidance => assert!(!a.guided_menus_enabled()),
             Action::Palette => assert!(a.palette.is_some()),
-            Action::Editor | Action::Globals | Action::Setup => unreachable!(),
+            Action::Editor | Action::Globals | Action::Setup | Action::ResultDetails => {
+                unreachable!("context-specific bindings have their own journey checks")
+            }
             Action::Redraw => assert!(a.redraw),
             Action::Suspend => assert!(a.notice.as_deref().unwrap().contains("Ctrl+C")),
             Action::Help => assert!(a.help.is_some()),
@@ -1551,7 +1570,7 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
             a.focus_input = false;
             a.session.last_error = None;
         }
-        assert_eq!(a.help_context(), phase.context);
+        assert_eq!(a.help_context(), phase.context, "{phase:?}");
         press(&mut a, KeyCode::F(1));
         let h = a.help.as_ref().unwrap();
         assert_eq!(h.context, phase.context);
@@ -3519,7 +3538,7 @@ fn r10_initial_debate_and_grill_help_preserves_live_task_and_real_errors() {
                 }),
                 1,
             )),
-            squad_tui::session::FeedOrigin::Live,
+            squad_tui::fx::FeedOrigin::Live,
             Duration::ZERO,
             &mut squad_tui::fx::FxQueue::new(),
         );
@@ -3531,7 +3550,7 @@ fn r10_initial_debate_and_grill_help_preserves_live_task_and_real_errors() {
         let before = a.session.snapshot.context.active_contest.clone();
         press(&mut a, KeyCode::F(1));
         let reader = a.help.as_ref().unwrap();
-        assert_eq!(reader.origin, expected);
+        assert_eq!(reader.opened_from(), expected);
         assert_eq!(reader.context, expected);
         let notice = reader.notice.as_ref().unwrap();
         assert!(notice.contains("Now running"), "{notice}");
@@ -3546,9 +3565,15 @@ fn r10_initial_debate_and_grill_help_preserves_live_task_and_real_errors() {
         press(&mut a, KeyCode::Esc);
         assert_eq!(a.session.snapshot.context.active_contest, before);
         assert!(!a.quit);
-        a.session.last_error = Some("A real provider failure".into());
+        let error: ErrorPayload = serde_json::from_value(serde_json::json!({"code":"PROVIDER_TIMEOUT","text":"A real provider failure","retryable":true,"workId":work})).unwrap();
+        a.session.reduce(
+            FeedItem::Committed(help_event(EnvelopePayload::Error(error), 2)),
+            squad_tui::fx::FeedOrigin::Live,
+            Duration::ZERO,
+            &mut squad_tui::fx::FxQueue::new(),
+        );
         assert_eq!(a.help_context(), HelpContext::Error);
-        a.session.last_error = None;
+        a.session.dismiss_error();
         a.session.snapshot.events.push(help_event(
             EnvelopePayload::WorkState(WorkStateEvent {
                 work_id: work,

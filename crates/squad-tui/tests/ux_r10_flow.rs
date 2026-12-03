@@ -240,6 +240,16 @@ fn guided_blow_up_accepts_the_fenced_material_its_help_recommends() {
         a.handle(Event::Paste(text.into()), Duration::ZERO);
         key(&mut a, KeyCode::Enter);
         key(&mut a, KeyCode::Enter);
+        let expected = if text.starts_with("```") {
+            text.to_owned()
+        } else {
+            format!("```\n{text}\n```")
+        };
+        assert!(
+            matches!(&a.pending, Some(Request::UserMessage { input, parsed: ParsedInput::BlowItUp { source: squad_protocol::parser::PlanSource::Pasted { text: material }, .. }, .. }) if input.text.as_str().ends_with(&expected) && material == &expected),
+            "submitted material differs: {:?}",
+            a.pending
+        );
         assert!(
             a.guided.screen.is_none() && a.pending.is_some(),
             "{text}: {:?}",
@@ -361,4 +371,55 @@ fn saved_material_never_intercepts_the_committed_pause_default() {
         };
         assert!(expected, "case {case}: {:?}", a.notice);
     }
+}
+
+#[test]
+fn captured_light_quit_help_is_visible_at_120_by_36_and_preserves_draft() {
+    let mut a = App::new(
+        TerminalCaps::resolve(
+            |key| match key {
+                "COLORFGBG" => Some("0;15".into()),
+                "TERM" => Some("xterm-256color".into()),
+                "COLORTERM" => Some("truecolor".into()),
+                _ => None,
+            },
+            false,
+            (120, 36).into(),
+        )
+        .unwrap(),
+    );
+    a.input.restore_submission("Keep this draftx");
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    key(&mut a, KeyCode::F(1));
+    let mut terminal = Terminal::new(TestBackend::new(120, 36)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+        .unwrap();
+    let actual = terminal.backend().buffer();
+    let mut expected = Buffer::empty(Rect::new(0, 0, 120, 36));
+    squad_tui::widgets::help::render_themed(
+        a.help.as_ref().unwrap(),
+        expected.area,
+        &mut expected,
+        &a.theme,
+    );
+    let rect = squad_tui::widgets::help::modal_rect(expected.area).unwrap();
+    for y in rect.y..rect.bottom() {
+        for x in rect.x..rect.right() {
+            assert_eq!(
+                actual[(x, y)].symbol(),
+                expected[(x, y)].symbol(),
+                "at {x},{y}"
+            );
+        }
+    }
+    key(&mut a, KeyCode::Char('y'));
+    assert!(!a.quit && a.quit_confirmation);
+    key(&mut a, KeyCode::Esc);
+    key(&mut a, KeyCode::Enter);
+    assert!(!a.quit && !a.quit_confirmation);
+    assert_eq!(a.input.text(), "Keep this draftx");
 }

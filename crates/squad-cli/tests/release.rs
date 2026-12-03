@@ -572,11 +572,7 @@ async fn send_text_and_json_output_and_exit_codes() {
     )
     .await;
     assert_eq!(human.status.code(), Some(0), "{human:?}");
-    assert!(
-        text(&human).starts_with("Accepted (cursor "),
-        "{}",
-        text(&human)
-    );
+    assert!(text(&human).starts_with("Accepted.\n"), "{}", text(&human));
     assert!(text(&human).contains("a: Release answer"));
     assert_only_progress(&human.stderr);
 

@@ -175,6 +175,7 @@ fn review_first_result(result: &ResultPlan) -> bool {
                 | ContestKind::Survey
                 | ContestKind::Probe
                 | ContestKind::Crosscheck
+                | ContestKind::Census
                 | ContestKind::Readback
                 | ContestKind::Tune
                 | ContestKind::Debugging
@@ -406,23 +407,76 @@ impl App {
                 _ => None,
             })
             .unwrap_or(false);
-        if cancelled_admission {
+        let admitted_work = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .any(|event| match &event.content {
+                EnvelopePayload::WorkState(work) => {
+                    work.contest_id == Some(lifecycle.id) || work.debate_id == Some(lifecycle.id)
+                }
+                EnvelopePayload::TournamentEntry(entry) => entry.contest_id == lifecycle.id,
+                EnvelopePayload::DebateTurn(turn) => turn.debate_id == lifecycle.id,
+                _ => false,
+            });
+        if cancelled_admission
+            && !admitted_work
+            && matches!(
+                lifecycle.status,
+                LifecycleStatus::Stopped | LifecycleStatus::Cancelled
+            )
+        {
             self.now_what.seen.insert((lifecycle.id, version));
             self.composed.dismiss_outcome(Some(lifecycle.id));
-            if self.result_matches_latest_user(lifecycle.id) {
-                let input =
-                    self.session.snapshot.events.iter().rev().find_map(|event| {
-                        match &event.content {
-                            EnvelopePayload::UserMessage(m)
-                                if m.contest_id == Some(lifecycle.id)
-                                    || m.debate_id.is_some_and(|id| {
-                                        id.to_string() == lifecycle.id.to_string()
-                                    }) =>
-                            {
-                                Some(m.input.clone())
-                            }
-                            _ => None,
+            let cancellation_seq =
+                self.session
+                    .snapshot
+                    .events
+                    .iter()
+                    .rev()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::ContestPreflightResult(p)
+                            if p.contest_id == lifecycle.id
+                                && p.status == PreflightStatus::Cancelled =>
+                        {
+                            Some(event.commit.seq)
                         }
+                        EnvelopePayload::DebatePreflightResult(p)
+                            if p.debate_id == lifecycle.id
+                                && p.status == PreflightStatus::Cancelled =>
+                        {
+                            Some(event.commit.seq)
+                        }
+                        _ => None,
+                    });
+            let newer_message = self
+                .session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find(|event| matches!(event.content, EnvelopePayload::UserMessage(_)))
+                .is_some_and(|event| cancellation_seq.is_some_and(|seq| event.commit.seq > seq));
+            if !newer_message {
+                let input = self
+                    .session
+                    .snapshot
+                    .cancelled_admissions
+                    .get(&lifecycle.id)
+                    .cloned()
+                    .or_else(|| {
+                        self.session.snapshot.events.iter().rev().find_map(|event| {
+                            match &event.content {
+                                EnvelopePayload::UserMessage(message)
+                                    if message.contest_id == Some(lifecycle.id)
+                                        || message.debate_id == Some(lifecycle.id) =>
+                                {
+                                    Some(message.input.clone())
+                                }
+                                _ => None,
+                            }
+                        })
                     });
                 if let Some(input) = input {
                     if self.input.text().is_empty() {
@@ -1156,8 +1210,12 @@ impl App {
         if good
             && result.kind == ContestKind::Tournament
             && result.action.is_none()
-            && let Some(caveat) = result.saved.as_ref().and_then(|saved| {
-                squad_core::export::result::participation_caveat(&saved.markdown, &result.members)
+            && let Some(caveat) = result.saved.as_ref().and_then(|_| {
+                squad_core::export::result::participation_caveat(
+                    &self.session.snapshot.events,
+                    result.id,
+                    &result.members,
+                )
             })
         {
             title.insert(1, caveat);

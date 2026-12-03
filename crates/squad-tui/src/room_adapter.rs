@@ -159,7 +159,9 @@ impl RoomPort for RoomHandle {
                 Ok(events) => events,
                 Err(_) => return snapshot(&self.state().await, Vec::new()),
             };
-            snapshot(&self.state().await, events)
+            let mut view = snapshot(&self.state().await, events);
+            view.cancelled_admissions = self.cancelled_admission_inputs().await.unwrap_or_default();
+            view
         })
     }
     fn export(

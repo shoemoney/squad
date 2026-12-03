@@ -133,6 +133,7 @@ fn review_results_default_to_read_with_their_own_trail_and_failure_recovery() {
         ContestKind::Survey,
         ContestKind::Probe,
         ContestKind::Crosscheck,
+        ContestKind::Census,
         ContestKind::Readback,
         ContestKind::Tune,
         ContestKind::Debugging,
@@ -2646,6 +2647,10 @@ fn r10_champion_menu_discloses_failed_participation_from_saved_reader() {
         result.saved.as_mut().unwrap().markdown = format!(
             "# Tournament: Offline queue\n\nmember0 won the tournament. member3 {reason}; that reply did not contribute to the result.\n\n## Full result\n\nA bounded queue.\n"
         );
+        app.session
+            .snapshot
+            .events
+            .push(participation_failure(result.id, "member3"));
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
@@ -2695,7 +2700,15 @@ fn r10_champion_menu_discloses_failed_participation_from_saved_reader() {
 fn r10_participation_counts_distinct_members_from_reader_details() {
     let markdown = "# Tournament: Queue\n\nmember0 won. member1, member3 did not contribute; see participation details.\n\n## Full result\n\n### Participation details\n\n- member1 was rate limited; that reply did not contribute to the result.\n- member1 returned an unusable reply; that reply did not contribute to the result.\n- member3 returned an unusable reply; that reply did not contribute to the result.\n\n### Champion's final answer\n\nmember2 was rate limited is only quoted material.\n";
     let members = (0..4).map(|n| format!("member{n}")).collect::<Vec<_>>();
-    let caveat = squad_core::export::result::participation_caveat(markdown, &members).unwrap();
+    let contest = ContestId::new();
+    let events = vec![
+        participation_failure(contest, "member1"),
+        participation_failure(contest, "member1"),
+        participation_failure(contest, "member3"),
+    ];
+    assert!(markdown.contains("member2 was rate limited is only quoted material"));
+    let caveat =
+        squad_core::export::result::participation_caveat(&events, contest, &members).unwrap();
     assert!(
         caveat.contains("2/4 members without failed replies"),
         "{caveat}"
@@ -2860,4 +2873,49 @@ fn provenance_heading_detection_preserves_fenced_literals_and_later_result_secti
     assert!(frame.contains("## Run details"));
     assert!(frame.contains("This is source, not provenance."));
     assert!(!frame.contains("Technical identifier."));
+}
+
+#[test]
+fn nested_authored_run_details_stays_in_result_before_generated_provenance() {
+    let source = "# Result\n\n## Run details\n\nAuthored same-level explanation.\n\nReadable result.\n\n### Run details\n\nAuthored explanation.\n\n## Run details\n\nNative identifier and export command.\n";
+    let (body, details) = squad_tui::markdown::split_run_details(source);
+    assert!(body.contains("### Run details\n\nAuthored explanation."));
+    assert!(body.contains("Authored same-level explanation."));
+    assert!(!body.contains("Native identifier"));
+    assert_eq!(
+        details.unwrap(),
+        "## Run details\n\nNative identifier and export command.\n"
+    );
+}
+
+fn participation_failure(contest: ContestId, nick: &str) -> CommittedEnvelope {
+    saved_followups::committed(EnvelopePayload::WorkState(WorkStateEvent {
+        work_id: WorkId::new(),
+        trigger_event_id: EventId::new(),
+        target: Target::Member(nick.parse().unwrap()),
+        context_id: ContextId("fixture-participation".into()),
+        attempt: 2,
+        status: WorkStatus::Failed,
+        error: None,
+        debate_id: None,
+        case_id: None,
+        contest_id: Some(contest),
+    }))
+}
+#[test]
+fn champion_preview_cannot_forge_participation_failures() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    result.saved.as_mut().unwrap().markdown = "# Tournament\n\nmember0 won. Champion's final answer: If member3 was rate limited, retry later.\n\n## Full result\n\nKeep the queue bounded.\n".into();
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    assert!(
+        !app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .title
+            .join(" ")
+            .contains("Participation:")
+    );
 }

@@ -65,6 +65,7 @@ pub struct RoomSnapshot {
     pub participants: Vec<Presence>,
     pub models: Vec<Model>,
     pub preflights: Vec<PendingPreflight>,
+    pub cancelled_admissions: BTreeMap<ContestId, UserMessageInput>,
     pub daily_spend: DailySpendView,
     pub trophies: BTreeMap<Nick, u64>,
     pub scoreboard: Vec<Score>,
@@ -445,6 +446,7 @@ impl Session {
         self.snapshot.cursor = authoritative.cursor;
         self.snapshot.participants = authoritative.participants;
         self.snapshot.preflights = authoritative.preflights;
+        self.snapshot.cancelled_admissions = authoritative.cancelled_admissions;
         self.snapshot.daily_spend = authoritative.daily_spend;
         self.snapshot.trophies = authoritative.trophies;
         self.snapshot.scoreboard = authoritative.scoreboard;
@@ -2591,6 +2593,7 @@ impl Session {
                 self.snapshot.context.active_contest = None;
                 self.snapshot.context.pending_pick = None;
                 self.snapshot.preflights.clear();
+                self.snapshot.cancelled_admissions.clear();
                 self.snapshot.trophies.clear();
                 self.snapshot.scoreboard.clear();
             }

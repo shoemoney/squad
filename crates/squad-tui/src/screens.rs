@@ -61,17 +61,51 @@ pub fn room_locked(area: Rect, buffer: &mut Buffer, pid: u32) {
 /// A one-row viewport keeps resize and exit first, then accounting if it fits. Spend is
 /// already formatted from authoritative state by the budget widget.
 pub fn terminal_too_small(area: Rect, buffer: &mut Buffer, spend: &str) {
+    terminal_too_small_with_controls(area, buffer, spend, "Quit", false);
+}
+
+pub fn terminal_too_small_with_controls(
+    area: Rect,
+    buffer: &mut Buffer,
+    spend: &str,
+    action: &str,
+    confirm_quit: bool,
+) {
     Clear.render(area, buffer);
+    if confirm_quit {
+        if area.height <= 1 {
+            Paragraph::new("Enter keep · y quit · Resize").render(area, buffer);
+            return;
+        }
+        Paragraph::new(vec![
+            Line::raw("Discard unsaved draft?"),
+            Line::raw("Unsaved text will be lost."),
+            Line::styled(
+                "> Enter/Esc: Keep editing",
+                Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD),
+            ),
+            Line::raw("y: Discard and quit"),
+            Line::raw("F1 / ?: Help"),
+        ])
+        .wrap(Wrap { trim: false })
+        .render(area, buffer);
+        return;
+    }
     let clean = |text: &str| -> String { text.chars().filter(|c| !c.is_control()).collect() };
     if area.height <= 1 {
-        Paragraph::new(format!("Resize · Ctrl+C exit · {}", clean(spend))).render(area, buffer);
+        let control = if action == "Quit" {
+            "Ctrl+C exit".to_owned()
+        } else {
+            format!("Ctrl+C: {action}")
+        };
+        Paragraph::new(format!("Resize · {control} · {}", clean(spend))).render(area, buffer);
         return;
     }
     let sentence = Paragraph::new(Line::styled(
         format!(
             "Terminal too small: needs {MIN_WIDTH}×{MIN_HEIGHT}, has {}×{}. Resize to continue, or Ctrl+C to quit.",
             area.width, area.height
-        ),
+        ).replace("Ctrl+C to quit", &if action == "Quit" { "Ctrl+C to quit".to_owned() } else { format!("Ctrl+C: {action}") }),
         Style::default().add_modifier(Modifier::BOLD),
     ))
     .alignment(Alignment::Center)
@@ -82,7 +116,7 @@ pub fn terminal_too_small(area: Rect, buffer: &mut Buffer, spend: &str) {
     sentence.render(Rect::new(area.x, top, area.width, rows), buffer);
     if top + rows < area.bottom() {
         Paragraph::new(crate::widgets::menu::compact_text(
-            "> Ctrl+C: Quit",
+            &format!("> Ctrl+C: {action}"),
             area.width as usize,
         ))
         .alignment(Alignment::Center)
