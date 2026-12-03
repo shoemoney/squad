@@ -421,7 +421,7 @@ fn replay_statement_count_is_independent_of_page_size_and_preserves_envelopes() 
         db.execute("UPDATE events SET causation_id=? WHERE seq=1000",[cause.to_string()])?;
         let mut expected = committed;
         expected[999].base.causation_id = Some(cause);
-        db.trace_v2(TraceEventCodes::SQLITE_TRACE_STMT, Some(trace));
+        db.trace_v2(TraceEventCodes::SQLITE_TRACE_STMT, Some(trace))?;
         for backwards in [false, true] {
             QUERIES.store(0,Ordering::Relaxed);
             let actual = if backwards {events::before(db,None,1)?} else {events::page(db,None,1)?};
@@ -432,7 +432,7 @@ fn replay_statement_count_is_independent_of_page_size_and_preserves_envelopes() 
         }
         assert_eq!(events::at(db,1000)?,expected[999]);
         assert_eq!(events::by_id(db,expected[999].base.id)?,Some(expected[999].clone()));
-        db.trace_v2(TraceEventCodes::empty(),None);
+        db.trace_v2(TraceEventCodes::empty(),None::<fn(TraceEvent<'_>)>)?;
         Ok(())
     }).unwrap();
 }
