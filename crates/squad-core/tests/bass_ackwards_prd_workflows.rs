@@ -1322,3 +1322,290 @@ async fn captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_t
     );
     f.assert_ledger();
 }
+
+#[tokio::test]
+async fn captured_c_merge_requests_the_actual_frozen_word_and_token_limits() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    h.send("@all $bass_ackwards_prd CAPTURED_C_MERGE EMPTY_ROUNDS [Staged PRD: bounded stages] public status page");
+    h.pump().await;
+    let bodies = f.fake.captured_bodies().await;
+    let merges = bodies
+        .iter()
+        .filter(|body| {
+            body["response_format"]["json_schema"]["schema"]["properties"]
+                .get("milestones")
+                .is_some()
+        })
+        .collect::<Vec<_>>();
+    assert!(!merges.is_empty());
+    for request in merges {
+        let prompt = request["messages"][1]["content"].as_str().unwrap();
+        assert!(
+            prompt.contains("600 prose words") && prompt.contains("2048 visible tokens"),
+            "the admitted C merge was600words/2048tokens; a generic2400-word instruction must not override the frozen request limits"
+        );
+    }
+}
+
+#[tokio::test]
+async fn captured_c_changed_judge_reuses_admitted_material_and_trees_after_legacy_restart() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    let captured: Value =
+        serde_json::from_str(include_str!("fixtures/prd-demo-c/input-1.json")).unwrap();
+    let goal = format!(
+        "CAPTURED_C_MERGE EMPTY_ROUNDS {}",
+        captured["endResult"].as_str().unwrap()
+    );
+    h.send(&format!("@all $bass_ackwards_prd {goal}"));
+    h.pump_until(Some(BassAckwardsPrdStatus::Merging)).await;
+    let old = h.state().contest_id;
+    let original: squad_protocol::bass_ackwards_prd::BassAckwardsPrdSetup = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::setup(db, old))
+        .unwrap();
+    let trees: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, old, "trees"))
+        .unwrap();
+    // Restore the legacy failed-merge checkpoint that the released C session retained.
+    let id = EventId::new();
+    h.store
+        .commit(
+            id,
+            "fixture-legacy-checkpoint".into(),
+            id.to_string(),
+            move |tx, g| {
+                let mut state = squad_store::bass_ackwards_prd::state(tx, old)?;
+                let version = state.state_version;
+                state.state = BassAckwardsPrdStatus::Failed;
+                state.state_version += 1;
+                state.terminal_reason = Some(Text::new("judge_failed").unwrap());
+                squad_core::router::bass_ackwards_prd::save(tx, g, id, &state, Some(version))?;
+                Ok(g.accepted(id))
+            },
+        )
+        .unwrap();
+    let question:EventId=h.store.call(move|db|{
+        let raw:String=db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[old.to_string()],|row|row.get(0))?;
+        Ok(raw.parse().unwrap())
+    }).unwrap();
+    drop(h);
+    f.config.judge.model = "fixture/member2".into();
+    let h = Harness::new(&f);
+    h.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET context_length=65536 WHERE slug='fixture/member2'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let source = SavedFollowup {
+        mode: FollowupMode::Prd,
+        question,
+        plan: None,
+        final_entries: vec![],
+        findings: vec![],
+        participants: f
+            .config
+            .agents
+            .iter()
+            .map(|agent| agent.nick.clone())
+            .collect(),
+        leader: None,
+        summary: true,
+        prd_staged: true,
+        prd_free_roster: false,
+    };
+    let before = f.fake.captured_bodies().await.len();
+    let quote = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(quote, RequestResult::Rejected { .. }),
+        "retained merge must be quoted against its old admitted source: {quote:?}"
+    );
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        before,
+        "quoting cannot rebuild trees or call a judge"
+    );
+    let started = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(started, RequestResult::Rejected { .. }),
+        "checked retained merge must start: {started:?}"
+    );
+    h.pump().await;
+    let current = h.state();
+    assert_ne!(current.contest_id, old);
+    assert_eq!(current.state, BassAckwardsPrdStatus::Complete);
+    let setup = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::setup(db, current.contest_id))
+        .unwrap();
+    assert_eq!(
+        setup.end_result, original.end_result,
+        "new judge context must never recompute an admitted summary"
+    );
+    assert_eq!(setup.today, original.today);
+    let retained: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, current.contest_id, "trees"))
+        .unwrap();
+    assert_eq!(retained, trees);
+    let rebuilt:i64=h.store.call(move|db|Ok(db.query_row("SELECT COUNT(*) FROM work WHERE contest_id=? AND kind IN ('bass_ackwards_prd.done','bass_ackwards_prd.freeze','bass_ackwards_prd.tree')",[current.contest_id.to_string()],|row|row.get(0))?)).unwrap();
+    assert_eq!(
+        rebuilt, 0,
+        "a retained merge admission never starts earlier successful stages"
+    );
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn retained_explicit_failed_free_judge_never_selects_paid_room_alternatives() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    h.send(
+        "@all $bass_ackwards_prd EMPTY_ROUNDS [Staged PRD: retained free-judge guard] status page",
+    );
+    h.pump_until(Some(BassAckwardsPrdStatus::Merging)).await;
+    let old = h.state().contest_id;
+    let trees: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, old, "trees"))
+        .unwrap();
+    let id = EventId::new();
+    h.store
+        .commit(
+            id,
+            "fixture-legacy-free-judge".into(),
+            id.to_string(),
+            move |tx, g| {
+                let mut state = squad_store::bass_ackwards_prd::state(tx, old)?;
+                let version = state.state_version;
+                state.state = BassAckwardsPrdStatus::Failed;
+                state.state_version += 1;
+                state.terminal_reason = Some(Text::new("judge_failed").unwrap());
+                // This durable inherited physical history also works without a UsageRecord.
+                squad_store::bass_ackwards_prd::put(
+                    tx,
+                    old,
+                    "merge_failed_models",
+                    &std::collections::BTreeSet::from(["fixture/freejudge".to_owned()]),
+                )?;
+                squad_core::router::bass_ackwards_prd::save(tx, g, id, &state, Some(version))?;
+                Ok(g.accepted(id))
+            },
+        )
+        .unwrap();
+    let question:EventId=h.store.call(move|db|{
+        let raw:String=db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[old.to_string()],|row|row.get(0))?;
+        Ok(raw.parse().unwrap())
+    }).unwrap();
+    drop(h);
+    f.config.judge.model = "fixture/freejudge".into();
+    let h = Harness::new(&f);
+    h.store.call(|db|{db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}' WHERE slug='fixture/freejudge'",[])?;Ok(())}).unwrap();
+    let source = SavedFollowup {
+        mode: FollowupMode::Prd,
+        question,
+        plan: None,
+        final_entries: vec![],
+        findings: vec![],
+        participants: f
+            .config
+            .agents
+            .iter()
+            .map(|agent| agent.nick.clone())
+            .collect(),
+        leader: None,
+        summary: false,
+        prd_staged: false,
+        prd_free_roster: false,
+    };
+    let before = f.fake.captured_bodies().await.len();
+    let quote = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        panic!("expected a checked retained quote: {quote:?}")
+    };
+    assert_eq!(
+        estimate.reserved_usd, 0.,
+        "an explicit free judge cannot silently become a paid room member merely because the automatic free-overlay flag is false"
+    );
+    let started = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(started, RequestResult::Rejected { .. }),
+        "zero-cost retained assembly must remain available: {started:?}"
+    );
+    h.pump().await;
+    let current = h.state();
+    assert_eq!(current.state, BassAckwardsPrdStatus::Complete);
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        before,
+        "no fresh free judge exists, so the retained trees must assemble locally rather than call a paid member"
+    );
+    let retained: Value = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, current.contest_id, "trees"))
+        .unwrap();
+    assert_eq!(retained, trees);
+    let report: squad_protocol::bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, current.contest_id, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("assembled without a judge merge"));
+    f.assert_ledger();
+}

@@ -142,6 +142,65 @@ pub(crate) fn terminal(
             }
         }
     }
+    if squad_protocol::bass_ackwards_prd::judge(&work.kind)
+        && work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd)
+        && (failure.provider_status.is_some()
+            || matches!(
+                failure.code,
+                ErrorCode::PROVIDER_TIMEOUT
+                    | ErrorCode::RATE_LIMITED
+                    | ErrorCode::PROVIDER_ERROR
+                    | ErrorCode::PROVIDER_NETWORK_ERROR
+                    | ErrorCode::CONTEXT_TOO_LARGE
+                    | ErrorCode::MODE_INVALID_OUTPUT
+                    | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
+                    | ErrorCode::JUDGE_INVALID_VERDICT
+            ))
+    {
+        let model = meta["binding"]["model"]
+            .as_str()
+            .ok_or(StoreError::Unavailable)?;
+        let mut failed: std::collections::BTreeSet<String> = meta
+            .get("failedModels")
+            .cloned()
+            .map(serde_json::from_value)
+            .transpose()?
+            .unwrap_or_default();
+        failed.insert(model.to_owned());
+        let recovery = failure.recovery.get_or_insert_with(|| RecoveryDecision {
+            options: vec![
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "m".into(),
+                    label: "Choose another judge".into(),
+                    selected: true,
+                    action: RecoveryAction::Models,
+                    draft: None,
+                },
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "q".into(),
+                    label: "Keep the saved work and return".into(),
+                    selected: false,
+                    action: RecoveryAction::Cancel,
+                    draft: None,
+                },
+            ],
+            details: serde_json::json!({}),
+        });
+        if !recovery.details.is_object() {
+            let previous = std::mem::replace(&mut recovery.details, serde_json::json!({}));
+            if !previous.is_null() {
+                recovery.details["previousDetails"] = previous;
+            }
+        }
+        recovery.details["prdFailedJudgeModel"] = model.into();
+        recovery.details["failedJudgeModels"] = serde_json::to_value(failed)?;
+        recovery.details["prdJudgeStage"] =
+            squad_protocol::bass_ackwards_prd::composition(&work.kind)
+                .ok_or(StoreError::Unavailable)?
+                .into();
+    }
     let seq = group.push(
         tx,
         envelope(
@@ -332,9 +391,9 @@ pub fn start(
             tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
         }
         let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
-        let grant = ExecutionGrant { binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
+        let mut grant = ExecutionGrant { binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-        match squad_store::accounting::start_priced(tx, &grant, group.accepted_at, &day, input_tokens, max) {
+        match squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max) {
             Ok(()) => Ok(RequestResult::Internal(InternalResult::Started(grant))),
             Err(refusal) if refusal.domain_code().is_some() => {
                 let code = refusal.domain_code().expect("matched domain refusal");

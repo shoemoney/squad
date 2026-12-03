@@ -23,6 +23,12 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Accept formatting-only evidence quotations through one source-span matcher while rejecting invented, paraphrased or incomplete replies; make attack retries change their input and retain usable partial findings.
+- Preserve successful PRD trees across judge repair and resume; try remaining eligible judges and save an explicitly disclosed local assembly when merge judges are exhausted.
+- Review the complete paid chain before its first stage, offer proven relative price presets, restore exact session seats, and support judge-only repair without writing isolated settings to a global file.
+- Admit likely-affordable stages under an immutable remaining-budget ceiling, fund each actual call including reasoning and fees, and enforce the funded output allowance on the provider request.
+- Distinguish Nancy-stage findings from retained earlier risks and label replaced admission refusals as superseded in history.
+
 - Open guided model setup on a first interactive launch when a process credential exists but no model settings have been saved.
 - Ship concrete fallback member IDs and packaged provider metadata for defaults and existing qualified paid choices; load the recommended free Ernie judge without claiming complete four-probe qualification.
 - Version the default-roster billing notice with the installed release instead of displaying the historical v0.6.0 announcement.

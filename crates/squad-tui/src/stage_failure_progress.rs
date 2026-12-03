@@ -212,6 +212,9 @@ impl App {
         if let Some(selected) = selected {
             menu.selected = selected;
         }
+        if changed && !repeated {
+            menu.title.push("The model bindings changed. Retry uses the new selection and the kept source; completed work remains saved.".into());
+        }
         if models_tried {
             menu.title.push("The model chooser was already offered for this request. The next option uses another recovery path.".into());
         }

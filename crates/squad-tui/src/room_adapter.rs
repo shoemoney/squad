@@ -247,6 +247,8 @@ pub struct RoomDraft {
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
     pub prd_free_scan: bool,
+    pub prd_judge_repair: Option<Vec<String>>,
+    pub accepted_explicit_prd_judge: bool,
     pub paid_price_class: Option<crate::wizard::PaidPriceClass>,
     pub exhausted_patch_models: Vec<String>,
     pub minimum_model_context: Option<u64>,
@@ -266,6 +268,8 @@ impl RoomDraft {
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
             prd_free_scan: app.prd_free_scan_requested,
+            prd_judge_repair: app.prd_judge_repair.clone(),
+            accepted_explicit_prd_judge: false,
             paid_price_class: app.guided_chain_price_class,
             exhausted_patch_models: app
                 .now_what
@@ -332,6 +336,16 @@ impl RoomDraft {
         }
     }
     pub fn restore(self, app: &mut crate::app::App) {
+        if self.accepted_explicit_prd_judge {
+            // The old free-roster overlay chooses its own judge. An explicit
+            // accepted judge must survive into the next checked quote instead.
+            if let Some(source) = &mut app.now_what.prd_recovery.source {
+                source.prd_free_roster = false;
+            }
+            if let Err(error) = app.persist_plan_chains() {
+                app.now_what.chain_error = Some(error);
+            }
+        }
         app.input = self.input;
         app.quotes = self.quotes;
         app.recovery_entry_tokens = self.entry_tokens;

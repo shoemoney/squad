@@ -55,10 +55,9 @@ impl PlanChain {
     pub fn fixed(&self) -> usize {
         self.findings.iter().filter(|f| f.fixed).count()
     }
-    pub fn using(&self) -> String {
+    pub fn finding_summary(&self) -> String {
         format!(
-            "Using: {}, {} surviving {}, {} fixed",
-            self.plan_label,
+            "{} surviving {}, {} fixed",
             self.surviving(),
             if self.surviving() == 1 {
                 "finding"
@@ -67,6 +66,26 @@ impl PlanChain {
             },
             self.fixed()
         )
+    }
+    pub fn nancy_finding_summary(&self, source: &std::path::Path) -> String {
+        let current = self
+            .findings
+            .iter()
+            .filter(|finding| finding.source == source && !finding.fixed)
+            .count();
+        let earlier = self.surviving().saturating_sub(current);
+        format!(
+            "{} in the plan chain. This Nancy stage: {current} open reasons; {earlier} earlier {} retained.",
+            self.finding_summary(),
+            if earlier == 1 {
+                "finding is"
+            } else {
+                "findings are"
+            }
+        )
+    }
+    pub fn using(&self) -> String {
+        format!("Using: {}, {}", self.plan_label, self.finding_summary())
     }
     pub fn summary(&self) -> String {
         let mut labels = Vec::new();

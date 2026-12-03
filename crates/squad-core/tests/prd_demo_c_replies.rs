@@ -25,15 +25,65 @@ fn recorded_c_merge_failures_preserve_actual_diagnostics_and_limits() {
             Ok(reply) => {
                 bass_ackwards_prd::validate_output(&WorkKind::BassAckwardsPrdMerge, &data, &reply)
                     .unwrap();
-                assert!(
-                    bass_ackwards_prd::prose_words(&reply) > 600,
-                    "the recorded complete response exceeded the actual budget"
+                assert_eq!(
+                    bass_ackwards_prd::prose_words(&reply),
+                    if index == 2 { 767 } else { 1059 },
+                    "the exact retained reply must reproduce its recorded word-budget rejection"
                 );
             }
             Err(_) => assert_eq!(
                 case["finishReason"], "length",
                 "only the captured truncated fallback is incomplete JSON"
             ),
+        }
+    }
+}
+
+#[test]
+fn captured_c_trees_assemble_with_every_original_source_and_dependency() {
+    use squad_protocol::bass_ackwards_prd::*;
+    let data: Value =
+        serde_json::from_str(include_str!("fixtures/prd-demo-c/input-1.json")).unwrap();
+    let done: BassAckwardsPrdDone = serde_json::from_value(data["done"].clone()).unwrap();
+    let doc =
+        squad_core::orchestrator::bass_ackwards_prd::assemble_trees(&data["trees"], &done).unwrap();
+    validate_output(
+        &WorkKind::BassAckwardsPrdMerge,
+        &data,
+        &serde_json::to_value(&doc).unwrap(),
+    )
+    .unwrap();
+    let referenced = doc
+        .lines()
+        .iter()
+        .flat_map(|line| line.sources.iter().cloned())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        referenced,
+        data["sourceIds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|id| id.as_str().unwrap().to_owned())
+            .collect()
+    );
+    for tree in data["trees"].as_array().unwrap() {
+        for node in tree["tree"]["nodes"].as_array().unwrap() {
+            let id = node["nodeId"].as_str().unwrap();
+            let line = doc
+                .lines()
+                .into_iter()
+                .find(|line| line.sources.iter().any(|source| source == id))
+                .unwrap();
+            assert_eq!(line.text, node["deliverable"].as_str().unwrap());
+            if let Some(parent) = node["parent"].as_str() {
+                let parent = doc
+                    .lines()
+                    .into_iter()
+                    .find(|line| line.sources.iter().any(|source| source == parent))
+                    .unwrap();
+                assert!(parent.depends_on.contains(&line.local_id));
+            }
         }
     }
 }

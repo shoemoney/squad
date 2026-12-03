@@ -3572,7 +3572,11 @@ fn session_c_failed_prd_offers_a_direct_judge_only_repair() {
         "opening judge repair must keep all five session members"
     );
     assert!(
-        app.pending.is_none(),
+        !app.now_what.prd_recovery.rebind_participants,
+        "a judge change must preserve the three retained PRD tree participants"
+    );
+    assert!(
+        app.pending.is_none() && app.now_what.pending_request.is_none(),
         "changing a judge must not dispatch provider work before a checked quote"
     );
 }
@@ -3683,7 +3687,7 @@ fn captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admit
                 other => panic!("unreviewed captured event {other}"),
             };
             let mut event = saved_followups::committed(payload);
-            event.commit.seq = Cursor::new(item["seq"].as_u64().unwrap()).unwrap();
+            event.commit.seq = Cursor::new(item["seq"].as_i64().unwrap()).unwrap();
             app.session.reduce(
                 FeedItem::Committed(event),
                 origin,
@@ -3703,4 +3707,90 @@ fn captured_c_admission_refusal_becomes_superseded_when_a_real_recovery_is_admit
             original.next_actions.contains("later") && !original.next_actions.contains("Retry")
         );
     }
+}
+
+#[test]
+fn a_shorter_free_attack_requires_explicit_partial_coverage_approval_and_authoritative_quote() {
+    let mut app = app();
+    let mut free = model();
+    free.pricing = serde_json::json!({"prompt":"0","completion":"0"});
+    app.session.snapshot.models = catalog(free);
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.now_what_event(&key(KeyCode::Enter));
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.title.join(" ").contains("partial coverage"));
+    assert!(
+        matches!(&app.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::BlowItUp && source.summary)
+    );
+    assert!(!menu.options[0].label.contains("paid work"));
+}
+
+#[test]
+fn failed_attack_model_recovery_carries_only_actual_current_attack_bindings_without_usage() {
+    let mut shell = app();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    saved_followups::attach(&mut shell, &mut result);
+    let current = result.id;
+    shell.now_what.result = Some(result);
+    shell.recovery_review = true;
+    for (contest, member, stage) in [
+        (current, 0, "blow_it_up.attack"),
+        (current, 1, "blow_it_up.attack"),
+        (current, 2, "blow_it_up.challenge"),
+        (ContestId::new(), 3, "blow_it_up.attack"),
+    ] {
+        let work_id = WorkId::new();
+        let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":"MODE_INVALID_OUTPUT","text":"The exact captured attack output remains unusable.","retryable":false,"workId":work_id,"contestId":contest,"recovery":{"options":[{"key":"m","label":"Choose different models","selected":true,"action":"models"}],"details":{"failedModel":format!("fixture/original-physical-{member}"),"failedStage":stage}}})).unwrap();
+        shell
+            .session
+            .snapshot
+            .events
+            .push(saved_followups::committed(EnvelopePayload::WorkState(
+                WorkStateEvent {
+                    work_id,
+                    trigger_event_id: EventId::new(),
+                    target: Target::Member(format!("member{member}").parse().unwrap()),
+                    context_id: ContextId(format!("fixture:{contest}:{member}")),
+                    attempt: 2,
+                    status: WorkStatus::Failed,
+                    error: Some(error),
+                    contest_id: Some(contest),
+                    debate_id: None,
+                    case_id: None,
+                },
+            )));
+    }
+    let draft = squad_tui::room_adapter::RoomDraft::capture(&shell);
+    assert_eq!(
+        draft.exhausted_patch_models,
+        vec![
+            "fixture/original-physical-0".to_owned(),
+            "fixture/original-physical-1".to_owned()
+        ],
+        "member recovery must exclude actual failed attack physical bindings for this material; not a challenge failure, another contest or an inferred current nickname model"
+    );
+}
+
+#[test]
+fn enter_during_a_failed_stage_save_waits_instead_of_leaving_the_chain() {
+    let mut app = app();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    result.saved = None;
+    let id = result.id;
+    app.now_what.result = Some(result);
+    app.now_what.saving = true;
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_ne!(menu.options[menu.selected].action, Action::Leave);
+    assert!(menu.unavailable.contains_key(&menu.selected));
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(app.now_what.menu.is_some());
+    assert_eq!(app.now_what.result.as_ref().unwrap().id, id);
+    assert!(app.pending.is_none());
+    assert!(!app.now_what.return_to_start);
+    assert!(app.notice.as_ref().unwrap().contains("Saving result"));
 }

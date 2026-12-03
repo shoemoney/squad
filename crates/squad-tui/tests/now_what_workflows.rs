@@ -205,7 +205,7 @@ async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
     if app.now_what.confirmation.is_some() {
         key(app, 'y');
     }
-    let request = app.pending.take().expect("menu action queues request");
+    let request = app.pending.take().unwrap_or_else(|| panic!("menu action {letter} queues request; menu={:?}; notice={:?}; confirmation={:?}; reading={}", app.now_what.menu.as_ref().map(|menu| (&menu.title, menu.selected, &menu.unavailable)),app.notice,app.now_what.confirmation,app.now_what.reading));
     let Request::FollowupStart { request_id, .. } = &request else {
         panic!("saved-reference follow-up");
     };
@@ -1333,14 +1333,47 @@ async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
         };
         estimate
     }
+    // An expensive fourth entrant makes the full roster's likely cost exceed
+    // the complete three-member maximum. This is a genuine refusal under the
+    // remaining-balance cap policy, while roster reduction fully fits.
+    let store = squad_store::Store::open(root.path().join("data/squad.db")).unwrap();
+    let expensive = format!("fixture/{}", source.participants.last().unwrap());
+    store
+        .call(move |db| {
+            let raw: String = db.query_row(
+                "SELECT pricing_json FROM catalog WHERE slug=?",
+                [&expensive],
+                |row| row.get(0),
+            )?;
+            let mut prices: serde_json::Value = serde_json::from_str(&raw)?;
+            for key in ["prompt", "completion", "internal_reasoning", "request"] {
+                if let Some(value) = prices.get(key).cloned() {
+                    let amount = value
+                        .as_str()
+                        .and_then(|value| value.parse::<f64>().ok())
+                        .or_else(|| value.as_f64())
+                        .unwrap();
+                    prices[key] = (amount * 1000.).to_string().into();
+                }
+            }
+            db.execute(
+                "UPDATE catalog SET pricing_json=? WHERE slug=?",
+                [prices.to_string(), expensive],
+            )?;
+            Ok(())
+        })
+        .unwrap();
     let original = quote(&room, source.clone()).await;
     let mut two = source.clone();
     two.participants.truncate(3);
     two.leader = two.participants.first().cloned();
     let reduced = quote(&room, two).await;
     assert!(reduced.reserved_usd < original.reserved_usd);
-    let remaining = (original.reserved_usd + reduced.reserved_usd) / 2.;
-    let store = squad_store::Store::open(root.path().join("data/squad.db")).unwrap();
+    assert!(
+        original.estimated_usd > reduced.reserved_usd,
+        "fixture must refuse the full likely cost while fully covering the reduced roster"
+    );
+    let remaining = (original.estimated_usd + reduced.reserved_usd) / 2.;
     let day = room.state().await.daily_spend.day;
     let spend_day = day.clone();
     store

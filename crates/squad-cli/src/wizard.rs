@@ -187,6 +187,8 @@ pub struct SavedSetup {
     pub environment: BTreeMap<String, String>,
     pub path: PathBuf,
     pub resume: Option<String>,
+    /// Exact active config for a judge-only handoff; never serialized to disk.
+    pub session_config: Option<SquadConfig>,
 }
 fn stopped(event: &Event) -> bool {
     matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (bindings::matches(key, Action::Escape) || bindings::matches(key, Action::Quit)))
@@ -402,6 +404,7 @@ pub async fn run_with_min_context(
         false,
         &[],
         None,
+        None,
     )
     .await
 }
@@ -421,6 +424,7 @@ pub async fn run_prd_free_recovery(
         None,
         true,
         &[],
+        None,
         None,
     )
     .await
@@ -443,6 +447,7 @@ pub async fn run_patch_model_recovery(
         false,
         excluded,
         None,
+        None,
     )
     .await
 }
@@ -463,9 +468,31 @@ pub async fn run_paid_price_recovery(
         false,
         &[],
         Some(class),
+        None,
     )
     .await
 }
+/// Replace only the failed PRD judge. Members and retained tree sources stay intact.
+pub async fn run_prd_judge_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+    failed: &[String],
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(
+        options,
+        environment,
+        Some(existing),
+        true,
+        None,
+        false,
+        &[],
+        None,
+        Some(failed),
+    )
+    .await
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn run_with_recovery_class(
     options: &LoadOptions,
@@ -476,6 +503,7 @@ async fn run_with_recovery_class(
     prd_free_recovery: bool,
     excluded_patch_models: &[String],
     paid_class: Option<squad_tui::wizard::PaidPriceClass>,
+    judge_recovery: Option<&[String]>,
 ) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
     let result = run_inner(
@@ -487,6 +515,7 @@ async fn run_with_recovery_class(
         prd_free_recovery,
         excluded_patch_models,
         paid_class,
+        judge_recovery,
     )
     .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
@@ -504,6 +533,7 @@ async fn run_inner(
     prd_free_recovery: bool,
     excluded_patch_models: &[String],
     paid_class: Option<squad_tui::wizard::PaidPriceClass>,
+    judge_recovery: Option<&[String]>,
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -1088,7 +1118,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             .map(|m| m.nick.as_str())
             .collect::<Vec<_>>();
         let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
-        let mut picker = Picker::new(candidates, report, free_only);
+        // Picker eligibility follows the scan the user approved, rather than
+        // whether their account happens to have paid credits available.
+        let mut picker = Picker::new(candidates, report, !include_paid);
         picker.preferred_judge = catalog
             .candidates
             .iter()
@@ -1182,6 +1214,67 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             } else {
                 "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
             };
+        }
+        if let Some(failed) = judge_recovery {
+            let current = existing.ok_or("Judge repair requires an active room.")?;
+            let choices = judge_recovery_choices(&picker, current, failed);
+            let mut menu = judge_recovery_menu(&picker, current, &choices, 0);
+            loop {
+                let theme = setup_theme(guard.capabilities().background);
+                terminal
+                    .draw(|f| menu.render(f.area(), f.buffer_mut(), &theme, false))
+                    .map_err(|_| "Cannot draw judge selection.")?;
+                let event = next_event(&mut guard, &mut pending)
+                    .await
+                    .map_err(|_| "Cannot read judge selection.")?;
+                if interrupted(&event) {
+                    if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
+                        return Ok(None);
+                    }
+                    continue;
+                }
+                if stopped(&event) {
+                    return Ok(None);
+                }
+                if let Event::Key(event) = event
+                    && event.kind != KeyEventKind::Release
+                {
+                    use squad_tui::widgets::menu::Choice;
+                    if let Choice::Selected(action) = menu.key(event) {
+                        match action {
+                            JudgeSelection::Back => return Ok(None),
+                            JudgeSelection::Rescan => {
+                                force_scan = true;
+                                continue 'setup;
+                            }
+                            JudgeSelection::Page(page) => {
+                                menu = judge_recovery_menu(&picker, current, &choices, page)
+                            }
+                            JudgeSelection::Model(index) => {
+                                let judge = &choices[index].model;
+                                let members = session_member_candidates(current);
+                                let checked = vec![true; members.len()];
+                                if !session_only_destination(&path, reuse_session) {
+                                    save(&path, &key, &members, &checked, judge)?;
+                                }
+                                env = judge_recovery_environment(env, current, judge);
+                                let mut next = current.clone();
+                                next.judge.model = judge.clone();
+                                next.openrouter_api_key = scan.openrouter_api_key.clone();
+                                crate::sessions::remember_config(&next)
+                                    .map_err(|error| error.message)?;
+                                squad_tui::startup::handoff(guard, terminal);
+                                return Ok(Some(SavedSetup {
+                                    environment: env,
+                                    path,
+                                    resume: scan_session.as_ref().map(|session| session.id.clone()),
+                                    session_config: Some(next),
+                                }));
+                            }
+                        }
+                    }
+                }
+            }
         }
         let mut picker_help: Option<squad_tui::widgets::help::HelpState> = None;
         loop {
@@ -1357,22 +1450,225 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             picker.message="No working judge answered. Press r to rescan (recommended), q to change your key, or Esc to go back.".into();
                             continue;
                         };
-                        save(&path,&key,&picker.candidates,&picker.checked,judge)?;
+                        if !session_only_destination(&path, reuse_session) {
+                            save(&path,&key,&picker.candidates,&picker.checked,judge)?;
+                        }
                         let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
                         env.retain(|k,_|!k.starts_with("SQUAD_MODEL_") && k!="SQUAD_JUDGE_FALLBACKS" && member_setting_kept(k,&selected_names));
                         for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
                         env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
                         remember_selected_roster(&scan, options, &env, &path)?;
-                        squad_tui::startup::announce_saved(&path);
+                        if !session_only_destination(&path, reuse_session) {
+                            squad_tui::startup::announce_saved(&path);
+                        }
                         squad_tui::startup::handoff(guard, terminal);
-                        return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
+                        return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone()),session_config:None}));
                     }
                     _=>(),
                 }
             }
         }
     }
+}
+
+#[derive(Clone, Copy)]
+enum JudgeSelection {
+    Model(usize),
+    Page(usize),
+    Rescan,
+    Back,
+}
+
+fn judge_recovery_menu(
+    picker: &Picker,
+    current: &SquadConfig,
+    choices: &[&PingResult],
+    page: usize,
+) -> squad_tui::widgets::menu::Menu<JudgeSelection> {
+    use squad_tui::widgets::menu::{Menu, OptionRow};
+    const PAGE: usize = 8;
+    let row = |key, label: String, description: String, action| OptionRow {
+        key,
+        label,
+        compact_label: None,
+        description,
+        price: None,
+        action,
+    };
+    let mut rows = choices.iter().enumerate().skip(page * PAGE).take(PAGE).enumerate().map(|(offset, (index, result))| {
+        let paid_to_free = !judge_is_free(current) && result.free;
+        let mut description = if paid_to_free { "PAID → FREE judge replacement. All paid members stay unchanged. Free judges are limited. Review the PRD quote before approval.".to_owned() } else { "Save only this fresh judge; keep all room members and saved PRD trees. Review the PRD quote before provider work.".to_owned() };
+        if !picker.proven.contains(&result.model) { description.push_str(" Full catalog proof is incomplete; role/readiness evidence only."); }
+        row(['a','b','c','d','e','f','g','i'][offset], format!("{} ({})", result.model, if result.free { "FREE $0" } else { "PAID" }), description, JudgeSelection::Model(index))
+    }).collect::<Vec<_>>();
+    if page > 0 {
+        rows.push(row(
+            'p',
+            "Previous judges".into(),
+            "Keep the current room unchanged".into(),
+            JudgeSelection::Page(page - 1),
+        ));
+    }
+    if (page + 1) * PAGE < choices.len() {
+        rows.push(row(
+            'n',
+            "More judges".into(),
+            "See the next fresh ready judges".into(),
+            JudgeSelection::Page(page + 1),
+        ));
+    }
+    rows.push(row(
+        'r',
+        "Rescan judges".into(),
+        "Recheck health within the same approved budget".into(),
+        JudgeSelection::Rescan,
+    ));
+    rows.push(row(
+        'q',
+        "Back to the failed PRD".into(),
+        "No judge, member or saved tree changes".into(),
+        JudgeSelection::Back,
+    ));
+    let exit = rows.len() - 1;
+    let mut title = vec![
+        "Change the judge".into(),
+        format!("Current judge: {}", current.judge.model),
+        format!(
+            "All {} room members and saved PRD trees are kept. Same price class first.",
+            current.agents.len()
+        ),
+    ];
+    if choices.is_empty() {
+        title.push(
+            "No fresh ready judge answered. Rescan is selected; Back keeps saved evidence.".into(),
+        );
+    }
+    let mut menu = Menu::new(title, rows, exit);
+    menu.hint = if choices.is_empty() {
+        "Enter/r rescan (selected) · Esc/q back with saved trees"
+    } else {
+        "↑/↓ j/k choose · Enter save judge and review PRD · r rescan · Esc/q back"
+    }
+    .into();
+    menu
+}
+
+// Explicit null input isolates a room from global configuration. Repairs are
+// durable in its nonsecret session-roster; the credential remains in memory.
+fn session_only_destination(path: &Path, reuse_session: bool) -> bool {
+    reuse_session && (path == Path::new("/dev/null") || path == Path::new("NUL"))
+}
+
+fn judge_is_free(config: &SquadConfig) -> bool {
+    crate::sessions::saved_resolution(&config.data_dir)
+        .ok()
+        .flatten()
+        .and_then(|snapshot| snapshot.judge.model)
+        .filter(|model| model.id == config.judge.model)
+        .map_or_else(
+            || config.judge.model.ends_with(":free"),
+            |model| model.is_free(),
+        )
+}
+
+fn judge_recovery_choices<'a>(
+    picker: &'a Picker,
+    existing: &SquadConfig,
+    failed: &[String],
+) -> Vec<&'a PingResult> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut choices = picker
+        .results
+        .iter()
+        .chain(picker.judge.iter())
+        .filter(|result| {
+            result.ok
+                && result.price_known
+                && (result.contest_readiness() == squad_core::ping::readiness::Readiness::Ready
+                    || (picker.preferred_judge.as_deref() == Some(result.model.as_str())
+                        && result.contest_readiness()
+                            != squad_core::ping::readiness::Readiness::NotReady))
+                && result.model != existing.judge.model
+                && !failed.contains(&result.model)
+                && seen.insert(result.model.clone())
+        })
+        .collect::<Vec<_>>();
+    let free = judge_is_free(existing);
+    choices.sort_by(|a, b| {
+        (a.free != free)
+            .cmp(&(b.free != free))
+            .then_with(|| {
+                let pa = picker
+                    .reply_prices
+                    .get(&a.nick)
+                    .copied()
+                    .unwrap_or(f64::MAX);
+                let pb = picker
+                    .reply_prices
+                    .get(&b.nick)
+                    .copied()
+                    .unwrap_or(f64::MAX);
+                pa.total_cmp(&pb)
+            })
+            .then_with(|| a.model.cmp(&b.model))
+    });
+    choices
+}
+
+fn session_member_candidates(config: &SquadConfig) -> Vec<PickerCandidate> {
+    config
+        .agents
+        .iter()
+        .enumerate()
+        .map(|(order, agent)| PickerCandidate {
+            id: agent.model.clone(),
+            nick: agent.nick.to_string(),
+            free: agent.model.ends_with(":free"),
+            note: Some("Current room member; kept unchanged".into()),
+            order: order as u32,
+            hidden: false,
+        })
+        .collect()
+}
+
+fn judge_recovery_environment(
+    mut env: BTreeMap<String, String>,
+    current: &SquadConfig,
+    judge: &str,
+) -> BTreeMap<String, String> {
+    env.retain(|name, _| {
+        !name.starts_with("SQUAD_MODEL_")
+            && !name.starts_with("SQUAD_PERSONA_")
+            && !name.starts_with("SQUAD_REASONING_EFFORT_")
+    });
+    for agent in &current.agents {
+        let nick = agent.nick.to_string().to_uppercase();
+        env.insert(format!("SQUAD_MODEL_{nick}"), agent.model.clone());
+        env.insert(format!("SQUAD_PERSONA_{nick}"), agent.persona.clone());
+        if let Some(effort) = agent.reasoning_effort {
+            if let Ok(serde_json::Value::String(effort)) = serde_json::to_value(effort) {
+                env.insert(format!("SQUAD_REASONING_EFFORT_{nick}"), effort);
+            }
+        }
+    }
+    env.insert("SQUAD_JUDGE_MODEL".into(), judge.into());
+    env.insert(
+        "SQUAD_JUDGE_FALLBACKS".into(),
+        current
+            .judge
+            .conflict_fallbacks
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(","),
+    );
+    if let Ok(serde_json::Value::String(effort)) =
+        serde_json::to_value(current.judge.reasoning_effort)
+    {
+        env.insert("SQUAD_JUDGE_REASONING_EFFORT".into(), effort);
+    }
+    env
 }
 
 fn remember_selected_roster(
@@ -1480,10 +1776,7 @@ fn recovery_candidates(
                     saved_free.unwrap_or(candidate.id == agent.model && candidate.free);
                 candidate.id = agent.model.clone();
                 candidate.hidden = false;
-            } else if !candidates
-                .iter()
-                .any(|candidate| candidate.id == agent.model)
-            {
+            } else {
                 candidates.push(PickerCandidate {
                     id: agent.model.clone(),
                     nick: agent.nick.to_string(),
@@ -1728,10 +2021,10 @@ fn restore_picker_selection(picker: &mut Picker, existing: Option<&SquadConfig>)
             result.ok
                 && result.price_known
                 && (!picker.free_only || result.free)
-                && config
-                    .agents
-                    .iter()
-                    .any(|agent| agent.model == candidate.id || agent.model == result.model)
+                && config.agents.iter().any(|agent| {
+                    agent.nick.as_str() == candidate.nick
+                        && (agent.model == candidate.id || agent.model == result.model)
+                })
         })
         .collect();
     if checked.iter().any(|checked| *checked) {
@@ -3024,6 +3317,270 @@ mod patch_recovery_tests {
         assert_eq!(
             picker.message, reason,
             "pressing Enter again must retain the available recovery paths"
+        );
+    }
+}
+
+#[cfg(test)]
+mod session_c_judge_tests {
+    use super::*;
+
+    fn room(root: &Path) -> (LoadOptions, SquadConfig) {
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.into()),
+            working_dir: root.into(),
+            config_dir: None,
+            default_data_dir: root.into(),
+        };
+        let env = BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+            (
+                "SQUAD_MODEL_CLAUDE".into(),
+                "anthropic/claude-haiku-5.5".into(),
+            ),
+            ("SQUAD_MODEL_OPENAI".into(), "openai/gpt-6.1-sol".into()),
+            ("SQUAD_MODEL_GEMINI".into(), "google/gemini-4-neon".into()),
+            ("SQUAD_MODEL_GROK".into(), "x-ai/grok-4.3".into()),
+            (
+                "SQUAD_MODEL_DEEPSEEK".into(),
+                "deepseek/deepseek-v4.1-flash".into(),
+            ),
+            (
+                "SQUAD_JUDGE_MODEL".into(),
+                "anthropic/claude-haiku-5.5".into(),
+            ),
+            (
+                "SQUAD_JUDGE_FALLBACKS".into(),
+                "openai,gemini,grok,deepseek".into(),
+            ),
+        ]);
+        let config = load_scan_config(&options, &env).unwrap();
+        (options, config)
+    }
+
+    fn ready(nick: &str, model: &str, free: bool) -> PingResult {
+        PingResult {
+            nick: nick.into(),
+            model: model.into(),
+            free,
+            price_known: true,
+            ok: true,
+            detail: "fixture".into(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+            readiness: Some(squad_core::ping::readiness::Check {
+                status: squad_core::ping::readiness::Readiness::Ready,
+                reason: "fixture".into(),
+                catalog_version: "fixture".into(),
+                checked_at: 0,
+            }),
+        }
+    }
+
+    #[test]
+    fn session_c_judge_repair_excludes_failed_physical_bindings_and_prefers_paid() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let results = vec![
+            ready("free", "baidu/ernie-5.5-flash-preview:free", true),
+            ready("claude", &config.judge.model, false),
+            ready("deepseek", "deepseek/deepseek-v4.1-flash", false),
+            ready("openai", "openai/gpt-6.1-sol", false),
+            ready("alias", "openai/gpt-6.1-sol", false),
+        ];
+        let candidates = results
+            .iter()
+            .enumerate()
+            .map(|(i, result)| PickerCandidate {
+                id: result.model.clone(),
+                nick: result.nick.clone(),
+                free: result.free,
+                note: None,
+                order: i as u32,
+                hidden: false,
+            })
+            .collect();
+        let picker = Picker::new(
+            candidates,
+            squad_core::ping::PingReport {
+                models: results,
+                notice: None,
+            },
+            false,
+        );
+        let failed = vec!["deepseek/deepseek-v4.1-flash".into()];
+        let choices = judge_recovery_choices(&picker, &config, &failed);
+        assert_eq!(
+            choices.iter().map(|r| r.model.as_str()).collect::<Vec<_>>(),
+            vec!["openai/gpt-6.1-sol", "baidu/ernie-5.5-flash-preview:free"]
+        );
+        let all_paid_failed = vec![
+            "deepseek/deepseek-v4.1-flash".into(),
+            "openai/gpt-6.1-sol".into(),
+        ];
+        let free = judge_recovery_choices(&picker, &config, &all_paid_failed);
+        assert_eq!(free.len(), 1);
+        assert!(
+            free[0].free,
+            "free fallback is offered only when the paid bindings are exhausted"
+        );
+        let menu = judge_recovery_menu(&picker, &config, &free, 0);
+        assert_eq!(menu.selected, 0);
+        assert!(
+            menu.title
+                .iter()
+                .any(|line| line.contains(&config.judge.model))
+        );
+        assert!(menu.options[0].description.contains("PAID → FREE"));
+        assert!(
+            menu.options[0]
+                .description
+                .contains("members stay unchanged")
+        );
+        assert!(matches!(
+            menu.options[menu.exit].action,
+            JudgeSelection::Back
+        ));
+    }
+
+    #[test]
+    fn session_c_judge_save_keeps_all_five_members_and_native_session_only() {
+        let root = tempfile::tempdir().unwrap();
+        let (options, mut config) = room(root.path());
+        config.agents[0].persona = "Keep this member instruction".into();
+        config.agents[0].reasoning_effort = Some(squad_protocol::config::ReasoningEffort::High);
+        let env = judge_recovery_environment(
+            BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+                ("SQUAD_MODEL_OLD".into(), "fixture/obsolete".into()),
+            ]),
+            &config,
+            "openai/gpt-6.1-sol",
+        );
+        let next = load_scan_config(&options, &env).unwrap();
+        assert_eq!(next.agents, config.agents);
+        assert_eq!(next.judge.model, "openai/gpt-6.1-sol");
+        assert_eq!(
+            next.judge.conflict_fallbacks,
+            config.judge.conflict_fallbacks
+        );
+        assert_eq!(next.judge.reasoning_effort, config.judge.reasoning_effort);
+        let prior = serde_json::json!({
+            "members": config.agents.iter().map(|agent| serde_json::json!({"nick":agent.nick.to_string(),"model":agent.model,"effort":agent.reasoning_effort})).collect::<Vec<_>>(),
+            "judge":config.judge.model,"judge_effort":config.judge.reasoning_effort,"paid":true
+        });
+        std::fs::write(root.path().join("session-roster.json"), prior.to_string()).unwrap();
+        crate::sessions::remember_config(&next).unwrap();
+        let saved: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(root.path().join("session-roster.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(saved["members"], prior["members"]);
+        assert_eq!(saved["judge"], "openai/gpt-6.1-sol");
+        assert!(saved.get("openrouter_api_key").is_none());
+        assert!(session_only_destination(Path::new("/dev/null"), true));
+        assert!(!session_only_destination(Path::new("/dev/null"), false));
+        assert!(!session_only_destination(
+            &root.path().join("settings"),
+            true
+        ));
+    }
+}
+
+#[cfg(test)]
+mod session_c_roster_tests {
+    use super::*;
+
+    #[test]
+    fn session_c_picker_restores_exact_member_nicks_without_ticking_catalog_aliases() {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let exact = [
+            ("claude", "anthropic/claude-haiku-5.5"),
+            ("openai", "openai/gpt-6.1-sol"),
+            ("gemini", "google/gemini-4-neon"),
+            ("grok", "x-ai/grok-4.3"),
+            ("deepseek", "deepseek/deepseek-v4.1-flash"),
+        ];
+        let mut env = BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+            ("SQUAD_JUDGE_MODEL".into(), exact[0].1.into()),
+        ]);
+        for (nick, model) in exact {
+            env.insert(format!("SQUAD_MODEL_{}", nick.to_uppercase()), model.into());
+        }
+        let config = load_scan_config(&options, &env).unwrap();
+        let aliases = [
+            ("claude", "anthropic/claude-opus-5.5"),
+            ("openai", "openai/gpt-6.2-sol"),
+            ("grok", "x-ai/grok-4.7"),
+            ("haiku", exact[0].1),
+            ("sol", exact[1].1),
+            ("neon", exact[2].1),
+            ("flash", exact[4].1),
+        ];
+        let candidates = recovery_candidates(
+            aliases
+                .into_iter()
+                .enumerate()
+                .map(|(i, (nick, id))| PickerCandidate {
+                    nick: nick.into(),
+                    id: id.into(),
+                    free: false,
+                    note: None,
+                    order: i as u32,
+                    hidden: false,
+                })
+                .collect(),
+            Some(&config),
+        );
+        let results = candidates
+            .iter()
+            .map(|candidate| PingResult {
+                nick: candidate.nick.clone(),
+                model: candidate.id.clone(),
+                free: false,
+                price_known: true,
+                ok: true,
+                detail: "fixture".into(),
+                response: None,
+                latency_ms: 0,
+                cached_age_seconds: None,
+                readiness: None,
+            })
+            .collect();
+        let mut picker = Picker::new(
+            candidates,
+            squad_core::ping::PingReport {
+                models: results,
+                notice: None,
+            },
+            false,
+        );
+        picker.apply_proven(exact.iter().map(|(_, id)| id.to_string()).collect());
+        restore_picker_selection(&mut picker, Some(&config));
+        let selected = picker
+            .candidates
+            .iter()
+            .zip(&picker.checked)
+            .filter(|(_, checked)| **checked)
+            .map(|(candidate, _)| (candidate.nick.clone(), candidate.id.clone()))
+            .collect::<BTreeMap<_, _>>();
+        assert_eq!(
+            selected,
+            exact
+                .into_iter()
+                .map(|(nick, id)| (nick.to_string(), id.to_string()))
+                .collect(),
+            "each exact session seat must survive catalog aliases and proof sorting once"
         );
     }
 }

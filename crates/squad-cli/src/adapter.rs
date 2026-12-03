@@ -783,6 +783,7 @@ impl Runtime {
                     if picker {
                         reopening_room = true;
                         let prd_free_scan = final_draft.prd_free_scan;
+                        let prd_judge_repair = final_draft.prd_judge_repair.clone();
                         let paid_price_class = final_draft.paid_price_class;
                         let exhausted_patch_models = final_draft.exhausted_patch_models.clone();
                         draft = Some(final_draft);
@@ -795,7 +796,15 @@ impl Runtime {
                             squad_protocol::config::LoadOptions::from_environment(cwd, environment);
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
-                        let saved = if !exhausted_patch_models.is_empty() {
+                        let saved = if let Some(failed) = &prd_judge_repair {
+                            crate::wizard::run_prd_judge_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                failed,
+                            )
+                            .await
+                        } else if !exhausted_patch_models.is_empty() {
                             crate::wizard::run_patch_model_recovery(
                                 &options,
                                 environment,
@@ -833,19 +842,29 @@ impl Runtime {
                             return Ok((crate::wizard::quit_exit_code(), session_id));
                         }
                         if saved.is_none()
+                            && prd_judge_repair.is_none()
                             && let Some(draft) = &mut draft
                         {
                             draft.edit_after_cancelled_model_repair();
                         }
                         let next = if let Some(saved) = saved {
+                            if prd_judge_repair.is_some()
+                                && let Some(draft) = &mut draft
+                            {
+                                draft.accepted_explicit_prd_judge = true;
+                            }
                             options.env_file = Some(saved.path);
-                            SquadConfig::load_with_env(&options, &saved.environment).map_err(
-                                |e| RoomError {
-                                    code: ErrorCode::CONFIG_INVALID,
-                                    message: e.to_string(),
-                                    retryable: false,
-                                },
-                            )?
+                            if let Some(config) = saved.session_config {
+                                config
+                            } else {
+                                SquadConfig::load_with_env(&options, &saved.environment).map_err(
+                                    |e| RoomError {
+                                        code: ErrorCode::CONFIG_INVALID,
+                                        message: e.to_string(),
+                                        retryable: false,
+                                    },
+                                )?
+                            }
                         } else {
                             config
                         };

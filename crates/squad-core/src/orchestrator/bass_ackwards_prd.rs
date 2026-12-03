@@ -484,3 +484,178 @@ mod redaction_tests {
         );
     }
 }
+
+/// Deterministically preserve accepted tree tasks when no admissible judge can merge them.
+/// The document contains only saved node fields, source IDs and recorded tree dependencies.
+#[allow(clippy::indexing_slicing)]
+pub fn assemble_trees(
+    trees: &serde_json::Value,
+    done: &BassAckwardsPrdDone,
+) -> squad_store::Result<BassAckwardsPrdDocument> {
+    #[derive(serde::Deserialize)]
+    struct LabelledTree {
+        label: String,
+        tree: BassAckwardsPrdTree,
+    }
+    let invalid = squad_store::bass_ackwards_prd::invalid;
+    let trees: Vec<LabelledTree> = serde_json::from_value(trees.clone())?;
+    if trees.len() < 2 {
+        return Err(invalid());
+    }
+    let mut nodes = BTreeMap::new();
+    let mut labels = BTreeSet::new();
+    let mut questions = Vec::new();
+    for tree in &trees {
+        tree.tree.validate().map_err(|_| invalid())?;
+        labels.insert(tree.label.clone());
+        if let Some(note) = &tree.tree.gap_note {
+            questions.push(note.clone());
+        }
+        for node in &tree.tree.nodes {
+            if nodes
+                .insert(node.node_id.clone(), (tree.label.clone(), node.clone()))
+                .is_some()
+            {
+                return Err(invalid());
+            }
+        }
+    }
+    let all_sources = nodes.keys().cloned().collect::<Vec<_>>();
+    let mut ordered = Vec::new();
+    let mut finished = BTreeSet::new();
+    while ordered.len() < nodes.len() {
+        let next = nodes.iter().find(|(id, _)| {
+            !finished.contains(*id)
+                && nodes
+                    .values()
+                    .filter(|(_, child)| child.parent.as_ref() == Some(*id))
+                    .all(|(_, child)| finished.contains(&child.node_id))
+        });
+        let Some((id, value)) = next else {
+            return Err(invalid());
+        };
+        finished.insert(id.clone());
+        ordered.push(value.clone());
+    }
+    let group_size = ordered.len().div_ceil(60).max(1);
+    let group_for: BTreeMap<_, _> = ordered
+        .iter()
+        .enumerate()
+        .map(|(i, (_, node))| (node.node_id.clone(), i / group_size))
+        .collect();
+    let mut lines = Vec::new();
+    for (index, group) in ordered.chunks(group_size).enumerate() {
+        let join = |field: fn(&BassAckwardsPrdNode) -> &str| {
+            group
+                .iter()
+                .map(|(_, node)| {
+                    if group.len() == 1 {
+                        field(node).to_owned()
+                    } else {
+                        format!("[{}] {}", node.node_id, field(node))
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("; ")
+        };
+        let serves = group
+            .iter()
+            .flat_map(|(_, node)| node.serves.iter().cloned())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let mut dependencies = BTreeSet::new();
+        for (_, node) in group {
+            for (_, child) in nodes
+                .values()
+                .filter(|(_, child)| child.parent.as_ref() == Some(&node.node_id))
+            {
+                let child_group = *group_for.get(&child.node_id).ok_or_else(invalid)?;
+                if child_group != index {
+                    dependencies.insert(format!("assembled-line-{}", child_group + 1));
+                }
+            }
+        }
+        lines.push(BassAckwardsPrdLineItem {
+            key: None,
+            local_id: format!("assembled-line-{}", index + 1),
+            text: join(|node| &node.deliverable),
+            owner_role: join(|node| &node.owner_role),
+            precondition: join(|node| &node.precondition),
+            risk: join(|node| &node.risk),
+            serves,
+            depends_on: dependencies.into_iter().collect(),
+            sources: group.iter().map(|(_, node)| node.node_id.clone()).collect(),
+        });
+    }
+    if lines.len() < 2 {
+        return Err(invalid());
+    }
+    let split = lines.len().div_ceil(2);
+    let mut milestones = Vec::new();
+    for (mi, group) in lines.chunks(split).enumerate() {
+        let source_labels = group
+            .iter()
+            .flat_map(|line| line.sources.iter())
+            .filter_map(|id| nodes.get(id).map(|(label, _)| label.clone()))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let phases = group
+            .chunks(8)
+            .enumerate()
+            .map(|(pi, rows)| BassAckwardsPrdPhase {
+                key: None,
+                local_id: format!("assembled-phase-{}-{}", mi + 1, pi + 1),
+                title: format!("Source-backed work {}.{}", mi + 1, pi + 1),
+                line_items: rows.to_vec(),
+            })
+            .collect();
+        milestones.push(BassAckwardsPrdMilestone {
+            key: None,
+            local_id: format!("assembled-milestone-{}", mi + 1),
+            title: format!("Retained source tasks {}", mi + 1),
+            goal: "Complete the recorded tasks and their source dependencies.".into(),
+            phases,
+            provenance: BassAckwardsPrdProvenance {
+                source_labels,
+                note: "Deterministically assembled from accepted saved tree nodes.".into(),
+            },
+        });
+    }
+    questions.truncate(8);
+    let mut document=BassAckwardsPrdDocument {title:"Specification assembled from retained planning trees".into(),overview:"This specification was assembled without a judge merge from accepted saved trees. Recorded source tasks and dependencies are retained; no judge consensus is claimed. Full accepted trees are reproduced in the source appendix.".into(),milestones,overview_provenance:BassAckwardsPrdProvenance {source_labels:labels.into_iter().collect(),note:"Accepted saved trees; no judge merge or consensus.".into()},open_questions:questions};
+    if prose_words(&serde_json::to_value(&document)?) > PRD_WORD_LIMIT {
+        // Bound only the rendered index, never discard the full retained source trees.
+        let excerpt = |text: &str, words: usize| {
+            text.split_whitespace()
+                .take(words)
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        for milestone in &mut document.milestones {
+            for phase in &mut milestone.phases {
+                for line in &mut phase.line_items {
+                    line.text = excerpt(&line.text, 10);
+                    line.owner_role = excerpt(&line.owner_role, 3);
+                    line.precondition = excerpt(&line.precondition, 6);
+                    line.risk = excerpt(&line.risk, 5);
+                }
+            }
+        }
+        for question in &mut document.open_questions {
+            *question = excerpt(question, 12);
+        }
+        document.overview.push_str(
+            " Index fields are excerpts; the appendix preserves every complete source field.",
+        );
+    }
+    let data = serde_json::json!({"done":done,"sourceIds":all_sources,"sourceLabels":document.overview_provenance.source_labels});
+    validate_output(
+        &WorkKind::BassAckwardsPrdMerge,
+        &data,
+        &serde_json::to_value(&document)?,
+    )
+    .map_err(|_| invalid())?;
+    Ok(document)
+}

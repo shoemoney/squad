@@ -137,6 +137,7 @@ impl App {
                             .unavailable
                             .as_ref()
                             .or(stage.source_coverage.as_ref())
+                            .or(stage.context_warning.as_ref())
                             .map(|reason| format!("\n{}: {reason}", stage.stage))
                     })
                     .collect::<String>();
@@ -282,6 +283,14 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
                 ),
             },
         ));
+    }
+    if review
+        .forecast
+        .stages
+        .iter()
+        .any(|stage| stage.context_warning.is_some())
+    {
+        lines.push(Line::raw("Future maximum inputs may need a summary or different model; actual source is checked before each stage. F1: details."));
     }
     lines.push(Line::raw("Future source sizes are projected from output ceilings; each stage is checked again. These are bounds, not charges."));
     if review.changing.is_some() {

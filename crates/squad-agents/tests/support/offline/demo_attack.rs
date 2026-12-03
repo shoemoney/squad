@@ -35,7 +35,7 @@ pub(super) fn attack(request: &Value, scenario: &str, count: usize) -> Option<Re
     }
     if scenario == "demo-captured-a" && count > 2 {
         assert!(
-            target.contains("Extractive summary"),
+            target.contains("[Context-sized extractive summary:"),
             "the first retry must really change to the canonical shorter material"
         );
         assert!(

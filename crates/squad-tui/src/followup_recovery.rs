@@ -71,6 +71,75 @@ impl App {
         Ok(())
     }
 
+    pub fn prepare_prd_judge_change(&mut self) -> Result<(), String> {
+        let free_policy = self
+            .now_what
+            .prd_recovery
+            .source
+            .as_ref()
+            .or_else(|| {
+                self.now_what
+                    .result
+                    .as_ref()
+                    .and_then(|result| result.repeat.as_ref())
+            })
+            .map(|source| source.prd_free_roster)
+            .or_else(|| {
+                self.now_what
+                    .result
+                    .as_ref()
+                    .and_then(|result| self.followup_preview(result, Action::Prd).ok())
+                    .map(|(source, _)| source.prd_free_roster)
+            })
+            .unwrap_or(false);
+        self.prepare_prd_model_change()?;
+        if let Some(source) = &mut self.now_what.prd_recovery.source {
+            source.prd_free_roster = free_policy;
+        }
+        // Replacing the judge cannot change the paid subset that already wrote trees.
+        self.now_what.prd_recovery.rebind_participants = false;
+        if matches!(&self.pending, Some(Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. }) if source.mode == FollowupMode::Prd)
+        {
+            self.pending = None;
+        }
+        self.now_what.quote_pending = false;
+        self.now_what.confirmation = None;
+        let mut failed = BTreeSet::new();
+        if let Some(judge) = self
+            .session
+            .snapshot
+            .models
+            .iter()
+            .find(|model| model.nick == Actor::Judge)
+        {
+            failed.insert(judge.resolved_slug.to_string());
+        }
+        if let Some(result) = &self.now_what.result {
+            for error in self.session.contest_work_errors(result.id).chain(
+                self.session
+                    .error_payload
+                    .iter()
+                    .filter(|error| error.contest_id == Some(result.id)),
+            ) {
+                if let Some(recovery) = &error.recovery {
+                    if let Some(model) = recovery.details["prdFailedJudgeModel"].as_str() {
+                        failed.insert(model.to_owned());
+                    }
+                    if let Some(models) = recovery.details["failedJudgeModels"].as_array() {
+                        failed.extend(
+                            models
+                                .iter()
+                                .filter_map(|model| model.as_str().map(str::to_owned)),
+                        );
+                    }
+                }
+            }
+        }
+        self.prd_judge_repair = Some(failed.into_iter().collect());
+        self.persist_plan_chains()?;
+        Ok(())
+    }
+
     pub fn observe_prd_refusal(&mut self) {
         let Some(error) = self.session.error_payload.as_ref() else {
             return;
@@ -795,5 +864,54 @@ mod prd_loop_tests {
                 "a later generic model picker must not inherit the one-use free scan"
             );
         }
+    }
+    #[test]
+    fn explicit_judge_repair_keeps_free_policy_until_save_then_honors_the_chosen_judge() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut app = app();
+        app.configure_plan_chains(directory.path());
+        let mut original = source();
+        original.prd_free_roster = true;
+        original.summary = true;
+        original.prd_staged = true;
+        app.remember_prd_source(&original);
+        app.prepare_prd_judge_change().unwrap();
+        assert!(
+            app.now_what
+                .prd_recovery
+                .source
+                .as_ref()
+                .unwrap()
+                .prd_free_roster
+        );
+        assert!(!app.now_what.prd_recovery.rebind_participants);
+        let cancelled = crate::room_adapter::RoomDraft::capture(&app);
+        let mut resumed = self::app();
+        resumed.configure_plan_chains(directory.path());
+        cancelled.restore(&mut resumed);
+        assert_eq!(
+            resumed.now_what.prd_recovery.source.as_ref().unwrap(),
+            &original,
+            "opening or cancelling judge repair must leave execution policy and material intact"
+        );
+        let mut accepted = crate::room_adapter::RoomDraft::capture(&resumed);
+        accepted.accepted_explicit_prd_judge = true;
+        accepted.restore(&mut resumed);
+        let selected = resumed.now_what.prd_recovery.source.as_ref().unwrap();
+        assert!(
+            !selected.prd_free_roster,
+            "an accepted explicit judge must bypass the automatic free-judge overlay"
+        );
+        assert_eq!(selected.participants, original.participants);
+        assert_eq!(selected.question, original.question);
+        assert_eq!(selected.plan, original.plan);
+        assert_eq!(selected.findings, original.findings);
+        assert!(selected.summary && selected.prd_staged);
+        let mut restarted = self::app();
+        restarted.configure_plan_chains(directory.path());
+        assert_eq!(
+            restarted.now_what.prd_recovery.source.as_ref(),
+            Some(selected)
+        );
     }
 }

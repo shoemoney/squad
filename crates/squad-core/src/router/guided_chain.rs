@@ -17,6 +17,8 @@ pub struct StageForecast {
     pub unavailable: Option<String>,
     #[serde(default)]
     pub source_coverage: Option<String>,
+    #[serde(default)]
+    pub context_warning: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -209,6 +211,7 @@ pub fn forecast(
         .collect::<Option<Vec<_>>>()
         .map(|costs| costs.into_iter().sum::<f64>());
     if prd.reserved_usd.is_none()
+        || prd.context_warning.is_some()
         || preceding
             .zip(prd.reserved_usd)
             .is_some_and(|(before, prd)| before + prd > remaining_usd)
@@ -252,7 +255,7 @@ pub fn forecast(
                 }
             ));
             let quote = quote_stage(db, bindings, "prd", &steps, coverage)?;
-            if quote.reserved_usd.is_some() {
+            if quote.reserved_usd.is_some() && quote.context_warning.is_none() {
                 alternatives.push(quote);
             }
         }
@@ -286,13 +289,22 @@ fn quote_stage(
     steps: &[Step],
     source_coverage: Option<String>,
 ) -> Result<StageForecast> {
-    Ok(match bounds::price(db, bindings, steps) {
+    let strict = bounds::price(db, bindings, steps);
+    let (price,context_warning)=match strict {
+        Err(error) if error.domain_code()==Some(ErrorCode::CONTEXT_TOO_LARGE) => (
+            bounds::price_projection(db,bindings,steps),
+            Some("Maximum future source size may need an explicitly approved summary or a different model; actual source is checked again before admission.".to_string())
+        ),
+        price=>(price,None),
+    };
+    Ok(match price {
         Ok(price) => StageForecast {
             stage: name.into(),
             first_pass_bound_usd: Some(price.estimated_usd),
             reserved_usd: Some(price.reserved_usd()),
             unavailable: None,
             source_coverage,
+            context_warning,
         },
         Err(error) if error.domain_code().is_some() => StageForecast {
             stage: name.into(),
@@ -300,6 +312,7 @@ fn quote_stage(
             reserved_usd: None,
             unavailable: Some(error.to_string()),
             source_coverage,
+            context_warning,
         },
         Err(error) => return Err(error),
     })

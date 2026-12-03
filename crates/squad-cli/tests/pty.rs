@@ -101,6 +101,10 @@ impl Pty {
         command.cwd(root);
         command.arg("--data-dir");
         command.arg(root.join("data"));
+        if let Some((_, path)) = extra.iter().find(|(key, _)| *key == "SQUAD_PTY_ENV_FILE") {
+            command.arg("--env-file");
+            command.arg(*path);
+        }
         if let Some((_, subcommand)) = extra.iter().find(|(key, _)| *key == "SQUAD_PTY_COMMAND") {
             command.arg(*subcommand);
         }
@@ -2863,4 +2867,129 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
         assert_eq!(pty.wait_exit().exit_code(), 0);
         assert_restored(&pty);
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config() {
+    if pty_deadline::run_test(
+        "session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("session-c-picker", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    // This known synthetic profile deliberately conflicts with C. The explicit
+    // null input must isolate the active room, and model changes stay session-only.
+    let global = wizard_config_path(root.path());
+    std::fs::create_dir_all(global.parent().unwrap()).unwrap();
+    let old_global = "# Synthetic previous room, no credential.\nSQUAD_MODEL_SUPER=nvidia/nemotron-3.5-super-vl:free\nSQUAD_MODEL_FABLE=anthropic/claude-fable-5.2\nSQUAD_JUDGE_MODEL=anthropic/claude-fable-5.2\n";
+    std::fs::write(&global, old_global).unwrap();
+    let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
+    let exact = [
+        ("claude", "anthropic/claude-haiku-5.5"),
+        ("openai", "openai/gpt-6.1-sol"),
+        ("gemini", "google/gemini-4-neon"),
+        ("grok", "x-ai/grok-4.3"),
+        ("deepseek", "deepseek/deepseek-v4.1-flash"),
+    ];
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", null),
+            ("SQUAD_PING", "on"),
+            ("SQUAD_CATALOG", "on"),
+            ("SQUAD_FX", "off"),
+            ("SQUAD_DAILY_MAX_USD", "5"),
+            ("SQUAD_JUDGE_MODEL", exact[0].1),
+            ("SQUAD_MODEL_CLAUDE", exact[0].1),
+            ("SQUAD_MODEL_OPENAI", exact[1].1),
+            ("SQUAD_MODEL_GEMINI", exact[2].1),
+            ("SQUAD_MODEL_GROK", exact[3].1),
+            ("SQUAD_MODEL_DEEPSEEK", exact[4].1),
+            ("SQUAD_JUDGE_FALLBACKS", "openai,gemini,grok,deepseek"),
+        ],
+        120,
+        36,
+    );
+    pty.wait_for("isolated session C room", |s| {
+        s.contains("What are you here to do?")
+    });
+    let session = session_dir(root.path());
+    let before: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+            .unwrap();
+    let wanted = exact
+        .iter()
+        .map(|(nick, model)| (nick.to_string(), model.to_string()))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let pairs = |roster: &serde_json::Value| {
+        roster["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|member| {
+                (
+                    member["nick"].as_str().unwrap().to_owned(),
+                    member["model"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    assert_eq!(
+        pairs(&before),
+        wanted,
+        "native active C room must start on exactly its requested five paid members"
+    );
+    assert_eq!(before["judge"], exact[0].1);
+    pty.send(b"\x1b");
+    pty.wait_for("session C normal composer", ready_screen);
+    pty.send(b"/models\r");
+    pty.wait_for("session C saved paid scan consent or picker", |s| {
+        s.contains("Choose models") || s.contains("Include paid models for this saved room")
+    });
+    if !pty.contents().contains("Choose models") {
+        pty.send(b"\r");
+    }
+    pty.wait_for("session C actual roster in picker", |s| {
+        s.contains("Choose models") && s.contains("Save and open")
+    });
+    let frame = pty.contents();
+    assert!(
+        frame.contains("5 ticked."),
+        "proof sorting must not replace C's five members with a mixed old default: {frame}"
+    );
+    guided_pty::capture(&pty, "session-c-actual-roster-picker");
+    pty.send(b"\r");
+    pty.wait_for("session C session-only model save", |s| {
+        assert!(
+            !s.contains("Setup destination must be a regular"),
+            "/dev/null input must not become a global model-save destination: {s}"
+        );
+        ready_screen(s) || s.contains("What are you here to do?")
+    });
+    let after: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+            .unwrap();
+    assert_eq!(
+        pairs(&after),
+        wanted,
+        "Enter must retain every actual C member and exact model binding"
+    );
+    assert_eq!(
+        after["judge"], exact[0].1,
+        "general model repair must retain the actual Haiku judge"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&global).unwrap(),
+        old_global,
+        "session model repair must not rewrite the unrelated previous profile"
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
 }

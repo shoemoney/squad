@@ -29,6 +29,7 @@ pub enum Action {
     Rematch,
     Ask,
     Models,
+    ChangeJudge,
     CheckKey,
     Save,
     Leave,
@@ -52,7 +53,7 @@ impl Action {
             Self::Prd => "▤",
             Self::Rematch => "↻",
             Self::Ask => "?",
-            Self::Models | Self::CheckKey => "⚙",
+            Self::Models | Self::ChangeJudge | Self::CheckKey => "⚙",
             Self::Save => "↓",
             Self::Leave => "→",
             Self::Back => "←",
@@ -231,6 +232,7 @@ fn row(
                 }
                 Action::Ask => "sk",
                 Action::Models => "odels",
+                Action::ChangeJudge => "Change the judge",
                 Action::CheckKey => "Check key",
                 Action::Save => "ave",
                 Action::Leave => "Back to the room",
@@ -387,6 +389,10 @@ impl App {
             .get(&lifecycle.id)
             .and_then(|v| v.state.as_ref())
             .map_or(0, |s| crate::widgets::contest_status::identity(s).1);
+        if lifecycle.status == LifecycleStatus::Superseded {
+            self.now_what.seen.insert((lifecycle.id, version));
+            return None;
+        }
         if !lifecycle.status.is_terminal() || self.now_what.seen.contains(&(lifecycle.id, version))
         {
             return None;
@@ -1181,6 +1187,18 @@ impl App {
         {
             title.insert(0, reminder.clone());
         }
+        let nancy_counts = (good
+            && result.kind == ContestKind::NegativeNancy
+            && !matches!(result.action, Some(Action::Patch | Action::Ask)))
+        .then(|| {
+            result
+                .chain
+                .as_ref()
+                .filter(|chain| !chain.findings.is_empty())
+                .zip(result.saved.as_ref())
+                .map(|(chain, saved)| chain.nancy_finding_summary(&saved.path))
+        })
+        .flatten();
         if let Some(summary) = result
             .saved
             .as_ref()
@@ -1214,6 +1232,12 @@ impl App {
             title.push("Result ready. Read the report for its outcome and evidence.".into());
         } else if result.findings.is_some() {
             title.push("Accepted findings are available. Review the partial result.".into());
+        }
+        if let Some(summary) = nancy_counts {
+            if let Some(stage) = title.last_mut() {
+                stage.push_str(" This describes the Nancy stage only.");
+            }
+            title.push(summary);
         }
         if good
             && result.kind == ContestKind::Tournament
@@ -1389,6 +1413,15 @@ impl App {
                 "Open key repair instructions; your draft is kept",
                 None,
                 Action::CheckKey,
+            ));
+        }
+        if !good && result.kind == ContestKind::BassAckwardsPrd {
+            options.push(row(
+                'h',
+                "Change the judge",
+                "Choose a fresh judge; keep all room members and saved PRD trees",
+                None,
+                Action::ChangeJudge,
             ));
         }
         if !good {
@@ -1590,6 +1623,7 @@ impl App {
             if matches!(
                 option.action,
                 Action::Leave
+                    | Action::ChangeJudge
                     | Action::Models
                     | Action::CheckKey
                     | Action::Save
@@ -1673,7 +1707,9 @@ impl App {
             menu.trail = None;
         }
         self.apply_stage_failure_progress(&mut menu);
-        if menu.unavailable.contains_key(&menu.selected) {
+        // Saving is an in-flight operation, not an invitation to abandon the
+        // stage. Keep Enter on its waiting forward row until the save completes.
+        if !saving && menu.unavailable.contains_key(&menu.selected) {
             let fallback = if good {
                 [Action::Prd, Action::Read, Action::Leave]
             } else {
@@ -1978,6 +2014,17 @@ impl App {
             self.dirty = true;
             return;
         }
+        if action == Action::ChangeJudge {
+            if let Err(error) = self.prepare_prd_judge_change() {
+                self.notice = Some(error);
+                self.dirty = true;
+                return;
+            }
+            self.recovery_review = true;
+            self.picker_requested = true;
+            self.quit = true;
+            return;
+        }
         if action == Action::Models {
             if let Err(error) = self.prepare_prd_model_change() {
                 self.notice = Some(error);
@@ -2070,7 +2117,17 @@ impl App {
             .result
             .as_ref()
             .is_some_and(|result| crate::followup_sources::prd_action(result, action));
-        if (!self.free_room() || action != Action::Rematch || prd_action)
+        let shorter_attack = action == Action::Rematch
+            && self.now_what.result.as_ref().is_some_and(|result| {
+                result.kind == ContestKind::BlowItUp
+                    && !matches!(
+                        result.status,
+                        LifecycleStatus::Complete
+                            | LifecycleStatus::CompleteWithOpenItems
+                            | LifecycleStatus::Unjudged
+                    )
+            });
+        if (!self.free_room() || action != Action::Rematch || prd_action || shorter_attack)
             && self.now_what.confirmation != Some(action)
         {
             let estimate = self.now_what.result.as_ref().map_or_else(
@@ -2081,7 +2138,8 @@ impl App {
             if (matches!(
                 action,
                 Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
-            ) || prd_action)
+            ) || prd_action
+                || shorter_attack)
                 && let Some(result) = &self.now_what.result
                 && let Ok((source, _)) = self.followup_preview(result, action)
             {
@@ -2162,12 +2220,7 @@ impl App {
                                         r.chain
                                             .as_ref()
                                             .map(|c| {
-                                                format!(
-                                                    ", {} surviving {}, {} fixed",
-                                                    c.surviving(),
-                                                    if c.surviving() == 1 { "finding" } else { "findings" },
-                                                    c.fixed()
-                                                )
+                                                format!(", {}", c.finding_summary())
                                             })
                                             .unwrap_or_default()
                                     } else {

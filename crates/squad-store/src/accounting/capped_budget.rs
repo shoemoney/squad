@@ -1,0 +1,299 @@
+//! Immutable remaining-balance caps. All mutations share the provider-start transaction.
+use super::*;
+#[derive(Clone)]
+pub(super) struct PlanCap {
+    pub plan: PlanId,
+    pub contest: ContestId,
+    pub amount: i64,
+}
+pub(super) fn plan_cap(db: &Connection, grant: &ExecutionGrant) -> Result<Option<PlanCap>> {
+    let Some(contest) = grant.work.contest_id else {
+        return Ok(None);
+    };
+    let meta: String = db.query_row(
+        "SELECT scheduling_meta FROM work WHERE work_id=?",
+        [grant.work.work_id.to_string()],
+        |row| row.get(0),
+    )?;
+    let meta: serde_json::Value = serde_json::from_str(&meta)?;
+    let Some(plan) = meta.get("planId") else {
+        return Ok(None);
+    };
+    let raw: Option<String> = db.query_row(
+        "SELECT plan_json FROM contests WHERE contest_id=?",
+        [contest.to_string()],
+        |row| row.get(0),
+    )?;
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let saved: serde_json::Value = serde_json::from_str(&raw)?;
+    let settings = saved
+        .get("base")
+        .and_then(|base| base.get("settings"))
+        .or_else(|| saved.get("settings"));
+    let Some(value) = settings.and_then(|settings| settings.get("remainingBudgetCapMicros")) else {
+        return Ok(None);
+    };
+    let amount = value
+        .as_i64()
+        .filter(|amount| *amount >= 0)
+        .ok_or_else(|| invalid("Invalid remaining-budget cap"))?;
+    let plan = plan
+        .as_str()
+        .and_then(|plan| plan.parse().ok())
+        .ok_or_else(|| invalid("Invalid capped reservation plan"))?;
+    Ok(Some(PlanCap {
+        plan,
+        contest,
+        amount,
+    }))
+}
+/// Reuse only this stage's unspent shares, never increase its original cap.
+/// Global headroom can restrict this pool further; it can never enlarge the cap.
+pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) -> Result<i64> {
+    let key = format!("plan:{}", cap.plan);
+    let (old_day,mut remaining):(String,i64)=db.query_row("SELECT day,amount_micros FROM reservations WHERE reservation_id=? AND plan_id=? AND contest_id=? AND attempt IS NULL AND unresolved=0",params![key,cap.plan.to_string(),cap.contest.to_string()],|row|Ok((row.get(0)?,row.get(1)?)))?;
+    let spent: i64 = db.query_row(
+        "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts WHERE contest_id=?",
+        [cap.contest.to_string()],
+        |row| row.get(0),
+    )?;
+    let started:i64=db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE contest_id=? AND attempt IS NOT NULL",[cap.contest.to_string()],|row|row.get(0))?;
+    if spent < 0 || started < 0 || remaining < 0 {
+        return Err(invalid("Invalid capped plan balance"));
+    }
+    let used = spent
+        .checked_add(started)
+        .ok_or_else(|| invalid("Capped plan balance overflow"))?;
+    let permitted = cap.amount.saturating_sub(used).max(0);
+    if old_day != day {
+        // The old day's unused hold is not a claim on today's headroom.
+        let effective = effective_daily_max(db, day, max)?;
+        let global = daily(db, day)?;
+        let available = effective
+            .saturating_sub(global.spent_micros)
+            .saturating_sub(global.reserved_micros)
+            .max(0);
+        let transferred = permitted.min(available);
+        admit(db, day, transferred, effective)?;
+        release_daily(db, &old_day, remaining)?;
+        ensure_day(db, day)?;
+        update_daily(db, day, 0, transferred, 0)?;
+        remaining = transferred;
+        db.execute(
+            "UPDATE reservations SET day=? WHERE reservation_id=?",
+            params![day, key],
+        )?;
+    }
+    if remaining > permitted {
+        release_daily(db, day, remaining - permitted)?;
+        remaining = permitted;
+    } else if remaining < permitted {
+        let max = effective_daily_max(db, day, max)?;
+        let global = daily(db, day)?;
+        let available = max
+            .saturating_sub(global.spent_micros)
+            .saturating_sub(global.reserved_micros)
+            .max(0);
+        let extra = (permitted - remaining).min(available);
+        if extra > 0 {
+            admit(db, day, extra, max)?;
+            update_daily(db, day, 0, extra, 0)?;
+            remaining += extra;
+        }
+    }
+    db.execute(
+        "UPDATE reservations SET amount_micros=?,amount_usd=? WHERE reservation_id=?",
+        params![remaining, remaining as f64 / 1e6, key],
+    )?;
+    Ok(remaining)
+}
+fn cannot_fund() -> StoreError {
+    StoreError::Domain(
+        ErrorCode::DAILY_MAX_REACHED,
+        "The remaining budget cap cannot fund this call's input, reasoning and fixed fees. No provider call was started; the saved material is kept.",
+    )
+}
+fn fit_output(
+    db: &Connection,
+    grant: &mut ExecutionGrant,
+    day: &str,
+    input: Option<u64>,
+    max: i64,
+) -> Result<()> {
+    let Some(cap) = plan_cap(db, grant)? else {
+        return Ok(());
+    };
+    let started: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",
+        params![grant.work.work_id.to_string(), grant.work.attempt],
+        |row| row.get(0),
+    )?;
+    if started {
+        return Ok(());
+    }
+    let available = refresh_pool(db, &cap, day, max)?;
+    let (context,published,raw,supported):(i64,Option<u32>,String,String)=db.query_row("SELECT context_length,max_output,pricing_json,supported_params_json FROM catalog WHERE slug=?",[grant.binding.model.as_str()],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))?;
+    let context = u64::try_from(context)
+        .ok()
+        .filter(|context| *context > 0)
+        .ok_or_else(|| invalid("Invalid model context for capped work"))?;
+    let supported: Vec<String> = serde_json::from_str(&supported)?;
+    let prices = CatalogPrices::for_model(
+        grant.binding.model.as_str(),
+        &serde_json::from_str(&raw)?,
+        &supported,
+    )?;
+    let reasoning = if supported.iter().any(|value| value == "reasoning") {
+        constants::reasoning_budget(constants::effective_effort(
+            &grant.work.kind,
+            grant.binding.effort,
+        ))
+    } else {
+        0
+    };
+    let published = published
+        .unwrap_or(u32::try_from(context).map_err(|_| invalid("Invalid model output ceiling"))?);
+    let allowed = published
+        .checked_sub(reasoning)
+        .filter(|allowed| *allowed > 0)
+        .ok_or_else(|| {
+            StoreError::Domain(
+                ErrorCode::MODEL_PARAMETER_UNSUPPORTED,
+                "The model output ceiling cannot fund its reasoning allowance",
+            )
+        })?;
+    let visible = grant
+        .work
+        .max_output_tokens
+        .unwrap_or(match grant.work.kind {
+            WorkKind::Reply => constants::REPLY_VISIBLE_TOKENS,
+            WorkKind::DebateTurn | WorkKind::GrillQuestion | WorkKind::GrillAnswer => {
+                constants::DEBATE_TURN_VISIBLE_TOKENS
+            }
+            WorkKind::JudgeRound => constants::ROUND_JUDGE_VISIBLE_TOKENS,
+            _ => constants::FINAL_JUDGE_VISIBLE_TOKENS,
+        })
+        .min(allowed);
+    if visible == 0 || visible > constants::PRD_VISIBLE_TOKENS {
+        return Err(invalid("Invalid capped visible output ceiling"));
+    }
+    // Validate the full dispatch price before any budget-driven resizing.
+    // Missing/invalid prices cannot become a zero-cost binary-search result.
+    let full_cost = dispatch_unit(db, grant, input)?;
+    let fits_context = |visible: u32| {
+        input.is_none_or(|input| {
+            input
+                .saturating_add(u64::from(visible) + u64::from(reasoning))
+                .saturating_add(1024.max(context.div_ceil(20)))
+                <= context
+        })
+    };
+    if fits_context(visible) && full_cost <= available {
+        return Ok(());
+    }
+    // Shrinking an output allowance can expose more history in conversational
+    // executors. Only immutable native/case projections may change it here.
+    let immutable = (grant.work.kind.new_mode_kind().is_some()
+        && grant.work.kind != WorkKind::TuneExecute)
+        || matches!(grant.work.kind, WorkKind::Judge);
+    let Some(input) = input.filter(|_| immutable) else {
+        return Err(cannot_fund());
+    };
+    let mut low = 1;
+    let mut high = visible;
+    let mut fitted = None;
+    while low <= high {
+        let mid = low + (high - low) / 2;
+        let cost = reservation_micros(prices.cost(input, u64::from(mid) + u64::from(reasoning)))
+            .map_err(|_| {
+                StoreError::Domain(ErrorCode::COST_UNKNOWN, "Invalid capped call price")
+            })?;
+        if fits_context(mid) && cost <= available {
+            fitted = Some(mid);
+            low = mid.saturating_add(1);
+        } else {
+            high = mid.saturating_sub(1);
+        }
+    }
+    let visible = fitted.ok_or_else(cannot_fund)?;
+    db.execute("UPDATE work SET max_output_tokens=?,scheduling_meta=json_set(scheduling_meta,'$.capVisibleTokens',?,'$.capInputTokens',?) WHERE work_id=?",params![visible,visible,i64::try_from(input).map_err(|_|invalid("Capped input overflow"))?,grant.work.work_id.to_string()])?;
+    grant.work.max_output_tokens = Some(visible);
+    Ok(())
+}
+/// Return the actual funded grant before constructing a provider request.
+pub fn start_budgeted(
+    db: &Connection,
+    grant: &mut ExecutionGrant,
+    now: DateTime,
+    day: &str,
+    input: Option<u64>,
+    max: i64,
+) -> Result<()> {
+    if plan_cap(db, grant)?.is_none() {
+        return start_priced(db, grant, now, day, input, max);
+    }
+    db.execute_batch("SAVEPOINT capped_start")?;
+    let result = fit_output(db, grant, day, input, max)
+        .and_then(|()| start_priced(db, grant, now, day, input, max));
+    if result.is_err() {
+        db.execute_batch("ROLLBACK TO capped_start")?;
+    }
+    db.execute_batch("RELEASE capped_start")?;
+    result
+}
+
+/// Confirmation may reduce a quoted cap when another request used headroom.
+/// It never increases it, and a changed balance still has to cover likely cost.
+pub fn reserve_capped_plan(
+    db: &Connection,
+    contest: ContestId,
+    plan: PlanId,
+    day: &str,
+    quoted_cap: i64,
+    likely: f64,
+    max: i64,
+) -> Result<i64> {
+    if quoted_cap < 0 {
+        return Err(invalid("Invalid quoted budget cap"));
+    }
+    let max = effective_daily_max(db, day, max)?;
+    let spend = daily(db, day)?;
+    let available = max
+        .saturating_sub(spend.spent_micros)
+        .saturating_sub(spend.reserved_micros)
+        .max(0);
+    let cap = quoted_cap.min(available);
+    let likely = reservation_micros(likely).map_err(|_| invalid("Invalid likely cost"))?;
+    if likely > cap {
+        return Err(cannot_fund());
+    }
+    reserve(db, &format!("plan:{plan}"), None, day, cap, max)?;
+    let raw: String = db.query_row(
+        "SELECT plan_json FROM contests WHERE contest_id=? AND plan_id=?",
+        params![contest.to_string(), plan.to_string()],
+        |row| row.get(0),
+    )?;
+    let mut saved: serde_json::Value = serde_json::from_str(&raw)?;
+    let body = if saved.get("base").is_some() {
+        saved
+            .get_mut("base")
+            .ok_or_else(|| invalid("Invalid capped plan"))?
+    } else {
+        &mut saved
+    };
+    body.get_mut("settings")
+        .and_then(serde_json::Value::as_object_mut)
+        .ok_or_else(|| invalid("Invalid capped plan settings"))?
+        .insert("remainingBudgetCapMicros".into(), cap.into());
+    body.get_mut("estimate")
+        .and_then(serde_json::Value::as_object_mut)
+        .ok_or_else(|| invalid("Invalid capped plan estimate"))?
+        .insert("reservedUsd".into(), (cap as f64 / 1e6).into());
+    db.execute(
+        "UPDATE contests SET plan_json=? WHERE contest_id=?",
+        params![serde_json::to_string(&saved)?, contest.to_string()],
+    )?;
+    Ok(cap)
+}

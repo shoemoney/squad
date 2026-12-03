@@ -72,6 +72,7 @@ pub const SCENARIOS: &[&str] = &[
     "wizard-free",
     "wizard-recording-compact",
     "wizard-paid",
+    "session-c-picker",
     "wizard-bad-key",
     "wizard-all-fail",
     "ping-free",
@@ -818,12 +819,16 @@ async fn serve(
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
             let mut catalog = if scenario.starts_with("wizard-")
                 || scenario.starts_with("run12-paid-")
-                || matches!(scenario, "chain-paid-8192" | "run13-patch-cycle")
+                || matches!(scenario, "chain-paid-8192" | "run13-patch-cycle" | "session-c-picker")
             {
                 setup_catalog(members)
             } else {
                 catalog_for(members)
             };
+            if scenario == "session-c-picker" {
+                // C's exact active binding is deliberately independent of shipped defaults.
+                catalog["data"].as_array_mut().unwrap().push(json!({"id":"x-ai/grok-4.3","name":"Session C Grok fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","tools","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}}));
+            }
             if matches!(
                 scenario,
                 "ping-free"
@@ -939,7 +944,7 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {

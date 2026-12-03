@@ -1934,7 +1934,9 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
     pty.send(b"\r");
     if scenario == "demo-captured-a" {
         pty.wait_for("captured A1 actual failure", |s| {
-            s.contains("Now what?") && s.contains("Retry a shorter attack")
+            s.contains("Now what?")
+                && !s.contains("Saving result")
+                && s.contains("Retry a shorter attack")
         });
         capture(&pty, "captured-a-initial-failed");
         let first = pty.contents();
@@ -1949,6 +1951,7 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         pty.send(b"\r");
         pty.wait_for("captured A2 stops repeating", |s| {
             s.contains("Now what?")
+                && !s.contains("Saving result")
                 && (s.contains("shorter attack failed too") || s.contains("same request failed"))
         });
         let second = pty.contents();
@@ -2049,13 +2052,13 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
             data["target"]
                 .as_str()
                 .unwrap()
-                .contains("Extractive summary")
+                .contains("[Context-sized extractive summary:")
         }));
         assert!(requests.iter().any(|data| {
             !data["target"]
                 .as_str()
                 .unwrap()
-                .contains("Extractive summary")
+                .contains("[Context-sized extractive summary:")
         }));
         for (contest, _) in &attacks[..2] {
             assert_eq!(
