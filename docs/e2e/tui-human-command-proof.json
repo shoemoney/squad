@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "debug",
+    "size": "80x24",
+    "command": "/answer O1",
+    "rendered_input_frames": [
+      "0033-command.txt"
+    ]
+  },
+  {
+    "mode": "debug",
+    "size": "120x36",
+    "command": "/answer O1",
+    "rendered_input_frames": [
+      "0033-command.txt"
+    ]
+  },
+  {
+    "mode": "readback",
+    "size": "80x24",
+    "command": "/continue",
+    "rendered_input_frames": [
+      "0035-command.txt"
+    ]
+  },
+  {
+    "mode": "readback",
+    "size": "120x36",
+    "command": "/continue",
+    "rendered_input_frames": [
+      "0034-command.txt"
+    ]
+  },
+  {
+    "mode": "census",
+    "size": "80x24",
+    "command": "/continue",
+    "rendered_input_frames": [
+      "0039-command.txt"
+    ]
+  },
+  {
+    "mode": "census",
+    "size": "120x36",
+    "command": "/continue",
+    "rendered_input_frames": [
+      "0039-command.txt"
+    ]
+  }
+]

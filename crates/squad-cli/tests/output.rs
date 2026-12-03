@@ -73,7 +73,10 @@ fn late_round_scores_unscored_markers_and_pick_metadata_keep_shared_shapes() {
             insta::assert_snapshot!("shared_json", text);
         } else {
             assert!(text.contains("unscored"));
-            assert!(text.contains("skippedMembers"));
+            assert!(text.contains("Unavailable members:"));
+            assert!(text.contains("Choose 2 members: alpha, beta"));
+            assert!(!text.contains(ID));
+            assert!(!text.contains("{\""));
             insta::assert_snapshot!("shared_human", text);
         }
     }

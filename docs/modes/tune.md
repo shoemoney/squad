@@ -66,43 +66,8 @@ Short excerpt from the actual exported report:
 
 A conditional G=3 cost projection is **$0.827763**: the measured $0.520068, plus two generations of three mutations, 9 executions and one scoring call, priced using the observed per-work costs for those classes (all attempts included). This assumes the same 3 train cases, similar response lengths and retries, and no early saturation. It is an extrapolation, not another live run or a price guarantee. This run's train champion reached 1.00; if identical results recurred at G=3, saturation would skip the extra generations and keep the cost at the one-generation amount.
 
-The generated suite is a smoke check of this task, not a general prompt-quality benchmark. Local evidence on dev3: [full report and reusable suite](/tmp/squad-tune-r2-live-7ainb5hq/report.md), [accounting summary](/tmp/squad-tune-r2-live-7ainb5hq/summary.json), [CLI records](/tmp/squad-tune-r2-live-7ainb5hq/stdout.jsonl) and [run metadata](/tmp/squad-tune-r2-live-7ainb5hq/metadata.json).
+The generated suite is a smoke check of this task, not a general prompt-quality benchmark. The original temporary artifacts from that development run are not shipped in this repository. For committed integrated accounting and its limitations, see [the integrated Tune measurement](../costs.md#integrated-tune-executor-cost).
 
-## Integration notes
+## 💸 Limits
 
-The owner explicitly authorized the minimal shared-file exception needed for enablement. `runtime/judge.rs` forwards new-mode grants to the existing runner, including bare `tune.execute`. The default launcher and public parser/room submission path are exercised in interactive and one-shot workflows. Parser/TUI fixtures now use enabled inventories, Tune's segmented grammar and additive export usage while keeping the original parser snapshots unchanged. The tournament audit waits for the final champion event in its captured page, fixing a race between reading earlier results and newer terminal state.
-
-The compatibility seams inherited from the original worker remain functional: scoped typed Tune JSON is carried in a standalone case envelope because the shared `CaseMaterial::Tune` validator is still disabled; repair sources freeze the literal step name because the shared renderer rejects that prefix in `mode_step`; structured member failures use `JUDGE_INVALID_MODE_OUTPUT` to enter D75 repair handling. No additional shared runtime change is required to run Tune. Optional integration cleanup:
-
-- `crates/squad-protocol/src/envelopes.rs`: validate `CaseMaterial::Tune` instead of rejecting it, then replace the owned standalone carrier with `CaseMaterial::Tune(input)`.
-- `crates/squad-core/src/prompts/render.rs`: accept the new-mode prefixes in `mode_step`, then remove the frozen-literal repair workaround.
-- The integrator now classifies `MODE_INVALID_OUTPUT` as `FailureClass::InvalidOutput` alongside the existing judge diagnostic. The owned Tune compatibility diagnostic remains accepted.
-
-Authorized shared changes in this branch are `crates/squad-core/src/runtime/judge.rs`; the protocol parser fixtures `new_modes_tests.rs` and `parser_tests.rs`; and the TUI fixtures `actions_shell.rs`, `contest_actions.rs`, `typeahead.rs` and `m4b_tournament_runtime_audit.rs`.
-
-## Validation
-
-On dev3, 2026-11-26, implementation/test head `4682a4ec3645f9bf1d51ca27535458ac26fe9967` passed with `CARGO_BUILD_JOBS=4`:
-
-- `cargo test --workspace --no-fail-fast`: **1,360 unique passing tests**, zero failures, 4 ignored entries. Cargo prints 1,361 passing summary entries because the WAL child repeats one test.
-- `cargo clippy --workspace --all-targets -- -D warnings`.
-- `cargo fmt --all -- --check` and `git diff --check`.
-- The workspace release gate built `cargo build --release --locked -p squad-cli` and exercised the optimized CLI. The paid smoke used that release binary.
-
-There are **35 Tune checks**, including **12 production-launcher workflows**; eight checks were added during the resume. Captures verify mutation/scoring privacy and bare executor requests; fixtures cover repairs, skipped members with failed step names, proposal quorum, failed judges/executions, partial case drops, incomplete and empty generations, perfect-baseline/no-improvement exits, named-executor completion, one-shot driving, export and ledger conservation.
-
-Restart and stop checks cover preflight, waiting for earlier ordinary replies, all seven paid phases (including both held-out phases), accepted execution pairs, immutable setup and accepted sheet maps. Reporting and completion share one transaction; reopening a completed run preserves its export and makes no new provider call. Stop releases unstarted reservations while preserving accounted holds for in-flight calls whose billing remains unknown. The failed-step journal field defaults to empty for earlier saved runs. Enabled parser, typeahead, TIP rotation and help checks pass.
-
-## Integrated release smoke (2026-11-26)
-
-Release 0.2.0 source `c7c20ff` ran once on dev2 with the built-in six-member
-roster. CLI exit 0, `COMPLETE`, `tuned`; 34 planned mode calls and
-35 total provider attempts including startup. Spend was $0.522077, observed
-wall time 134.272 seconds, and initial/sample-peak reservation
-$24.970323/$24.970323. Final reserved funds were $0.000000 and unknown
-calls 0. Credential-free offline export passed. Evidence: `/tmp/squad-v020-tune-voxbepir/`;
-see the [integration record](../live-smoke-2026-11-26-v0.2.0.md).
-
-## Final integrated run (2026-11-27)
-
-One `squad send` from the v0.2.0 release binary (SHA-256 `4bdcd35ae163167f938ca49a8bb5ead7b0ff8dd85744d963dde962d9aab8c613`, source `5afff2f`) on the built-in six-member roster, `SQUAD_DAILY_MAX_USD=150`, a fresh data directory and `--env-file /dev/null` reached **COMPLETE / tuned**, with no `judge_failed`. Wall time 114.711 s; actual cost **$0.552148** across 35 provider attempts including four startup probes; peak reservation **$24.970323**; final reservation **$0** with zero unknown-cost calls. Offline `export` succeeded. Measurements for all eleven new modes are in [docs/costs.md](../costs.md).
+Tune keeps its executor model fixed so a replacement does not change the experiment. A format failure or exhausted executor can still stop the run. [Pricing and limits](../pricing-and-limits.md) · [Recovery](../troubleshooting.md).

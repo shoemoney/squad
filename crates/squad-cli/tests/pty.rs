@@ -85,7 +85,10 @@ impl Pty {
                 pixel_height: 0,
             })
             .unwrap();
-        let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+        let binary = std::env::var_os("SQUAD_E2E_BINARY")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_squad")));
+        let mut command = CommandBuilder::new(binary);
         // portable-pty calls setsid before exec. Leave the slave connected to
         // stdin/stdout but do not acquire it as the controlling terminal, so
         // master loss exercises polling rather than a kernel-delivered SIGHUP.
@@ -2715,5 +2718,43 @@ async fn c_locale_tui_draws_only_ascii_glyphs() {
     assert!(
         pty.raw().is_ascii(),
         "cleanup or exit hint emitted a non-ASCII glyph"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
+    if pty_deadline::run_test("malformed_writer_marker_does_not_leave_an_empty_startup_session") {
+        return;
+    }
+    let provider = FakeOpenRouter::start().await;
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("writer-version.json"), b"invalid marker").unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        Some(&provider),
+        &[("SQUAD_PING", "off"), ("SQUAD_CATALOG", "off")],
+    );
+    assert_eq!(pty.wait_exit().exit_code(), 4);
+    assert!(
+        pty.contents()
+            .contains("Could not save data directory writer version")
+    );
+    assert!(
+        pty.cooked(),
+        "failed startup must leave cooked terminal flags intact"
+    );
+    assert!(
+        squad_cli::sessions::list(&data).unwrap().is_empty(),
+        "failed metadata write must discard the empty allocation"
+    );
+    assert_eq!(
+        std::fs::read(data.join("writer-version.json")).unwrap(),
+        b"invalid marker"
+    );
+    assert!(
+        provider.captured_bodies().await.is_empty(),
+        "no provider work is admitted on metadata failure"
     );
 }

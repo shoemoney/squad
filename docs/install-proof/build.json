@@ -1,0 +1,6 @@
+{
+  "source_commit_before_documentation": "baab6cb4",
+  "binary_sha256": "9878f8325aed5ab15ef64500390b2a5d1710d72af32c4b0b6b99b2a07250a8bc",
+  "command": "CARGO_TARGET_DIR=\"$HOME/squad-targets/readme\" CARGO_BUILD_JOBS=8 cargo build --release --locked -p squad-cli --features review-state --bin squad --example mock_openrouter",
+  "recordings_created": false
+}

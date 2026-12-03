@@ -16,6 +16,7 @@ fn roster() -> Vec<ParticipantView> {
             contest: Some("debate round 3".into()),
             tokens: Some(12345),
             cost_usd: None,
+            unreported_calls: 0,
             tokens_per_second: Some(24.5),
             wins: 7,
             losses: 2,

@@ -209,7 +209,7 @@ A dropped request does not abort the cleanup worker.
 `squad --mcp-http 127.0.0.1:8790` starts the same Streamable HTTP service as
 `squad mcp --http 127.0.0.1:8790`. If neither `--token-file` nor OAuth settings are
 provided, Squad generates `mcp-http.token` in its session directory with mode 0600,
-prints the generated token once on stderr and reuses the file thereafter. Explicit
+prints the private token-file path without the token and reuses the file thereafter. Explicit
 `--token-file` continues to enforce private permissions and reject symlinks.
 Non-loopback binds require `mcp --allow-remote`, an HTTPS public endpoint, and
 authentication. Loopback remains the default binding policy.
