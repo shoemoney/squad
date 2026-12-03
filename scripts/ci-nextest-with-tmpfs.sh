@@ -21,6 +21,13 @@ report_failure() {
         '  2 Compare: Actions > CI > Run workflow > baseline=true uses the original serial scheduler.' \
         '  3 Exit: keep the failed result and stop this measurement.' >&2
 }
+report_unconfirmed() {
+    printf 'Scratch retained because descendant cleanup is unconfirmed: %s\n' "$1" >&2
+    printf '%s\n' \
+        '  1 (default) Inspect the matching .supervisor.json and stop/reap only the remaining processes for this job; then unmount its scratch directory.' \
+        '  2 Preserve this evidence and use another idle runner after inspection.' \
+        '  3 Exit: stop the measurement with its failed result.' >&2
+}
 
 cleanup_stale() {
     local stale
@@ -28,11 +35,16 @@ cleanup_stale() {
     for stale in "$RUNNER_TEMP"/squad-nextest-tmpfs.*; do
         [[ ! -L "$stale" && -d "$stale" ]] || continue
         if mountpoint -q "$stale"; then
+            if [[ -L $stale.reaped || ! -f $stale.reaped ]] || ! grep -Fxq reaped "$stale.reaped"; then
+                report_unconfirmed "$stale"
+                return 1
+            fi
             printf 'Detaching stale fixture mount: %s\n' "$stale"
             sudo umount -l "$stale" || return
         fi
         # Only empty mountpoint directories are removed; never recursively delete.
         rmdir "$stale" || return
+        rm -f -- "$stale.reaped" "$stale.supervisor.json" || return
     done
 }
 if ! cleanup_stale; then
@@ -44,20 +56,36 @@ if [[ $1 == --cleanup-stale ]]; then
 fi
 
 fixture_tmp=$(mktemp -d "$RUNNER_TEMP/squad-nextest-tmpfs.XXXXXX")
+command_reaped="$fixture_tmp.reaped"
+# No wrapped command exists yet. Remove this attestation immediately before launch.
+printf 'reaped\n' > "$command_reaped"
 previous_tmpdir_set=${TMPDIR+x}
 previous_tmpdir=${TMPDIR-}
 sampler_pid=''
+command_pid=''
+sampler_ready=$(mktemp "$RUNNER_TEMP/squad-sampler-ready.XXXXXX")
 evidence_dir=${SQUAD_CI_EVIDENCE_DIR:-ci-evidence}
 mkdir -p "$evidence_dir"
 # Executable snapshots live in tempfile::tempdir(), so this must permit exec.
 if ! sudo mount -t tmpfs -o "size=4G,nosuid,nodev,mode=0700,uid=$(id -u),gid=$(id -g)" tmpfs "$fixture_tmp"; then
     rmdir "$fixture_tmp"
+    rm -f -- "$command_reaped" "$sampler_ready"
     report_failure
     exit 1
 fi
 cleanup() {
     local status=$?
-    trap - EXIT INT TERM
+    local child_status
+    trap - EXIT
+    # Let the bounded supervisor finish even if cancellation sends another signal.
+    trap '' INT TERM
+    if [[ -n "$command_pid" ]]; then
+        kill -TERM "$command_pid" 2>/dev/null || true
+        if wait "$command_pid"; then :; else
+            child_status=$?
+            if (( status == 0 )); then status=$child_status; fi
+        fi
+    fi
     if [[ -n "$previous_tmpdir_set" ]]; then
         export TMPDIR="$previous_tmpdir"
     else
@@ -65,10 +93,20 @@ cleanup() {
     fi
     if [[ -n "$sampler_pid" ]]; then
         kill "$sampler_pid" 2>/dev/null || true
-        wait "$sampler_pid" || status=1
+        if wait "$sampler_pid"; then :; elif (( status == 0 )); then status=1; fi
     fi
-    sudo umount -l "$fixture_tmp" || status=1
-    rmdir "$fixture_tmp" || status=1
+    rm -f -- "$sampler_ready"
+    if [[ -f "$command_reaped" ]] && grep -Fxq reaped "$command_reaped"; then
+        if sudo umount -l "$fixture_tmp" && rmdir "$fixture_tmp"; then
+            rm -f -- "$command_reaped" "$fixture_tmp.supervisor.json"
+        elif (( status == 0 )); then
+            status=1
+        fi
+    else
+        report_unconfirmed "$fixture_tmp"
+        if (( status == 0 )); then status=1; fi
+        exit "$status"
+    fi
     if (( status != 0 )); then report_failure; fi
     exit "$status"
 }
@@ -119,7 +157,7 @@ print(json.dumps(info, indent=2))
 PY
 
 # Sample rather than resetting the runner's lifetime cgroup counters.
-python3 - "$fixture_tmp" "$evidence_dir/fixture-resources.json" <<'PY' &
+python3 - "$fixture_tmp" "$evidence_dir/fixture-resources.json" "$sampler_ready" <<'PY' &
 import json
 import os
 from pathlib import Path
@@ -127,7 +165,7 @@ import signal
 import sys
 import time
 
-fixture, output = map(Path, sys.argv[1:])
+fixture, output, ready = map(Path, sys.argv[1:])
 running = True
 
 def stop(_signal, _frame):
@@ -153,19 +191,149 @@ before_oom = oom_events()
 info = {'sample_interval_seconds': 0.5, 'samples': 0, 'tmpfs_peak_bytes': 0,
         'cgroup_sampled_peak_bytes': None,
         'cgroup_memory_limit': limit.read_text().strip() if limit.exists() else None}
+
+def save():
+    after_oom = oom_events()
+    info['oom_kill_delta'] = after_oom - before_oom if before_oom is not None and after_oom is not None else None
+    temporary = output.with_suffix('.tmp')
+    temporary.write_text(json.dumps(info, indent=2) + '\n')
+    temporary.replace(output)
+
 try:
     while running:
-        fs = os.statvfs(fixture)
+        try:
+            fs = os.statvfs(fixture)
+        except FileNotFoundError:
+            info['scratch_missing'] = True
+            if running:
+                raise
+            break
         info['tmpfs_peak_bytes'] = max(info['tmpfs_peak_bytes'], (fs.f_blocks - fs.f_bfree) * fs.f_frsize)
         if current.exists():
             info['cgroup_sampled_peak_bytes'] = max(info['cgroup_sampled_peak_bytes'] or 0, int(current.read_text()))
         info['samples'] += 1
+        save()  # Retain the last complete sample even if the job is later killed.
+        if info['samples'] == 1:
+            ready.write_text('ready\n')
         time.sleep(0.5)
 finally:
-    after_oom = oom_events()
-    info['oom_kill_delta'] = after_oom - before_oom if before_oom is not None and after_oom is not None else None
-    output.write_text(json.dumps(info, indent=2) + '\n')
+    save()
     print(json.dumps(info, indent=2))
 PY
 sampler_pid=$!
-"$@"
+# A quick command must not race the sampler's signal-handler initialization.
+ready_deadline=$((SECONDS + 5))
+until [[ -s "$sampler_ready" ]]; do
+    if ! kill -0 "$sampler_pid" 2>/dev/null || (( SECONDS >= ready_deadline )); then
+        printf 'Resource sampler did not become ready.\n' >&2
+        exit 1
+    fi
+    sleep 0.01
+done
+
+# Test/PTY subprocesses can create their own process groups and sessions, so
+# killing only nextest's process group misses them. A Linux subreaper owns and
+# reaps the complete descendant tree, including orphaned session leaders.
+launch_cancelled=0
+# Defer cancellation across background launch until its PID is assigned.
+trap 'launch_cancelled=130' INT
+trap 'launch_cancelled=143' TERM
+rm -f -- "$command_reaped"
+python3 - "$command_reaped" "$@" <<'PY' &
+import ctypes
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+attestation = Path(sys.argv[1])
+owner = attestation.with_suffix('.supervisor.json')
+owner.write_text(json.dumps({'supervisor_pid': os.getpid(), 'state': 'starting'}) + '\n')
+libc = ctypes.CDLL(None, use_errno=True)
+if libc.prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
+    attestation.write_text('reaped\n')  # No child has been started.
+    raise OSError(ctypes.get_errno(), 'could not supervise fixture descendants')
+cancelled = 0
+
+def cancel(signum, _frame):
+    global cancelled
+    cancelled = 128 + signum
+
+signal.signal(signal.SIGINT, cancel)
+signal.signal(signal.SIGTERM, cancel)
+try:
+    child = subprocess.Popen(sys.argv[2:], start_new_session=True)
+except OSError as error:
+    attestation.write_text('reaped\n')
+    print(error, file=sys.stderr)
+    sys.exit(127 if isinstance(error, FileNotFoundError) else 126)
+owner.write_text(json.dumps({'supervisor_pid': os.getpid(), 'command_pid': child.pid, 'state': 'running'}) + '\n')
+
+def reap():
+    while True:
+        try:
+            pid, status = os.waitpid(-1, os.WNOHANG)
+        except ChildProcessError:
+            return False
+        if pid == 0:
+            return True
+        if pid == child.pid:
+            child.returncode = os.waitstatus_to_exitcode(status)
+
+def descendants():
+    parents = {}
+    for entry in Path('/proc').glob('[0-9]*/stat'):
+        try:
+            fields = entry.read_text().rsplit(')', 1)[1].split()
+            parents[int(entry.parent.name)] = int(fields[1])
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+    owned = {os.getpid()}
+    while True:
+        expanded = owned | {pid for pid, parent in parents.items() if parent in owned}
+        if expanded == owned:
+            return owned - {os.getpid()}
+        owned = expanded
+
+while child.returncode is None and not cancelled:
+    reap()
+    time.sleep(0.05)
+
+# Two seconds for cooperative shutdown, then one second to kill/reap stragglers.
+for signum, budget in ((signal.SIGTERM, 2), (signal.SIGKILL, 1)):
+    deadline = time.monotonic() + budget
+    notified = set()
+    while True:
+        live_children = reap()
+        remaining = descendants()
+        if not live_children:
+            break
+        for pid in remaining - notified:
+            try:
+                os.kill(pid, signum)
+            except ProcessLookupError:
+                pass
+        notified.update(remaining)
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(0.05)
+    if not live_children:
+        break
+if reap():
+    owner.write_text(json.dumps({'supervisor_pid': os.getpid(), 'command_pid': child.pid,
+                                 'state': 'unconfirmed', 'remaining_pids': sorted(descendants())}) + '\n')
+    print('Fixture descendants could not be stopped within the cleanup budget.', file=sys.stderr)
+    sys.exit(cancelled or 1)
+owner.write_text(json.dumps({'supervisor_pid': os.getpid(), 'state': 'reaped'}) + '\n')
+attestation.write_text('reaped\n')
+status = child.returncode if child.returncode is not None else 1
+sys.exit(cancelled or (status if status >= 0 else 128 - status))
+PY
+command_pid=$!
+trap 'exit 130' INT
+trap 'exit 143' TERM
+if (( launch_cancelled != 0 )); then exit "$launch_cancelled"; fi
+wait "$command_pid"
