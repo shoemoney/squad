@@ -435,7 +435,7 @@ pub fn validate_output(
     };
     validate_artifact(name, body)?;
     ensure(
-        prose_words(body) <= data["wordLimit"].as_u64().unwrap_or(200) as usize,
+        prose_words(body) <= validation::usize_field(data, "wordLimit", Some(200))?,
         "response exceeds word budget",
     )?;
     if *kind == WorkKind::NegotiateBrief {
@@ -448,7 +448,7 @@ pub fn validate_output(
     }
     if *kind == WorkKind::NegotiatePlaybook {
         let p: NegotiatePlaybook = crate::validation::decode(body)?;
-        let n = data["tableCount"].as_u64().unwrap_or(0) as u32;
+        let n = validation::u32_field(data, "tableCount", Some(0))?;
         ensure(
             p.table_notes.len() == n as usize
                 && p.table_notes.iter().all(|t| (1..=n).contains(&t.table)),

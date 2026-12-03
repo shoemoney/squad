@@ -2024,7 +2024,11 @@ fn ordinary_message_context(
             contest_id: None,
             step_id: None,
         };
-        squad_store::work::insert(tx, &work, &bindings[nick.as_str()], held)?;
+        let binding = bindings.get(nick.as_str()).ok_or(StoreError::Domain(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "Selected member has no available model binding",
+        ))?;
+        squad_store::work::insert(tx, &work, binding, held)?;
     }
     Ok(())
 }

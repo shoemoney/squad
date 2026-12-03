@@ -812,9 +812,7 @@ pub(crate) fn drive_move(
                     };
                     let output: CensusHuntOutput = serde_json::from_value(artifact.data.clone())?;
                     let lens = script::lens(
-                        maps["assignments"][member.as_str()]
-                            .as_u64()
-                            .ok_or_else(invalid)? as usize,
+                        super::bounds::saved_usize(&maps["assignments"], member.as_str(), None)?,
                         state.pass,
                     );
                     let hunt = CensusHunt {

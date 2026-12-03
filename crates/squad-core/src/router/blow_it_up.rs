@@ -606,7 +606,7 @@ pub fn validate_output(
                 quote(&v.clone().into())?;
             }
             ensure(
-                prose_words(output) <= data["wordLimit"].as_u64().unwrap_or(1200) as usize,
+                prose_words(output) <= validation::usize_field(data, "wordLimit", Some(1200))?,
                 "challenge prose budget exceeded",
             )
         }
@@ -619,7 +619,7 @@ pub fn validate_output(
             let tally: BlowItUpTally = decode(&data["tallies"])?;
             r.validate_against(&vectors, &tally)?;
             ensure(
-                prose_words(output) <= data["wordLimit"].as_u64().unwrap_or(1200) as usize,
+                prose_words(output) <= validation::usize_field(data, "wordLimit", Some(1200))?,
                 "ruling prose budget exceeded",
             )
         }

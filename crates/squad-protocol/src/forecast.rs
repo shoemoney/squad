@@ -356,7 +356,7 @@ pub fn validate_output(
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
-    let words = data["wordLimit"].as_u64().unwrap_or(500) as usize;
+    let words = validation::usize_field(data, "wordLimit", Some(500))?;
     ensure(
         prose_words(output) <= words,
         "forecast prose word budget exceeded",

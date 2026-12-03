@@ -470,7 +470,8 @@ fn render_public(
                 if r.data.get("peerBallot").is_some()
                     && r.data["round"]
                         .as_u64()
-                        .is_some_and(|n| peer_rankings.contains_key(&(r.contest_id, n as u32))) =>
+                        .and_then(|n| u32::try_from(n).ok())
+                        .is_some_and(|n| peer_rankings.contains_key(&(r.contest_id, n))) =>
             {
                 continue;
             }

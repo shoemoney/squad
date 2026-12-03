@@ -267,7 +267,14 @@ pub fn advance(
         );
     }
     let case = CaseId::new();
-    let binding = bindings[&voter.map_or_else(|| "judge".into(), ToString::to_string)].clone();
+    let target = voter.map_or_else(|| "judge".into(), ToString::to_string);
+    let binding = bindings
+        .get(&target)
+        .ok_or(squad_store::StoreError::Domain(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "Saved tournament voter or judge has no available model binding",
+        ))?
+        .clone();
     let opened = CaseOpened {
         case_id: case,
         judge_invocation_id: EventId::new(),

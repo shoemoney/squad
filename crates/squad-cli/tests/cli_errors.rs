@@ -273,3 +273,21 @@ fn sessions_is_in_help_and_exit_hint_is_one_tidy_line() {
     ];
     assert_eq!(squad_cli::sessions::short_id(&ids[0], &ids), "0193abcd-1");
 }
+
+#[test]
+fn session_prefixes_keep_unicode_boundaries_for_damaged_identifiers() {
+    for id in [
+        "".to_owned(),
+        "short".to_owned(),
+        "aaaaaaaébbbb".to_owned(),
+        "😀".repeat(9),
+    ] {
+        let prefix = squad_cli::sessions::short_id(&id, std::slice::from_ref(&id));
+        assert!(id.starts_with(&prefix));
+        assert_eq!(prefix.chars().count(), id.chars().count().min(8));
+    }
+    let ids = vec![format!("{}a", "é".repeat(8)), format!("{}b", "é".repeat(8))];
+    for id in &ids {
+        assert_eq!(squad_cli::sessions::short_id(id, &ids), *id);
+    }
+}
