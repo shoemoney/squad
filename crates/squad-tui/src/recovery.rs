@@ -216,6 +216,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             let prd_refusal = recovery.details["prdProgression"].is_object()
                 || app.now_what.blocked_action == Some(crate::now_what::Action::Prd)
                 || app.now_what.confirmation == Some(crate::now_what::Action::Prd);
+            let prd_free_scan = recovery.details["prdFreeScan"] == true;
             app.record_prd_recovery_choice(&option);
             app.session.dismiss_error();
             app.notice = None;
@@ -250,6 +251,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                             .entry_tokens
                             .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
                     );
+                    app.prd_free_scan_requested = prd_free_scan;
                     app.picker_requested = true;
                     app.quit = true;
                 }

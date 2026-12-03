@@ -37,6 +37,7 @@ pub const SCENARIOS: &[&str] = &[
     "happy",
     "chaos-chain",
     "chaos-chain-paid",
+    "run12-paid-admission",
     "run12-paid-refusal",
     "run12-free-recovery",
     "nancy-all-format",
@@ -731,12 +732,12 @@ async fn serve(
         )
     } else if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
-            let mut catalog = if scenario.starts_with("wizard-") || scenario == "run12-paid-refusal"
-            {
-                setup_catalog(members)
-            } else {
-                catalog_for(members)
-            };
+            let mut catalog =
+                if scenario.starts_with("wizard-") || scenario.starts_with("run12-paid-") {
+                    setup_catalog(members)
+                } else {
+                    catalog_for(members)
+                };
             if matches!(
                 scenario,
                 "ping-free"
@@ -782,7 +783,7 @@ async fn serve(
                     model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
                 }
             }
-            if matches!(scenario, "run12-paid-refusal" | "run12-free-recovery") {
+            if scenario.starts_with("run12-paid-") || scenario == "run12-free-recovery" {
                 for model in catalog["data"].as_array_mut().unwrap() {
                     let ready_free = run12_ready_free(model["id"].as_str().unwrap_or(""));
                     model["context_length"] =
@@ -823,7 +824,7 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal") {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
@@ -834,14 +835,6 @@ async fn serve(
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
         let model = v["model"].as_str().unwrap_or("").to_owned();
         if v["stream"] == false {
-            // The saved paid roster now fails readiness; Enter can only save
-            // the three working, proven free rows from the native picker.
-            if scenario == "run12-paid-refusal" && !run12_ready_free(&model) {
-                let reply = provider_error(404);
-                socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}", reply.status, reply.body.len(), reply.body).as_bytes()).await?;
-                return Ok(());
-            }
-
             if v["messages"][0]["content"]
                 .as_str()
                 .is_some_and(|s| s.starts_with("Answer with one word"))

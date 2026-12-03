@@ -59,14 +59,13 @@ pub(super) fn bindings_for_source(
             "The requested free PRD roster includes a paid or unavailable member. Choose three ready free models, or edit the retained plan.",
         ));
     }
-    let judge = free
-        .iter()
-        .find(|(n, _)| !source.participants.iter().any(|p| p.as_str() == n))
-        .or_else(|| free.first())
-        .ok_or(StoreError::Domain(
-            ErrorCode::MODEL_UNAVAILABLE,
-            "No ready free PRD judge is seated. Scan free models, or edit the retained plan.",
-        ))?;
+    // A spare seat may have a much smaller window than the selected members.
+    // PRD judging can share a participant's free binding; freeze the largest
+    // available context for both the quote and the admitted plan.
+    let judge = free.first().ok_or(StoreError::Domain(
+        ErrorCode::MODEL_UNAVAILABLE,
+        "No ready free PRD judge is seated. Scan free models, or edit the retained plan.",
+    ))?;
     selected.insert("judge".into(), bindings[&judge.0].clone());
     Ok(selected)
 }
@@ -224,19 +223,22 @@ impl Router {
                 candidate,
             ));
         }
-        // For a money refusal, compare all three-member subsets of the current
-        // roster using the actual staged planner, rather than a catalog ceiling.
-        if budget_failure && source.participants.len() > 3 {
+        // Include cheaper ready room seats even when the original PRD has only
+        // three participants. Quotes use the actual bounded planner and judge.
+        let ready: Vec<_> = seats.iter().map(|(nick, _, _)| nick.clone()).collect();
+        if budget_failure && ready.len() >= 3 {
             let mut best: Option<(SavedFollowup, DebateEstimate)> = None;
-            for a in 0..source.participants.len() {
-                for b in a + 1..source.participants.len() {
-                    for c in b + 1..source.participants.len() {
+            for a in 0..ready.len() {
+                for b in a + 1..ready.len() {
+                    for c in b + 1..ready.len() {
                         for smaller_stage in [false, true] {
                             let mut candidate = staged.clone();
                             candidate.prd_staged = smaller_stage;
-                            candidate.participants =
-                                [a, b, c].map(|n| source.participants[n].clone()).to_vec();
+                            candidate.participants = [a, b, c].map(|n| ready[n].clone()).to_vec();
                             candidate.leader = candidate.participants.first().cloned();
+                            candidate.prd_free_roster = candidate.participants.iter().all(|nick| {
+                                free.iter().any(|(free_nick, _)| free_nick == nick.as_str())
+                            });
                             if let Ok(price) = self.checked_saved_quote(candidate.clone())
                                 && best
                                     .as_ref()
@@ -251,7 +253,7 @@ impl Router {
             if let Some((candidate, _)) = best {
                 candidates.push((
                     format!(
-                        "Use the cheapest checked three-member PRD summary ({})",
+                        "Use the cheapest checked three-member PRD summary from this room ({})",
                         candidate
                             .participants
                             .iter()
@@ -405,7 +407,7 @@ impl Router {
         let quoted_failure = serde_json::json!({"code":failure.code,"originalText":original_text,"originalQuote":original_price,"bindings":self.bindings,"limits":limits});
         failure.recovery = Some(RecoveryDecision {
             options,
-            details: serde_json::json!({"preStart":true,"savedFollowup":true,"prd":true,"disabled":disabled,"prdProgression":progression,"savedFollowupSource":source_for_state,"quotedFailure":quoted_failure,"prdStateKey":state_key}),
+            details: serde_json::json!({"preStart":true,"savedFollowup":true,"prd":true,"disabled":disabled,"prdProgression":progression,"prdFreeScan":true,"savedFollowupSource":source_for_state,"quotedFailure":quoted_failure,"prdStateKey":state_key}),
         });
         Ok(failure)
     }

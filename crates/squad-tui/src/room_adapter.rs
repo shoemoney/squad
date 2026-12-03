@@ -244,6 +244,7 @@ pub struct RoomDraft {
     pub input: crate::widgets::input::InputState,
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
+    pub prd_free_scan: bool,
     pub guided_origin: Option<(crate::guided::Door, String, String, String)>,
 }
 impl RoomDraft {
@@ -256,6 +257,7 @@ impl RoomDraft {
             input,
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
+            prd_free_scan: app.prd_free_scan_requested,
             guided_origin: app.guided.admission_origin.clone(),
         }
     }

@@ -56,6 +56,7 @@ pub struct App {
     pub recovery_dispatching: bool,
     pub recovery_entry_tokens: Option<u32>,
     pub picker_requested: bool,
+    pub prd_free_scan_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
@@ -433,6 +434,7 @@ impl App {
             now_what: Default::default(),
             readiness_admission: Default::default(),
             picker_requested: false,
+            prd_free_scan_requested: false,
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
             theme,

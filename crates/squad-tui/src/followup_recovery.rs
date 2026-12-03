@@ -125,7 +125,7 @@ impl App {
             || serde_json::json!({"code":error.code,"text":error.text,"quotedFailure":error.recovery.as_ref().map(|recovery| &recovery.details["quotedFailure"])}),
             |key| serde_json::json!({"prdStateKey":key}),
         );
-        let fingerprint = squad_store::commit::digest(&serde_json::json!({
+        let fingerprint = prd_fingerprint(&serde_json::json!({
             "source":source,
             "material":material.map(|content| serde_json::json!({"question":content.question,"plan":content.plan,"findings":content.findings,"entries":content.final_entries})),
             "failure":failure,
@@ -364,8 +364,13 @@ impl App {
         self.choose_now_what(action);
     }
 }
+fn prd_fingerprint(value: &impl serde::Serialize) -> serde_json::Result<String> {
+    use sha2::{Digest, Sha256};
+    Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(value)?)))
+}
+
 fn prd_choice_signature(option: &RecoveryOption) -> String {
-    squad_store::commit::digest(&serde_json::json!({"action":option.action,"draft":option.draft,"entryTokens":option.entry_tokens})).unwrap_or_else(|_| option.key.clone())
+    prd_fingerprint(&serde_json::json!({"action":option.action,"draft":option.draft,"entryTokens":option.entry_tokens})).unwrap_or_else(|_| option.key.clone())
 }
 fn choice(key: char, label: String, action: Action) -> OptionRow<Action> {
     OptionRow {
@@ -651,5 +656,33 @@ mod prd_loop_tests {
         assert!(source.summary && source.prd_staged);
         assert!(!source.prd_free_roster);
         assert!(resumed.now_what.prd_recovery.rebind_participants);
+    }
+    #[test]
+    fn explicit_prd_free_scan_intent_crosses_the_room_handoff_once() {
+        for force_free in [false, true] {
+            let mut app = app();
+            let mut error = refusal(&source());
+            if force_free {
+                error.recovery.as_mut().unwrap().details["prdFreeScan"] = true.into();
+            }
+            app.session.error_payload = Some(error);
+            assert!(crate::recovery::key(
+                &mut app,
+                &crossterm::event::KeyEvent::new(
+                    crossterm::event::KeyCode::Char('m'),
+                    crossterm::event::KeyModifiers::NONE
+                )
+            ));
+            assert!(app.picker_requested && app.quit);
+            assert_eq!(app.prd_free_scan_requested, force_free);
+            let draft = crate::room_adapter::RoomDraft::capture(&app);
+            assert_eq!(draft.prd_free_scan, force_free);
+            let mut reopened = self::app();
+            draft.restore(&mut reopened);
+            assert!(
+                !reopened.prd_free_scan_requested,
+                "a later generic model picker must not inherit the one-use free scan"
+            );
+        }
     }
 }

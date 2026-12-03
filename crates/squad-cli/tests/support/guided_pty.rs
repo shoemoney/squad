@@ -562,7 +562,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
     let session = super::session_dir(root.path());
-    let refused = guided_offline::OfflineServer::start_sized("run12-paid-refusal", 0, 0, 8)
+    let admission = guided_offline::OfflineServer::start_sized("run12-paid-admission", 0, 0, 8)
         .await
         .unwrap();
     let options = config::LoadOptions {
@@ -595,7 +595,8 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         config.clone(),
         "main",
         OpenMode::Interactive,
-        squad_agents::openrouter::OpenRouterClient::new(&refused.base_url, "fixture-key").unwrap(),
+        squad_agents::openrouter::OpenRouterClient::new(&admission.base_url, "fixture-key")
+            .unwrap(),
     )
     .await
     .unwrap();
@@ -728,6 +729,11 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         78_529
     );
     drop(db);
+    // The recovery endpoint keeps paid models healthy. Its separate traffic
+    // log proves the PRD-specific scan filters them instead of relying on failures.
+    let refused = guided_offline::OfflineServer::start_sized("run12-paid-refusal", 0, 0, 8)
+        .await
+        .unwrap();
     let mut refused_env = environment(&refused.base_url);
     refused_env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
     refused_env
@@ -737,7 +743,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         .1 = "4.12";
     let mut repair = Pty::spawn_sized(root.path(), None, &refused_env, 80, 24);
     repair.wait_for("resumed refused PRD result", |s| {
-        s.contains("Now what?") && s.contains("Retry")
+        s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD"))
     });
     capture(&repair, "run12-resumed-budget-refusal");
     repair.send(b"\r");
@@ -766,9 +772,28 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         s.contains("Choose models") && s.contains("3 ticked.")
     });
     capture(&repair, "run12-model-picker");
+    assert!(
+        !refused.ping_requests().is_empty(),
+        "native scan must make readiness calls"
+    );
+    assert!(
+        refused
+            .ping_requests()
+            .iter()
+            .all(|model| model.ends_with(":free")),
+        "a PRD free-roster repair must never ping the healthy paid defaults"
+    );
+    assert!(
+        refused
+            .probe_requests()
+            .iter()
+            .all(|request| { request["model"].as_str().unwrap().ends_with(":free") }),
+        "a PRD free-roster repair must never run paid readiness probes"
+    );
     repair.send(b"\r");
     repair.wait_for("native saved roster returns to PRD retry or quote", |s| {
-        (s.contains("Now what?") && s.contains("Retry")) || s.contains("Continue to admission")
+        (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
+            || s.contains("Continue to admission")
     });
     let model_save_frame = repair
         .contents()
@@ -805,7 +830,8 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         .1 = "4.12";
     let mut resumed = Pty::spawn_sized(root.path(), None, &free_env, 80, 24);
     resumed.wait_for("free roster resumed Retry or checked quote", |s| {
-        (s.contains("Now what?") && s.contains("Retry")) || s.contains("Continue to admission")
+        (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
+            || s.contains("Continue to admission")
     });
     if !resumed.contents().contains("Continue to admission") {
         resumed.send(b"\r");

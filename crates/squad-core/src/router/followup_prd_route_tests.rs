@@ -451,6 +451,15 @@ fn replaced_retry_wrapper_cannot_revive_its_still_valid_canonical_source() {
 
 #[test]
 fn paid_native_prd_budget_recovery_selects_free_members_and_free_frozen_judge() {
+    free_budget_recovery_case(false);
+}
+
+#[test]
+fn free_prd_judge_uses_a_large_selected_member_instead_of_tiny_unused_free_seat() {
+    free_budget_recovery_case(true);
+}
+
+fn free_budget_recovery_case(tiny_unused_seat: bool) {
     let root = tempfile::tempdir().unwrap();
     let config = SquadConfig::load_with_env(
         &config::LoadOptions {
@@ -467,10 +476,13 @@ fn paid_native_prd_budget_recovery_selects_free_members_and_free_frozen_judge() 
     )
     .unwrap();
     let store = squad_store::Store::open(":memory:").unwrap();
-    let roster: Vec<MemberNick> = ["paid0", "paid1", "paid2", "free0", "free1", "free2"]
+    let mut roster: Vec<MemberNick> = ["paid0", "paid1", "paid2", "free0", "free1", "free2"]
         .into_iter()
         .map(|nick| nick.parse().unwrap())
         .collect();
+    if tiny_unused_seat {
+        roster.push("tiny_free".parse().unwrap());
+    }
     let bindings: BTreeMap<String, ExecutorBinding> = roster
         .iter()
         .map(|nick| {
@@ -494,7 +506,9 @@ fn paid_native_prd_budget_recovery_selects_free_members_and_free_frozen_judge() 
     store
         .call(move |db| {
             for (nick, binding) in models {
-                let (context, pricing) = if nick.starts_with("free") {
+                let (context, pricing) = if nick == "tiny_free" {
+                    (8192, "{\"prompt\":\"0\",\"completion\":\"0\"}")
+                } else if nick.starts_with("free") {
                     (262_144, "{\"prompt\":\"0\",\"completion\":\"0\"}")
                 } else {
                     (1_000_000, "{\"prompt\":\"0.001\",\"completion\":\"0.002\"}")
@@ -628,10 +642,193 @@ fn paid_native_prd_budget_recovery_selects_free_members_and_free_frozen_judge() 
     let frozen=router.store.call(move|db| {
         let contest:String=db.query_row("SELECT contest_id FROM contests WHERE kind='bass_ackwards_prd' AND active=1 ORDER BY rowid DESC LIMIT 1",[],|row|row.get(0))?;
         let setup=squad_store::bass_ackwards_prd::setup(db,contest.parse().unwrap())?;
-        let pricing:String=db.query_row("SELECT pricing_json FROM catalog WHERE slug=?",[setup.models["judge"].model.as_str()],|row|row.get(0))?;
-        Ok((setup,serde_json::from_str::<serde_json::Value>(&pricing)?))
+        let (context,pricing):(i64,String)=db.query_row("SELECT context_length,pricing_json FROM catalog WHERE slug=?",[setup.models["judge"].model.as_str()],|row|Ok((row.get(0)?,row.get(1)?)))?;
+        Ok((setup,serde_json::from_str::<serde_json::Value>(&pricing)?,context))
     }).unwrap();
     assert!(pricing_is_free(&frozen.1));
+    assert!(
+        frozen.2 >= 262_144,
+        "an unused tiny free seat must not become the frozen judge"
+    );
     assert_eq!(frozen.0.participants, source.participants);
     assert_ne!(frozen.0.models["judge"].model, bindings["judge"].model);
+}
+
+#[test]
+fn paid_prd_budget_recovery_checks_cheaper_room_spares_when_current_roster_has_three() {
+    let root = tempfile::tempdir().unwrap();
+    let config = SquadConfig::load_with_env(
+        &config::LoadOptions {
+            env_file: None,
+            data_dir: Some(root.path().join("data")),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().join("data"),
+        },
+        &BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_DAILY_MAX_USD".into(), "5".into()),
+        ]),
+    )
+    .unwrap();
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let roster: Vec<MemberNick> = [
+        "expensive0",
+        "expensive1",
+        "expensive2",
+        "cheap0",
+        "cheap1",
+        "cheap2",
+    ]
+    .into_iter()
+    .map(|nick| nick.parse().unwrap())
+    .collect();
+    let bindings: BTreeMap<String, ExecutorBinding> = roster
+        .iter()
+        .map(|nick| {
+            (
+                nick.to_string(),
+                ExecutorBinding {
+                    model: Text::new(format!("fixture/{nick}")).unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            )
+        })
+        .chain(std::iter::once((
+            "judge".into(),
+            ExecutorBinding {
+                model: Text::new("fixture/paid_judge").unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )))
+        .collect();
+    let models = bindings.clone();
+    store
+        .call(move |db| {
+            for (nick, binding) in models {
+                let pricing = if nick.starts_with("expensive") {
+                    "{\"prompt\":\"0.001\",\"completion\":\"0.002\"}"
+                } else {
+                    "{\"prompt\":\"0.00000001\",\"completion\":\"0.00000002\"}"
+                };
+                db.execute(
+                    "INSERT INTO catalog VALUES (?,1000000,65536,?,'[]',?)",
+                    rusqlite::params![
+                        binding.model.as_str(),
+                        pricing,
+                        chrono::Utc::now().to_rfc3339()
+                    ],
+                )?;
+            }
+            Ok(())
+        })
+        .unwrap();
+    let mut router =
+        super::Router::new(store, roster.clone(), bindings.clone(), 5_000_000).unwrap();
+    router.engine_config = Some(config);
+    let text = "@expensive0 @expensive1 @expensive2 $bass_ackwards_prd A bounded service with authentication and tested restores.";
+    let parsed = parse(
+        text,
+        &parser::SubmissionMeta::default(),
+        &parser::ParseContext {
+            roster,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let result = router
+        .process(
+            Request::FreshMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new(text).unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                parsed,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!("the expensive three-member PRD must expose budget recovery: {result:?}")
+    };
+    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
+    let recovery = error.recovery.unwrap();
+    let selected = recovery
+        .options
+        .iter()
+        .find(|option| option.selected)
+        .unwrap();
+    assert_eq!(selected.action, RecoveryAction::Submit);
+    let selected_source: SavedFollowup =
+        serde_json::from_str(selected.draft.as_deref().unwrap()).unwrap();
+    assert_eq!(selected_source.participants.len(), 3);
+    assert!(
+        selected_source
+            .participants
+            .iter()
+            .all(|nick| nick.as_str().starts_with("cheap")),
+        "room spares must replace the expensive current roster: {selected_source:?}"
+    );
+    assert!(
+        !selected_source.prd_free_roster,
+        "these cheaper alternatives still have paid catalog prices"
+    );
+    let mut checked_prices = Vec::new();
+    for (index, option) in recovery
+        .options
+        .iter()
+        .enumerate()
+        .filter(|(index, option)| {
+            option.action == RecoveryAction::Submit
+                && recovery.details["disabled"]
+                    .get(index.to_string())
+                    .is_none()
+        })
+    {
+        let source: SavedFollowup = serde_json::from_str(option.draft.as_deref().unwrap()).unwrap();
+        let quote = router
+            .process(
+                Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source,
+                },
+                None,
+            )
+            .unwrap()
+            .result;
+        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+            panic!("enabled row {index} must quote: {quote:?}")
+        };
+        assert!(estimate.reserved_usd > 0. && estimate.reserved_usd <= estimate.remaining_usd);
+        checked_prices.push((option.selected, estimate.reserved_usd));
+    }
+    let selected_price = checked_prices
+        .iter()
+        .find(|(selected, _)| *selected)
+        .unwrap()
+        .1;
+    assert!(
+        checked_prices
+            .iter()
+            .all(|(_, price)| selected_price <= *price + 1e-12)
+    );
+    let start = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: selected_source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(start, RequestResult::Rejected { .. }),
+        "the cheapest checked paid source must admit: {start:?}"
+    );
+    assert_eq!(router.engine_bindings(), bindings);
 }

@@ -363,8 +363,35 @@ pub async fn run(
     existing: Option<&SquadConfig>,
     reuse_session: bool,
 ) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(options, environment, existing, reuse_session, false).await
+}
+
+/// A PRD budget fallback explicitly offers a free roster, so its scan and
+/// default selection must not silently inherit the paid session's class.
+pub async fn run_prd_free_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(options, environment, Some(existing), true, true).await
+}
+
+async fn run_with_recovery_class(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+    reuse_session: bool,
+    prd_free_recovery: bool,
+) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
-    let result = run_inner(options, environment, existing, reuse_session).await;
+    let result = run_inner(
+        options,
+        environment,
+        existing,
+        reuse_session,
+        prd_free_recovery,
+    )
+    .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
         println!("No setup changes were saved. Run squad again when you are ready.");
     }
@@ -375,6 +402,7 @@ async fn run_inner(
     environment: &BTreeMap<String, String>,
     existing: Option<&SquadConfig>,
     reuse_session: bool,
+    prd_free_recovery: bool,
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -417,7 +445,7 @@ async fn run_inner(
     let mut pending = std::collections::VecDeque::new();
     let mut status = String::new();
     let mut tone = Tone::Plain;
-    let mut free_only = false;
+    let mut free_only = prd_free_recovery;
     let mut validated = false;
     if existing.is_some() {
         let theme = setup_theme(guard.capabilities().background);
@@ -437,7 +465,7 @@ async fn run_inner(
         guard.detect_background();
         match validate_key(&base, &key).await {
             Ok(free) => {
-                free_only = free;
+                free_only = prd_free_recovery || free;
                 validated = true;
             }
             Err(message) => {
@@ -634,7 +662,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                 tone = Tone::Plain;
                             }
                             Some(Ok(free)) => {
-                                free_only = free;
+                                free_only = prd_free_recovery || free;
                                 validated = true;
                             }
                             Some(Err(message)) => {

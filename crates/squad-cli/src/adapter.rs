@@ -782,6 +782,7 @@ impl Runtime {
                     shutdown?;
                     if picker {
                         reopening_room = true;
+                        let prd_free_scan = final_draft.prd_free_scan;
                         draft = Some(final_draft);
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
                             code: ErrorCode::UNAVAILABLE,
@@ -792,13 +793,17 @@ impl Runtime {
                             squad_protocol::config::LoadOptions::from_environment(cwd, environment);
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
-                        let saved = crate::wizard::run(&options, environment, Some(&config), true)
-                            .await
-                            .map_err(|message| RoomError {
-                                code: ErrorCode::CONFIG_INVALID,
-                                message,
-                                retryable: false,
-                            })?;
+                        let saved = if prd_free_scan {
+                            crate::wizard::run_prd_free_recovery(&options, environment, &config)
+                                .await
+                        } else {
+                            crate::wizard::run(&options, environment, Some(&config), true).await
+                        }
+                        .map_err(|message| RoomError {
+                            code: ErrorCode::CONFIG_INVALID,
+                            message,
+                            retryable: false,
+                        })?;
                         if saved.is_none() && crate::wizard::quit_exit_code() != 0 {
                             return Ok((crate::wizard::quit_exit_code(), session_id));
                         }
