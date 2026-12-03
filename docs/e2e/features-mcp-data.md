@@ -26,7 +26,7 @@
 | data-session-delete | E2E-DATA-004 | session lifecycle / feat/v1.0.0-session-rename-delete | XFAIL — feature remains on origin/feat/v1.0.0-session-rename-delete; scratch merge proof passes; waiting for origin/release-1.0.0 |
 
 
-Release status: **round-three validation in progress**. The previous result files are historical until the strict identity/cleanup/transport runs complete. Every prior GAP has a process proof or explicit unsupported N/A classification below. The remaining delete XFAIL names the pending owner branch rather than claiming unsupported unconfirmed deletion should succeed. Final totals, artifact identities and negative-check receipts are recorded in the JSON and validation report.
+Round-three MCP/data result: **472 feature rows: 469 PASS, 1 explained XFAIL, 2 NOT_APPLICABLE, zero FAIL, zero GAP and zero NEEDS_DEV_BUILD**. The JSON and feature table contain exactly the same IDs. All six supported former GAP rows pass; non-null unavailable-seat presence is explicitly unsupported over MCP. The delete XFAIL is pending integration of the owner branch into origin/release-1.0.0, with a passing scratch-merge proof. The installed beta result is separate: 398 PASS, 70 FAIL, 2 NEEDS_DEV_BUILD and 2 NOT_APPLICABLE. The exact workspace gate is still in progress; these MCP/data totals alone are not a final green. Artifact identities and 27 negative/isolation receipts are in the JSON.
 
 Money/data defects and limitations come first:
 
