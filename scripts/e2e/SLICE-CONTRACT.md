@@ -49,3 +49,10 @@ minutes. Module authors should avoid unbounded waits and hidden inner suites.
 
 Run `python3 scripts/e2e/tui_inventory.py --write` locally to check mappings, but
 do not commit generated shared files from a slice branch. The merger owns them.
+
+Legacy worker modules are also supported: register(execute, kit_case, sizes) or
+register(execute, binary, output, sizes). Their own cleanup wrappers are retained,
+and their callbacks are scheduled in the same bounded pool. Legacy per-worker
+`tui_slice_<letter>.json` maps are read with the same ownership checks. Explicit
+`reference:` / `not-feature:` explanations remain GAP with a visible reason; they
+are never promoted to passing evidence.

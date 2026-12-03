@@ -83,8 +83,8 @@ def inventory():
     for identifier,description,path,test in [
         ('session-list','List saved sessions','session_picker.rs','navigation'),
         ('session-switch','Switch sessions preserving draft','session_picker.rs','GAP'),
-        ('session-rename','TUI-001: no TUI rename control','session_picker.rs','expected:TUI-001'),
-        ('session-delete','TUI-002: no TUI delete control','session_picker.rs','expected:TUI-002'),
+        ('session-rename','Rename a saved session in the picker','session_picker.rs','pty:session_picker_rename_delete_at_both_terminal_sizes'),
+        ('session-delete','Confirm deletion of a saved session in the picker','session_picker.rs','pty:session_picker_rename_delete_at_both_terminal_sizes'),
         ('size-guard','Resize below 80x24, recover to same state','layout.rs','navigation'),
         ('no-color','NO_COLOR renders without colour SGR','fx/caps.rs','no-color'),
         ('guided-expert','Ctrl+G persists expert/guided preference','guided.rs','navigation'),
@@ -222,7 +222,7 @@ def document(rows):
     gaps=sum(r['test']=='GAP' for r in rows)
     lines=['# Terminal UI end-to-end inventory','',
         '## Open release requirements','',
-        '- TUI-001 / TUI-002: session rename and delete have no interactive implementation in `session_picker.rs`. The runner retains failing assertions as XFAIL; these still fail the release run.',
+        '- Session rename/delete are implemented and mapped to the real-binary lifecycle PTY test. Named slice defects remain XFAIL and still fail release checks.',
         '- GAP means no asserted executable journey is currently mapped. It is a release failure, never a pass.',
         '- A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.',
         '- Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.',
@@ -231,6 +231,8 @@ def document(rows):
         '', 'Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table against code and the source lock. The lock deliberately also flags changed handlers, unregistered keys, and new Rust modules. Review changes, then run `python3 scripts/e2e/tui_inventory.py --write`.',
         '', '| Feature ID | Behavior | Code | Candidate journey |','|---|---|---|---|']
     for r in rows:
+        r=dict(r)
+        if r.get('gap_reason'):r['test']='GAP — '+r['gap_reason']
         lines.append('| '+ ' | '.join(str(r[k]).replace('|','/').replace('\n',' ') for k in ('id','feature','source','test'))+' |')
     return '\n'.join(lines)+'\n'
 

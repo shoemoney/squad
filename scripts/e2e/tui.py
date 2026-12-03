@@ -440,7 +440,6 @@ def main():
         finally:
             if r is not None:r.close()
     sizes=[(80,24)] if args.fast else [(80,24),(120,36)]
-    __import__('tui_slice_a').register(execute, kit_case, sizes)
     import tui_inventory
     for size in sizes:
         execute('navigation-'+str(size),['tui-guided-expert','tui-session-list','tui-size-guard','tui-palette-theme','tui-slash-sessions','tui-overlay-palette','tui-overlay-session-picker'],lambda z=size:kit_case('navigation',z,'happy',navigation))
@@ -453,8 +452,7 @@ def main():
             for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
                 scenario,fn,extra=journeys.SCENARIOS[name]
                 execute(name+'-'+str(size),['tui-journey-'+name]+(['tui-recovery-invalidoutput'] if name=='malformed' else []),lambda n=name,z=size,s=scenario,f=fn,e=extra:kit_case(n,z,s,f,e,n.startswith('setup-') or n=='paid-scan'))
-    __import__("tui_slice_b").register(execute, binary, out, sizes)
-    if not args.fast:
+    if not args.fast and any(f['test'].startswith('expected:TUI-00') for f in feature_registry):
         for action,defect in [('rename','TUI-001'),('delete','TUI-002')]:
             def session_action(r,action=action):
                 journeys.ready(r);r.send('c',label='chat');r.command('/sessions')
@@ -473,12 +471,14 @@ def main():
                 assert result.returncode==0, 'Existing PTY contract failed: '+n
                 assert '1 passed' in result.stdout, 'PTY harness did not execute the named test: '+n
             execute('pty:'+name,ids,run_contract)
-    from tui_slices import registrations
+    from tui_slices import registrations, legacy_jobs
     slice_jobs=registrations(Path(__file__).parent)
-    available={name for _,name,_,_ in slice_jobs}
+    legacy=legacy_jobs(Path(__file__).parent,kit_case,binary,out,sizes)
+    available={name for _,name,_,_ in slice_jobs}|{name for name,_,_,_ in legacy}
     required={f['test'] for f in feature_registry if f['test'].startswith('slice-')}
-    if required-available:
-        raise ValueError('Mapped journeys have no registered implementation: '+', '.join(sorted(required-available)))
+    missing={group for group in required if not any(name==group or name.startswith(group+'-') for name in available)}
+    if missing:
+        raise ValueError('Mapped journeys have no registered implementation: '+', '.join(sorted(missing)))
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         futures=[]
         for owner,name,fn,options in slice_jobs:
@@ -488,6 +488,9 @@ def main():
                 ids=[f['id'] for f in feature_registry if f['test']==name]
                 futures.append(pool.submit(execute,name+'-'+str(size[0])+'x'+str(size[1]),ids,
                     lambda n=name,z=size,f=fn,o=options:kit_case(n.replace(':','-'),z,o['scenario'],f,o['extra'],o['setup']),options['defect']))
+        for name,ids,fn,defect in legacy:
+            if args.fast:continue
+            futures.append(pool.submit(execute,name,ids,fn,defect))
         for future in futures:future.result()
     # Feature rows report missing executions as well as failures. No omitted row
     # becomes PASS just because its journey was not selected.

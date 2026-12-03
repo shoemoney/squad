@@ -39,6 +39,38 @@
     "tui-result-action-grill": "slice-d:result-grill",
     "tui-result-action-back": "slice-d:result-forge",
     "tui-result-action-leave": "slice-d:result-forge",
-    "tui-result-action-rematch": "slice-d:failure-tournament"
+    "tui-result-action-rematch": "slice-d:failure-tournament",
+    "tui-mode-alias-why-it-fails": "slice-d:alias",
+    "tui-mode-debate-pause": "slice-d:pause-debate",
+    "tui-mode-grill-pause": "slice-d:pause-grill",
+    "tui-mode-bass_ackwards_prd-pause": "slice-d:pause-bass_ackwards_prd",
+    "tui-overlay-action-menu": "slice-c:actions",
+    "tui-overlay-stop-confirmation": "slice-c:stop-reply",
+    "tui-state-setup-scan": "slice-c:setup-scan-free",
+    "tui-state-wizard-expert-offer": "slice-c:guided-offer",
+    "tui-recovery-error": "slice-a:error",
+    "tui-recovery-pingfailure": "slice-a:modelcheck",
+    "tui-recovery-cancelledreply": "slice-b:copy-stop",
+    "tui-result-action-chainfolder": "slice-d:chain-corruption",
+    "tui-result-action-freshchain": "slice-d:chain-corruption",
+    "tui-recovery-unknowncommand": "slice-d:input-recovery",
+    "tui-recovery-recipient": "slice-d:input-recovery",
+    "tui-recovery-validation": "slice-d:input-recovery"
+  },
+  "defects": {
+    "TUI-D-001": {
+      "features": [
+        "tui-mode-debug-failure",
+        "tui-mode-trace-failure"
+      ],
+      "source": "crates/squad-tui/src/followup_sources.rs:446",
+      "reason": "Failed standalone Debug/Trace have no chain references or repeat source, so Retry stays unavailable with Wait for the saved result even after the partial result is saved. The test still requires dispatch and completion."
+    },
+    "TUI-D-002": {
+      "features": [
+        "tui-mode-bass_ackwards_prd-pause"
+      ],
+      "reason": "With PRD_HUMAN_REVIEW=1, Enter completes and saves the PRD in the store but leaves awaiting_ack true, so the result menu never returns. The test still requires the ready result."
+    }
   }
 }

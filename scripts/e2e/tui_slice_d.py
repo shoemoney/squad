@@ -14,7 +14,7 @@ def settle(r, timeout=80):
         text=r.tm('capture-pane','-p','-t','review')
         if state.get('id')=='cost.confirmation':r.send('y',label='approve-fixture-cost')
         elif state.get('id')=='decision.admission':r.send('Enter',label='admit-recovery')
-        elif '[Enter]' in text and ('waiting for you' in text or 'CHOOSE' in text or '/continue' in text):
+        elif not state.get('awaiting_ack') and (state.get('pending_human') or state.get('pending_pick') or 'census · waiting for you' in text.lower()) and '[Enter]' in text:
             r.send('Enter',label='human-pause-default')
         time.sleep(.06)
     raise TimeoutError('Recovery did not settle: '+json.dumps(r.state()))
@@ -49,10 +49,11 @@ def mode_failure(r, mode):
     until=time.monotonic()+10
     while time.monotonic()<until:
         current=r.state()
-        if current.get('id') in ('contest.running','decision.admission','cost.confirmation') or 'This request needs attention' in r.tm('capture-pane','-p','-t','review'):break
+        if current.get('id') in ('contest.running','decision.admission','cost.confirmation') or current.get('recovery_menu') or current.get('readiness_pending') or 'This request needs attention' in r.tm('capture-pane','-p','-t','review'):break
         time.sleep(.04)
     else:raise AssertionError('Retry neither dispatched nor exposed a repair route: '+mode)
-    if 'This request needs attention' in r.tm('capture-pane','-p','-t','review'):
+    if r.state().get('recovery_menu') or r.state().get('readiness_pending') or 'This request needs attention' in r.tm('capture-pane','-p','-t','review'):
+        r.shot('visible-repair-route')
         r.send('Escape',label='follow-repair-edit-draft')
         r.send('Escape',label='leave-failed-result')
         if r.state().get('id')=='wizard.start':r.send('c',label='repair-composer')
@@ -180,11 +181,91 @@ def result_followup(r, action):
     assert not (r.out/'exit-code').exists(),'Leave unexpectedly quit the application'
 
 
+def human_pause(r, mode):
+    r.launch();r.wait('wizard.start');r.send('c',label='human-composer')
+    if mode=='bass_ackwards_prd':
+        r.command('/set PRD_HUMAN_REVIEW 1');r.send('Escape',label='human-review-setting')
+    r.command('@all $'+mode+' Design a bounded offline queue')
+    r.wait(lambda s:s.get('pending_pick') or s.get('pending_human'),40)
+    text=r.tm('capture-pane','-p','-t','review')
+    assert any(word in text.lower() for word in ('choose','waiting','review','continue')),text
+    r.shot('human-pause-visible')
+    r.send('F1',label='pause-help');r.wait(lambda s:bool(s.get('help')))
+    r.send('Escape',label='pause-help-close')
+    r.send('Enter',label='human-default')
+    try:
+        result=settle(r)
+    except TimeoutError as exc:
+        raise AssertionError('TUI-D-002: PRD human review saved its result but never released acknowledgement: '+str(exc)) from exc
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+
+
+def alias(r):
+    r.launch();r.wait('wizard.start');r.send('c',label='alias-composer')
+    r.command('@all $why_it_fails Keep jobs in a bounded queue. Authenticate callers and retain daily backups.')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    dbpath=next((r.state_dir/'data').glob('sessions/*/squad.db'))
+    with sqlite3.connect(dbpath) as db:
+        assert db.execute("SELECT count(*) FROM contests WHERE kind='negative_nancy'").fetchone()[0]==1
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+
+
+def chain_corruption(r):
+    r.launch();r.wait('wizard.start');r.contest()
+    r.quit()
+    paths=list(r.state_dir.rglob('plan-chains.json'))
+    assert len(paths)==1,paths
+    path=paths[0];bad=b'{corrupt chain fixture'
+    path.write_bytes(bad)
+    r.launch(resume=True);r.wait('decision.ready')
+    until=time.monotonic()+8
+    while 'could not be loaded' not in r.tm('capture-pane','-p','-t','review') and time.monotonic()<until:time.sleep(.05)
+    assert 'could not be loaded' in r.tm('capture-pane','-p','-t','review')
+    r.send('o',label='chain-folder-path')
+    assert 'Folder:' in r.tm('capture-pane','-p','-t','review')
+    assert path.read_bytes()==bad
+    r.send('f',label='preserve-and-start-fresh')
+    r.wait(lambda s:'could not be loaded' not in r.tm('capture-pane','-p','-t','review'))
+    assert any(p.read_bytes()==bad for p in path.parent.glob('plan-chains.json.bad-*'))
+    assert json.loads(path.read_text())
+    r.send('v',label='read-preserved-result');r.wait('reader.ready')
+    r.send('End',label='reader-end');assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+
+
+def input_recovery(r):
+    r.launch();r.wait('wizard.start');r.send('c',label='composer')
+    for command in ('/not_a_command','@absent hello','@all $rank only one candidate'):
+        r.command(command)
+        r.wait(lambda s:s.get('error'),10)
+        text=r.tm('capture-pane','-p','-t','review')
+        assert any(word in text.lower() for word in ('unknown','recipient','rank','candidate','need','invalid')),text
+        r.send('F1',label='input-error-help');r.wait(lambda s:bool(s.get('help')))
+        r.send('Escape',label='input-error-help-close')
+        r.send('Escape',label='dismiss-and-repair');r.wait(lambda s:not s.get('error'))
+        r.send('C-u',label='clear-invalid-draft')
+    r.command('@member0 Corrected synthetic request')
+    database=next((r.state_dir/'data').glob('sessions/*/squad.db'))
+    until=time.monotonic()+12
+    while time.monotonic()<until:
+        with sqlite3.connect(database) as db:
+            if db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]:break
+        time.sleep(.05)
+    else:raise AssertionError('Corrected request never produced a durable reply')
+    assert 'SOURCE_fixture/member0' in r.tm('capture-pane','-p','-t','review')
+
+
 def register(add):
+    add('chain-corruption',chain_corruption)
+    add('input-recovery',input_recovery,fast=True)
+    add('alias',alias)
+    for mode in ('debate','grill','bass_ackwards_prd'):
+        add('pause-'+mode,lambda r,m=mode:human_pause(r,m),scenario='human-steps',defect='TUI-D-002' if mode=='bass_ackwards_prd' else None)
     for action in ('Ask','Forge','Grill'):
         add('result-'+action.lower(),lambda r,a=action:result_followup(r,a))
     add('chain-resumes',chain_resumes)
     add('palette-actions',palette_actions,fast=True)
     add('overlays',overlays,fast=True)
     for mode in BUILD+BREAK:
-        add('failure-'+mode,lambda r,m=mode:mode_failure(r,m),scenario='rate-429')
+        add('failure-'+mode,lambda r,m=mode:mode_failure(r,m),scenario='rate-429',defect='TUI-D-001' if mode in ('debug','trace') else None)
