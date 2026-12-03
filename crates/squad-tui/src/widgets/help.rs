@@ -868,7 +868,7 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         })
         .title_bottom(Span::styled(
             if state.private_origin() {
-                " PgUp/PgDn scroll · Tab topics · Up/Down select · Enter open · g globals "
+                " PgUp/PgDn scroll · Tab topics · ↑/↓ select · Enter open topic · g globals "
             } else if state.filtering && !has_topics {
                 " Type to search · Backspace edit · Tab reader "
             } else if state.filtering {
