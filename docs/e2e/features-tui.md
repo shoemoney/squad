@@ -256,7 +256,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-followupconfirm-f1 | F1: Help | crates/squad-tui/src/help/content/guided.rs:141 | GAP |
 | tui-hint-followupconfirm-q | q: Back to the result | crates/squad-tui/src/help/content/guided.rs:141 | GAP |
 | tui-hint-followupconfirm-up | Up: Previous choice | crates/squad-tui/src/help/content/guided.rs:141 | GAP |
-| tui-hint-followupconfirm-y | y: Continue to admission | crates/squad-tui/src/help/content/guided.rs:141 | GAP |
+| tui-hint-followupconfirm-y | y: Run this step | crates/squad-tui/src/help/content/guided.rs:141 | GAP |
 | tui-hint-forecast-escape | Forecast: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:239 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-forecast-help | Forecast: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:239 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-forecast-pagedown | Forecast: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:239 | GAP |
