@@ -178,3 +178,32 @@ fn generated_assets_honor_global_output_flags() {
         assert!(!value["text"].as_str().unwrap().is_empty());
     }
 }
+
+#[test]
+fn distant_unknown_choices_still_have_a_suggestion_and_specific_help() {
+    use clap::Parser;
+    for (args, help) in [
+        (vec!["squad", "frobnicate"], "Fix: run squad --help."),
+        (
+            vec!["squad", "doctor", "--frobnicate"],
+            "Fix: run squad doctor --help.",
+        ),
+        (
+            vec!["squad", "export", "frobnicate"],
+            "Fix: run squad export --help.",
+        ),
+        (
+            vec!["squad", "completions", "frobnicate"],
+            "Fix: run squad completions --help.",
+        ),
+    ] {
+        let error = squad_cli::args::Cli::try_parse_from(&args).unwrap_err();
+        let text = squad_cli::args::argument_error(
+            &error,
+            &args.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>(),
+        );
+        assert!(text.to_lowercase().contains("did you mean"), "{text}");
+        assert!(text.contains(help), "{text}");
+        assert!(text.contains("frobnicate"), "{text}");
+    }
+}

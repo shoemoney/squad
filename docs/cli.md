@@ -35,7 +35,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -75,7 +75,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -106,7 +106,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -135,7 +135,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -169,7 +169,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -203,7 +203,7 @@ Options:
   -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -237,7 +237,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -271,7 +271,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -301,7 +301,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -334,7 +334,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -369,7 +369,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -399,7 +399,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -441,7 +441,7 @@ Options:
       --allow-path <DIR>
           Allow mode tools to read files under this directory (repeatable; default: working directory only)
       --theme <THEME>
-          Colour theme (default: configured theme or dark; see squad theme list)
+          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert
           Use compact decision menus (default: saved preference)
       --token-file <TOKEN_FILE>
@@ -508,7 +508,7 @@ Options:
       --quote <seq>
           Quote up to 12 saved messages by sequence number
       --theme <THEME>
-          Colour theme (default: configured theme or dark; see squad theme list)
+          Colour theme (default: configured theme or automatic; see squad theme list)
       --yes
           Approve the proposed run without prompting
       --expert
@@ -580,7 +580,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -611,7 +611,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -644,7 +644,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -677,7 +677,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -710,7 +710,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -743,7 +743,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -776,7 +776,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -809,7 +809,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -842,7 +842,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -875,7 +875,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -908,7 +908,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -941,7 +941,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -974,7 +974,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1007,7 +1007,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1040,7 +1040,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1073,7 +1073,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1106,7 +1106,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1139,7 +1139,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1172,7 +1172,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1205,7 +1205,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1238,7 +1238,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1291,7 +1291,7 @@ Options:
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1326,7 +1326,7 @@ Options:
       --refresh                Ignore both one-day caches (the off switch still wins)
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1344,7 +1344,7 @@ Examples:
   squad catalog
   squad catalog --refresh
   squad --no-catalog-update catalog
-Cached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches.
+Cached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches. Public catalog requests send no user data.
 Proven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days.
 ```
 
@@ -1365,7 +1365,7 @@ Options:
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --max-usd <MAX_USD>      Maximum proof spend in USD (default: 0 for free models; required for paid models)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1402,7 +1402,7 @@ Options:
       --refresh                Ignore both one-day caches (the off switch still wins)
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1420,7 +1420,7 @@ Examples:
   squad catalog
   squad catalog --refresh
   squad --no-catalog-update catalog
-Cached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches.
+Cached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches. Public catalog requests send no user data.
 Proven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days.
 ```
 
@@ -1435,7 +1435,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1465,7 +1465,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1499,7 +1499,7 @@ Options:
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --setup-status           Append a stable SQUAD_DOCTOR_STATUS=ready|missing_api_key|failed line for installers
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -1546,7 +1546,7 @@ Options:
       --json                   Emit versioned JSON for programs; never prompt
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]

@@ -15,7 +15,7 @@ _squad() {
 
     local context curcontext="$curcontext" state line
     _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -48,7 +48,7 @@ _squad() {
         case $line[1] in
             (completions)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -74,7 +74,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (man)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -99,7 +99,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (modes)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -124,7 +124,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (run)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -160,7 +160,7 @@ _arguments "${_arguments_options[@]}" : \
 '--file=[Read the goal from a UTF-8 file; - reads stdin (default\: goal argument)]:FILE:_files' \
 '-o+[Output file ending in -prd.md (default\: saved result path)]:OUTPUT:_files' \
 '--output=[Output file ending in -prd.md (default\: saved result path)]:OUTPUT:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -214,7 +214,7 @@ esac
 ;;
 (theme)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -247,7 +247,7 @@ _arguments "${_arguments_options[@]}" : \
         case $line[1] in
             (list)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -273,7 +273,7 @@ _arguments "${_arguments_options[@]}" : \
 (new)
 _arguments "${_arguments_options[@]}" : \
 '--from=[Built-in palette to inherit and copy into the starter]:FROM:_default' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -331,7 +331,7 @@ esac
 ;;
 (setup)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -364,7 +364,7 @@ _arguments "${_arguments_options[@]}" : \
 '(--token-file)--oauth-issuer=[External OAuth issuer that signs access tokens for this server]:OAUTH_ISSUER:_default' \
 '--oauth-audience=[Dedicated OAuth access-token audience for Squad]:OAUTH_AUDIENCE:_default' \
 '--oauth-subject=[Exact owner subject authorized to use this single-owner room]:OAUTH_SUBJECT:_default' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -394,7 +394,7 @@ _arguments "${_arguments_options[@]}" : \
 '--tournament-entry-tokens=[Limit tokens per tournament entry (default\: configured limit; range\: 256..8192)]:TOURNAMENT_ENTRY_TOKENS:_default' \
 '--file=[Read the message from a UTF-8 file; - reads stdin (default\: message argument)]:path:_files' \
 '*--quote=[Quote up to 12 saved messages by sequence number]:seq:_default' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -425,7 +425,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -460,7 +460,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -487,7 +487,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -515,7 +515,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -543,7 +543,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -571,7 +571,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -599,7 +599,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -627,7 +627,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -655,7 +655,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -683,7 +683,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -711,7 +711,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -739,7 +739,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -767,7 +767,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -795,7 +795,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -823,7 +823,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -851,7 +851,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -879,7 +879,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -907,7 +907,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -935,7 +935,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -963,7 +963,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -991,7 +991,7 @@ _arguments "${_arguments_options[@]}" : \
 _arguments "${_arguments_options[@]}" : \
 '-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
 '--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -1121,7 +1121,7 @@ esac
 ;;
 (catalog)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -1156,7 +1156,7 @@ _arguments "${_arguments_options[@]}" : \
             (prove)
 _arguments "${_arguments_options[@]}" : \
 '--max-usd=[Maximum proof spend in USD (default\: 0 for free models; required for paid models)]:MAX_USD:_default' \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -1212,7 +1212,7 @@ esac
 ;;
 (models)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -1237,7 +1237,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (sessions)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
@@ -1262,7 +1262,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (doctor)
 _arguments "${_arguments_options[@]}" : \
-'--theme=[Colour theme (default\: configured theme or dark; see squad theme list)]:THEME:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
 '-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
 '--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \

@@ -22,7 +22,7 @@ Options:
       --allow-path <DIR>
           Allow mode tools to read files under this directory (repeatable; default: working directory only)
       --theme <THEME>
-          Colour theme (default: configured theme or dark; see squad theme list)
+          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert
           Use compact decision menus (default: saved preference)
       --token-file <TOKEN_FILE>

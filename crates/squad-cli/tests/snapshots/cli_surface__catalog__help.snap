@@ -15,7 +15,7 @@ Options:
       --refresh                Ignore both one-day caches (the off switch still wins)
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
-      --theme <THEME>          Colour theme (default: configured theme or dark; see squad theme list)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
@@ -33,5 +33,5 @@ Examples:
   squad catalog
   squad catalog --refresh
   squad --no-catalog-update catalog
-Cached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches.
+Cached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches. Public catalog requests send no user data.
 Proven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days.

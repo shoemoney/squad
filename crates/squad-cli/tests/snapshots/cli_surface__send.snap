@@ -23,7 +23,7 @@ Options:
       --quote <seq>
           Quote up to 12 saved messages by sequence number
       --theme <THEME>
-          Colour theme (default: configured theme or dark; see squad theme list)
+          Colour theme (default: configured theme or automatic; see squad theme list)
       --yes
           Approve the proposed run without prompting
       --expert

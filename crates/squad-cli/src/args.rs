@@ -21,7 +21,7 @@ pub struct Cli {
     /// Suppress human command output and progress (JSON results remain available)
     #[arg(long, global = true)]
     pub quiet: bool,
-    /// Colour theme (default: configured theme or dark; see squad theme list)
+    /// Colour theme (default: configured theme or automatic; see squad theme list)
     #[arg(long, global = true)]
     pub theme: Option<String>,
     /// Use compact decision menus (default: saved preference)
@@ -295,7 +295,7 @@ pub enum Command {
     Export(Export),
     /// List free models from the local cache or public catalog
     #[command(
-        after_help = "Examples:\n  squad catalog\n  squad catalog --refresh\n  squad --no-catalog-update catalog\nCached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches.\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
+        after_help = "Examples:\n  squad catalog\n  squad catalog --refresh\n  squad --no-catalog-update catalog\nCached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches. Public catalog requests send no user data.\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
     )]
     Catalog {
         /// Ignore both one-day caches (the off switch still wins)
@@ -527,10 +527,104 @@ impl FromArgMatches for Export {
     }
 }
 
+/// Keep clap's diagnostic and add a copyable, command-specific recovery line.
+pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
+    use clap::error::{ContextKind, ContextValue};
+    let mut root = Cli::command();
+    root.build();
+    let mut active = &root;
+    let mut path = vec!["squad"];
+    let mut values = args.iter().skip(1);
+    while let Some(word) = values.next() {
+        if normalization_value_arg(word) {
+            values.next();
+        } else if let Some(child) = active.get_subcommands().find(|c| c.get_name() == word) {
+            path.push(child.get_name());
+            active = child;
+        }
+    }
+    let mut text = error
+        .to_string()
+        .replace("a similar subcommand exists:", "did you mean this command?")
+        .replace("a similar argument exists:", "did you mean this flag?")
+        .replace("a similar value exists:", "did you mean this value?")
+        .replace(
+            "some similar subcommands exist:",
+            "did you mean one of these commands?",
+        )
+        .replace(
+            "some similar arguments exist:",
+            "did you mean one of these flags?",
+        )
+        .replace(
+            "some similar values exist:",
+            "did you mean one of these values?",
+        );
+    if !text.contains("did you mean") && !text.contains("similar") {
+        let invalid_command = error.get(ContextKind::InvalidSubcommand);
+        let invalid_flag = error.get(ContextKind::InvalidArg);
+        let invalid_value = error.get(ContextKind::InvalidValue);
+        let candidates =
+            if let Some(ContextValue::Strings(values)) = error.get(ContextKind::ValidValue) {
+                values.clone()
+            } else if invalid_command.is_some() {
+                active
+                    .get_subcommands()
+                    .filter(|c| !c.is_hide_set())
+                    .map(|c| c.get_name().to_owned())
+                    .collect::<Vec<_>>()
+            } else if error.kind() == clap::error::ErrorKind::UnknownArgument {
+                active
+                    .get_arguments()
+                    .filter(|a| !a.is_hide_set())
+                    .filter_map(|a| a.get_long().map(|name| format!("--{name}")))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+        if let Some(invalid) = invalid_value.or(invalid_command).or(invalid_flag) {
+            let invalid = invalid.to_string();
+            if let Some(closest) = candidates
+                .iter()
+                .min_by_key(|candidate| edit_distance(&invalid, candidate))
+            {
+                text.push_str(&format!("\nDid you mean '{closest}'?\n"));
+            }
+        }
+    }
+    text.push_str(&format!("Fix: run {} --help.\n", path.join(" ")));
+    text
+}
+
+fn edit_distance(left: &str, right: &str) -> usize {
+    let right = right.chars().collect::<Vec<_>>();
+    let mut row = (0..=right.len()).collect::<Vec<_>>();
+    for (i, left) in left.chars().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, right) in right.iter().enumerate() {
+            let above = row[j + 1];
+            row[j + 1] = (above + 1)
+                .min(row[j] + 1)
+                .min(diagonal + usize::from(left != *right));
+            diagonal = above;
+        }
+    }
+    row[right.len()]
+}
+
 impl Cli {
     fn exit_argument_error(error: clap::Error) -> ! {
         let usage = error.use_stderr();
         let json = usage && std::env::args_os().any(|arg| arg == "--json");
+        if !usage {
+            let _ = error.print();
+            std::process::exit(error.exit_code());
+        }
+        let args = std::env::args_os()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect::<Vec<_>>();
+        let text = argument_error(&error, &args);
         if json {
             let _ = crate::output::Output {
                 quiet: false,
@@ -541,25 +635,11 @@ impl Cli {
             .error(
                 None,
                 squad_protocol::ErrorCode::INVALID_COMMAND,
-                &format!(
-                    "{}\nFix: run squad <command> --help.",
-                    error.to_string().trim()
-                ),
+                &text,
                 false,
             );
         } else {
-            let text = error
-                .to_string()
-                .replace("a similar subcommand exists:", "did you mean this command?")
-                .replace("a similar argument exists:", "did you mean this flag?");
-            if usage {
-                eprint!("{text}");
-            } else {
-                print!("{text}");
-            }
-        }
-        if usage && !json {
-            eprintln!("Fix: run squad --help, or squad <command> --help for one command.");
+            eprint!("{text}");
         }
         std::process::exit(error.exit_code());
     }

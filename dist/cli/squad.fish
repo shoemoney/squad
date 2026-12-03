@@ -24,7 +24,7 @@ function __fish_squad_using_subcommand
     contains -- $cmd[1] $argv
 end
 
-complete -c squad -n "__fish_squad_needs_command" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_needs_command" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_needs_command" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_needs_command" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_needs_command" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -55,7 +55,7 @@ complete -c squad -n "__fish_squad_needs_command" -f -a "models" -d 'List the co
 complete -c squad -n "__fish_squad_needs_command" -f -a "sessions" -d 'List your sessions, newest first, with the id to resume each one'
 complete -c squad -n "__fish_squad_needs_command" -f -a "doctor" -d 'Check local setup and show a labelled result and fix for each problem'
 complete -c squad -n "__fish_squad_needs_command" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
-complete -c squad -n "__fish_squad_using_subcommand completions" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand completions" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand completions" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand completions" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand completions" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -71,7 +71,7 @@ complete -c squad -n "__fish_squad_using_subcommand completions" -l bus-log-bodi
 complete -c squad -n "__fish_squad_using_subcommand completions" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand completions" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand completions" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand man" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand man" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand man" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand man" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand man" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -87,7 +87,7 @@ complete -c squad -n "__fish_squad_using_subcommand man" -l bus-log-bodies -d 'I
 complete -c squad -n "__fish_squad_using_subcommand man" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand man" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand man" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand modes" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand modes" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand modes" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand modes" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand modes" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -103,7 +103,7 @@ complete -c squad -n "__fish_squad_using_subcommand modes" -l bus-log-bodies -d 
 complete -c squad -n "__fish_squad_using_subcommand modes" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand modes" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand modes" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -123,7 +123,7 @@ complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_sub
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l file -d 'Read the goal from a UTF-8 file; - reads stdin (default: goal argument)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -s o -l output -d 'Output file ending in -prd.md (default: saved result path)' -r -F
-complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -141,7 +141,7 @@ complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcomm
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from help" -f -a "plan" -d 'Draft, critique and revise a plan, then save a product requirements document'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
-complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -160,7 +160,7 @@ complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_s
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -f -a "list" -d 'Print built-in and custom theme names without opening a room'
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -f -a "new" -d 'Create a TOML starter without replacing an existing file'
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
-complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -177,7 +177,7 @@ complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subco
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l from -d 'Built-in palette to inherit and copy into the starter' -r
-complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -196,7 +196,7 @@ complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subco
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from help" -f -a "list" -d 'Print built-in and custom theme names without opening a room'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from help" -f -a "new" -d 'Create a TOML starter without replacing an existing file'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
-complete -c squad -n "__fish_squad_using_subcommand setup" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand setup" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand setup" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand setup" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand setup" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -219,7 +219,7 @@ complete -c squad -n "__fish_squad_using_subcommand mcp" -l public-url -d 'Clien
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l oauth-issuer -d 'External OAuth issuer that signs access tokens for this server' -r
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l oauth-audience -d 'Dedicated OAuth access-token audience for Squad' -r
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l oauth-subject -d 'Exact owner subject authorized to use this single-owner room' -r
-complete -c squad -n "__fish_squad_using_subcommand mcp" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand mcp" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand mcp" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -240,7 +240,7 @@ complete -c squad -n "__fish_squad_using_subcommand mcp" -s V -l version -d 'Pri
 complete -c squad -n "__fish_squad_using_subcommand send" -l tournament-entry-tokens -d 'Limit tokens per tournament entry (default: configured limit; range: 256..8192)' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -l file -d 'Read the message from a UTF-8 file; - reads stdin (default: message argument)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l quote -d 'Quote up to 12 saved messages by sequence number' -r
-complete -c squad -n "__fish_squad_using_subcommand send" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand send" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -260,7 +260,7 @@ complete -c squad -n "__fish_squad_using_subcommand send" -l no-catalog-update -
 complete -c squad -n "__fish_squad_using_subcommand send" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand send" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -298,7 +298,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -f -a "rank" -d 'Save a rank result by run ID as Markdown'
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -315,7 +315,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -332,7 +332,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -349,7 +349,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -366,7 +366,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -383,7 +383,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -400,7 +400,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -417,7 +417,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -434,7 +434,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -451,7 +451,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -468,7 +468,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -485,7 +485,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -502,7 +502,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -519,7 +519,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -536,7 +536,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -553,7 +553,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -570,7 +570,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -587,7 +587,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -604,7 +604,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -621,7 +621,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -s o -l output -d 'Write UTF-8 markdown to that path and print the resulting path' -r -F
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -658,7 +658,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from help" -f -a "trace" -d 'Save a trace result by run ID as Markdown'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from help" -f -a "rank" -d 'Save a rank result by run ID as Markdown'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
-complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -678,7 +678,7 @@ complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -f -a "prove" -d 'Test model responses and print a proposed catalog update'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l max-usd -d 'Maximum proof spend in USD (default: 0 for free models; required for paid models)' -r
-complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -698,7 +698,7 @@ complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_sub
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from help" -f -a "prove" -d 'Test model responses and print a proposed catalog update'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
-complete -c squad -n "__fish_squad_using_subcommand models" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand models" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand models" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand models" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand models" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -714,7 +714,7 @@ complete -c squad -n "__fish_squad_using_subcommand models" -l bus-log-bodies -d
 complete -c squad -n "__fish_squad_using_subcommand models" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand models" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand models" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand sessions" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand sessions" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand sessions" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
@@ -730,7 +730,7 @@ complete -c squad -n "__fish_squad_using_subcommand sessions" -l bus-log-bodies 
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand sessions" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand sessions" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand doctor" -l theme -d 'Colour theme (default: configured theme or dark; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand doctor" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand doctor" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand doctor" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand doctor" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
