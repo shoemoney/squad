@@ -1,5 +1,31 @@
 # MCP and data release coverage
 
+| Feature / expected failure | Defect | Owner area | Round-two disposition |
+| --- | --- | --- | --- |
+| data-older-binary-newer-schema | E2E-DATA-002 | immutable released executable | NOT APPLICABLE — not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic |
+| data-migration-01 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-02 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-03 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-04 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-05 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-06 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-07 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-08 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-09 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-10 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-11 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-12 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-13 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-14 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-15 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-16 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-17 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-18 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-migration-19 | E2E-DATA-001 | store / this branch | Fix and verify full schema |
+| data-session-rename | E2E-DATA-003 | session lifecycle / feat/v1.0.0-session-rename-delete | Owned by other worker; merge and rerun unchanged |
+| data-session-delete | E2E-DATA-004 | session lifecycle / feat/v1.0.0-session-rename-delete | Owned by other worker; merge and rerun unchanged |
+
+
 Release status: **not complete**. The full runner exits nonzero for GAP, FAIL and XFAIL rows; expected failures remain release blockers. OAuth issuer coverage, two optional output branches, the directory-swap race and a schema-changing released-v0.8.0 upgrade remain unproved. Absent session rename/delete workflows are expected failures. GAP means the required binary-driven proof is absent or partial. An existing Rust test is credited only when it starts the real binary/server with isolated storage and a loopback fixture. Source locations identify behavior, not proof.
 
 Recorded merged-base evidence: **468 rows — 438 PASS, 22 XFAIL, 8 GAP**; 129 distinct binary cases (107 pass, 22 expected failures). See [JSON evidence](results-mcp-data.json) and [validation details](validation-mcp-data.md). Formatting and Clippy pass; the full workspace gate on merged base a8dfd6316 fails one existing 15-second tournament deadline. The gate failure remains a separate release blocker.
@@ -196,7 +222,7 @@ Each run freezes a private executable copy before starting test processes. The r
 | `data-export-room-roundtrip` | `crates/squad-cli/src/export.rs:19` | Full conversation Markdown to stdout and private file, byte equality, symlink refusal, replay preserves events | export_case |
 | `data-money-stateful-property` | `crates/squad-store/src/accounting.rs:622` | Seeded real-process admit/complete/fail/cancel/idempotent retry/resume sequences reconcile attempts and reservations | money_property_case |
 | `data-released-v080-upgrade` | `crates/squad-store/src/schema.rs:17` | Checksum-verified released v0.8.0 creates real offline session; current process resumes it preserving events/history/attempts | released_case |
-| `data-older-binary-newer-schema` | `crates/squad-store/src/schema.rs:33` | Older binary opening a newer schema reports a clear upgrade instruction | XFAIL — E2E-DATA-002; `newer_schema_case(released=True)` opens an isolated store with a strictly newer schema header using the verified release executable |
+| `data-older-binary-newer-schema` | `crates/squad-store/src/schema.rs:33` | Older binary opening a newer schema reports a clear upgrade instruction | NOT APPLICABLE — not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic |
 | `data-session-create` | `crates/squad-cli/src/sessions.rs:256` | Headless first use creates indexed private session | protocol_case |
 | `data-session-list` | `crates/squad-cli/src/sessions.rs:1082` | List session metadata and unique-prefix selection | `sessions_case`: real session listing, index destruction/rebuild, unique-prefix resume and immutable event preservation |
 | `data-session-resume` | `crates/squad-cli/src/sessions.rs:121` | Resume saved roster, results and committed conversation without additional provider calls | export_case |
@@ -352,7 +378,7 @@ Each run freezes a private executable copy before starting test processes. The r
 | `mcp-stdio-cumulative-daily` | `crates/squad-store/src/accounting.rs:131` | Charged runs consume cap; later conservative reservation is refused without provider dispatch | `cumulative_daily_case` (stdio) |
 | `mcp-http-cumulative-daily` | `crates/squad-store/src/accounting.rs:131` | Charged runs consume cap; later conservative reservation is refused without provider dispatch | `cumulative_daily_case` (http) |
 | `data-e2e-prerequisites` | `scripts/e2e/mcp_data.py:2322` | Missing binary/fixture prerequisites fail with a table row and JSON result | `prerequisites_case` |
-| `data-released-v080-version-step` | `crates/squad-store/src/schema.rs:5` | A schema-changing migration of data created by the actual released executable | GAP — verified v0.8.0 and current build both write v26; no real release-to-current schema boundary exists to exercise. Historical v1–v25 fixtures cover version changes separately. |
+| `data-released-v080-version-step` | `crates/squad-store/src/schema.rs:5` | A schema-changing migration of data created by the actual released executable | NOT APPLICABLE — both binaries use schema 26; released-session preservation plus every historical-layout full sqlite_master comparison are the applicable proof |
 | `mcp-output-task-taskid` | `crates/squad-cli/src/mcp/tasks.rs:111` | rmcp 3.11 task wire field `taskId`; SDK serialization used by Squad | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-retained-task-limit`, `mcp-stdio-retained-task-limit` (all observations in JSON) |
 | `mcp-output-task-status` | `crates/squad-cli/src/mcp/tasks.rs:111` | rmcp 3.11 task wire field `status`; SDK serialization used by Squad | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-retained-task-limit`, `mcp-stdio-retained-task-limit` (all observations in JSON) |
 | `mcp-output-task-createdat` | `crates/squad-cli/src/mcp/tasks.rs:111` | rmcp 3.11 task wire field `createdAt`; SDK serialization used by Squad | `validate_output` / `validate_report_type`; binary evidence: `mcp-http-retained-task-limit`, `mcp-stdio-retained-task-limit` (all observations in JSON) |
@@ -504,3 +530,10 @@ Each run freezes a private executable copy before starting test processes. The r
 | `mcp-stdio-reflected-credential` | `crates/squad-agents/src/openrouter/credentials.rs:45` | Split reflected credential is redacted without losing surrounding text or repeating the billed call | `reflected_credential_case` (stdio) |
 | `mcp-http-reflected-credential` | `crates/squad-agents/src/openrouter/credentials.rs:45` | Split reflected credential is redacted without losing surrounding text or repeating the billed call | `reflected_credential_case` (http) |
 | `data-credential-reflection-error` | `crates/squad-agents/src/openrouter/rejection.rs:51` | Provider HTTP failure reason is retained with reflected synthetic credential removed from MCP and durable events | `reflected_credential_case` on both transports |
+| `data-writer-version-marker` | `crates/squad-cli/src/writer_version.rs:33` | Actual writer creates private version marker; downgraded read and write disclose newer data and retain highest marker | `writer_marker_case` |
+
+Round two: all 27 historical layouts now compare every semantic sqlite_master column (type, name, tbl_name, SQL; physical root pages are intentionally excluded) with a fresh database containing identical custom objects. Views are detached transactionally during rebuilds and restored, and local work indexes/triggers are restored if no migration replaced their name. The Nancy follow-up alteration is idempotent.
+
+Released binaries that upgraded a schema below v20 could have dropped user-defined work indexes. Their arbitrary names/definitions were never recorded elsewhere; a later open cannot infer lost DDL. Recovery of an already-lost custom object requires the user database backup or its original CREATE statement. Application-defined indexes are compared against a fresh schema by every historical-layout test; no missing application index requiring a guessed repair has been identified. The new path prevents further losses rather than inventing user DDL.
+
+OAuth precision: the production discovery client in http/oauth.rs:65 constructs reqwest with rustls-tls (webpki built-in roots), no add_root_certificate hook, no custom-CA argument and no test client injection. A throwaway CA cannot authenticate an offline issuer through that actual client. Claim/audience/subject unit tests exist but do not meet the process bar; these four rows remain explicit gaps until a supported custom-trust-root seam exists. Presence errorCode is non-null only for unavailable resolution seats; current MCP disables startup probes and rejects explicit unavailable IDs before room construction. Its omission is tested by startup_no_probes_case; a non-null wire value is not currently reachable. SDK TaskManager owns TTL scheduling and exposes no clock injection; a deterministic process proof needs a test-clock transport seam rather than changing the host clock or weakening TTL. Directory-swap unit tests control the validation/open interleaving, but the binary exposes no synchronization point; an uncontrolled filesystem stress loop cannot prove that interleaving occurred. These are proof limitations, not positive coverage claims.

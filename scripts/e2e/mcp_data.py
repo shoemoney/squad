@@ -1313,6 +1313,15 @@ SCHEMA_SHAPES = {}
 
 
 async def migration_case(version, nancy_branch=False):
+    custom = "CREATE TABLE e2e_preserve(value TEXT); INSERT INTO e2e_preserve VALUES ('KEEP'); CREATE INDEX e2e_work_custom ON work(target); CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END; CREATE VIEW e2e_work_view AS SELECT work_id,target FROM work;"
+    def master(db):
+        return db.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name").fetchall()
+    with tempfile.TemporaryDirectory(prefix="squad-fresh-schema-") as fresh:
+        async with Provider() as provider, Server(fresh, provider) as server:
+            await server.tool("squad_roster", {})
+        with sqlite3.connect(next((Path(fresh) / "room").glob("sessions/*/squad.db"))) as db:
+            db.executescript(custom)
+            expected = master(db)
     with tempfile.TemporaryDirectory(prefix="squad-schema-") as directory:
         home = Path(directory)
         (home / "room").mkdir()
@@ -1332,11 +1341,14 @@ async def migration_case(version, nancy_branch=False):
             db.execute(f"PRAGMA user_version={version}")
             # Retain real historical schema objects and application-independent
             # sentinel data. The release test separately proves real old events.
-            db.executescript("CREATE TABLE e2e_preserve(value TEXT); INSERT INTO e2e_preserve VALUES ('KEEP'); CREATE INDEX e2e_work_custom ON work(target);")
+            db.executescript(custom)
             objects = db.execute("SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY type,name").fetchall()
             SCHEMA_SHAPES[f"v{version}" + ("-nancy" if nancy_branch else "")] = objects
         async with Provider() as provider, Server(home, provider) as server:
             await server.tool("squad_roster", {})
+            with database(home) as db:
+                actual = master(db)
+                check(actual == expected, f"v{version} sqlite_master differs from fresh: {set(actual) ^ set(expected)}")
             run = await server.tool("squad_ask", {"prompt": f"After migration v{version}", "participants": ["member0"]})
             state = await terminal(server, run["runId"])
             check(state["status"] == "complete", f"v{version} cannot run after migration")
@@ -2042,6 +2054,23 @@ async def default_roster_case():
             check(not await provider.traffic(), "offline default roster check generated completions")
 
 
+async def writer_marker_case():
+    with tempfile.TemporaryDirectory(prefix="squad-writer-marker-") as directory:
+        home = Path(directory)
+        async with Provider() as provider:
+            code, _, error = await cli(home, provider, "send", "@member0 Write versioned data", "--json")
+            check(code == 0, error)
+            marker = home / "room/writer-version.json"
+            check(json.loads(marker.read_text())["version"], "writer marker missing version")
+            check(marker.stat().st_mode & 0o077 == 0, "writer marker not private")
+            marker.write_text(json.dumps({"version": "9.0.0"}))
+            before = marker.read_bytes()
+            for args in (("sessions", "--json"), ("-r", "send", "@member0 Continue safely", "--json")):
+                code, out, err = await cli(home, provider, *args)
+                check(code == 0 and "written by Squad 9.0.0" in out + err, "newer writer was not clearly disclosed")
+                check(marker.read_bytes() == before, "downgrade overwrote highest writer version")
+
+
 async def save_binary_result(home, provider, scope):
     """Exercise only the real /save entry point; assertions concern saved data."""
     master, slave = os.openpty()
@@ -2197,6 +2226,9 @@ def inventory_results():
         identifier, proof = match.groups()
         if identifier in RESULTS:
             continue
+        if proof.strip().startswith("NOT APPLICABLE"):
+            RESULTS[identifier] = {"status": "NOT_APPLICABLE", "detail": proof.strip()}
+            continue
         dependencies = ALIASES.get(identifier)
         observed = OUTPUT_PROOFS.get(identifier, set())
         passing_observations = sorted(case for case in observed if RESULTS.get(case, {}).get("status") == "PASS")
@@ -2337,7 +2369,7 @@ def write_report():
     print(f"JSON: {destination}")
     counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP")}
     print("Feature counts: " + json.dumps(counts, sort_keys=True))
-    return int(any(r["status"] != "PASS" for r in RESULTS.values()))
+    return int(any(r["status"] not in ("PASS", "NOT_APPLICABLE") for r in RESULTS.values()))
 
 
 async def main():
@@ -2373,11 +2405,8 @@ async def main():
     await case("data-money-stateful-property", money_property_case)
     await case("data-released-v080-upgrade", released_case)
     await case("data-newer-schema-diagnostic", newer_schema_case)
-    EXPECTED_FAILURES["data-older-binary-newer-schema"] = "E2E-DATA-002"
-    await case("data-older-binary-newer-schema", newer_schema_case, True)
+    # Immutable v0.8.0 cannot acquire a better diagnostic retroactively.
     for version in range(1, 27):
-        if version < 20:
-            EXPECTED_FAILURES[f"data-migration-{version:02}"] = "migration lost custom work index"
         await case(f"data-migration-{version:02}", migration_case, version)
     await case("data-migration-24-nancy-branch", migration_case, 24, True)
     await case("mcp-http-auth", auth_case)
@@ -2407,6 +2436,7 @@ async def main():
     await case("data-credential-storage", credential_storage_case)
     await case("data-model-roster-edit", credential_storage_case, True)
     await case("data-model-default-roster", default_roster_case)
+    await case("data-writer-version-marker", writer_marker_case)
     for scope in EXPORT_COMMANDS:
         await case("data-export-" + scope.replace("_", "-"), export_scope_case, scope)
     await case("mcp-existing-binary-suite", existing_mcp_case)

@@ -30,6 +30,28 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
                 "squad-newer-schema".into(),
             ));
         }
+        // Historical SQL rebuilds replace `work`, which also drops local
+        // indexes and triggers. Keep their definitions in the same transaction;
+        // migrations own any object they recreate under the same name.
+        let dependents = if version < CURRENT_VERSION {
+            let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE (tbl_name='work' AND type IN ('index','trigger') OR type='view') AND sql IS NOT NULL ORDER BY type,name")?;
+            statement
+                .query_map([], |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?
+        } else {
+            Vec::new()
+        };
+        for (kind, name, _) in &dependents {
+            if kind == "view" {
+                tx.execute_batch(&format!("DROP VIEW \"{}\";", name.replace('"', "\"\"")))?;
+            }
+        }
         if version == 0 {
             tx.execute_batch(INITIAL)?;
         }
@@ -135,6 +157,16 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         if version < 26 {
             tx.execute_batch(include_str!("../migrations/0026_judge_replacements.sql"))?;
         }
+        for (_, name, sql) in dependents {
+            let exists: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name=?)",
+                [&name],
+                |row| row.get(0),
+            )?;
+            if !exists {
+                tx.execute_batch(&sql)?;
+            }
+        }
         let invalid: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
             [],
@@ -175,6 +207,9 @@ fn migrate_followup_contexts(tx: &rusqlite::Transaction<'_>) -> rusqlite::Result
         |r| r.get(0),
     )?;
     let suffix = sql.find('(').ok_or(rusqlite::Error::InvalidQuery)?;
+    if sql.contains("context_id='followup:'") {
+        return Ok(());
+    }
     if sql.matches("context_id = target").count() != 1 {
         return Err(rusqlite::Error::InvalidQuery);
     }
