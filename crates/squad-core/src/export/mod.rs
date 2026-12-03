@@ -919,7 +919,17 @@ fn render_public(
                     ),
                 );
                 if let Some(reason) = &v.terminal_reason {
-                    paragraph(&mut out, reason);
+                    paragraph(
+                        &mut out,
+                        match reason.as_str() {
+                            "rounds_complete" => "All planned rounds are complete.",
+                            "leader_failed" => "The plan author could not complete the revision.",
+                            "grillers_exhausted" => "No more questioners are available.",
+                            "survived" => "The plan survived the questions.",
+                            "stopped" => "Stopped at the user's request.",
+                            _ => reason,
+                        },
+                    );
                 }
             }
             EnvelopePayload::GrillPlan(v) => block(

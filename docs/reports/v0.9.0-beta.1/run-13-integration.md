@@ -22,6 +22,14 @@ Complete titles and prose remain intact. Stored tournament round/replay maps sup
 
 All 83 focused writer checks and strict workspace all-target Clippy pass. Parent regressions cover literal-mask nesting, colliding task/source aliases and unrelated milestone instructions; existing summary and failure-accounting guards remain unchanged. The complete union gate and CI are still required.
 
+## Combined-gate presentation follow-up
+
+The first full workspace sweep on8411911ce passed3,689 tests and found five failures across four export/view targets (16 existing ignores). A whole-roster failure overflowed the two-to-four-line opening; a timeout label wrapped internally; typed Grill reasons leaked enum spelling; and one view assertion still expected the superseded vote token. No snapshot failed.
+
+Participation summaries now retain failed-member names while putting overflow explanations below; Survey's full missing-stage details remain in its body. Known Grill terminal reasons are mapped at the typed field, preserving unrelated literal content. Failure phrases remain intact when wrapping. The view test requires the human vote/count wording and explicitly rejects the old enum; all collapse, severity, replay and evidence checks remain.
+
+All92 focused follow-up checks pass, including every saved mode with an unavailable member, the release-binary export test, a six-member failure preservation regression and typed Grill literal-preservation cases. Strict workspace all-target Clippy passes. No existing assertion or deadline was weakened; the complete union gate and CI remain separate.
+
 ## Limits retained
 
 The two Nancy author-failure/retry triggers were unexercised in the live run and are not marked live-verified. Provider-authored generic residuals and words missing from stored source require honest disclosure rather than invented content. Native artifacts remain unchanged outside Squad git. No new live provider calls or spend are part of these repairs.

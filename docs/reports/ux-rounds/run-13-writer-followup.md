@@ -24,6 +24,8 @@ All 83 focused writer/readability checks pass, as does strict workspace all-targ
 
 The existing summary/readability guards also remain unchanged. Complete short prose can appear in a tournament summary when the failure disclosure fits; formatted answers remain in the full result. Wrapping retains the failure phrases and full-answer pointer. No test, deadline, input domain or snapshot was weakened. Final integrated workspace gate and platform CI are separate checks.
 
+The combined-gate presentation follow-up adds92 passing focused checks, including real release-binary export and every saved mode with an unavailable member. It keeps bounded opening summaries, complete participation details and typed Grill prose; strict Clippy passes. See the Run13 integration report for the initial full-sweep failures and repairs.
+
 No live model calls or spend were used. Semantic limitations above remain.
 
 unverified

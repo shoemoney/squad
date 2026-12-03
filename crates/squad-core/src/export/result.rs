@@ -437,9 +437,11 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             plural(meta.members.len(), "member", "members")
         )
     };
-    let status = status
-        .replace("DEGRADED · ", "Reduced participation: ")
-        .replace("COMPLETE · ", "Complete: ");
+    let status = if status.starts_with("DEGRADED · ") {
+        "Reduced participation; details below".to_owned()
+    } else {
+        status.replace("COMPLETE · ", "Complete: ")
+    };
     let mut summary = format!(
         "{participation}. {}. Claim map: {} consensus · {} contested · {} · {}.",
         status.trim_end_matches('.'),
@@ -1848,6 +1850,36 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
     members.into_values().collect()
 }
 
+fn participation_summary(summary: String, failures: &[String]) -> (String, String) {
+    if failures.is_empty() {
+        return (summary, String::new());
+    }
+    let complete = format!("{summary} {}", failures.join(" "));
+    if summary_lines(&complete).lines().count() <= 4 {
+        return (complete, String::new());
+    }
+    // Keep the outcome readable even when an entire roster fails. Every
+    // member's explanation remains directly below it, without clipping.
+    (
+        format!(
+            "{summary} {} did not contribute; see participation details.",
+            failures
+                .iter()
+                .filter_map(|failure| failure.split_whitespace().next())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        format!(
+            "\n\n### Participation details\n\n{}\n",
+            failures
+                .iter()
+                .map(|failure| format!("- {failure}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ),
+    )
+}
+
 const RECORD_HEADING: &str = "\n\n## Complete record\n\n";
 
 /// Title-first full evidence file. The plain Markdown record boundary lets the
@@ -1861,13 +1893,11 @@ pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
             && !section.title.starts_with("Skipped")
     });
     let meta = ResultMeta::default();
-    let mut summary = kind.and_then(|kind| parts(kind, &doc, &meta)).filter(|parts| !parts.summary.trim().is_empty())
+    let summary = kind.and_then(|kind| parts(kind, &doc, &meta)).filter(|parts| !parts.summary.trim().is_empty())
         .map_or_else(|| recorded_outcome(&doc).unwrap_or_else(|| if kind.is_some() {
             "No final outcome is available in this record. Accepted material and the current status are retained below.".into()
         } else { "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into() }), |parts| parts.summary);
-    if !failures.is_empty() {
-        summary = format!("{summary} {}", failures.join(" "));
-    }
+    let (summary, participation) = participation_summary(summary, &failures);
     let title = if kind == Some(ContestKind::BassAckwardsPrd) {
         body.lines()
             .find(|line| line.starts_with("# "))
@@ -1880,7 +1910,7 @@ pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
         )
     };
     let document = format!(
-        "{title}\n\n{}{RECORD_HEADING}{body}\n## Run details\n\n{}",
+        "{title}\n\n{}{participation}{RECORD_HEADING}{body}\n## Run details\n\n{}",
         summary_lines(&summary),
         export_note()
     );
@@ -2041,9 +2071,9 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             && !s.title.starts_with("Provider diagnostic ·")
     });
     let mut parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
-    if !failures.is_empty() {
-        parts.summary = format!("{} {}", parts.summary, failures.join(" "));
-    }
+    let (summary, participation) = participation_summary(parts.summary, &failures);
+    parts.summary = summary;
+    parts.body.insert_str(0, &participation);
     let rendered = if kind == ContestKind::BassAckwardsPrd
         && !meta.partial
         && doc.index("Appendix").is_some()
@@ -2159,7 +2189,7 @@ pub fn outcome_summary(markdown: &str) -> Option<String> {
 
 fn summary_lines(summary: &str) -> String {
     static WORDS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"could not complete a reply[;,.]?|was rate limited[;,.]?|returned an unusable reply[;,.]?|forfeited after failing to provide a usable entry[;,.]?|\S+ did not provide|complete champion answer follows below[;,.]?|\S+")
+        regex::Regex::new(r"could not complete a reply[;,.]?|was rate limited[;,.]?|returned an unusable reply[;,.]?|did not reply before the time limit[;,.]?|forfeited after failing to provide a usable entry[;,.]?|\S+ did not provide|complete champion answer follows below[;,.]?|\S+")
             .expect("constant summary phrase pattern")
     });
     let normalized = summary.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -2309,6 +2339,48 @@ pub const APPENDIX_HEADING: &str = "## Run details";
 #[cfg(test)]
 mod regression_tests {
     use super::*;
+    #[test]
+    fn whole_roster_failure_keeps_a_short_summary_and_every_participation_reason() {
+        let mut raw = String::from("# Census\n\nPass 1 failed without a final report.\n");
+        for member in ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"] {
+            raw.push_str(&format!("\n### Call failure details · {member} · attempt 2\n\nCode: MODE_INVALID_OUTPUT\nInvalid census response\n"));
+        }
+        let exported = render_export(&raw, Some(ContestKind::Census));
+        let saved = render(
+            &exported,
+            ContestKind::Census,
+            &ResultMeta {
+                label: "Census".into(),
+                scope: "census".into(),
+                partial: true,
+                ..Default::default()
+            },
+        );
+        for document in [&exported, &saved] {
+            let summary = document.split("\n\n").nth(1).unwrap();
+            assert!((2..=4).contains(&summary.lines().count()), "{document}");
+            assert!(
+                summary
+                    .replace('\n', " ")
+                    .contains("foxtrot did not contribute"),
+                "{document}"
+            );
+            let participation = document
+                .split("### Participation details\n")
+                .nth(1)
+                .unwrap();
+            for member in ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"] {
+                assert_eq!(
+                    participation
+                        .matches(&format!("{member} returned an unusable reply"))
+                        .count(),
+                    1,
+                    "{document}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn export_to_save_retains_verbatim_code_and_accepted_partial_frames() {
         let code = "```rust\nconst MAX_RETRIES: u32 = 3;\n```";
