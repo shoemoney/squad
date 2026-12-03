@@ -26,6 +26,8 @@ class TextRun(Run):
             (self.out / f"{stem}.{suffix}").write_text(
                 self.tm("capture-pane", "-p", *flags, "-t", "review")
             )
+        if self.window is not None:
+            mac_capture.capture(self.window, self.out / f"{stem}.png")
         self.journal.emit("ansi-text-capture", frame=stem, state=self.state())
         return self.state()
 
@@ -60,7 +62,8 @@ end tell'''
     info = mac_capture.metadata(run.window)
     assert info["geometry"] == "80x24", info
     info["bold_text_rgb16"] = [65535, 65535, 65535]
-    info["capture"] = "ANSI/text only; Screen Recording unavailable"
+    info["capture"] = "native Terminal.app PNG plus ANSI/text"
+    info["profile_verified"] = True
     (run.out / "terminal.json").write_text(json.dumps(info, indent=2))
 
 

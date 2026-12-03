@@ -37,11 +37,11 @@ The synthetic provider must be beside the binary at `examples/mock_openrouter`. 
 
 ## Validation
 
-The targeted palette, rendered-frame and semantic-pair tests passed. The initial CLI check caught missing help examples on the new modes command; examples were added. The original-theme snapshot diff was inspected before regeneration: colored backgrounds and ordinary text become explicit; colored reverse selection becomes an explicit pair. Mono/NO_COLOR rendered snapshots are unchanged.
+The focused style checks pass, including the original setup selection-bar test. Existing presentation assertions retain their intent with stronger explicit-pair checks: eliminated Debug rows use the semantic quiet RGB swatch while live rows do not; colored Dark text uses RGB pairs with at least 4.5:1 contrast and no terminal faint; the tiny-screen default paints the selected pair across its entire row while retaining its marker, centering and bold assertions. Mono retains its faint and paired-inheritance assertions. Snapshot diffs were read before regeneration; Mono/NO_COLOR rendered snapshots are unchanged.
 
-Merged `origin/integration/v0.9.0-rc1` at `185f999906736066b93f03e3f3150814e449c85c` before the final gate. The final gate source is `129207c8522c0e9c3f143f24fca7816900775444`. The regression test also checks that every built-in, including Mono, can be inherited by a custom theme without unresolved colors.
+Merged the moving `origin/integration/v0.9.0-rc1` at `32708bc09c08b7e795672f448b638e2a476ed84e` before the final gate. The final gate source is `cfc73c89b2514fb666fa3053d4a1e085c9aa1253`, including integration's executor retry/cancellation repair. Earlier retry/accounting failures on the older base pass after that merge.
 
-Earlier validation found a selection-signal regression in the unchanged setup test; the reverse signal was restored with explicit colors, and that test passes. The strengthened menu guard also found the expert menu using an accent instead of the selected pair; it now shares the selected style. The snapshot delta was read before regeneration, including the restored explicit selection bar. A superseded broad run also encountered one macOS `openpty` allocation failure and two headless retry fixture timeouts. All test deadlines remain unchanged. The final full gate runs every test with `RUST_TEST_THREADS=4` to bound simultaneous fixture work, alongside `CARGO_BUILD_JOBS=8`. Final workspace gate: pending. The exact invocation is:
+**Final workspace gate: passed, exit 0.** [Gate summary](round-9-theme-plain-evidence/workspace-gate.json), [complete log](round-9-theme-plain-evidence/workspace-gate.log), and [focused style checks](round-9-theme-plain-evidence/focused-style-checks.log). `CARGO_BUILD_JOBS=8` and `RUST_TEST_THREADS=4` bound simultaneous builds/fixtures. No test cases or deadlines were relaxed. The exact invocation is:
 
 ```sh
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c \
