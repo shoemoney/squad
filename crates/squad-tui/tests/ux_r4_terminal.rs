@@ -72,22 +72,51 @@ fn light_frames_carry_no_faint_text_and_quiet_text_is_a_real_grey() {
     }
 }
 
-/// Dark mono keeps faint: terminals with no colour have nothing else to say "quiet" with.
+/// Colored quiet text uses a fixed readable pair; mono keeps its inherited pair
+/// and non-color emphasis instead of depending on a terminal's color blend.
 #[test]
-fn dark_and_mono_frames_keep_faint_for_quiet_text() {
+fn dark_frames_use_explicit_quiet_text_and_mono_keeps_faint() {
     for vars in [
         vec![("TERM", "xterm-256color"), ("COLORTERM", "truecolor")],
         vec![("TERM", "xterm"), ("NO_COLOR", "1")],
     ] {
         let mut app = app(&vars, (100, 30));
         let buffer = draw(&mut app, (100, 30));
-        assert!(
-            buffer
-                .content
-                .iter()
-                .any(|c| c.modifier.contains(Modifier::DIM)),
-            "{vars:?}"
-        );
+        if app.theme.is_mono() {
+            assert!(
+                buffer
+                    .content
+                    .iter()
+                    .any(|c| c.modifier.contains(Modifier::DIM)),
+                "{vars:?}"
+            );
+            assert!(
+                buffer
+                    .content
+                    .iter()
+                    .all(|c| (c.fg, c.bg) == (Color::Reset, Color::Reset))
+            );
+        } else {
+            let quiet = app.theme.quiet_chrome().fg.unwrap();
+            assert_ne!(quiet, app.theme.body().fg.unwrap());
+            assert!(
+                buffer
+                    .content
+                    .iter()
+                    .any(|c| c.fg == quiet && c.symbol().chars().any(char::is_alphanumeric))
+            );
+            for cell in &buffer.content {
+                assert!(!cell.modifier.contains(Modifier::DIM), "{vars:?}: {cell:?}");
+                assert!(matches!(cell.fg, Color::Rgb(..)) && matches!(cell.bg, Color::Rgb(..)));
+                if cell.symbol().chars().any(char::is_alphanumeric) {
+                    assert!(
+                        contrast_ratio(to_rgb(cell.fg).unwrap(), to_rgb(cell.bg).unwrap())
+                            >= TEXT_CONTRAST,
+                        "{vars:?}: {cell:?}"
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -255,7 +284,12 @@ fn too_small_screen_centres_recovery_and_marks_the_default_action() {
     let default = (0..14)
         .find(|y| row_text(&buffer, *y).contains("> Resize to continue"))
         .unwrap();
-    assert!(buffer[(0, default)].modifier.contains(Modifier::REVERSED));
+    // Final composition resolves reverse video to the theme's explicit pair.
+    let selected = app.theme.palette.selection().expect("color selection pair");
+    for x in 0..buffer.area.width {
+        let cell = &buffer[(x, default)];
+        assert_eq!((cell.fg, cell.bg), selected, "selected row column {x}");
+    }
     let rows: Vec<u16> = (0..14)
         .filter(|y| !row_text(&buffer, *y).trim().is_empty())
         .collect();

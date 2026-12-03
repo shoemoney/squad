@@ -119,15 +119,19 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && matches!(cli.command, None | Some(Command::Setup))
         && (cli.plain || !presentation.fullscreen)
     {
-        let message = format!(
-            "Full-screen UI unavailable: plain mode, TERM=dumb, or no interactive TTY. {} Use squad run plan for a saved PRD.",
-            squad_cli::onboarding::TERMINAL_HELP
-        );
-        if (cli.plain || presentation.plain) && cli.command.is_none() {
+        let plain =
+            cli.plain || presentation.plain || std::env::var("TERM").as_deref() == Ok("dumb");
+        let message = if plain {
+            squad_cli::onboarding::PLAIN_HELP.to_owned()
+        } else {
+            format!(
+                "Full-screen UI unavailable: no interactive TTY. {}",
+                squad_cli::onboarding::TERMINAL_HELP
+            )
+        };
+        if plain && cli.command.is_none() {
             if !cli.quiet {
-                println!(
-                    "{message} Plain interactive menus are not yet available; use the headless commands."
-                );
+                println!("{message}");
             }
             return Ok(0);
         }
@@ -135,6 +139,19 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             code: ErrorCode::INVALID_COMMAND,
             message,
         });
+    }
+    if matches!(cli.command, Some(Command::Modes)) {
+        let modes = squad_protocol::parser::export_scopes()
+            .into_iter()
+            .filter(|mode| *mode != "room")
+            .collect::<Vec<_>>();
+        emit(
+            cli.json,
+            cli.quiet,
+            "modes",
+            &format!("{}\n", modes.join("\n")),
+        )?;
+        return Ok(0);
     }
     let mut plan = None;
     if matches!(cli.command, Some(Command::Run { .. })) {

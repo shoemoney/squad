@@ -1,0 +1,24 @@
+write-a-launch-plan-1.md
+  Forge: Write a launch plan for a public status page with outage alerts.
+  Result
+  Fusion by @member0 beat the best draft.
+  Full result
+  Fused deliverable with the best opening.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0003
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  Section: Evidence and provenance
+    • Contest ID: 01a23966-d2ea-76f2-8cc5-513a3d84546f
+    • Complete transcript and evidence: in the original room, run /export
+      forge 01a23966-d2ea-76f2-8cc5-513a3d84546f.
+    Borda
+    Author      │ Mean score │ First places │ Flaw voters
+    @member0    │   0.916667 │            3 │           0
+    @member3    │   0.833333 │            2 │           0
+    @perplexity │   0.416667 │            0 │           0
+    @member2    │   0.166667 │            0 │           0
+    @member1    │   0.166667 │            0 │           0
+62% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

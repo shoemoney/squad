@@ -11,6 +11,9 @@ All notable changes to Squad will be documented in this file, following
 - Saturate contest budget-bound products; reject contradictory saved progress and malformed online diagnostics, and convert pre-epoch clocks without panicking.
 
 - Reject corrupt replay versions, epochs, attempts and mode counters; check probe-ledger settlement, keep damaged export labels readable, and create UUIDv7 identities safely when the clock precedes the Unix epoch.
+- Clamp saved-document scrolling to the final page with position and end cues; add Home/End and g/G navigation, readable HTML sections, aligned responsive tables, hanging lists and a bounded prose measure.
+- Give Dark and Light explicit foreground/background pairs, audit semantic contrast across all 19 themes and retain textual selection under NO_COLOR.
+- Explain plain-mode limitations before setup with copyable 80-column headless examples and an offline `squad modes` command.
 
 - Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.
 

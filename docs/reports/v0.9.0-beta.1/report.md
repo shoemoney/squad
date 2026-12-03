@@ -485,3 +485,22 @@ Round-nine baseline is7.2/10 and the owner requires9 before tagging. Round-nine 
 The exact required workspace gate completed with exit0:3538 raw passes, zero failures and16 existing ignores across409 harness summaries. Formatting and strict all-target workspace Clippy pass. Help coverage86, dead-end28, palette safety15 and both free/paid Enter-only chaos chains pass. Eight test-runner threads and unchanged deadlines were used without a timeout multiplier. Mocked setup, Homebrew and ShellCheck checks also pass. Real setup/doctor also exits0, including missing-key guidance and expected unwritable-path failures.
 
 Checkpoint [CI47010168999](https://github.com/shoemoney/squad/actions/runs/47010168999) was dispatched on immutable source78f03e93 for Linux and macOS. This checkpoint precedes the four round-nine fixes and dependent Chain G; it is not final beta validation. Round-nine remains7.2/10 against the required9, and the reported real-model paid PRD loop remains a beta blocker until Chain G is integrated and validated.
+
+
+## Round-nine reader integration
+
+The final reader handoff9a7023b4 includes an explicit exit0 workspace-gate receipt and16 audited native capture cases. Merge5a6ee4ef is clean. Parent regression checks reproduce three integration defects: overwide Unicode list continuations, lost Markdown/table source styles, and concatenated HTML table cells. Repairs preserve styled cells, bound continuation indentation and retain cell/row separators. A further mixed-style regression reproduces loss within one parser text event; source-span boundaries now survive that parsing step. An initial optional-style slicing error in the repair was caught and corrected before publication.
+
+Repair83cf9da passes258 focused cases:206 TUI and52 review-state PTYs, including both Enter-only chaos chains; formatting and strict workspace all-target review-state Clippy pass. Existing assertions, property domains, seeds and both wrapping oracles remain unchanged. Snapshot diffs were read; the parent did not regenerate them. Earlier failed probes and the final passing sweep are archived separately. This is a focused receipt; final validation still requires writers, theme/plain, flow and dependent Chain G, then the complete gate and Linux/macOS CI.
+
+
+## Round-nine theme and plain integration
+
+Source92debe6a includes an explicit final workspace-gate exit0 receipt. Mergece9317d6 preserves both changelog entries; no code conflict occurred. Parent validation passes145 focused cases with zero failures and four existing manual ignores, including palette/semantic contrast, legacy snapshots, hostile text surfaces, reader tests, onboarding and all52 review-state PTYs. Formatting and strict workspace all-target review-state Clippy pass. The decoded snapshot diff was inspected: colored Dark/Light acquire explicit pairs, while Mono and NO_COLOR values remain identical. No parent snapshot regeneration was needed.
+
+Plain startup now states its menu limitation and offers bounded headless examples; `squad modes` works offline. Interactive plain menus remain a substantial documented handoff. Worker evidence verifies ANSI/text pairs; native Terminal profile/font rendering remains unverified because Screen Recording permission was unavailable. Checkpoint CI on78f03e93 has macOS green and Linux still running; it does not validate these later changes.
+
+
+## Retry-safe checkpoint CI complete
+
+[CI47010168999](https://github.com/shoemoney/squad/actions/runs/47010168999) completed allseven jobs green on immutable78f03e93. Linux Nextest passes3536 with16 skips; macOS passes3534 with14 skips. Documentation tests, formatting, Clippy and setup/shell/container jobs pass. The run metadata and both complete Rust-job logs are archived. This validates the checkpoint before reader/theme; writers, flow, Chain G and final updated-source gate/CI remain required.
