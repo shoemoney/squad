@@ -6,7 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
-- Return clear errors for damaged Unix timezone files and contradictory saved Tune candidate progress.
+- Return clear errors for damaged Unix timezone files, invalid saved option/round limits and contradictory saved Tune candidate progress.
 
 - Saturate contest budget-bound products; reject contradictory saved progress and malformed online diagnostics, and convert pre-epoch clocks without panicking.
 

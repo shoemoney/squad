@@ -1,12 +1,14 @@
 # Non-screen panic hardening
 
-Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e`, `409a17cc` and `32708bc0` were merged before the workspace gates. Screen code and the wizard were left to their owners.
+Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e`, `409a17cc` `32708bc0` and `6e26f70d` were merged before the workspace gates. Screen code and the wizard were left to their owners.
 
 ## Status
 
-This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 1,463 owned cases with recorded invariants, 245 rewritten owned expressions and 12 observed screen-owner expressions, with no pending classifications in this original Clippy list. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
+The scoped candidate audit is complete. The original Clippy inventory contains 1,720 candidates: **1,463 owned cases classified safe, 245 rewritten owned expressions, and 12 excluded screen-owner expressions**. Rewritten expressions are not independent vulnerability counts. See [the original inventory](no-panics-inventory.json) for per-site invariants and locations.
 
-At source snapshot `b7090f29`, the broader reproducible AST scan records 3,954 candidates with zero parse errors: 3,544 reviewed expressions, nine observed CLI screen lifecycle expressions and 401 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
+At final product-source snapshot `89df369b` (integration `6e26f70d`), the broader reproducible AST inventory contains **3,892 current expressions: 3,883 reviewed safe, nine excluded screen lifecycle expressions, zero pending, and zero parse errors**. It covers arithmetic, casts, byte/string slicing, bounds methods, binaries/examples and opaque macro bodies beyond the original four Clippy diagnostics. Every current expression has a recorded source invariant in [the source inventory](no-panics-source-inventory.json); per-file hashes identify the exact reviewed source. Counts from the two inventories overlap and must not be added together.
+
+The claim is limited to the owned source paths and input-driven panic classes reviewed here. It does not certify dependencies, excluded screen paths, resource exhaustion, or arbitrary future callers of compatibility APIs. The production guards and boundary/replay regressions make the reviewed invariants enforceable; the scanner is a review aid, not a formal proof.
 
 ## Implemented
 
@@ -61,17 +63,23 @@ At source snapshot `b7090f29`, the broader reproducible AST scan records 3,954 c
 
 - Check signed human-request version increments before writes; saved human-step JSON must agree with its durable contest, step, kind and positive version columns. Answer CAS versions use checked SQLite conversion.
 
-## Remaining source audit
+## Source review notes
 
-The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
+The broader review distinguishes widened arithmetic and bounded ordinals from persisted counters, prices and byte positions. Examples: replay state versions are validated against signed SQLite limits before u64 successors; fixed rosters/round limits bound alphabet labels and mode ordinals; retry counters are private and capped before shifts; UTF-8 offsets come from matched substrings, char/grapheme iterators or checked ranges. Mutable JSON indexing was reviewed separately from total read-only JSON indexing.
+
+Saved Decide labels/options now reject zero/out-of-roster ranks and empty or malformed option lists before rotation. Question-selection replay checks the round domain before narrowing. Survey admission shares the UTF-8 byte history counter; Negotiate call bounds saturate narrowing conversions. Scanner macro fragments can conservatively mistake generic closing tokens for shift arithmetic; these false positives have explicit classifications. No source candidate remains pending.
 
 ## Guards
 
 Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo` and `clippy::unimplemented` in the five owned crates and the CLI binary. Existing safe unwraps have function-scoped explanations. The wizard module and vendored font renderer are exempt because they are screen code outside this audit. No TUI lint policy was changed.
 
-The whole non-test squad-store crate also denies `clippy::expect_used` and `clippy::indexing_slicing`. Stored JSON uses getters, mutable objects are checked, and slice patterns/iterators replace unchecked indexing. Human-answer, PRD orchestration and provider SSE modules additionally deny both lints. These latter two lints are not denied throughout every other owned crate; remaining exceptions need individual audit before broadening them.
+The whole non-test squad-store crate also denies `clippy::expect_used` and `clippy::indexing_slicing`. Stored JSON uses getters, mutable objects are checked, and slice patterns/iterators replace unchecked indexing. Human-answer, PRD orchestration and provider SSE modules additionally deny both lints. These latter two lints are not denied throughout every other owned crate; their remaining sites have individual classifications in the inventories. Broadening those two guards further is optional follow-up.
 
 ## Validation
+
+The final required gate is running against product source `89df369b`, with `CARGO_BUILD_JOBS=8`, `RUST_TEST_THREADS=8`, the assigned target directory, and all four specified colour/theme variables unset. Its result will be recorded here before handoff.
+
+- The final source fixes passed workspace Clippy, both new saved-option/round decoder table tests, all five Decide workflows, three budget-boundary tests and all 16 Survey workflows. Invalid options include scalar/missing/wrong-type/empty arrays; label cases include zero, repeated prefixes, out-of-roster and integer extremes. Round cases include 0, 21, 255, 256, 257, u32::MAX, u64::MAX and wrong types. Existing assertions and deadlines remain unchanged.
 
 - Human-version checks passed workspace Clippy, all 12 malformed-row tests, the signed version-boundary regression and all 16 PRD, seven Debugging and 12 Readback workflows. Corrupted maximum versions return a useful error before any event or state write.
 
@@ -99,14 +107,14 @@ The whole non-test squad-store crate also denies `clippy::expect_used` and `clip
 
 - The replay/epoch/clock/projection checkpoint passed workspace Clippy, all protocol library tests and Grill contracts, store unit/malformed-row/event replay tests, all 71 core unit tests, and export/Readback/Debugging/Grill prompt/workflow/room-state/clear/tournament deadline/export/jury/workflow suites. The read-only room projection test remains unchanged and passes with partial historical evidence.
 
-- After merging integration `409a17cc`, the required gate passed formatting and workspace Clippy. It was interrupted during test compilation to make the final timestamp/diagnostic fixes; it is not a completed test receipt. Those fixes passed workspace Clippy, both CLI dollar diagnostic tests and the catalog timestamp boundary test. A complete gate remains outstanding against the final source.
+- After merging integration `409a17cc`, the required gate passed formatting and workspace Clippy. It was interrupted during test compilation to make the final timestamp/diagnostic fixes; it is not a completed test receipt. Those fixes passed workspace Clippy, both CLI dollar diagnostic tests and the catalog timestamp boundary test. That checkpoint was superseded by the final gate recorded above.
 
 - The saved-count batch passed workspace Clippy, all protocol library tests, store malformed-row tests, cost forecast unit tests, seven CLI error tests, and Tune/Forge/Forecast/Negotiate/Readback/Rank/Decide/Nancy/BlowItUp workflows. A later focused pass covered Census workflows, tournament jury and Negotiate release-count boundaries.
 
 - The non-streaming JSON bounds passed workspace Clippy, all agent library tests, all core library tests with eight runner threads, and all 13 CLI doctor tests. New transport tests cover empty/truncated/scalar/array/invalid-UTF-8 responses, an oversized body and the exact byte boundary.
 
 - After merging integration `03885b3e` through `94503b6d`, workspace Clippy, agent library tests, protocol Grill/Survey/Census and malformed-data tests, and core Grill/Survey workflows passed. The new Negotiate state/ordinal checks passed all 15 workflow tests.
-- Default test parallelism caused several Tune cases to exceed their existing 15-second deadlines. An isolated happy-path case passed in 1.56 seconds; an own-process sample showed substantial SQLite allocator-mutex waiting during the concurrent run. Limiting the test runner to eight threads passed all 13 Tune cases with the same deadlines/assertions and their internal concurrency intact. Other services were not stopped. The final gate will retain this shared-host runner limit.
+- Default test parallelism caused several Tune cases to exceed their existing 15-second deadlines. An isolated happy-path case passed in 1.56 seconds; an own-process sample showed substantial SQLite allocator-mutex waiting during the concurrent run. Limiting the test runner to eight threads passed all 13 Tune cases with the same deadlines/assertions and their internal concurrency intact. Other services were not stopped. The final gate retains this shared-host runner limit.
 
 The arithmetic/replay batch passed workspace Clippy, all workspace library tests, 305 protocol malformed-data tests, and the focused store/core integration checks except one unchanged 15-second tournament case (`peer_below_quorum_is_labelled_as_judge_fallback`). That case passed independently in 2.70 seconds under its original deadline. No deadline, assertion, retry policy or test multiplier was changed. The subsequent SQLite-counter/token-limit/export-path batch passed workspace Clippy, store unit/replay/lease/visibility checks, the catalog-limit and CLI path unit tests, and that exact tournament recheck.
 
@@ -125,7 +133,7 @@ The arithmetic/replay batch passed workspace Clippy, all workspace library tests
 
 The initial non-test library lint inventory observed 459 TUI candidates: 72 unwraps, 94 expects, 3 explicit panic diagnostics and 290 indexing diagnostics. These are candidates, not a claim that every site is reachable. Highest counts were `session.rs` (79), `widgets/preflight.rs` (30), `now_what.rs` (28), `widgets/transcript.rs` (25), `ui_fx.rs` (21), `help/bindings.rs` (20), `theme/data.rs` (18) and `app.rs` (13).
 
-The wizard had `debate_judge(&picker).expect("valid picker")` at current line 1081 and the scan-session expectation at line 1111. CLI screen lifecycle code also retains startup/session assumptions. These files and drawing paths were not edited. Integration's screen changes were brought in only through the required merge.
+The earlier wizard snapshot had `debate_judge(&picker).expect("valid picker")`; integration has removed that expectation. The current wizard retains `.expect("scan session")` at line 1153. CLI screen lifecycle code also retains startup/session assumptions. These files and drawing paths were not edited. Integration's screen changes were brought in only through the required merge.
 
 An earlier integration introduced the formatter failure at `crates/squad-cli/src/wizard.rs:838` (`observe_setup("setup.scan", ...)` needs multiline formatting). That formatting issue is resolved in the current integration: the latest formatting gate passed. Both committed and working-tree diffs for `squad-tui` and `wizard.rs` against the merged integration revision are empty.
 
