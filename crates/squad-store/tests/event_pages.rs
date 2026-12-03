@@ -365,3 +365,74 @@ fn entirely_missing_groups_cannot_be_skipped_as_end_of_history() {
         }
     }
 }
+
+#[test]
+#[ignore = "manual release measurement; run with --release --ignored --nocapture"]
+fn v1_open_and_replay_measurements() {
+    use std::time::Instant;
+    for count in [10, 1000, 50000] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("perf.db");
+        let store = Store::open(&path).unwrap();
+        append(&store, count);
+        store.close();
+        drop(store);
+        let start = Instant::now();
+        let store = Store::open(&path).unwrap();
+        let open = start.elapsed();
+        println!("v1 replay_start events={count}");
+        let repeats =
+            std::env::var("PERF_REPLAY_REPEAT").map_or(1, |s| s.parse::<usize>().unwrap());
+        let start = Instant::now();
+        for _ in 0..repeats {
+            store
+                .call(move |db| {
+                    let page = events::page(db, None, count)?;
+                    assert_eq!(page.len(), count);
+                    for (i, event) in page.iter().enumerate() {
+                        assert_eq!(event.commit.seq.get(), i as i64 + 1);
+                    }
+                    Ok(())
+                })
+                .unwrap();
+        }
+        println!(
+            "v1 events={count} open_ms={:.3} replay_ms={:.3}",
+            open.as_secs_f64() * 1000.,
+            start.elapsed().as_secs_f64() * 1000. / repeats as f64
+        );
+    }
+}
+
+#[test]
+fn replay_statement_count_is_independent_of_page_size_and_preserves_envelopes() {
+    use rusqlite::trace::{TraceEvent, TraceEventCodes};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static QUERIES: AtomicUsize = AtomicUsize::new(0);
+    fn trace(event: TraceEvent<'_>) {
+        if let TraceEvent::Stmt(_, _) = event {
+            QUERIES.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    let store = Store::open(":memory:").unwrap();
+    let committed = append(&store, 1000);
+    store.call(move |db| {
+        let cause = committed[0].base.id;
+        db.execute("UPDATE events SET causation_id=? WHERE seq=1000",[cause.to_string()])?;
+        let mut expected = committed;
+        expected[999].base.causation_id = Some(cause);
+        db.trace_v2(TraceEventCodes::SQLITE_TRACE_STMT, Some(trace))?;
+        for backwards in [false, true] {
+            QUERIES.store(0,Ordering::Relaxed);
+            let actual = if backwards {events::before(db,None,1)?} else {events::page(db,None,1)?};
+            let queries = QUERIES.load(Ordering::Relaxed);
+            println!("replay backwards={backwards} events={} statements={queries}",actual.len());
+            assert!(queries<=6,"replay used {queries} statements; must use a bounded number, including a whole 1000-event commit group");
+            assert_eq!(actual,expected);
+        }
+        assert_eq!(events::at(db,1000)?,expected[999]);
+        assert_eq!(events::by_id(db,expected[999].base.id)?,Some(expected[999].clone()));
+        db.trace_v2(TraceEventCodes::empty(),None::<fn(TraceEvent<'_>)>)?;
+        Ok(())
+    }).unwrap();
+}

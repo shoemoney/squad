@@ -1,4 +1,5 @@
 //! Actual app/reducer/Markdown/widgets/catalogue gate. No provider or network.
+//! COMPOSED_WORKERS selects 1..=12 streams; the existing gate defaults to twelve.
 use ratatui::{Terminal, backend::TestBackend, layout::Rect};
 use squad_protocol::*;
 use squad_tui::{
@@ -120,6 +121,8 @@ fn run(width: u16, height: u16, seconds: u64) -> io::Result<()> {
         let id = format!("00000000-0000-7000-8000-{i:012x}").parse().unwrap();
         app.session.transcript.complete(id,Actor::Member(Nick::new("claude").unwrap()),1,"A cached historical answer with **evidence**, 世界 and a grapheme-safe reply.\n\n```rust\nfn answer() -> u32 { 42 }\n```".into());
     }
+    let workers = env::var("COMPOSED_WORKERS").map_or(12, |s| s.parse::<usize>().unwrap());
+    assert!((1..=12).contains(&workers));
     let streams: [GenerationIdentity; 12] = std::array::from_fn(|_| GenerationIdentity {
         message_id: MessageId::new(),
         work_id: WorkId::new(),
@@ -133,6 +136,7 @@ fn run(width: u16, height: u16, seconds: u64) -> io::Result<()> {
             ui::render(&mut app, f, now);
         })
         .unwrap();
+    eprintln!("composed_streams workers={workers} viewport={width}x{height}");
     eprintln!(
         "{width}x{height} startup_ms={:.3}",
         startup.elapsed().as_secs_f64() * 1000.
@@ -181,7 +185,7 @@ fn run(width: u16, height: u16, seconds: u64) -> io::Result<()> {
             key += 1;
         }
         while elapsed >= Duration::from_millis(token * 25) {
-            for (i, generation) in streams.iter().enumerate() {
+            for (i, generation) in streams.iter().take(workers).enumerate() {
                 let text = [
                     "Reliable ",
                     "**streaming** ",

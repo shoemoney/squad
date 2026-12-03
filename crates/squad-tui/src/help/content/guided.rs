@@ -7,7 +7,7 @@ use super::super::{
 pub static GuidedStart: HelpTopic = HelpTopic {
     id: "guided-start",
     title: "Choose a task",
-    summary: "Choose Build a plan to create or compare plans, Break something to review existing material, or Just chat to ask a question. Arrows move the preselected choice; Enter chooses it. Esc returns to the normal prompt.",
+    summary: "Choose Build a plan to create or compare plans, Break something to review existing material, or Just chat to ask a question. A PRD is a product requirements document: a build spec saved as a file. Arrows move the preselected choice; Enter chooses it. Esc returns to the normal prompt.",
     keys: &[
         bindings::hint(Action::Up),
         bindings::hint(Action::Down),
@@ -141,12 +141,12 @@ pub static ResultMenu: HelpTopic = HelpTopic {
 pub static FollowupConfirm: HelpTopic = HelpTopic {
     id: "followup-approval",
     title: "Approve the follow-up",
-    summary: "Decide whether to send the offered follow-up through normal budget admission. Enter chooses the highlighted option; y continues to admission and may start accepted work. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
+    summary: "Decide whether to run this follow-up. Enter chooses the highlighted option; y approves the step and may start paid work. The daily spending limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
     keys: &[
         ("Up", "Previous choice"),
         ("Down", "Next choice"),
         ("Enter", "Choose the highlighted option"),
-        ("y", "Continue to admission"),
+        ("y", "Run this step"),
         ("q", "Back to the result"),
         ("Esc", "Back to the result"),
         ("F1", "Help"),
@@ -154,7 +154,7 @@ pub static FollowupConfirm: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "Review the source and worst-case cost above. Normal budget admission still applies. To change the material or participants, return to the result first; help never approves the follow-up.",
+        "Review the source and maximum cost above. To change the material or participants, return to the result first; help never approves the follow-up.",
     ],
     see_also: &[HelpContext::ResultMenu, HelpContext::Confirm],
 };
