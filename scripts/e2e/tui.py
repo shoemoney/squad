@@ -440,6 +440,7 @@ def main():
         finally:
             if r is not None:r.close()
     sizes=[(80,24)] if args.fast else [(80,24),(120,36)]
+    __import__('tui_slice_a').register(execute, kit_case, sizes)
     import tui_inventory
     for size in sizes:
         execute('navigation-'+str(size),['tui-guided-expert','tui-session-list','tui-size-guard','tui-palette-theme','tui-slash-sessions','tui-overlay-palette','tui-overlay-session-picker'],lambda z=size:kit_case('navigation',z,'happy',navigation))
