@@ -124,14 +124,37 @@ scripts remain explicit follow-up; the exact required CI shell glob passes under
 
 ## Latest first-run live evidence
 
-Report-only `test/v1.0.0-first-run-live` at7d7b06d2a tested fix sourceb43acba67:
-A/B/C all failed before guided tasks or saved PRD. Explicit setup with
-`--env-file /dev/null` hits the intentional regular-file guard; bare null-file
-launch skips setup and opens paid defaults. Keep regular-file/secret guards:
-the fix lane must refuse before scanning and offer a writable destination or
-intentional session-only mode. Picker unavailable/proven labels and the7-versus13
-paid-scan count are also unresolved. No PRD/whole-chain success is established.
-This summary's recorded spend is worker evidence, not new spending by integrator.
+Docs-only report commits7d7b06d2a and513e1ed4b are retained as b32727387 and
+bfdcea1dd. Their report blob is identical to the source branch; **cc90c0395 code
+is not an integration ancestor**. The report branch carried that code in its
+ancestry, so a whole-branch merge was deliberately not used.
+
+The initial b43/dev-null failures remain historical. The coordinator withdrew
+that artificial null-file requirement. Corrected ordinary first-run tests on
+cc90 show consent and picker/count fixes passing. A real paid Cheap roster,
+chosen through setup in a fresh HOME, completed all five stages with Enter-only
+choices for **0.293141USD**, reserved0, unknown0. One Nancy confirmation, no
+attack evidence-format rejection. This satisfies one paid chain **on cc90 only**;
+repeat it on the actual final candidate. Raw evidence is retained on dev3 at
+/data/Projects/Squad-test-runs/first-run-live-cc90c0395/.
+
+Free A/B remain quota-blocked until00:00UTC. On cc90, a validated typed key still
+cannot be saved when no free model is usable; setup must handle that state rather
+than dead-end. The lane also receives numeric Patch pricing and the destination-
+writability proof before any check. Require updated full gate and applicable live
+acceptance; old cc90 receipts do not validate its successor.
+
+New `fix/v1.0.0-prd-quality` depends on the first-run branch: integrate it only
+after that lane. It must cover the whole requested build, enforce declared
+producer/consumer task dependencies, and label cost consistently with its ledger
+scope. The completed cc90 PRD fails that strict quality check; native COMPLETE
+alone is not document acceptance. Retain all historical spends/source labels.
+
+`fix/v1.0.0-live-modes-r2` now owns quota pause/resume and Negotiate/Probe recovery
+proof. Reconcile the existing parameter-routing patch through a final gated
+union; old8426f1442 is not independently eligible. A paid19-mode pass is running
+on dev2 with8USD cap; free19-mode testing resumes after reset. Root makes no
+provider calls or additional spending.
 
 ## Active CI infrastructure incident
 
