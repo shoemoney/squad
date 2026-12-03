@@ -610,7 +610,7 @@ impl Palette {
             for cell in &mut buffer.content {
                 // Explicit selection colours are already mapped. Reverse styles must also
                 // retain a readable pair when their foreground becomes the background.
-                if cell.modifier.contains(Modifier::REVERSED) || (cell.fg, cell.bg) == selection {
+                if cell.modifier.contains(Modifier::REVERSED) {
                     let (fg, bg) = selection;
                     cell.fg = fg;
                     cell.bg = bg;

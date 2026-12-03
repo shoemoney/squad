@@ -107,6 +107,22 @@ fn selection_has_a_text_marker_in_every_theme_and_without_color() {
                         .any(|row| row.contains("Choice 1") && row.contains('>')),
                     "{name}/{tier:?}/{expert}"
                 );
+                if let Some(expected) = theme.palette.selection() {
+                    let (y, row) = rows
+                        .iter()
+                        .enumerate()
+                        .find(|(_, row)| row.contains("Choice 1"))
+                        .unwrap();
+                    let x = row.find("Choice 1").unwrap();
+                    for column in x..x + "Choice 1".len() {
+                        let cell = &buf[(column as u16, y as u16)];
+                        assert_eq!(
+                            (cell.fg, cell.bg),
+                            expected,
+                            "{name}/{tier:?}/{expert}: selected label"
+                        );
+                    }
+                }
                 for cell in &buf.content {
                     if theme.is_mono() {
                         assert_eq!((cell.fg, cell.bg), (Color::Reset, Color::Reset));

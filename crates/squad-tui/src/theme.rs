@@ -140,7 +140,12 @@ impl Theme {
     /// Explicit selection pair in colour; reverse the inherited pair in mono.
     pub fn selected(&self) -> Style {
         if let Some((fg, bg)) = self.palette.selection() {
-            self.body().fg(fg).bg(bg).add_modifier(Modifier::BOLD)
+            // Keep reverse as the shared selection signal for row fillers. Supply
+            // the inverse explicit pair so it is readable before final composition too.
+            self.body()
+                .fg(bg)
+                .bg(fg)
+                .add_modifier(Modifier::BOLD | Modifier::REVERSED)
         } else {
             self.focus_label().add_modifier(Modifier::REVERSED)
         }
