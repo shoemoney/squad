@@ -44,7 +44,17 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                         } else {
                             &text
                         };
-                        let _ = writeln!(out, "{pad}- {label}: {text}");
+                        if value.is_string()
+                            && !matches!(key.as_str(), "response" | "outcome")
+                            && !(price_limit && amount.is_some())
+                        {
+                            let _ = writeln!(out, "{pad}- {label}:\n");
+                            for line in text.lines() {
+                                let _ = writeln!(out, "{pad}  > {line}");
+                            }
+                        } else {
+                            let _ = writeln!(out, "{pad}- {label}: {text}");
+                        }
                     }
                 }
             }
@@ -58,8 +68,20 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                             .as_str()
                             .map(str::to_owned)
                             .unwrap_or_else(|| squad_protocol::human::label(item));
-                        let _ = writeln!(out, "{pad}- {text}");
+                        if item.is_string() {
+                            let _ = writeln!(out, "{pad}- Item {}:\n", i + 1);
+                            for line in text.lines() {
+                                let _ = writeln!(out, "{pad}  > {line}");
+                            }
+                        } else {
+                            let _ = writeln!(out, "{pad}- {text}");
+                        }
                     }
+                }
+            }
+            serde_json::Value::String(text) => {
+                for line in text.lines() {
+                    let _ = writeln!(out, "{pad}> {line}");
                 }
             }
             value => {
@@ -86,11 +108,10 @@ pub fn report(r: &NegotiateReport) -> String {
     let mut out = String::from(
         "# NEGOTIATE\n\nRehearsal with modelled counterparts. Hypothetical counterpart, not a fact.\n",
     );
-    let _ = writeln!(
-        out,
-        "\nOur side: {}\n\nKnown counterpart information: {}",
-        r.setup.our_side, r.setup.counterpart
-    );
+    out.push_str("\n## Our side\n\n");
+    super::readable::verbatim(&mut out, r.setup.our_side.as_str());
+    out.push_str("\n## Known counterpart information\n\n");
+    super::readable::verbatim(&mut out, r.setup.counterpart.as_str());
     out.push_str("\n## Role draw\n\n| Table | Negotiator | Counterpart | Outcome | Rounds |\n|---|---|---|---|---|\n");
     for t in &r.tables {
         let _ = writeln!(
@@ -124,11 +145,9 @@ pub fn report(r: &NegotiateReport) -> String {
         &r.maps,
     );
     if let Some(b) = &r.brief {
-        let _ = writeln!(
-            out,
-            "\n## Strategy sheet\n\n{}\n\n## Public scenario\n\n{}",
-            b.strategy_sheet, b.public_scenario
-        );
+        out.push_str("\n## Strategy sheet\n\n");
+        super::readable::verbatim(&mut out, b.strategy_sheet.as_str());
+        let _ = writeln!(out, "\n## Public scenario\n\n{}", b.public_scenario);
         section(
             &mut out,
             "Assumptions to confirm",

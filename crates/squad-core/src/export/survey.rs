@@ -7,18 +7,17 @@ pub fn render(payload: &EnvelopePayload) -> Option<String> {
 
 fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
     let claim_name = |id: &str| {
-        claims
-            .iter()
-            .find(|claim| claim.id == id)
-            .map_or_else(|| id.to_owned(), |claim| format!("“{}”", claim.claim))
+        claims.iter().find(|claim| claim.id == id).map_or_else(
+            || "Unattributed claim".to_owned(),
+            |claim| format!("“{}”", claim.claim),
+        )
     };
     let mut out = String::new();
     match payload {
         EnvelopePayload::SurveySetup(s) => {
             writeln!(
                 out,
-                "## SURVEY {}\n\n{}\n\nSource: {}\n",
-                s.contest_id,
+                "## SURVEY\n\n{}\n\nSource: {}\n",
                 s.question,
                 if s.collect {
                     "new question"
@@ -48,14 +47,9 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
             for c in &s.extraction.claims {
                 writeln!(
                     out,
-                    "### {} · {}\n\nOrigins: {}\n",
-                    c.id,
+                    "### {}\n\nOrigins: {} sources\n",
                     c.claim,
-                    c.source_answer_ids
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    c.source_answer_ids.len()
                 )
                 .ok()?;
             }
@@ -76,7 +70,7 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
                 writeln!(
                     out,
                     "- {}: {} · confidence {}/5 · {}",
-                    v.claim_id,
+                    claim_name(&v.claim_id),
                     squad_protocol::human::label(&v.vote),
                     v.confidence,
                     v.reason
@@ -92,8 +86,7 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
             for c in &s.claims {
                 writeln!(
                     out,
-                    "{} · {}\n\nAGREE: {}\n\nDISAGREE: {}\n\nUNSURE: {}\n",
-                    c.claim_id,
+                    "{}\n\nAGREE: {}\n\nDISAGREE: {}\n\nUNSURE: {}\n",
                     c.claim,
                     c.agree_reasons.join("; "),
                     c.disagree_reasons.join("; "),

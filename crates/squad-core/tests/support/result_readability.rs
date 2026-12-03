@@ -20,24 +20,29 @@ pub fn violations(markdown: &str) -> Vec<String> {
             "missing two-to-four line outcome summary: {summary:?}"
         ));
     }
-    if opaque.is_match(body) {
-        errors.push("opaque identity in body".into());
-    }
-    if code.is_match(body) {
-        errors.push("internal reason code in body".into());
-    }
     let mut prose = String::new();
     let mut literal = false;
+    let mut quoted = 0usize;
     for event in pulldown_cmark::Parser::new(body) {
         match event {
             pulldown_cmark::Event::Start(pulldown_cmark::Tag::CodeBlock(_)) => literal = true,
             pulldown_cmark::Event::End(pulldown_cmark::TagEnd::CodeBlock) => literal = false,
-            pulldown_cmark::Event::Text(text) if !literal => {
+            pulldown_cmark::Event::Start(pulldown_cmark::Tag::BlockQuote(_)) => quoted += 1,
+            pulldown_cmark::Event::End(pulldown_cmark::TagEnd::BlockQuote(_)) => {
+                quoted = quoted.saturating_sub(1)
+            }
+            pulldown_cmark::Event::Text(text) if !literal && quoted == 0 => {
                 prose.push_str(&text);
                 prose.push(' ');
             }
             _ => {}
         }
+    }
+    if opaque.is_match(&prose) {
+        errors.push("opaque identity in body".into());
+    }
+    for token in code.find_iter(&prose) {
+        errors.push(format!("internal reason code in body: {}", token.as_str()));
     }
     if Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
         .unwrap()

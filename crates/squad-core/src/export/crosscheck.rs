@@ -301,7 +301,7 @@ fn preserve_case_labels(out: &mut String, contest: ContestId, items: &[Text]) {
         // The shared document projection moves this exact structured source to
         // Run details; the durable original remains untouched.
         let evidence = serde_json::json!({"contestId":contest,"originalCrosscheckLabels":items});
-        let _ = writeln!(out, "\n```json\n{evidence}\n```\n");
+        let _ = writeln!(out, "\n```squad-archive\n{evidence}\n```\n");
     }
 }
 #[cfg(test)]

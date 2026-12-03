@@ -730,7 +730,12 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     }
     for s in doc.prefixed("Original solution") {
         let _ = write!(appendix, "## {}\n\n", s.title);
-        super::readable::verbatim(&mut appendix, s.body.trim());
+        if s.body.trim_start().starts_with(['`', '~']) {
+            appendix.push_str(&s.body);
+            appendix.push_str("\n\n");
+        } else {
+            super::readable::verbatim(&mut appendix, s.body.trim());
+        }
     }
     for s in doc
         .secs
@@ -738,7 +743,12 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         .filter(|s| s.title.contains("· round ") && !s.title.starts_with("Debate "))
     {
         let _ = write!(appendix, "## {}\n\n", s.title);
-        super::readable::verbatim(&mut appendix, s.body.trim());
+        if s.body.trim_start().starts_with(['`', '~']) {
+            appendix.push_str(&s.body);
+            appendix.push_str("\n\n");
+        } else {
+            super::readable::verbatim(&mut appendix, s.body.trim());
+        }
     }
     for s in doc
         .secs
@@ -2811,7 +2821,7 @@ mod regression_tests {
         );
         let (body, details) = saved.split_once(APPENDIX_HEADING).unwrap();
         assert!(
-            !body.contains("MAX_RETRIES") && details.contains(code),
+            body.contains(code) && !details.contains("max retries"),
             "{saved}"
         );
         let partial = render_export(

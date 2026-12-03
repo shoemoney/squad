@@ -837,7 +837,7 @@ fn render_public(
                 for q in &s.resolved_quotes {
                     block(&mut out, &format!("Quote from {}", q.author), &q.text);
                 }
-                paragraph(&mut out, &s.body);
+                readable::verbatim(&mut out, s.body.as_str());
             }
             EnvelopePayload::MessageFinal(s) => {
                 heading(
@@ -852,18 +852,15 @@ fn render_public(
                         }
                     ),
                 );
-                paragraph(&mut out, &s.content);
+                readable::verbatim(&mut out, s.content.as_str());
             }
             EnvelopePayload::DebateSetup(s) => {
                 heading(&mut out, "Debate");
                 block(&mut out, "Topic", &s.topic_text);
                 paragraph(&mut out, &format!("Judge: {}", s.judge_model));
                 for solution in &s.solutions {
-                    block(
-                        &mut out,
-                        &format!("Original solution · {}", solution.nick),
-                        &solution.text,
-                    );
+                    heading(&mut out, &format!("Original solution · {}", solution.nick));
+                    readable::verbatim(&mut out, solution.text.as_str());
                 }
             }
             EnvelopePayload::DebateState(s)
@@ -895,7 +892,9 @@ fn render_public(
             EnvelopePayload::DebateTurn(s) => {
                 heading(&mut out, &format!("{} · round {}", s.speaker, s.round));
                 match &s.outcome {
-                    DebateTurnOutcome::Completed { content, .. } => paragraph(&mut out, content),
+                    DebateTurnOutcome::Completed { content, .. } => {
+                        readable::verbatim(&mut out, content.as_str())
+                    }
                     DebateTurnOutcome::Forfeit { reason_code, text } => paragraph(
                         &mut out,
                         &format!(
@@ -911,7 +910,7 @@ fn render_public(
                     for (nick, score) in scores {
                         paragraph(
                             &mut out,
-                            &format!("{nick}: {}/10 — {}", score.score, score.reason),
+                            &format!("{nick}: {}/10\n\n> {}", score.score, score.reason),
                         );
                     }
                 } else {
@@ -988,21 +987,17 @@ fn render_public(
                 if let CaseMaterial::Standalone { messages, question } = &s.material {
                     block(
                         &mut out,
-                        &format!("Case {} · judge {}", s.case_id, s.judge_model),
+                        &format!("Case · judge {}", s.judge_model),
                         question.as_str(),
                     );
                     for q in messages {
-                        block(
-                            &mut out,
-                            &format!("Source · {} · {}", q.author, q.event_id),
-                            &q.text,
-                        );
+                        block(&mut out, &format!("Source · {}", q.author), &q.text);
                     }
                 }
             }
             EnvelopePayload::CaseRuling(s) => block(
                 &mut out,
-                &format!("Judge {} · case {}", s.completed.model, s.case_id),
+                &format!("Judge {}", s.completed.model),
                 s.content.as_str(),
             ),
             EnvelopePayload::ContestCollecting(s) => block(
@@ -1013,9 +1008,8 @@ fn render_public(
             EnvelopePayload::ContestPickRequested(s) => paragraph(
                 &mut out,
                 &format!(
-                    "Pick {} for {}: {}",
+                    "Pick {}: {}",
                     s.required_picks,
-                    s.contest_id,
                     s.eligible
                         .iter()
                         .map(ToString::to_string)
@@ -1026,8 +1020,7 @@ fn render_public(
             EnvelopePayload::ContestPicked(s) => paragraph(
                 &mut out,
                 &format!(
-                    "Selected for {}: {}",
-                    s.contest_id,
+                    "Selected: {}",
                     s.nicks
                         .iter()
                         .map(ToString::to_string)
@@ -1038,18 +1031,10 @@ fn render_public(
             EnvelopePayload::ContestState(ContestState::Selection(s)) => {
                 heading(
                     &mut out,
-                    &format!(
-                        "Selection {} · {}",
-                        s.contest_id,
-                        squad_protocol::human::label(&s.state)
-                    ),
+                    &format!("Selection · {}", squad_protocol::human::label(&s.state)),
                 );
                 for a in &s.answers {
-                    block(
-                        &mut out,
-                        &format!("Answer · {} · {}", a.nick, a.message_id),
-                        &a.text,
-                    );
+                    block(&mut out, &format!("Answer · {}", a.nick), &a.text);
                 }
             }
             EnvelopePayload::ContestState(ContestState::Generic(s)) => {
@@ -1151,10 +1136,7 @@ fn render_public(
                 }
             }
             EnvelopePayload::GrillAnswer(v) => {
-                heading(
-                    &mut out,
-                    &format!("@{} answers · {}", v.leader, v.question_event_id),
-                );
+                heading(&mut out, &format!("@{} answers", v.leader));
                 for answer in &v.answers {
                     block(
                         &mut out,
@@ -1178,13 +1160,7 @@ fn render_public(
                 ),
             ),
             EnvelopePayload::GrillComplete(v) => {
-                heading(
-                    &mut out,
-                    &format!(
-                        "FINAL PLAN v{} · {}",
-                        v.final_plan_version, v.final_plan_event_id
-                    ),
-                );
+                heading(&mut out, &format!("FINAL PLAN v{}", v.final_plan_version));
                 if let Some(plan) = events.iter().find_map(|e| match &e.content {
                     EnvelopePayload::GrillPlan(p) if e.base.id == v.final_plan_event_id => Some(p),
                     _ => None,

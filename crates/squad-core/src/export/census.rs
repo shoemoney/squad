@@ -122,8 +122,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             super::paragraph(
                 out,
                 &format!(
-                    "Census {} · {} members · {} passes · {} normal calls · {} reserved attempts",
-                    s.contest_id,
+                    "Census · {} members · {} passes · {} normal calls · {} reserved attempts",
                     s.participants.len(),
                     s.passes,
                     s.normal_calls(),
@@ -143,7 +142,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 squad_protocol::human::label(&s.status),
                 s.terminal_reason
                     .as_ref()
-                    .map(|r| format!(" · {r}"))
+                    .map(|r| format!(" · {}", squad_protocol::human::label(r)))
                     .unwrap_or_default()
             ),
         ),
@@ -153,19 +152,13 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 &format!("Hunt · @{} · pass {} · {}", h.member, h.pass, h.lens),
             );
             for gap in &h.output.gaps {
-                super::paragraph(
-                    out,
-                    &format!("{}: {} — {}", gap.local_id, gap.omission, gap.consequence),
-                );
+                super::paragraph(out, &format!("{} — {}", gap.omission, gap.consequence));
             }
         }
         EnvelopePayload::CensusLedger(l) => {
             super::heading(out, &format!("Anonymous ledger · pass {}", l.pass));
             for g in &l.output.ledger {
-                super::paragraph(
-                    out,
-                    &format!("{}: {} — {}", g.id, g.omission, g.consequence),
-                );
+                super::paragraph(out, &format!("{} — {}", g.omission, g.consequence));
             }
         }
         EnvelopePayload::CensusRating(r) => {
@@ -174,8 +167,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 super::paragraph(
                     out,
                     &format!(
-                        "{}: {} — {}",
-                        g.gap_id,
+                        "Gap review: {} — {}",
                         squad_protocol::human::label(&g.rating),
                         g.reason
                     ),

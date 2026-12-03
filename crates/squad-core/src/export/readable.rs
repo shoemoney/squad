@@ -117,8 +117,10 @@ fn partition_details(markdown: &str) -> (String, String) {
                     );
             }
         }
-        let opens_json =
-            !literal && technical_level.is_some() && line.trim_start().starts_with("```json");
+        let opens_archive = !literal && line.trim() == "```squad-archive";
+        let opens_json = !literal
+            && (opens_archive
+                || (technical_level.is_some() && line.trim_start().starts_with("```json")));
         let diagnostic = !literal
             && ((line.starts_with("Next:") && line.contains("/export "))
                 || line.starts_with("Skipped work ")
@@ -137,7 +139,9 @@ fn partition_details(markdown: &str) -> (String, String) {
         } else {
             &mut prose
         };
-        if !literal
+        if opens_archive {
+            target.push_str("```json\n");
+        } else if !literal
             && technical_level.is_some()
             && (1..=6).contains(&level)
             && line[level..].starts_with(' ')
