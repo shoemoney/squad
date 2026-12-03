@@ -1482,3 +1482,25 @@ mod tests {
         assert!(OpenRouterClient::new("http://localhost/", "bad\nkey").is_err());
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_api_reply_fields(value in squad_test_support::property::json(), raw in ".{0,256}") {
+            let _ = nonempty(&value);
+            let _ = answer_text(&value);
+            let _ = model_not_found(&value);
+            let _ = parse_retry_after(&raw);
+            let content = serde_json::json!([
+                {"type":"reasoning", "text":raw},
+                {"type":"text", "text":raw},
+                {"type":"thinking", "text":raw}
+            ]);
+            prop_assert_eq!(answer_text(&content), raw);
+        }
+    }
+}
