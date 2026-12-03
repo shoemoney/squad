@@ -426,7 +426,10 @@ def hold(r, suffix, status=None, transform=None, catalog_free=False, catalog_tra
                 self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Gate)
+    class GateServer(http.server.ThreadingHTTPServer):
+        # Seven reachability probes may connect together while frames render.
+        request_queue_size = 64
+    server = GateServer(('127.0.0.1', 0), Gate)
     server.daemon_threads = True
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -921,7 +924,10 @@ def low_ready(r, choice):
             for (raw,) in db.execute('SELECT response FROM model_ping'):
                 try:checks.append(json.loads(raw))
                 except ValueError:pass
-        assert any(check.get('status')=='shaky' for check in checks), 'Fixture produced no shaky readiness result'
+        if choice=='s':
+            assert any(check.get('status')=='shaky' for check in checks), 'Fixture produced no shaky readiness result'
+        else:
+            assert sum(check.get('status')=='ready' for check in checks)==1, 'Use-ready fixture needs exactly one ready model'
         before = r.state()['checked']
         assert sum(before) == 0, 'Fixture must start with the unproven ready model unselected'
         r.tm('send-keys', '-t', 'review', choice)

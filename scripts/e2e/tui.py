@@ -434,6 +434,7 @@ def main():
         ids=sorted(set(ids)|{f['id'] for f in feature_registry if f['test'] in test_groups})
         begin=time.monotonic()
         requires_review=(not name.startswith('pty:') or name[4:] in {
+            'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery',
             'help_coverage_live_topics_and_origin_roundtrip',
             'help_coverage_live_setup_topics_and_origin_roundtrip',
             'help_coverage_live_results_and_reader_roundtrip'})
