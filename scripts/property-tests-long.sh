@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export CARGO_TARGET_DIR="$HOME/squad-targets/proptests"
-export CARGO_BUILD_JOBS=6
+export CARGO_BUILD_JOBS=4
 export RUST_TEST_THREADS=1
 export PROPTEST_CASES="${PROPTEST_CASES:-4096}"
 export PROPTEST_MAX_SHRINK_ITERS="${PROPTEST_MAX_SHRINK_ITERS:-100000}"
