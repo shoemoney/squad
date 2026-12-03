@@ -857,6 +857,30 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             .unwrap()
             .contains("## Requirements")
     );
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    for kind in [
+        "judge.tournament",
+        "reply",
+        "negative_nancy.revision",
+        "bass_ackwards_prd.tree",
+    ] {
+        let replaced: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind=? AND status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL", [kind], |r| r.get(0)).unwrap();
+        assert!(
+            replaced > 0,
+            "8192-token recovery must retain chaos replacement coverage for {kind}"
+        );
+    }
+    let failed_attack: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='blow_it_up.attack' AND status='failed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(
+        failed_attack > 0,
+        "the repaired roster must still exhaust the malformed attack member"
+    );
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert!(pty.cooked());

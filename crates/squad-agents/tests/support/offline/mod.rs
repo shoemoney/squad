@@ -323,7 +323,7 @@ fn setup_catalog(members: usize) -> Value {
 }
 
 fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplate {
-    let Ok(v) = serde_json::from_slice::<Value>(body) else {
+    let Ok(mut v) = serde_json::from_slice::<Value>(body) else {
         return ResponseTemplate::new(400);
     };
     if scenario == "wizard-recording-compact"
@@ -348,6 +348,22 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     {
         return reply;
     }
+    // The repair scan changes model IDs and local nicknames. Retain the same
+    // deterministic chaos roles while the real request/catalog retain their IDs.
+    let mapped_body = (scenario == "chain-paid-8192").then(|| {
+        let alias = match v["model"].as_str().unwrap_or("") {
+            "nvidia/nemotron-3.5-super-vl:free" => Some("fixture/member3"),
+            "nvidia/nemotron-3-ultra-550b-a55b:free" => Some("fixture/member0"),
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" => Some("fixture/member1"),
+            "recursive/flint-v1.0:free" => Some("fixture/member2"),
+            _ => None,
+        };
+        if let Some(alias) = alias {
+            v["model"] = json!(alias);
+        }
+        serde_json::to_vec(&v).unwrap()
+    });
+    let body = mapped_body.as_deref().unwrap_or(body);
     let req = HttpRequest {
         body: body.to_vec(),
     };
@@ -378,10 +394,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     if scenario == "nancy-all-format" && prompt.contains("Rewrite the WHOLE") {
         return streaming("Invalid rewrite after repair", "stop");
     }
-    if matches!(scenario, "chaos-chain" | "chaos-chain-paid") {
+    if matches!(
+        scenario,
+        "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+    ) {
         let model = v["model"].as_str().unwrap_or("");
         let all_text = v["messages"].to_string();
-        if prompt.contains("Tournament prompt and anonymized answers") && model == "fixture/judge" {
+        if prompt.contains("Tournament prompt and anonymized answers")
+            && (model == "fixture/judge"
+                || (scenario == "chain-paid-8192" && model == "fixture/member3"))
+        {
             return provider_error(429);
         }
         // Stable per-stage targets: don't let arrival order choose the failure.
@@ -504,10 +526,12 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     {
         return reply;
     }
-    if scenario == "chaos-chain-paid" && prompt.contains("Rewrite the WHOLE") {
+    if matches!(scenario, "chaos-chain-paid" | "chain-paid-8192")
+        && prompt.contains("Rewrite the WHOLE")
+    {
         return negative_nancy::Answers.respond_paid(&req);
     }
-    if scenario == "chaos-chain-paid"
+    if matches!(scenario, "chaos-chain-paid" | "chain-paid-8192")
         && prompt.contains("Negative Nancy: give ONLY concrete reasons")
     {
         return negative_nancy::Answers.respond_paid(&req);
@@ -599,14 +623,18 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
-            if matches!(scenario, "chaos-chain" | "chaos-chain-paid")
-                && v["model"] == "perplexity/sonar-pro-search"
+            if matches!(
+                scenario,
+                "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+            ) && v["model"] == "perplexity/sonar-pro-search"
                 && ordinary_answer
             {
                 return provider_error(503);
             }
-            if matches!(scenario, "chaos-chain" | "chaos-chain-paid")
-                && v["model"] == "fixture/member3"
+            if matches!(
+                scenario,
+                "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
+            ) && v["model"] == "fixture/member3"
                 && ordinary_answer
             {
                 streaming(
