@@ -466,3 +466,9 @@ Sourceaaf50c89 merged7cfc93c4. All192 parent focused cases pass, including30 tou
 ## Timestamp and diagnostic bounds integration
 
 Source05747cf5 (code8b9886e7) merged0d1f0da4. Both CLI amount-diagnostic tests and the catalog timestamp boundary regression pass, with strict workspace all-target review-state Clippy and formatting. Valid display rounding remains; unrepresentable saved dates and amounts fail explicitly. The broader audit now reports1465 pending source classifications and remains explicitly incomplete. The MCP cancellation repair and final updated gate/CI are still outstanding.
+
+## Cancellation dispatch and settlement repair
+
+A deterministic regression fails against the unchanged worker ated5555c1: a grant cancelled while its Thinking acknowledgement is paused still reaches execution. The worker now revalidates durable Running status and attempt before polling an executor and prioritizes its immediate cancellation check. Store-unavailable errors and existing abandonment/accounting settlement remain intact. The new regression and every existing worker/integration test pass.
+
+The HTTP cancellation fixture also now observes fresh terminal worker presence after the committed terminal contest boundary before capturing provider counts. Durable cancellation alone does not establish executor settlement, and disconnect can follow completion of one stage before cancelling its queued successor. All original database predicates, the8-second deadline,20ms polling, exact1700ms observation and no-new-call assertion remain. Initial query assumptions and their corrections are retained separately. All132 focused cases pass:41 worker/integration,39 MCP and52 PTY, including both Enter-only chains. Strict workspace all-target review-state Clippy and help audit pass. The full updated aggregate gate and final CI are still required.
