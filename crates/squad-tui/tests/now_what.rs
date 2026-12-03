@@ -2387,3 +2387,253 @@ fn folded_result_help_lists_direct_keys_and_context_notice_wraps() {
         assert!(help.contains(&offered), "{offered}: {help}");
     }
 }
+
+#[test]
+fn historical_refused_prd_preflight_cannot_trap_saved_reader_idle_exit_or_reopen() {
+    use squad_tui::fx::{FeedOrigin, FxQueue};
+    for origin in [FeedOrigin::Live, FeedOrigin::Replay] {
+        let mut app = app();
+        let mut sequence = 0;
+        let mut feed = |app: &mut App, payload: EnvelopePayload| {
+            sequence += 1;
+            let mut event = saved_followups::committed(payload);
+            event.commit.seq = Cursor::new(sequence).unwrap();
+            app.session.reduce(
+                FeedItem::Committed(event),
+                origin,
+                std::time::Duration::ZERO,
+                &mut FxQueue::new(),
+            );
+        };
+        let refused = ContestId::new();
+        let successful = ContestId::new();
+        let unrelated = ContestId::new();
+        let state = |contest_id, state, version| {
+            EnvelopePayload::BassAckwardsPrdState(BassAckwardsPrdState {
+                contest_id,
+                state_version: version,
+                state,
+                step_id: None,
+                round: 0,
+                artifact_event_ids: vec![],
+                terminal_reason: state.is_terminal().then(|| {
+                    Text::new(if state == BassAckwardsPrdStatus::Complete {
+                        "saved"
+                    } else {
+                        "daily_max_reached"
+                    })
+                    .unwrap()
+                }),
+            })
+        };
+        let preflight = |contest_id, members| ContestPreflight {
+            contest_id,
+            kind: ContestKind::BassAckwardsPrd,
+            plan_id: PlanId::new(),
+            expires_at: (std::time::SystemTime::now() + std::time::Duration::from_secs(300)).into(),
+            estimate: DebateEstimate {
+                estimated_usd: 1.,
+                reserved_usd: 2.,
+                remaining_usd: 1.,
+                model_calls: 1,
+            },
+            participants: (0..members)
+                .map(|i| format!("member{i}").parse().unwrap())
+                .collect(),
+            confirmation_required: true,
+            warning: None,
+            settings: serde_json::json!({}),
+        };
+        feed(
+            &mut app,
+            state(refused, BassAckwardsPrdStatus::Preflight, 1),
+        );
+        feed(
+            &mut app,
+            EnvelopePayload::ContestPreflight(preflight(refused, 5)),
+        );
+        let other = preflight(unrelated, 3);
+        feed(&mut app, EnvelopePayload::ContestPreflight(other.clone()));
+        // Deliberately replay the historical missing-result sequence.
+        feed(&mut app, state(refused, BassAckwardsPrdStatus::Failed, 2));
+        assert_eq!(app.session.snapshot.preflights.len(), 1);
+        assert!(
+            matches!(&app.session.snapshot.preflights[0],PendingPreflight::Contest(p) if p.contest_id==unrelated)
+        );
+        feed(
+            &mut app,
+            EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
+                contest_id: unrelated,
+                plan_id: other.plan_id,
+                status: PreflightStatus::Cancelled,
+                confirmation: None,
+                error: None,
+            }),
+        );
+        feed(
+            &mut app,
+            state(successful, BassAckwardsPrdStatus::Preflight, 1),
+        );
+        let smaller = preflight(successful, 3);
+        feed(&mut app, EnvelopePayload::ContestPreflight(smaller.clone()));
+        feed(
+            &mut app,
+            EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
+                contest_id: successful,
+                plan_id: smaller.plan_id,
+                status: PreflightStatus::Confirmed,
+                confirmation: Some(Confirmation::Automatic),
+                error: None,
+            }),
+        );
+        feed(
+            &mut app,
+            state(successful, BassAckwardsPrdStatus::DefiningDone, 2),
+        );
+        feed(
+            &mut app,
+            state(successful, BassAckwardsPrdStatus::Complete, 3),
+        );
+        assert!(app.session.snapshot.preflights.is_empty());
+        assert!(app.session.snapshot.context.active_contest.is_none());
+        let snapshot = app.session.snapshot.clone();
+        for reopened in [false, true] {
+            let mut shell =
+                App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+            if reopened {
+                shell.session.restore(snapshot.clone());
+            } else {
+                shell.session = std::mem::take(&mut app.session);
+            }
+            assert!(shell.session.snapshot.preflights.is_empty());
+            let mut result = plan(ContestKind::BassAckwardsPrd, LifecycleStatus::Complete);
+            result.id = successful;
+            result.saved.as_mut().unwrap().markdown =
+                "# Offline queue PRD\n\nThe queue is bounded.\n".into();
+            shell.now_what.result = Some(result);
+            shell.rebuild_now_what();
+            shell.handle(key(KeyCode::Char('v')), std::time::Duration::ZERO);
+            assert!(shell.now_what.reading, "saved PRD remains reachable");
+            shell.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            assert!(!shell.now_what.reading);
+            assert!(
+                shell.pending.is_none(),
+                "post-save navigation must not cancel the old failed PRD"
+            );
+            shell.interrupt();
+            assert!(shell.quit, "idle Ctrl+C exits after reading the saved PRD");
+            assert!(shell.pending.is_none());
+        }
+    }
+}
+
+#[test]
+fn patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_nick() {
+    let mut app = app();
+    app.session.snapshot.context.roster.truncate(2);
+    app.session.snapshot.models = (0..2)
+        .map(|i| Model {
+            nick: Actor::Member(format!("member{i}").parse().unwrap()),
+            requested_slug: Text::new(format!("fixture/member{i}")).unwrap(),
+            resolved_slug: Text::new(format!("fixture/member{i}")).unwrap(),
+            roster_order: Some(i),
+            context_length: 1_000_000,
+            pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002"}),
+            resolved_at: std::time::SystemTime::now().into(),
+        })
+        .collect();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    result.action = Some(Action::Patch);
+    result.saved = None;
+    result.findings = Some("A queue can overflow".into());
+    saved_followups::attach(&mut app, &mut result);
+    let canonical =
+        squad_tui::followup_sources::source(&result, Action::Patch, &app.session.snapshot.context)
+            .unwrap();
+    // Record the original physical authors, rather than inferring them from today's roster.
+    for i in 0..2 {
+        let work_id = WorkId::new();
+        let mut previous = canonical.clone();
+        previous.leader = Some(format!("member{i}").parse().unwrap());
+        previous.participants = vec![previous.leader.clone().unwrap()];
+        let request = saved_followups::committed(EnvelopePayload::UserMessage(UserMessage {
+            input: UserMessageInput {
+                message_id: MessageId::new(),
+                text: Text::new(format!(
+                    "{SAVED_FOLLOWUP_PREFIX}{}",
+                    serde_json::to_string(&previous).unwrap()
+                ))
+                .unwrap(),
+                quote: None,
+                reply_to: None,
+                tournament_entry_tokens: None,
+            },
+            body: "Neutral retained plan and findings".into(),
+            resolved_quotes: vec![],
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }));
+        let context = ContextId(format!("followup:{}:member{i}", request.base.id));
+        let target = Target::Member(format!("member{i}").parse().unwrap());
+        let failed = saved_followups::committed(EnvelopePayload::WorkState(WorkStateEvent {
+            work_id,
+            trigger_event_id: request.base.id,
+            target: target.clone(),
+            context_id: context.clone(),
+            attempt: 2,
+            status: WorkStatus::Failed,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }));
+        let usage = saved_followups::committed(EnvelopePayload::UsageRecord(UsageRecord {
+            provider_metadata: Default::default(),
+            work_id,
+            attempt: 2,
+            target,
+            context_id: context,
+            provider_request_id: None,
+            model: Text::new(format!("fixture/member{i}")).unwrap(),
+            started_at: std::time::SystemTime::now().into(),
+            ended_at: Some(std::time::SystemTime::now().into()),
+            outcome: UsageOutcome::Failed,
+            usage: None,
+            estimated_cost_usd: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+            response_model: None,
+            day: "2026-12-03".into(),
+        }));
+        app.session.snapshot.events.extend([request, failed, usage]);
+        if i == 0 {
+            let mut source = canonical.clone();
+            app.rebind_patch_retry(&mut source).unwrap();
+            assert_eq!(source.leader.unwrap().as_str(), "member1");
+        }
+    }
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    assert!(
+        menu.options
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.action == Action::Patch)
+            .all(|(i, _)| menu.unavailable.contains_key(&i))
+    );
+    app.session.snapshot.models[0].resolved_slug = Text::new("fixture/repaired").unwrap();
+    let mut source = canonical.clone();
+    app.rebind_patch_retry(&mut source).unwrap();
+    assert_eq!(source.leader.unwrap().as_str(), "member0");
+    assert_eq!(source.question, canonical.question);
+    assert_eq!(source.plan, canonical.plan);
+    assert_eq!(source.findings, canonical.findings);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Patch);
+    assert!(menu.options[menu.selected].label.contains("Member0"));
+}

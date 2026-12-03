@@ -171,6 +171,61 @@ impl App {
         }
         result.question = chain.question.clone();
     }
+    /// Match durable failed work to the canonical retained material and historical
+    /// physical model. A reused nick with a new model remains eligible.
+    pub fn rebind_patch_retry(&self, source: &mut SavedFollowup) -> Result<(), String> {
+        let events = &self.session.snapshot.events;
+        let mut states = BTreeMap::new();
+        let mut sources = BTreeMap::new();
+        let mut models = BTreeMap::<WorkId, std::collections::BTreeSet<&str>>::new();
+        for event in events {
+            match &event.content {
+                EnvelopePayload::WorkState(work) => {
+                    states.insert(work.work_id, work);
+                }
+                EnvelopePayload::UserMessage(message) => {
+                    if let Some(previous) = saved_followup_source(message.input.text.as_str()) {
+                        sources.insert(event.base.id, previous);
+                    }
+                }
+                EnvelopePayload::UsageRecord(usage) => {
+                    models
+                        .entry(usage.work_id)
+                        .or_default()
+                        .insert(usage.model.as_str());
+                }
+                _ => {}
+            }
+        }
+        let mut failed = std::collections::BTreeSet::new();
+        for work in states
+            .values()
+            .filter(|work| work.status == WorkStatus::Failed)
+        {
+            if sources
+                .get(&work.trigger_event_id)
+                .is_some_and(|previous| source.same_patch_material(previous))
+            {
+                failed.extend(models.get(&work.work_id).into_iter().flatten().copied());
+            }
+        }
+        if failed.is_empty() {
+            return Ok(());
+        }
+        let available = |nick: &&MemberNick| {
+            self.session.snapshot.models.iter().any(|model| {
+                model.nick == Actor::Member((*nick).clone())
+                    && !failed.contains(model.resolved_slug.as_str())
+            })
+        };
+        if source.leader.as_ref().filter(available).is_none() {
+            let next = self.session.snapshot.context.roster.iter().find(available)
+                .ok_or("Every current Patch author has failed for this saved material. Choose different models, keep the saved result, or leave.")?;
+            source.leader = Some(next.clone());
+            source.participants = vec![next.clone()];
+        }
+        Ok(())
+    }
     pub fn followup_preview(
         &self,
         result: &ResultPlan,
@@ -210,6 +265,9 @@ impl App {
             source.participants = self.session.snapshot.context.roster.clone();
             source.leader = source.participants.first().cloned();
             source.prd_free_roster = false;
+        }
+        if source.mode == FollowupMode::Patch {
+            self.rebind_patch_retry(&mut source)?;
         }
         self.apply_followup_overrides(action, &mut source);
         let mut content = resolve_saved_followup(&source, |id| {

@@ -1200,9 +1200,9 @@ impl App {
             Action::Rematch
         };
         let retry_label = if !good && retry == Action::Patch {
-            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+            self.followup_preview(result, retry)
                 .ok()
-                .and_then(|s| s.leader)
+                .and_then(|(s, _)| s.leader)
                 .map(|n| format!("Retry with {}", display_member(n.as_str())))
         } else if !good {
             self.followup_preview(result, retry).ok().map(|(s, _)| {
@@ -1327,10 +1327,16 @@ impl App {
             .map(|c| c.surviving())
             .unwrap_or(usize::from(result.findings.is_some()));
         let (current, next) = chain_next(result, remaining > 0);
+        let patch_exhausted = !good
+            && retry == Action::Patch
+            && crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .is_ok_and(|mut source| self.rebind_patch_retry(&mut source).is_err());
         let recommended = if save_failed {
             Action::Save
         } else if let Some((repair, _)) = deterministic {
             repair
+        } else if patch_exhausted {
+            Action::Models
         } else if !good {
             retry
         } else if review_first_result(result) {
@@ -1409,6 +1415,13 @@ impl App {
             ));
         }
         menu.selected = selected;
+        if patch_exhausted {
+            for (index, option) in menu.options.iter().enumerate() {
+                if option.action == Action::Patch {
+                    menu.unavailable.insert(index, "Every current author failed for this material; choose different models or leave.".into());
+                }
+            }
+        }
         for (index, option) in menu.options.iter().enumerate() {
             if saving && option.action != Action::Leave {
                 menu.unavailable.insert(

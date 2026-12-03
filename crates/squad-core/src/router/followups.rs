@@ -99,6 +99,27 @@ fn current_saved_event(db: &Connection, event: &CommittedEnvelope) -> Result<()>
     Ok(())
 }
 
+/// Read historical binding identities, including older sessions without retry metadata.
+/// A new roster binding is eligible even when it reuses an exhausted member's nick.
+pub(super) fn failed_patch_models(
+    db: &Connection,
+    source: &SavedFollowup,
+) -> Result<std::collections::BTreeSet<String>> {
+    let mut query = db.prepare("SELECT e.payload,json_extract(w.scheduling_meta,'$.binding.model') FROM work w JOIN events e ON e.id=w.trigger_event_id WHERE w.status='failed' AND json_extract(w.scheduling_meta,'$.patchValidation') IS NOT NULL")?;
+    let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut failed = std::collections::BTreeSet::new();
+    for row in rows {
+        let (raw, model) = row?;
+        let message: UserMessage = serde_json::from_str(&raw)?;
+        if saved_followup_source(message.input.text.as_str())
+            .is_some_and(|previous| source.same_patch_material(&previous))
+        {
+            failed.insert(model);
+        }
+    }
+    Ok(failed)
+}
+
 struct PrdFields {
     goal: String,
     today: Option<String>,
@@ -329,24 +350,28 @@ pub fn resolve(
             "The champion is not seated. Choose models, discuss the saved plan with @member, or leave",
         ));
     }
-    // Manual retry must also leave a member whose Patch just exhausted repair.
     if source.mode == FollowupMode::Patch {
-        let failed: Option<String> = db.query_row(
-            "SELECT CASE WHEN status='failed' THEN target END FROM work WHERE json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL ORDER BY rowid DESC LIMIT 1",
-            [], |r| r.get::<_, Option<String>>(0),
-        ).optional()?.flatten();
-        if source
-            .leader
-            .as_ref()
-            .is_some_and(|n| failed.as_deref() == Some(n.as_str()))
-            && let Some(next) = roster
-                .iter()
-                .find(|n| failed.as_deref() != Some(n.as_str()))
-        {
+        let failed = failed_patch_models(db, &source)?;
+        let available = |nick: &&MemberNick| {
+            bindings
+                .get(nick.as_str())
+                .is_some_and(|binding| !failed.contains(binding.model.as_str()))
+        };
+        if source.leader.as_ref().filter(available).is_none() {
+            let next = roster.iter().find(available).ok_or_else(|| {
+                let mut error = super::error(ErrorCode::MODEL_UNAVAILABLE,
+                    "Every current Patch author has failed for this saved material. Choose different models, keep the saved result, or leave.");
+                error.recovery = Some(RecoveryDecision {
+                    options: vec![
+                        RecoveryOption { entry_tokens: None, key: "m".into(), label: "Choose different models".into(), selected: true, action: RecoveryAction::Models, draft: None },
+                        RecoveryOption { entry_tokens: None, key: "e".into(), label: "Edit a fresh brief; keep the saved result".into(), selected: false, action: RecoveryAction::Edit, draft: Some(source.mode.editor_prefix().into()) },
+                        RecoveryOption { entry_tokens: None, key: "q".into(), label: "Back to the saved result".into(), selected: false, action: RecoveryAction::Cancel, draft: None },
+                    ], details: serde_json::json!({"failedModels": failed}),
+                });
+                StoreError::Refusal(Box::new(error))
+            })?;
             source.leader = Some(next.clone());
-            if !source.participants.contains(next) {
-                source.participants.push(next.clone());
-            }
+            source.participants = vec![next.clone()];
         }
     }
     let content = resolve_saved_followup(&source, |event| payloads.get(&event).cloned())

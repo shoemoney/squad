@@ -2274,7 +2274,21 @@ impl Session {
                 self.restore_contest(state);
             }
             EnvelopePayload::BassAckwardsPrdState(s) => {
-                self.restore_contest(ContestState::BassAckwardsPrd(s.clone()));
+                // Historical logs may lack a preflight result on admission refusal.
+                // Only this contest's admission modal expires when its state advances.
+                if s.state != BassAckwardsPrdStatus::Preflight {
+                    self.snapshot.preflights.retain(
+                        |p| !matches!(p, PendingPreflight::Contest(p) if p.contest_id == s.contest_id),
+                    );
+                }
+                let state = ContestState::BassAckwardsPrd(s.clone());
+                if contest_active(&state)
+                    || self.snapshot.context.active_contest.as_ref()
+                        .is_some_and(|active| matches!(active, ContestState::BassAckwardsPrd(active) if active.contest_id == s.contest_id))
+                {
+                    self.snapshot.context.active_contest = contest_active(&state).then(|| state.clone());
+                }
+                self.restore_contest(state);
             }
             EnvelopePayload::ForgeState(s) => {
                 self.restore_contest(ContestState::Forge(s.clone()));

@@ -401,24 +401,27 @@ pub fn start_priced(
             |r| r.get(0),
         )?;
         let meta: serde_json::Value = serde_json::from_str(&meta)?;
+        let fallback_remaining = fallback_remaining(db, grant)?;
+        let bounded_input = match input_tokens {
+            Some(tokens) => Some(tokens),
+            None if fallback_remaining.is_some() && grant.work.attempt == 1 => {
+                frozen_input_bound(db, &grant.work)?
+            }
+            None => None,
+        };
         if !started
             && meta.get("planId").is_none()
             && meta.get("attemptReservationMicros").is_none()
         {
-            reserve_dispatch(db, grant, day, input_tokens, max)?;
+            reserve_dispatch(db, grant, day, bounded_input, max)?;
         }
-        if let Some(remaining) = fallback_remaining(db, grant)? {
-            let bounded_input = match input_tokens {
-                Some(tokens) => Some(tokens),
-                None if grant.work.attempt == 1 => frozen_input_bound(db, &grant.work)?,
-                None => None,
-            };
-            if dispatch_unit(db, grant, bounded_input)? > remaining {
-                return Err(StoreError::Domain(
-                    ErrorCode::DAILY_MAX_REACHED,
-                    "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
-                ));
-            }
+        if let Some(remaining) = fallback_remaining
+            && dispatch_unit(db, grant, bounded_input)? > remaining
+        {
+            return Err(StoreError::Domain(
+                ErrorCode::DAILY_MAX_REACHED,
+                "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
+            ));
         }
         start_inner(db, grant, now, day, max, input_tokens)
     })();
@@ -585,6 +588,17 @@ fn start_inner(
         |r| r.get::<_, bool>(0),
     )? {
         return Ok(());
+    }
+    // Preserve the actual first prompt bound for ordinary Patch replacements.
+    // Repair calls still supply their assembled size and never overwrite it.
+    if grant.work.attempt == 1
+        && let Some(bound) = input_tokens
+    {
+        let bound = i64::try_from(bound).map_err(|_| {
+            StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Patch input bound overflow")
+        })?;
+        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.frozenInputBound',?) WHERE work_id=? AND json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL AND json_extract(scheduling_meta,'$.frozenInputBound') IS NULL",
+            params![bound, grant.work.work_id.to_string()])?;
     }
     split_plan_reservation(db, grant, day, max, input_tokens)?;
     transfer_unstarted(db, grant.work.work_id, day)?;
@@ -942,9 +956,10 @@ pub fn replacement_budget(
         lease_until: chrono::Utc::now(),
         deadline: None,
     };
+    let input_bound = frozen_input_bound(db, work)?;
     let original_unit = frozen
         .map(Ok)
-        .unwrap_or_else(|| dispatch_unit(db, &grant(original), None))?;
+        .unwrap_or_else(|| dispatch_unit(db, &grant(original), input_bound))?;
     let ceiling = inherited
         .unwrap_or(original_unit.saturating_mul(i64::from(constants::attempt_limit(&work.kind))));
     let remaining = ceiling
@@ -954,13 +969,24 @@ pub fn replacement_budget(
     // context window. Reuse that frozen first-attempt bound for the replacement;
     // pricing a full context here incorrectly rejects otherwise affordable calls.
     // Older plans keep the conservative full-context calculation.
-    let input_bound = frozen_input_bound(db, work)?;
     Ok((dispatch_unit(db, &grant(replacement), input_bound)? <= remaining).then_some(remaining))
 }
 
 // First-attempt bounds only: callers with repair evidence must provide its
 // actual assembled size, or retain the conservative full-context calculation.
 fn frozen_input_bound(db: &Connection, work: &Work) -> Result<Option<u64>> {
+    let patch_bound: Option<i64> = db.query_row(
+        "SELECT json_extract(scheduling_meta,'$.frozenInputBound') FROM work WHERE work_id=? AND json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL",
+        [work.work_id.to_string()], |r| r.get(0),
+    ).optional()?.flatten();
+    if let Some(bound) = patch_bound {
+        return u64::try_from(bound).map(Some).map_err(|_| {
+            StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Invalid saved Patch input bound",
+            )
+        });
+    }
     Ok(if let Some(contest) = work.contest_id {
         let raw: Option<String> = db
             .query_row(

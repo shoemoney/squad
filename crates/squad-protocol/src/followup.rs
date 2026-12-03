@@ -53,6 +53,18 @@ pub struct SavedFollowup {
     #[serde(default, skip_serializing_if = "is_false")]
     pub prd_free_roster: bool,
 }
+impl SavedFollowup {
+    /// Executor changes do not reset exhausted authors for identical retained material.
+    pub fn same_patch_material(&self, other: &Self) -> bool {
+        self.mode == FollowupMode::Patch
+            && other.mode == FollowupMode::Patch
+            && self.question == other.question
+            && self.plan == other.plan
+            && self.final_entries == other.final_entries
+            && self.findings == other.findings
+            && self.summary == other.summary
+    }
+}
 fn is_false(value: &bool) -> bool {
     !*value
 }

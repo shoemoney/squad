@@ -538,3 +538,170 @@ fn forge_summary_keeps_every_requested_final_entry_in_the_admitted_material() {
         "a summary must retain material from each requested final entry"
     );
 }
+
+#[test]
+fn refused_prd_publishes_durable_rejection_and_keeps_invalid_cancel_guard() {
+    let (mut router, source, _root) = fixture(2_000_000, 5, 0, false);
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(result, RequestResult::Rejected { ref error, .. } if error.code == ErrorCode::DAILY_MAX_REACHED)
+    );
+    let (contest, plan) = router.store.call(|db| {
+        let raw: String = db.query_row("SELECT payload FROM events WHERE kind='contest.preflight' ORDER BY seq LIMIT 1", [], |r| r.get(0))?;
+        let plan: ContestPreflight = serde_json::from_str(&raw)?;
+        let raw: String = db.query_row("SELECT payload FROM events WHERE kind='contest.preflight.result' ORDER BY seq LIMIT 1", [], |r| r.get(0))?;
+        let result: ContestPreflightResult = serde_json::from_str(&raw)?;
+        assert_eq!(result.contest_id, plan.contest_id);
+        assert_eq!(result.plan_id, plan.plan_id);
+        assert_eq!(result.status, PreflightStatus::Rejected);
+        assert!(result.confirmation.is_none());
+        assert_eq!(result.error.unwrap().code, ErrorCode::DAILY_MAX_REACHED);
+        assert_eq!(squad_store::bass_ackwards_prd::state(db, plan.contest_id)?.state, BassAckwardsPrdStatus::Failed);
+        let active: i64 = db.query_row("SELECT active FROM contests WHERE contest_id=?", [plan.contest_id.to_string()], |r| r.get(0))?;
+        assert_eq!(active, 0);
+        Ok((plan.contest_id, plan.plan_id))
+    }).unwrap();
+    let cancel = router.process(
+        Request::ContestCancel {
+            request_id: EventId::new(),
+            contest_id: contest,
+            plan_id: plan,
+        },
+        None,
+    );
+    assert!(matches!(
+        cancel,
+        Err(squad_store::StoreError::Domain(
+            ErrorCode::INVALID_STATE_TRANSITION,
+            _
+        ))
+    ));
+}
+
+#[test]
+fn patch_retries_exhaust_bindings_for_identical_material_then_accept_a_current_rebind() {
+    let (mut router, mut source, _root) = fixture(2_000_000, 3, 200_000_000, false);
+    source.mode = FollowupMode::Patch;
+    source.leader = Some("member0".parse().unwrap());
+    let finding = source.plan.unwrap();
+    router.store.call(move |db| {
+        db.execute("UPDATE events SET payload=json_set(payload,'$.data.findings',json('[{\"title\":\"Bound queue admission\",\"evidence\":\"Capacity can be exceeded\",\"severity\":\"high\"}]')) WHERE id=?", [finding.to_string()])?;
+        Ok(())
+    }).unwrap();
+    source.findings = vec![finding];
+    let original = source.clone();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut admitted_body = None;
+    for _ in 0..3 {
+        let result = router
+            .process(
+                Request::FollowupStart {
+                    request_id: EventId::new(),
+                    source: source.clone(),
+                },
+                None,
+            )
+            .unwrap()
+            .result;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        let (model, body) = router.store.call(|db| {
+            let (work, meta, body): (String, String, String) = db.query_row(
+                "SELECT w.work_id,w.scheduling_meta,json_extract(e.payload,'$.body') FROM work w JOIN events e ON e.id=w.trigger_event_id WHERE w.status='queued' ORDER BY w.rowid DESC LIMIT 1", [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+            let meta: serde_json::Value = serde_json::from_str(&meta)?;
+            db.execute("UPDATE work SET status='failed' WHERE work_id=?", [work])?;
+            Ok((meta["binding"]["model"].as_str().unwrap().to_owned(), body))
+        }).unwrap();
+        assert!(
+            seen.insert(model),
+            "an exhausted binding was dispatched again"
+        );
+        if let Some(previous) = &admitted_body {
+            assert_eq!(previous, &body);
+        }
+        admitted_body = Some(body);
+    }
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(error.code, ErrorCode::MODEL_UNAVAILABLE);
+    assert_eq!(
+        error
+            .recovery
+            .unwrap()
+            .options
+            .iter()
+            .find(|o| o.selected)
+            .unwrap()
+            .action,
+        RecoveryAction::Models
+    );
+    assert_eq!(
+        source, original,
+        "canonical references never rotate with the executor"
+    );
+    // Reconstruct the router, as on resume, with a new binding under the old nick.
+    let store = router.store.clone();
+    let config = router.engine_config.clone();
+    drop(router);
+    let roster = source.participants.clone();
+    let bindings = roster
+        .iter()
+        .map(|nick| {
+            (
+                nick.to_string(),
+                ExecutorBinding {
+                    model: Text::new(if nick.as_str() == "member0" {
+                        "fixture/repaired".into()
+                    } else {
+                        format!("fixture/{nick}")
+                    })
+                    .unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            )
+        })
+        .collect();
+    let mut router = Router::new(store, roster, bindings, 200_000_000).unwrap();
+    router.engine_config = config;
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    router.store.call(|db| {
+        let model: String = db.query_row("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE status='queued'", [], |r|r.get(0))?;
+        assert_eq!(model, "fixture/repaired");
+        Ok(())
+    }).unwrap();
+}

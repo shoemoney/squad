@@ -467,14 +467,31 @@ pub fn prepare(
             BassAckwardsPrdStatus::Failed,
             Some("daily_max_reached"),
         )?;
+        let error = super::daily_cap_error(
+            tx,
+            &chrono::Local::now().format("%Y-%m-%d").to_string(),
+            priced.reserved_micros,
+            a.daily_max,
+        );
+        let seq = g.push(
+            tx,
+            super::envelope(
+                id,
+                Actor::System,
+                vec![Recipient::Me],
+                EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
+                    contest_id: contest,
+                    plan_id: plan.plan_id,
+                    status: PreflightStatus::Rejected,
+                    confirmation: None,
+                    error: Some(error.clone()),
+                }),
+            ),
+        )?;
+        squad_store::contests::associate(tx, contest, ContestKind::BassAckwardsPrd, seq)?;
         return Ok(RequestResult::Rejected {
             request_id: id,
-            error: super::daily_cap_error(
-                tx,
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
-                priced.reserved_micros,
-                a.daily_max,
-            ),
+            error,
         });
     }
     if a.preconfirmed || !plan.confirmation_required {

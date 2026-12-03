@@ -83,6 +83,15 @@ pub(crate) fn try_next(
         .map(serde_json::from_value)
         .transpose()?
         .unwrap_or_default();
+    if patch {
+        let event = squad_store::events::by_id(tx, work.trigger_event_id)?;
+        if let Some(EnvelopePayload::UserMessage(message)) =
+            event.as_ref().map(|event| &event.content)
+            && let Some(source) = saved_followup_source(message.input.text.as_str())
+        {
+            tried.extend(super::followups::failed_patch_models(tx, &source)?);
+        }
+    }
     tried.push(binding.model.to_string());
     let mut ranks = std::collections::BTreeMap::new();
     let mut rankings =
@@ -130,6 +139,25 @@ pub(crate) fn try_next(
         let free = pricing.is_some_and(|raw| {
             serde_json::from_str(&raw).is_ok_and(|p| squad_protocol::pricing_is_free(&p))
         });
+        // Automatic Patch recovery stays in the admitted pricing class. An
+        // explicit model change starts a newly checked request on that roster.
+        if patch {
+            let original_pricing: Option<String> = tx
+                .query_row(
+                    "SELECT pricing_json FROM catalog WHERE slug=?",
+                    [binding.model.as_str()],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            let Some(original_pricing) = original_pricing else {
+                continue;
+            };
+            let original_free =
+                squad_protocol::pricing_is_free(&serde_json::from_str(&original_pricing)?);
+            if original_free != free {
+                continue;
+            }
+        }
         let fallback_budget = if free {
             Some(0)
         } else {
@@ -331,6 +359,9 @@ pub(crate) fn try_next(
                 ErrorCode::INVALID_REFERENCE,
                 "Saved work metadata is damaged; start a new run",
             ));
+        }
+        if let Some(bound) = meta.get("frozenInputBound") {
+            replacement_meta["frozenInputBound"] = bound.clone();
         }
         replacement_meta["failedModels"] = serde_json::json!(tried);
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);
