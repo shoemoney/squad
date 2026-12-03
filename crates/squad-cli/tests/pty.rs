@@ -2838,5 +2838,4 @@ async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
         provider.captured_bodies().await.is_empty(),
         "no provider work is admitted on metadata failure"
     );
-
 }

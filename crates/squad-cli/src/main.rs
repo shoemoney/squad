@@ -456,7 +456,6 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     }
 
     if let Some(Command::Sessions { json, command }) = &cli.command {
-
         let root = root.map_err(|error| error.to_string())?;
         use squad_cli::args::SessionCommand;
         let outcome = match command {

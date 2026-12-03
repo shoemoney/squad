@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-726 feature rows; 722 mapped to candidate journeys; 4 GAP rows.
+727 feature rows; 724 mapped to candidate journeys; 3 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -26,7 +26,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-composer-delete-editor | Composer: Delete | crates/squad-tui/src/help/bindings.rs:487 | editor |
 | tui-binding-composer-esc-editor | Composer: Esc | crates/squad-tui/src/help/bindings.rs:295 | slice-c:composer |
 | tui-binding-composer-home-editor | Composer: Home | crates/squad-tui/src/help/bindings.rs:471 | editor |
-| tui-binding-composer-left-click-editor | Composer: Left click | crates/squad-tui/src/help/bindings.rs:375 | GAP |
+| tui-binding-composer-left-click-editor | Composer: Left click | crates/squad-tui/src/help/bindings.rs:375 | slice-d:composer-mouse |
 | tui-binding-composer-left-editor | Composer: Left | crates/squad-tui/src/help/bindings.rs:455 | editor |
 | tui-binding-composer-mouse-wheel-editor | Composer: Mouse wheel | crates/squad-tui/src/help/bindings.rs:367 | slice-c:transcript-controls |
 | tui-binding-composer-right-editor | Composer: Right | crates/squad-tui/src/help/bindings.rs:463 | editor |
@@ -700,6 +700,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-slash-stop | /stop dispatched inside app | crates/squad-protocol/src/parser/parser.rs:716 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-slash-theme | /theme dispatched inside app | crates/squad-tui/src/typeahead.rs:78 | themes |
 | tui-slash-who | /who dispatched inside app | crates/squad-protocol/src/parser/parser.rs:720 | commands |
+| tui-startup-writer-marker-refusal | Malformed writer marker refuses startup with cooked terminal and no empty session | crates/squad-cli/src/main.rs:582 | pty:malformed_writer_marker_does_not_leave_an_empty_startup_session |
 | tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:61 | mode:tournament |
 | tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:59 | kit:cost-confirmation |
 | tui-state-decision-admission | decision.admission | crates/squad-tui/src/review_state.rs:58 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |

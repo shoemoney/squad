@@ -467,6 +467,7 @@ def admission(r):
     visible(r,lambda t:'cancel' in t.lower(),'admission-cancelled')
     assert not r.state().get('quit')
     durable(r)
+    r.wait(lambda s:not s.get('awaiting_ack'))
     r.send('C-c',label='quit-after-admission-cancellation')
     r.wait(lambda s:s.get('quit') is True)
 

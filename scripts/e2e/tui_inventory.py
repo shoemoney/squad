@@ -128,6 +128,8 @@ def inventory():
     for name in ('help_coverage_live_topics_and_origin_roundtrip','help_coverage_live_setup_topics_and_origin_roundtrip','help_coverage_live_results_and_reader_roundtrip','startup_ping_recovery_cases_at_both_sizes','wizard_free_path_and_room_picker_work_at_both_sizes','help_setup_key_and_picker_restore_exact_input_and_selection','signals_during_stream_leave_work_resumable','hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers'):
         path='crates/squad-cli/tests/pty.rs'; text=source(path)
         add('pty-'+name.replace('_','-'),'Existing real-binary PTY contract: '+name,path,text.index('async fn '+name),'pty:'+name)
+    path='crates/squad-cli/src/main.rs'
+    add('startup-writer-marker-refusal','Malformed writer marker refuses startup with cooked terminal and no empty session',path,source(path).index('Could not save data directory writer version'),'pty:malformed_writer_marker_does_not_leave_an_empty_startup_session')
     canonical='canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery'
     path='crates/squad-cli/tests/support/canonical_pty_audit.rs'
     add('canonical-transcript','Commands, quotes, recall, search, regeneration, export, stop and recovery',path,source(path).index('async fn canonical_flow'),'pty:'+canonical)
@@ -251,7 +253,8 @@ def document(rows):
 
 def self_test():
     mapped = {row['id']: row['test'] for row in inventory()}
-    assert mapped['tui-binding-composer-left-click-editor'] == 'GAP'
+    assert mapped['tui-binding-composer-left-click-editor'] == 'slice-d:composer-mouse'
+    assert mapped['tui-binding-composer-left-click-editor'] != 'editor'
     assert mapped['tui-binding-composer-left-editor'] == 'editor'
     assert mapped['tui-binding-composer-right-editor'] == 'editor'
     # Exercise the actual --check failure path without mutating a shared source

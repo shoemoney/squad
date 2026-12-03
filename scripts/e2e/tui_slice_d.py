@@ -217,6 +217,30 @@ def alias(r):
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
 
 
+def composer_mouse(r):
+    r.launch();r.wait('wizard.start');r.send('c',label='mouse-composer')
+    r.send(text='@member0 abcdefghij',label='mouse-draft')
+    assert r.state()['cursor']==19
+    r.send('F6',label='mouse-transcript-focus');assert not r.state()['focus_input']
+    r.journal.emit('dispatch',key='SGR left click',column=15,row=r.h-1,before=r.state())
+    r.tm('send-keys','-t','review','-l',f'\x1b[<0;15;{r.h-1}M\x1b[<0;15;{r.h-1}m')
+    r.wait(lambda s:s.get('focus_input') is True)
+    assert r.state()['cursor']==19
+    assert 'INPUT ·' in r.tm('capture-pane','-p','-t','review')
+    r.shot('mouse-composer-focused')
+    r.send(text='Z',label='type-in-clicked-composer')
+    assert '@member0 abcdefghijZ' in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='submit-mouse-edited-message')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    def durable(_):
+        with sqlite3.connect(database) as db:return db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]>0
+    r.wait(durable,15)
+    with sqlite3.connect(database) as db:
+        bodies=[json.loads(p)['text'] for (p,) in db.execute("SELECT payload FROM events WHERE kind='user.message'")]
+        assert any('abcdefghijZ' in body for body in bodies),bodies
+        assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
 def overlay_quits(r):
     for index,(action,marker,topic) in enumerate((('F8','member0','participants'),('/set','ROUNDS','settings'),('/sessions','Sessions','sessions'),('/help commands','Commands','commands'))):
         r.launch(resume=bool(index));r.wait('wizard.start');r.send('c',label='overlay-quit-composer')
@@ -515,6 +539,7 @@ def named_failure(fn, marker):
 
 
 def register(add):
+    add('composer-mouse',composer_mouse,fast=True)
     add('overlay-quits',overlay_quits,fast=True)
     add('session-controls',session_controls)
     add('offline-member',named_failure(offline_member_recovery,'TUI-D-004'),defect='TUI-D-004')

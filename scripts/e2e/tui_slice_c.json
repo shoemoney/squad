@@ -91,5 +91,6 @@
   "tui-help-toosmall": "slice-c:small",
   "tui-help-traceclaim": "slice-c:report-trace",
   "tui-help-typeahead": "slice-c:room-help",
-  "tui-help-verdict": "slice-c:verdict"
+  "tui-help-verdict": "slice-c:verdict",
+  "tui-binding-composer-left-click-editor": "slice-d:composer-mouse"
 }
