@@ -400,6 +400,7 @@ pub async fn run_with_min_context(
         reuse_session,
         minimum_context,
         false,
+        &[],
     )
     .await
 }
@@ -411,7 +412,27 @@ pub async fn run_prd_free_recovery(
     environment: &BTreeMap<String, String>,
     existing: &SquadConfig,
 ) -> Result<Option<SavedSetup>, String> {
-    run_with_recovery_class(options, environment, Some(existing), true, None, true).await
+    run_with_recovery_class(options, environment, Some(existing), true, None, true, &[]).await
+}
+
+/// Recheck working models without defaulting to physical bindings that already
+/// failed this retained Patch. Other setup paths retain their normal defaults.
+pub async fn run_patch_model_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+    excluded: &[String],
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(
+        options,
+        environment,
+        Some(existing),
+        true,
+        None,
+        false,
+        excluded,
+    )
+    .await
 }
 
 async fn run_with_recovery_class(
@@ -421,6 +442,7 @@ async fn run_with_recovery_class(
     reuse_session: bool,
     minimum_context: Option<u64>,
     prd_free_recovery: bool,
+    excluded_patch_models: &[String],
 ) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
     let result = run_inner(
@@ -430,6 +452,7 @@ async fn run_with_recovery_class(
         reuse_session,
         minimum_context,
         prd_free_recovery,
+        excluded_patch_models,
     )
     .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
@@ -444,6 +467,7 @@ async fn run_inner(
     reuse_session: bool,
     minimum_context: Option<u64>,
     prd_free_recovery: bool,
+    excluded_patch_models: &[String],
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -1022,6 +1046,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let mut picker = Picker::new(candidates, report, free_only);
         restore_picker_selection(&mut picker, existing);
         picker.apply_proven(catalog.proven.clone());
+        apply_patch_recovery_selection(&mut picker, excluded_patch_models);
         if picker.nothing_works() {
             picker.selected = 0;
         }
@@ -1240,6 +1265,10 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     bindings::FREE_MODELS=>picker.select_free(),
                     bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     bindings::ENTER if picker.valid()=>{
+                        if !excluded_patch_models.is_empty() && !fresh_patch_selection(&picker,excluded_patch_models) {
+                            picker.message="These selected bindings already failed this Patch. Select an untried ready model, r rescan, or Esc return with the saved evidence.".into();
+                            continue;
+                        }
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
                         let Some((judge, _))=debate_judge_with_existing(&picker, include_paid && existing.is_some()) else {
                             picker.message="No working judge answered. Press r to rescan (recommended), q to change your key, or Esc to go back.".into();
@@ -1477,6 +1506,121 @@ fn apply_context_repair(
     } else {
         format!(
             "Proven replacements need at least {minimum} context tokens; Enter saves the selected roster in the same price class."
+        )
+    };
+}
+
+fn fresh_patch_selection(picker: &Picker, excluded: &[String]) -> bool {
+    picker
+        .candidates
+        .iter()
+        .zip(&picker.results)
+        .zip(&picker.checked)
+        .any(|((candidate, result), checked)| {
+            *checked && !excluded.contains(&candidate.id) && !excluded.contains(&result.model)
+        })
+}
+
+fn apply_patch_recovery_selection(picker: &mut Picker, excluded: &[String]) {
+    if excluded.is_empty() {
+        return;
+    }
+    let classes = picker
+        .candidates
+        .iter()
+        .zip(&picker.results)
+        .filter(|(candidate, result)| {
+            excluded.contains(&candidate.id) || excluded.contains(&result.model)
+        })
+        .map(|(_, result)| result.free)
+        .collect::<std::collections::BTreeSet<_>>();
+    let preferred = (classes.len() == 1).then(|| *classes.iter().next().expect("one class"));
+    let mut seen = std::collections::BTreeSet::new();
+    let eligible = picker
+        .candidates
+        .iter()
+        .zip(&picker.results)
+        .enumerate()
+        .filter_map(|(index, (candidate, result))| {
+            let ready = result.contest_readiness() == squad_core::ping::readiness::Readiness::Ready
+                || result.free && result.readiness.is_none()
+                || picker.proven.contains(&result.model);
+            (result.ok
+                && result.price_known
+                && ready
+                && result.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+                && (!picker.free_only || result.free)
+                && !excluded.contains(&candidate.id)
+                && !excluded.contains(&result.model)
+                && seen.insert(result.model.clone()))
+            .then_some(index)
+        })
+        .collect::<Vec<_>>();
+    let same = eligible
+        .iter()
+        .copied()
+        .filter(|index| preferred == Some(picker.results[*index].free))
+        .collect::<Vec<_>>();
+    let preserve = same.len() >= 3;
+    let fresh_free = eligible
+        .iter()
+        .copied()
+        .filter(|index| picker.results[*index].free)
+        .collect::<Vec<_>>();
+    let selected = if preserve {
+        &same
+    } else if fresh_free.len() >= 3 {
+        &fresh_free
+    } else {
+        &eligible
+    };
+    picker.checked.fill(false);
+    for index in selected.iter().take(3) {
+        picker.checked[*index] = true;
+    }
+    let count = picker.count();
+    if let Some(index) = picker.checked.iter().position(|checked| *checked) {
+        picker.selected = index;
+    }
+    let class = preferred.map(|free| if free { "free" } else { "paid" });
+    picker.message = if count == 0 {
+        "These bindings already failed this Patch. No untried ready model is available. r rescans; Space reviews another selection; Esc returns with the saved plan and findings.".into()
+    } else if preserve {
+        format!(
+            "{count} fresh {} Patch replacements selected; failed bindings are unticked. Enter saves; Space changes a tick; r rescans; Esc returns with saved evidence.",
+            class.expect("preserved class")
+        )
+    } else {
+        let reason = class
+            .map(|class| format!("Only {} untried {class} models are ready", same.len()))
+            .unwrap_or_else(|| {
+                "The failed bindings span price classes or are no longer in this scan".into()
+            });
+        let free = picker
+            .results
+            .iter()
+            .zip(&picker.checked)
+            .filter(|(result, checked)| **checked && result.free)
+            .count();
+        let paid = count - free;
+        let previous = class
+            .map(|class| format!("{class} roster"))
+            .unwrap_or_else(|| "previous roster".into());
+        let prices = if paid == 0 {
+            format!(
+                "{previous} → free roster: {free} fresh free models selected instead ($0 replies)"
+            )
+        } else if free == 0 {
+            format!(
+                "{previous} → paid roster: {paid} fresh paid models selected instead; paid replies are billed"
+            )
+        } else {
+            format!(
+                "{previous} → mixed roster: {free} free + {paid} paid fresh models selected instead; paid replies are billed"
+            )
+        };
+        format!(
+            "{reason}. {prices}. Enter saves; Space changes a tick; r rescans; Esc keeps saved evidence."
         )
     };
 }
@@ -2602,5 +2746,173 @@ mod ernie_default_tests {
                 assert!(notice.unwrap().contains("full catalog proof incomplete"));
             }
         }
+    }
+}
+#[cfg(test)]
+mod patch_recovery_tests {
+    use super::*;
+    fn picker(paid_fresh: usize, free_fresh: usize) -> Picker {
+        let rows = [("failed0".to_owned(), false), ("failed1".to_owned(), false)]
+            .into_iter()
+            .chain((0..paid_fresh).map(|n| (format!("paid{n}"), false)))
+            .chain((0..free_fresh).map(|n| (format!("free{n}"), true)))
+            .collect::<Vec<_>>();
+        let candidates = rows
+            .iter()
+            .enumerate()
+            .map(|(n, (nick, free))| PickerCandidate {
+                id: format!("fixture/{nick}"),
+                nick: nick.clone(),
+                free: *free,
+                note: None,
+                order: n as u32,
+                hidden: false,
+            })
+            .collect();
+        let report = squad_core::ping::PingReport {
+            models: rows
+                .into_iter()
+                .map(|(nick, free)| PingResult {
+                    model: format!("fixture/{nick}"),
+                    nick,
+                    free,
+                    price_known: true,
+                    ok: true,
+                    detail: "Healthy fixture".into(),
+                    response: None,
+                    latency_ms: 0,
+                    cached_age_seconds: None,
+                    readiness: Some(squad_core::ping::readiness::Check {
+                        status: squad_core::ping::readiness::Readiness::Ready,
+                        reason: "Fixture contracts passed".into(),
+                        catalog_version: "fixture".into(),
+                        checked_at: 0,
+                    }),
+                })
+                .collect(),
+            notice: None,
+        };
+        let mut picker = Picker::new(candidates, report, false);
+        // Reproduce the old healthy saved paid defaults before repair filtering.
+        picker.checked = picker
+            .results
+            .iter()
+            .map(|r| r.model.starts_with("fixture/failed"))
+            .collect();
+        picker
+    }
+    fn excluded() -> Vec<String> {
+        vec!["fixture/failed0".into(), "fixture/failed1".into()]
+    }
+    #[test]
+    fn patch_recovery_keeps_three_fresh_ready_models_in_the_original_price_class() {
+        let mut picker = picker(3, 3);
+        apply_patch_recovery_selection(&mut picker, &excluded());
+        let selected = picker
+            .results
+            .iter()
+            .zip(&picker.checked)
+            .filter(|(_, checked)| **checked)
+            .map(|(result, _)| result)
+            .collect::<Vec<_>>();
+        assert_eq!(selected.len(), 3);
+        assert!(
+            selected
+                .iter()
+                .all(|result| !result.free && result.model.starts_with("fixture/paid"))
+        );
+        assert!(fresh_patch_selection(&picker, &excluded()));
+        assert!(picker.message.contains("paid") && picker.message.contains("failed"));
+    }
+    #[test]
+    fn patch_recovery_discloses_class_fallback_and_selects_three_fresh_ready_models() {
+        let mut picker = picker(1, 3);
+        apply_patch_recovery_selection(&mut picker, &excluded());
+        let selected = picker
+            .results
+            .iter()
+            .zip(&picker.checked)
+            .filter(|(_, checked)| **checked)
+            .map(|(result, _)| result)
+            .collect::<Vec<_>>();
+        assert_eq!(selected.len(), 3);
+        assert!(
+            selected
+                .iter()
+                .all(|result| result.free && result.model.starts_with("fixture/free"))
+        );
+        assert!(
+            picker.message.contains("Only 1")
+                && picker.message.contains("paid roster → free roster")
+                && picker.message.contains("$0 replies")
+        );
+    }
+    #[test]
+    fn patch_recovery_discloses_exact_mix_when_three_fresh_free_models_are_unavailable() {
+        let mut picker = picker(2, 1);
+        apply_patch_recovery_selection(&mut picker, &excluded());
+        let selected = picker
+            .results
+            .iter()
+            .zip(&picker.checked)
+            .filter(|(_, checked)| **checked)
+            .map(|(result, _)| result)
+            .collect::<Vec<_>>();
+        assert_eq!(selected.len(), 3);
+        assert_eq!(selected.iter().filter(|result| result.free).count(), 1);
+        assert_eq!(selected.iter().filter(|result| !result.free).count(), 2);
+        assert!(
+            picker.message.contains("paid roster → mixed roster")
+                && picker.message.contains("1 free + 2 paid")
+                && picker.message.contains("paid replies are billed")
+        );
+    }
+    #[test]
+    fn patch_recovery_filters_requested_and_resolved_failed_binding_ids() {
+        let mut picker = picker(3, 0);
+        for (candidate, result) in picker.candidates.iter_mut().zip(&mut picker.results) {
+            if result.model == "fixture/failed0" {
+                candidate.id = "alias/old_author".into();
+            }
+            if result.model == "fixture/failed1" {
+                result.model = "fixture/new_resolution".into();
+            }
+        }
+        apply_patch_recovery_selection(&mut picker, &excluded());
+        assert!(
+            picker
+                .candidates
+                .iter()
+                .zip(&picker.results)
+                .zip(&picker.checked)
+                .all(|((candidate, result), checked)| !(*checked
+                    && (excluded().contains(&candidate.id) || excluded().contains(&result.model))))
+        );
+        assert_eq!(picker.count(), 3);
+        picker.checked = picker
+            .candidates
+            .iter()
+            .zip(&picker.results)
+            .map(|(candidate, result)| {
+                excluded().contains(&candidate.id) || excluded().contains(&result.model)
+            })
+            .collect();
+        assert!(
+            !fresh_patch_selection(&picker, &excluded()),
+            "manual rechecking cannot save the identical exhausted bindings"
+        );
+    }
+    #[test]
+    fn patch_recovery_does_not_change_normal_picker_defaults_and_does_not_recycle_when_empty() {
+        let mut picker = picker(0, 0);
+        let normal = picker.checked.clone();
+        let message = picker.message.clone();
+        apply_patch_recovery_selection(&mut picker, &[]);
+        assert_eq!(picker.checked, normal);
+        assert_eq!(picker.message, message);
+        apply_patch_recovery_selection(&mut picker, &excluded());
+        assert_eq!(picker.count(), 0);
+        assert!(!picker.valid() && !fresh_patch_selection(&picker, &excluded()));
+        assert!(picker.message.contains("r rescans") && picker.message.contains("Esc"));
     }
 }

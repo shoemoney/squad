@@ -782,7 +782,7 @@ async fn serve(
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
             let mut catalog = if scenario.starts_with("wizard-")
                 || scenario.starts_with("run12-paid-")
-                || scenario == "chain-paid-8192"
+                || matches!(scenario, "chain-paid-8192" | "run13-patch-cycle")
             {
                 setup_catalog(members)
             } else {
@@ -895,7 +895,7 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192") {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {

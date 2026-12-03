@@ -991,7 +991,8 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         let pty = &mut resumed;
         pty.send(b"\r");
         pty.wait_for("saved PRD reader", |s| {
-            s.contains("back to room (selected)") && !s.contains("Now what?")
+            (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
+                && !s.contains("Now what?")
         });
         capture(pty, &format!("{name}-reader"));
         pty.send(b"\x1b");
@@ -1002,7 +1003,8 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         capture(pty, &format!("{name}-finished"));
         pty.send(b"\r");
         pty.wait_for("reopened saved PRD reader", |s| {
-            s.contains("back to room (selected)") && !s.contains("Now what?")
+            (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
+                && !s.contains("Now what?")
         });
         pty.send(b"\r");
         pty.wait_for("normal room after reader Enter", |s| {
@@ -1025,7 +1027,8 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     assert!(!historical.contents().contains("Continue to admission"));
     historical.send(b"\r");
     historical.wait_for("historical PRD reader", |s| {
-        s.contains("back to room (selected)") && !s.contains("Now what?")
+        (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
+            && !s.contains("Now what?")
     });
     historical.send(b"\x1b");
     historical.wait_for("historical finished menu", |s| {
@@ -1055,11 +1058,14 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
     let root = tempfile::tempdir().unwrap();
     let mut env = environment(&server.base_url);
     env.retain(|(key, _)| !key.starts_with("SQUAD_MODEL_"));
+    // Tournament needs three distinct entrants. Two aliases share Anthropic's
+    // physical model, so only the two failing physical authors are eligible
+    // for Patch. Recovery must exclude both aliases of the exhausted binding.
+    // The healthy catalog offers fresh paid and free model choices.
     env.extend([
         ("SQUAD_MODEL_DEEPSEEK", "fixture/member0"),
         ("SQUAD_MODEL_ANTHROPIC", "fixture/member1"),
-        ("SQUAD_MODEL_GOOGLE", "fixture/member2"),
-        ("SQUAD_MODEL_XAI", "fixture/member3"),
+        ("SQUAD_MODEL_ANTHROPIC_PEER", "fixture/member1"),
     ]);
     let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
@@ -1122,9 +1128,15 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
         pty.send(b"\r");
         if models_selected {
             pty.wait_for("model scan or picker", |s| {
-                s.contains("Choose models") || s.contains("Optional paid scan (billed)")
+                s.contains("Choose models")
+                    || s.contains("Optional paid scan (billed)")
+                    || s.contains("Include paid models for this saved room (billed)")
             });
-            if pty.contents().contains("Optional paid scan (billed)") {
+            if pty.contents().contains("Optional paid scan (billed)")
+                || pty
+                    .contents()
+                    .contains("Include paid models for this saved room (billed)")
+            {
                 pty.send(b"\r");
             }
             pty.wait_for("working model picker", |s| {
@@ -1192,6 +1204,15 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             "every paid attempt and rebound Patch must retain all 17 findings"
         );
     }
+    let fresh_patch = patch_requests.iter().any(|request| {
+        request["model"]
+            .as_str()
+            .is_some_and(|model| !matches!(model, "fixture/member0" | "fixture/member1"))
+    });
+    assert!(
+        fresh_patch,
+        "model repair must complete Patch on a fresh physical binding of either price class"
+    );
     let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
     let failed_works: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind='reply' AND status='failed' AND context_id LIKE 'followup:%'", [], |r| r.get(0)).unwrap();
     assert_eq!(
@@ -1265,6 +1286,14 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
     resumed.wait_for("nonpartial saved PRD after Nancy resume", |s| {
         s.contains("PRD saved:") && s.contains("Now what?")
     });
+    let completed: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM contests WHERE kind='bass_ackwards_prd' AND active=0 AND json_extract(state_json,'$.state')='COMPLETE' AND pending_request_json IS NULL AND expires_at IS NULL)",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert!(
+        completed,
+        "resumed Patch/Nancy chain must end in a native COMPLETE PRD without pending admission"
+    );
     let manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
     let saved = manifest["result"]["saved"]["path"].as_str().unwrap();
@@ -1276,7 +1305,8 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
     );
     resumed.send(b"\r");
     resumed.wait_for("resumed PRD reader", |s| {
-        s.contains("back to room (selected)") && !s.contains("Now what?")
+        (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
+            && !s.contains("Now what?")
     });
     resumed.send(b"\r");
     resumed.wait_for("normal room after resumed PRD", |s| {

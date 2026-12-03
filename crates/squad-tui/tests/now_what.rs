@@ -3072,6 +3072,14 @@ fn run13_patch_author_sequence(with_usage: bool) {
             .filter(|(_, row)| row.action == Action::Patch)
             .all(|(index, _)| menu.unavailable.contains_key(&index))
     );
+    resumed.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(resumed.picker_requested && resumed.quit);
+    let draft = squad_tui::room_adapter::RoomDraft::capture(&resumed);
+    assert_eq!(
+        draft.exhausted_patch_models,
+        vec!["fixture/member0".to_owned(), "fixture/member1".to_owned()],
+        "the native model-picker restart must carry physical failed bindings"
+    );
     let mut rebound = canonical.clone();
     resumed.session.snapshot.models[0].resolved_slug =
         Text::new("fixture/rebound_current_model").unwrap();
