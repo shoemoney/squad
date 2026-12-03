@@ -54,6 +54,7 @@ ARTIFACT_HEADER = {}
 COMPANION_TEST_NAMES = set()
 TRANSPORT_RESULTS = {}
 NEGATIVE_CHECKS = []
+DELETE_SAFETY_EVIDENCE = []
 RESULTS = {}
 EXPECTED_FAILURES = {}
 RELEASE_EVIDENCE = {}
@@ -2601,7 +2602,7 @@ def write_report():
         except AssertionError as error:
             RESULTS['data-e2e-prerequisites'] = {'status':'FAIL','detail':str(error)}
     destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
-    destination.write_text(json.dumps({"schemaVersion": 1, "artifacts": ARTIFACT_HEADER, "negativeChecks": NEGATIVE_CHECKS, "transports": TRANSPORT_RESULTS, "binary": str(SOURCE_BINARY or BINARY),
+    destination.write_text(json.dumps({"schemaVersion": 1, "artifacts": ARTIFACT_HEADER, "negativeChecks": NEGATIVE_CHECKS, "deleteSafetyEvidence": DELETE_SAFETY_EVIDENCE, "transports": TRANSPORT_RESULTS, "binary": str(SOURCE_BINARY or BINARY),
                                       "executionSnapshot": SNAPSHOT is not None,
                                       "completeInventory": not bool(os.environ.get("SQUAD_E2E_FILTER") or os.environ.get("SQUAD_E2E_NEGATIVE")),
                                       "diagnosticFilter": os.environ.get("SQUAD_E2E_FILTER"),

@@ -41,11 +41,11 @@ async def create(m,home,provider,prompt='DELETE_PROOF_KEEP_CONVERSATION'):
 
 
 async def exports(m,home,provider,identifier,directory):
-    internal=directory/'owned-export.json';external=home/('external-'+identifier+'.json')
+    internal=directory/'owned-export.md';external=home/('external-'+identifier+'.md')
     for path in (internal,external):
-        code,text,error=await m.cli(home,provider,'-r',identifier,'export','room','--format','json','--output',str(path))
+        code,text,error=await m.cli(home,provider,'-r',identifier,'export','room','-o',str(path))
         m.check(code==0,'real export failed: '+error)
-        json.loads(path.read_text())
+        m.check('DELETE_PROOF_KEEP_CONVERSATION' in path.read_text(),'real export lost the session message')
     return internal,external,{p:p.read_bytes() for p in (internal,external)}
 
 
@@ -157,6 +157,9 @@ async def path_refusal_case(m,kind):
                 else:os.link(protected,home/'protected-hardlink.db')
                 before=rows(protected);digest=hashlib.sha256(protected.read_bytes()).hexdigest()
                 code,out,err=await m.cli(home,provider,'sessions','delete',identifier,'--yes','--with-files')
+                m.DELETE_SAFETY_EVIDENCE.append({'feature':m.ACTIVE_FEATURE.get(),'attack':attack,'exitCode':code,
+                    'protectedDatabaseExists':protected.exists(),'beforeSha256':digest,
+                    'afterSha256':hashlib.sha256(protected.read_bytes()).hexdigest() if protected.is_file() else None})
                 invariant(m,protected.exists(),attack+' removed the protected database')
                 invariant(m,rows(protected)==before and hashlib.sha256(protected.read_bytes()).hexdigest()==digest,attack+' touched protected data before refusal')
                 invariant(m,code!=0,attack+' was accepted instead of refused')
@@ -172,6 +175,7 @@ async def clean_confirmation_case(m):
                 db.execute('UPDATE session_lifecycle SET name=? WHERE singleton=1',('Unsafe\x1b[2J\x1b]52;c;Zml4dHVyZQ==\x07 name',))
             before=rows(directory/'squad.db')
             raw=await prompt(m,home,provider,identifier,b'\r')
+            m.DELETE_SAFETY_EVIDENCE.append({'feature':m.ACTIVE_FEATURE.get(),'terminalControlsPresent':b'\x1b' in raw or b'\x07' in raw})
             invariant(m,b'\x1b' not in raw and b'\x07' not in raw,'confirmation emitted untrusted terminal controls')
             invariant(m,rows(directory/'squad.db')==before,'cancelled cleaned confirmation changed data')
 
@@ -197,6 +201,10 @@ async def receipt_exclusive_case(m):
                 receipt=directory/'.deleted';receipt.write_text('DO_NOT_OVERWRITE_EXISTING_RECEIPT')
                 (gate/'release').write_text('continue')
                 out,err=await asyncio.wait_for(process.communicate(),30)
+                m.DELETE_SAFETY_EVIDENCE.append({'feature':m.ACTIVE_FEATURE.get(),'openFlags':flags,
+                    'exclusiveCreate':bool(flags & os.O_EXCL and flags & os.O_CREAT),
+                    'dataUnchangedBeforeOpen':unchanged,'exitCode':process.returncode,
+                    'existingReceiptPreserved':receipt.read_text()=='DO_NOT_OVERWRITE_EXISTING_RECEIPT'})
                 invariant(m,flags & os.O_EXCL and flags & os.O_CREAT,'receipt syscall did not use exclusive creation')
                 invariant(m,unchanged,'conversation was scrubbed before the exclusive receipt was secured')
                 invariant(m,process.returncode!=0,'receipt collision was accepted')
