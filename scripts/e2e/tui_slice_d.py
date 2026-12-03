@@ -478,6 +478,54 @@ def session_controls(r):
     assert all((r.results/name).read_bytes()==body for name,body in saved.items())
 
 
+def session_empty_picker(r):
+    # A live current session is intentionally protected from deletion. Exercise
+    # the genuine empty-list producer by temporarily removing only this run's
+    # private data mount, then restore every original byte and continue the room.
+    import shutil
+    r.launch();r.wait('wizard.start');result=r.contest()
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    saved={p.name:p.read_bytes() for p in r.results.glob('*.md')};assert saved
+    r.send('q',label='empty-picker-leave-result')
+    r.wait(lambda s:s.get('id') in ('wizard.start','room.ready'))
+    if r.state()['id']=='wizard.start':r.send('c',label='empty-picker-composer')
+    data=r.state_dir/'data';retained=r.state_dir/'data-retained-empty-picker'
+    database=next((data/'sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:
+        original_events=db.execute('SELECT count(*) FROM events').fetchone()[0]
+    data.rename(retained);data.mkdir();(data/'empty-picker-fixture-owner').write_text('private fixture')
+    try:
+        def visible(marker):r.wait(lambda s:marker in r.tm('capture-pane','-p','-t','review'),12)
+        for close in ('Escape','q','Enter'):
+            r.command('/sessions');visible('No saved sessions.')
+            assert 'Start work in this room' in r.tm('capture-pane','-p','-t','review')
+            before=r.tm('capture-pane','-p','-t','review')
+            r.send('F1',label='empty-picker-help');r.wait(lambda s:(s.get('help') or {}).get('topic')=='sessions')
+            assert 'What can I do here?' in r.tm('capture-pane','-p','-t','review')
+            r.send('Escape',label='empty-picker-help-back');r.wait(lambda s:not s.get('help'))
+            assert r.tm('capture-pane','-p','-t','review')==before
+            r.shot('empty-picker-'+close)
+            r.send(close,label='empty-picker-close-'+close)
+            r.wait(lambda s:'No saved sessions.' not in r.tm('capture-pane','-p','-t','review'))
+            if r.state()['id']=='wizard.start':r.send('c',label='empty-picker-return-composer')
+    finally:
+        assert retained.is_dir() and (data/'empty-picker-fixture-owner').exists()
+        shutil.rmtree(data);retained.rename(data)
+    r.command('/sessions')
+    r.wait(lambda s:'r rename' in r.tm('capture-pane','-p','-t','review') and 'No saved sessions.' not in r.tm('capture-pane','-p','-t','review'))
+    r.send('Escape',label='restored-picker-close')
+    with sqlite3.connect(database) as db:
+        assert db.execute('SELECT count(*) FROM events').fetchone()[0]==original_events
+        assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+    r.command('@member0 The restored room remains usable')
+    def answered(_):
+        with sqlite3.connect(database) as db:return db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]>0 and db.execute('SELECT count(*) FROM events').fetchone()[0]>original_events
+    r.wait(answered,20)
+    r.send('End',label='restored-picker-live-reply')
+    r.wait(lambda s:'SOURCE_fixture/member0' in r.tm('capture-pane','-p','-t','review'))
+    assert all((r.results/name).read_bytes()==body for name,body in saved.items())
+
+
 def offline_member_recovery(r):
     # The earlier probe incorrectly expected an unresolved model to enter the
     # room. Assert the actual startup refusal and its documented quit/repair path.
@@ -817,6 +865,7 @@ def register(add):
     for panel in ('reader-palette','debug-palette','debug-quit'):
         add('overlay-help-'+panel,lambda r,p=panel:overlay_help_priority(r,p))
     add('session-controls',session_controls)
+    add('session-empty-picker',session_empty_picker)
     add('offline-member',offline_member_recovery)
     add('case-provider-recovery',lambda r:case_recovery(r,'provider'))
     add('case-key-recovery',lambda r:case_recovery(r,'key'),scenario='auth-401')

@@ -66,6 +66,7 @@ def inventory():
         add('session-state-'+state,'Session picker '+state+' state',path,text.index('pub enum PickerEdit') if 'pub enum PickerEdit' in text else text.index('enum PickerEdit'),test)
         for key in keys:
             add('session-'+state+'-'+key,'Session '+state+': '+key,path,text.index('session_picker_event'),test)
+    add('state-session-picker-empty','Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable',path,text.index('if picker.entries.is_empty()'))
     add('session-delete-ledger-preservation','Delete keeps daily spend while removing conversation rows',path,text.index('Session deleted.'),test)
     add('session-rename-empty-refusal','Empty rename is refused and draft retained',path,text.index('Name cannot be empty'),test)
     # Canonical state telemetry plus all help contexts: both detect additions.
