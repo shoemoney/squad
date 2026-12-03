@@ -2,6 +2,9 @@
 use crate::*;
 
 pub fn reset(error: &ErrorPayload) -> Option<DateTime> {
+    if error.provider_status != Some(429) {
+        return None;
+    }
     let value: serde_json::Value = serde_json::from_str(error.provider_message.as_deref()?).ok()?;
     let meta = value.pointer("/error/metadata")?;
     if meta.get("limit_source").and_then(serde_json::Value::as_str)

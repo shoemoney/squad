@@ -1,6 +1,6 @@
 //! A quota pause is separate from failed-contest retry and approval surfaces.
 use crate::app::App;
-use crossterm::event::{Event, KeyCode, KeyEventKind};
+use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Frame,
     widgets::{Clear, Paragraph, Widget, Wrap},
@@ -8,19 +8,13 @@ use ratatui::{
 use squad_protocol::*;
 
 pub fn reset(app: &App) -> Option<DateTime> {
-    let approved = app.session.snapshot.events.iter().rev().find(|event| matches!(&event.content, EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_PAID_APPROVED")).map(|e| e.commit.seq);
-    app.session
-        .snapshot
-        .events
-        .iter()
-        .filter(|event| approved.is_none_or(|seq| event.commit.seq > seq))
-        .filter_map(|event| match &event.content {
-            EnvelopePayload::WorkState(work) => work
-                .error
-                .as_ref()
-                .and_then(squad_protocol::free_quota::reset),
-            _ => None,
-        })
+    app.session.snapshot.events.iter().filter_map(|event| match &event.content {
+        EnvelopePayload::WorkState(work) => {
+            let paid = app.session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_PAID_APPROVED" && n.contest_id.is_some() && n.contest_id == work.contest_id));
+            if paid { None } else { work.error.as_ref().and_then(squad_protocol::free_quota::reset) }
+        }
+        _ => None,
+    })
         .filter(|reset| *reset > squad_protocol::free_quota::now())
         .max()
 }
@@ -33,6 +27,10 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
         return true;
     };
     if key.kind != KeyEventKind::Press {
+        return true;
+    }
+    if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+        app.quit = true;
         return true;
     }
     match key.code {

@@ -107,7 +107,16 @@ async fn every_documented_error_is_typed_redacted_in_http_json_sse_and_logs() {
             .respond_with(response)
             .mount(&server)
             .await;
-        inspect(&client.fetch_catalog().await.unwrap_err(), case, true);
+        let error = client.fetch_catalog().await.unwrap_err();
+        inspect(&error, case, true);
+        if case.kind == "FreeQuotaExhausted" {
+            let raw: Value = serde_json::from_str(error.provider_raw().unwrap()).unwrap();
+            assert_eq!(
+                raw.pointer("/error/metadata/quota_reset_ms")
+                    .and_then(Value::as_i64),
+                Some(1796342400000)
+            );
+        }
         // HTTP 200 can contain either a top-level or a choice-local error.
         for choice_error in [false, true] {
             let mut body = if choice_error {

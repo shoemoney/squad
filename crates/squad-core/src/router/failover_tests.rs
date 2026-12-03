@@ -670,3 +670,34 @@ fn unsafe_parameter_retry_fails_over_without_changing_the_catalog() {
         })
         .unwrap();
 }
+
+#[test]
+fn quota_can_resume_a_debate_turn_without_allocating_a_duplicate_live_slot() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store.call(|db| {
+        let tx = db.transaction()?;
+        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+        let (id, mut work) = review_work(&tx, &mut group, WorkKind::ForgeRank)?;
+        let contest = work.contest_id.unwrap();
+        work.kind = WorkKind::DebateTurn;
+        work.debate_id = Some(contest);
+        work.step_id = None;
+        work.round = Some(1);
+        work.prompt_ref = None;
+        work.context_id = ContextId("alice".into());
+        let state = DebateState { debate_id: contest, state: DebateStatus::RoundRunning, debaters: ["alice".parse().unwrap(),"bob".parse().unwrap()], round:1,total_rounds:1,judge_model:"fixture/judge".into(),judge_requested:false,state_version:1,terminal_reason:None,case_id:None,case_ids:vec![] };
+        tx.execute("UPDATE contests SET kind='debate',state_json=? WHERE contest_id=?",params![serde_json::to_string(&state)?,contest.to_string()])?;
+        tx.execute("UPDATE history SET context_id='alice'",[])?;
+        tx.execute("UPDATE work SET kind='debate.turn',debate_id=?,round=1,step_id=NULL,context_id='alice',scheduling_meta=json_set(scheduling_meta,'$.work',json(?)) WHERE work_id=?",params![contest.to_string(),serde_json::to_string(&work)?,work.work_id.to_string()])?;
+        let binding = squad_store::work::template(&tx,work.work_id)?.unwrap().1;
+        let mut duplicate = work.clone(); duplicate.work_id = WorkId::new(); duplicate.message_id = MessageId::new();
+        assert!(squad_store::work::insert(&tx,&duplicate,&binding,None).is_err());
+        let mut failure = super::super::error(ErrorCode::RATE_LIMITED,"Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+        assert!(try_next(&tx,&mut group,id,&work,&failure)?);
+        let live: i64 = tx.query_row("SELECT COUNT(*) FROM work WHERE kind='debate.turn' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",[],|r|r.get(0))?;
+        assert_eq!(live,1);
+        Ok(())
+    }).unwrap();
+}

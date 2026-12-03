@@ -745,3 +745,64 @@ async fn stop_and_startup_recovery_preserve_frozen_evidence() {
     );
     f.assert_ledger();
 }
+
+#[tokio::test]
+async fn account_quota_after_accepted_scores_reopens_at_the_saved_explanation() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    };
+    let mut f = Fixture::new().await;
+    f.config.ping.enabled = false;
+    f.fake.server.reset().await;
+    let models = f.config.agents.iter().map(|a| a.model.clone()).chain(std::iter::once(f.config.judge.model.clone())).map(|id| serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0","completion":"0"}})).collect::<Vec<_>>();
+    f.fake.catalog(serde_json::json!({"data":models})).await;
+    let resumed = Arc::new(AtomicBool::new(false));
+    let explanations = Arc::new(AtomicUsize::new(0));
+    let allow = resumed.clone();
+    let calls = explanations.clone();
+    Mock::given(method("POST")).and(path("/api/v1/chat/completions")).respond_with(move |r: &HttpRequest| {
+        let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+        let text = body["messages"][1]["content"].as_str().unwrap_or_default();
+        if text.starts_with("Explain only") {
+            calls.fetch_add(1, Ordering::SeqCst);
+            if !allow.load(Ordering::SeqCst) {
+                let reset = (chrono::Utc::now()+chrono::Duration::seconds(2)).timestamp_millis();
+                return ResponseTemplate::new(429).set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}));
+            }
+        }
+        Answers.respond(r)
+    }).mount(&f.fake.server).await;
+    let room = f.start("@all $decide Select service\n--\nBuild\nBuy").await;
+    f.wait(|| f.db().query_row("SELECT COUNT(*) FROM events WHERE json_extract(payload,'$.code')='FREE_QUOTA_EXHAUSTED'",[],|r|r.get::<_,i64>(0)).unwrap()==1).await;
+    assert_eq!(
+        explanations.load(Ordering::SeqCst),
+        1,
+        "no transport retry or free-member failover"
+    );
+    let scores: Vec<(String,i64)> = f.db().prepare("SELECT work_id,completed_event_seq FROM work WHERE kind='decide.score' AND status='completed' ORDER BY work_id").unwrap().query_map([],|r|Ok((r.get(0)?,r.get(1)?))).unwrap().collect::<Result<_,_>>().unwrap();
+    assert_eq!(scores.len(), 6);
+    room.shutdown().await.unwrap();
+    resumed.store(true, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    let reopened = f.open(OpenMode::Interactive).await;
+    f.wait(|| f.status() == "COMPLETE").await;
+    let after: Vec<(String,i64)> = f.db().prepare("SELECT work_id,completed_event_seq FROM work WHERE kind='decide.score' AND status='completed' ORDER BY work_id").unwrap().query_map([],|r|Ok((r.get(0)?,r.get(1)?))).unwrap().collect::<Result<_,_>>().unwrap();
+    assert_eq!(
+        scores, after,
+        "accepted scores are not regenerated on resume"
+    );
+    assert_eq!(explanations.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT COUNT(*) FROM events WHERE json_extract(payload,'$.code')='MODEL_FAILOVER'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+        0
+    );
+    reopened.shutdown().await.unwrap();
+    f.assert_ledger();
+}

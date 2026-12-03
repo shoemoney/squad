@@ -603,10 +603,14 @@ impl OpenRouterClient {
         // Retain only the numeric quota facts; never persist arbitrary headers.
         if status == 429
             && quota_remaining == Some(0)
-            && value
+            && (value
                 .pointer("/error/message")
                 .and_then(Value::as_str)
                 .is_some_and(|s| s.contains("free-models-per-day"))
+                || value
+                    .pointer("/error/metadata/limit_source")
+                    .and_then(Value::as_str)
+                    == Some("openrouter_free_tier_daily"))
             && let Some(reset) = quota_reset
         {
             if !value["error"]["metadata"].is_object() {

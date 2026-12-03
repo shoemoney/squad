@@ -3040,7 +3040,7 @@ pub fn participant_recovery_selection(picker: &Picker, minimum: usize) -> Result
 }
 
 /// Keep selected working members and add only the missing ready seats.
-fn prepare_participant_recovery(picker: &mut Picker, minimum: usize) {
+pub fn prepare_participant_recovery(picker: &mut Picker, minimum: usize) {
     if minimum <= 1 {
         return;
     }

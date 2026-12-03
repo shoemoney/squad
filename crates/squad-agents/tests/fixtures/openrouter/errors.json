@@ -766,5 +766,23 @@
       "X-RateLimit-Remaining": "0",
       "X-RateLimit-Reset": "1796342400000"
     }
+  },
+  {
+    "status": 429,
+    "kind": "FreeQuotaExhausted",
+    "recovery": "ContactAdmin",
+    "body": {
+      "error": {
+        "code": 429,
+        "message": "Rate limit exceeded",
+        "metadata": {
+          "limit_source": "openrouter_free_tier_daily"
+        }
+      }
+    },
+    "headers": {
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": "1796342400000"
+    }
   }
 ]
