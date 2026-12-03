@@ -7,10 +7,13 @@ SQUAD_E2E_RESULT selects the JSON report destination. Missing prerequisites fail
 """
 import asyncio
 import contextlib
+import codecs
+import contextvars
 import hashlib
 import fcntl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -25,6 +28,8 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import unicodedata
+from datetime import date, datetime
 
 ROOT = Path(__file__).resolve().parents[2]
 PROTOCOL = "2025-11-25"
@@ -38,11 +43,324 @@ FIXTURE = None
 RESULTS = {}
 EXPECTED_FAILURES = {}
 RELEASE_EVIDENCE = {}
+ACTIVE_FEATURE = contextvars.ContextVar("active_feature", default="unknown")
+OUTPUT_PROOFS = {}
+INVENTORY_TEXT = None
 
 
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
+
+
+def output_proof(field, structure=None):
+    suffix = re.sub(r"(?<!^)(?=[A-Z])", "_", field).lower().replace("_", "-")
+    if structure == "task":
+        suffix = field.lower().replace("_", "-")
+    identifier = f"mcp-output-{structure}-{suffix}" if structure else "mcp-output-" + field.lower().replace("_", "-")
+    OUTPUT_PROOFS.setdefault(identifier, set()).add(ACTIVE_FEATURE.get())
+
+
+def numeric(value):
+    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+
+def timestamp(value):
+    check(isinstance(value, str) and datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is not None,
+          "timestamp has no timezone")
+
+
+def validate_options(options, recovery=False):
+    check(isinstance(options, list) and options, "recovery options missing")
+    output_proof("options")
+    if recovery:
+        output_proof("options", "recoverydecision")
+    for option in options:
+        check(isinstance(option, dict) and isinstance(option.get("label"), str) and option["label"], "option label missing")
+        output_proof("label")
+        if recovery:
+            output_proof("label", "recoveryoption")
+        for field in ("description", "action", "key"):
+            if field in option:
+                check(isinstance(option[field], str) and option[field], f"invalid option {field}")
+                output_proof(field)
+                if recovery:
+                    output_proof(field, "recoveryoption")
+        if "selected" in option:
+            check(type(option["selected"]) is bool, "option selection is not Boolean")
+            output_proof("selected")
+            if recovery:
+                output_proof("selected", "recoveryoption")
+        if option.get("entryTokens") is not None:
+            check(type(option["entryTokens"]) is int and 256 <= option["entryTokens"] <= 8192, "invalid recovery entry ceiling")
+            output_proof("entryTokens", "recoveryoption")
+        if option.get("draft") is not None:
+            check(isinstance(option["draft"], str) and option["draft"], "empty recovery draft")
+            output_proof("draft", "recoveryoption")
+        if "call" in option:
+            call = option["call"]
+            check(isinstance(call, dict) and call.get("name") in DIRECT + LEGACY, "suggestion names an unknown tool")
+            check(isinstance(call.get("arguments"), dict), "suggestion arguments missing")
+            check("max_usd" not in call["arguments"], "suggestion reused paid authorization")
+            for field in ("call", "name", "arguments"):
+                output_proof(field)
+            for field, value in call["arguments"].items():
+                if value is None:
+                    continue
+                if field in ("subject", "path", "focus"):
+                    check(isinstance(value, str) and value, "empty suggested material")
+                    output_proof(field)
+                elif field == "members":
+                    check(isinstance(value, list) and len(value) == len(set(value)), "invalid suggested roster")
+                    output_proof(field)
+                elif field == "rounds":
+                    check(type(value) is int and 1 <= value <= 10, "invalid suggested rounds")
+                    output_proof(field)
+        if "steps" in option:
+            check(isinstance(option["steps"], list) and option["steps"], "empty recovery steps")
+            output_proof("steps")
+            for step in option["steps"]:
+                check(isinstance(step, dict) and step, "invalid recovery step")
+                for field in ("command", "action"):
+                    if field in step:
+                        check(isinstance(step[field], str) and step[field], "empty recovery command/action")
+                        output_proof(field)
+
+
+def validate_output(value, home):
+    """Independent field contracts; observed fields earn proof only if the case passes."""
+    global INVENTORY_TEXT
+    if INVENTORY_TEXT is None:
+        INVENTORY_TEXT = (ROOT / "docs/e2e/features-mcp-data.md").read_text()
+    for key in value:
+        identifier = "mcp-output-" + key.lower().replace("_", "-")
+        check(f"| `{identifier}` |" in INVENTORY_TEXT, f"unlisted structured output field: {identifier}")
+    if "room" in value:
+        check(value["room"] == "main", "unknown room identity")
+        output_proof("room")
+    if "trophies" in value:
+        check(isinstance(value["trophies"], dict) and all(type(n) is int and n >= 0 for n in value["trophies"].values()),
+              "invalid trophy counts")
+        output_proof("trophies")
+    for field in ("summary", "message", "fix", "reservationPolicy", "juryRule", "phase"):
+        if value.get(field) is not None:
+            check(isinstance(value[field], str) and value[field], f"empty {field}")
+            output_proof(field)
+    if "code" in value:
+        check(isinstance(value["code"], str) and re.fullmatch(r"[A-Z_0-9]+", value["code"]), "invalid refusal code")
+        output_proof("code")
+    if "status" in value:
+        check(value["status"] in ("COMPLETE", "PARTIAL", "FAILED", "STOPPED", "running", "complete", "completed",
+                                  "pending_confirmation", "cancelled", "failed", "expired", "stopped"), "unknown run status")
+        output_proof("status")
+    for field in ("runId", "contestId"):
+        if value.get(field) is not None:
+            uuid.UUID(value[field])
+            output_proof(field)
+    for field in ("estimatedUsd", "reservedUsd", "worstCaseUsd", "max_usd", "worst_case_usd", "round", "replay", "votingCalls", "modelCalls"):
+        if value.get(field) is not None:
+            check(numeric(value[field]), f"invalid {field}")
+            output_proof(field)
+    if value.get("expiresAt") is not None:
+        timestamp(value["expiresAt"])
+        output_proof("expiresAt")
+    for field in ("report_path", "revised_plan", "champion_answer", "winnerPlan", "markdown", "terminal_reason"):
+        if value.get(field) is not None:
+            check(isinstance(value[field], str) and value[field], f"invalid result text {field}")
+            if field == "report_path":
+                path = Path(value[field]).resolve()
+                check(path.is_relative_to(Path(home).resolve()) and path.is_file(), "report locator escaped isolated storage")
+            output_proof(field)
+    for field in ("cost", "usage"):
+        if field not in value:
+            continue
+        usage = value[field]
+        check(isinstance(usage, dict), "usage is not an object")
+        for key in ("calls", "unknownCalls", "inputTokens", "outputTokens"):
+            if key in usage:
+                check(type(usage[key]) is int and usage[key] >= 0, f"invalid usage {key}")
+                output_proof(key)
+                output_proof(key, "contestusage")
+        check(numeric(usage.get("costUsd")), "invalid costUsd")
+        check(usage.get("unknownCalls", 0) <= usage.get("calls", 0), "unknown calls exceed total calls")
+        output_proof("costUsd")
+        output_proof("costUsd", "contestusage")
+        output_proof(field)
+    if "work" in value:
+        check(isinstance(value["work"], dict), "work counts not an object")
+        for key in ("queued", "running", "completed", "failed", "cancelled"):
+            check(type(value["work"].get(key)) is int and value["work"][key] >= 0, "invalid work count")
+            output_proof(key)
+            output_proof(key, "contestworkcounts")
+        output_proof("work")
+        output_proof("work", "contestactivity")
+    if "usage" in value:
+        output_proof("usage", "contestactivity")
+    if "dailySpend" in value:
+        spend = value["dailySpend"]
+        date.fromisoformat(spend["day"])
+        output_proof("day", "dailyspend")
+        for key in ("spentUsd", "reservedUsd", "limitUsd", "unknownCalls"):
+            check(numeric(spend[key]), "invalid daily-spend amount")
+            output_proof(key, "dailyspend")
+        check(type(spend["hasUnreconciledCharges"]) is bool, "invalid reconciliation flag")
+        output_proof("hasUnreconciledCharges", "dailyspend")
+        output_proof("dailySpend")
+    if "models" in value:
+        check(isinstance(value["models"], list) and value["models"], "roster model inventory empty")
+        for model in value["models"]:
+            for key in model:
+                identifier = "mcp-output-model-" + re.sub(r"(?<!^)([A-Z])", r"-\1", key).lower().replace("_", "-")
+                check(f"| `{identifier}` |" in INVENTORY_TEXT, f"unlisted model output: {identifier}")
+            for field in ("nick", "requestedSlug", "resolvedSlug"):
+                check(isinstance(model[field], str) and model[field], "model identity missing")
+                output_proof(field, "model")
+            check(type(model["contextLength"]) is int and model["contextLength"] > 0, "invalid model context")
+            output_proof("contextLength", "model")
+            if model.get("rosterOrder") is not None:
+                check(type(model["rosterOrder"]) is int and model["rosterOrder"] >= 0, "invalid model order")
+                output_proof("rosterOrder", "model")
+            timestamp(model["resolvedAt"])
+            output_proof("resolvedAt", "model")
+            check(isinstance(model["pricing"], dict), "pricing missing")
+            for key in ("prompt", "completion"):
+                check(numeric(float(model["pricing"][key])), "invalid model text price")
+            check(type(model["free"]) is bool and model["free"] == all(
+                float(price) == 0 for price in model["pricing"].values()), "incorrect model free classification")
+            output_proof("free", "model")
+            output_proof("pricing", "model")
+        output_proof("models")
+    if "participants" in value:
+        check(isinstance(value["participants"], list) and value["participants"], "participants empty")
+        for participant in value["participants"]:
+            if isinstance(participant, str):
+                check(re.fullmatch(r"[a-z][a-z0-9_]*", participant), "invalid participant name")
+                continue
+            check(isinstance(participant, dict) and participant["nick"], "presence identity missing")
+            output_proof("nick", "presence")
+            check(participant["status"] in ("idle", "thinking", "streaming", "error", "offline"), "unknown presence status")
+            output_proof("status", "presence")
+            check(type(participant["queueDepth"]) is int and participant["queueDepth"] >= 0, "invalid queue depth")
+            output_proof("queueDepth", "presence")
+            timestamp(participant["observedAt"])
+            output_proof("observedAt", "presence")
+            if participant.get("workId") is not None:
+                uuid.UUID(participant["workId"])
+                output_proof("workId", "presence")
+            if participant.get("errorCode") is not None:
+                check(isinstance(participant["errorCode"], str) and participant["errorCode"], "invalid presence error")
+                output_proof("errorCode", "presence")
+        output_proof("participants")
+    if "modelChecks" in value:
+        report = value["modelChecks"]
+        check(isinstance(report, dict) and isinstance(report["models"], list), "startup report missing")
+        for model in report["models"]:
+            for field in ("nick", "model", "detail"):
+                check(isinstance(model[field], str) and model[field], "startup check identity/detail missing")
+                output_proof(field, "pingresult")
+            for field in ("free", "priceKnown", "ok"):
+                check(type(model[field]) is bool, "startup check flag not Boolean")
+                output_proof(field, "pingresult")
+            check(numeric(model["latencyMs"]), "negative startup latency")
+            output_proof("latencyMs", "pingresult")
+            for field in ("response", "cachedAgeSeconds", "readiness"):
+                check(field in model, "nullable startup field omitted")
+                if model[field] is not None:
+                    check(isinstance(model[field], str) if field == "response" else numeric(model[field]) if field == "cachedAgeSeconds" else isinstance(model[field], dict),
+                          "invalid cached check metadata")
+                output_proof(field, "pingresult")
+        output_proof("models", "pingreport")
+        check("notice" in report, "startup notice field omitted")
+        if report["notice"] is not None:
+            check(isinstance(report["notice"], str) and report["notice"], "empty model notice")
+        output_proof("notice", "pingreport")
+        output_proof("modelChecks")
+    for field in ("freeModelsNotice", "champion", "jury"):
+        if value.get(field) is not None:
+            check(isinstance(value[field], str) and value[field], "invalid model/jury notice")
+            output_proof(field)
+    if "kind" in value:
+        check(value["kind"] == "question", "ordinary run kind changed")
+        output_proof("kind")
+    if value.get("report") is not None:
+        check(isinstance(value["report"], dict) and value["report"], "mode report missing")
+        output_proof("report")
+        if "unruled" in value["report"]:
+            check(type(value["report"]["unruled"]) is bool, "unruled flag is not Boolean")
+            output_proof("unruled")
+    for field in ("warnings", "entries", "cross_examination", "rankings", "placements", "findings", "runs", "errors", "droppedMembers"):
+        if field in value:
+            check(isinstance(value[field], list), f"invalid {field} array")
+            output_proof(field)
+    for finding in value.get("findings", []):
+        check(isinstance(finding, dict) and type(finding.get("rank")) is int and finding["rank"] >= 1, "finding rank missing")
+        output_proof("rank")
+        if "raised_by" in finding:
+            check(isinstance(finding["raised_by"], list), "finding attribution missing")
+            output_proof("raised_by")
+        for field in ("finding", "reason"):
+            if field in finding:
+                check(isinstance(finding[field], dict), "finding evidence missing")
+                output_proof(field)
+    for error in value.get("errors", []):
+        check(isinstance(error, str) and error, "run error code missing")
+    for entry in value.get("entries", []):
+        check(isinstance(entry, dict) and isinstance(entry.get("member"), str) and entry["member"], "entry attribution missing")
+        check(isinstance(entry.get("answer"), str) and entry["answer"], "accepted entry answer missing")
+        output_proof("member")
+        output_proof("answer")
+    for reply in value.get("replies", []):
+        check(isinstance(reply, dict) and isinstance(reply.get("member"), str) and reply["member"], "reply attribution missing")
+        check(reply["member"] in value["participants"], "reply attributed to a nonparticipant")
+        check(reply["status"] in ("pending_confirmation", "queued", "running", "completed", "failed", "cancelled", "expired"), "invalid member reply status")
+        output_proof("member")
+        for field in ("reply", "error"):
+            check(field in reply, "nullable reply field omitted")
+            check(reply[field] is None or isinstance(reply[field], str) and reply[field], "invalid member reply/error")
+            output_proof(field)
+    if "options" in value:
+        validate_options(value["options"])
+    if isinstance(value.get("recovery"), dict):
+        validate_options(value["recovery"]["options"], recovery=True)
+        check("details" in value["recovery"], "recovery details field missing")
+        output_proof("details", "recoverydecision")
+        output_proof("recovery")
+
+
+def validate_task(value, home):
+    allowed = {"taskId", "status", "statusMessage", "createdAt", "lastUpdatedAt", "ttlMs", "pollIntervalMs",
+               "resultType", "result", "error", "inputRequests", "_meta"}
+    check(not set(value) - allowed, "unlisted task output field")
+    inventory = (ROOT / "docs/e2e/features-mcp-data.md").read_text()
+    for key in value:
+        identifier = "mcp-output-task-" + key.lower().replace("_", "-")
+        check(f"| `{identifier}` |" in inventory, "task output field has no inventory row: " + identifier)
+    uuid.UUID(value["taskId"])
+    output_proof("taskId", "task")
+    check(value["status"] in ("working", "input_required", "completed", "cancelled", "failed"), "unknown task status")
+    output_proof("status", "task")
+    for field in ("createdAt", "lastUpdatedAt"):
+        timestamp(value[field])
+        output_proof(field, "task")
+    check(value["ttlMs"] == 1_800_000 and value.get("pollIntervalMs") == 250, "task timing metadata changed")
+    output_proof("ttlMs", "task")
+    output_proof("pollIntervalMs", "task")
+    if "resultType" in value:
+        check(value["resultType"] in ("task", "complete"), "invalid task discriminator")
+        output_proof("resultType", "task")
+    if value.get("statusMessage") is not None:
+        check(isinstance(value["statusMessage"], str) and value["statusMessage"], "empty task status message")
+        output_proof("statusMessage", "task")
+    if "result" in value:
+        check(value["status"] == "completed" and isinstance(value["result"], dict), "task result before completion")
+        content = value["result"].get("structuredContent")
+        if isinstance(content, dict):
+            validate_output(content, home)
+        output_proof("result", "task")
+    for field in ("error", "inputRequests", "_meta"):
+        if field in value:
+            check(isinstance(value[field], dict), "invalid task metadata object")
+            output_proof(field, "task")
 
 
 def http(url, value=None, headers=None, wanted=None):
@@ -106,12 +424,19 @@ class Provider:
 
 class BillingProxy:
     """Loopback fixture adapter with deterministic charges near the daily cap."""
-    def __init__(self, provider):
-        self.provider = provider
+    def __init__(self, provider, charge=.02, hold_catalog=False, context=None):
+        self.provider, self.charge = provider, charge
+        self.posts = []
+        self.hold_catalog = hold_catalog
+        self.context = context
+        self.catalog_started, self.catalog_release = threading.Event(), threading.Event()
 
     def __enter__(self):
         self.original = self.provider.base
         upstream = self.original.removesuffix("api/v1/")
+        posts, charge = self.posts, self.charge
+        hold_catalog, catalog_started, catalog_release = self.hold_catalog, self.catalog_started, self.catalog_release
+        context = self.context
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *_):
@@ -127,15 +452,28 @@ class BillingProxy:
                 if not self.path.startswith("/api/v1/"):
                     self.send_error(404)
                     return
+                if hold_catalog and self.path.startswith("/api/v1/models"):
+                    catalog_started.set()
+                    catalog_release.wait(timeout=10)
                 body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+                if self.command == "POST":
+                    posts.append(self.path)
                 request = urllib.request.Request(upstream + self.path.lstrip("/"),
                     data=body if self.command == "POST" else None, method=self.command,
                     headers={"Content-Type": "application/json", "Authorization": "Bearer fixture-key"})
                 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
                 with opener.open(request, timeout=10) as response:
                     data = response.read()
+                    if context is not None and self.path.startswith("/api/v1/models"):
+                        catalog = json.loads(data)
+                        for model in catalog["data"]:
+                            model["context_length"] = context
+                            model["supported_parameters"] = [p for p in model["supported_parameters"] if p != "reasoning"]
+                        data = json.dumps(catalog).encode()
                     # Both streamed usage and the accounting lookup agree.
-                    data = re.sub(rb'("(?:cost|total_cost)"\s*:\s*)(?:0\.000045|4\.5e-5)', rb'\g<1>0.02', data)
+                    if charge is not None:
+                        data = re.sub(rb'("(?:cost|total_cost)"\s*:\s*)(?:0\.000045|4\.5e-5)',
+                                      lambda match: match[1] + str(charge).encode(), data)
                     self.send_response(response.status)
                     self.send_header("Content-Type", response.headers.get("Content-Type", "application/json"))
                     self.send_header("Content-Length", str(len(data)))
@@ -149,16 +487,126 @@ class BillingProxy:
         return self
 
     def __exit__(self, *_):
+        self.catalog_release.set()
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(timeout=5)
         self.provider.base = self.original
 
 
+class TerminalProcess:
+    """Small VT screen reader for file-oriented journeys through the real TUI."""
+    def __init__(self, home, env, *args):
+        self.home, self.env, self.args = home, env, args
+        self.grid = [[" "] * 120 for _ in range(36)]
+        self.row = self.col = 0
+        self.raw, self.pending = bytearray(), ""
+        self.decoder = codecs.getincrementaldecoder("utf-8")("replace")
+
+    def consume(self):
+        try:
+            data = os.read(self.master, 65536)
+        except (BlockingIOError, OSError):
+            return
+        self.raw.extend(data)
+        self.pending += self.decoder.decode(data)
+        while self.pending:
+            if self.pending.startswith("\x1b["):
+                match = re.match(r"\x1b\[([0-?]*)([ -/]*)([@-~])", self.pending)
+                if not match:
+                    return
+                params, _, command = match.groups()
+                self.pending = self.pending[match.end():]
+                values = [int(v) if v.isdigit() else 0 for v in params.split(";")]
+                first = values[0] or 1
+                if command in ("H", "f"):
+                    self.row = min(35, first - 1)
+                    self.col = min(119, (values[1] or 1) - 1 if len(values) > 1 else 0)
+                elif command == "G":
+                    self.col = min(119, first - 1)
+                elif command == "d":
+                    self.row = min(35, first - 1)
+                elif command in "ABCD":
+                    self.row = max(0, min(35, self.row + (first if command == "B" else -first if command == "A" else 0)))
+                    self.col = max(0, min(119, self.col + (first if command == "C" else -first if command == "D" else 0)))
+                elif command == "J" and values[0] in (2, 3):
+                    self.grid = [[" "] * 120 for _ in range(36)]
+                elif command == "K":
+                    start, end = (0, 120) if values[0] == 2 else (0, self.col + 1) if values[0] == 1 else (self.col, 120)
+                    self.grid[self.row][start:end] = [" "] * (end - start)
+                continue
+            if self.pending.startswith("\x1b]"):
+                end = re.search(r"\x07|\x1b\\", self.pending)
+                if not end:
+                    return
+                self.pending = self.pending[end.end():]
+                continue
+            char = self.pending[0]
+            if char == "\x1b":
+                if len(self.pending) == 1:
+                    return
+                self.pending = self.pending[2:]
+                continue
+            self.pending = self.pending[1:]
+            if char == "\r":
+                self.col = 0
+            elif char == "\n":
+                self.row = min(35, self.row + 1)
+            elif char == "\b":
+                self.col = max(0, self.col - 1)
+            elif char >= " " and not unicodedata.combining(char):
+                self.grid[self.row][self.col] = char
+                self.col = min(119, self.col + (2 if unicodedata.east_asian_width(char) in ("W", "F") else 1))
+
+    def text(self):
+        return "\n".join("".join(row).rstrip() for row in self.grid)
+
+    async def wait(self, text):
+        for _ in range(1200):
+            if text in self.text():
+                return
+            check(self.process.returncode is None, f"terminal exited waiting for {text}")
+            await asyncio.sleep(.025)
+        raise AssertionError(f"terminal did not show {text}: {self.text()[-1000:]}")
+
+    def send(self, data):
+        os.write(self.master, data)
+
+    async def __aenter__(self):
+        self.master, slave = os.openpty()
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 36, 120, 0, 0))
+        os.set_blocking(self.master, False)
+        def child_terminal():
+            os.setsid()
+            fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+        try:
+            self.process = await asyncio.create_subprocess_exec(str(BINARY), *self.args,
+                cwd=self.home, env={**self.env, "TERM": "xterm-256color", "SQUAD_FX": "off"},
+                stdin=slave, stdout=slave, stderr=slave, preexec_fn=child_terminal)
+        finally:
+            os.close(slave)
+        asyncio.get_running_loop().add_reader(self.master, self.consume)
+        return self
+
+    async def __aexit__(self, *_):
+        if self.process.returncode is None:
+            self.process.terminate()
+            try:
+                await asyncio.wait_for(self.process.wait(), 10)
+            except asyncio.TimeoutError:
+                self.process.kill()
+                await self.process.wait()
+        asyncio.get_running_loop().remove_reader(self.master)
+        os.close(self.master)
+
+
 class Server:
-    def __init__(self, home, provider, transport="stdio", binary=None, **env):
+    def __init__(self, home, provider, transport="stdio", binary=None,
+                 listen="127.0.0.1:0", server_args=(), public_host=None, task_capable=False, **env):
         self.home, self.provider, self.transport = Path(home), provider, transport
         self.binary, self.env = binary or BINARY, provider.env(home, **env)
+        self.listen, self.server_args, self.public_host = listen, server_args, public_host
+        self.task_capable = task_capable
         self.seq, self.pending, self.progress = 0, {}, []
         self.notifications = []
 
@@ -169,7 +617,8 @@ class Server:
             token = self.home / "http-token"
             token.write_text("e2e-synthetic-token-0123456789abcdef")
             token.chmod(0o600)
-            args += ["--http", "127.0.0.1:0", "--token-file", str(token)]
+            args += ["--http", self.listen, "--token-file", str(token)]
+        args += self.server_args
         self.error_log = open(self.home / f"{self.transport}-stderr.log", "ab")
         self.process = await asyncio.create_subprocess_exec(
             *args, cwd=self.home, env=self.env, stdin=asyncio.subprocess.PIPE,
@@ -182,14 +631,18 @@ class Server:
                 self.error_log.write(line)
                 if line.startswith(b"Squad MCP HTTP listening on "):
                     self.url = "http://" + line.decode().strip().split(" on ", 1)[1]
+                    self.url = self.url.replace("http://0.0.0.0:", "http://127.0.0.1:")
                     break
             self.drain = asyncio.create_task(self.drain_stderr())
             self.headers = {"Accept": "application/json, text/event-stream",
                             "Content-Type": "application/json",
                             "Authorization": "Bearer e2e-synthetic-token-0123456789abcdef"}
+            if self.public_host:
+                self.headers["Host"] = self.public_host
         else:
             self.reader = asyncio.create_task(self.read())
-        result = await self.call("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
+        capabilities = {"extensions": {"io.modelcontextprotocol/tasks": {}}} if self.task_capable else {}
+        result = await self.call("initialize", {"protocolVersion": PROTOCOL, "capabilities": capabilities,
                                  "clientInfo": {"name": "mcp-data-e2e", "version": "1"}})
         check(result["serverInfo"]["name"] == "squad", "wrong server")
         await self.notify("notifications/initialized", {})
@@ -232,7 +685,7 @@ class Server:
     async def notify(self, method, params):
         await self.send({"jsonrpc": "2.0", "method": method, "params": params})
 
-    async def call(self, method, params):
+    async def rpc(self, method, params):
         self.seq += 1
         number = self.seq
         message = {"jsonrpc": "2.0", "id": number, "method": method, "params": params}
@@ -244,12 +697,19 @@ class Server:
         else:
             response = await self.send(message)
         check(response["id"] == number, "response id mismatch")
+        if isinstance(response.get("result"), dict) and "taskId" in response["result"]:
+            validate_task(response["result"], self.home)
+        return response
+
+    async def call(self, method, params):
+        response = await self.rpc(method, params)
         check("error" not in response, f"RPC error: {response}")
         return response["result"]
 
     async def tool(self, name, args, error=False):
         result = await self.call("tools/call", {"name": name, "arguments": args,
                                                 "_meta": {"progressToken": "e2e"}})
+        check(not set(result) - {"content", "structuredContent", "isError", "_meta"}, "unlisted tool-result envelope field")
         diagnostic = result.get("structuredContent", result)
         if isinstance(diagnostic, dict):
             important = {k: v for k, v in diagnostic.items() if k in (
@@ -261,6 +721,12 @@ class Server:
             check(result.get("content"), "error has no explanation")
             return {"message": result["content"][0].get("text", "")}
         check(isinstance(content, dict), f"missing structured content: {result}")
+        blocks = result.get("content")
+        check(isinstance(blocks, list) and blocks, "tool text content missing")
+        for block in blocks:
+            check(block.get("type") == "text" and isinstance(block.get("text"), str), "invalid tool content block")
+            check(json.loads(block["text"]) == content, "text and structured results disagree")
+        validate_output(content, self.home)
         return content
 
     async def __aexit__(self, *_):
@@ -440,6 +906,25 @@ async def cumulative_daily_case(transport):
                     ledger(directory, cap=60_000)
 
 
+async def context_recovery_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-context-recovery-") as directory:
+        async with Provider(members=5) as provider:
+            with BillingProxy(provider, charge=None, context=131_072) as wire:
+                async with Server(directory, provider, transport, SQUAD_DEBATE_CONFIRM_USD="0") as server:
+                    args = {"prompt": "x" * 744, "participants": [f"member{i}" for i in range(5)]}
+                    error = await server.tool("squad_tournament_start", args, error=True)
+                    check(error["code"] == "CONTEXT_TOO_LARGE", "context bounds did not refuse maximum entries")
+                    choice = next((o for o in error["recovery"]["options"] if o["label"].startswith("Shorter")
+                                   and o.get("entryTokens") is not None), None)
+                    check(choice is not None, "computed smaller-entry recovery missing: " +
+                          str([(o["label"], o.get("entryTokens")) for o in error["recovery"]["options"]]))
+                    run = await server.tool("squad_tournament_start", {**args, "entry_tokens": choice["entryTokens"]})
+                    check(run["status"] == "pending_confirmation", "recovery bypassed new admission/approval")
+                    await server.tool("squad_contest_confirm", {"run_id": run["runId"], "confirm": False})
+                    check(not wire.posts, "context refusal/declined recovery dispatched work")
+                ledger(directory)
+
+
 async def concurrency_case(transport):
     with tempfile.TemporaryDirectory(prefix="squad-concurrent-") as directory:
         async with Provider(delay=100) as provider, Server(directory, provider, transport) as server:
@@ -559,6 +1044,7 @@ async def money_property_case():
                             state = await terminal(server, start["runId"])
                             if action == "fail":
                                 check(state["status"] == "failed", "failure injection did not fail the run")
+                                await server.tool("squad_roster", {})
                             previous.append(start["runId"])
                         ledger(directory)
                     ledger(directory)
@@ -671,6 +1157,126 @@ async def auth_case():
             check(not await provider.traffic(), "auth refusal made provider calls")
 
 
+async def bind_case():
+    with tempfile.TemporaryDirectory(prefix="squad-bind-") as directory:
+        home = Path(directory)
+        token = home / "token"
+        token.write_text("synthetic-bearer-token-0123456789abcdef")
+        token.chmod(0o600)
+        async with Provider() as provider:
+            variants = [
+                ("--http", "0.0.0.0:0", "--token-file", str(token)),
+                ("--http", "0.0.0.0:0", "--allow-remote", "--token-file", str(token)),
+                ("--http", "127.0.0.1:0", "--public-url", "http://squad.example/mcp", "--token-file", str(token)),
+                ("--token-file", str(token)),
+            ]
+            for args in variants:
+                code, out, err = await cli(home, provider, "mcp", *args)
+                check(code != 0, f"unsafe/incomplete bind accepted: {args}")
+            token.chmod(0o644)
+            code, out, err = await cli(home, provider, "mcp", "--http", "127.0.0.1:0", "--token-file", str(token))
+            check(code != 0, "world-readable bearer file accepted")
+            async with Server(home, provider, "http", listen="0.0.0.0:0", public_host="squad.example",
+                              server_args=("--allow-remote", "--public-url", "https://squad.example/mcp")) as server:
+                roster = await server.tool("squad_roster", {})
+                check(roster["participants"], "explicit authenticated reverse-proxy configuration failed")
+            check(not await provider.traffic(), "bind/auth checks generated completions")
+
+
+def task_call(args):
+    return {"name": DIRECT[0], "arguments": args, "_meta": {
+        "io.modelcontextprotocol/clientCapabilities": {"extensions": {"io.modelcontextprotocol/tasks": {}}}}}
+
+
+async def running_task_limit_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-task-running-") as directory:
+        async with Provider() as provider:
+            with BillingProxy(provider, charge=None, hold_catalog=True) as wire:
+                async with Server(directory, provider, transport, task_capable=True) as server:
+                    tasks = await asyncio.gather(*(server.call("tools/call", task_call(direct_args(DIRECT[0]))) for _ in range(16)))
+                    check(all(t["resultType"] == "task" for t in tasks), "tasks not created")
+                    check(await asyncio.to_thread(wire.catalog_started.wait, 5), "fixture did not hold room startup")
+                    refused = await server.rpc("tools/call", task_call(direct_args(DIRECT[0])))
+                    check(refused.get("error", {}).get("code") == -32602 and "16 running tasks" in str(refused),
+                          f"seventeenth task was not refused: {refused}")
+                    for task in tasks:
+                        await server.call("tasks/cancel", {"taskId": task["taskId"]})
+                    wire.catalog_release.set()
+                    for task in tasks:
+                        for _ in range(400):
+                            state = await server.call("tasks/get", {"taskId": task["taskId"]})
+                            if state["status"] != "working":
+                                break
+                            await asyncio.sleep(.025)
+                        check(state["status"] == "cancelled", "task cancellation did not settle")
+                    check(not wire.posts, "cancelled startup tasks dispatched provider work")
+                # Cancelling before room construction may legitimately leave no DB.
+                if list((Path(directory) / "room").glob("sessions/*/squad.db")):
+                    ledger(directory)
+
+
+async def retained_task_limit_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-task-retention-") as directory:
+        async with Provider() as provider, Server(directory, provider, transport, task_capable=True) as server:
+            tasks = []
+            for _ in range(65):
+                # Valid JSON/types but an insufficient roster: complete with a
+                # structured refusal, without paying for 65 real contests.
+                args = direct_args(DIRECT[0])
+                args["members"] = ["member0"]
+                created = await server.call("tools/call", task_call(args))
+                check(created["resultType"] == "task" and created["ttlMs"] == 1_800_000
+                      and created["pollIntervalMs"] == 250, "task metadata contract changed")
+                for _ in range(400):
+                    state = await server.call("tasks/get", {"taskId": created["taskId"]})
+                    if state["status"] == "completed":
+                        break
+                    await asyncio.sleep(.01)
+                check(state["status"] == "completed" and state["result"]["isError"] is True,
+                      "refusal task did not complete")
+                tasks.append(state)
+                await asyncio.sleep(.005)
+            evicted = await server.rpc("tasks/get", {"taskId": tasks[0]["taskId"]})
+            check(evicted.get("error", {}).get("code") == -32602, "sixty-fifth task did not evict oldest terminal task")
+            survivor = await server.call("tasks/get", {"taskId": tasks[1]["taskId"]})
+            check(survivor["status"] == "completed", "eviction discarded too many tasks")
+            last = tasks[-1]
+            await server.call("tasks/cancel", {"taskId": last["taskId"]})
+            await server.call("tasks/update", {"taskId": last["taskId"], "inputResponses": {}})
+            after = await server.call("tasks/get", {"taskId": last["taskId"]})
+            check(after["lastUpdatedAt"] == last["lastUpdatedAt"], "terminal no-op extended task retention")
+            check(not await provider.traffic(), "refusal tasks generated completions")
+            started = time.monotonic()
+            print(f"mcp-{transport}-task-retention: checking actual 300-second retention", flush=True)
+            for _ in range(6):
+                await asyncio.sleep(50)
+                # Keep the HTTP transport session alive without touching task
+                # timestamps. Its own idle eviction is a separate lifetime.
+                await server.call("ping", {})
+            await asyncio.sleep(1)
+            check(time.monotonic() - started >= 300, "retention check did not wait for real elapsed time")
+            for method, params in (("tasks/get", {}), ("tasks/cancel", {}), ("tasks/update", {"inputResponses": {}})):
+                expired = await server.rpc(method, {"taskId": last["taskId"], **params})
+                check(expired.get("error", {}).get("code") == -32602, "expired task remained accessible")
+
+
+async def idle_http_session_case():
+    with tempfile.TemporaryDirectory(prefix="squad-idle-http-") as directory:
+        async with Provider() as provider, Server(directory, provider, "http") as server:
+            await server.tool("squad_roster", {})
+            print("mcp-http-idle-session: checking actual 300-second idle eviction", flush=True)
+            await asyncio.sleep(301)
+            status, _, body = await asyncio.to_thread(http, server.url,
+                {"jsonrpc": "2.0", "id": 900, "method": "ping"}, server.headers, 900)
+            check(status == 404 and "Session not found" in str(body), "idle HTTP session did not expire")
+            headers = {k: v for k, v in server.headers.items() if k not in ("Mcp-Session-Id", "MCP-Protocol-Version")}
+            status, fresh, body = await asyncio.to_thread(http, server.url,
+                {"jsonrpc": "2.0", "id": 901, "method": "initialize", "params": {
+                    "protocolVersion": PROTOCOL, "capabilities": {}, "clientInfo": {"name": "reconnect", "version": "1"}}}, headers, 901)
+            check(status == 200 and "result" in body, "new HTTP session could not initialize after expiry")
+            check(not await provider.traffic(), "HTTP idle expiry/reconnect generated completions")
+
+
 async def newer_schema_case(released=False):
     with tempfile.TemporaryDirectory(prefix="squad-future-schema-") as directory:
         async with Provider() as provider:
@@ -744,12 +1350,44 @@ async def catalog_case():
                    "SQUAD_TEST_CATALOG_HINTS_URL": provider.control + "catalog-hints"}
             code, builtin, err = await cli(directory, provider, "catalog", SQUAD_CATALOG="off")
             check(code == 0 and "proven" in builtin.lower(), f"builtin catalog failed: {err}")
+            hints = json.loads((ROOT / "crates/squad-agents/src/catalog/builtin-catalog.json").read_text())["models"]
+            listed = {line.split()[0] for line in builtin.splitlines() if "  FREE" in line}
+            for identifier, hint in hints.items():
+                if hint.get("hidden"):
+                    check(identifier not in listed, f"retired/hidden model resurrected: {identifier}")
+            for line in builtin.splitlines():
+                if "  FREE" not in line:
+                    continue
+                identifier = line.split()[0]
+                proof = hints.get(identifier, {}).get("proven", {})
+                complete = all(proof.get(key) is True for key in ("ballot", "attack", "ruling", "revise"))
+                check(("[proven]" in line) == complete, f"proven flag misclassified: {identifier}")
             check(not (Path(directory) / "room/sessions.db").exists(), "catalog created session")
             code, refreshed, err = await cli(directory, provider, "catalog", "--refresh", **env)
             check(code == 0 and "Downloaded the latest model list" in refreshed, f"catalog refresh failed: {err} {refreshed[:600]}")
             code, cached, err = await cli(directory, provider, "catalog", **env)
             check(code == 0 and "Model list is up to date." in cached, f"cache not used: {err} {cached[:600]}")
             check(not await provider.traffic(), "catalog generated completions")
+
+
+async def proven_model_case():
+    with tempfile.TemporaryDirectory(prefix="squad-proof-") as directory:
+        async with Provider("proof-cheap") as provider:
+            with BillingProxy(provider, charge=None) as wire:
+                code, out, err = await cli(directory, provider, "catalog", "prove", "fixture/member0")
+                check(code != 0 and not wire.posts, "paid proof ran without authorization")
+                code, out, err = await cli(directory, provider, "catalog", "prove", "fixture/member0", "--max-usd", "0.05", "--json")
+                check(code == 0, f"model proof failed: {err}")
+                text = json.loads(out)["text"]
+                patch_text = text.split("RFC 7396 JSON merge patch for catalog.json:\n", 1)[1]
+                patch, _ = json.JSONDecoder().raw_decode(patch_text)
+                proof = patch["models"]["fixture/member0"]["proven"]
+                check(all(proof.get(key) is True for key in ("ballot", "attack", "ruling", "revise")),
+                      "fixture proof did not validate every contract")
+                check(proof["checked"] and proof["squad_version"], "proof provenance missing")
+                check(len(wire.posts) == 4, "proof did not issue exactly four checks")
+                check(not (Path(directory) / "catalog.json").exists(), "proof silently applied its patch")
+                check(ledger(directory) == 4, "proof attempts not durably reconciled")
 
 
 async def free_paid_case(transport):
@@ -965,6 +1603,73 @@ async def configuration_case():
             check(not await provider.traffic(), "offline configuration check generated completions")
 
 
+async def credential_storage_case(edit=False):
+    with tempfile.TemporaryDirectory(prefix="squad-credential-fixture-") as directory:
+        home = Path(directory)
+        destination = home / "settings.cfg"
+        async with Provider("wizard-free", members=6) as provider:
+            env = provider.env(home)
+            for key in list(env):
+                if key == "OPENROUTER_API_KEY" or key.startswith("SQUAD_MODEL_") or key == "SQUAD_JUDGE_MODEL":
+                    del env[key]
+            async with TerminalProcess(home, env, "--env-file", str(destination), "--data-dir", "room", "setup") as terminal:
+                await terminal.wait("Creating a key is free")
+                terminal.send(b"bad-fixture-key\r")
+                await terminal.wait("Key rejected")
+                check(not destination.exists(), "rejected credential persisted")
+                terminal.send(b"\x1b[200~fixture-key\x1b[201~\r")
+                await terminal.wait("Choose models")
+                check(not destination.exists(), "credential persisted before final confirmation")
+                selection = re.search(r"(\d+) ticked", terminal.text())
+                check(selection is not None, "setup selection count missing")
+                expected_members = int(selection[1])
+                if edit:
+                    check(expected_members == 3, "default free roster size changed without a test update")
+                    terminal.send(b" ")
+                    expected_members -= 1
+                    await terminal.wait(f"{expected_members} ticked")
+                terminal.send(b"\r")
+                for _ in range(1200):
+                    if destination.is_file() and destination.stat().st_size:
+                        break
+                    await asyncio.sleep(.025)
+                check(destination.is_file(), "setup never persisted the confirmed configuration")
+                check(destination.stat().st_mode & 0o077 == 0, "stored credentials not private")
+                check(b"fixture-key" not in terminal.raw, "credential echoed to terminal")
+            # Verify storage by having the real binary load it without a key or
+            # roster in its environment. Do not read or print the credential file.
+            process = await asyncio.create_subprocess_exec(str(BINARY), "--env-file", str(destination),
+                "--data-dir", "room", "doctor", "--env", cwd=home, env=env,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+            out, err = await asyncio.wait_for(process.communicate(), 30)
+            check(process.returncode == 0 and b"Credential presence: present" in out,
+                  "stored credential could not be reloaded by the real binary")
+            check(b"fixture-key" not in out + err, "stored credential leaked in diagnostics")
+            check(b":free" in out, "setup did not persist the selected free roster")
+            saved_members = re.findall(rb"^  [a-z][a-z0-9_]*: [^\s]+:free$", out, re.M)
+            check(len(saved_members) == expected_members, "edited/default roster did not survive process restart")
+            ledger(home)
+
+
+async def default_roster_case():
+    with tempfile.TemporaryDirectory(prefix="squad-default-roster-") as directory:
+        async with Provider() as provider:
+            env = provider.env(directory)
+            for key in list(env):
+                if key.startswith("SQUAD_MODEL_") or key == "SQUAD_JUDGE_MODEL":
+                    del env[key]
+            process = await asyncio.create_subprocess_exec(str(BINARY), "--env-file", "/dev/null",
+                "--data-dir", "room", "doctor", "--env", cwd=directory, env=env,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+            out, err = await asyncio.wait_for(process.communicate(), 30)
+            check(process.returncode == 0, "default roster failed configuration validation")
+            expected = [b"claude", b"fable", b"openai", b"gemini", b"grok", b"muse", b"perplexity"]
+            members = re.findall(rb"^  ([a-z][a-z0-9_]*): ([^\s]+)$", out, re.M)
+            check([nick for nick, _ in members] == expected, "default paid roster names/order changed without a test update")
+            check(b"judge model:" in out, "default judge missing")
+            check(not await provider.traffic(), "offline default roster check generated completions")
+
+
 async def save_binary_result(home, provider, scope):
     """Exercise only the real /save entry point; assertions concern saved data."""
     master, slave = os.openpty()
@@ -1057,10 +1762,11 @@ ALIASES = {
     "mcp-progress": ["mcp-existing-binary-suite"],
     "mcp-tasks": ["mcp-existing-binary-suite"],
     "mcp-limits": ["mcp-existing-binary-suite"],
-    "mcp-http-bind-defaults": ["mcp-existing-binary-suite"],
+    "mcp-http-bind-defaults": ["mcp-http-bind-policy", "mcp-existing-binary-suite"],
     "data-money-price-display": ["mcp-stdio-roster", "mcp-http-roster"],
     "data-money-failover-property": ["data-money-stateful-property"],
     "data-save-room": ["data-export-room-roundtrip"],
+    "data-model-deprecated": ["data-model-catalog-load", "data-model-catalog-removed"],
 }
 
 
@@ -1074,6 +1780,10 @@ def inventory_results():
         if identifier in RESULTS:
             continue
         dependencies = ALIASES.get(identifier)
+        observed = OUTPUT_PROOFS.get(identifier, set())
+        passing_observations = sorted(case for case in observed if RESULTS.get(case, {}).get("status") == "PASS")
+        if passing_observations:
+            dependencies = passing_observations
         if identifier.startswith("mcp-input-"):
             dependencies = ["mcp-stdio-fields", "mcp-http-fields", "mcp-existing-binary-suite"]
         if identifier.startswith("data-save-") and identifier != "data-save-room":
@@ -1171,14 +1881,21 @@ async def case(feature, function, *args):
     if os.environ.get("SQUAD_E2E_FILTER") and not re.search(os.environ["SQUAD_E2E_FILTER"], feature):
         return
     start = time.monotonic()
+    context = ACTIVE_FEATURE.set(feature)
     try:
         await function(*args)
         result = {"status": "PASS"}
     except Exception as error:
-        result = {"status": "FAIL", "detail": f"{type(error).__name__}: {error}"}
+        trace = error.__traceback__
+        while trace and trace.tb_next:
+            trace = trace.tb_next
+        location = f" ({Path(trace.tb_frame.f_code.co_filename).name}:{trace.tb_lineno})" if trace else ""
+        result = {"status": "FAIL", "detail": f"{type(error).__name__}: {error}{location}"}
         expected = EXPECTED_FAILURES.get(feature)
         if expected and expected in str(error):
             result["status"] = "XFAIL"
+    finally:
+        ACTIVE_FEATURE.reset(context)
     result["seconds"] = round(time.monotonic() - start, 3)
     RESULTS[feature] = result
     print(f"{feature:65} {result['status']} {result.get('detail', '')}", flush=True)
@@ -1195,7 +1912,9 @@ def write_report():
     destination.write_text(json.dumps({"schemaVersion": 1, "binary": str(BINARY),
                                       "binarySha256": hashlib.sha256(BINARY.read_bytes()).hexdigest() if BINARY.is_file() else None,
                                       "features": RESULTS, "historicalSchemaShapes": SCHEMA_SHAPES,
-                                      "releasedUpgrade": RELEASE_EVIDENCE}, indent=2) + "\n")
+                                      "releasedUpgrade": RELEASE_EVIDENCE,
+                                      "outputFieldEvidence": {field: sorted(case for case in cases if RESULTS.get(case, {}).get("status") == "PASS")
+                                                              for field, cases in OUTPUT_PROOFS.items()}}, indent=2) + "\n")
     print(f"JSON: {destination}")
     counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP")}
     print("Feature counts: " + json.dumps(counts, sort_keys=True))
@@ -1206,7 +1925,15 @@ async def main():
     global BINARY, FIXTURE
     check(len(sys.argv) == 2, "usage: mcp_data.py BINARY")
     BINARY = Path(sys.argv[1]).resolve()
-    FIXTURE = Path(os.environ.get("SQUAD_E2E_FIXTURE", BINARY.parent / "examples/mock_openrouter")).resolve()
+    if os.environ.get("SQUAD_E2E_FIXTURE"):
+        FIXTURE = Path(os.environ["SQUAD_E2E_FIXTURE"]).resolve()
+    else:
+        targets = [BINARY.parent / "examples/mock_openrouter",
+                   ROOT / "target/debug/examples/mock_openrouter",
+                   Path.home() / "squad-targets/e2e-data/debug/examples/mock_openrouter"]
+        if os.environ.get("CARGO_TARGET_DIR"):
+            targets.insert(0, Path(os.environ["CARGO_TARGET_DIR"]) / "debug/examples/mock_openrouter")
+        FIXTURE = next((path.resolve() for path in targets if path.is_file()), targets[0].resolve())
     await case("data-e2e-prerequisites", prerequisites_case)
     if RESULTS.get("data-e2e-prerequisites", {}).get("status") == "FAIL":
         return write_report()
@@ -1215,6 +1942,7 @@ async def main():
             await case(f"mcp-{transport}-{name.removeprefix('squad_').replace('_', '-')}", protocol_case, transport, name)
         await case(f"mcp-{transport}-daily-limit", daily_case, transport)
         await case(f"mcp-{transport}-cumulative-daily", cumulative_daily_case, transport)
+        await case(f"mcp-{transport}-context-recovery", context_recovery_case, transport)
         await case(f"mcp-{transport}-concurrent", concurrency_case, transport)
         await case(f"mcp-{transport}-cancel-spend", cancellation_case, transport)
     await case("data-export-room-roundtrip", export_case)
@@ -1229,8 +1957,10 @@ async def main():
         await case(f"data-migration-{version:02}", migration_case, version)
     await case("data-migration-24-nancy-branch", migration_case, 24, True)
     await case("mcp-http-auth", auth_case)
+    await case("mcp-http-bind-policy", bind_case)
     await case("data-model-catalog-removed", removed_model_case)
     await case("data-model-catalog-load", catalog_case)
+    await case("data-model-proven", proven_model_case)
     await case("data-model-failover-exhaustion", failover_case)
     await case("data-model-judge-fallback", judge_fallback_case)
     for transport in ("stdio", "http"):
@@ -1241,9 +1971,17 @@ async def main():
     await case("data-logs", logs_case)
     await case("data-session-list", sessions_case)
     await case("data-config-storage", configuration_case)
+    await case("data-credential-storage", credential_storage_case)
+    await case("data-model-roster-edit", credential_storage_case, True)
+    await case("data-model-default-roster", default_roster_case)
     for scope in EXPORT_COMMANDS:
         await case("data-export-" + scope.replace("_", "-"), export_scope_case, scope)
     await case("mcp-existing-binary-suite", existing_mcp_case)
+    await asyncio.gather(*(case(f"mcp-{transport}-running-task-limit", running_task_limit_case, transport)
+                           for transport in ("stdio", "http")))
+    await asyncio.gather(*(case(f"mcp-{transport}-retained-task-limit", retained_task_limit_case, transport)
+                           for transport in ("stdio", "http")),
+                         case("mcp-http-idle-session", idle_http_session_case))
     if not os.environ.get("SQUAD_E2E_FILTER"):
         inventory_results()
     return write_report()

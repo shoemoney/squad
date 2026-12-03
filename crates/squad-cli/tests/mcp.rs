@@ -71,6 +71,16 @@ fn initialized() -> Value {
     json!({"jsonrpc": "2.0", "method": "notifications/initialized"})
 }
 
+fn feature_inventory() -> &'static str {
+    static INVENTORY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    INVENTORY.get_or_init(|| {
+        std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/e2e/features-mcp-data.md"),
+        )
+        .expect("MCP/data feature inventory must exist")
+    })
+}
+
 fn assert_suggestions_need_fresh_authorization(value: &Value) {
     match value {
         Value::Object(object) => {
@@ -116,10 +126,23 @@ fn rpc_result(message: Value, id: u64) -> Value {
     assert_suggestions_need_fresh_authorization(&message);
     assert_eq!(message["jsonrpc"], "2.0", "{message}");
     assert_eq!(message["id"], id, "{message}");
-    message
+    let result = message
         .get("result")
         .unwrap_or_else(|| panic!("RPC failed: {message}"))
-        .clone()
+        .clone();
+    if let Some(task) = result
+        .as_object()
+        .filter(|object| object.contains_key("taskId"))
+    {
+        for key in task.keys() {
+            let id = format!("mcp-output-task-{}", key.to_lowercase().replace('_', "-"));
+            assert!(
+                feature_inventory().contains(&format!("| `{id}` |")),
+                "Unlisted task field: {id}"
+            );
+        }
+    }
+    result
 }
 
 fn check_initialize(result: &Value) -> &str {
@@ -129,10 +152,7 @@ fn check_initialize(result: &Value) -> &str {
 }
 
 fn check_tools(list: &Value) {
-    let inventory = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/e2e/features-mcp-data.md"),
-    )
-    .expect("MCP/data feature inventory must exist");
+    let inventory = feature_inventory();
     let tools = list["tools"].as_array().unwrap();
     let mut names: Vec<_> = tools
         .iter()
@@ -186,7 +206,7 @@ fn check_tools(list: &Value) {
                 _ => {}
             }
         }
-        output_fields(&tool["outputSchema"], &inventory);
+        output_fields(&tool["outputSchema"], inventory);
     }
     for (name, max) in [("squad_negative_nancy", 5.0), ("squad_grill", 10.0)] {
         let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();

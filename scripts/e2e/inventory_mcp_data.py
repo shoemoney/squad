@@ -55,7 +55,7 @@ def inventory():
         for match in re.finditer(r'"([a-zA-Z][a-zA-Z0-9_]*)"\s*:|\["([a-zA-Z][a-zA-Z0-9_]*)"\]\s*=', text):
             field = match[1] or match[2]
             if field in {"type", "required", "properties", "minLength", "maxLength", "items", "enum",
-                         "minimum", "maximum", "anyOf", "oneOf", "description", "additionalProperties", "const"}:
+                         "minimum", "maximum", "anyOf", "oneOf", "additionalProperties", "const"}:
                 continue
             add(f"mcp-output-{slug(field)}", file, text[:match.start()].count("\n") + 1,
                 f"Serialized projection/schema key `{field}` (phase dependent)")
@@ -63,9 +63,17 @@ def inventory():
                  "crates/squad-protocol/src/envelopes.rs", "crates/squad-core/src/ping.rs"]:
         for struct, field, kind, line in structs(file):
             if struct in ("DailySpend", "Model", "Presence", "ContestActivity", "ContestWorkCounts", "ContestUsage",
-                          "ErrorPayload", "RecoveryDecision", "RecoveryOption", "PingReport", "PingResult"):
+                          "RecoveryDecision", "RecoveryOption", "PingReport", "PingResult"):
                 add(f"mcp-output-{slug(struct)}-{slug(field)}", file, line,
                     f"Roster/result serialized {struct}.{field}: `{kind.rstrip(',')}`")
+    file = "crates/squad-protocol/src/capabilities.rs"
+    text = (ROOT / file).read_text()
+    serialization = re.search(r"impl Serialize for Model \{(.*?)\n\}", text, re.S)
+    for match in re.finditer(r'serialize_entry\("([^"]+)"', serialization[1]):
+        field = re.sub(r"(?<!^)([A-Z])", r"_\1", match[1]).lower()
+        add(f"mcp-output-model-{slug(field)}", file,
+            text[:serialization.start(1) + match.start()].count("\n") + 1,
+            f"Model wire field `{match[1]}` including computed classification")
     for migration in sorted((ROOT / "crates/squad-store/migrations").glob("*.sql")):
         file = str(migration.relative_to(ROOT))
         version = int(migration.name[:4])
