@@ -365,7 +365,7 @@ def main():
     parser.add_argument('binary', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--source-commit', help='Caller-supplied candidate revision; never inferred from the workspace')
-    parser.add_argument('--workers', type=int, choices=(1,2,3), default=2, help='Independent owned PTY journeys; builds remain serialized')
+    parser.add_argument('--workers', type=int, choices=(1,2,3), default=3, help='Independent owned PTY journeys; builds remain serialized')
     parser.add_argument('--fast', action='store_true', help='Only tournament at 80x24 and navigation; omitted rows remain NOT_RUN')
     parser.add_argument('--pty-harness', type=Path, help='Prebuilt squad-cli pty test executable; SQUAD_E2E_BINARY overrides its candidate')
     parser.add_argument('--only', nargs='+', help='Diagnostic journey-name prefixes; unselected features remain NOT_RUN')
@@ -392,7 +392,7 @@ def main():
     rows=[]; started=time.monotonic(); result_lock=threading.Lock()
     def execute(name, ids, fn, defect=None):
         if args.only and not any(name.startswith(prefix) for prefix in args.only):return
-        test_groups=set()
+        test_groups={f['test'] for f in feature_registry if f['test'].startswith('slice-') and name.startswith(f['test']+'-')}
         if name.startswith('pty:'):test_groups.add(name)
         for mode in MODES:
             if name in (mode+'-80x24',mode+'-120x36'):test_groups.add('mode:'+mode)
@@ -406,7 +406,7 @@ def main():
         ids=sorted(set(ids)|{f['id'] for f in feature_registry if f['test'] in test_groups})
         begin=time.monotonic()
         try:
-            if begin-started > 19*60: raise TimeoutError('19 minute suite launch budget exhausted')
+            if begin-started > 24*60: raise TimeoutError('24 minute suite launch budget exhausted')
             fn(); status='XPASS' if defect else 'PASS'; error=None
         except Exception as exc:
             status='XFAIL' if defect and isinstance(exc,AssertionError) else 'FAIL'; error=str(exc)
@@ -471,6 +471,22 @@ def main():
                 assert result.returncode==0, 'Existing PTY contract failed: '+n
                 assert '1 passed' in result.stdout, 'PTY harness did not execute the named test: '+n
             execute('pty:'+name,ids,run_contract)
+    from tui_slices import registrations
+    slice_jobs=registrations(Path(__file__).parent)
+    available={name for _,name,_,_ in slice_jobs}
+    required={f['test'] for f in feature_registry if f['test'].startswith('slice-')}
+    if required-available:
+        raise ValueError('Mapped journeys have no registered implementation: '+', '.join(sorted(required-available)))
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures=[]
+        for owner,name,fn,options in slice_jobs:
+            if args.fast and not options['fast']:continue
+            for size in options['sizes']:
+                if args.fast and size!=(80,24):continue
+                ids=[f['id'] for f in feature_registry if f['test']==name]
+                futures.append(pool.submit(execute,name+'-'+str(size[0])+'x'+str(size[1]),ids,
+                    lambda n=name,z=size,f=fn,o=options:kit_case(n.replace(':','-'),z,o['scenario'],f,o['extra'],o['setup']),options['defect']))
+        for future in futures:future.result()
     # Feature rows report missing executions as well as failures. No omitted row
     # becomes PASS just because its journey was not selected.
     import tui_inventory
