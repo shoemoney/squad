@@ -44,6 +44,8 @@ def validate(baseline, runs, remote):
         jobs = timing["jobs"]
         require(bool(jobs) and all(job["status"] == "completed" and job["conclusion"] == "success"
                                    for job in jobs), f"{label}: not all workflow jobs are green")
+        if index:
+            require(timing.get("run_attempt") == 1, f"{label}: candidate is a rerun attempt")
         wall = timing["wall_seconds"]
         require(type(wall) in (int, float) and math.isfinite(wall) and wall > 0 and (index == 0 or wall < 1500),
                 f"{label}: invalid wall time or candidate is not below 1500 seconds")
@@ -98,7 +100,7 @@ class VerifierTests(unittest.TestCase):
         def run(number, baseline=False):
             jobs = [{"name": f"rust ({os_name}, {part}/2)", "status": "completed", "conclusion": "success", "seconds": 10}
                     for os_name in PLATFORMS for part in ([0] if baseline else [1, 2])]
-            timing = {"run_id": number, "head_sha": "old" if baseline else "head", "status": "completed",
+            timing = {"run_id": number, "head_sha": "old" if baseline else "head", "run_attempt": 1, "status": "completed",
                       "conclusion": "success", "wall_seconds": 1600 if baseline else 1499,
                       "created_at": str(number), "jobs": jobs}
             platform = {"partitions": [0] if baseline else [1, 2], "passed_count": 1,
@@ -127,7 +129,7 @@ class VerifierTests(unittest.TestCase):
         self.assertFalse(validate(baseline, runs, remote[::-1])["valid"])
 
     def test_mismatches_fail(self):
-        for failure in ("duplicates", "names", "summary", "slow", "sha", "remote", "job"):
+        for failure in ("duplicates", "names", "summary", "slow", "sha", "remote", "job", "attempt"):
             with self.subTest(failure=failure):
                 baseline, runs, remote = self.fixture()
                 first = runs[0]
@@ -138,6 +140,7 @@ class VerifierTests(unittest.TestCase):
                 if failure == "sha": first["timings"]["head_sha"] = "different"
                 if failure == "remote": remote[0]["conclusion"] = "failure"
                 if failure == "job": first["timings"]["jobs"][0]["conclusion"] = "failure"
+                if failure == "attempt": first["timings"]["run_attempt"] = 2
                 self.assertFalse(validate(baseline, runs, remote)["valid"])
 
 

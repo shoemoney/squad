@@ -93,6 +93,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: test-inventory-${{ matrix.os }}-${{ matrix.partition }}
           path: ci-evidence
           retention-days: 14
@@ -153,6 +154,7 @@ jobs:
       - name: Share compressed test build
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: linux-test-build
           path: ci-linux-build
           compression-level: 0
@@ -197,6 +199,7 @@ jobs:
       - name: Share the release fixture binary
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: linux-release-fixture
           path: ci-linux-release
           compression-level: 0
@@ -302,6 +305,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: test-inventory-ubuntu-latest-${{ matrix.partition }}
           path: ci-evidence
           retention-days: 14
