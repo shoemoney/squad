@@ -32,17 +32,6 @@
       "order": 5,
       "recommended_judge": false
     },
-    "recursive/flint-v1.0:free": {
-      "note": "built for coding",
-      "order": 6,
-      "recommended_judge": false
-    },
-    "google/lyria-3-pro-preview": {
-      "hidden": true
-    },
-    "google/lyria-3-clip-preview": {
-      "hidden": true
-    },
     "liquid/lfm-3-1.7b:free": {
       "hidden": true
     },
@@ -55,26 +44,11 @@
     "google/gemma-4-26b-a4b-it:free": {
       "note": "open model for chat"
     },
-    "anthropic/claude-opus-latest": {
-      "note": "general reasoning"
+    "recursive/flint-v1.1:free": {
+      "note": ""
     },
-    "anthropic/claude-fable-latest": {
-      "note": "built for coding"
-    },
-    "openai/gpt-sol-latest": {
-      "note": "general chat and reasoning"
-    },
-    "google/gemini-4-neon": {
-      "note": "reads images and text"
-    },
-    "x-ai/grok-latest": {
-      "note": "general chat and reasoning"
-    },
-    "meta/muse-wonder": {
-      "note": "open model, creative writing"
-    },
-    "perplexity/sonar-pro-search": {
-      "note": "searches the web"
+    "scaledown/toolcall:free": {
+      "note": ""
     }
   },
   "proof_version": 1
