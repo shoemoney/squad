@@ -1270,8 +1270,12 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
         );
     }
     let progress_db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    // Lease renewals write SQLite without advancing the workflow.
+    // Only a durable event may renew this inactivity guard.
     let mut version: i64 = progress_db
-        .query_row("PRAGMA data_version", [], |row| row.get(0))
+        .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+            row.get(0)
+        })
         .unwrap();
     let budget = Duration::from_secs(45);
     let mut deadline =
@@ -1294,7 +1298,9 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             break;
         }
         let observed = progress_db
-            .query_row("PRAGMA data_version", [], |row| row.get(0))
+            .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+                row.get(0)
+            })
             .unwrap();
         if observed != version {
             version = observed;

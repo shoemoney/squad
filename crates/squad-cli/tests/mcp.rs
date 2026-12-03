@@ -1384,8 +1384,12 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     let db = rusqlite::Connection::open(data.join("squad.db")).unwrap();
     let budget = Duration::from_secs(15);
     let mut deadline = squad_test_support::Deadline::new(budget, "peer jury committed progress");
+    // Lease renewals write SQLite without advancing the workflow.
+    // Only a durable event may renew this inactivity guard.
     let mut version: i64 = db
-        .query_row("PRAGMA data_version", [], |row| row.get(0))
+        .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+            row.get(0)
+        })
         .unwrap();
     loop {
         let status = session.tool("squad_contest_status", run.clone()).await;
@@ -1394,7 +1398,9 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
         }
         assert_eq!(status["status"], "running", "{status}");
         let observed = db
-            .query_row("PRAGMA data_version", [], |row| row.get(0))
+            .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+                row.get(0)
+            })
             .unwrap();
         if observed != version {
             version = observed;

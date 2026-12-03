@@ -32,6 +32,9 @@ settings = [(1, 'UTC', False, False, False),
             (4, 'UTC', True, True, False)]
 if args.phase == 'verification':
     settings = [settings[i] for i in (0, 2, 3, 4, 6)]
+    # Discovery already includes a complete one-thread suite. Confirm fixes
+    # with four or sixteen workers, including both slow/midnight conditions.
+    settings[0] = (4, 'UTC', False, False, False)
 for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     if args.only and number not in {int(value) for value in args.only.split(',')}:
         continue

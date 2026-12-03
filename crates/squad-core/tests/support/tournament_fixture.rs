@@ -105,13 +105,19 @@ impl Fixture {
                 budget,
                 "tournament_workflows.rs::wait committed progress",
             );
+            // Lease renewals write SQLite without advancing the workflow.
+            // Only a durable event may renew this inactivity guard.
             let mut version: i64 = ledger
-                .query_row("PRAGMA data_version", [], |row| row.get(0))
+                .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+                    row.get(0)
+                })
                 .unwrap();
             while !check() {
                 Self::assert_ledger_on(&ledger);
                 let observed: i64 = ledger
-                    .query_row("PRAGMA data_version", [], |row| row.get(0))
+                    .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+                        row.get(0)
+                    })
                     .unwrap();
                 if observed != version {
                     version = observed;
