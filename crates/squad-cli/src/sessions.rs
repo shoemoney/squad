@@ -955,18 +955,7 @@ fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> 
 }
 
 fn is_deleted(dir: &Path) -> bool {
-    if dir.join(".deleted").exists() {
-        return true;
-    }
-    crate::export::open_readonly(dir)
-        .and_then(|db| {
-            db.query_row(
-                "SELECT deleted FROM session_lifecycle WHERE singleton=1",
-                [],
-                |r| r.get::<_, bool>(0),
-            )
-        })
-        .unwrap_or(false)
+    squad_store::session_lifecycle::is_deleted(dir)
 }
 fn custom_name(dir: &Path) -> Option<String> {
     crate::export::open_readonly(dir)
@@ -986,7 +975,7 @@ fn session_name(dir: &Path) -> String {
 }
 fn session_mode(dir: &Path) -> String {
     crate::export::open_readonly(dir).and_then(|db| db.query_row(
-        "SELECT json_extract(payload,'$.mode') FROM events WHERE json_extract(payload,'$.mode') IS NOT NULL ORDER BY seq DESC LIMIT 1", [], |r| r.get::<_, String>(0)
+        "SELECT CASE kind WHEN 'contest.setup' THEN json_extract(payload,'$.kind') WHEN 'debate.setup' THEN 'debate' WHEN 'tournament.setup' THEN 'tournament' ELSE 'chat' END FROM events WHERE kind IN ('contest.setup','debate.setup','tournament.setup','user.message') ORDER BY seq DESC LIMIT 1", [], |r| r.get::<_, String>(0)
     )).unwrap_or_else(|_| "chat".into())
 }
 fn session_cost(dir: &Path) -> i64 {
@@ -1007,7 +996,10 @@ pub fn files_location(root: &Path, id: &str) -> String {
     )
 }
 pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
-    if name.trim().is_empty() || name.chars().any(char::is_control) || name.chars().count() > 256 {
+    if name.trim().is_empty()
+        || name.chars().any(char::is_control)
+        || name.trim().chars().count() > 256
+    {
         return Err(RoomError::new(
             ErrorCode::INVALID_COMMAND,
             "Session name must contain 1 to 256 characters and no control characters.",
@@ -1040,9 +1032,15 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
         .map_err(unavailable)?;
     drop(db);
-    std::fs::write(session.data_dir.join(".deleted"), []).map_err(unavailable)?;
+    let receipt = session.data_dir.join(".deleted");
+    std::fs::write(&receipt, []).map_err(unavailable)?;
+    sync(&receipt)?;
+    sync(&session.data_dir)?;
+    sync(&root.join("deleted-sessions"))?;
     std::fs::rename(session.data_dir.join("squad.db"), archive.join("ledger.db"))
         .map_err(unavailable)?;
+    sync(&archive)?;
+    sync(&session.data_dir)?;
     // Remove sidecars only after the final connection was closed and checkpointed.
     for name in ["squad.db-wal", "squad.db-shm"] {
         let path = session.data_dir.join(name);

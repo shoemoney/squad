@@ -33,9 +33,10 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
     drop(db);
     std::fs::write(first.data_dir.join("result.md"), "saved result").unwrap();
     std::fs::write(root.path().join("export.md"), "external result").unwrap();
+    let prefix = squad_cli::sessions::short_id(&first.id, &[first.id.clone(), second.id.clone()]);
     let renamed = cli(
         root.path(),
-        &["sessions", "rename", &first.id, "New name λ", "--json"],
+        &["sessions", "rename", &prefix, "New name λ", "--json"],
     );
     assert!(
         renamed.status.success(),
@@ -46,6 +47,12 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
         serde_json::from_slice::<serde_json::Value>(&renamed.stdout).unwrap()["type"],
         "session.updated"
     );
+    let quiet = cli(
+        root.path(),
+        &["sessions", "rename", &first.id, "New name λ", "--quiet"],
+    );
+    assert!(quiet.status.success());
+    assert!(quiet.stdout.is_empty());
     let unchanged = rusqlite::Connection::open(first.data_dir.join("squad.db")).unwrap();
     assert_eq!(
         unchanged
@@ -140,6 +147,10 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
             .code(),
         Some(4)
     );
+    assert_eq!(
+        cli(root.path(), &["-r", &first.id, "mcp"]).status.code(),
+        Some(4)
+    );
     assert!(
         cli(
             root.path(),
@@ -196,4 +207,68 @@ fn committed_tombstone_stays_hidden_after_interrupted_cleanup() {
     assert!(
         squad_cli::sessions::select(&root.path().join("data"), Some(&session.id), false).is_err()
     );
+}
+
+#[test]
+fn picker_mode_comes_from_contest_kind_and_returns_to_chat() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+    db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(1,'mode','main',1,1,'contest.setup','request','system','[\"me\"]','{\"kind\":\"forge\"}','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z',1,0,1)", []).unwrap();
+    assert_eq!(
+        squad_cli::sessions::list(&root.path().join("data")).unwrap()[0].mode,
+        "forge"
+    );
+    db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(2,'chat','main',1,1,'user.message','request','me','[\"me\"]','{\"text\":\"Back to chat\"}','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z',2,0,1)", []).unwrap();
+    assert_eq!(
+        squad_cli::sessions::list(&root.path().join("data")).unwrap()[0].mode,
+        "chat"
+    );
+}
+
+#[tokio::test]
+async fn stale_selection_cannot_recreate_a_deleted_room() {
+    for with_files in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let session = create(root.path());
+        let config = squad_protocol::SquadConfig::load_with_env(
+            &squad_protocol::config::LoadOptions {
+                env_file: Some("/dev/null".into()),
+                data_dir: Some(session.data_dir.clone()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: session.data_dir.clone(),
+            },
+            &std::collections::BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                ("SQUAD_MODEL_A".into(), "fixture/member0".into()),
+                ("SQUAD_JUDGE_MODEL".into(), "fixture/judge".into()),
+            ]),
+        )
+        .unwrap();
+        squad_cli::sessions::delete(&root.path().join("data"), &session.id, with_files).unwrap();
+        // Reproduce the selection/open gap deterministically. Any request to
+        // this closed local port would fail; retirement must precede resolution.
+        let client = squad_agents::openrouter::OpenRouterClient::new(
+            "http://127.0.0.1:9/api/v1/",
+            "fixture-key",
+        )
+        .unwrap();
+        let result = squad_core::room::RoomHandle::open_with_client(
+            config,
+            "main",
+            squad_protocol::OpenMode::OneShot,
+            client,
+        )
+        .await;
+        let error = match result {
+            Err(error) => error,
+            Ok(room) => {
+                room.shutdown().await.unwrap();
+                panic!("retired session reopened");
+            }
+        };
+        assert_eq!(error.code, squad_protocol::ErrorCode::SESSION_NOT_FOUND);
+        assert!(!session.data_dir.join("squad.db").exists());
+    }
 }

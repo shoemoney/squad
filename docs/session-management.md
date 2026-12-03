@@ -26,7 +26,7 @@ squad sessions delete <id-or-prefix> --yes --with-files
 ```
 
 Prefixes need at least eight characters and must be unique. Scripts must pass
-`--yes` to delete. Exit codes follow the command reference: 0 success or cancelled
+`--yes` to delete. JSON deletion also requires `--yes` and never prompts. Exit codes follow the command reference: 0 success or cancelled
 confirmation, 2 invalid usage/name or missing noninteractive confirmation,
 4 unknown/ambiguous session, 5 storage unavailable or session in use.
 
