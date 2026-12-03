@@ -5,6 +5,7 @@
 //! accounting, final-result validation and acknowledgement. Use `SingleAttempt`
 //! for engine-owned work; only ordinary replies may use `OrdinaryReply`.
 
+mod credentials;
 mod rate_limit;
 mod rejection;
 mod sse;
@@ -725,10 +726,11 @@ impl OpenRouterClient {
         if !response.status().is_success() {
             return Err(self.http_error(response).await);
         }
-        let value = bounded_json(response).await?;
+        let mut value = bounded_json(response).await?;
         if value.get("error").is_some() {
             return Err(self.provider_error(&value, None, &value.to_string()));
         }
+        self.redact_value(&mut value);
         Ok(value)
     }
 
@@ -921,6 +923,7 @@ impl OpenRouterClient {
             let mut refusal = false;
             let mut tool_call = false;
             let mut empty_kind = EmptyResponseKind::NoContent;
+            let mut redactor = credentials::TextRedactor::new(self.credential());
             while let Some(chunk) = bytes.next().await {
                 let chunk = chunk.map_err(|_| TransportError::Network)?;
                 if !chunk.is_empty() { yield StreamEvent::Activity; }
@@ -928,6 +931,11 @@ impl OpenRouterClient {
                     let payload = event.data;
                     if payload == "[DONE]" {
                         if !finished { Err(TransportError::Disconnected)?; }
+                        let text = redactor.finish();
+                        if !text.is_empty() {
+                            visible |= !text.trim().is_empty();
+                            yield StreamEvent::Delta { attempt, text };
+                        }
                         if !visible {
                             let kind = if empty_kind == EmptyResponseKind::Truncated && reasoning {
                                 EmptyResponseKind::ReasoningTruncated
@@ -947,10 +955,11 @@ impl OpenRouterClient {
                         yield StreamEvent::Complete { attempt };
                         return;
                     }
-                    let value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
+                    let mut value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
                     if event.is_error || value.get("error").is_some() {
                         Err(self.provider_error(&value, None, &payload))?;
                     }
+                    self.redact_value(&mut value);
                     // Only product metadata belongs in durable accounting. Routing
                     // diagnostics repeat on every chunk and are not response sources.
                     let fields = value.as_object().into_iter().flatten()
@@ -977,7 +986,7 @@ impl OpenRouterClient {
                                     if let Some(parts) = content.as_array() {
                                         reasoning |= parts.iter().any(|part| matches!(part.get("type").and_then(Value::as_str), Some("thinking" | "reasoning")));
                                     }
-                                    let text = answer_text(content);
+                                    let text = redactor.push(&answer_text(content));
                                     if !text.is_empty() {
                                         visible |= !text.trim().is_empty();
                                         yield StreamEvent::Delta { attempt, text };

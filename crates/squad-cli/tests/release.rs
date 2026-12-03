@@ -190,7 +190,10 @@ async fn run_env(
     let mut command = squad(root);
     command.envs(env.iter().copied());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
@@ -922,7 +925,10 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
     // models and doctor never open the room, so the lock does not matter.
     for command in ["models", "doctor"] {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_MODEL_A", MODEL)
             .args([command, "--data-dir", "data"])
             .output_when_ready()
@@ -1142,7 +1148,10 @@ fn doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero() {
         .unwrap();
     }
     let output = squad(root.path())
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .args(["doctor", "--data-dir", "data"])
         .output_when_ready()
         .unwrap();
@@ -1166,7 +1175,10 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
     let root = tempfile::tempdir().unwrap();
     let doctor = |seed: &str| {
         let output = squad(root.path())
-            .env("OPENROUTER_API_KEY", "fixture")
+            .env(
+                "OPENROUTER_API_KEY",
+                "offline-test-authorization-credential",
+            )
             .env("SQUAD_CENSUS_PASSES", seed)
             .args(["doctor", "--data-dir", "data"])
             .output_when_ready()
@@ -1262,7 +1274,10 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     };
     let mut command = squad(root.path());
     command
-        .env("OPENROUTER_API_KEY", "fixture")
+        .env(
+            "OPENROUTER_API_KEY",
+            "offline-test-authorization-credential",
+        )
         .env("OPENROUTER_BASE_URL", server.base_url())
         .env("SQUAD_JUDGE_MODEL", MODEL)
         .env_remove("HTTPS_PROXY")
