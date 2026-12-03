@@ -97,6 +97,8 @@ def validate_report_type(value, kind):
             return
     if kind in REPORT_CONTRACTS:
         check(isinstance(value, dict), f"nested {kind} not an object")
+        check(not {"savedResultPath", "questionEventId", "tieKey"}.intersection(value),
+              "public report exposed a private locator or tie-break seed")
         fields = REPORT_CONTRACTS[kind][1]
         known = set()
         for field, field_type, _ in fields:
