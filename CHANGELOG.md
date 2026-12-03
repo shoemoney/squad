@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.
+
 - Accept stock macOS tar with built-in xz support; require an external xz command only when the tar implementation needs it.
 
 - Keep workflow observations and accounting-day tests deterministic, avoid duplicate readiness calls for shared models, and wait for complete event commits before offering recovery.

@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Patch in progress                                                                                ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ A member is revising the saved plan against the finding ledger, recording which findings are     ┃
+          ┃ fixed or accepted. A reply usually takes seconds to a few minutes; the room shows elapsed time   ┃
+          ┃ and provider retries. Wait for the patched plan and its next-step menu.                          ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Keep waiting                                                                              ┃
+          ┃ Esc: Press twice to stop active work                                                             ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Quit choices                                                                             ┃
+          ┃ /stop: Stop the patch                                                                            ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ You can read earlier replies while the patch runs. Completed evidence remains saved if you stop. ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ /help blow_it_up: Blow It Up                                                                     ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Patch in progress · / search · Tab index                                                 ┃
+          ┃ 1-17 of 17 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

@@ -1,0 +1,24 @@
+{
+  "env": {
+    "HOME": "/Users/shoemoney/squad-review-round-11b/patch-cancel/home",
+    "PATH": "/opt/homebrew/bin:/usr/bin:/bin",
+    "TERM": "xterm-256color",
+    "LANG": "en_US.UTF-8",
+    "SQUAD_FX": "off",
+    "SQUAD_THEME": "dark",
+    "OPENROUTER_BASE_URL": "http://127.0.0.1:29549/api/v1/",
+    "OPENROUTER_API_KEY": "fixture-key",
+    "SQUAD_MODEL_MEMBER0": "fixture/member0",
+    "SQUAD_MODEL_MEMBER1": "fixture/member1",
+    "SQUAD_MODEL_MEMBER2": "fixture/member2",
+    "SQUAD_MODEL_PERPLEXITY": "perplexity/sonar-pro-search",
+    "SQUAD_JUDGE_MODEL": "fixture/judge",
+    "SQUAD_ROUNDS": "1",
+    "SQUAD_DAILY_MAX_USD": "200",
+    "SQUAD_DEBATE_CONFIRM_USD": "100"
+  },
+  "args": [
+    "/Users/shoemoney/squad-review-round-11b/squad"
+  ],
+  "cwd": "/Users/shoemoney/squad-review-round-11b/patch-cancel/cwd"
+}

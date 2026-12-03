@@ -1,0 +1,36 @@
+forge · Complete
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ cancels work; idle Ctrl+C quits.                                                                 ┃
+          ┃ forge · Complete                                                                                 ┃
+          ┃ 1 winning draft selected. Fusion by @member2 beat the best draft. Read the result and its        ┃
+          ┃ supporting evidence below.                                                                       ┃
+          ┃ Saved to write-a-concise-anno-1.md                                                               ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / b: Blow it up · quote at start                                                         ┃
+          ┃   n: Negative Nancy · quote at start                                                             ┃
+          ┃   p: Patch the holes · priced when you start · Unavailable: No surviving findings yet. Run an    ┃
+          ┃ attack, write the PRD, or leave.                                                                 ┃
+          ┃   g: Grill the plan · priced when you start                                                      ┃
+          ┃   f: Forge it · quote at start                                                                   ┃
+          ┃   r: Rematch · priced when you start                                                             ┃
+          ┃   a: Ask the champion · priced when you start · Unavailable: No champion is available. Use       ┃
+          ┃ @member at the prompt, write the PRD, or leave.                                                  ┃
+          ┃   w: Write the PRD (build spec) · quote at start                                                 ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ Tab expands or folds More actions. All offered keys work directly:                               ┃
+          ┃ 1 [b] Blow it up                                                                                 ┃
+          ┃ 2 [n] Negative Nancy                                                                             ┃
+          ┃ 3 [p] Patch the holes                                                                            ┃
+          ┃ 4 [g] Grill the plan                                                                             ┃
+          ┃ 5 [f] Forge it                                                                                   ┃
+          ┃ 6 [r] Rematch                                                                                    ┃
+          ┃ 7 [a] Ask the champion                                                                           ┃
+          ┃ 8 [w] Write the PRD (build spec)                                                                 ┃
+          ┃ Topics: Choose the next step · / search · Tab index                                              ┃
+          ┃ 1-30 of 71 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

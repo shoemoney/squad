@@ -4,6 +4,10 @@
 # official verified prebuilt binary. Unsupported platforms use cargo install.
 set -euo pipefail
 
+if [[ ${1:-} == --help ]]; then
+    echo 'Usage: scripts/ci-ensure-nextest.sh; needs the pinned Rust toolchain (run ./setup.sh first), curl, tar and shasum/sha256sum'
+    exit 0
+fi
 version="${NEXTEST_VERSION:-0.9.152}"
 if [[ "$version" != 0.9.152 ]]; then
     printf 'No verified checksum for nextest %s; update the pins first.\n' "$version" >&2
@@ -11,6 +15,7 @@ if [[ "$version" != 0.9.152 ]]; then
 fi
 bin_dir="${CARGO_HOME:-$HOME/.cargo}/bin"
 export PATH="$bin_dir:$PATH"
+command -v cargo >/dev/null 2>&1 || { echo 'Missing cargo. Run ./setup.sh and put ~/.cargo/bin on PATH, then retry.' >&2; exit 2; }
 
 if installed_version=$(cargo nextest --version 2>/dev/null) &&
     grep -q "cargo-nextest ${version}\b" <<< "$installed_version"; then
