@@ -521,6 +521,459 @@ async fn enter_only_paid_small_context_chaos_chain_saves_prd() {
     run_enter_only_chaos_chain(true).await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop() {
+    if pty_deadline::run_test(
+        "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    ) {
+        return;
+    }
+    use squad_protocol::*;
+    let root = tempfile::tempdir().unwrap();
+    let chain = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    let mut chain_env = environment(&chain.base_url);
+    chain_env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
+    let mut pty = Pty::spawn_sized(root.path(), None, &chain_env, 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\r");
+    pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+    pty.send(b"\r");
+    pty.wait_for("question", |s| s.contains("Type below"));
+    pty.send(b"Design a synthetic recovery test service\r");
+    pty.wait_for("participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    for saved in [
+        "Congratulations!",
+        "-blown-up.md",
+        "Champion patched the plan",
+        "-nancy.md",
+    ] {
+        pty.wait_for("ordinary paid chain result", |s| {
+            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+        });
+        if saved != "-nancy.md" {
+            pty.send(b"\r");
+            pty.wait_for("next paid chain quote", |s| {
+                s.contains("Continue to admission")
+            });
+            pty.send(b"\r");
+        }
+    }
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+    let session = super::session_dir(root.path());
+    let admission = guided_offline::OfflineServer::start_sized("run12-paid-admission", 0, 0, 8)
+        .await
+        .unwrap();
+    let options = config::LoadOptions {
+        env_file: None,
+        data_dir: Some(session.clone()),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: session.clone(),
+    };
+    let mut config = SquadConfig::load_with_env(
+        &options,
+        &std::collections::BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_ROUNDS".into(), "1".into()),
+        ]),
+    )
+    .unwrap();
+    config.agents = (0..4)
+        .map(|i| config::AgentConfig {
+            nick: format!("member{i}").parse().unwrap(),
+            model: format!("fixture/member{i}"),
+            persona: String::new(),
+            reasoning_effort: None,
+        })
+        .collect();
+    config.judge.model = "fixture/judge".into();
+    config.budget.daily_max_usd = 4.12;
+    config.budget.debate_confirm_usd = 200.;
+    let room = squad_core::room::RoomHandle::open_with_client(
+        config.clone(),
+        "main",
+        OpenMode::Interactive,
+        squad_agents::openrouter::OpenRouterClient::new(&admission.base_url, "fixture-key")
+            .unwrap(),
+    )
+    .await
+    .unwrap();
+    // Synthetic source matching Run 12's full-goal byte length. No private plan
+    // is embedded. A native setup refusal intentionally has no UserMessage.
+    let mut words: Vec<_> = (0..7_441).map(|i| format!("task{i:04}")).collect();
+    let base_len = "Synthetic recovery goal.\n".len()
+        + words.iter().map(String::len).sum::<usize>()
+        + words.len()
+        - 1;
+    let padding = 78_529 - base_len;
+    let count = words.len();
+    for (i, word) in words.iter_mut().enumerate() {
+        word.push_str(&"x".repeat(padding / count + usize::from(i < padding % count)));
+    }
+    let goal = format!("Synthetic recovery goal.\n{}", words.join(" "));
+    assert_eq!(goal.len(), 78_529);
+    assert_eq!(goal.split_whitespace().count(), 7_444);
+    // Native saved-material admission intentionally bypasses the 32KiB typed
+    // command parser, just as the guided follow-up route does in production.
+    room.shutdown().await.unwrap();
+    let store = squad_store::Store::open(session.join("squad.db")).unwrap();
+    let native_config = config.clone();
+    let native_goal = goal.clone();
+    let id = EventId::new();
+    let submitted = store
+        .commit(
+            id,
+            "run12-native-fixture".into(),
+            id.to_string(),
+            move |tx, group| {
+                let bindings = native_config
+                    .agents
+                    .iter()
+                    .map(|a| {
+                        (
+                            a.nick.to_string(),
+                            ExecutorBinding {
+                                model: a.model.parse().unwrap(),
+                                effort: ReasoningEffort::Low,
+                            },
+                        )
+                    })
+                    .chain(std::iter::once((
+                        "judge".into(),
+                        ExecutorBinding {
+                            model: native_config.judge.model.parse().unwrap(),
+                            effort: ReasoningEffort::High,
+                        },
+                    )))
+                    .collect();
+                let raw = "@all $bass_ackwards_prd synthetic saved material".to_owned();
+                let input = UserMessageInput {
+                    message_id: MessageId::from_event(id),
+                    text: raw.parse().unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                };
+                let parsed = ParsedInput::BassAckwardsPrd {
+                    input: parser::ConversationalInput {
+                        raw,
+                        quote: vec![],
+                        variable_updates: vec![],
+                    },
+                    participants: native_config
+                        .agents
+                        .iter()
+                        .map(|a| a.nick.clone())
+                        .collect(),
+                    end_result: native_goal,
+                    today: None,
+                };
+                squad_core::router::bass_ackwards_prd::prepare(
+                    tx,
+                    group,
+                    id,
+                    &input,
+                    &parsed,
+                    &squad_core::router::NewModeAdmission {
+                        bindings: &bindings,
+                        config: Some(&native_config),
+                        daily_max: 4_120_000,
+                        confirmation_threshold: 200.,
+                        preconfirmed: true,
+                    },
+                )
+            },
+        )
+        .unwrap()
+        .result;
+    drop(store);
+    assert!(
+        matches!(
+            submitted,
+            RequestResult::Rejected {
+                error: ErrorPayload {
+                    code: ErrorCode::DAILY_MAX_REACHED,
+                    ..
+                },
+                ..
+            }
+        ),
+        "expected a native PRD budget refusal: {submitted:?}"
+    );
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    squad_test_support::timeout(Duration::from_secs(15), "native paid PRD budget refusal", async {
+        loop {
+            if db.query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE kind='bass_ackwards_prd' AND active=0)", [], |r| r.get::<_, bool>(0)).unwrap() { break; }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }).await.unwrap();
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind LIKE 'bass_ackwards_prd.%'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    let terminal_reason: String = db.query_row(
+        "SELECT json_extract(state_json,'$.terminalReason') FROM contests WHERE kind='bass_ackwards_prd' ORDER BY rowid DESC LIMIT 1",
+        [], |r| r.get(0),
+    ).unwrap();
+    assert_eq!(terminal_reason, "daily_max_reached");
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM events WHERE kind='user.message' AND instr(payload, ?)>0",
+            [&goal],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0,
+        "refused native setup must not gain a committed user message"
+    );
+    let setup: String = db.query_row("SELECT payload FROM events WHERE kind='bass_ackwards_prd.setup' ORDER BY seq DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+    let setup: serde_json::Value = serde_json::from_str(&setup).unwrap();
+    assert_eq!(
+        setup["settings"]["endResult"].as_str().unwrap().len(),
+        78_529
+    );
+    drop(db);
+    // The recovery endpoint keeps paid models healthy. Its separate traffic
+    // log proves the PRD-specific scan filters them instead of relying on failures.
+    let refused = guided_offline::OfflineServer::start_sized("run12-paid-refusal", 0, 0, 8)
+        .await
+        .unwrap();
+    let mut refused_env = environment(&refused.base_url);
+    refused_env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
+    refused_env
+        .iter_mut()
+        .find(|(k, _)| *k == "SQUAD_DAILY_MAX_USD")
+        .unwrap()
+        .1 = "4.12";
+    let mut repair = Pty::spawn_sized(root.path(), None, &refused_env, 80, 24);
+    repair.wait_for("resumed refused PRD result", |s| {
+        s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD"))
+    });
+    capture(&repair, "run12-resumed-budget-refusal");
+    repair.send(b"\r");
+    repair.wait_for("retry quote or budget recovery", |s| {
+        s.contains("Continue to admission")
+            || s.contains("Choose different models")
+            || s.contains("Scan for a cheaper proven free")
+    });
+    if repair.contents().contains("Continue to admission") {
+        repair.send(b"\r");
+    }
+    repair.wait_for("paid budget model repair", |s| {
+        (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
+            && s.contains("selected")
+    });
+    capture(&repair, "run12-budget-model-repair");
+    repair.send(b"\r");
+    repair.wait_for("native model scan or picker", |s| {
+        s.contains("Choose models") || s.contains("Optional paid scan (billed)")
+    });
+    if repair.contents().contains("Optional paid scan (billed)") {
+        repair.send(b"\r");
+        repair.wait_for("native free model picker", |s| s.contains("Choose models"));
+    }
+    repair.wait_for("three ready free defaults", |s| {
+        s.contains("Choose models") && s.contains("3 ticked.")
+    });
+    capture(&repair, "run12-model-picker");
+    assert!(
+        !refused.ping_requests().is_empty(),
+        "native scan must make readiness calls"
+    );
+    assert!(
+        refused
+            .ping_requests()
+            .iter()
+            .all(|model| model.ends_with(":free")),
+        "a PRD free-roster repair must never ping the healthy paid defaults"
+    );
+    assert!(
+        refused
+            .probe_requests()
+            .iter()
+            .all(|request| { request["model"].as_str().unwrap().ends_with(":free") }),
+        "a PRD free-roster repair must never run paid readiness probes"
+    );
+    repair.send(b"\r");
+    repair.wait_for("native saved roster returns to PRD retry or quote", |s| {
+        (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
+            || s.contains("Continue to admission")
+    });
+    let model_save_frame = repair
+        .contents()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut saw_summary = model_save_frame.contains("extractive summary");
+    let mut saw_staged = model_save_frame.contains("smaller PRD stages");
+    let roster: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+            .unwrap();
+    let members = roster["members"].as_array().unwrap();
+    assert_eq!(
+        members.len(),
+        3,
+        "Enter must save exactly the ready free defaults"
+    );
+    assert!(
+        members
+            .iter()
+            .all(|m| m["model"].as_str().unwrap().ends_with(":free"))
+    );
+    repair.send(b"\x03");
+    assert_eq!(repair.wait_exit().exit_code(), 0);
+    assert_restored(&repair);
+    // The actual native picker wrote the roster; a fresh process clears the
+    // failed PRD's volatile pending request before its default Retry.
+    let free = &refused;
+    let mut free_env = environment(&free.base_url);
+    free_env
+        .iter_mut()
+        .find(|(k, _)| *k == "SQUAD_DAILY_MAX_USD")
+        .unwrap()
+        .1 = "4.12";
+    let mut resumed = Pty::spawn_sized(root.path(), None, &free_env, 80, 24);
+    resumed.wait_for("free roster resumed Retry or checked quote", |s| {
+        (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
+            || s.contains("Continue to admission")
+    });
+    if !resumed.contents().contains("Continue to admission") {
+        resumed.send(b"\r");
+    }
+    let mut seen_recovery = std::collections::BTreeSet::new();
+    for step in 0..6 {
+        resumed.wait_for("PRD recovery progress", |s| {
+            s.contains("PRD saved:")
+                || s.contains("Continue to admission")
+                || s.contains("Use an extractive summary")
+                || s.contains("Use a context-sized extractive")
+                || s.contains("Choose different models")
+                || s.contains("Scan for a cheaper proven free")
+        });
+        let screen = resumed.contents();
+        if screen.contains("PRD saved:") {
+            break;
+        }
+        let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+        saw_summary |= flat.contains("extractive summary");
+        saw_staged |= flat.contains("smaller PRD stages") || flat.contains("smaller-stage");
+        let key = if screen.contains("Continue to admission") {
+            if flat.contains("extractive summary") {
+                "summary quote"
+            } else {
+                "full quote"
+            }
+        } else if screen.contains("Use an extractive summary")
+            || screen.contains("Use a context-sized extractive")
+        {
+            "summary recovery"
+        } else if screen.contains("Choose different models")
+            || screen.contains("Scan for a cheaper proven free")
+        {
+            panic!("model repair repeated after a valid free roster was saved: {screen}");
+        } else {
+            panic!("unrecognized PRD recovery: {screen}");
+        };
+        assert!(
+            seen_recovery.insert(key),
+            "identical recovery state repeated: {key}: {screen}"
+        );
+        capture(&resumed, &format!("run12-recovery-{step}"));
+        resumed.send(b"\r");
+        resumed.wait_for("next distinct recovery frame", |s| {
+            s != screen
+                && (s.contains("PRD saved:")
+                    || s.contains("Continue to admission")
+                    || s.contains("Use an extractive summary")
+                    || s.contains("Use a context-sized extractive")
+                    || s.contains("Choose different models")
+                    || s.contains("Scan for a cheaper proven free"))
+        });
+    }
+    assert!(
+        saw_summary,
+        "the chosen bounded PRD must disclose its context-sized extractive summary"
+    );
+    resumed.wait_for("saved nonpartial PRD", |s| {
+        s.contains("PRD saved:") && s.contains("Now what?")
+    });
+    capture(&resumed, "run12-saved-prd");
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
+    let saved = manifest["result"]["saved"]["path"].as_str().unwrap();
+    assert!(
+        saved.ends_with(".md") && !saved.contains("partial-prd"),
+        "{saved}"
+    );
+    let document = std::fs::read_to_string(saved).unwrap();
+    for section in [
+        "## Overview",
+        "## Requirements",
+        "## Definition of done",
+        "## Dependency order",
+        "## Milestones",
+    ] {
+        assert!(
+            document.contains(section),
+            "complete PRD is missing {section}"
+        );
+    }
+    assert!(document.contains("partial coverage"));
+    assert!(
+        saw_staged,
+        "the chosen PRD must disclose its smaller stages"
+    );
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    let admitted: String = db.query_row(
+        "SELECT contest_id FROM contests WHERE kind='bass_ackwards_prd' AND json_extract(state_json,'$.state')='COMPLETE' ORDER BY rowid DESC LIMIT 1",
+        [], |r| r.get(0),
+    ).unwrap();
+    let setup = squad_store::bass_ackwards_prd::setup(&db, admitted.parse().unwrap()).unwrap();
+    assert!(
+        setup
+            .end_result
+            .contains("[Context-sized extractive summary:")
+    );
+    assert!(setup.end_result.contains("[Staged PRD:"));
+    assert!(setup.end_result.len() <= 8_192);
+    assert_eq!(
+        setup.prd_words, 600,
+        "staged output policy must be frozen in native setup"
+    );
+    assert!(setup.plan_words <= 600);
+    assert_eq!(setup.participants.len(), 3);
+    assert!(
+        setup
+            .models
+            .values()
+            .all(|binding| binding.model.as_str().ends_with(":free"))
+    );
+    let requests = free.chat_bodies();
+    assert!(requests.iter().any(|r| {
+        r["messages"]
+            .to_string()
+            .contains("Context-sized extractive summary")
+    }));
+    assert!(
+        !requests
+            .iter()
+            .any(|r| r["messages"].to_string().contains(&goal))
+    );
+    resumed.send(b"\x03");
+    assert_eq!(resumed.wait_exit().exit_code(), 0);
+    assert_restored(&resumed);
+}
+
 async fn run_enter_only_chaos_chain(paid_small_context: bool) {
     let scenario = if paid_small_context {
         "chaos-chain-paid"
@@ -775,4 +1228,119 @@ async fn keyboard_contract_root_exits_restore_terminal() {
         );
         assert_restored(&pty);
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd() {
+    if pty_deadline::run_test(
+        "guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+    ) {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("chain-paid-8192", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut env = environment(&server.base_url);
+    env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\r");
+    pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+    pty.send(b"\r");
+    pty.wait_for("brief", |s| s.contains("Type below"));
+    pty.send(b"Design an authenticated bounded offline marketplace\r");
+    pty.wait_for("participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    pty.wait_for("first-stage context refusal", |s| {
+        s.contains("Request cannot start") && s.contains("Currently selected:")
+    });
+    let session = super::session_dir(root.path());
+    {
+        let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        let small: i64 = db.query_row("SELECT COUNT(*) FROM catalog WHERE slug LIKE 'fixture/%' AND context_length=8192 AND CAST(json_extract(pricing_json,'$.prompt') AS REAL)>0", [], |r| r.get(0)).unwrap();
+        assert!(
+            small >= 4,
+            "the very first admission must use the priced 8192-token roster"
+        );
+    }
+    let deadline = std::time::Instant::now() + Duration::from_secs(45);
+    let mut capture_index = 0;
+    let mut previous = String::new();
+    let mut last_dispatched = String::new();
+    let mut disclosed_price_change = false;
+    loop {
+        let screen = pty.contents();
+        if screen != previous {
+            capture(&pty, &format!("8192-step-{capture_index:03}"));
+            capture_index += 1;
+            previous = screen.clone();
+        }
+        capture(&pty, "8192-current");
+        disclosed_price_change |=
+            screen.contains("replacing the paid roster") && screen.contains("$0");
+        if screen.contains("PRD saved:") && screen.contains("Now what?") {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "Enter-only 8192-token chain did not finish:\n{screen}"
+        );
+        let forward = screen.contains("Currently selected:")
+            || screen.contains("Scan models before choosing")
+            || (screen.contains("Choose models") && screen.contains("Save and open"))
+            || screen.contains("Type below")
+            || screen.contains("Who takes part")
+            || (screen.contains("Now what?") && screen.contains("Saved to"))
+            || screen.contains("Continue to admission")
+            || screen.contains("[Enter/Y Confirm]");
+        if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
+            pty.send(b"\r");
+            last_dispatched = screen;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(
+        disclosed_price_change,
+        "the switch from paid to free must be stated before saving"
+    );
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
+    let path = manifest["result"]["saved"]["path"].as_str().unwrap();
+    assert!(
+        path.ends_with("-prd.md") && !path.contains("partial-prd"),
+        "{path}"
+    );
+    assert!(
+        std::fs::read_to_string(path)
+            .unwrap()
+            .contains("## Requirements")
+    );
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    for kind in [
+        "judge.tournament",
+        "reply",
+        "negative_nancy.revision",
+        "bass_ackwards_prd.tree",
+    ] {
+        let replaced: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind=? AND status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL", [kind], |r| r.get(0)).unwrap();
+        assert!(
+            replaced > 0,
+            "8192-token recovery must retain chaos replacement coverage for {kind}"
+        );
+    }
+    let failed_attack: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='blow_it_up.attack' AND status='failed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(
+        failed_attack > 0,
+        "the repaired roster must still exhaust the malformed attack member"
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(pty.cooked());
 }

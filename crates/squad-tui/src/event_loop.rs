@@ -291,7 +291,9 @@ where
     app.session.restore(room.state().await);
     app.restore_plan_chain_intent();
     app.refresh_chain_references();
-    app.restore_now_what();
+    if app.input.text().is_empty() && app.guided.screen.is_none() {
+        app.restore_now_what();
+    }
     app.open_start_menu();
     app.track_completed_contests();
     app.refresh_preview();

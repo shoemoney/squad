@@ -252,6 +252,7 @@ fn list_names_every_scenario() {
         "catalog-down",
         "chaos-chain",
         "chaos-chain-paid",
+        "chain-paid-8192",
         "fail-once-429",
         "fail-once-500",
         "happy",

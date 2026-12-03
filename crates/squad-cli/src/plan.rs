@@ -167,6 +167,8 @@ async fn follow(
         Request::FollowupStart {
             request_id: EventId::new(),
             source: SavedFollowup {
+                prd_staged: false,
+                prd_free_roster: false,
                 mode,
                 question,
                 plan: Some(plan),

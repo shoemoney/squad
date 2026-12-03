@@ -111,8 +111,8 @@ impl App {
                         self.quit = true;
                     }
                 } else {
-                    picker.notice =
-                        Some("No saved sessions yet. Esc returns to your current room.".into());
+                    self.session_picker = None;
+                    self.open_start_menu();
                 }
             }
             _ => {}
@@ -147,7 +147,11 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
         ));
     }
     if picker.entries.is_empty() {
-        lines.push("No saved sessions. Esc returns to your room.".into());
+        lines.push(
+            "No saved sessions.
+> [Enter] Start work in this room · Esc back"
+                .into(),
+        );
     }
     lines.push(picker.notice.clone().unwrap_or_else(|| {
         picker

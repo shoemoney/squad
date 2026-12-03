@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Cancel is preselected. Enter or Esc cancels and keeps your draft. Press y to approve or n (or q) to cancel. Review participants, work and estimated cost, plus the upper bound. Approval does not override the daily cap.",
+    summary: "Review the highlighted choice: the panel states what Enter selects. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the daily cap.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -301,4 +301,22 @@ pub static StatusDetails: HelpTopic = HelpTopic {
         "If work failed, read its cause and use the offered recovery choices after closing this view. For a missing result, return to the room and select its saved result. Opening these details never retries a call.",
     ],
     see_also: &[HelpContext::ResultReader, HelpContext::Error],
+};
+
+#[allow(non_upper_case_globals)]
+pub static PatchRunning: HelpTopic = HelpTopic {
+    id: "patch_running",
+    title: "Patch in progress",
+    summary: "A member is revising the saved plan against the finding ledger, recording which findings are fixed or accepted. A reply usually takes seconds to a few minutes; the room shows elapsed time and provider retries. Wait for the patched plan and its next-step menu.",
+    keys: &[
+        ("Enter", "Keep waiting"),
+        ("Esc", "Press twice to stop active work"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Quit choices"),
+    ],
+    commands: &[("/stop", "Stop the patch")],
+    tips: &[
+        "You can read earlier replies while the patch runs. Completed evidence remains saved if you stop.",
+    ],
+    see_also: &[HelpContext::Composer, HelpContext::BlowItUp],
 };

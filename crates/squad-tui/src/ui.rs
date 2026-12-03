@@ -947,7 +947,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
-        preflight::render_themed(&view, &source, rect, frame.buffer_mut(), &theme);
+        preflight::render_themed_with_default(
+            &view,
+            &source,
+            rect,
+            frame.buffer_mut(),
+            &theme,
+            app.recovery_review,
+        );
     }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");

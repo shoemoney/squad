@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use squad_protocol::bass_ackwards_prd::*;
 use squad_protocol::bass_ackwards_prd::{composition, judge, output_schema, validate_output};
 use squad_protocol::*;
-use squad_store::{Result, bass_ackwards_prd as store, commit::CommitGroup};
+use squad_store::{Result, StoreError, bass_ackwards_prd as store, commit::CommitGroup};
 use std::collections::BTreeMap;
 use store::invalid;
 pub fn load_state(db: &Connection, id: ContestId) -> Result<BassAckwardsPrdState> {
@@ -201,6 +201,46 @@ pub fn steps(
     }
     Ok(out)
 }
+/// A refused PRD still owns durable typed material for Retry, model changes and resume.
+fn retain_source(
+    tx: &Transaction<'_>,
+    g: &mut CommitGroup,
+    id: EventId,
+    input: &UserMessageInput,
+    setup: &BassAckwardsPrdSetup,
+    updates: &[VariableUpdate],
+) -> Result<()> {
+    let source = squad_protocol::followup::saved_followup_source(input.text.as_str());
+    let mut settings =
+        json!({"endResult":setup.end_result,"today":setup.today,"variableUpdates":updates});
+    let mut references = Vec::new();
+    if let Some(source) = source {
+        references.extend(
+            std::iter::once(source.question)
+                .chain(source.plan)
+                .chain(source.findings.iter().copied()),
+        );
+        settings["savedFollowup"] = serde_json::to_value(source)?;
+    }
+    let seq = g.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+                contest_id: setup.contest_id,
+                kind: ContestKind::BassAckwardsPrd,
+                script_version: Text::new("bass-ackwards-prd-v1").map_err(|_| invalid())?,
+                participants: setup.participants.clone(),
+                source_event_ids: references,
+                settings,
+            }),
+        ),
+    )?;
+    squad_store::contests::associate(tx, setup.contest_id, ContestKind::BassAckwardsPrd, seq)?;
+    Ok(())
+}
 pub fn prepare(
     tx: &Transaction<'_>,
     g: &mut CommitGroup,
@@ -297,7 +337,7 @@ pub fn prepare(
     } else {
         i64::MAX
     };
-    let prd_words = if summary_context < 100_000 {
+    let prd_words = if end_result.contains("[Staged PRD:") || summary_context < 100_000 {
         600
     } else if summary_context < 192_000 {
         1200
@@ -324,7 +364,41 @@ pub fn prepare(
             .chain(std::iter::once(config.judge.model.clone()))
             .collect(),
     };
-    let priced = super::bounds::price(tx, &setup.models, &steps(&setup, &pack)?)?;
+    let priced = match super::bounds::price(tx, &setup.models, &steps(&setup, &pack)?) {
+        Ok(priced) => priced,
+        Err(error) if error.domain_code().is_some() => {
+            let mut refusal = match error {
+                StoreError::Refusal(error) => *error,
+                StoreError::DomainOwned(code, text) => super::error(code, text),
+                StoreError::Domain(code, text) => super::error(code, text),
+                _ => unreachable!(),
+            };
+            let state = BassAckwardsPrdState {
+                contest_id: contest,
+                state_version: 1,
+                state: BassAckwardsPrdStatus::Failed,
+                step_id: None,
+                round: 0,
+                artifact_event_ids: vec![],
+                terminal_reason: Some(
+                    Text::new("The retained PRD needs a smaller checked configuration.")
+                        .map_err(|_| invalid())?,
+                ),
+            };
+            save(tx, g, id, &state, None)?;
+            store::put(tx, contest, "setup", &setup)?;
+            retain_source(tx, g, id, input, &setup, &conversation.variable_updates)?;
+            refusal.contest_id = Some(contest);
+            if let Some(recovery) = &mut refusal.recovery {
+                recovery.details["preStart"] = true.into();
+            }
+            return Ok(RequestResult::Rejected {
+                request_id: id,
+                error: refusal,
+            });
+        }
+        Err(error) => return Err(error),
+    };
     let daily =
         squad_store::accounting::daily(tx, &chrono::Local::now().format("%Y-%m-%d").to_string())?;
     let (calls, reserved) = script::calls(participants.len() as u32, setup.human_review);
@@ -366,25 +440,7 @@ pub fn prepare(
     };
     save(tx, g, id, &s, None)?;
     store::put(tx, contest, "setup", &setup)?;
-    // Native scripts do not emit a UserMessage. Retain the requested goal as a
-    // canonical source event for saved-result follow-ups and session replay.
-    let source_seq = g.push(
-        tx,
-        super::envelope(
-            id,
-            Actor::System,
-            vec![Recipient::Me],
-            EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
-                contest_id: contest,
-                kind: ContestKind::BassAckwardsPrd,
-                script_version: Text::new("bass-ackwards-prd-v1").map_err(|_| invalid())?,
-                participants: participants.clone(),
-                source_event_ids: vec![],
-                settings: json!({"endResult":setup.end_result,"today":setup.today}),
-            }),
-        ),
-    )?;
-    squad_store::contests::associate(tx, contest, ContestKind::BassAckwardsPrd, source_seq)?;
+    retain_source(tx, g, id, input, &setup, &conversation.variable_updates)?;
     store::put(tx, contest, "prompts", &prompts)?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
     let seq = g.push(

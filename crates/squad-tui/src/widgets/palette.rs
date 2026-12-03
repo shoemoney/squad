@@ -82,7 +82,11 @@ pub fn render_themed(
         .unwrap_or("No matches · try an action or key · Ctrl+U clears");
     if matches.is_empty() {
         lines.push(Line::styled(
-            format!("{:<width$}", "> Edit search", width = inner.width as usize),
+            format!(
+                "{:<width$}",
+                "> [Enter] Clear search",
+                width = inner.width as usize
+            ),
             theme.selected(),
         ));
     }

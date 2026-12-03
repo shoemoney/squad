@@ -192,7 +192,12 @@ fn setup_and_no_match_search_have_visible_defaults() {
         palette.query = "no-such-action-fixture".into();
         let mut b = Buffer::empty(Rect::new(0, 0, w, h));
         squad_tui::widgets::palette::render_themed(&palette, b.area, &mut b, &a.theme);
-        assert!(text(&b).contains("> Edit search"));
+        assert!(text(&b).contains("> [Enter] Clear search"));
+        assert!(
+            b.content
+                .iter()
+                .any(|cell| cell.symbol() == ">" && cell.modifier.contains(Modifier::REVERSED))
+        );
         capture("empty-search", &b);
     }
 }
