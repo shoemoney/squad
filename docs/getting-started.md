@@ -8,9 +8,9 @@ Run `squad` in a terminal at least **80 columns × 24 rows**. If no key is confi
 
 The guided start offers **Build a plan**, **Break something**, and **Just chat**. Choose Build a plan, select Tournament, enter your question and choose participants. Read the checked summary before starting. Cost confirmation uses the displayed approval key; Enter can cancel a cost confirmation.
 
-![Existing v0.8.0 offline capture: guided plan setup, participants and tournament outcome; all responses are synthetic](media/v0.8.0/guided-start.gif)
+![Current beta offline setup: masked fixture key and free model roster; synthetic fixture](media/v0.9.0/setup.gif)
 
-This recording demonstrates the earlier stable flow; exact wording can differ on this beta. No live provider quality or current price is implied.
+This recording demonstrates the beta setup flow. No live provider quality or current price is implied.
 
 ## 🧭 After the answer
 

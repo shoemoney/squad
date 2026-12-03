@@ -55,3 +55,7 @@ The review kit's process/state harness was reused with recording and raster capt
 Coverage limits: no paid-provider calls, fresh Linux execution, successful isolated Homebrew installation, physical native-terminal capture or human screen-reader session. Runtime smoke uses bounded one-round/generation settings where supplied; it does not remeasure default-roster live prices. Published version checks use [latest release metadata](https://api.github.com/repos/shoemoney/squad/releases/latest) and the [published formula](https://raw.githubusercontent.com/shoemoney/homebrew-tap/main/Formula/squad.rb).
 
 The dedicated `~/squad-targets/readme` build directory and the fresh source clone were removed after verification. No service was stopped.
+
+## 🔄 Second-pass provenance
+
+The earlier transcripts are historical first-pass evidence. The updated branch merges current integration with both documentation branches. Fresh second-pass results are stored with the `refresh-` prefix; a historical pass is not represented as a fresh run.

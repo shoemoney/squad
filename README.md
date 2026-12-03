@@ -1,38 +1,49 @@
 <div align="center">
 
 <a id="top"></a>
-<img src="docs/media/banner.svg" alt="Squad terminal banner with model seats and a debate command" width="300">
+<img src="docs/media/banner.svg" alt="Squad terminal banner with model seats" width="300">
 
-[![Release](https://img.shields.io/github/v/release/shoemoney/squad)](https://github.com/shoemoney/squad/releases)
+![Status](https://img.shields.io/badge/status-prerelease-orange)
+![Version](https://img.shields.io/badge/version-0.9.0--beta.1-blue)
+![Language](https://img.shields.io/badge/language-Rust-orange)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Modes](https://img.shields.io/badge/modes-19-green)](#-modes)
-[![MCP](https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-purple)](docs/mcp.md)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple)
 
 </div>
 
-😖 **One model. One confident answer. No idea if it is the best.**
+😖 **Pain:** One confident answer. No way to know whether a better one was missed.
 
-✨ **Let several models attack the question blind, then keep the answer that survives.** Squad is a Rust/Ratatui terminal app that runs models through OpenRouter, with a guided path from competing plans to a saved PRD.
+✨ **Potential:** What if several models tackled the question independently, challenged the alternatives, and left you with a plan that survived?
 
-✅ **Watch the tournament.** A historical judged debate averaged **$2.81** ([two measured runs, roster and caveats](docs/costs.md#seven-member-roster-update)); this is an example, not a quote for your run.
+✅ **Proof:** One real-model guided chain cost **$1.15** on the room ledger ([2026-12-02, commit baab6cb4; one run, your cost will vary](docs/live-run-costs.md)). The recording below uses the **offline fixture with synthetic answers**, demonstrating the workflow rather than live quality or cost.
 
-![Offline tournament: model entries, peer scores, elimination and champion; synthetic responses from Squad v0.8.0](docs/media/v0.8.0/hero.gif)
+![Current beta offline tournament: blind entries, peer scores, elimination and champion; synthetic answers](docs/media/v0.9.0/hero.gif)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-The installer gets the latest stable release: **v0.8.0 when checked on 2026-12-02**. This branch is **v0.9.0-beta.1**, not a released 1.0. [Install choices and prerequisites](docs/install.md) · [Recording provenance](docs/reports/recordings-evidence/round-7/index.md). The recording uses synthetic offline responses, not a live quality benchmark.
+**Squad — many minds, one room, a plan you can take away.** A Rust/Ratatui terminal app for models competing through OpenRouter.
+
+> 🧪 **Prerelease:** this branch reports **0.9.0-beta.1**. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
 
 ## 🗺️ Contents
+
+<details open>
+<summary>📋 Explore</summary>
 
 | Start | Explore | Reference |
 |:--|:--|:--|
 | [Why Squad](#-why-it-is-different) | [Guided chain](#-the-guided-chain) | [Pricing and limits](#-pricing-and-limits) |
 | [How it works](#-how-it-works) | [All 19 modes](#-modes) | [Fail-over](#-member-fail-over) |
-| [Install](#-install) · [First run](#-first-run) | [MCP server](#-mcp-server) | [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap) |
+| [Install](#-platform-grid) · [First run](#-quick-start) | [MCP server](#-tool-server-for-coding-agents) | [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap) |
+
+</details>
 
 ## 🥋 Why it is different
+
+<details open>
+<summary>📋 Explore</summary>
 
 | With one chat | With Squad |
 |:--|:--|
@@ -43,7 +54,21 @@ The installer gets the latest stable release: **v0.8.0 when checked on 2026-12-0
 | You assemble the document yourself | Write the PRD works backward from the result and saves a document |
 | You track each call's cost elsewhere | Preflight estimates, reservations and a daily ledger live in the room |
 
+</details>
+
 Agreement does not establish truth. Peer judging and a separate judge can both miss mistakes. Trace checks supplied sources; it does not independently research the web.
+
+## 💡 Core ideas
+
+```mermaid
+mindmap
+  root((Squad))
+    Independent drafts
+    Blind comparisons
+    Explicit critique
+    Checked costs
+    Saved decisions
+```
 
 ## 🧠 How it works
 
@@ -60,9 +85,35 @@ flowchart LR
     A --> P[Saved PRD]
 ```
 
+<details>
+<summary>🔍 Follow one request</summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant Room
+    participant Store as SQLite
+    participant Models as OpenRouter models
+    You->>Room: Question and approved settings
+    Room->>Store: Commit work
+    Room->>Models: Independent assignments
+    Models-->>Room: Entries and critiques
+    Room->>Store: Persist results
+    Room-->>You: Read result and choose next step
+```
+
+</details>
+
 The app sends model requests through OpenRouter and persists room events in SQLite. [Mechanism checks and offline verification](docs/install-proof/README.md) · [Mode reference](docs/modes/README.md).
 
 ## 🧭 The guided chain
+
+![Current beta start menu: Build a plan, Break something, Just chat and mode preview; offline synthetic fixture](docs/media/v0.9.0/start-menu.gif)
+
+
+<details open>
+<summary>📋 Explore</summary>
 
 | Step | What happens |
 |:--|:--|
@@ -72,11 +123,16 @@ The app sends model requests through OpenRouter and persists room events in SQLi
 | **Negative Nancy** | Attack, rewrite and attack again |
 | **Write the PRD** | Turn the current material into a dependency-ordered document; read the saved result |
 
+</details>
+
 Follow the highlighted action after each result. You can choose Write the PRD earlier or open More actions. Refusals can offer a smaller summary, staged PRD, different models or an editable brief; each changes what is admitted and is checked again before dispatch.
 
-![Offline chain: stale-worker finding, fenced-write patch and saved PRD headings; synthetic responses from Squad v0.8.0](docs/media/v0.8.0/chain.gif)
+![Offline chain: stale-worker finding, fenced-write patch and saved PRD headings; synthetic responses from Squad 0.9.0-beta.1](docs/media/v0.9.0/chain.gif)
 
 ## 🥊 Modes
+
+<details open>
+<summary>📋 Explore</summary>
 
 | Mode | What you get |
 |:--|:--|
@@ -100,9 +156,20 @@ Follow the highlighted action after each result. You can choose Write the PRD ea
 | 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
 | 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
 
+</details>
+
 Use `squad modes` for the offline inventory. [Input formats and detailed mode pages](docs/modes/README.md). Negative Nancy also accepts `$why_it_fails`.
 
+## 📖 Read the result
+
+![Current beta saved-result reader: filename, champion, answer, rankings and navigation; offline synthetic fixture](docs/media/v0.9.0/result-reader.gif)
+
+The saved document leads with the result. Supporting evidence and Run details stay available. [Sessions and saved files](docs/getting-started.md#-sessions-and-saved-files).
+
 ## 💸 Pricing and limits
+
+<details open>
+<summary>📋 Explore</summary>
 
 | Before you start | What it means |
 |:--|:--|
@@ -112,9 +179,14 @@ Use `squad modes` for the offline inventory. [Input formats and detailed mode pa
 | **Daily limit** | `SQUAD_DAILY_MAX_USD` defaults to **$150**; each attempt must fit its reservation before dispatch |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 
+</details>
+
 Paid models spend your OpenRouter credit. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 
 ## 🛟 Member fail-over
+
+![Current beta free preview, Gemini failure, OpenAI takeover and completed patch; offline synthetic fixture](docs/media/v0.9.0/member-failover.gif)
+
 
 When an eligible step exhausts its attempts, Squad can replace the failed model with another room member, preserving the role and input. Paid replacements must fit the original call bound; free replacements stay free. Completed work is retained and recovery is disclosed.
 
@@ -125,7 +197,7 @@ A peer ballot stays with its assigned voter, and Tune keeps its frozen executor.
 
 </details>
 
-## 🔌 MCP server
+## 🔌 Tool server for coding agents
 
 ```bash
 squad mcp
@@ -135,17 +207,7 @@ Use the same roster and daily budget from a coding client over stdio or authenti
 
 [Server, cost authorization and limitations](docs/mcp.md) · [Client configurations](docs/mcp-clients.md) · [Offline examples](docs/mcp-fixture-examples.md).
 
-## 📦 Install
-
-| Platform | Prerequisites | Route |
-|:--|:--|:--|
-| macOS Apple silicon | Bash, curl, trusted certificates, tar and xz | One-line installer above, [Homebrew or manual archive](docs/install.md) |
-| Linux x64 | Same tools; **glibc 2.35+** | Installer, [Homebrew or manual archive](docs/install.md) |
-| Source on supported platforms | Git, pinned Rust **1.99.1**, a C compiler/linker; Xcode Command Line Tools on macOS | [Locked Cargo build](docs/install.md#from-source) |
-
-No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula, currently v0.8.0; the tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
-
-## 🚀 First run
+## 🚀 Quick start
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -154,11 +216,53 @@ squad
 
 You should see key setup if no key is configured, then the model picker and guided start. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
 
-![Offline guided start: Build a plan, tournament setup, participants, scores and champion in Squad v0.8.0](docs/media/v0.8.0/guided-start.gif)
+![Offline setup: masked fixture key followed by free model roster in the current beta](docs/media/v0.9.0/setup.gif)
 
 [First-run walkthrough and keys](docs/getting-started.md). `squad doctor` checks setup offline; `squad -r` resumes the newest session. A bare `squad` starts a new session.
 
+## ⌨️ Command reference
+
+<details open>
+<summary>📋 Explore</summary>
+
+| Command | Purpose |
+|:--|:--|
+| `squad modes` | List available modes offline |
+| `squad run` | Run a planning chain headless |
+| `squad theme` | List or create themes |
+| `squad setup` | Configure a key and roster |
+| `squad mcp` | Serve the tool protocol |
+| `squad send` | Submit a room message |
+| `squad export` | Export saved results |
+| `squad catalog` | Browse the model catalog |
+| `squad models` | Print the roster |
+| `squad sessions` | List saved sessions |
+| `squad doctor` | Check setup |
+| `squad help` | Show command help |
+
+</details>
+
+Generated from the branch binary's `--help`; [captured output](docs/install-proof/branch-offline.txt). Use `squad <command> --help` for flags.
+
+## 📦 Platform grid
+
+<details open>
+<summary>📋 Explore</summary>
+
+| Platform | Prerequisites | Route |
+|:--|:--|:--|
+| macOS Apple silicon | Bash, curl, trusted certificates, tar and xz | One-line installer above, [Homebrew or manual archive](docs/install.md) |
+| Linux x64 | Same tools; **glibc 2.35+** | Installer, [Homebrew or manual archive](docs/install.md) |
+| Source on supported platforms | Git, pinned Rust **1.99.1**, a C compiler/linker; Xcode Command Line Tools on macOS | [Locked Cargo build](docs/install.md#from-source) |
+
+</details>
+
+No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula, currently v0.8.0; the tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
+
 ## 🔧 Troubleshooting
+
+<details open>
+<summary>📋 Explore</summary>
 
 | You see | Next step |
 |:--|:--|
@@ -170,22 +274,57 @@ You should see key setup if no key is configured, then the model picker and guid
 | `Terminal too small` | Resize to at least **80×24** |
 | Plain mode explains headless alternatives | Use `squad modes`, `squad send` or MCP; plain mode is not the full interactive wizard |
 
+</details>
+
 [Real error messages and recovery commands](docs/troubleshooting.md) · [Terminal support](docs/terminal-support.md) · [Accessibility and scripting](docs/accessibility-and-scripting.md).
 
 ## 📍 Roadmap
 
+```mermaid
+flowchart LR
+    D[Guided workflows implemented] --> V[Beta validation in progress]
+    V --> R[Planned stable release]
+```
+
+
+<details open>
+<summary>📋 Explore</summary>
+
 | State | Work |
 |:--|:--|
-| ✅ Done | Guided chain, 19 modes, free setup, saved reports and MCP review tools |
-| 🚧 In progress | v0.9.0-beta.1 validation: readable results, checked recovery and member fail-over |
-| 📋 Planned | 1.0 release after validation; broader platform and human accessibility verification |
+| ✅ Done | Guided chain and saved PRD — [green offline journey](docs/install-proof/offline-journeys.json); [scoped integration checks](docs/reports/v0.9.0-beta.1/report.md) |
+| 🔨 In progress | v0.9.0-beta.1 validation: readable results, checked recovery and member fail-over |
+| ⬜ Planned | 1.0 release after validation; broader platform and human accessibility verification |
+
+</details>
 
 [Beta release-note draft](docs/release/notes-v0.9.0-beta.1.md) · [1.0 release-note draft](docs/release/notes-v1.0.0.md) · [Changelog](CHANGELOG.md). These are plans, not release promises.
+
+## 🧪 Evidence and limits
+
+<details open>
+<summary>📋 Explore</summary>
+
+| Evidence | Scope |
+|:--|:--|
+| [Offline review kit](docs/review-kit/v2/README.md) | Executable recovery, setup and lifecycle journeys; synthetic providers |
+| [Integration and end-to-end journeys](docs/reports/v0.9.0-beta.1/report.md) | Revision-specific focused passes, recovery journeys and unresolved review findings |
+| [Security review](docs/reports/m6-ops-security.md) | Recorded operations/security checks at its stated revision |
+| [Live chain ledger](docs/live-run-costs.md) | Recorded real-model cost, separate from synthetic recordings |
+| [Branch verification](docs/install-proof/README.md) | Install attempts, offline checks and remaining gaps |
+
+</details>
 
 ## 📄 License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
+## 🤝 Contributing
+
+🐛 [Report a bug](https://github.com/shoemoney/squad/issues) with your version, terminal and reproduction steps. Keep credentials and private prompts out of reports. Build with the pinned toolchain and run the relevant checks before proposing a change.
+
 ---
+
+🥊 Bring a question. Leave with fewer untested assumptions.
 
 [Report a bug](https://github.com/shoemoney/squad/issues) · [Releases](https://github.com/shoemoney/squad/releases) · [Back to top](#top)
