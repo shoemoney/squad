@@ -645,7 +645,7 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     for s in doc
         .secs
         .iter()
-        .filter(|s| s.title.contains(" · debate ") && s.title.contains("· round "))
+        .filter(|s| s.title.contains("· round ") && !s.title.starts_with("Debate "))
     {
         appendix.push_str(&sec_md(s, 0));
     }
@@ -1143,15 +1143,6 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let stop = doc
         .index("Committed proposals and tally inputs")
         .unwrap_or(doc.secs.len());
-    let names: Vec<(String, String)> = h1
-        .body
-        .lines()
-        .filter_map(|l| l.strip_prefix("- "))
-        .filter_map(|l| {
-            let (id, rest) = l.split_once(": ")?;
-            Some((id.to_owned(), rest.split(" — ").next()?.to_owned()))
-        })
-        .collect();
     let winner = h1
         .body
         .lines()
@@ -1165,15 +1156,8 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .nth(1)
         .unwrap_or("")
         .to_owned();
-    let label = names
-        .iter()
-        .find(|(id, _)| *id == winner)
-        .map_or(winner.clone(), |(_, n)| n.clone());
-    let mut named_body = h1.body.replace("DECIDE\n", "");
-    for (id, name) in &names {
-        named_body = super::readable::replace_word(&named_body, id, name);
-    }
-    let mut body = clean(&named_body);
+    let label = winner;
+    let mut body = clean(&h1.body.replace("DECIDE\n", ""));
     for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));

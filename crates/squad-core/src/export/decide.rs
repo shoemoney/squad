@@ -23,7 +23,7 @@ fn matrix_text_names(
     }
     writeln!(
         s,
-        "{} · margin {:.2} points · {} members rank the leader first",
+        "{} · margin {:.2} points · {} members rank the leader first.",
         if m.robust { "robust" } else { "fragile" },
         m.margin,
         m.member_support
@@ -69,7 +69,12 @@ fn matrix_text_names(
         }
         s.push('\n');
     }
-    s.push_str("\nWHAT FLIPS IT\n\n| Removed criterion | Ranking |\n|---|---|\n");
+    s.push_str("\nWHAT FLIPS IT\n\n");
+    if m.leave_one_out.is_empty() {
+        s.push_str("No criterion-removal scenarios found.\n");
+    } else {
+        s.push_str("Criterion-removal scenarios (including unchanged leaders):\n\n| Removed criterion | Ranking |\n|---|---|\n");
+    }
     for l in &m.leave_one_out {
         writeln!(
             s,
@@ -83,7 +88,11 @@ fn matrix_text_names(
         )
         .expect("string");
     }
-    s.push_str("\n| Criterion | Rival | Overtakes when weight |\n|---|---|---:|\n");
+    if m.flips.is_empty() {
+        s.push_str("\nWeight changes that flip the leader: None found.\n");
+    } else {
+        s.push_str("\n| Criterion | Rival | Overtakes when weight |\n|---|---|---:|\n");
+    }
     for f in &m.flips {
         writeln!(
             s,
@@ -138,7 +147,11 @@ pub fn report_text(r: &DecideReport) -> String {
     };
     let mut out = String::from("DECIDE\n\nOPTIONS\n");
     for o in &r.options {
-        writeln!(out, "- {} — {}", o.name, o.description).expect("string");
+        if o.description.trim().is_empty() {
+            writeln!(out, "- {}", o.name).expect("string");
+        } else {
+            writeln!(out, "- {} — {}", o.name, o.description).expect("string");
+        }
     }
     out.push_str("\nRUBRIC\n\n");
     for c in &r.rubric.kept {
@@ -164,6 +177,9 @@ pub fn report_text(r: &DecideReport) -> String {
     }
     if let Some(e) = &r.explanation {
         out.push_str("\nFlip conditions\n");
+        if e.flip_conditions.is_empty() {
+            out.push_str("None found.\n");
+        }
         for f in &e.flip_conditions {
             writeln!(
                 out,
@@ -175,6 +191,9 @@ pub fn report_text(r: &DecideReport) -> String {
             .expect("string");
         }
         out.push_str("\nDissents\n");
+        if e.dissents.is_empty() {
+            out.push_str("None found.\n");
+        }
         for d in &e.dissents {
             writeln!(
                 out,
@@ -190,6 +209,9 @@ pub fn report_text(r: &DecideReport) -> String {
             .expect("string");
         }
         out.push_str("\nEvidence gaps\n");
+        if e.evidence_gaps.is_empty() {
+            out.push_str("None found.\n");
+        }
         for gap in &e.evidence_gaps {
             writeln!(out, "- {gap}").expect("string");
         }

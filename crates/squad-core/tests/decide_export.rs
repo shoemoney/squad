@@ -69,6 +69,29 @@ fn terminal_report_names_options_and_criteria_in_every_comparison() {
     assert!(!text.contains("internal-"), "{text}");
     assert!(text.contains("5.00*"));
     assert_eq!(report.matrix.winner.as_deref(), Some("internal-option-a"));
+    let saved = squad_core::export::result::render(
+        &format!("# Decide\n\n{text}"),
+        squad_protocol::ContestKind::Decide,
+        &Default::default(),
+    );
+    assert!(
+        saved.contains("- Cost: Lower running cost is better"),
+        "{saved}"
+    );
+    assert!(!saved.contains("Lower running cost is better (weight 100%; support 3):"));
+    let mut empty = report.clone();
+    empty.matrix.flips.clear();
+    empty.explanation.as_mut().unwrap().flip_conditions.clear();
+    empty.explanation.as_mut().unwrap().dissents.clear();
+    empty.explanation.as_mut().unwrap().evidence_gaps.clear();
+    let empty = squad_core::export::decide::report_text(&empty);
+    assert!(empty.contains("Weight changes that flip the leader: None found."));
+    for section in ["Flip conditions", "Dissents", "Evidence gaps"] {
+        assert!(
+            empty.contains(&format!("{section}\nNone found.")),
+            "{empty}"
+        );
+    }
     // Equal display names must not merge score cells or change committed arithmetic.
     report.options[1].name = "SQLite".into();
     let duplicate_names = squad_core::export::decide::report_text(&report);
