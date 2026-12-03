@@ -535,12 +535,13 @@ class Provider:
 
 class BillingProxy:
     """Loopback fixture adapter with deterministic charges near the daily cap."""
-    def __init__(self, provider, charge=.02, hold_catalog=False, context=None, rich_reports=False):
+    def __init__(self, provider, charge=.02, hold_catalog=False, context=None, rich_reports=False, pricing_extra=None):
         self.provider, self.charge = provider, charge
         self.posts = []
         self.hold_catalog = hold_catalog
         self.context = context
         self.rich_reports = rich_reports
+        self.pricing_extra = pricing_extra
         self.catalog_started, self.catalog_release = threading.Event(), threading.Event()
 
     def __enter__(self):
@@ -550,6 +551,7 @@ class BillingProxy:
         hold_catalog, catalog_started, catalog_release = self.hold_catalog, self.catalog_started, self.catalog_release
         context = self.context
         rich_reports = self.rich_reports
+        pricing_extra = self.pricing_extra
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *_):
@@ -579,11 +581,14 @@ class BillingProxy:
                     data = response.read()
                     if rich_reports and self.command == "POST" and self.path.endswith("/chat/completions"):
                         data = rich_report_response(body, data)
-                    if context is not None and self.path.startswith("/api/v1/models"):
+                    if (context is not None or pricing_extra is not None) and self.path.startswith("/api/v1/models"):
                         catalog = json.loads(data)
                         for model in catalog["data"]:
-                            model["context_length"] = context
-                            model["supported_parameters"] = [p for p in model["supported_parameters"] if p != "reasoning"]
+                            if context is not None:
+                                model["context_length"] = context
+                                model["supported_parameters"] = [p for p in model["supported_parameters"] if p != "reasoning"]
+                            if pricing_extra is not None:
+                                model["pricing"].update(pricing_extra)
                         data = json.dumps(catalog).encode()
                     # Both streamed usage and the accounting lookup agree.
                     if charge is not None:
@@ -1142,6 +1147,11 @@ async def export_case():
             check(code == 0 and output.read_text() == stdout, f"file roundtrip failed: {err}")
             check(out.strip() == str(output), "export stdout did not contain destination")
             check(output.stat().st_mode & 0o077 == 0, "export permissions not private")
+            output.write_text("old public file with longer stale content")
+            output.chmod(0o644)
+            code, _, err = await cli(home, provider, "export", "room", "-o", str(output))
+            check(code == 0 and output.read_text() == stdout, f"existing export was not replaced exactly: {err}")
+            check(output.stat().st_mode & 0o077 == 0, "existing export retained public permissions")
             link = home / "link.md"
             link.symlink_to(output)
             code, _, _ = await cli(home, provider, "export", "room", "-o", str(link))
@@ -1598,6 +1608,31 @@ async def startup_no_probes_case(transport):
             check(ledger(directory) == 1, "read-only metadata or startup checks changed the ledger")
 
 
+async def redaction_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-redaction-") as directory:
+        async with Provider() as provider:
+            # The known synthetic credential appears as a provider-owned map
+            # key. Neither this check nor the fixture reads credential files.
+            with BillingProxy(provider, charge=None, pricing_extra={"fixture-key": "0"}) as wire:
+                async with Server(directory, provider, transport) as server:
+                    roster = await server.tool("squad_roster", {})
+                    check("fixture-key" not in json.dumps(roster), "credential survived in a structured property name")
+                    check(all(model["pricing"].get("[REDACTED]") == "0" for model in roster["models"]),
+                          "property-name redaction lost the associated safe value")
+                check(not wire.posts, "redaction inspection generated provider work")
+    with tempfile.TemporaryDirectory(prefix="squad-redaction-closed-") as directory:
+        async with Provider() as provider:
+            with BillingProxy(provider, charge=None) as wire:
+                async with Server(directory, provider, transport, OPENROUTER_API_KEY="text") as server:
+                    # Reject before catalog loading: a matching provider schema
+                    # key would be scrubbed earlier by the transport as well.
+                    # Scrubbing this refusal invalidates the MCP discriminator.
+                    refusal = await server.tool(DIRECT[0], {**direct_args(DIRECT[0]), "rounds": {}}, error=True)
+                    check("Cannot encode redacted result" in refusal["message"], "invalid scrubbed protocol did not fail closed")
+                    check("Invalid review arguments" not in refusal["message"], "unsafe original result was returned as fallback")
+                check(not wire.posts, "redaction fallback generated provider work")
+
+
 async def attack_recovery_case(transport):
     for scenario in ("attack-degraded", "attack-fallback", "attack-unruled"):
         with tempfile.TemporaryDirectory(prefix="squad-attack-recovery-") as directory:
@@ -1791,6 +1826,11 @@ async def logs_case():
                     check(log.stat().st_mode & 0o077 == 0, "ordinary log permissions not private")
                     for line in log_text.splitlines():
                         check("level" in json.loads(line), "invalid structured log record")
+                    log.chmod(0o644)
+                args = ["--bus-log", str(path), "-r", "send", "@member0 Second log event", "--json"]
+                code, _, err = await cli(home, provider, *args, SQUAD_LOG="debug")
+                check(code == 0, f"reopening existing logs failed: {err}")
+                check(all(log.stat().st_mode & 0o077 == 0 for log in logs), "existing ordinary log remained public")
             ledger(home)
 
 
@@ -2065,6 +2105,8 @@ ALIASES = {
     "data-option-export-scope": ["data-export-room-roundtrip", "data-export-debate", "data-export-tournament"],
     "data-option-export-id": ["data-export-debate", "data-export-tournament"],
     "data-option-export-output": ["data-export-room-roundtrip"],
+    "data-export-existing-permissions": ["data-export-room-roundtrip"],
+    "data-logs-existing-permissions": ["data-logs"],
 }
 
 
@@ -2272,6 +2314,7 @@ async def main():
         await case(f"mcp-{transport}-free-paid", free_paid_case, transport)
         await case(f"mcp-{transport}-alias-pin-refusal", alias_pin_case, transport)
         await case(f"mcp-{transport}-startup-no-probes", startup_no_probes_case, transport)
+        await case(f"mcp-{transport}-redaction", redaction_case, transport)
         await case(f"mcp-{transport}-attack-recovery", attack_recovery_case, transport)
         await case(f"mcp-{transport}-rich-report", rich_report_case, transport)
         await case(f"mcp-{transport}-ceiling", ceiling_case, transport)

@@ -23412,5 +23412,7 @@
     "buildJobs": 6,
     "targetDirectory": "/Users/shoemoney/squad-targets/e2e-data",
     "targetRemoved": true
-  }
+  },
+  "appliesToIntegrationBase": "50f98d5eee32f1ca1011845906d881a807b91038",
+  "currentMergedHeadStatus": "STALE: newer integration merged; rebuilding and rerunning"
 }

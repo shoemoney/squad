@@ -1,3 +1,5 @@
+**Current merged head: verification in progress. The results below belong to the previous integration base.**
+
 MCP/data release evidence contains **459 feature rows: 430 PASS, 22 XFAIL and 7 GAP**. There are no unexpected binary-suite failures. The JSON records 125 distinct binary case IDs: 103 pass and 22 expose named defects. XFAIL and GAP both make the release runner exit nonzero.
 
 The [feature inventory](features-mcp-data.md) maps code locations to assertions. The [JSON evidence](results-mcp-data.json) contains field observations, complete historical schema definitions, the release checksum receipt, and execution provenance. One complete runner plus supplements of stronger report, branch and all-request probe assertions used frozen copies of the same executable, SHA-256 `1903609739c7cfd2d5302240b59755c90c857b092b9ca35732ab117080aa1f6f`. Every case uses isolated storage and loopback fixtures. No real provider calls are needed.
@@ -33,4 +35,4 @@ An earlier gate passed formatting and Clippy but reported 16 deadline failures: 
 
 The complete local gate log is `/tmp/squad-mcp-data-final-gate.log`; its SHA-256 is recorded in the JSON. The workspace failure is separate from the binary evidence table and remains a release blocker.
 
-The dedicated build target was removed after every owned test process exited. No service was stopped. A final fetch confirmed the integration base remained unchanged.
+The dedicated build target was removed after every owned test process exited. No service was stopped. Integration advanced before the final merge. The evidence above applies to base 50f98d5; the merged MCP/export/credential changes are being rebuilt and verified separately.
