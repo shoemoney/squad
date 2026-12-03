@@ -22,11 +22,11 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot read model availability choices.",
-        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. Your validated key may already be saved privately; model selections are unchanged. Enter chooses try later, p opens paid scan consent, and Esc or q exits.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. The key is only in memory. Enter explicitly saves it and exits, p opens paid consent without saving, and Esc or q exits without saving.",
     ),
     (
         "Cannot draw model availability choices.",
-        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. Your validated key may already be saved privately; model selections are unchanged. Enter chooses try later, p opens paid scan consent, and Esc or q exits.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. The key is only in memory. Enter explicitly saves it and exits, p opens paid consent without saving, and Esc or q exits without saving.",
     ),
     (
         "The parent path is not a directory. Choose another file or continue session-only.",
@@ -78,11 +78,11 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot draw setup choices.",
-        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. Existing model selections are kept; a key that already validated may have been saved privately. Continue setup is the safe default when the choices can be displayed.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. Nothing is saved until you explicitly choose to save. Continue setup is the safe default when the choices can be displayed.",
     ),
     (
         "Cannot read setup choices.",
-        "Check terminal input and restart squad setup. Model selections are kept; a key that already validated may have been saved privately. Enter or Esc keeps editing when the choices can accept input; q explicitly quits setup.",
+        "Check terminal input and restart squad setup. Nothing is saved until you explicitly choose to save. Enter or Esc keeps editing when the choices can accept input; q explicitly quits setup.",
     ),
     (
         "Cannot create configuration directory.",
@@ -94,19 +94,19 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot draw catalog update.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot draw model picker.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot draw setup scan.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot draw setup.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot prepare existing settings privately.",
@@ -114,7 +114,7 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot read catalog input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot read configuration file.",
@@ -126,19 +126,19 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot read picker input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot read price-check input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot read scan input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot read setup input.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot replace configuration.",
@@ -150,11 +150,11 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot start setup screen.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Cannot start setup terminal.",
-        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Validated keys are saved privately before model checks; model selections wait for confirmation.",
+        "Run setup in a real interactive terminal at least 80 columns by 24 rows. Check terminal input/output, then restart squad setup. Nothing is saved until setup finishes or you explicitly save the key and try later.",
     ),
     (
         "Could not reach OpenRouter; check connectivity and retry.",

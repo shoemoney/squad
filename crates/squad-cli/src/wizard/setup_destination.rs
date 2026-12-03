@@ -251,7 +251,7 @@ pub(super) async fn choose_after_failure(
             row(
                 'p',
                 "Choose a writable settings file",
-                "Type an explicit path; the validated key is saved privately before model checks.",
+                "Type an explicit writable path. Nothing is saved until you choose to save.",
                 DestinationAction::File,
             ),
             row(

@@ -1,4 +1,4 @@
-//! First-run setup: validated credentials persist privately before model selection.
+//! Setup writes credentials only after an explicit save choice.
 mod credential;
 mod quota;
 mod setup_destination;
@@ -677,8 +677,6 @@ async fn run_inner(
     let mut tone = Tone::Plain;
     let mut free_only = prd_free_recovery;
     let mut validated = false;
-    let mut persisted_key: Option<(PathBuf, String)> = None;
-    let mut pending_key_error: Option<String> = None;
     if existing.is_some() {
         let theme = setup_theme(guard.capabilities().background);
         terminal
@@ -798,7 +796,7 @@ async fn run_inner(
                         tone = Tone::Plain;
                     }
                     bindings::HELP_FUNCTION => {
-                        status="Paste your key, then press Enter to check it. A validated key is saved privately now; model selections change only after confirmation. Esc opens Quit setup; Enter keeps editing.".into();
+                        status="Paste your key, then press Enter to check it. Nothing is saved until you finish setup or explicitly choose to save the key and try later. Esc opens Quit setup; Enter keeps editing.".into();
                         tone = Tone::Plain;
                     }
                     KeyCode::Char(_) if append_key_text(&mut key, &event) => {}
@@ -860,20 +858,9 @@ async fn run_inner(
                                 .map_err(|_| "Cannot draw setup.")?;
                             tokio::select! {
                                 result=&mut validation, if completed.is_none() => {
-                                    // The network answer may arrive while help is open.
-                                    // Save immediately; help must not delay credential retention.
-                                    if result.is_ok() && !session_only {
-                                        match credential::save(&path,&candidate_key) {
-                                            Ok(()) => {
-                                                persisted_key=Some((path.clone(),candidate_key.clone()));
-                                                KEY_SAVED.store(true,std::sync::atomic::Ordering::SeqCst);
-                                            },
-                                            Err(reason) => pending_key_error=Some(reason),
-                                        }
-                                    }
                                     if let Some(help) = &mut checking_help {
                                         help.set_origin_notice(match &result {
-                                            Ok(_) => if session_only { "The key was accepted for this session only. Close help to choose model checks. Model selections are unchanged.".into() } else if pending_key_error.is_some() { "The key was accepted, but could not be saved. Close help to choose a writable file or continue for this session only.".into() } else { "The key was accepted and saved privately. Close help to choose model checks. Model selections are unchanged.".into() },
+                                            Ok(_) => "The key was accepted. Close help to continue to model checks. Nothing is saved yet.".into(),
                                             Err(cause) => format!("{}
 {}
 Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::help::setup::repair(cause).unwrap_or("Check the provider and retry, or exit setup.")),
@@ -927,39 +914,6 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             if status.starts_with("Key rejected") && !key.is_empty() {
                 status = "Previous key was rejected. Press Enter to check this one.".into();
                 tone = Tone::Plain;
-            }
-        }
-        // Credential persistence is independent of model scans or selection.
-        // A late filesystem failure returns to destination choices before any
-        // catalog or model request, retaining the validated key in memory.
-        while !session_only && persisted_key.as_ref() != Some(&(path.clone(), key.clone())) {
-            match pending_key_error
-                .take()
-                .map_or_else(|| credential::save(&path, &key), Err)
-            {
-                Ok(()) => {
-                    persisted_key = Some((path.clone(), key.clone()));
-                    KEY_SAVED.store(true, std::sync::atomic::Ordering::SeqCst);
-                }
-                Err(reason) => {
-                    let Some((chosen, memory_only)) = setup_destination::choose_after_failure(
-                        path.clone(),
-                        reason,
-                        options,
-                        &mut terminal,
-                        &mut guard,
-                        &mut pending,
-                    )
-                    .await?
-                    else {
-                        return Ok(None);
-                    };
-                    path = chosen;
-                    session_only = memory_only;
-                    options.env_file = Some(path.clone());
-                    key_destination =
-                        (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
-                }
             }
         }
         let mut include_paid = !free_only
@@ -1095,7 +1049,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 }
                 if stopped(&input) {
                     validated = false;
-                    status = "Key kept. Model selections unchanged. Edit the key or press Enter to check again.".into();
+                    status = "Key not saved. Edit it or press Enter to check again.".into();
                     tone = Tone::Plain;
                     continue 'setup;
                 }
@@ -1223,7 +1177,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 result=&mut check, if completed_scan.is_none()=>{
                     let result = result.map_err(|e|e.to_string())?;
                     if let Some(help) = &mut scan_help {
-                        help.set_origin_notice("Model checks finished. Close help to choose models. The validated key is kept; model selections are unchanged.".into());
+                        help.set_origin_notice("Model checks finished. Close help to inspect the results and choose models. Nothing is saved yet.".into());
                         completed_scan = Some(result);
                     } else { break result; }
                 },
@@ -1357,29 +1311,60 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
             };
         }
-        if !reuse_session && unavailable::no_usable(&picker) {
-            match unavailable::choose(
-                &picker,
-                quota_notice.as_ref(),
-                session_only,
-                &mut terminal,
-                &mut guard,
-                &mut pending,
-            )
-            .await?
-            {
-                unavailable::Decision::Later | unavailable::Decision::Quit => return Ok(None),
-                unavailable::Decision::Paid => {
-                    if free_only {
-                        // A free-tier/no-credit key cannot approve paid work.
-                        // Keep its saved credential while offering a funded key.
-                        validated = false;
-                        status="This key has no paid credits. Add credits at OpenRouter or enter a funded key, then check it to review the paid scan price. Esc opens Quit setup.".into();
-                        tone = Tone::Plain;
+        if !reuse_session && quota_notice.is_some() && unavailable::no_usable(&picker) {
+            loop {
+                match unavailable::choose(
+                    &picker,
+                    quota_notice.as_ref(),
+                    session_only,
+                    &mut terminal,
+                    &mut guard,
+                    &mut pending,
+                )
+                .await?
+                {
+                    unavailable::Decision::Later => {
+                        if session_only {
+                            return Ok(None);
+                        }
+                        match credential::save(&path, &key) {
+                            Ok(()) => {
+                                KEY_SAVED.store(true, std::sync::atomic::Ordering::SeqCst);
+                                return Ok(None);
+                            }
+                            Err(reason) => {
+                                let Some((chosen, memory_only)) =
+                                    setup_destination::choose_after_failure(
+                                        path.clone(),
+                                        reason,
+                                        options,
+                                        &mut terminal,
+                                        &mut guard,
+                                        &mut pending,
+                                    )
+                                    .await?
+                                else {
+                                    return Ok(None);
+                                };
+                                path = chosen;
+                                session_only = memory_only;
+                                options.env_file = Some(path.clone());
+                                key_destination = (!session_only)
+                                    .then(|| squad_tui::startup::path_line(&path, 48));
+                            }
+                        }
                     }
-                    prefer_paid_scan = true;
-                    force_scan = true;
-                    continue 'setup;
+                    unavailable::Decision::Quit => return Ok(None),
+                    unavailable::Decision::Paid => {
+                        if free_only {
+                            validated = false;
+                            status="This key has no paid credits. Add credits at OpenRouter or enter a funded key, then check it to review the paid scan price. Esc opens Quit setup. Nothing is saved yet.".into();
+                            tone = Tone::Plain;
+                        }
+                        prefer_paid_scan = true;
+                        force_scan = true;
+                        continue 'setup;
+                    }
                 }
             }
         }

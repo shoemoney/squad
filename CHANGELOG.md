@@ -49,7 +49,7 @@ All notable changes to Squad will be documented in this file, following
 
 - Keep the chosen paid roster on Enter when the projected whole-chain worst case exceeds the limit; default to stage-by-stage quotes and leave class changes explicit.
 
-- Save validated credentials privately before model scans; keep settings intact and offer a working try-later, paid-consent or quit choice when no free model is usable, with explicit account-quota reset times.
+- Offer an explicit private-key save when free scans are exhausted, with local account-quota reset times, fresh paid consent and a no-save exit; keep every cancellation and existing model setting unchanged.
 - Show numeric likely and maximum prices before every paid chain stage, including Patch and repaired rosters; include eligible automatic Patch replacements in its maximum.
 
 - Prove private settings creation and atomic replacement before any setup provider check; preserve existing file and directory metadata and keep rejected inputs usable through session-only setup.

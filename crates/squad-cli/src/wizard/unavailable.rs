@@ -37,7 +37,10 @@ pub(super) async fn choose(
             "Session-only: the validated key is in memory and will be forgotten on exit.".into(),
         );
     } else {
-        title.push("Your validated key is saved privately. Existing model selections and settings are unchanged.".into());
+        title.push(
+            "Your validated key is only in memory. Nothing is saved unless you choose to save."
+                .into(),
+        );
     }
     let mut menu = Menu::new(
         title,
@@ -47,12 +50,12 @@ pub(super) async fn choose(
                 if session_only {
                     "Try later (key is not saved)"
                 } else {
-                    "Save and try later"
+                    "Save my key and try again later"
                 },
                 if session_only {
                     "Exit setup without writing settings; supply the key again next time."
                 } else {
-                    "The key is already saved; exit now and retry model selection later."
+                    "Save only the key privately, leave model settings unchanged, and exit. Run squad again to retry."
                 },
                 Decision::Later,
             ),
@@ -64,15 +67,15 @@ pub(super) async fn choose(
             ),
             row(
                 'q',
-                "Quit setup",
-                "Exit with no model selection changes.",
+                "Quit without saving the key",
+                "Exit without writing the key or changing model selections.",
                 Decision::Quit,
             ),
         ],
         2,
     );
     menu.selected = 0;
-    menu.hint="↑/↓ choose · Enter selected action · s try later · p paid consent · Esc/q quit · F1/? help".into();
+    menu.hint="↑/↓ choose · Enter selected action · s save and try later · p paid consent · Esc/q quit · F1/? help".into();
     let mut help = None;
     loop {
         let theme = setup_theme(guard.capabilities().background);

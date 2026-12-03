@@ -8,9 +8,9 @@
   "crates/squad-cli/src/wizard/credential.rs": "89f035e9ad1e50dcb68a038529f72c42b7e4f44822ac323312d8a972437ae513",
   "crates/squad-cli/src/wizard/quota.rs": "77ead0cf47d6093c9e62d97c45ca9c9c4e37d1899369436819d76e4a94307c2d",
   "crates/squad-cli/src/wizard/scan_plan.rs": "290a43621f877a84469216bce813a07699a697c490e4b8532c0ea86c5ef64bd2",
-  "crates/squad-cli/src/wizard/setup_destination.rs": "ae2adb23a13357010699e6180acdd0c8b44bfba86ccfd9add7cfae8fcd3e00e7",
-  "crates/squad-cli/src/wizard/unavailable.rs": "185b5532ed2fe4400e24c2945444eb671fd6e12100219879d2ef4d094ec853ca",
-  "crates/squad-cli/src/wizard.rs": "4ad8cdafd7370e837906be697d444c4053da24b5a151c302362b79c5b4565bd4",
+  "crates/squad-cli/src/wizard/setup_destination.rs": "0128a678a03106400dc90c007304e419e6ca9f1ce7754e18c71435615871203b",
+  "crates/squad-cli/src/wizard/unavailable.rs": "848947c40423134aad3e00165992e6eddb1c799683307439a2ce9f598f980e1d",
+  "crates/squad-cli/src/wizard.rs": "8dc1397f9f700563a53cb1777a0270e155ee4d0d2f34f0dadee178cab1393c99",
   "crates/squad-protocol/src/parser/parser.rs": "5841b5c9df6708a3304038cf4020d8704b48d8d71a6648095949904dfc1d4a46",
   "crates/squad-tui/src/accessibility.rs": "508ed0217a3340c4d5153e5fa793d8dd405dbd091710a3c04ca296b7c88dd411",
   "crates/squad-tui/src/actions.rs": "6c62bac57ddc513d9ad210f95d92d6c78639102182f520d5d2c0b3b1b19a7c57",
@@ -78,7 +78,7 @@
   "crates/squad-tui/src/help/menus.rs": "ccd5a28accb24cd8560441ddaea63cf42f253dc54a75ea1d54c5a4b1b3944d04",
   "crates/squad-tui/src/help/mod.rs": "8fc9b874da4f08638e459c0fa1f88671e298f7ab2a6e1c1e1d8f5f5f56edc409",
   "crates/squad-tui/src/help/recovery.rs": "1da7f29edaa93cd0a1dec150c97e3c5006c1643d58c46cc853284ad765e6680a",
-  "crates/squad-tui/src/help/setup.rs": "8e7d3892000ed328710cc048d0728c0744e557dc3e461d1f757fc1c88bf8dba3",
+  "crates/squad-tui/src/help/setup.rs": "7f2ab2568348bc4a576dfcb95a5c6c95f0eb7e3e16174bd4b894e1c01038ebc0",
   "crates/squad-tui/src/help/states.rs": "c2027771b54d9290fd36283818906d093ca8d3a5f3575868b34ff6434374c3fb",
   "crates/squad-tui/src/input_events.rs": "6451223146e3c97140e902a9aec3f506af9c40758c0d8829597db64dcbf692cd",
   "crates/squad-tui/src/layout.rs": "88398cbf47756208ce895ae6f2dd0220f5782f5127b335774ce7acc28afbc748",
@@ -158,5 +158,5 @@
   "crates/squad-tui/src/widgets/transcript.rs": "fffee93ebdc96800be69b492d0984c23b05f237cbb98a2163eec2444a1682494",
   "crates/squad-tui/src/widgets/tune.rs": "0d3c31f6fb716968ea44ff5fd52c928b1847fd09bf02148e07da6567d4a88cf3",
   "crates/squad-tui/src/widgets/verdict.rs": "624238c2f64045d4b834bc7d867835f2b012b7e590a6d14ea88c8f870efe7536",
-  "crates/squad-tui/src/wizard.rs": "f6a8d1658885723d51785ff569e8254fba7971b1560d97d06412f5e18b5c763e"
+  "crates/squad-tui/src/wizard.rs": "d2c2dafabe68c00f35a7ccf1390c5bc652fb4a478c74ec68bf74460d2b82503a"
 }
