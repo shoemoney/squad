@@ -389,14 +389,33 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             title,
             body: String::new(),
         };
+        let mut fence: Option<(char, usize)> = None;
         for l in s.body.lines() {
-            if l.trim() == status {
+            let trimmed = l.trim_start();
+            let marker = trimmed.chars().next().unwrap_or(' ');
+            let count = trimmed.chars().take_while(|c| *c == marker).count();
+            let was_fenced = fence.is_some();
+            if matches!(marker, '`' | '~')
+                && count >= 3
+                && !(marker == '`' && trimmed[count..].contains('`'))
+            {
+                match fence {
+                    Some((c, n)) if c == marker && count >= n => fence = None,
+                    None => fence = Some((marker, count)),
+                    _ => {}
+                }
+            }
+            if !was_fenced && fence.is_none() && l.trim() == status {
                 continue;
             }
-            let named = claims.iter().find_map(|(id, text)| {
-                l.strip_prefix(&format!("- {id}:"))
-                    .map(|tail| format!("- “{text}”:{tail}"))
-            });
+            let named = if !was_fenced && fence.is_none() {
+                claims.iter().find_map(|(id, text)| {
+                    l.strip_prefix(&format!("- {id}:"))
+                        .map(|tail| format!("- “{text}”:{tail}"))
+                })
+            } else {
+                None
+            };
             sec.body.push_str(named.as_deref().unwrap_or(l));
             sec.body.push('\n');
         }

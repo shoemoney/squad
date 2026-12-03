@@ -428,7 +428,7 @@ fn survey_names_only_typed_references_and_preserves_claims_and_literals() {
     );
     assert!(rendered.contains(literal), "{rendered}");
     let legacy = format!(
-        "## C1 · C2 remains a literal in this claim\nOrigins: answer\n\n## C2 · the second statement\nOrigins: answer\n\n## Survey claim map\nComplete\n\n### Consensus\n- C1: {literal}\n  Settling question: {literal}\n"
+        "## C1 · C2 remains a literal in this claim\nOrigins: answer\n\n## C2 · the second statement\nOrigins: answer\n\n## Survey claim map\nComplete\n\n### Consensus\n- C1: {literal}\n  Settling question: {literal}\n\n```text\n- C1: literal code\n```\n"
     );
     let saved = result::render(&legacy, ContestKind::Survey, &ResultMeta::default());
     assert!(
@@ -436,6 +436,7 @@ fn survey_names_only_typed_references_and_preserves_claims_and_literals() {
         "{saved}"
     );
     assert!(saved.contains(literal), "{saved}");
+    assert!(saved.contains("- C1: literal code"), "{saved}");
 }
 
 #[test]
