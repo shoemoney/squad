@@ -396,13 +396,9 @@ def details(r):
         before = r.state()['status_scroll']
         old = screen(r)
         r.send(key, label='details-'+key)
-        # A short document must clamp at its boundary without losing content.
         after = r.state()['status_scroll']
-        assert after >= before if delta > 0 else after <= before
-        if after != before:
-            visible(r, lambda t: t != old)
-        else:
-            assert screen(r) == old, 'Clamped details changed content'
+        assert after > before if delta > 0 else after < before, 'Details did not scroll'
+        visible(r, lambda t: t != old)
     r.send('Escape', label='close-status-details'); r.wait(origin)
     visible(r, lambda t: 'Status details' not in t and 'Saved material' not in t)
 
@@ -449,6 +445,7 @@ def patch(r, interrupt=False):
     r.wait(admission, 20)
     help_key(r, 'patch_running')
     r.send('Enter', label='keep-waiting')
+    visible(r, 'FIRST_TOKEN')
     assert not (r.out/'exit-code').exists()
     r.send('F1', label='still-patch-running'); r.wait(lambda s: bool(s.get('help')))
     assert r.state()['help']['origin'] == 'patch_running'
