@@ -207,12 +207,21 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
     if markdown.contains("Saved follow-up: {") {
         errors.push("machine follow-up admission in document".into());
     }
+    // Exempt only the final exact footer, never a matching command elsewhere.
+    let footer = Regex::new(r"^Reference: `/export [a-z_]+ [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}` \(in the original room\)$").unwrap();
+    let trimmed = markdown.trim_end_matches('\n');
+    let checked = trimmed
+        .lines()
+        .last()
+        .filter(|line| footer.is_match(line))
+        .and_then(|line| trimmed.strip_suffix(line))
+        .unwrap_or(markdown);
     let mut answer_depth = 0usize;
     let mut generated = String::new();
     let mut json = false;
     let mut heading = String::new();
     let mut in_heading = false;
-    for event in pulldown_cmark::Parser::new(markdown) {
+    for event in pulldown_cmark::Parser::new(checked) {
         match event {
             Event::Start(Tag::Heading { .. }) if answer_depth == 0 => {
                 heading.clear();
@@ -270,16 +279,15 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
             _ => {}
         }
     }
-    // The final command is explicitly allowed; reject every other UUID/code.
-    if let Some(reference) = markdown.lines().last().filter(|line| {
-        line.starts_with("Reference: `/export ") && line.ends_with("` (in the original room)")
-    }) {
-        let command = reference
-            .trim_start_matches("Reference: `")
-            .trim_end_matches("` (in the original room)");
-        generated = generated.replace(command, "reopen reference");
-    }
     for (pattern, message) in [
+        (
+            r"(?i)\b(?:full context|see|use|run|choose|open)\s*:?\s+[()]?/(?:export|save|resume)\b",
+            "running-app command hint",
+        ),
+        (
+            r"(?i)\b(?:send|use|run|choose|open)\s+(?:[a-z]+\s+){0,3}\$(?:grill|tournament|census|survey|forge|forecast|decide|negotiate|rank|readback|debug|trace|tune|blow_it_up|negative_nancy|bass_ackwards_prd|debate|crosscheck)\b",
+            "running-app mode hint",
+        ),
         (
             r"(?i)(?:\b(?:press|hit|tap)\s+(?:enter|esc(?:ape)?|f[1-9][0-9]?|ctrl)|\b(?:enter|esc(?:ape)?|f[1-9][0-9]?)\s*(?:or\s+f[1-9][0-9]?)?\s+(?:to |key)|\bto view\b|\bctrl\s*[+-]\s*[a-z])",
             "running-app control hint",
@@ -333,8 +341,10 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
         errors.push("duplicated Verbatim source section".into());
     }
     let doubled_bullet = Regex::new(r"^[-*+]\s+[-*+]\s+").unwrap();
-    let internal_reference =
-        Regex::new(r"\b(?:[CFDK][0-9]+|R[0-9]+:[cC][1-9][0-9]*|H[0-9]+:T[0-9]+)\b").unwrap();
+    let internal_reference = Regex::new(
+        r"\b(?:[CFDK][0-9]+|R[0-9]+:[A-Za-z][A-Za-z0-9_-]*|H[0-9]+:[A-Za-z][A-Za-z0-9_-]*)\b",
+    )
+    .unwrap();
     for line in &public {
         if doubled_bullet.is_match(line) {
             errors.push(format!("doubled bullet prefix: {line}"));

@@ -1362,8 +1362,16 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
     assert!(result.saved.as_ref().unwrap().path.is_file());
     let saved = std::fs::read_to_string(&result.saved.as_ref().unwrap().path).unwrap();
     assert!(
-        saved.contains("00000000-0000-4000-8000-000000000009"),
-        "the saved PRD should name the known session in its Run details"
+        !saved.contains("00000000-0000-4000-8000-000000000009")
+            && saved.lines().last()
+                == Some(
+                    format!(
+                        "Reference: `/export bass_ackwards_prd {}` (in the original room)",
+                        result.id
+                    )
+                    .as_str()
+                ),
+        "the saved PRD omits session metadata and ends with its exact contest Reference"
     );
     room.shutdown().await.unwrap();
 }

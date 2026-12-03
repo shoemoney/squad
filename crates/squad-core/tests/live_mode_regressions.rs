@@ -54,6 +54,8 @@ fn save(
         "{:?}\n{saved}",
         readability::violations(&saved)
     );
+    let standalone = readability::standalone_violations(&saved);
+    assert!(standalone.is_empty(), "{standalone:?}\n{saved}");
     (exported, saved)
 }
 #[test]

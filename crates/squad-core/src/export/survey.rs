@@ -2,13 +2,23 @@
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn render(payload: &EnvelopePayload) -> Option<String> {
-    render_named(payload, &[])
+    render_named(payload, &[], false)
 }
 
-fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
+fn render_named(
+    payload: &EnvelopePayload,
+    claims: &[SurveyClaim],
+    document: bool,
+) -> Option<String> {
     let claim_name = |id: &str| {
         claims.iter().find(|claim| claim.id == id).map_or_else(
-            || "Unattributed claim".to_owned(),
+            || {
+                if document {
+                    "Unattributed claim".to_owned()
+                } else {
+                    id.to_owned()
+                }
+            },
             |claim| format!("“{}”", claim.claim),
         )
     };
@@ -17,7 +27,12 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
         EnvelopePayload::SurveySetup(s) => {
             writeln!(
                 out,
-                "## SURVEY\n\n{}\n\nSource: {}\n",
+                "## SURVEY{}\n\n{}\n\nSource: {}\n",
+                if document {
+                    String::new()
+                } else {
+                    format!(" {}", s.contest_id)
+                },
                 s.question,
                 if s.collect {
                     "new question"
@@ -27,7 +42,18 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
             )
             .ok()?;
             for a in &s.answers {
-                writeln!(out, "### Source @{}\n\n{}\n", a.nick, a.text).ok()?;
+                writeln!(
+                    out,
+                    "### Source @{}{}\n\n{}\n",
+                    a.nick,
+                    if document {
+                        String::new()
+                    } else {
+                        format!(" · {}", a.message_id)
+                    },
+                    a.text
+                )
+                .ok()?;
             }
         }
         EnvelopePayload::SurveyState(s) => {
@@ -45,6 +71,21 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
         }
         EnvelopePayload::SurveyClaims(s) => {
             for c in &s.extraction.claims {
+                if !document {
+                    writeln!(
+                        out,
+                        "### {} · {}\n\nOrigins: {}\n",
+                        c.id,
+                        c.claim,
+                        c.source_answer_ids
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                    .ok()?;
+                    continue;
+                }
                 writeln!(
                     out,
                     "### {}\n\nOrigins: {} {}\n",
@@ -75,7 +116,11 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
                 writeln!(
                     out,
                     "- {}: {} · confidence {}/5 · {}",
-                    claim_name(&v.claim_id),
+                    if document {
+                        claim_name(&v.claim_id)
+                    } else {
+                        v.claim_id.clone()
+                    },
                     squad_protocol::human::label(&v.vote),
                     v.confidence,
                     v.reason
@@ -92,7 +137,11 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
                 writeln!(
                     out,
                     "{}\n\nAGREE: {}\n\nDISAGREE: {}\n\nUNSURE: {}\n",
-                    c.claim,
+                    if document {
+                        c.claim.to_string()
+                    } else {
+                        format!("{} · {}", c.claim_id, c.claim)
+                    },
                     c.agree_reasons.join("; "),
                     c.disagree_reasons.join("; "),
                     c.unsure_reasons.join("; ")
@@ -161,11 +210,15 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
                     .ok()?;
                 }
             }
-            out.push_str("\nLimitations:\n\n");
-            for line in s.report.limitations.lines() {
-                writeln!(out, "> {line}").ok()?;
+            if document {
+                out.push_str("\nLimitations:\n\n");
+                for line in s.report.limitations.lines() {
+                    writeln!(out, "> {line}").ok()?;
+                }
+                out.push('\n');
+            } else {
+                writeln!(out, "\nLimitations: {}\n", s.report.limitations).ok()?;
             }
-            out.push('\n');
         }
         _ => return None,
     }
@@ -175,5 +228,10 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
 /// Shared human projection: report bands and tallies resolve only accepted claim
 /// identities, atomically, so every finding names the statement it classifies.
 pub fn render_with_claims(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
-    render_named(payload, claims)
+    render_named(payload, claims, false)
+}
+
+/// Standalone document projection; live screen controls and transport labels are omitted.
+pub(super) fn render_document(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
+    render_named(payload, claims, true)
 }

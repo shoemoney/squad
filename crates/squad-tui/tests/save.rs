@@ -117,13 +117,15 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
         format!(
             "Saved Forge result ({} lines) → {}",
             body.lines().count(),
-            squad_tui::startup::path_line(&path, 48)
+            squad_tui::startup::tidy_path(&path)
         )
     );
     let (main, appendix) = body.split_once("## Run details").unwrap();
     assert!(main.starts_with("# Forge:"));
     assert!(main.contains("# Forge: Write a launch plan for Squad!"));
-    assert!(main.contains("## Full result\n\nThe winning artifact body.\nSecond line.\n"));
+    assert!(main.contains(
+        "## Full result\n\n````markdown\nThe winning artifact body.\nSecond line.\n````"
+    ));
     assert!(main.contains("Fusion by @alpha beat the best draft."));
     assert!(!main.contains("hidden-provider") && appendix.contains("hidden-provider"));
     #[cfg(unix)]
@@ -151,7 +153,7 @@ async fn saving_twice_never_overwrites() {
             format!(
                 "Saved Forge result ({} lines) → {}",
                 std::fs::read_to_string(&path).unwrap().lines().count(),
-                squad_tui::startup::path_line(&path, 48)
+                squad_tui::startup::tidy_path(&path)
             )
         );
     }
@@ -172,7 +174,7 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
         format!(
             "Saved Forge result ({} lines) → {}",
             std::fs::read_to_string(&plan).unwrap().lines().count(),
-            squad_tui::startup::path_line(&plan, 48)
+            squad_tui::startup::tidy_path(&plan)
         )
     );
     let second = save::save_file(&room, job(&app, Some("out/plan.md"), dir.path().into())).await;
@@ -354,7 +356,7 @@ async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
         format!(
             "Saved Rank result ({} lines) → {}",
             std::fs::read_to_string(&impact).unwrap().lines().count(),
-            squad_tui::startup::path_line(&impact, 48)
+            squad_tui::startup::tidy_path(&impact)
         )
     );
     assert!(dir.path().join("impact-1.md").exists());
@@ -403,7 +405,7 @@ async fn missing_save_folder_explains_path_and_restores_draft() {
         error.text.as_str(),
         format!(
             "Folder {} does not exist. Try: /save out.md",
-            squad_tui::startup::path_line(&dir.path().join("nope"), 40)
+            squad_tui::startup::tidy_path(&dir.path().join("nope"))
         )
     );
     app.acknowledge(result);
@@ -432,7 +434,7 @@ async fn permission_denied_names_destination() {
         error.text.as_str(),
         format!(
             "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            squad_tui::startup::path_line(&path, 48)
+            squad_tui::startup::tidy_path(&path)
         )
     );
 }

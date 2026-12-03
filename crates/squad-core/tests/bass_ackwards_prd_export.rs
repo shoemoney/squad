@@ -252,7 +252,7 @@ fn final_task_references_counts_and_parallel_levels_are_readable_without_editing
     assert!(body.contains("Merged into 2 ordered milestones. Keep `four milestones` literally."));
     assert!(body.contains("### Milestone 1 — Foundation\n"));
     assert!(body.contains("- Level 1: Task 1, Task 2\n"));
-    assert!(body.contains("needs: Task 1 and Task 1 complete;"));
+    assert!(body.contains("Needs:\n\n  > Task 1 and Task 1 complete"));
     assert!(body.contains("after: No prerequisites"));
     for literal in [
         format!("`{first_key}`"),
@@ -352,7 +352,7 @@ fn review_bare_local_alias_and_source_suffix_are_disclosed_as_ambiguous() {
     let body = text.split("## Appendix").next().unwrap();
     assert!(
         body.contains(
-            "needs: Ambiguous task reference (Task 1 or Task 2) complete; Task 2 complete."
+            "Needs:\n\n  > Ambiguous task reference (Task 1 or Task 2) complete; Task 2 complete."
         ),
         "{body}"
     );

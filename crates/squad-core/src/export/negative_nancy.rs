@@ -2,6 +2,9 @@
 use squad_protocol::{negative_nancy::*, *};
 use std::fmt::Write;
 pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
+    report_text_for(r, expanded, true)
+}
+fn report_text_for(r: &NegativeNancyReport, expanded: bool, controls: bool) -> String {
     let mut out = format!("Reasons this will fail\n\n{}\n\n", r.summary);
     for (index, reason) in r.reasons.iter().enumerate() {
         let _ = writeln!(
@@ -84,21 +87,23 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
         };
         let _ = writeln!(out, "\n{shown}");
     }
-    let _ = writeln!(
-        out,
-        "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave",
-        r.summary,
-        if expanded {
-            r.finished
-                .saved_result_path
-                .as_deref()
-                .unwrap_or("not written; use /save to keep the result")
-        } else if r.finished.saved_result_path.is_some() {
-            "session folder"
-        } else {
-            "not written; use /save to keep the result"
-        }
-    );
+    if controls {
+        let _ = writeln!(
+            out,
+            "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave",
+            r.summary,
+            if expanded {
+                r.finished
+                    .saved_result_path
+                    .as_deref()
+                    .unwrap_or("not written; use /save to keep the result")
+            } else if r.finished.saved_result_path.is_some() {
+                "session folder"
+            } else {
+                "not written; use /save to keep the result"
+            }
+        );
+    }
     if !rejected.is_empty() {
         out.push_str("\n## Raw answers\n\n");
         for reply in rejected {
@@ -109,7 +114,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
 }
 /// The native saved file uses the same human boundary as terminal Save.
 pub fn saved_report_text(report: &NegativeNancyReport) -> String {
-    let full = report_text(report, true);
+    let full = report_text_for(report, true, false);
     super::result::render(
         &full,
         ContestKind::NegativeNancy,
@@ -165,7 +170,7 @@ pub fn render(
                 if a.artifact_kind.as_str() == "negative_nancy.report" {
                     let report: NegativeNancyReport = serde_json::from_value(body.clone())
                         .map_err(|_| super::ExportError::InvalidSnapshot)?;
-                    out = report_text(&report, true);
+                    out = report_text_for(&report, true, false);
                 } else if a.artifact_kind.as_str() != "negative_nancy.case" {
                     let _ = writeln!(
                         evidence,

@@ -408,15 +408,15 @@ fn write_error(path: &Path, error: &std::io::Error) -> String {
     match error.kind() {
         std::io::ErrorKind::NotFound if !parent.exists() => format!(
             "Folder {} does not exist. Try: /save out.md",
-            crate::startup::path_line(parent, 40)
+            crate::startup::tidy_path(parent)
         ),
         std::io::ErrorKind::PermissionDenied => format!(
             "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            crate::startup::path_line(path, 48)
+            crate::startup::tidy_path(path)
         ),
         _ => format!(
             "Could not save {}: {error}",
-            crate::startup::path_line(path, 48)
+            crate::startup::tidy_path(path)
         ),
     }
 }
@@ -462,6 +462,16 @@ impl SavedResult {
             path
         } else {
             format!("{path}\n(file missing; use /save to save a fresh copy here)")
+        }
+    }
+    pub fn reader_location(&self, width: usize) -> String {
+        let name = self.path.file_name().unwrap_or_default().to_string_lossy();
+        let name = crate::startup::shorten_middle(&name, width);
+        let path = crate::startup::tidy_path(&self.path);
+        if self.path.is_file() {
+            format!("{name} · {path}")
+        } else {
+            format!("{name} · file missing; /save fresh copy · {path}")
         }
     }
     pub fn location(&self) -> String {

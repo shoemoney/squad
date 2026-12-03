@@ -1207,7 +1207,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
-                Paragraph::new(saved.location())
+                Paragraph::new(saved.reader_location(area.width.into()))
                     .style(theme.body())
                     .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
                 if app

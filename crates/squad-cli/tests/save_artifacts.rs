@@ -685,12 +685,31 @@ fn standalone_gate_checks_generated_structure_and_preserves_authored_literals() 
     );
     assert!(!readability::standalone_violations("# Result\n\nComplete.\n\n## Run details\n\n```json\n{\"workId\":\"PROVIDER_ERROR\"}\n```\n").is_empty());
 
+    let reference =
+        "Reference: `/export rank 01900000-0000-7000-8000-000000000001` (in the original room)";
+    assert!(
+        readability::standalone_violations(&format!("# Result\n\nDone.\n\n{reference}\n"))
+            .is_empty()
+    );
+    assert!(
+        !readability::standalone_violations(&format!(
+            "# Result\n\nUse /export rank 01900000-0000-7000-8000-000000000001.\n\n{reference}\n"
+        ))
+        .is_empty()
+    );
     for pattern in [
+        "Send singletons to $grill.",
+        "Full context: /export rank.",
+        "See /export for details.",
         "F1 (source reference `F1`)",
         "F19",
         "F22",
         "F26",
         "F27",
+        "R1:D2",
+        "R2:G1",
+        "H1:L1",
+        "H3:ADD-USERISOLATION",
         "R1:c1",
         "R2:C1",
         "H1:T14",

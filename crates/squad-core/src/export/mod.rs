@@ -782,7 +782,7 @@ fn render_public(
         } else {
             &[]
         };
-        if let Some(text) = survey::render_with_claims(&e.content, survey_claims) {
+        if let Some(text) = survey::render_document(&e.content, survey_claims) {
             out.push_str(&text);
             continue;
         }

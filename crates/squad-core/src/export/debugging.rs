@@ -45,7 +45,10 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
                 "eliminated"
             },
             h.consistent_results,
-            h.failed_prediction.as_deref().unwrap_or("")
+            h.failed_prediction
+                .as_deref()
+                .filter(|text| !text.trim().is_empty())
+                .unwrap_or("None recorded")
         );
     }
     for round in &r.rounds {

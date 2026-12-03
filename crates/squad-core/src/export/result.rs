@@ -332,7 +332,7 @@ fn json_md(raw: &str) -> String {
             value_md(&v, 0, &mut out);
             out
         }
-        Err(_) => "_(structured data omitted; see /export)_\n".into(),
+        Err(_) => "_(Structured data unavailable in this record.)_\n".into(),
     }
 }
 
@@ -1610,7 +1610,7 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .map(|section| sec_md(section, 0))
         .unwrap_or_default();
     let mut appendix = format!(
-        "{} (full context: /export rank).\n\n{}\n\n{}",
+        "{}.\n\n{}\n\n{}",
         plural(judgments, "pairwise judgment", "pairwise judgments"),
         cycles,
         audit

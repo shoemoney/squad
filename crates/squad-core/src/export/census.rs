@@ -2,9 +2,12 @@
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn report_text(report: &CensusReport) -> String {
-    report_text_with_details(report, true)
+    report_text_for(report, true, false)
 }
 pub fn report_text_with_details(report: &CensusReport, details: bool) -> String {
+    report_text_for(report, details, true)
+}
+fn report_text_for(report: &CensusReport, details: bool, controls: bool) -> String {
     let mut out = format!(
         "CENSUS · pass {} · plan version {}\n\n{}\n",
         report.pass,
@@ -112,7 +115,11 @@ pub fn report_text_with_details(report: &CensusReport, details: bool) -> String 
             point.singletons
         );
     }
-    out.push_str("\nSend singletons to $grill.\n");
+    out.push_str(if controls {
+        "\nSend singletons to $grill.\n"
+    } else {
+        "\nReview singleton findings separately.\n"
+    });
     out
 }
 pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {

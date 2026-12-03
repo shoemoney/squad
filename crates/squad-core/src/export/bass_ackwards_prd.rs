@@ -212,24 +212,30 @@ pub fn render_document(
                 p.title
             );
             for l in &p.line_items {
-                let _ = writeln!(
-                    out,
-                    "- [ ] {}\n\n  > {}\n\n  (owner: {}; needs: {}; after: {}; done: {}; risk: {})",
-                    numbers[identity(&l.key, &l.local_id)],
-                    prose(&l.text),
-                    l.owner_role,
-                    if l.precondition.trim().is_empty() {
-                        "Not specified".into()
-                    } else {
-                        prose(&l.precondition)
+                let text = prose(&l.text);
+                let needs = if l.precondition.trim().is_empty() {
+                    "Not specified".into()
+                } else {
+                    prose(&l.precondition)
+                };
+                let after = if l.depends_on.is_empty() {
+                    "No prerequisites".into()
+                } else {
+                    refs(&l.depends_on).replace(" → ", ", ")
+                };
+                let done = done_refs(&l.serves);
+                let risk = prose(&l.risk);
+                task_markdown(
+                    &mut out,
+                    TaskDisplay {
+                        name: &numbers[identity(&l.key, &l.local_id)],
+                        text: &text,
+                        owner: l.owner_role.as_str(),
+                        needs: &needs,
+                        after: &after,
+                        done: &done,
+                        risk: &risk,
                     },
-                    if l.depends_on.is_empty() {
-                        "No prerequisites".into()
-                    } else {
-                        refs(&l.depends_on).replace(" → ", ", ")
-                    },
-                    done_refs(&l.serves),
-                    prose(&l.risk)
                 );
             }
         }
@@ -564,13 +570,10 @@ pub fn render(
         let _ = writeln!(out, "PRD saved to {}\n", saved.path);
     }
     if let Some(r) = report {
-        if let Some(e) = r.save_error {
-            let _ = writeln!(
-                out,
-                "Could not save the PRD. Use /export bass_ackwards_prd {id}.\n{e}\n"
-            );
+        if r.save_error.is_some() {
+            out.push_str("The original PRD file could not be written. The accepted document is included below.\n\n");
         }
-        out.push_str(&stored_document(&r.markdown));
+        out.push_str(&stored_document(&r));
     }
     out.push_str("\n## Full contest record\n");
     for (kind, body) in records {
@@ -583,22 +586,93 @@ pub fn render(
     Ok(out)
 }
 
+struct TaskDisplay<'a> {
+    name: &'a str,
+    text: &'a str,
+    owner: &'a str,
+    needs: &'a str,
+    after: &'a str,
+    done: &'a str,
+    risk: &'a str,
+}
+fn task_markdown(out: &mut String, task: TaskDisplay<'_>) {
+    let _ = writeln!(out, "- [ ] {}\n", task.name);
+    for (label, text) in [
+        ("", task.text),
+        ("Owner", task.owner),
+        ("Needs", task.needs),
+        ("Risk", task.risk),
+    ] {
+        if !label.is_empty() {
+            let _ = writeln!(out, "  {label}:\n");
+        }
+        let text = if text.trim().is_empty() {
+            "None specified."
+        } else {
+            text
+        };
+        for line in text.lines() {
+            let _ = writeln!(out, "  > {line}");
+        }
+        out.push('\n');
+    }
+    let _ = writeln!(out, "  (after: {}; done: {})", task.after, task.done);
+}
+
 /// Older committed reports retained the writer's task template as Markdown.
 /// Separate its authored task sentence from its generated metadata; never
 /// interpret or rename tokens inside that sentence.
-fn stored_document(markdown: &str) -> String {
+fn stored_document(report: &BassAckwardsPrdReport) -> String {
     let mut out = String::new();
-    for line in markdown.lines() {
+    let labels: Vec<_> = report
+        .review_log
+        .iter()
+        .chain(&report.must_have_log)
+        .filter_map(|entry| {
+            Some((
+                entry.get("author")?.as_str()?,
+                entry.get("entry")?.get("ref")?.as_str()?,
+            ))
+        })
+        .collect();
+    for line in report.markdown.lines() {
+        if let Some((author, reason)) = labels.iter().find_map(|(author, reference)| {
+            line.strip_prefix(&format!("- {reference} ({author}): "))
+                .map(|reason| (*author, reason))
+        }) {
+            let _ = writeln!(out, "- Review by {author}:\n\n  > {reason}");
+            continue;
+        }
         if let Some(task) = line.strip_prefix("- [ ] Task ")
             && let Some((number, rest)) = task.split_once(" — ")
             && !number.is_empty()
             && number.chars().all(|c| c.is_ascii_digit())
             && let Some((sentence, metadata)) = rest.rsplit_once(" (owner: ")
         {
-            let _ = writeln!(
-                out,
-                "- [ ] Task {number}\n\n  > {sentence}\n\n  (owner: {metadata}"
-            );
+            if let Some((owner, rest)) = metadata.split_once("; needs: ")
+                && let Some((needs, rest)) = rest.split_once("; after: ")
+                && let Some((after, rest)) = rest.split_once("; done: ")
+                && let Some((done, risk)) = rest.split_once("; risk: ")
+                && let Some(risk) = risk.strip_suffix(')')
+            {
+                task_markdown(
+                    &mut out,
+                    TaskDisplay {
+                        name: &format!("Task {number}"),
+                        text: sentence,
+                        owner,
+                        needs,
+                        after,
+                        done,
+                        risk,
+                    },
+                );
+            } else {
+                let _ = writeln!(
+                    out,
+                    "- [ ] Task {number}\n\n  > {sentence}\n\n  (owner: {metadata}"
+                );
+            }
         } else {
             let _ = writeln!(out, "{line}");
         }
