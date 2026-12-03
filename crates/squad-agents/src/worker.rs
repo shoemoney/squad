@@ -236,7 +236,9 @@ pub async fn run(
                             _ = context.cancel.cancelled(), if !stopping => { stopping = true; cancel.cancel(); },
                             _ = cancellation_check.tick() => {
                                 match context.work.get(id).await {
-                                    Ok(Some(current)) if current.status == WorkStatus::Running && current.attempt == grant.work.attempt => {},
+                                    // The executor can start its next attempt while
+                                    // retaining this worker and lease.
+                                    Ok(Some(current)) if current.status == WorkStatus::Running => {},
                                     _ => cancel.cancel(),
                                 }
                             },
