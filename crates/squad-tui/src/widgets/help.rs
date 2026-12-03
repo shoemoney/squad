@@ -926,7 +926,13 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         }
     }
     lines.push(Line::raw(t.summary));
-    lines.push(Line::styled("Local keys", theme.chrome()));
+    if !t.keys.is_empty()
+        || !t.commands.is_empty()
+        || (state.context == HelpContext::GuidedMenus
+            && help::costs::is_mode(state.display_context()))
+    {
+        lines.push(Line::styled("Local keys", theme.chrome()));
+    }
     if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
         for (key, action) in [
             ("Enter", "Continue to participants"),
@@ -956,9 +962,11 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         lines.extend(answer.lines().map(|line| Line::raw(line.to_owned())));
     }
 
-    lines.push(Line::styled("If this went wrong", theme.chrome()));
-    for tip in t.tips {
-        lines.push(Line::raw(*tip));
+    if t.tips.iter().any(|tip| !tip.trim().is_empty()) {
+        lines.push(Line::styled("If this went wrong", theme.chrome()));
+        for tip in t.tips.iter().filter(|tip| !tip.trim().is_empty()) {
+            lines.push(Line::raw(*tip));
+        }
     }
     if state.context == HelpContext::Composer {
         lines.push(Line::raw(bindings::newline_hint()));

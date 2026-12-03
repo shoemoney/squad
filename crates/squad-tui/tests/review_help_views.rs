@@ -47,3 +47,40 @@ fn active_panels_and_reader_own_help_above_guided_menus() {
         );
     }
 }
+
+#[test]
+fn every_topic_has_content_under_each_displayed_section() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    let headings = [
+        "What can I do here?",
+        "Local keys",
+        "If this went wrong",
+        "Related topics",
+    ];
+    for topic in HelpContext::ALL {
+        let area = Rect::new(0, 0, 120, 1000);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::widgets::help::render(&HelpState::new(*topic), area, &mut buffer);
+        let rows = (0..1000)
+            .map(|y| {
+                (0..120)
+                    .map(|x| buffer[(x, y)].symbol())
+                    .collect::<String>()
+                    .trim()
+                    .trim_matches('│')
+                    .trim()
+                    .to_owned()
+            })
+            .filter(|row| !row.is_empty())
+            .collect::<Vec<_>>();
+        for (i, row) in rows.iter().enumerate() {
+            if headings.contains(&row.as_str()) {
+                let next = rows.get(i + 1).expect("section requires content");
+                assert!(
+                    !headings.contains(&next.as_str()) && !next.starts_with("Topics:"),
+                    "{topic:?}: empty {row}"
+                );
+            }
+        }
+    }
+}
