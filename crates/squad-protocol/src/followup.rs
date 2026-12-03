@@ -38,7 +38,9 @@ pub struct SavedFollowup {
     #[serde(default, skip_serializing_if = "is_false")]
     pub prd_free_roster: bool,
 }
-fn is_false(value: &bool) -> bool { !*value }
+fn is_false(value: &bool) -> bool {
+    !*value
+}
 #[derive(Clone, Debug)]
 pub struct FollowupContent {
     pub question: String,

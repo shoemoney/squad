@@ -656,6 +656,9 @@ impl App {
             None
         };
         self.session.note_result(&result);
+        if matches!(&result, RequestResult::Rejected { .. }) {
+            self.observe_prd_refusal();
+        }
         self.awaiting_ack = false;
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });

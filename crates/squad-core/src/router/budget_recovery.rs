@@ -2,7 +2,7 @@
 use super::*;
 use rusqlite::OptionalExtension;
 impl Router {
-    fn checked_saved_quote(&mut self, source: SavedFollowup) -> Result<DebateEstimate> {
+    pub(super) fn checked_saved_quote(&mut self, source: SavedFollowup) -> Result<DebateEstimate> {
         match self
             .process_request(
                 Request::FollowupQuote {
@@ -14,9 +14,7 @@ impl Router {
             .result
         {
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => Ok(estimate),
-            RequestResult::Rejected { error, .. } => {
-                Err(StoreError::DomainOwned(error.code, error.text.to_string()))
-            }
+            RequestResult::Rejected { error, .. } => Err(StoreError::Refusal(Box::new(error))),
             _ => Err(StoreError::Unavailable),
         }
     }
@@ -29,6 +27,9 @@ impl Router {
         source: SavedFollowup,
         mut failure: ErrorPayload,
     ) -> Result<ErrorPayload> {
+        if source.mode == FollowupMode::Prd {
+            return self.prd_recovery(source, failure);
+        }
         let Some(quote) = self.quote_saved(source.clone()) else {
             return Ok(failure);
         };
@@ -143,6 +144,18 @@ impl Router {
         source: SavedFollowup,
         mut failure: ErrorPayload,
     ) -> Result<ErrorPayload> {
+        if source.mode == FollowupMode::Prd
+            && matches!(
+                failure.code,
+                ErrorCode::CONTEXT_TOO_LARGE
+                    | ErrorCode::MODEL_UNAVAILABLE
+                    | ErrorCode::MODEL_CATALOG_UNAVAILABLE
+                    | ErrorCode::MODEL_PARAMETER_UNSUPPORTED
+                    | ErrorCode::COST_UNKNOWN
+            )
+        {
+            return self.prd_recovery(source, failure);
+        }
         let contextual = failure.code == ErrorCode::CONTEXT_TOO_LARGE;
         let mut options = Vec::new();
         let mut disabled = serde_json::Map::new();

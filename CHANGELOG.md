@@ -22,6 +22,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Route PRD rematches, resumed retries and model or budget repairs through the same checked summary and staged planner; retain canonical PRD material and choices across restarts.
+- Compare actual bounded PRD costs, offer free members with a free judge, and advance repeated refusals to another disclosed fallback instead of looping through model recovery.
+
 - Treat printable setup-key characters as text, select useful empty-picker actions, route healthy work to stage help, and context-size saved follow-ups across stages.
 
 - Omit private Nancy cache locators from public MCP reports, bound refusal recovery payloads, and drain scoped contest cleanup before shutdown, including error exits.

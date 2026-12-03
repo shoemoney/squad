@@ -1,5 +1,5 @@
 //! Every saved PRD route must apply the same explicit material choices.
-use squad_core::router::{envelope, followups};
+use super::{envelope, followups};
 use squad_protocol::*;
 use std::collections::BTreeMap;
 
@@ -38,13 +38,15 @@ fn message(text: String) -> ProducerEnvelope {
 #[test]
 fn every_prd_route_applies_summary_and_preserves_today_and_originals() {
     for route in [
-        "typed_setup",
         "repeat_setup",
+        "typed_setup",
         "repeat_raw_message",
         "repeat_admitted_followup",
         "repeat_refused_setup",
+        "repeat_legacy_old_nicks",
+        "repeat_admitted_old_nicks",
     ] {
-        for (summary, staged) in [(false, false), (true, false), (false, true), (true, true)] {
+        for (summary, staged) in [(true, false), (false, false), (false, true), (true, true)] {
             let store = squad_store::Store::open(":memory:").unwrap();
             let roster: Vec<MemberNick> = (0..3)
                 .map(|n| format!("member{n}").parse().unwrap())
@@ -68,7 +70,7 @@ fn every_prd_route_applies_summary_and_preserves_today_and_originals() {
                     },
                 )))
                 .collect();
-            let goal = "Retain durable requirements and bounded rollout. ".repeat(2000);
+            let goal = "Retain durable requirements and bounded rollout. ".repeat(500);
             let today = "One working service and a tested backup.";
             let setup = envelope(
                 EventId::new(),
@@ -106,16 +108,28 @@ fn every_prd_route_applies_summary_and_preserves_today_and_originals() {
                 }),
             );
             let refused_id = refused.base.id;
+            let legacy = message(format!(
+                "@old0 @old1 @old2 $bass_ackwards_prd {goal}\n--\n{today}"
+            ));
+            let legacy_id = legacy.base.id;
+            let mut old_admitted=message("@old0 @old1 @old2 $bass_ackwards_prd Native material placeholder\n--\nPlaceholder starting point".into());
+            if let EnvelopePayload::UserMessage(message) = &mut old_admitted.content {
+                let EnvelopePayload::BassAckwardsPrdSetup(setup) = &setup.content else {
+                    unreachable!()
+                };
+                message.contest_id = Some(setup.contest_id);
+            }
+            let old_admitted_id = old_admitted.base.id;
             let models = bindings.clone();
             store.call(move |db| {
                 let tx=db.transaction()?;
                 let mut group=squad_store::commit::CommitGroup::speculative(&tx)?;
-                for event in [setup,raw,admitted,refused] { group.push(&tx,event)?; }
+                for event in [setup,raw,admitted,refused,legacy,old_admitted] { group.push(&tx,event)?; }
                 for binding in models.values() {
                     tx.execute("INSERT INTO catalog VALUES (?,64000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",rusqlite::params![binding.model.as_str(),chrono::Utc::now().to_rfc3339()])?;
                 }
-                tx.execute("UPDATE room_meta SET next_event_seq=5",[])?;
-                tx.execute("UPDATE events SET commit_size=4",[])?;
+                tx.execute("UPDATE room_meta SET next_event_seq=7",[])?;
+                tx.execute("UPDATE events SET commit_size=6",[])?;
                 tx.commit()?;
                 Ok(())
             }).unwrap();
@@ -124,7 +138,9 @@ fn every_prd_route_applies_summary_and_preserves_today_and_originals() {
                 "repeat_setup" => (setup_id, FollowupMode::RepeatOriginal),
                 "repeat_raw_message" => (raw_id, FollowupMode::RepeatOriginal),
                 "repeat_admitted_followup" => (admitted_id, FollowupMode::RepeatOriginal),
-                _ => (refused_id, FollowupMode::RepeatOriginal),
+                "repeat_refused_setup" => (refused_id, FollowupMode::RepeatOriginal),
+                "repeat_legacy_old_nicks" => (legacy_id, FollowupMode::RepeatOriginal),
+                _ => (old_admitted_id, FollowupMode::RepeatOriginal),
             };
             let mut source = saved(question, &roster, mode, summary);
             source.prd_staged = staged;
@@ -136,12 +152,17 @@ fn every_prd_route_applies_summary_and_preserves_today_and_originals() {
                         followups::resolve(db, EventId::new(), source, &roster, &bindings)?;
                     let ParsedInput::BassAckwardsPrd {
                         end_result,
+                        participants,
                         today: actual_today,
                         ..
                     } = resolved.parsed.unwrap()
                     else {
                         panic!("{route} did not resolve to PRD")
                     };
+                    assert_eq!(
+                        participants, roster,
+                        "{route}: historical nicks must never be dispatched"
+                    );
                     assert_eq!(actual_today.as_deref(), Some(today), "{route}");
                     let admitted: SavedFollowup = serde_json::from_str(
                         resolved
@@ -194,7 +215,7 @@ fn every_prd_route_applies_summary_and_preserves_today_and_originals() {
 #[test]
 fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal() {
     for route in ["user_message", "fresh_message"] {
-        for (context, budget) in [(32_000_i64, 200_000_000_i64), (1_000_000, 1_000_000)] {
+        for (context, budget) in [(128_000_i64, 200_000_000_i64), (1_000_000, 1_000_000)] {
             let root = tempfile::tempdir().unwrap();
             let config = SquadConfig::load_with_env(
                 &config::LoadOptions {
@@ -243,8 +264,7 @@ fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal
                 }
                 Ok(())
             }).unwrap();
-            let mut router =
-                squad_core::router::Router::new(store, roster.clone(), bindings, budget).unwrap();
+            let mut router = super::Router::new(store, roster.clone(), bindings, budget).unwrap();
             router.engine_config = Some(config);
             let text = format!(
                 "@all $bass_ackwards_prd {}\n--\nOne working service and a tested backup.",
@@ -301,6 +321,14 @@ fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal
                 RecoveryAction::Cancel,
                 "a refusal must select a forward route"
             );
+            if context == 128_000 {
+                assert_eq!(
+                    selected[0].action,
+                    RecoveryAction::Submit,
+                    "the direct context refusal must select an affordable checked submission"
+                );
+            }
+            let mut checked = Vec::new();
             for (_, option) in recovery
                 .options
                 .iter()
@@ -330,6 +358,44 @@ fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal
                     panic!("checked submission must quote: {quote:?}")
                 };
                 assert!(estimate.reserved_usd <= estimate.remaining_usd);
+                checked.push((option.selected, source, estimate.reserved_usd));
+            }
+            if error.code == ErrorCode::DAILY_MAX_REACHED {
+                assert!(
+                    error.text.as_str().contains("requires up to $")
+                        && error.text.as_str().contains("is available"),
+                    "budget refusal must show required and available dollars: {}",
+                    error.text
+                );
+                if let Some((_, _, selected_cost)) =
+                    checked.iter().find(|(selected, _, _)| *selected)
+                {
+                    assert!(
+                        checked
+                            .iter()
+                            .all(|(_, _, cost)| *selected_cost <= *cost + 1e-12),
+                        "the budget default must be the cheapest checked submission: {checked:?}"
+                    );
+                } else {
+                    assert!(
+                        checked.is_empty(),
+                        "a fitting checked submission must be selected"
+                    );
+                }
+            }
+            if let Some(disabled) = recovery.details["disabled"].as_object() {
+                for (index, reason) in disabled {
+                    let reason = reason.as_str().expect("disabled rows state a plain reason");
+                    assert!(!reason.trim().is_empty());
+                    let option = &recovery.options[index.parse::<usize>().unwrap()];
+                    assert!(!option.selected);
+                    assert!(
+                        option.label.contains(reason),
+                        "disabled reason must be visible"
+                    );
+                }
+            }
+            if let Some((_, source, _)) = checked.into_iter().find(|(selected, _, _)| *selected) {
                 let start = router
                     .process(
                         Request::FollowupStart {
@@ -344,8 +410,228 @@ fn direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal
                     !matches!(start, RequestResult::Rejected { .. }),
                     "the exact checked quote must start: {start:?}"
                 );
-                break;
             }
         }
     }
+}
+
+#[test]
+fn replaced_retry_wrapper_cannot_revive_its_still_valid_canonical_source() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let roster: Vec<MemberNick> = (0..3)
+        .map(|n| format!("member{n}").parse().unwrap())
+        .collect();
+    let original = message("@all $bass_ackwards_prd A bounded service".into());
+    let original_id = original.base.id;
+    let canonical = saved(original_id, &roster, FollowupMode::Prd, false);
+    let wrapper = message(format!(
+        "{}{}",
+        followup::SAVED_FOLLOWUP_PREFIX,
+        serde_json::to_string(&canonical).unwrap()
+    ));
+    let wrapper_id = wrapper.base.id;
+    let retry = saved(wrapper_id, &roster, FollowupMode::RepeatOriginal, true);
+    let code=store.call(move|db| {
+        let tx=db.transaction()?;
+        let mut group=squad_store::commit::CommitGroup::speculative(&tx)?;
+        group.push(&tx,original)?;
+        group.push(&tx,wrapper)?;
+        let work=WorkId::new();
+        tx.execute("INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,message_id,in_reply_to_message_id,status,epoch,runnable) VALUES (?,'reply','member0','member0',1,?,?,?,'completed',1,0)",rusqlite::params![work.to_string(),original_id.to_string(),MessageId::new().to_string(),original_id.to_string()])?;
+        tx.execute("INSERT INTO superseded VALUES (?,?,'member0',?,?,?,2)",rusqlite::params![wrapper_id.to_string(),MessageId::new().to_string(),MessageId::new().to_string(),work.to_string(),MessageId::new().to_string()])?;
+        tx.execute("UPDATE room_meta SET next_event_seq=3",[])?;
+        tx.execute("UPDATE events SET commit_size=2",[])?;
+        tx.commit()?;
+        assert!(squad_store::events::by_id(db,original_id)?.is_some());
+        assert!(followups::normalize_prd_source(db,canonical,&roster).is_ok());
+        Ok(followups::normalize_prd_source(db,retry,&roster).err().and_then(|error|error.domain_code()))
+    }).unwrap();
+    assert_eq!(code, Some(ErrorCode::INVALID_REFERENCE));
+}
+
+#[test]
+fn paid_native_prd_budget_recovery_selects_free_members_and_free_frozen_judge() {
+    let root = tempfile::tempdir().unwrap();
+    let config = SquadConfig::load_with_env(
+        &config::LoadOptions {
+            env_file: None,
+            data_dir: Some(root.path().join("data")),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().join("data"),
+        },
+        &BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_DAILY_MAX_USD".into(), "1".into()),
+        ]),
+    )
+    .unwrap();
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let roster: Vec<MemberNick> = ["paid0", "paid1", "paid2", "free0", "free1", "free2"]
+        .into_iter()
+        .map(|nick| nick.parse().unwrap())
+        .collect();
+    let bindings: BTreeMap<String, ExecutorBinding> = roster
+        .iter()
+        .map(|nick| {
+            (
+                nick.to_string(),
+                ExecutorBinding {
+                    model: Text::new(format!("fixture/{nick}")).unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            )
+        })
+        .chain(std::iter::once((
+            "judge".into(),
+            ExecutorBinding {
+                model: Text::new("fixture/expensive_judge").unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )))
+        .collect();
+    let models = bindings.clone();
+    store
+        .call(move |db| {
+            for (nick, binding) in models {
+                let (context, pricing) = if nick.starts_with("free") {
+                    (262_144, "{\"prompt\":\"0\",\"completion\":\"0\"}")
+                } else {
+                    (1_000_000, "{\"prompt\":\"0.001\",\"completion\":\"0.002\"}")
+                };
+                db.execute(
+                    "INSERT INTO catalog VALUES (?,?,65536,?,'[]',?)",
+                    rusqlite::params![
+                        binding.model.as_str(),
+                        context,
+                        pricing,
+                        chrono::Utc::now().to_rfc3339()
+                    ],
+                )?;
+            }
+            Ok(())
+        })
+        .unwrap();
+    let mut router =
+        super::Router::new(store, roster.clone(), bindings.clone(), 1_000_000).unwrap();
+    router.engine_config = Some(config);
+    let text = "@paid0 @paid1 @paid2 $bass_ackwards_prd A bounded service with authentication and tested restores.\n--\nOne working service.";
+    let parsed = parse(
+        text,
+        &parser::SubmissionMeta::default(),
+        &parser::ParseContext {
+            roster,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let result = router
+        .process(
+            Request::FreshMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new(text).unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                parsed,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!("expensive native PRD must expose budget recovery: {result:?}")
+    };
+    assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
+    let recovery = error.recovery.unwrap();
+    let selected = recovery
+        .options
+        .iter()
+        .find(|option| option.selected)
+        .unwrap();
+    assert_eq!(selected.action, RecoveryAction::Submit);
+    let source: SavedFollowup = serde_json::from_str(selected.draft.as_deref().unwrap()).unwrap();
+    assert!(source.prd_free_roster);
+    assert_eq!(source.participants.len(), 3);
+    assert!(
+        source
+            .participants
+            .iter()
+            .all(|nick| nick.as_str().starts_with("free"))
+    );
+    for (index, option) in recovery
+        .options
+        .iter()
+        .enumerate()
+        .filter(|(index, option)| {
+            option.action == RecoveryAction::Submit
+                && recovery.details["disabled"]
+                    .get(index.to_string())
+                    .is_none()
+        })
+    {
+        let candidate: SavedFollowup =
+            serde_json::from_str(option.draft.as_deref().unwrap()).unwrap();
+        let quote = router
+            .process(
+                Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source: candidate,
+                },
+                None,
+            )
+            .unwrap()
+            .result;
+        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+            panic!("enabled row {index} must quote: {quote:?}")
+        };
+        assert!(estimate.reserved_usd >= 0.);
+        if option.selected {
+            assert_eq!(estimate.reserved_usd, 0.);
+        }
+    }
+    let quote = router
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        panic!("free source quote failed: {quote:?}")
+    };
+    assert_eq!(estimate.reserved_usd, 0.);
+    let start = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(start, RequestResult::Accepted { .. }),
+        "the checked zero-cost source must start: {start:?}"
+    );
+    assert_eq!(
+        router.engine_bindings(),
+        bindings,
+        "free PRD overlay must preserve all room bindings"
+    );
+    let frozen=router.store.call(move|db| {
+        let contest:String=db.query_row("SELECT contest_id FROM contests WHERE kind='bass_ackwards_prd' AND active=1 ORDER BY rowid DESC LIMIT 1",[],|row|row.get(0))?;
+        let setup=squad_store::bass_ackwards_prd::setup(db,contest.parse().unwrap())?;
+        let pricing:String=db.query_row("SELECT pricing_json FROM catalog WHERE slug=?",[setup.models["judge"].model.as_str()],|row|row.get(0))?;
+        Ok((setup,serde_json::from_str::<serde_json::Value>(&pricing)?))
+    }).unwrap();
+    assert!(pricing_is_free(&frozen.1));
+    assert_eq!(frozen.0.participants, source.participants);
+    assert_ne!(frozen.0.models["judge"].model, bindings["judge"].model);
 }

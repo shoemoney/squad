@@ -83,6 +83,70 @@ mod prd_repeat_tests {
         let resumed: ResultPlan =
             serde_json::from_str(&serde_json::to_string(&result).unwrap()).unwrap();
         assert_eq!(source(&resumed, Action::Prd, &context).unwrap(), typed);
+        let mut legacy = resumed;
+        legacy.repeat.as_mut().unwrap().mode = FollowupMode::RepeatOriginal;
+        assert_eq!(source(&legacy, Action::Prd, &context).unwrap(), typed);
+    }
+    #[test]
+    fn native_setup_retains_typed_prd_without_an_admitted_user_message() {
+        let result = refused_prd();
+        let context = parser::ParseContext {
+            roster: ["a", "b", "c"].map(|n| n.parse().unwrap()).into(),
+            ..Default::default()
+        };
+        let mut source = source(&result, Action::Prd, &context).unwrap();
+        source.summary = true;
+        source.prd_staged = true;
+        let now = std::time::SystemTime::now().into();
+        let event = CommittedEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::System,
+                recipients: vec![Recipient::Me],
+                created_at: now,
+            },
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: now,
+                commit_index: 0,
+                commit_size: 1,
+            },
+            content: EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+                contest_id: result.id,
+                kind: ContestKind::BassAckwardsPrd,
+                script_version: Text::new("fixture").unwrap(),
+                participants: source.participants.clone(),
+                source_event_ids: vec![],
+                settings: serde_json::json!({"endResult":"Raw setup projection","savedFollowup":source}),
+            }),
+        };
+        let events: Vec<CommittedEnvelope> =
+            serde_json::from_str(&serde_json::to_string(&vec![event]).unwrap()).unwrap();
+        assert_eq!(prd_setup_source(&events, result.id, false).unwrap(), source);
+    }
+    #[test]
+    fn refused_prd_retry_is_labelled_write_prd_and_uses_the_prd_action() {
+        let mut app =
+            App::new(crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
+        app.now_what.result = Some(refused_prd());
+        app.rebuild_now_what();
+        let retry = app
+            .now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .find(|option| option.key == 'r')
+            .unwrap();
+        assert_eq!(retry.action, Action::Prd);
+        assert!(retry.label.starts_with("Write PRD"));
+        assert!(!retry.label.contains("Rematch"));
     }
 }
 fn belongs(e: &EnvelopePayload, id: ContestId) -> bool {
@@ -247,7 +311,20 @@ impl App {
         result: &ResultPlan,
         action: Action,
     ) -> Result<(SavedFollowup, FollowupContent), String> {
-        let mut source = source(result, action, &self.session.snapshot.context)?;
+        let mut source =
+            source(result, action, &self.session.snapshot.context).or_else(|error| {
+                if !prd_action(result, action) {
+                    return Err(error);
+                }
+                prd_setup_source(&self.session.snapshot.events, result.id, false)
+                    .or_else(|| {
+                        (result.kind == ContestKind::BassAckwardsPrd)
+                            .then(|| self.now_what.prd_recovery.source.clone())
+                            .flatten()
+                    })
+                    .or_else(|| prd_setup_source(&self.session.snapshot.events, result.id, true))
+                    .ok_or(error)
+            })?;
         if source.mode == FollowupMode::Prd
             && let Some(retained) = &self.now_what.prd_recovery.source
             && (source.question == retained.question
@@ -258,9 +335,16 @@ impl App {
         {
             source = retained.clone();
         }
-        if source.mode == FollowupMode::Prd && self.now_what.prd_recovery.rebind_participants {
+        if source.mode == FollowupMode::Prd
+            && (self.now_what.prd_recovery.rebind_participants
+                || source
+                    .participants
+                    .iter()
+                    .any(|nick| !self.session.snapshot.context.roster.contains(nick)))
+        {
             source.participants = self.session.snapshot.context.roster.clone();
             source.leader = source.participants.first().cloned();
+            source.prd_free_roster = false;
         }
         self.apply_followup_overrides(action, &mut source);
         let content = resolve_saved_followup(&source, |id| {
@@ -287,15 +371,86 @@ pub(crate) fn rematch_roster_changed(result: &ResultPlan, context: &parser::Pars
             .any(|old| !context.roster.iter().any(|nick| nick.as_str() == old))
     }
 }
+pub(crate) fn prd_setup_source(
+    events: &[CommittedEnvelope],
+    id: ContestId,
+    legacy: bool,
+) -> Option<SavedFollowup> {
+    events.iter().rev().find_map(|event| {
+        let EnvelopePayload::BassAckwardsPrdSetup(setup) = &event.content else {
+            return None;
+        };
+        if setup.contest_id != id {
+            return None;
+        }
+        let saved = setup.settings.get("savedFollowup").and_then(|value| {
+            value
+                .as_str()
+                .and_then(|raw| serde_json::from_str::<SavedFollowup>(raw).ok())
+                .or_else(|| serde_json::from_value::<SavedFollowup>(value.clone()).ok())
+        });
+        if let Some(mut source) = saved {
+            source.mode = FollowupMode::Prd;
+            return Some(source);
+        }
+        legacy.then(|| SavedFollowup {
+            mode: FollowupMode::Prd,
+            question: event.base.id,
+            plan: None,
+            final_entries: vec![],
+            findings: vec![],
+            participants: setup.participants.clone(),
+            leader: setup.participants.first().cloned(),
+            summary: false,
+            prd_staged: false,
+            prd_free_roster: false,
+        })
+    })
+}
+
+pub(crate) fn prd_action(result: &ResultPlan, action: Action) -> bool {
+    action == Action::Prd
+        || action == Action::Rematch
+            && (result.kind == ContestKind::BassAckwardsPrd
+                || result
+                    .repeat
+                    .as_ref()
+                    .is_some_and(|source| source.mode == FollowupMode::Prd))
+}
 pub fn source(
     result: &ResultPlan,
     action: Action,
     context: &parser::ParseContext,
 ) -> Result<SavedFollowup, String> {
-    if action == Action::Rematch
+    let failed = !matches!(
+        result.status,
+        crate::session::LifecycleStatus::Complete
+            | crate::session::LifecycleStatus::CompleteWithOpenItems
+            | crate::session::LifecycleStatus::Unjudged
+    );
+    if (action == Action::Rematch || action == Action::Prd && failed)
         && let Some(repeat) = &result.repeat
+        && (action == Action::Rematch
+            || repeat.mode == FollowupMode::Prd
+            || result.kind == ContestKind::BassAckwardsPrd
+                && repeat.mode == FollowupMode::RepeatOriginal)
     {
         let mut repeat = repeat.clone();
+        if result.kind == ContestKind::BassAckwardsPrd
+            && repeat.mode == FollowupMode::RepeatOriginal
+        {
+            repeat.mode = FollowupMode::Prd;
+            if let Some(refs) = result
+                .chain
+                .as_ref()
+                .and_then(|chain| chain.references.as_ref())
+            {
+                repeat.plan = repeat.plan.or(refs.plan);
+                if repeat.findings.is_empty() {
+                    repeat.findings = refs.findings.clone();
+                }
+            }
+        }
         // Only the executor roster changes. The admitted material stays exact.
         if repeat
             .participants
@@ -303,6 +458,7 @@ pub fn source(
             .any(|n| !context.roster.contains(n))
         {
             repeat.participants = context.roster.clone();
+            repeat.prd_free_roster = false;
         }
         if repeat
             .leader
@@ -331,6 +487,7 @@ pub fn source(
         Action::Rematch => match result.kind {
             ContestKind::Tournament => FollowupMode::TournamentRematch,
             ContestKind::Debate => FollowupMode::DebateRematch,
+            ContestKind::BassAckwardsPrd => FollowupMode::Prd,
             _ => FollowupMode::RepeatOriginal,
         },
         _ => return Err("Choose a saved-result action".into()),
@@ -346,8 +503,8 @@ pub fn source(
             "No champion is available. Use @member at the prompt, write the PRD, or leave.".into(),
         );
     }
-    let plan = if action == Action::Rematch || action == Action::Prd {
-        if action == Action::Prd {
+    let plan = if action == Action::Rematch || mode == FollowupMode::Prd {
+        if mode == FollowupMode::Prd {
             refs.plan
         } else {
             None
@@ -407,7 +564,7 @@ pub fn source(
         } else {
             vec![]
         },
-        findings: if matches!(action, Action::Prd | Action::Patch | Action::Ask) {
+        findings: if mode == FollowupMode::Prd || matches!(action, Action::Patch | Action::Ask) {
             refs.findings.clone()
         } else {
             vec![]
