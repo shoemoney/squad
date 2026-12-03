@@ -32,7 +32,60 @@
           "output": "\nthread 'hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection' (1878192) panicked at crates/squad-core/tests/support/tournament_fixture.rs:130:13:\ntimed out waiting for tournament_workflows.rs::wait after 15s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; last observed work: [(\"reply\", \"running\", 1, None)]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
         }
       ]
+    },
+    {
+      "name": "discovery-02",
+      "threads": 4,
+      "timezone": "Asia/Tokyo",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796300798.233789,
+      "duration_s": 1341.148,
+      "exit_code": 100,
+      "head": "ff5f3d42ab71bc48e0f3ccfb8e00e88713bf3dd1",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "4",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus"
+      ],
+      "build_revision": "50f98d5eee32f1ca1011845906d881a807b91038",
+      "notes": "Overlaps independent serial discovery-01; no seeded priorities (already running when seed 1000 config was installed).",
+      "counts": {
+        "ok": 3721,
+        "failed": 1,
+        "ignored": 9
+      },
+      "failures": [
+        {
+          "test": "squad-core::provider_rejections$hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+          "output": "\nthread 'hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection' (2094742) panicked at crates/squad-core/tests/support/tournament_fixture.rs:130:13:\ntimed out waiting for tournament_workflows.rs::wait after 15s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; last observed work: [(\"reply\", \"running\", 1, None)]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+        }
+      ]
     }
   ],
-  "flakes": {}
+  "flakes": {
+    "squad-cli::mcp$modes_grill_preserves_native_ten_round_limit": {
+      "diagnostic-16": "failed",
+      "discovery-02": "ok"
+    },
+    "squad-cli::mcp$conformance_http_every_direct_tool_schema_validity_and_refusals": {
+      "diagnostic-16": "failed",
+      "discovery-02": "ok"
+    }
+  }
 }
