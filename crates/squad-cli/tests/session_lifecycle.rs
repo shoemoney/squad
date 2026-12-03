@@ -109,6 +109,25 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
         "saved result"
     );
     assert!(!first.data_dir.join("squad.db").exists());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let receipt = std::fs::metadata(first.data_dir.join(".deleted")).unwrap();
+        assert_eq!(receipt.permissions().mode() & 0o777, 0o600);
+        let retained = std::fs::metadata(
+            root.path()
+                .join("data/deleted-sessions")
+                .join(&first.id)
+                .join("ledger.db"),
+        )
+        .unwrap();
+        assert_eq!(retained.permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            retained.nlink(),
+            1,
+            "retirement must finish unlinking the original ledger"
+        );
+    }
     let ledger = rusqlite::Connection::open(
         root.path()
             .join("data/deleted-sessions")
