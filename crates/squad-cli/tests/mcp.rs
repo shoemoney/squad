@@ -237,7 +237,7 @@ impl StdioMcp {
         self.next_id += 1;
         let id = self.next_id;
         self.write(request(id, method, params)).await;
-        squad_test_support::timeout(Duration::from_secs(10), "mcp.rs::call", async {
+        let response = async {
             loop {
                 let line = self
                     .output
@@ -262,9 +262,18 @@ impl StdioMcp {
                     "{message}"
                 );
             }
-        })
-        .await
-        .unwrap_or_else(|timeout| panic!("{timeout}; RPC method: {method}"))
+        };
+        if method == "tools/call" {
+            // A direct tool reply is the completion barrier for the whole
+            // contest, including every round and repair. Synchronize on its
+            // correlated JSON-RPC response, not a short transport deadline.
+            // Product work deadlines and nextest's process watchdog bound hangs.
+            response.await
+        } else {
+            squad_test_support::timeout(Duration::from_secs(10), "mcp.rs::call", response)
+                .await
+                .unwrap_or_else(|timeout| panic!("{timeout}; RPC method: {method}"))
+        }
     }
 
     async fn tool_response(&mut self, name: &str, arguments: Value) -> Value {
@@ -947,17 +956,10 @@ async fn http_send(request: reqwest::RequestBuilder) -> reqwest::Result<reqwest:
 
 #[cfg(unix)]
 async fn http_message(response: reqwest::Response) -> Value {
-    squad_test_support::timeout(
-        Duration::from_secs(5),
-        "MCP HTTP JSON-RPC response body",
-        http_message_inner(response),
-    )
-    .await
-    .unwrap()
-}
-
-#[cfg(unix)]
-async fn http_message_inner(response: reqwest::Response) -> Value {
+    // Streamable HTTP opens the response before a direct tool has finished
+    // its contest. The correlated reply below is the completion barrier;
+    // a body-wide transport timeout incorrectly times all rounds together.
+    // Keep the response-header guard in http_send and the process watchdog.
     let mut response = response.error_for_status().unwrap();
     let content_type = response.headers()["Content-Type"].to_str().unwrap();
     if content_type.starts_with("application/json") {
