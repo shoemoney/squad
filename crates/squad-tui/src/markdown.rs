@@ -43,7 +43,7 @@ pub struct MarkdownBlock {
     code: Option<String>,
     styled: Vec<Line<'static>>,
     unwrapped_width: usize,
-    table: Option<Vec<Vec<String>>>,
+    table: Option<Vec<Vec<Line<'static>>>>,
     indent: usize,
     details_end: usize,
     wrapped: Vec<Line<'static>>,
@@ -387,17 +387,33 @@ pub fn rendered_report_lines(source: &[Line<'_>], width: usize) -> Vec<Line<'sta
 
 fn render_report_chunk(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
     let mut text = String::new();
-    let mut styles = Vec::new();
+    let mut styles: Vec<(Range<usize>, Style)> = Vec::new();
     for line in source {
-        let start = text.len();
-        text.push_str(&sanitize(&line.to_string()));
-        let style = line
-            .spans
-            .first()
-            .map_or(line.style, |span| line.style.patch(span.style));
-        if style != Style::default() {
-            styles.push((start..text.len(), style));
-        }
+        let raw = line.to_string();
+        let mut span_index = 0;
+        let mut span_end = line.spans.first().map_or(0, |span| span.content.len());
+        sanitize_chars(&raw, |offset, ch| {
+            while offset >= span_end && span_index + 1 < line.spans.len() {
+                span_index += 1;
+                span_end += line.spans[span_index].content.len();
+            }
+            let style = line
+                .spans
+                .get(span_index)
+                .map_or(line.style, |span| line.style.patch(span.style));
+            let start = text.len();
+            text.push(ch);
+            if style != Style::default() {
+                if let Some((range, previous)) = styles.last_mut()
+                    && *previous == style
+                    && range.end == start
+                {
+                    range.end = text.len();
+                } else {
+                    styles.push((start..text.len(), style));
+                }
+            }
+        });
         text.push('\n');
     }
     parse_styled_blocks(&text, 0, &mut FenceHighlighter::default(), &styles, 0)
@@ -516,17 +532,43 @@ fn parse_styled_blocks(
             Event::Code(text) => Event::Code(sanitize(&text).into()),
             event => event,
         };
-        if !source_styles.is_empty() {
-            let source_offset = base + range.start;
-            let index = source_styles.partition_point(|(range, _)| range.end <= source_offset);
-            event_styles.push(
-                source_styles
-                    .get(index)
-                    .filter(|(range, _)| range.contains(&source_offset))
-                    .map_or(Style::default(), |(_, style)| *style),
-            );
+        if let Event::Text(text) = &event
+            && !source_styles.is_empty()
+            && !text.is_empty()
+            && source.get(range.clone()) == Some(text.as_ref())
+        {
+            // A parser text event may cross several source spans. Split only
+            // byte-identical text: decoded entities retain their event mapping.
+            let begin = base + range.start;
+            let end = base + range.end;
+            let mut cursor = begin;
+            while cursor < end {
+                let index = source_styles.partition_point(|(range, _)| range.end <= cursor);
+                let (stop, style) = match source_styles.get(index) {
+                    Some((range, style)) if range.contains(&cursor) => (end.min(range.end), *style),
+                    Some((range, _)) => (end.min(range.start), Style::default()),
+                    None => (end, Style::default()),
+                };
+                // Source styles come from complete sanitized characters.
+                if let Some(part) = text.get(cursor - begin..stop - begin) {
+                    events.push(Event::Text(part.to_owned().into()));
+                    event_styles.push(style);
+                }
+                cursor = stop;
+            }
+        } else {
+            if !source_styles.is_empty() {
+                let source_offset = base + range.start;
+                let index = source_styles.partition_point(|(range, _)| range.end <= source_offset);
+                event_styles.push(
+                    source_styles
+                        .get(index)
+                        .filter(|(range, _)| range.contains(&source_offset))
+                        .map_or(Style::default(), |(_, style)| *style),
+                );
+            }
+            events.push(event);
         }
-        events.push(event);
         if depth == 0 {
             let kind = match &events[0] {
                 Event::Start(Tag::Paragraph) => BlockKind::Paragraph,
@@ -588,7 +630,8 @@ fn parse_styled_blocks(
                     })
                     .max()
                     .unwrap_or(0),
-                table: matches!(kind, BlockKind::Table).then(|| table_cells(&events)),
+                table: matches!(kind, BlockKind::Table)
+                    .then(|| table_cells(&events, &event_styles)),
                 indent,
                 details_end: details_depth,
                 styled,
@@ -625,25 +668,38 @@ fn html_text(html: &str) -> String {
         let name = name.split_whitespace().next().unwrap_or("");
         match name {
             "summary" => out.push_str("\nSection: "),
-            "/summary" | "details" | "/details" | "p" | "/p" | "div" | "/div" | "br" | "br/" => {
-                out.push('\n')
-            }
+            "/td" | "/th" => out.push_str(" │ "),
+            "/summary" | "details" | "/details" | "p" | "/p" | "div" | "/div" | "br" | "br/"
+            | "/tr" => out.push('\n'),
             _ => {}
         }
     }
     out
 }
 
-fn table_cells(events: &[Event<'_>]) -> Vec<Vec<String>> {
+fn table_cells(events: &[Event<'_>], styles: &[Style]) -> Vec<Vec<Line<'static>>> {
     let mut rows = Vec::new();
     let mut row = Vec::new();
-    let mut cell = String::new();
-    for event in events {
+    let mut start = 0;
+    for (index, event) in events.iter().enumerate() {
         match event {
-            Event::Text(text) | Event::Code(text) => cell.push_str(text),
-            Event::Html(text) | Event::InlineHtml(text) => cell.push_str(&html_text(text)),
-            Event::SoftBreak | Event::HardBreak => cell.push(' '),
-            Event::End(TagEnd::TableCell) => row.push(std::mem::take(&mut cell)),
+            Event::Start(Tag::TableCell) => start = index + 1,
+            Event::End(TagEnd::TableCell) => {
+                let lines = render_events(
+                    &events[start..index],
+                    styles.get(start..index).unwrap_or(&[]),
+                    0,
+                    &mut FenceHighlighter::default(),
+                );
+                let mut spans = Vec::new();
+                for (line_index, line) in lines.into_iter().enumerate() {
+                    if line_index > 0 {
+                        spans.push(Span::raw(" "));
+                    }
+                    spans.extend(line.spans);
+                }
+                row.push(Line::from(spans));
+            }
             Event::End(TagEnd::TableHead | TagEnd::TableRow) => rows.push(std::mem::take(&mut row)),
             _ => {}
         }
@@ -671,7 +727,7 @@ fn layout_block(block: &MarkdownBlock, width: usize) -> Vec<Line<'static>> {
     lines
 }
 
-fn layout_table(rows: &[Vec<String>], width: usize) -> Vec<Line<'static>> {
+fn layout_table(rows: &[Vec<Line<'static>>], width: usize) -> Vec<Line<'static>> {
     let Some(headers) = rows.first() else {
         return Vec::new();
     };
@@ -679,16 +735,32 @@ fn layout_table(rows: &[Vec<String>], width: usize) -> Vec<Line<'static>> {
         .map(|col| {
             rows.iter()
                 .filter_map(|row| row.get(col))
-                .map(|s| crate::text::display_width(s))
+                .map(Line::width)
                 .max()
                 .unwrap_or(0)
         })
         .collect();
     let needed = widths.iter().sum::<usize>() + widths.len().saturating_sub(1) * 3;
-    let bold = Style::default().add_modifier(Modifier::BOLD);
+    let bold_cell = |cell: &Line<'static>| {
+        cell.spans
+            .iter()
+            .cloned()
+            .map(|mut span| {
+                span.style = span.style.add_modifier(Modifier::BOLD);
+                span
+            })
+            .collect::<Vec<_>>()
+    };
     if needed > width.saturating_sub(4) {
         if rows.len() == 1 {
-            return wrap_lines_policy(&[Line::styled(headers.join(" · "), bold)], width, true);
+            let mut spans = Vec::new();
+            for (index, header) in headers.iter().enumerate() {
+                if index > 0 {
+                    spans.push(Span::raw(" · "));
+                }
+                spans.extend(bold_cell(header));
+            }
+            return wrap_lines_policy(&[Line::from(spans)], width, true);
         }
         let mut lines = Vec::new();
         for (index, row) in rows.iter().skip(1).enumerate() {
@@ -696,10 +768,13 @@ fn layout_table(rows: &[Vec<String>], width: usize) -> Vec<Line<'static>> {
                 lines.push(Line::default());
             }
             for (label, value) in headers.iter().zip(row) {
-                lines.push(Line::from(vec![
-                    Span::styled(format!("{label}: "), bold),
-                    Span::raw(value.clone()),
-                ]));
+                let mut spans = bold_cell(label);
+                spans.push(Span::styled(
+                    ": ",
+                    Style::default().add_modifier(Modifier::BOLD),
+                ));
+                spans.extend(value.spans.iter().cloned());
+                lines.push(Line::from(spans));
             }
         }
         return wrap_lines_policy(&lines, width, true);
@@ -712,18 +787,25 @@ fn layout_table(rows: &[Vec<String>], width: usize) -> Vec<Line<'static>> {
                 if col > 0 {
                     spans.push(Span::raw(" │ "));
                 }
-                let padding = " ".repeat(cells.saturating_sub(crate::text::display_width(value)));
-                let numeric =
-                    index > 0 && value.trim().trim_end_matches('%').parse::<f64>().is_ok();
-                let text = if numeric {
-                    format!("{padding}{value}")
+                let padding = " ".repeat(cells.saturating_sub(value.width()));
+                let numeric = index > 0
+                    && value
+                        .to_string()
+                        .trim()
+                        .trim_end_matches('%')
+                        .parse::<f64>()
+                        .is_ok();
+                if numeric {
+                    spans.push(Span::raw(padding.clone()));
+                }
+                spans.extend(if index == 0 {
+                    bold_cell(value)
                 } else {
-                    format!("{value}{padding}")
-                };
-                spans.push(Span::styled(
-                    text,
-                    if index == 0 { bold } else { Style::default() },
-                ));
+                    value.spans.clone()
+                });
+                if !numeric {
+                    spans.push(Span::raw(padding));
+                }
             }
             wrap_lines_policy(&[Line::from(spans)], width, false)
         })
@@ -1036,6 +1118,7 @@ fn wrap_lines_with_padding(
         let mut cells = 0usize;
         let mut source_cells = 0usize;
         let mut soft_wrap = false;
+        let mut row_indent = 0;
         let mut span_index = 0;
         let mut span_end = line.spans.first().map_or(0, |span| span.content.len());
         let mut words = text
@@ -1073,8 +1156,9 @@ fn wrap_lines_with_padding(
                 cells = 0;
                 soft_wrap = true;
                 if hanging > 0 {
-                    row.push(Span::raw(" ".repeat(hanging)));
-                    cells = hanging;
+                    row_indent = hanging.min(available.saturating_sub(*word_width));
+                    row.push(Span::raw(" ".repeat(row_indent)));
+                    cells = row_indent;
                 }
             }
             while offset >= span_end && span_index + 1 < line.spans.len() {
@@ -1120,11 +1204,13 @@ fn wrap_lines_with_padding(
                     cells = 0;
                     soft_wrap = true;
                     if hanging > 0 {
-                        row.push(Span::raw(" ".repeat(hanging)));
-                        cells = hanging;
+                        row_indent = hanging.min(available.saturating_sub(size));
+                        row.push(Span::raw(" ".repeat(row_indent)));
+                        cells = row_indent;
                     }
                 }
-                if prose && soft_wrap && cells == hanging && crate::text::is_wrap_delimiter(part) {
+                if prose && soft_wrap && cells == row_indent && crate::text::is_wrap_delimiter(part)
+                {
                     continue;
                 }
                 // Build ASCII style runs directly, avoiding per-grapheme
