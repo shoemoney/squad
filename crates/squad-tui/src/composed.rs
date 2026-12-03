@@ -337,11 +337,17 @@ impl Composed {
                         crate::help::bindings::key(crate::help::bindings::Action::Escape)
                     )
                 } else {
-                    format!(
-                        "{} · {} help",
-                        crate::pause::default_row(&session.snapshot.context)
-                            .unwrap_or_else(|| lifecycle.next_actions.clone()),
+                    let suffix = format!(
+                        " · {} help",
                         crate::help::bindings::key(crate::help::bindings::Action::Help)
+                    );
+                    let actions = crate::pause::default_row(&session.snapshot.context)
+                        .unwrap_or_else(|| lifecycle.next_actions.clone());
+                    let available = usize::from(self.outcome_width.unwrap_or(width))
+                        .saturating_sub(crate::text::display_width(&suffix));
+                    format!(
+                        "{}{suffix}",
+                        widgets::contest_status::fit_summary(&actions, available)
                     )
                 },
             ];

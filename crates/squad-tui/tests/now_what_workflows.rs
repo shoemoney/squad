@@ -99,9 +99,11 @@ async fn settle(app: &mut App, room: &RoomHandle) {
             let reply_seen=app.now_what.pending_reply.is_none_or(|(_,trigger)|app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.trigger_event_id==trigger)));
             let terminal_seen=app.session.latest_lifecycle().is_none_or(|l|l.status.is_terminal());
             if terminal_seen && !app.session.active_contest() && !busy && reply_seen && app.replies_in_progress()==0 && app.session.snapshot.participants.iter().all(|p|p.queue_depth==0){return;}
-            tokio::time::sleep(Duration::from_millis(10)).await;
+            // Large-plan fixtures copy the authoritative room on each observation.
+            // Leave CPU for concurrent engines instead of cloning it at 100 Hz.
+            tokio::time::sleep(Duration::from_millis(100)).await;
         }
-    }).await.unwrap();
+    }).await.unwrap_or_else(|error| panic!("{error}; lifecycle={:?}; pending human={:?}; pick={:?}", app.session.latest_lifecycle(), app.session.snapshot.context.pending_human, app.session.snapshot.context.pending_pick));
 }
 async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
     let (id, mut job) = app.prepare_now_what().unwrap_or_else(|| {

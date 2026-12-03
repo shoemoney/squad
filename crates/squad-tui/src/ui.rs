@@ -704,9 +704,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         input_status.push_str(&format!(" · {receipt}"));
     }
     let mut to_status = String::new();
-    if let Some(next) = crate::pause::continuation(&app.session.snapshot.context) {
-        to_status.push_str(&format!(" · > [Enter] {}", next.label));
-    }
     if let Some(pick) = &app.session.snapshot.context.pending_pick {
         // The names are on the pick card; the title only has to say what to do, and must not
         // be cut off mid-name when many members are eligible.
