@@ -194,18 +194,24 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
                 r.send('End', label='tournament-price')
                 r.send('Escape', label='leave-tournament-reader')
             r.quit()
-        for mode in ('models', 'mcp', 'install'):
-            command = ['env', '-i', *[f'{k}={v}' for k, v in r.env.items()], sys.executable,
-                       str(Path(__file__).resolve()), '--binary', str(r.binary), '--slate', mode]
-            r.tm('respawn-pane', '-k', '-t', 'review', '-c', str(r.results), shlex.join(command))
-            time.sleep(.5)
-            r.shot('shell-' + mode)
         manifest = {'kind': 'offline fixture; synthetic replies and prices',
                     'binary': str(r.binary), 'binary_sha256': file_hash(r.binary), 'size': list(size), 'theme': 'dark',
                     'data': str(target), 'resume': str(r.out / 'resume.sh'),
                     'prd': [str(p) for p in r.results.glob('*prd*.md')],
                     'source': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()}
         (r.out / 'demo.json').write_text(json.dumps(manifest, indent=2) + '\n')
+        for mode in ('models', 'mcp', 'install', 'preflight'):
+            command = ['env', '-i', *[f'{k}={v}' for k, v in r.env.items()], sys.executable,
+                       str(Path(__file__).resolve()), '--binary', str(r.binary), '--slate', mode, '--output', str(r.out)]
+            r.tm('respawn-pane', '-k', '-t', 'review', '-c', str(r.results), shlex.join(command))
+            expected = {'models': 'proven models listed', 'mcp': 'Usage:', 'install': 'install.sh | bash', 'preflight': 'PASS [ready]'}[mode]
+            deadline = time.monotonic() + 10
+            while expected not in r.tm('capture-pane', '-p', '-t', 'review'):
+                if time.monotonic() > deadline:
+                    r.shot('shell-' + mode + '-failed')
+                    raise RuntimeError('Closing screen did not appear')
+                time.sleep(.05)
+            r.shot('shell-' + mode)
     finally:
         r.close()
 
@@ -253,7 +259,7 @@ def live(binary, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--slate', choices=('models', 'mcp', 'install'), help=argparse.SUPPRESS)
+    p.add_argument('--slate', choices=('models', 'mcp', 'install', 'preflight'), help=argparse.SUPPRESS)
     p.add_argument('--resume-live', type=Path, help='Internal live launcher settings; inherits only the key')
     p.add_argument('--resume', type=Path, help='Internal offline launcher settings')
     p.add_argument('--binary', default=os.environ.get('SQUAD_BINARY', str(Path.home() / 'squad-targets/demo/debug/squad')))
@@ -262,7 +268,12 @@ def main():
     p.add_argument('--capture', action='store_true', help='Rehearse setup and chain at both 120x36 and 100x30')
     a = p.parse_args()
     if a.slate:
-        if a.slate == 'install':
+        if a.slate == 'preflight':
+            prepared = Path(a.output)
+            manifest = json.loads((prepared / 'demo.json').read_text())
+            leaf, = Path(manifest['data']).glob('sessions/*')
+            subprocess.run([sys.executable, str(ROOT / 'scripts/demo/preflight.py'), '--binary', a.binary, '--prepared', str(prepared), '--data-dir', str(leaf)], check=True)
+        elif a.slate == 'install':
             print('curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash', flush=True)
         else:
             command = [a.binary, '--env-file', '/dev/null', '--no-catalog-update']
