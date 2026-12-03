@@ -1029,8 +1029,15 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
     squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
-    db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
+    let busy: i64 = db
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
         .map_err(unavailable)?;
+    if busy != 0 {
+        return Err(unavailable(format!(
+            "Session was deleted, but ledger cleanup is waiting for readers. Ledger and saved files are retained at {}.",
+            session.data_dir.display()
+        )));
+    }
     drop(db);
     let receipt = session.data_dir.join(".deleted");
     std::fs::write(&receipt, []).map_err(unavailable)?;

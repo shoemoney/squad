@@ -35,7 +35,11 @@ Deletion removes conversation rows in one SQLite transaction, retaining
 `spend_daily` and a tombstone. Daily budgets remain per session, as elsewhere in
 Squad; deletion does not refund that ledger. The retired database is kept under
 `<data-dir>/deleted-sessions/<uuid>/ledger.db`. UUIDs are never deliberately
-recycled. The disposable index rebuild ignores tombstones and retained files.
+recycled. The runtime rechecks retirement after taking the room lease, so a
+stale selection cannot recreate a deleted room. If an export reader prevents a
+checkpoint, cleanup reports where the intact ledger and saved files remain;
+the tombstone still keeps the retired conversation out of discovery. The
+disposable index rebuild ignores tombstones and retained files.
 Resume/export/MCP selection therefore cannot rediscover a deleted session.
 
 ## Existing journey expectation requiring correction
