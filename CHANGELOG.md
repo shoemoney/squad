@@ -6,7 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
-- Preserve the original cursor, selection and participant editor when cancelling a cost preview before work starts.
+- Preserve the original cursor, selection and participant editor when cancelling a cost preview before work starts; explain upcoming choices in running help and acknowledge the setup All free action.
 
 - Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.
 - Keep technical reader provenance behind an explicit details toggle; resolve frozen Forecast references, label the Debate judge by role, and retain original legacy Crosscheck labels as evidence.

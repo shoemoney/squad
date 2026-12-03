@@ -877,7 +877,12 @@ impl App {
     }
     /// Admission did not start work. Return to the editor, retaining attachments.
     pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
-        if self.input.text().is_empty() {
+        if self.input.text().is_empty()
+            && !matches!(
+                self.guided.screen,
+                Some(crate::guided::Screen::Participants(..))
+            )
+        {
             if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
                 if let Some(editor) = self.submitted_editor.take() {
                     self.input = editor;
@@ -2611,5 +2616,28 @@ impl App {
             pending_pick: self.session.pick.is_some(),
             ..FxContext::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod cancelled_editor_tests {
+    #[test]
+    fn repeated_feed_recovery_keeps_the_empty_everyone_participant_field() {
+        let mut app = super::App::new(
+            crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+        );
+        app.guided.screen = Some(crate::guided::Screen::Participants(
+            crate::guided::Door::Build,
+            "$tournament".into(),
+            "Original plan".into(),
+        ));
+        app.restore_cancelled_admission(Some("@all $tournament Original plan"));
+        assert!(app.input.text().is_empty());
+        assert_eq!(app.input.cursor(), 0);
+        assert!(matches!(
+            app.guided.screen,
+            Some(crate::guided::Screen::Participants(..))
+        ));
+        assert!(app.now_what.menu.is_none());
     }
 }
