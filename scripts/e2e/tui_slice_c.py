@@ -312,7 +312,10 @@ def confirm_n(r):
     help_at(r, 'confirm')
     key(r, 'n', lambda s: s.get('id') != 'cost.confirmation')
     assert not list(r.results.glob('*.md')), 'Cancelled plan produced a report'
-    visible(r, 'Design a synthetic bounded queue')
+    draft = '@all $tournament Design a synthetic bounded queue'
+    r.wait(lambda s: s.get('id') == 'room.ready' and s.get('input_length') == len(draft)
+           and s.get('cursor') == len(draft))
+    visible(r, '> ' + draft)
     key(r, 'C-u')
 
 
@@ -323,7 +326,10 @@ def confirm_q(r):
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
     key(r, 'q', lambda s: s.get('id') != 'cost.confirmation')
     assert not list(r.results.glob('*.md'))
-    visible(r, 'Design a synthetic bounded queue')
+    draft = '@all $tournament Design a synthetic bounded queue'
+    r.wait(lambda s: s.get('id') == 'room.ready' and s.get('input_length') == len(draft)
+           and s.get('cursor') == len(draft))
+    visible(r, '> ' + draft)
     key(r, 'C-u')
 
 
@@ -834,14 +840,12 @@ def startup_credits(r):
 
 
 def low_ready(r, choice):
-    first = []
+    ready_model = 'baidu/ernie-5.5-flash-preview:free'
     def mixed(body, data):
         request = json.loads(body)
         response = json.loads(data)
-        if not first:
-            first.append(request['model'])
         content = response.get('choices', [{}])[0].get('message', {}).get('content', '')
-        if content.startswith('{') and request['model'] != first[0]:
+        if content.startswith('{') and request['model'] != ready_model:
             response['choices'][0]['message']['content'] = ('```json\n' + content + '\n```'
                 if request['model'] == 'particle-ai/particle-1:free' else 'not JSON')
         return json.dumps(response).encode()
@@ -854,12 +858,14 @@ def low_ready(r, choice):
         frame(r, 'low-ready-origin')
         visible(r, 'Fewer than three ready models')
         before = r.state()['checked']
+        assert sum(before) == 0, 'Fixture must start with the unproven ready model unselected'
         r.tm('send-keys', '-t', 'review', choice)
         visible(r, 'Space')
         if choice == 's':
             r.wait(lambda s: sum(s['checked']) > sum(before))
         else:
-            assert sum(r.state()['checked']) >= 1
+            r.wait(lambda s: sum(s['checked']) == 1)
+            visible(r, '1 ticked')
         frame(r, 'low-ready-' + choice)
 
 
