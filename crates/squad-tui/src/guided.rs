@@ -443,6 +443,16 @@ impl App {
                 true
             }
             Screen::Participants(d, m, input) if choice.is_some() => {
+                if matches!(m.as_str(), "$probe" | "$negotiate")
+                    && self.session.snapshot.context.roster.len() < 4
+                {
+                    self.input.save_for_replacement();
+                    let _ = self.input.apply(EditorAction::Insert(format!("@all {m}\n{input}")));
+                    self.guided.admission_origin = Some((d, m.clone(), input.clone(), "@all".into()));
+                    self.picker_requested = true;
+                    self.quit = true;
+                    return true;
+                }
                 let selection_input = self.input.text().to_owned();
                 let recipients = if self.input.text().trim().is_empty() {
                     "@all".into()
@@ -478,19 +488,9 @@ impl App {
                     return true;
                 }
                 self.input.save_for_replacement();
-                // Protect attack material only in the outgoing command. Back keeps
-                // the user's original editable material, without synthetic fences.
-                let material = if m == "$blow_it_up" && !input.contains("```") {
-                    format!("```\n{input}\n```")
-                } else {
-                    input.clone()
-                };
-                let separator = if material.trim_start().starts_with("```") {
-                    "\n"
-                } else {
-                    " "
-                };
-                let command = format!("{recipients} {m}{separator}{material}");
+                // Use the same structural lexer/parser as typed and headless input.
+                // Wrapping material here hides documented -- boundaries from it.
+                let command = format!("{recipients} {m}\n{input}");
                 let _ = self.input.apply(EditorAction::Insert(command));
                 self.refresh_preview();
                 if let Err(error) = &self.preview {
@@ -664,7 +664,14 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         }
         Screen::Participants(_, m, _) => {
             lines.push(format!("Who takes part in {}? · {price}", mode_label(m)));
-            lines.push("> Enter: everyone (all) · or type model numbers below".into());
+            if matches!(m.as_str(), "$probe" | "$negotiate")
+                && app.session.snapshot.context.roster.len() < 4
+            {
+                lines.push("This mode needs four participating models; the judge is separate.".into());
+                lines.push("> Enter: choose a roster with at least four models · Esc back".into());
+            } else {
+                lines.push("> Enter: everyone (all) · or type model numbers below".into());
+            }
             lines.push(format!(
                 "Available: {}",
                 app.session

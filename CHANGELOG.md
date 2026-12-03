@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep guided separator forms on the ordinary parser path, and offer a roster change when Probe or Negotiate needs a fourth participant.
+
 - Admit explicitly zero-cost Census runs at zero or exhausted paid-work caps while preserving paid reservation checks.
 
 - Attribute OpenRouter calls, classify provider failures and recovery, honor server cooldowns for streams and metadata lookups, and check structured-output capabilities before routing.
