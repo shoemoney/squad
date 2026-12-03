@@ -174,7 +174,11 @@ def paging(r, mode):
     r.wait(lambda s: s.get('input_length', 0) > 3000)
     r.send('Enter', label='seed-scrollable-history')
     durable(r, 'message.final')
-    r.tm('set-buffer', '@all $'+mode+' '+MATERIAL[mode])
+    material = MATERIAL[mode]
+    if mode == 'trace':
+        material = ('SLICE-B-TWO-CLAIMS: What are the retention periods?\n--\n'
+                    'Records are retained for thirty days. Backups are retained for seven days.')
+    r.tm('set-buffer', '@all $'+mode+' '+material)
     r.tm('paste-buffer', '-p', '-r', '-t', 'review')
     r.wait(lambda s: s.get('input_length', 0) > 10)
     r.send('Enter', label='start-'+mode)
@@ -215,11 +219,14 @@ def paging(r, mode):
         r.send('Escape', label='close-report-search')
     if mode == 'trace':
         r.send('F9', label='select-trace-claim')
-        visible(r, lambda t: 'C1' in t and ('source' in t.lower() or 'claim' in t.lower()))
+        visible(r, 'Trace [C1]')
         focus_topic(r, 'traceclaim')
+        before = screen(r)
         r.send('F9', label='next-trace-claim')
-        # The fixture has exactly one claim, so advancing wraps to that claim.
-        visible(r, 'C1')
+        visible(r, 'Trace [C2]')
+        assert screen(r) != before
+        r.send('F9', label='trace-claim-wrap')
+        visible(r, 'Trace [C1]')
 
 
 def focus_topic(r, wanted):

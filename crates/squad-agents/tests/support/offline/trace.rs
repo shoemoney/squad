@@ -28,6 +28,11 @@ impl Respond for Answers {
         let text = body["messages"][1]["content"].as_str().unwrap();
         let data = extract(text);
         let q = data["question"].as_str().unwrap();
+        let two_claims = q.contains("SLICE-B-TWO-CLAIMS");
+        let claims = [
+            "Records are retained for thirty days.",
+            "Backups are retained for seven days.",
+        ];
         let quote = data["sources"][0]["text"]
             .as_str()
             .unwrap_or("Records are retained for thirty days.");
@@ -37,13 +42,24 @@ impl Respond for Answers {
             {
                 return ResponseTemplate::new(503);
             }
-            if q.contains("Repair") && !text.contains("failed validation") {
+            if two_claims {
+                serde_json::json!({"claims":claims.iter().enumerate().map(|(i, claim)| serde_json::json!({
+                    "localId":format!("L{}", i+1),"claim":claim,
+                    "quotes":[{"sourceId":"S1","quote":claim}],"counterQuotes":[],"scopeNote":"Retention only"
+                })).collect::<Vec<_>>()})
+            } else if q.contains("Repair") && !text.contains("failed validation") {
                 serde_json::json!({"wrong":true})
             } else {
                 serde_json::json!({"claims":[{"localId":"L1","claim":quote,"quotes":[{"sourceId":"S1","quote":if q.contains("Fabricated"){"Synthetic unsupported quote"}else{quote}}],"counterQuotes":[],"scopeNote":"Retention only"}]})
             }
         } else if text.contains("Merge duplicate extracted") {
-            if q.contains("Judge") {
+            if two_claims {
+                serde_json::json!({"claims":claims.iter().enumerate().map(|(i, claim)| serde_json::json!({
+                    "claimId":format!("C{}", i+1),"text":claim,
+                    "sources":[{"memberLabel":"Reader 1","localId":format!("L{}",i+1)},
+                               {"memberLabel":"Reader 2","localId":format!("L{}",i+1)}],"sharedOrigin":[]
+                })).collect::<Vec<_>>()})
+            } else if q.contains("Judge") {
                 serde_json::json!({"claims":[{"claimId":"C1","text":"Invented claim","sources":[],"sharedOrigin":[]}]})
             } else if q.contains("Empty") {
                 serde_json::json!({"claims":[]})
@@ -61,7 +77,15 @@ impl Respond for Answers {
                 .unwrap()
                 .iter()
                 .any(|c| c["status"] == "supported");
-            serde_json::json!({"sections":if supported{vec![serde_json::json!({"heading":"Source findings","paragraphs":[{"text":data["ledger"]["claims"][0]["text"],"claimIds":["C1"]}]})]}else{vec![]},"disputed":[],"gaps":[]})
+            if two_claims {
+                serde_json::json!({"sections":[{"heading":"Source findings","paragraphs":
+                    data["ledger"]["claims"].as_array().unwrap().iter().map(|claim| serde_json::json!({
+                        "text":claim["text"],"claimIds":[claim["claimId"]]
+                    })).collect::<Vec<_>>()
+                }],"disputed":[],"gaps":[]})
+            } else {
+                serde_json::json!({"sections":if supported{vec![serde_json::json!({"heading":"Source findings","paragraphs":[{"text":data["ledger"]["claims"][0]["text"],"claimIds":["C1"]}]})]}else{vec![]},"disputed":[],"gaps":[]})
+            }
         };
         streaming(&output.to_string(), "stop")
     }
