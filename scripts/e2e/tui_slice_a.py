@@ -76,12 +76,14 @@ class Gate:
                 try:
                     if target and status:
                         code, content = status, b'{"error":{"code":402,"message":"Synthetic credits required"}}'
+                        content_type = 'application/json'
                     else:
                         connection.request(self.command, self.path, body, {'Content-Type': 'application/json'})
                         response = connection.getresponse()
                         code, content = response.status, response.read()
+                        content_type = response.getheader('Content-Type', 'application/json')
                     self.send_response(code)
-                    self.send_header('Content-Type', 'application/json')
+                    self.send_header('Content-Type', content_type)
                     self.send_header('Content-Length', str(len(content)))
                     self.end_headers()
                     self.wfile.write(content)
