@@ -1499,7 +1499,9 @@ fn full_document(
                         "- {} ({}): {}\n",
                         decision["ref"].as_str().unwrap_or(""),
                         author,
-                        decision["reason"].as_str().unwrap_or("")
+                        crate::export::bass_ackwards_prd::review_prose(
+                            decision["reason"].as_str().unwrap_or("")
+                        )
                     ));
                 }
             }
@@ -1533,9 +1535,13 @@ fn full_document(
         out.push_str("\n### Skipped members\n\n");
         for skip in skipped {
             out.push_str(&format!(
-                "- {} at {}\n",
+                "- {} during {}\n",
                 skip["member"].as_str().unwrap_or("unknown"),
-                skip["step"].as_str().unwrap_or("unknown")
+                match skip["step"].as_str().unwrap_or("unknown") {
+                    "REVIEWING" => "review".into(),
+                    "MUST_HAVES" => "the final requirements check".into(),
+                    step => squad_protocol::human::humanize(step),
+                }
             ));
         }
     }

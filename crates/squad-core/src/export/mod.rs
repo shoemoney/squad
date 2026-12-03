@@ -29,6 +29,9 @@ pub struct ExportSnapshot {
     pub artifacts: BTreeMap<EventId, PublicArtifact>,
     /// Mode adapter derives these only from owning committed generic state boundaries.
     pub boundaries: BTreeMap<EventId, Banner>,
+    /// Post-judgment legends from the exact stored round/replay. Never derive
+    /// these from ranking order, which differs from blind assignment order.
+    pub tournament_labels: BTreeMap<CaseId, Vec<(String, MemberNick)>>,
 }
 
 /// Only human-visible mode fields belong here. No settings, prompts, label maps,
@@ -758,6 +761,19 @@ fn render_public(
                 }
             }
             payload if tournament::render(&mut out, payload) => {
+                if let EnvelopePayload::TournamentRanking(ranking) = payload
+                    && ranking.peer.is_none()
+                    && ranking
+                        .ranking
+                        .iter()
+                        .filter_map(|row| row.critique.as_deref())
+                        .any(tournament::has_comparison_reference)
+                {
+                    tournament::comparison_legend(
+                        &mut out,
+                        snapshot.tournament_labels.get(&ranking.case_id),
+                    );
+                }
                 if let EnvelopePayload::TournamentEntry(entry) = payload {
                     let failed=events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentState(s) if s.contest_id==entry.contest_id && ((s.round==entry.round && s.replay>entry.replay) || (s.state==TournamentStatus::Failed && s.round==entry.round && s.replay==entry.replay))));
                     if failed {
@@ -1236,24 +1252,39 @@ impl ExportSource for StoreExportSource {
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )
         .map_err(|_| ExportError::ReadFailed)?;
-        let events = squad_store::export::room(&mut db).map_err(|_| ExportError::ReadFailed)?;
-        Ok(ExportSnapshot {
-            events,
-            ..Default::default()
-        })
+        store_snapshot(&mut db).map_err(|_| ExportError::ReadFailed)
     }
 }
 impl ExportSource for squad_store::Store {
     fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
-        self.call(|db| {
-            let events = squad_store::export::room(db)?;
-            Ok(ExportSnapshot {
-                events,
-                ..Default::default()
-            })
-        })
-        .map_err(|_| ExportError::ReadFailed)
+        self.call(store_snapshot)
+            .map_err(|_| ExportError::ReadFailed)
     }
+}
+
+fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSnapshot> {
+    let tx = db.transaction()?;
+    let events = squad_store::events::page(&tx, None, usize::MAX)?;
+    let mut tournament_labels = BTreeMap::new();
+    for e in &events {
+        if let EnvelopePayload::TournamentRanking(ranking) = &e.content {
+            let labels = squad_store::tournaments::labels(
+                &tx,
+                ranking.contest_id,
+                ranking.round,
+                ranking.replay,
+            )?;
+            if !labels.is_empty() {
+                tournament_labels.insert(ranking.case_id, labels);
+            }
+        }
+    }
+    tx.commit()?;
+    Ok(ExportSnapshot {
+        events,
+        tournament_labels,
+        ..Default::default()
+    })
 }
 
 pub mod forge;

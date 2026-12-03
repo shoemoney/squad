@@ -332,7 +332,14 @@ fn squeeze(text: &str) -> String {
 }
 
 fn sec_md(sec: &Sec, shift: usize) -> String {
-    let body = clean(&sec.body);
+    let body = if matches!(
+        sec.title.as_str(),
+        "Supplied PRD prose" | "Verbatim source" | "Exact source (optional evidence)"
+    ) {
+        sec.body.clone()
+    } else {
+        clean(&sec.body)
+    };
     let level = (sec.level + shift).min(6);
     let mut out = format!("{} {}\n\n", "#".repeat(level), sec.title);
     if !body.is_empty() {
@@ -351,14 +358,6 @@ fn first_prose(text: &str) -> Option<String> {
                 && !p.starts_with("Result:")
         })
         .map(|p| p.replace('\n', " "))
-}
-fn trunc(text: &str, max: usize) -> String {
-    let flat = text.replace('\n', " ");
-    if flat.chars().count() <= max {
-        return flat;
-    }
-    let cut: String = flat.chars().take(max).collect();
-    format!("{}…", cut.trim_end())
 }
 fn bullets(text: &str) -> usize {
     text.lines().filter(|l| l.starts_with("- ")).count()
@@ -554,11 +553,7 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         plural(assessed, "contribution", "contributions")
     );
     if !decision.is_empty() {
-        let _ = write!(
-            summary,
-            " Reason: {}.",
-            trunc(decision.trim_end_matches('.'), 200)
-        );
+        let _ = write!(summary, " Reason: {}.", decision.trim_end_matches('.'));
     }
     let mut appendix = String::new();
     if let Some(t) = doc.find("Topic") {
@@ -673,6 +668,20 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let final_answer =
         answer.map_or_else(|| "Did not answer".into(), |a| tournament_answer(&a.body));
     let _ = write!(body, "### Champion's final answer\n\n{final_answer}\n");
+    // A short complete prose paragraph is useful context. Larger or formatted
+    // answers belong in the full result, rather than a clipped Markdown preview.
+    let preview = first_prose(&final_answer)
+        .filter(|text| {
+            text.chars().count() <= 180
+                && !final_answer
+                    .lines()
+                    .any(|line| line.trim_start().starts_with(['#', '>', '`']))
+                && !text.contains(['#', '`', '|', '['])
+                && !text.contains("**")
+        })
+        .map_or(String::new(), |text| {
+            format!(" Champion's final answer: {text}")
+        });
     let rankings = doc.prefixed("Accepted ranking").count();
     let rounds = doc
         .prefixed("Accepted ranking")
@@ -689,18 +698,31 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .map(|text| format!("{}.", text.split(':').next().unwrap_or(text).trim()))
         .collect::<Vec<_>>()
         .join(" ");
+    let opening = format!(
+        "{missing_summary} {name} won the tournament after {} ({rankings} accepted rankings, including replays).{}",
+        plural(rounds, "elimination round", "elimination rounds"),
+        if jury.is_empty() {
+            String::new()
+        } else {
+            format!(" {final_vote}")
+        },
+    );
+    let with_preview = format!("{opening}{preview}");
+    let failures = failure_summary(doc).join(" ");
+    // Include a complete short answer only when it leaves room for the full
+    // failure disclosure. Never clip the answer; it remains intact in the body.
+    let summary = if !preview.is_empty()
+        && summary_lines(&format!("{with_preview} {failures}"))
+            .lines()
+            .count()
+            <= 4
+    {
+        with_preview
+    } else {
+        format!("{opening} The complete champion answer follows below.")
+    };
     Some(Parts {
-        summary: format!(
-            "{missing_summary} {name} won the tournament after {} ({rankings} accepted rankings, including replays).{}{} Champion's final answer: {}",
-            plural(rounds, "elimination round", "elimination rounds"),
-            if jury.is_empty() {
-                String::new()
-            } else {
-                format!(" {final_vote}")
-            },
-            String::new(),
-            final_answer
-        ),
+        summary,
         body,
         appendix,
     })
@@ -1114,10 +1136,7 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let summary = format!(
         "A rehearsal across {} against modelled counterparts{}. These are hypothetical counterparts, not facts.",
         plural(tables, "table", "tables"),
-        opening.map_or(String::new(), |o| format!(
-            "; the playbook opens: {}",
-            trunc(&o, 120)
-        ))
+        opening.map_or(String::new(), |o| format!("; the playbook opens: {}", o))
     );
     let mut appendix = String::new();
     for name in ["Role draw", "Outcome counts", "Packages"] {
@@ -1257,8 +1276,17 @@ fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         body.push_str(&sec_md(s, 0));
     }
     let summary = format!(
-        "{} survived the attack{}.",
+        "{} {}{}.",
         plural(n, "vector", "vectors"),
+        if at.contains("Unruled: treat as surviving.") {
+            if n == 1 {
+                "remains unruled and is retained for review"
+            } else {
+                "remain unruled and are retained for review"
+            }
+        } else {
+            "survived the attack"
+        },
         top.map_or(String::new(), |t| format!("; the worst is {t}"))
     );
     let mut appendix = String::new();
@@ -1557,9 +1585,9 @@ fn prd(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let checks = h1
         .body
         .lines()
-        .find(|line| line.starts_with("Checks "))
+        .find(|line| line.starts_with("Checks ") || line.starts_with("PRD structure checks "))
         .unwrap_or("")
-        .to_owned();
+        .replace("Checks passed:", "PRD structure checks passed:");
     let appendix = doc.span(stop + 1, end);
     // The deliverable already carries its own title; demote it under "Full result".
     let body = body.replacen(
@@ -1838,7 +1866,7 @@ pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
             "No final outcome is available in this record. Accepted material and the current status are retained below.".into()
         } else { "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into() }), |parts| parts.summary);
     if !failures.is_empty() {
-        summary = format!("{} {summary}", failures.join(" "));
+        summary = format!("{summary} {}", failures.join(" "));
     }
     let title = if kind == Some(ContestKind::BassAckwardsPrd) {
         body.lines()
@@ -1939,13 +1967,31 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         .map(|details| {
             doc.secs[details + 1..]
                 .iter()
-                .filter(|section| {
+                .enumerate()
+                .filter(|(_, section)| {
                     matches!(
                         section.title.as_str(),
                         "Verbatim source" | "Original markers"
                     )
                 })
-                .map(|section| format!("### {}\n\n{}", section.title, section.body))
+                .map(|(offset, section)| {
+                    let start = details + 1 + offset;
+                    let end = doc.secs[start + 1..]
+                        .iter()
+                        .position(|child| child.level <= section.level)
+                        .map_or(doc.secs.len(), |offset| start + 1 + offset);
+                    doc.secs[start..end]
+                        .iter()
+                        .map(|section| {
+                            format!(
+                                "{} {}\n\n{}",
+                                "#".repeat(section.level),
+                                section.title,
+                                section.body
+                            )
+                        })
+                        .collect::<String>()
+                })
                 .collect::<Vec<_>>()
                 .join("\n")
         })
@@ -1996,7 +2042,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     });
     let mut parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
     if !failures.is_empty() {
-        parts.summary = format!("{} {}", failures.join(" "), parts.summary);
+        parts.summary = format!("{} {}", parts.summary, failures.join(" "));
     }
     let rendered = if kind == ContestKind::BassAckwardsPrd
         && !meta.partial
@@ -2112,8 +2158,14 @@ pub fn outcome_summary(markdown: &str) -> Option<String> {
 }
 
 fn summary_lines(summary: &str) -> String {
+    static WORDS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"could not complete a reply[;,.]?|was rate limited[;,.]?|returned an unusable reply[;,.]?|forfeited after failing to provide a usable entry[;,.]?|\S+ did not provide|complete champion answer follows below[;,.]?|\S+")
+            .expect("constant summary phrase pattern")
+    });
+    let normalized = summary.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut lines = vec![String::new()];
-    for word in trunc(summary, 270).split_whitespace() {
+    for token in WORDS.find_iter(&normalized) {
+        let word = token.as_str();
         let last = lines.last_mut().expect("summary has a line");
         if !last.is_empty() && last.chars().count() + word.chars().count() + 1 > 72 {
             lines.push(word.to_owned());
@@ -2136,7 +2188,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .strip_prefix("Original question:\n")
         .and_then(|text| text.split("\n\n").next())
         .unwrap_or(&meta.topic);
-    let topic = trunc(&retain_identities(&topic.replace('`', "")), 110);
+    let topic = retain_identities(&topic.replace('\n', " "));
     let mut out = String::new();
     let _ = write!(out, "# {}: {topic}\n\n", meta.label);
     let _ = write!(out, "{}\n\n", summary_lines(&parts.summary));
@@ -2223,7 +2275,9 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     let _ = writeln!(
         out,
         "- **Session:** {}",
-        session.as_deref().unwrap_or("not recorded")
+        session
+            .as_deref()
+            .unwrap_or("native session identifier not recorded")
     );
     out.push('\n');
     if let Some(id) = &meta.contest_id {

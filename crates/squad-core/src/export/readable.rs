@@ -340,6 +340,28 @@ pub(super) fn replace_public_reference(markdown: &str, id: &str, label: &str) ->
     mask_marker_chars(label, &mut protected_label, &mut literals);
     restore_literals(&display.replace(id, &protected_label), &literals)
 }
+/// Apply a typed prose projection without changing code, URLs, addresses, paths
+/// or underscore-bearing user identifiers. Evidence retains the original text.
+pub(super) fn map_prose(input: &str, project: impl FnOnce(&str) -> String) -> String {
+    let (display, mut literals) = mask_literals(input);
+    let protected = Regex::new(r"[^\s]+[/@\\_][^\s]*|[/@\\_][^\s]+")
+        .expect("constant prose literal pattern")
+        .replace_all(&display, |caps: &regex::Captures<'_>| {
+            let mut encoded = String::new();
+            let literal = restore_literals(&caps[0], &literals);
+            append_literal(&mut encoded, &mut literals, &literal);
+            encoded
+        });
+    restore_literals(&project(&protected), &literals)
+}
+
+/// Copy exact evidence with a fence longer than any source backtick run.
+pub(super) fn verbatim(out: &mut String, source: &str) {
+    let longest = source.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+    let fence = "`".repeat(4.max(longest + 1));
+    let _ = writeln!(out, "{fence}markdown\n{source}\n{fence}\n");
+}
+
 fn escape_nonliteral_html(markdown: &str) -> String {
     let (display, literals) = mask_literals(markdown);
     let escaped = HTML.replace_all(&display, |caps: &regex::Captures<'_>| {
@@ -366,7 +388,9 @@ pub(super) fn document(markdown: &str) -> String {
             }
             let source = source.join("\n");
             if source.len() > 1024 && (CODE.is_match(&source) || OPAQUE.is_match(&source)) {
-                original_answers.push(format!("````markdown\n{source}\n````"));
+                let mut exact = String::new();
+                verbatim(&mut exact, &source);
+                original_answers.push(exact.trim_end().to_owned());
             }
         }
     }
@@ -452,7 +476,14 @@ pub(super) fn document(markdown: &str) -> String {
         let plain: Vec<_> = quoted
             .iter()
             .filter(|source| {
-                !source.trim_start().starts_with("```") && !source.trim_start().starts_with("~~~")
+                !source.trim_start().starts_with("```")
+                    && !source.trim_start().starts_with("~~~")
+                    && !quoted.iter().any(|block| {
+                        (block.trim_start().starts_with("```")
+                            || block.trim_start().starts_with("~~~"))
+                            && block
+                                .contains(source.trim_start().strip_prefix("> ").unwrap_or(source))
+                    })
             })
             .collect();
         let blocks: Vec<_> = quoted
@@ -464,11 +495,38 @@ pub(super) fn document(markdown: &str) -> String {
         if !blocks.is_empty() || (!plain.is_empty() && plain.len() <= 8) {
             output.push_str("\n### Verbatim source\n\n");
             for source in blocks {
+                let raw = source.lines().skip(1).collect::<Vec<_>>();
+                let raw = raw
+                    .get(..raw.len().saturating_sub(1))
+                    .unwrap_or_default()
+                    .join("\n");
+                let narrow = narrow_tables(&raw);
+                if narrow.trim_end_matches('\n') != raw.trim_end_matches('\n') {
+                    output.push_str("#### Narrow source rendering\n\n");
+                    output.push_str(&escape_nonliteral_html(&narrow));
+                    output.push_str("\n\n#### Exact source (optional evidence)\n\n");
+                }
                 let _ = writeln!(output, "{source}\n");
             }
             if plain.len() <= 8 {
                 for source in &plain {
-                    let _ = writeln!(output, "- {source}");
+                    if source.trim_start().starts_with('|')
+                        && UnicodeWidthStr::width(source.as_str()) > 76
+                    {
+                        output.push_str("\nNarrow source fields (in source order):\n\n");
+                        for (i, cell) in table_cells(source).iter().enumerate() {
+                            let _ = writeln!(
+                                output,
+                                "- Field {}: {}",
+                                i + 1,
+                                escape_nonliteral_html(cell)
+                            );
+                        }
+                        output.push_str("\nExact source (optional evidence):\n\n");
+                        verbatim(&mut output, source);
+                    } else {
+                        let _ = writeln!(output, "- {source}");
+                    }
                 }
             }
         }
@@ -794,5 +852,88 @@ mod round_ten_preservation_tests {
             rendered.contains("Evidence cites case 0 and case 42."),
             "{rendered}"
         );
+    }
+}
+
+#[cfg(test)]
+mod run_thirteen_source_tests {
+    use super::*;
+
+    #[test]
+    fn wide_preserved_source_has_a_narrow_rendering_and_exact_original() {
+        let row = format!(
+            "| A choice | {} |",
+            "A neutral complete explanation. ".repeat(48)
+        );
+        let source = format!("# Plan\n\nOBSERVED_SOURCE\n\n| Choice | Reason |\n|---|---|\n{row}");
+        let quoted = source
+            .lines()
+            .map(|line| format!("> {line}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let rendered = document(&format!("# Result\n\nSummary.\n\n**Answer**\n{quoted}\n"));
+        assert!(
+            rendered.contains("#### Narrow source rendering"),
+            "{rendered}"
+        );
+        assert!(rendered.contains("- **Reason:**"));
+        assert!(rendered.contains(&source));
+        assert!(rendered.contains("Exact source (optional evidence)"));
+        let saved = super::super::result::render(
+            &rendered,
+            squad_protocol::ContestKind::Tournament,
+            &super::super::result::ResultMeta::default(),
+        );
+        assert!(
+            saved.contains(&source),
+            "export/save round trip lost the exact source"
+        );
+        assert!(saved.contains("Narrow source rendering"));
+    }
+
+    #[test]
+    fn typed_field_prose_preserves_code_links_paths_addresses_and_other_identifiers() {
+        let text = "Existing dependsOn stays frozen; `dependsOn`, https://example.test/dependsOn, /tmp/dependsOn, dependsOn@example.test and dependsOn_queue stay literal.";
+        let rendered = super::super::bass_ackwards_prd::review_prose(text);
+        assert!(rendered.starts_with("Existing task dependency list stays frozen;"));
+        for literal in [
+            "`dependsOn`",
+            "https://example.test/dependsOn",
+            "/tmp/dependsOn",
+            "dependsOn@example.test",
+            "dependsOn_queue",
+        ] {
+            assert!(rendered.contains(literal), "{rendered}");
+        }
+    }
+
+    #[test]
+    fn verbatim_fences_cannot_be_closed_by_the_source() {
+        let source = "````\nA literal fence inside the source.\n````\n";
+        let mut output = String::new();
+        verbatim(&mut output, source);
+        assert!(output.starts_with("`````markdown\n"));
+        assert!(output.contains(source));
+        assert!(output.ends_with("`````\n\n"));
+    }
+}
+
+#[cfg(test)]
+mod review_regressions {
+    #[test]
+    fn adjacent_literal_and_path_fragments_round_trip_without_nested_placeholders() {
+        for source in [
+            "`dependsOn`/suffix",
+            "`dependsOn`_suffix",
+            "`dependsOn`/false_positive",
+            "`\u{e000}z0z\u{e001}`/suffix",
+        ] {
+            assert_eq!(
+                super::map_prose(source, |text| text
+                    .replace("dependsOn", "dependency list")
+                    .replace("false_positive", "false positive")),
+                source
+            );
+        }
     }
 }

@@ -377,3 +377,49 @@ fn skipped_format_replies_are_disclosed_once_without_internal_step_names() {
         assert!(!body.contains("tune.execute") && !body.contains("tune.mutate"));
     }
 }
+
+#[test]
+fn saved_titles_and_long_finding_summaries_retain_complete_text() {
+    let title = "A public status service with a complete deployment and recovery plan ".repeat(3);
+    let finding = format!(
+        "{}ends with an actionable control",
+        "A long neutral finding title ".repeat(12)
+    );
+    let export = format!(
+        "BLOW IT UP\n\nWHAT SURVIVED\n\nUnruled: treat as surviving. No accepted ruling is available.\n\n### high / likely · {finding} · risk score 9 points\n\nMitigation: Verify recovery.\n"
+    );
+    let saved = result::render(
+        &export,
+        ContestKind::BlowItUp,
+        &ResultMeta {
+            label: "Blow it up".into(),
+            topic: title.clone(),
+            ..Default::default()
+        },
+    );
+    assert!(saved.lines().next().unwrap().contains(title.trim()));
+    let summary = result::outcome_summary(&saved).unwrap();
+    assert!(summary.contains("1 vector remains unruled"), "{summary}");
+    assert!(summary.contains(&finding), "{summary}");
+    assert!(summary.ends_with("risk score 9 points."), "{summary}");
+    assert!(!summary.contains('…'));
+}
+
+#[test]
+fn tournament_summary_points_to_the_complete_answer_instead_of_flattening_markdown() {
+    let export = "## Round 1 · replay 0 · alpha · attempt 1\n\n**Answer**\n> # A status service\n>\n> ## Recommendation\n>\n> Use replicated storage and retain audit evidence.\n\n## Accepted ranking · round 1 · replay 0\n\n1. alpha · 9/10 · Clear result.\n\n## Champion: alpha · trophies 1\n\n1. alpha\n";
+    let saved = result::render(
+        export,
+        ContestKind::Tournament,
+        &ResultMeta {
+            label: "Tournament".into(),
+            topic: "Status plan".into(),
+            ..Default::default()
+        },
+    );
+    let summary = result::outcome_summary(&saved).unwrap();
+    assert!(summary.contains("alpha won the tournament"));
+    assert!(summary.contains("complete champion answer follows below"));
+    assert!(!summary.contains('#'));
+    assert!(saved.contains("Use replicated storage and retain audit evidence."));
+}

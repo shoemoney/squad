@@ -16,6 +16,12 @@ Live and replayed work show the logical role plus its current replacement member
 
 Parent scoped validation passes 57 tests and strict workspace all-target Clippy. A regression reproduced overflow from a long wrapped primary notice; visible rows are bounded while full text remains in F7 and room controls stay visible. The budget-action fixture now provides the valid three-member roster it advertises. No assertions or deadlines were relaxed. Historical replacement identity is recovered from the existing durable notice format; unknown formats are not invented as a different binding.
 
+## Saved documents
+
+Complete titles and prose remain intact. Stored tournament round/replay maps supply comparison legends; PRD task references disclose ambiguity rather than guessing. Structure checks are explicitly labelled, empty imported-risk sections avoid claiming there are no risks, and parallel tasks use lists. Source excerpts and repeated generic residuals are disclosed with evidence links; omitted words and provider judgments are not invented. Wide evidence has a narrow rendering alongside the exact source.
+
+All 83 focused writer checks and strict workspace all-target Clippy pass. Parent regressions cover literal-mask nesting, colliding task/source aliases and unrelated milestone instructions; existing summary and failure-accounting guards remain unchanged. The complete union gate and CI are still required.
+
 ## Limits retained
 
 The two Nancy author-failure/retry triggers were unexercised in the live run and are not marked live-verified. Provider-authored generic residuals and words missing from stored source require honest disclosure rather than invented content. Native artifacts remain unchanged outside Squad git. No new live provider calls or spend are part of these repairs.

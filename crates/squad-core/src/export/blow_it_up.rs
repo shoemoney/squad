@@ -23,6 +23,13 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
             "Usable answers: {attacks}/{participants} attackers (quorum 2); {challenges}/{participants} rebuttals. Missing replies did not vote.\n"
         );
     }
+    let mut residual_counts = std::collections::BTreeMap::new();
+    for row in &report.findings {
+        let residual = row.finding.residual.as_str().trim();
+        if !residual.is_empty() {
+            *residual_counts.entry(residual).or_insert(0usize) += 1;
+        }
+    }
     for row in &report.findings {
         let f = &row.finding;
         let description = human::distinct_finding_description(f.title.as_str(), f.exploit.as_str())
@@ -40,6 +47,12 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
             squad_protocol::human::label(&f.rebuttal_status),
             f.residual
         );
+        if residual_counts
+            .get(f.residual.as_str().trim())
+            .is_some_and(|count| *count > 1)
+        {
+            out.push_str("Source quality note: this residual was supplied unchanged for multiple findings. It is generic repeated material, not a verified per-finding explanation; review its relevance.\n\n");
+        }
         let _ = writeln!(
             out,
             "Blind finders: {}{}{}\n",
@@ -91,7 +104,7 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
         for k in &report.killed {
             let _ = writeln!(
                 out,
-                "- {} · false_positive {}/{}; weak {}\n",
+                "- {} · False positive: {} of {} accepted votes; weak votes: {}\n",
                 k.vector.title, k.tally.false_positive, k.tally.accepted, k.tally.weak
             );
             for q in &k.defeating_quotes {
