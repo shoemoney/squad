@@ -163,6 +163,18 @@ brew update && brew upgrade squad
 squad --version
 ```
 
+The stable formula stays on the last stable release during a beta. To opt into
+`v0.9.0-beta.1` explicitly after it is published (outside Homebrew):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
+  | bash -s -- --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"
+"$HOME/.local/bin/squad-beta/squad" --version
+```
+
+This leaves the Homebrew binary in place. Remove the beta with
+`rm "$HOME/.local/bin/squad-beta/squad"` to return to your stable command.
+
 See [Homebrew release automation](docs/homebrew.md) for tap updates and maintainer setup.
 
 **Manual download.** Get the archive for your platform and its `.sha256` file from [GitHub Releases](https://github.com/shoemoney/squad/releases): `squad-cli-x86_64-unknown-linux-gnu.tar.xz` (Linux x64) or `squad-cli-aarch64-apple-darwin.tar.xz` (macOS arm64). For v0.8.0 on Linux x64, download both files, check the checksum, create the destination, and add it to your `PATH`:
