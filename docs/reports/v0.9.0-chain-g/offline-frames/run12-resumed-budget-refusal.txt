@@ -1,0 +1,24 @@
+Build spec · Failed                                                             
+0 findings remain · 0 fixed                                                     
+No result produced · retry, change models or leave                              
+This step would exceed today's spending limit.                                  
+Now what?                                                                       
+Read full error: e.                                                             
+No partial build spec result is available for ‘Synthetic recovery goal.         
+                                                                                
+Recover                                                                         
+> [r] ↻  Write PRD with Member0, Member1, Member2, Memb… · priced when you start
+  [m] ⚙  Change models                                                          
+  [e] ▤  Read full error · free                                                 
+  [q] →  Back to the room · free                                                
+                                                                                
+    Run the admitted material with the current room members                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept
