@@ -662,6 +662,10 @@ impl HelpState {
     /// Literal bracketed paste belongs to this widget, never the room composer.
     /// Newlines become spaces and other control characters are dropped.
     pub fn paste(&mut self, text: &str) {
+        if self.private_origin() {
+            self.refuse_private_paste();
+            return;
+        }
         let incoming: String = super::input::single_line(text)
             .chars()
             .filter(|c| !c.is_control())
@@ -693,12 +697,19 @@ impl HelpState {
             .windows(6)
             .any(|part| part.eq_ignore_ascii_case(b"sk-or-"))
     }
+    fn private_origin(&self) -> bool {
+        matches!(self.origin, HelpContext::WizardKey | HelpContext::KeyCheck)
+    }
     /// Secret-field owners must not send paste into the help search box.
     pub fn refuse_private_paste(&mut self) {
         self.filter.clear();
-        self.private_filter_blocked = true;
-        self.filtering = true;
-        self.notice = Some("Paste blocked in help. Close help with F1 or Esc, then paste into the masked key field. Backspace clears this warning and starts a new help search.".into());
+        self.private_filter_blocked = !self.private_origin();
+        self.filtering = !self.private_origin();
+        self.notice = Some(if self.private_origin() {
+            "Paste blocked in help. Typing and search are disabled while entering a private key. F1 or Esc closes help; then type or paste into the masked key field. Use arrows, Tab and Enter to browse help topics.".into()
+        } else {
+            "Paste blocked in help. Close help with F1 or Esc, then paste into the masked key field. Backspace clears this warning and starts a new help search.".into()
+        });
     }
     fn remember_reader(&mut self) {
         if !self.index_open && !self.filtering {
@@ -716,6 +727,13 @@ impl HelpState {
                 && (!self.filtering || key.code == KeyCode::F(1)))
         {
             return true;
+        }
+        // A terminal can deliver a paste as ordinary character events. On a
+        // credential screen no input may become visible help-search text,
+        // regardless of the provider's key format or the topic browsed to.
+        if self.private_origin() && matches!(key.code, KeyCode::Char(c) if c != 'g') {
+            self.refuse_private_paste();
+            return false;
         }
         if self.private_filter_blocked {
             if key.code == KeyCode::Backspace {
@@ -849,7 +867,9 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             "Help · Esc / q / ? / F1 close"
         })
         .title_bottom(Span::styled(
-            if state.filtering && !has_topics {
+            if state.private_origin() {
+                " PgUp/PgDn scroll · Tab topics · Up/Down select · Enter open · g globals "
+            } else if state.filtering && !has_topics {
                 " Type to search · Backspace edit · Tab reader "
             } else if state.filtering {
                 " Type to search · Backspace edit · Enter open topic · Tab reader "
@@ -1038,20 +1058,28 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
     .style(theme.quiet_chrome())
     .render(Rect::new(inner.x, inner.bottom() - 1, inner.width, 1), buf);
     if !state.index_open && !state.filtering {
-        Paragraph::new(format!("Topics: {} · / search · Tab index", t.title))
-            .style(theme.quiet_chrome())
-            .render(index_area, buf);
+        Paragraph::new(if state.private_origin() {
+            format!("Topics: {} · Tab index · key input stays private", t.title)
+        } else {
+            format!("Topics: {} · / search · Tab index", t.title)
+        })
+        .style(theme.quiet_chrome())
+        .render(index_area, buf);
         return;
     }
     let mut index = vec![Line::raw(format!(
-        "What can I do here? · Tab reader · {}/{} · / filter: {}",
+        "What can I do here? · Tab reader · {}/{}{}",
         if state.topics().is_empty() {
             0
         } else {
             state.selected + 1
         },
         state.topics().len(),
-        state.filter
+        if state.private_origin() {
+            String::new()
+        } else {
+            format!(" · / filter: {}", state.filter)
+        }
     ))];
     let topics = state.topics();
     let visible = usize::from(index_height.saturating_sub(1));
