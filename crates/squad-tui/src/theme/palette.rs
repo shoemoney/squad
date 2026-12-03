@@ -15,10 +15,10 @@ struct FrameColorCache<K, V> {
 }
 impl<K: Copy + Eq + Hash, V: Copy> FrameColorCache<K, V> {
     fn get_or_insert_with(&mut self, key: K, value: impl FnOnce() -> V) -> V {
-        if let Some((previous, value)) = self.last {
-            if previous == key {
-                return value;
-            }
+        if let Some((previous, value)) = self.last
+            && previous == key
+        {
+            return value;
         }
         let value = *self.values.entry(key).or_insert_with(value);
         self.last = Some((key, value));
