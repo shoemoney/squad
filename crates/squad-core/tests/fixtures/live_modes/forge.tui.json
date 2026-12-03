@@ -1,0 +1,355 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "forge.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "ballotMaps": {
+          "nano": {
+            "D1": "ultra",
+            "D2": "super"
+          },
+          "super": {
+            "D1": "ultra",
+            "D2": "nano"
+          },
+          "ultra": {
+            "D1": "super",
+            "D2": "nano"
+          }
+        },
+        "body": "PocketNotes keeps your notes securely on your device. Search works offline with no cloud required. Try the free beta now.",
+        "handledFlaws": [
+          {
+            "flaw": "Second sentence slightly flat: 'Your notes stay on your device.'",
+            "handling": "Made the storage claim concrete with 'securely' and moved the offline/no-cloud benefit into its own sentence instead of a flat restatement.",
+            "label": "D1"
+          },
+          {
+            "flaw": "Redundant: 'offline search lets you find anything without an internet connection.'",
+            "handling": "Replaced the redundant definition with the concise benefit phrase 'Search works offline with no cloud required.'",
+            "label": "D3"
+          },
+          {
+            "flaw": "the claim that notes are 'simple' is vague and offers no concrete advantage, weakening persuasive impact.",
+            "handling": "Omitted 'simple'; the offline/no-cloud clause is a concrete, checkable advantage.",
+            "label": "D2"
+          },
+          {
+            "flaw": "the phrase 'is launching now' feels redundant and the call to action lacks urgency, reducing engagement.",
+            "handling": "Avoided the redundant launch phrase and used an urgent imperative: 'Try the free beta now.'",
+            "label": "D1"
+          }
+        ],
+        "notes": [
+          {
+            "fatalFlaw": "Second sentence slightly flat: 'Your notes stay on your device.'",
+            "label": "D1",
+            "steal": "Direct, active opening: 'PocketNotes is launching now.'"
+          },
+          {
+            "fatalFlaw": "Redundant: 'offline search lets you find anything without an internet connection.'",
+            "label": "D3",
+            "steal": "Smoother phrasing: 'keeping your notes securely on your device.'"
+          },
+          {
+            "fatalFlaw": null,
+            "label": "D2",
+            "steal": "Punchy \"no cloud required\" differentiation plus a direct imperative CTA: \"Try it now.\""
+          },
+          {
+            "fatalFlaw": null,
+            "label": "D3",
+            "steal": "Clear device-first framing with \"securely on your device\" and offline search expressed as a reader benefit."
+          },
+          {
+            "fatalFlaw": "the claim that notes are 'simple' is vague and offers no concrete advantage, weakening persuasive impact.",
+            "label": "D2",
+            "steal": "keeps your notes on your device with offline search \u2014 no cloud required."
+          },
+          {
+            "fatalFlaw": "the phrase 'is launching now' feels redundant and the call to action lacks urgency, reducing engagement.",
+            "label": "D1",
+            "steal": "Your notes stay on the device, and search works entirely offline."
+          }
+        ],
+        "provenance": [
+          {
+            "element": "secure device-first note storage",
+            "sourceLabels": [
+              "D3",
+              "D2",
+              "D1"
+            ]
+          },
+          {
+            "element": "offline search with no cloud required",
+            "sourceLabels": [
+              "D2",
+              "D1"
+            ]
+          },
+          {
+            "element": "direct urgent CTA to try the free beta now",
+            "sourceLabels": [
+              "D2",
+              "D1"
+            ]
+          }
+        ],
+        "reason": "fusion_won",
+        "skipped": [],
+        "sources": {
+          "D1": "super",
+          "D2": "ultra",
+          "D3": "nano"
+        },
+        "tally": {
+          "bestOriginal": "ultra",
+          "fusers": [
+            "ultra",
+            "super"
+          ],
+          "maxWords": 31,
+          "scores": [
+            {
+              "author": "ultra",
+              "firstPlaces": 2,
+              "flawVoters": 1,
+              "score": 1.0,
+              "tieKey": "7a48b890-71b7-4f3f-a8ee-e63a1414626c"
+            },
+            {
+              "author": "super",
+              "firstPlaces": 1,
+              "flawVoters": 2,
+              "score": 0.5,
+              "tieKey": "f7b45c11-7bbd-43de-acde-da89c69f2153"
+            },
+            {
+              "author": "nano",
+              "firstPlaces": 0,
+              "flawVoters": 1,
+              "score": 0.0,
+              "tieKey": "88a55fac-24ee-4dee-98f5-0f7151a119f8"
+            }
+          ]
+        },
+        "verdict": {
+          "ranking": [
+            "C1",
+            "C3",
+            "C2"
+          ],
+          "reasons": [
+            {
+              "label": "C1",
+              "reason": "Three sentences, under 65 words, covers on-device notes, offline search, free beta, and a try invite with minimal extra claim."
+            },
+            {
+              "label": "C3",
+              "reason": "Three sentences, under 65 words, covers all required points and explicitly frames launch, but adds an unsupported security claim."
+            },
+            {
+              "label": "C2",
+              "reason": "Three sentences and covers required points, but adds unsupported simplicity and privacy framing beyond the brief."
+            }
+          ],
+          "seamIssues": [
+            {
+              "issue": "Adds 'securely,' which is not specified in the constraints.",
+              "label": "C1"
+            },
+            {
+              "issue": "Adds 'simple private note-taking,' extending beyond the stated features.",
+              "label": "C2"
+            },
+            {
+              "issue": "Adds 'securely,' which is not specified in the constraints.",
+              "label": "C3"
+            }
+          ]
+        },
+        "winner": "super"
+      },
+      "contestId": "01a23bcb-ec1c-76a4-aabb-584769c103b0",
+      "data": {
+        "ballotMaps": {
+          "nano": {
+            "D1": "ultra",
+            "D2": "super"
+          },
+          "super": {
+            "D1": "ultra",
+            "D2": "nano"
+          },
+          "ultra": {
+            "D1": "super",
+            "D2": "nano"
+          }
+        },
+        "body": "PocketNotes keeps your notes securely on your device. Search works offline with no cloud required. Try the free beta now.",
+        "handledFlaws": [
+          {
+            "flaw": "Second sentence slightly flat: 'Your notes stay on your device.'",
+            "handling": "Made the storage claim concrete with 'securely' and moved the offline/no-cloud benefit into its own sentence instead of a flat restatement.",
+            "label": "D1"
+          },
+          {
+            "flaw": "Redundant: 'offline search lets you find anything without an internet connection.'",
+            "handling": "Replaced the redundant definition with the concise benefit phrase 'Search works offline with no cloud required.'",
+            "label": "D3"
+          },
+          {
+            "flaw": "the claim that notes are 'simple' is vague and offers no concrete advantage, weakening persuasive impact.",
+            "handling": "Omitted 'simple'; the offline/no-cloud clause is a concrete, checkable advantage.",
+            "label": "D2"
+          },
+          {
+            "flaw": "the phrase 'is launching now' feels redundant and the call to action lacks urgency, reducing engagement.",
+            "handling": "Avoided the redundant launch phrase and used an urgent imperative: 'Try the free beta now.'",
+            "label": "D1"
+          }
+        ],
+        "notes": [
+          {
+            "fatalFlaw": "Second sentence slightly flat: 'Your notes stay on your device.'",
+            "label": "D1",
+            "steal": "Direct, active opening: 'PocketNotes is launching now.'"
+          },
+          {
+            "fatalFlaw": "Redundant: 'offline search lets you find anything without an internet connection.'",
+            "label": "D3",
+            "steal": "Smoother phrasing: 'keeping your notes securely on your device.'"
+          },
+          {
+            "fatalFlaw": null,
+            "label": "D2",
+            "steal": "Punchy \"no cloud required\" differentiation plus a direct imperative CTA: \"Try it now.\""
+          },
+          {
+            "fatalFlaw": null,
+            "label": "D3",
+            "steal": "Clear device-first framing with \"securely on your device\" and offline search expressed as a reader benefit."
+          },
+          {
+            "fatalFlaw": "the claim that notes are 'simple' is vague and offers no concrete advantage, weakening persuasive impact.",
+            "label": "D2",
+            "steal": "keeps your notes on your device with offline search \u2014 no cloud required."
+          },
+          {
+            "fatalFlaw": "the phrase 'is launching now' feels redundant and the call to action lacks urgency, reducing engagement.",
+            "label": "D1",
+            "steal": "Your notes stay on the device, and search works entirely offline."
+          }
+        ],
+        "provenance": [
+          {
+            "element": "secure device-first note storage",
+            "sourceLabels": [
+              "D3",
+              "D2",
+              "D1"
+            ]
+          },
+          {
+            "element": "offline search with no cloud required",
+            "sourceLabels": [
+              "D2",
+              "D1"
+            ]
+          },
+          {
+            "element": "direct urgent CTA to try the free beta now",
+            "sourceLabels": [
+              "D2",
+              "D1"
+            ]
+          }
+        ],
+        "reason": "fusion_won",
+        "skipped": [],
+        "sources": {
+          "D1": "super",
+          "D2": "ultra",
+          "D3": "nano"
+        },
+        "tally": {
+          "bestOriginal": "ultra",
+          "fusers": [
+            "ultra",
+            "super"
+          ],
+          "maxWords": 31,
+          "scores": [
+            {
+              "author": "ultra",
+              "firstPlaces": 2,
+              "flawVoters": 1,
+              "score": 1.0,
+              "tieKey": "7a48b890-71b7-4f3f-a8ee-e63a1414626c"
+            },
+            {
+              "author": "super",
+              "firstPlaces": 1,
+              "flawVoters": 2,
+              "score": 0.5,
+              "tieKey": "f7b45c11-7bbd-43de-acde-da89c69f2153"
+            },
+            {
+              "author": "nano",
+              "firstPlaces": 0,
+              "flawVoters": 1,
+              "score": 0.0,
+              "tieKey": "88a55fac-24ee-4dee-98f5-0f7151a119f8"
+            }
+          ]
+        },
+        "verdict": {
+          "ranking": [
+            "C1",
+            "C3",
+            "C2"
+          ],
+          "reasons": [
+            {
+              "label": "C1",
+              "reason": "Three sentences, under 65 words, covers on-device notes, offline search, free beta, and a try invite with minimal extra claim."
+            },
+            {
+              "label": "C3",
+              "reason": "Three sentences, under 65 words, covers all required points and explicitly frames launch, but adds an unsupported security claim."
+            },
+            {
+              "label": "C2",
+              "reason": "Three sentences and covers required points, but adds unsupported simplicity and privacy framing beyond the brief."
+            }
+          ],
+          "seamIssues": [
+            {
+              "issue": "Adds 'securely,' which is not specified in the constraints.",
+              "label": "C1"
+            },
+            {
+              "issue": "Adds 'simple private note-taking,' extending beyond the stated features.",
+              "label": "C2"
+            },
+            {
+              "issue": "Adds 'securely,' which is not specified in the constraints.",
+              "label": "C3"
+            }
+          ]
+        },
+        "winner": "super"
+      },
+      "kind": "forge",
+      "round": 0,
+      "sourceRefs": [],
+      "stepId": "01a23bcd-2d60-70b2-82f6-75f50d5df671"
+    }
+  }
+]

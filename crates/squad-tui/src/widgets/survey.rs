@@ -63,6 +63,15 @@ impl SurveyView {
         if let Some(summary) = self.report().and_then(SurveyReport::participation_summary) {
             text.insert_str(0, &format!("{summary}\n\n"));
         }
+        let claims = self
+            .artifacts
+            .iter()
+            .rev()
+            .find_map(|payload| match payload {
+                EnvelopePayload::SurveyClaims(claims) => Some(claims.extraction.claims.as_slice()),
+                _ => None,
+            })
+            .unwrap_or(&[]);
         text.push_str(
             &self
                 .artifacts
@@ -71,10 +80,14 @@ impl SurveyView {
                     !self.collapsed
                         || matches!(
                             p,
-                            EnvelopePayload::SurveyState(_) | EnvelopePayload::SurveyReport(_)
+                            EnvelopePayload::SurveyState(_)
+                                | EnvelopePayload::SurveyReport(_)
+                                | EnvelopePayload::SurveyClaims(_)
                         )
                 })
-                .filter_map(squad_core::export::survey::render)
+                .filter_map(|payload| {
+                    squad_core::export::survey::render_with_claims(payload, claims)
+                })
                 .collect::<Vec<_>>()
                 .join("\n"),
         );

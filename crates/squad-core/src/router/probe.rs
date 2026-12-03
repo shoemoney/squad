@@ -165,7 +165,7 @@ pub fn prepare(
     if participants.len() < 4 {
         return Err(StoreError::Domain(
             ErrorCode::INVALID_COMMAND,
-            "Probe needs at least four participating members",
+            "Probe needs four participating models; the judge is separate. Choose at least four in /models, then retry your brief.",
         ));
     }
     let contest_id = ContestId::new();

@@ -334,11 +334,23 @@ fn restore_literals(input: &str, literals: &[String]) -> String {
     output.push_str(rest);
     output
 }
+fn mask_paths(input: &str, literals: &mut Vec<String>) -> String {
+    Regex::new(r"(?m)(^|[\s(])([^\s<>]*[/@\\][^\s<>]+)")
+        .expect("constant path and address pattern")
+        .replace_all(input, |caps: &regex::Captures<'_>| {
+            let literal = restore_literals(&caps[2], literals);
+            let mut encoded = caps[1].to_owned();
+            append_literal(&mut encoded, literals, &literal);
+            encoded
+        })
+        .into_owned()
+}
 pub(super) fn replace_public_reference(markdown: &str, id: &str, label: &str) -> String {
     let (display, mut literals) = mask_literals(markdown);
+    let display = mask_paths(&display, &mut literals);
     let mut protected_label = String::new();
     mask_marker_chars(label, &mut protected_label, &mut literals);
-    restore_literals(&display.replace(id, &protected_label), &literals)
+    restore_literals(&replace_word(&display, id, &protected_label), &literals)
 }
 /// Apply a typed prose projection without changing code, URLs, addresses, paths
 /// or underscore-bearing user identifiers. Evidence retains the original text.
@@ -396,7 +408,11 @@ pub(super) fn document(markdown: &str) -> String {
     }
     let (body, mut quoted) = literal_source(&body);
     quoted.extend(original_answers);
-    let (body, literals) = mask_literals(&body);
+    let (body, mut literals) = mask_literals(&body);
+    let body = mask_paths(&body, &mut literals);
+    let body = Regex::new(r"(?i)(?:<br\s*/?>|&lt;br\s*/?&gt;)")
+        .expect("constant break pattern")
+        .replace_all(&body, " · ");
     let body = HTML.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].replace('<', "&lt;").replace('>', "&gt;")
     });
@@ -447,23 +463,13 @@ pub(super) fn document(markdown: &str) -> String {
     let body = CODE.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].to_lowercase().replace('_', " ")
     });
-    let body = SHORT_ID.replace_all(&body, |caps: &regex::Captures<'_>| {
-        let kind = match &caps[1] {
-            "H" => "Hypothesis",
-            "C" => "Claim",
-            "O" => "Outcome",
-            "S" => "Source",
-            "I" => "Item",
-            "P" => "Comparison",
-            "R" => "Finding",
-            "G" => "Gap",
-            "D" => "Done item",
-            "o" => "Option",
-            "c" => "Criterion",
-            _ => "Item",
-        };
-        format!("{kind} {}", &caps[2])
-    });
+    // Compact references are named by the owning typed writer. A token's
+    // shape or presence in a Markdown heading does not establish its meaning.
+    // Program identifiers in generated advice remain copyable code rather than
+    // looking like leaked wire-field prose. Their bytes are never renamed.
+    let body = Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
+        .expect("constant identifier pattern")
+        .replace_all(&body, "`$0`");
     let body = restore_literals(&body, &literals);
     let mut output = narrow_tables(&body);
     if !details.is_empty() || !references.is_empty() || !quoted.is_empty() {
@@ -957,5 +963,25 @@ mod review_regressions {
                 source
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod unbound_short_reference_tests {
+    #[test]
+    fn ordinary_named_products_are_not_bound_entity_addresses() {
+        let source = "# Result\n\nSummary.\n\n## S3 · Object storage\nUse S3 and R2.\n\n## R2 · Radio hardware\nKeep R2 unchanged.\n";
+        let rendered = super::document(source);
+        assert!(rendered.contains("## S3 · Object storage"));
+        assert!(rendered.contains("Use S3 and R2."));
+        assert!(rendered.contains("## R2 · Radio hardware"));
+        assert_eq!(
+            super::replace_public_reference(
+                "H1 H10 `H1` /tmp/H1 [link](https://example.com/H1)",
+                "H1",
+                "Hypothesis 1"
+            ),
+            "Hypothesis 1 H10 `H1` /tmp/H1 [link](https://example.com/H1)"
+        );
     }
 }

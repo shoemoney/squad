@@ -158,3 +158,15 @@ pub fn render(payload: &EnvelopePayload) -> Option<String> {
     }
     Some(out)
 }
+
+/// Shared human projection: report bands and tallies resolve only accepted claim
+/// identities, atomically, so every finding names the statement it classifies.
+pub fn render_with_claims(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
+    let mut out = render(payload)?;
+    if matches!(payload, EnvelopePayload::SurveyReport(_)) {
+        for claim in claims {
+            out = super::readable::replace_word(&out, &claim.id, &format!("“{}”", claim.claim));
+        }
+    }
+    Some(out)
+}

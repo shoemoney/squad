@@ -40,14 +40,14 @@ fn report_separates_flagged_claims_and_exports_typed_packet_evidence() {
     assert!(!public.contains("judge_failed"));
     assert!(public.contains("independent sources: 1; contributing members: 3"));
     assert!(public.contains("Flagged claims (separate from the brief)"));
-    assert!(public.contains("[C1] unverified"));
+    assert!(public.contains("[Claim 1] unverified"));
     for leak in ["Some(", "Member(", "Nick("] {
         assert!(!public.contains(leak), "export leaks {leak}: {public}");
     }
     assert!(export.contains("Result: judge_failed"));
     assert!(public.contains("Missing corroboration"));
     assert!(!public.contains("Numbered source packet"));
-    assert!(export.contains("### S1"));
+    assert!(export.contains("### Source 1"));
     assert!(export.contains("Every verdict"));
     assert!(export.contains("Verifier assignments"));
     assert!(!export.contains("repairTemplate"));

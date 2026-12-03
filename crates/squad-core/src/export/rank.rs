@@ -40,7 +40,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                 "{}. {} (score {:.2} points; {wins} wins, {losses} losses)",
                 pos + 1,
                 if full {
-                    format!("{} — {}", s.items[i].item_id, s.items[i].text)
+                    format!("Item {} — {}", i + 1, s.items[i].text)
                 } else {
                     s.items[i].text.clone()
                 },
@@ -66,12 +66,21 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                     out,
                     "- {}: {}",
                     if full {
-                        top.item_id.as_str()
+                        // The full human report binds display labels in ORDER.
+                        // Keep machine identities in the fitted-strength audit.
+                        s.items
+                            .iter()
+                            .position(|item| item.item_id == top.item_id)
+                            .map_or_else(
+                                || "Item unavailable".into(),
+                                |i| format!("Item {}", i + 1),
+                            )
                     } else {
                         s.items
                             .iter()
                             .find(|i| i.item_id == top.item_id)
                             .map_or("Unknown item", |i| i.text.as_str())
+                            .to_owned()
                     },
                     top.why
                 );
@@ -84,10 +93,10 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             t.cycle_count,
             t.cycles.len()
         );
-        for c in &t.cycles {
+        for (index, c) in t.cycles.iter().enumerate() {
             let ids = c.items.map(|i| {
                 if full {
-                    s.items[i].item_id.clone()
+                    format!("Item {}", i + 1)
                 } else {
                     s.items[i].text.clone()
                 }
@@ -96,7 +105,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                 out,
                 "- {}{} → {} → {} → {} (margin {})",
                 if full {
-                    format!("{}: ", c.cycle_id)
+                    format!("Cycle {}: ", index + 1)
                 } else {
                     String::new()
                 },
@@ -124,31 +133,24 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                     .iter()
                     .map(|id| {
                         s.pairs.iter().find(|p| p.pair_id == *id).map_or_else(
-                            || {
-                                if full {
-                                    id.clone()
-                                } else {
-                                    "Comparison unavailable".into()
-                                }
-                            },
+                            || "Comparison unavailable".into(),
                             |p| {
                                 format!(
                                     "{}{} vs {} ({}–{})",
                                     if full {
-                                        format!("{id}: ")
+                                        format!(
+                                            "Comparison {}: ",
+                                            s.pairs
+                                                .iter()
+                                                .position(|pair| pair.pair_id == *id)
+                                                .unwrap_or(0)
+                                                + 1
+                                        )
                                     } else {
                                         String::new()
                                     },
-                                    if full {
-                                        &s.items[p.left].item_id
-                                    } else {
-                                        &s.items[p.left].text
-                                    },
-                                    if full {
-                                        &s.items[p.right].item_id
-                                    } else {
-                                        &s.items[p.right].text
-                                    },
+                                    s.items[p.left].text,
+                                    s.items[p.right].text,
                                     t.wins[p.left][p.right],
                                     t.wins[p.right][p.left]
                                 )
@@ -166,11 +168,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                     out,
                     "- Component: {}",
                     c.iter()
-                        .map(|i| if full {
-                            s.items[*i].item_id.as_str()
-                        } else {
-                            s.items[*i].text.as_str()
-                        })
+                        .map(|i| s.items[*i].text.as_str())
                         .collect::<Vec<_>>()
                         .join(", ")
                 );
