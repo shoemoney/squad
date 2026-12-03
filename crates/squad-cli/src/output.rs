@@ -377,6 +377,9 @@ impl Output<'_> {
         }
         if let EnvelopePayload::ContestArtifact(artifact) = &event.content {
             let value = artifact.body.as_ref().unwrap_or(&artifact.data);
+            if artifact.artifact_kind.as_str().starts_with("tune.") {
+                return self.human_tune_artifact(artifact.artifact_kind.as_str(), value);
+            }
             if let Some(report) = human_typed_report(artifact.artifact_kind.as_str(), value) {
                 return self.human_line(&report);
             }
@@ -587,6 +590,44 @@ impl Output<'_> {
         }
     }
 
+    fn human_tune_artifact(&mut self, kind: &str, value: &Value) -> io::Result<()> {
+        match kind {
+            "tune.candidate" => {
+                if let Ok(candidate) = serde_json::from_value::<tune::TuneCandidate>(value.clone())
+                {
+                    let author = candidate
+                        .author
+                        .map_or_else(|| "Original prompt".into(), |nick| nick.to_string());
+                    self.reply_line(&format!("{author}: {}", candidate.prompt))?;
+                    for change in candidate.changes {
+                        self.human_line(&format!("Change: {}. {}", change.what, change.why))?;
+                    }
+                    if candidate.incomplete {
+                        self.human_line("Evaluation is incomplete.")?;
+                    }
+                }
+            }
+            "tune.report" => {
+                if let Ok(report) = serde_json::from_value::<tune::TuneReport>(value.clone()) {
+                    self.human_line("Tune result")?;
+                    self.human_line(&report.result_line)?;
+                    self.human_line("Winning prompt:")?;
+                    self.reply_line(&report.prompt)?;
+                    if !report.diff.trim().is_empty() {
+                        self.human_line("Changes:")?;
+                        self.reply_line(&report.diff)?;
+                    }
+                } else {
+                    self.human_line(
+                        "Tune result is unavailable. Use --json to inspect the saved record.",
+                    )?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
     fn human_result(&mut self, value: &Value) -> io::Result<()> {
         if let Some(text) = value.as_str() {
             return self.human_line(text);
@@ -750,6 +791,42 @@ fn human_key(key: &str) -> String {
 #[cfg(test)]
 mod human_tests {
     use super::*;
+
+    #[test]
+    fn tune_keeps_named_proposals_and_winning_content_without_candidate_metadata() {
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let mut output = Output {
+            quiet: false,
+            json: false,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        };
+        output.human_tune_artifact("tune.candidate", &json!({"id":"candidate-private","parent":"private-parent","generation":1,"author":"alice","prompt":"{\"answer\":\"user data\"}","changes":[{"what":"Add precision","why":"Avoid incomplete answers","targets":["private-target"]}],"incomplete":false})).unwrap();
+        output
+            .human_tune_artifact(
+                "tune.holdout",
+                &json!({"winner":"private-holdout","scores":{"private-score":9}}),
+            )
+            .unwrap();
+        output.human_tune_artifact("tune.report", &json!({"reason":"private-reason","resultLine":"Improved on unseen cases.","winner":"candidate-private","prompt":"42","diff":"--- original\n+++ tuned\n-41\n+42"})).unwrap();
+        let text = String::from_utf8(stdout).unwrap();
+        assert!(text.contains("alice: {\"answer\":\"user data\"}"), "{text}");
+        assert!(text.contains("Avoid incomplete answers"), "{text}");
+        assert!(text.contains("Winning prompt:\n42\n"), "{text}");
+        assert!(text.contains("Changes:\n--- original"), "{text}");
+        for private in [
+            "candidate-private",
+            "private-parent",
+            "private-target",
+            "private-holdout",
+            "private-score",
+            "private-reason",
+        ] {
+            assert!(!text.contains(private), "{text}");
+        }
+        assert!(stderr.is_empty());
+    }
 
     #[test]
     fn human_wrap_preserves_graphemes_and_sanitizes_controls() {

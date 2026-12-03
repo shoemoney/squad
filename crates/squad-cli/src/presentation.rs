@@ -4,7 +4,9 @@ use std::collections::BTreeMap;
 
 pub fn text(source: &str) -> String {
     let clean = squad_tui::markdown::sanitize(source);
-    let source = if let Ok(value) = serde_json::from_str::<Value>(&clean) {
+    let source = if let Ok(value) = serde_json::from_str::<Value>(&clean)
+        && (value.is_object() || value.is_array())
+    {
         let mut lines = Vec::new();
         public_json(&value, &mut lines);
         if lines.is_empty() {
@@ -136,6 +138,8 @@ mod tests {
     }
     #[test]
     fn machine_metadata_is_not_a_human_json_fallback() {
+        assert_eq!(text("42"), "42");
+        assert_eq!(text("true"), "true");
         let result =
             text(r#"{"workId":"private","providerRequestId":"private","message":"Try again"}"#);
         assert_eq!(result, "Try again");

@@ -689,6 +689,17 @@ async fn mode_output_contract(message: &str) {
                 "{stdout}"
             );
             assert!(stdout.contains('$'), "missing dollar cost: {stdout}");
+            if message.contains("$tune ") {
+                assert!(stdout.contains("Winning prompt:"), "{stdout}");
+                assert!(stdout.contains("PROMPT"), "{stdout}");
+                assert!(
+                    !stdout
+                        .lines()
+                        .any(|line| line.trim() == "c0" || line.trim() == "c1"),
+                    "candidate identifier in human output: {stdout}"
+                );
+            }
+
             assert!(
                 !stdout.contains("workId")
                     && !stdout.contains("providerRequestId")
