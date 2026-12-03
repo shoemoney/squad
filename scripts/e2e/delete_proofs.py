@@ -204,11 +204,11 @@ async def receipt_exclusive_case(m):
                 m.DELETE_SAFETY_EVIDENCE.append({'feature':m.ACTIVE_FEATURE.get(),'openFlags':flags,
                     'exclusiveCreate':bool(flags & os.O_EXCL and flags & os.O_CREAT),
                     'dataUnchangedBeforeOpen':unchanged,'exitCode':process.returncode,
-                    'existingReceiptPreserved':receipt.read_text()=='DO_NOT_OVERWRITE_EXISTING_RECEIPT'})
+                    'existingReceiptPreserved':receipt.is_file() and receipt.read_text()=='DO_NOT_OVERWRITE_EXISTING_RECEIPT'})
                 invariant(m,flags & os.O_EXCL and flags & os.O_CREAT,'receipt syscall did not use exclusive creation')
                 invariant(m,unchanged,'conversation was scrubbed before the exclusive receipt was secured')
                 invariant(m,process.returncode!=0,'receipt collision was accepted')
-                invariant(m,receipt.read_text()=='DO_NOT_OVERWRITE_EXISTING_RECEIPT','receipt collision truncated the existing entry')
+                invariant(m,receipt.is_file() and receipt.read_text()=='DO_NOT_OVERWRITE_EXISTING_RECEIPT','receipt collision removed or truncated the existing entry')
                 invariant(m,rows(directory/'squad.db')==before,'receipt collision changed conversation or spending')
             finally:
                 (gate/'release').write_text('continue')
