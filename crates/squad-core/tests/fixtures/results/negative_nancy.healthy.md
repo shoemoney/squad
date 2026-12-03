@@ -36,7 +36,6 @@ What the revision fixed
 - Finding 1 · addressed: The full revision now requires an explicit release check.
 
 1 failure reason remains. Review the findings before using the revised plan.
-Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
 Status: complete · 1 failure reason remains. Review the findings before using the revised plan.
 
 ## Target snapshot
@@ -271,3 +270,5 @@ Saved report: /tmp/.tmpExXEnP/data/results/01a239d0-ed11-747b-9dad-24a1eebaa36f-
   ]
 }
 ```
+
+Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave

@@ -771,7 +771,12 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let mut it = report.lines();
     let head = it.next().unwrap_or("").to_owned();
     let rest: String = it.collect::<Vec<_>>().join("\n");
-    let rest = rest.replace(" still unfound.", " gaps still unfound.");
+    let rest = rest
+        .replace(" still unfound.", " gaps still unfound.")
+        .replace(
+            "Nothing found yet.",
+            "Found 0 confirmed gaps; review the unresolved entries below.",
+        );
     let rest = regex::Regex::new(r"Found (\d+);")
         .expect("constant count pattern")
         .replace_all(&rest, |caps: &regex::Captures<'_>| {
@@ -853,9 +858,13 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     let clean_audit = tail.iter().any(|l| l.contains("Clean audit: true"));
     let summary = format!(
-        "{} found on the coverage grid; the audit was {}.",
+        "{} found on the coverage grid; the closure audit {}.",
         plural(total, "gap", "gaps"),
-        if clean_audit { "clean" } else { "not clean" }
+        if clean_audit {
+            "passed"
+        } else {
+            "needs review"
+        }
     );
     let appendix = sec_md(&doc.secs[ledger_at], 0);
     Some(Parts {
@@ -876,43 +885,31 @@ fn probe(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .rev()
         .find(|s| s.title == "Limitation")
         .map(|s| clean(&s.body));
-    let root = doc
-        .secs
-        .get(tree..end)?
-        .iter()
-        .find(|s| s.title.starts_with("Node "))
-        .and_then(|s| {
-            s.body
+    let mut possibilities = std::collections::BTreeSet::new();
+    for section in doc.secs.get(tree..end)? {
+        let Some((_, tail)) = section.body.split_once("Remaining possibilities:") else {
+            continue;
+        };
+        let inline = tail.lines().next().unwrap_or("").trim();
+        let names: Vec<_> = if inline.is_empty() {
+            tail.trim_start()
                 .lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty())
-                .nth(1)
-                .map(str::to_owned)
-        });
-    let remaining = doc
-        .secs
-        .get(tree..end)?
-        .iter()
-        .find_map(|section| {
-            section
-                .body
-                .lines()
-                .find_map(|line| line.strip_prefix("Remaining possibilities: "))
-        })
-        .map(|line| {
-            line.split(", ")
-                .filter(|name| !name.trim().is_empty() && !matches!(name.trim(), "none" | "—"))
-                .count()
-        });
+                .take_while(|line| line.starts_with("- "))
+                .filter_map(|line| line.strip_prefix("- "))
+                .collect()
+        } else {
+            inline.split(", ").collect()
+        };
+        possibilities.extend(
+            names
+                .into_iter()
+                .filter(|name| !name.is_empty() && !matches!(*name, "none" | "—"))
+                .map(str::to_owned),
+        );
+    }
     let summary = format!(
-        "{}{}{}",
-        remaining.map_or_else(String::new, |n| format!(
-            "{} remaining. ",
-            plural(n, "possibility", "possibilities")
-        )),
-        root.map_or("The probe produced a decision tree.".into(), |r| format!(
-            "Decision tree: {r}."
-        )),
+        "{} remaining in the decision tree. Follow its checks within the diagnostic brief.{}",
+        plural(possibilities.len(), "possibility", "possibilities"),
         limitation
             .and_then(|l| l.lines().next().map(|f| format!(" {f}.")))
             .unwrap_or_default()

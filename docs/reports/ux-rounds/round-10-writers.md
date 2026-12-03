@@ -1,0 +1,137 @@
+# Round 10 — mode summaries and saved-file labels
+
+Result menus use the saved document’s outcome summary. The empty generic chain ledger no longer claims that a finished Crosscheck, Rank, PRD or other mode has zero findings. Legacy files without a title/summary get neutral text; Negative Nancy can fall back to its own typed surviving reasons.
+
+Each mode has a test comparing its headline number with its rendered body, in healthy and one-member-failed offline runs. A separate test per mode checks that the menu shows that same saved outcome. Crosscheck counts gap rulings, excluding closed checks and residual notes; Probe counts distinct remaining possibilities across branches and uses list items so commas inside titles cannot inflate the count. Rank counts numbered items even in older exports without identity separators. Census distinguishes zero confirmed gaps from unresolved entries.
+
+The prose guard rejects enum-style snake_case and zero-based “case 0”, in addition to the existing ID/HTML/title/table checks. Literal source code and commands remain copyable. Crosscheck fixture labels use human lens names and one-based cases. Tune distinguishes its original prompt from numbered generations and labels held-out/training cases as such. Identifiers remain restricted to the final **Run details** section.
+
+## Before / after by mode
+
+Before excerpts are from the merged offline export fixtures. After excerpts are from the same fixtures rendered through the revised save composer. The result-menu regression checks use those saved outcomes directly.
+
+### Survey
+
+Before: 6 source answers retained. COMPLETE · all required survey participation accepted. Claim map: 1 consensus · 0 contested · 1 lone insight · 0 lone dissents. Strongest consensus: “Testing catches regressions.”
+
+After: 6 members on the survey roster. Complete: all required survey participation accepted. Claim map: 1 consensus · 0 contested · 1 lone insight · 0 lone dissents.
+
+### Debate
+
+Before: member0 won the debate, ruled by fixture/judge. Reason: Tie breaker. Read the result and its supporting evidence below.
+
+After: member0 won the debate, ruled by fixture/judge; 8 contributions assessed. Reason: Tie breaker.
+
+### Tournament
+
+Before: member2 won the tournament after 5 elimination rounds (5 accepted rankings, including replays). Champion's final answer: SOURCE_fixture/member2
+
+After: member2 won the tournament after 5 elimination rounds (5 accepted rankings, including replays). Champion's final answer: SOURCE_fixture/member2
+
+### Grill
+
+Before: The final plan was revised through 10 attributed questions. Review the answers before using it.
+
+After: The final plan was revised through 10 attributed questions. Review the answers before using it.
+
+### Census
+
+Before: CENSUS · pass 2 · plan version 1. Found 1 gap; estimated 0.0 to 0.0 gaps still unfound.
+
+After: CENSUS · pass 2 · plan version 1. Found 1 gap; estimated 0.0 to 0.0 gaps still unfound.
+
+### Crosscheck
+
+Before: 153 gaps ruled on the grid; the audit was clean. Read the result and its supporting evidence below.
+
+After: 153 gaps found on the coverage grid; the closure audit passed. Read the result and its supporting evidence below.
+
+### Probe
+
+Before: Decision tree: Reopen diagnostic brief; predictions cannot distinguish explanations. No checks performed.
+
+After: 3 possibilities remaining in the decision tree. Follow its checks within the diagnostic brief. No checks performed.
+
+### Forge
+
+Before: Fusion by @member4 beat the best draft. Read the result and its supporting evidence below.
+
+After: 1 winning draft selected. Fusion by @member4 beat the best draft. Read the result and its supporting evidence below.
+
+### Forecast
+
+Before: Will the project launch by 2027-12-31? Pooled probability: 55.0%. Spread of the room: 55.0%–55.0%; individual range: 55%–55%.
+
+After: 6 member forecasts pooled. Will the project launch by 2027-12-31? Pooled probability: 55.0%. Spread of the room: 55.0%–55.0%; individual range: 55%–55%.
+
+### Decide
+
+Before: Winner: Build. robust · margin 3.00 points · 6 members rank the leader first
+
+After: 2 options ranked. Winner: Build. robust · margin 3.00 points · 6 members rank the leader first
+
+### Negotiate
+
+Before: A rehearsal across 3 tables against modelled counterparts; the playbook opens: Ask about priorities. These are hypothetical counterparts, not facts.
+
+After: A rehearsal across 3 tables against modelled counterparts; the playbook opens: Ask about priorities. These are hypothetical counterparts, not facts.
+
+### Blow It Up
+
+Before: 1 vector survived the attack; the worst is high / likely · Unauthenticated arbitrary requests · risk score 9 points.
+
+After: 1 vector survived the attack; the worst is high / likely · Unauthenticated arbitrary requests · risk score 9 points.
+
+### Negative Nancy
+
+Before: 1 failure reason remains. Review the findings before using the revised plan.
+
+After: 1 failure reason remains. Review the findings before using the revised plan.
+
+### Rank
+
+Before: 3 items ranked; the top item is Repair data loss. Read the result and its supporting evidence below.
+
+After: 3 items ranked; the top item is Repair data loss. Read the result and its supporting evidence below.
+
+### Readback
+
+Before: Complete with 3 open items. 3 open questions to settle before building from this spec.
+
+After: Complete with 3 open items. 3 open questions to settle before building from this spec.
+
+### Debug
+
+Before: Result: isolated. Investigated the failure Read the result and its supporting evidence below.
+
+After: 2 hypotheses assessed. Result: isolated. Investigated the failure Read the result and its supporting evidence below.
+
+### Trace
+
+Before: Trace complete: 1 claim checked against the source packet. Records are retained for thirty days. [Claim 1]
+
+After: Trace complete: 1 claim checked against the source packet. Records are retained for thirty days. [Claim 1]
+
+### Tune
+
+Before: Tuned: 0.50 to 1.00 on held-out cases. Read the result and its supporting evidence below.
+
+After: 3 held-out cases scored. Tuned: 0.50 to 1.00 on held-out cases. Read the result and its supporting evidence below.
+
+### Bass Ackwards Prd
+
+Before: A PRD for “Status page” with 2 milestones and 3 definition-of-done items. Checks have findings; review the checks below.
+
+After: A PRD for “Status page” with 2 milestones and 3 definition-of-done items. Checks have findings; review the checks below.
+
+## Reader follow-up for F2
+
+The writer emits a standard fenced `diff` block and now guarantees a separate closing-fence line even when the stored diff has no final newline. The export test parses the Markdown and requires a `diff` code-block event with the exact diff content.
+
+The remaining visible fence label is owned by the reader: `crates/squad-tui/src/markdown.rs` explicitly prepends `format!("```{language}")` in both `parse_styled_blocks` (near line 598) and `render_events` (near line 850). This occurs after the parser has already recognized a code block. Indented blocks take the same path with an empty language and therefore also acquire a visible fence label. There is no writer-side Markdown form that removes that artificial label while retaining a reader code block. Its owner should omit the synthetic fence-label line in both paths, retaining `FenceHighlighter::render` and `code_source` for styling/copying. This branch does not edit the reader.
+
+Tune’s UUID and targeted export command remain inside the final **Run details** section, as requested. The strengthened guard checks that no ID appears in the body; displaying this section is a reader/action policy separate from writer placement.
+
+## Validation
+
+Focused checks passed for the 19 mode count tests, 19 menu-summary tests, existing menu behavior, readability guard, Probe export and Tune diff parsing. Menu/Probe snapshot diffs were read before acceptance. Full workspace gate pending.

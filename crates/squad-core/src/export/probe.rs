@@ -150,12 +150,12 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                         paragraph(
                             out,
                             &format!(
-                                "Remaining possibilities: {}",
+                                "Remaining possibilities:\n{}",
                                 remaining
                                     .iter()
-                                    .map(ToString::to_string)
+                                    .map(|id| format!("- {id}"))
                                     .collect::<Vec<_>>()
-                                    .join(", ")
+                                    .join("\n")
                             ),
                         );
                         paragraph(out, next_action.as_str());

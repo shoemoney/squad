@@ -1073,6 +1073,29 @@ impl App {
             .and_then(|saved| squad_core::export::result::outcome_summary(&saved.markdown))
         {
             title.push(summary);
+        } else if let Some(finished) =
+            self.session
+                .contests
+                .get(&result.id)
+                .and_then(|view| match &view.state {
+                    Some(ContestState::NegativeNancy(state)) => state.finished.as_ref(),
+                    _ => None,
+                })
+        {
+            let remaining = finished.surviving_reasons.len();
+            title.push(format!(
+                "{remaining} failure {}. {}",
+                if remaining == 1 {
+                    "reason remains"
+                } else {
+                    "reasons remain"
+                },
+                if remaining > 0 {
+                    "Review the findings before using the revised plan."
+                } else {
+                    "The revision addressed every recorded reason."
+                }
+            ));
         } else if good {
             title.push("Result ready. Read the report for its outcome and evidence.".into());
         } else if result.findings.is_some() {

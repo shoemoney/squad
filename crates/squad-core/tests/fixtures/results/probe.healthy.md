@@ -387,7 +387,10 @@ Start at Step 1
 
 ## Node Step 1
 
-Remaining possibilities: Loose connector, An unstable sensor, Dry bearing
+Remaining possibilities:
+- Loose connector
+- An unstable sensor
+- Dry bearing
 
 Reopen diagnostic brief; predictions cannot distinguish explanations
 

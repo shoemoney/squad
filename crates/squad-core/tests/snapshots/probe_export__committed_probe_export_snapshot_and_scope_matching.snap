@@ -155,13 +155,15 @@ Start at Step 3
 
 ## Node Step 1
 
-Remaining possibilities: Regulator vibration
+Remaining possibilities:
+- Regulator vibration
 
 Review regulator documentation
 
 ## Node Step 2
 
-Remaining possibilities: Loose connector
+Remaining possibilities:
+- Loose connector
 
 Inspect the connector within the brief's limits
 
@@ -177,7 +179,9 @@ Unexpected result → Step 4; reopen the diagnostic brief.
 
 ## Node Step 4
 
-Remaining possibilities: Loose connector, Regulator vibration
+Remaining possibilities:
+- Loose connector
+- Regulator vibration
 
 Reopen the brief; neither predicted result occurred
 

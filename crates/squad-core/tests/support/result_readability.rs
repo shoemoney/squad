@@ -27,10 +27,16 @@ pub fn violations(markdown: &str) -> Vec<String> {
         errors.push("internal reason code in body".into());
     }
     let mut prose = String::new();
+    let mut literal = false;
     for event in pulldown_cmark::Parser::new(body) {
-        if let pulldown_cmark::Event::Text(text) = event {
-            prose.push_str(&text);
-            prose.push(' ');
+        match event {
+            pulldown_cmark::Event::Start(pulldown_cmark::Tag::CodeBlock(_)) => literal = true,
+            pulldown_cmark::Event::End(pulldown_cmark::TagEnd::CodeBlock) => literal = false,
+            pulldown_cmark::Event::Text(text) if !literal => {
+                prose.push_str(&text);
+                prose.push(' ');
+            }
+            _ => {}
         }
     }
     if Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")

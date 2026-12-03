@@ -300,7 +300,10 @@ Start at Step 1
 
 ## Node Step 1
 
-Remaining possibilities: A vibrating cable, An unstable sensor, A noisy regulator
+Remaining possibilities:
+- A vibrating cable
+- An unstable sensor
+- A noisy regulator
 
 Reopen diagnostic brief; predictions cannot distinguish explanations
 

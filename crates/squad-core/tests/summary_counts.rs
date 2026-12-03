@@ -97,11 +97,11 @@ fn check(name: &str, kind: ContestKind) {
                 r"(\d+) attributed questions?",
             ),
             ContestKind::Census => (
-                Regex::new(r"(?m)^\s*\d+\. ")
-                    .unwrap()
-                    .find_iter(section(body, "Full result"))
+                section(body, "Full result")
+                    .lines()
+                    .filter(|line| line.starts_with("- confirmed:"))
                     .count(),
-                r"Found (\d+) gaps?",
+                r"Found (\d+) (?:confirmed )?gaps?",
             ),
             ContestKind::Crosscheck => {
                 let ruling = section(body, "Ruling");
@@ -113,11 +113,11 @@ fn check(name: &str, kind: ContestKind) {
                 (n, r"(\d+) gaps? found")
             }
             ContestKind::Probe => (
-                body.lines()
-                    .find_map(|line| line.strip_prefix("Remaining possibilities: "))
-                    .unwrap()
-                    .split(", ")
-                    .count(),
+                body.split("Remaining possibilities:\n")
+                    .skip(1)
+                    .flat_map(|tail| tail.lines().take_while(|line| line.starts_with("- ")))
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len(),
                 r"(\d+) possibilit(?:y|ies) remaining",
             ),
             ContestKind::Forge => (
@@ -129,18 +129,12 @@ fn check(name: &str, kind: ContestKind) {
                 r"(\d+) member forecasts? pooled",
             ),
             ContestKind::Decide => (
-                rows(
-                    section(body, "Full result")
-                        .split("**Scores")
-                        .next()
-                        .unwrap(),
-                )
-                .len(),
+                rows(section(body, "Full result").split("SCORES").next().unwrap()).len(),
                 r"(\d+) options? ranked",
             ),
             ContestKind::Negotiate => (
                 body.lines()
-                    .filter(|line| line.starts_with('#') && line.contains("TABLE "))
+                    .filter(|line| line.trim_start().starts_with("- table:"))
                     .count(),
                 r"across (\d+) tables?",
             ),
@@ -235,3 +229,38 @@ mode!(debug, Debugging);
 mode!(trace, Trace);
 mode!(tune, Tune);
 mode!(bass_ackwards_prd, BassAckwardsPrd);
+
+#[test]
+fn closed_checks_and_residual_notes_are_not_counted_as_crosscheck_gaps() {
+    let full = "# CROSSCHECK\n\n### Ruling\n\n- Check one · gap: Missing recovery\n  Proposed fix: Add recovery\n- Check two · closed: Covered by the plan\n- Residual risk: Staffing remains uncertain\n\n### Coverage ledger\n\nClean audit: true\n";
+    let saved = result::render(full, ContestKind::Crosscheck, &ResultMeta::default());
+    assert!(
+        result::outcome_summary(&saved)
+            .unwrap()
+            .contains("1 gap found"),
+        "{saved}"
+    );
+}
+#[test]
+fn a_comma_in_a_possibility_title_does_not_create_a_second_possibility() {
+    let full = "# Probe\n\n## Decision tree\n\nStart at Step 1\n\n## Node Step 1\n\nRemaining possibilities:\n- Connector, left\n\nInspect the connector.\n\n## Limitation\n\nNo bench measurement was available.\n";
+    let saved = result::render(full, ContestKind::Probe, &ResultMeta::default());
+    assert!(
+        result::outcome_summary(&saved)
+            .unwrap()
+            .contains("1 possibility remaining"),
+        "{saved}"
+    );
+}
+
+#[test]
+fn probe_counts_distinct_possibilities_across_branches() {
+    let full = "# Probe\n\n## Decision tree\n\nStart at Step 3\n\n## Node Step 1\n\nRemaining possibilities:\n- Connector, left\n\nInspect.\n\n## Node Step 2\n\nRemaining possibilities:\n- Bearing\n- Connector, left\n\nInspect.\n";
+    let saved = result::render(full, ContestKind::Probe, &ResultMeta::default());
+    assert!(
+        result::outcome_summary(&saved)
+            .unwrap()
+            .contains("2 possibilities remaining"),
+        "{saved}"
+    );
+}

@@ -149,7 +149,8 @@ fn partition_details(markdown: &str) -> (String, String) {
         let opens_json =
             !literal && technical_level.is_some() && line.trim_start().starts_with("```json");
         let diagnostic = !literal
-            && (line.starts_with("Skipped work ")
+            && ((line.starts_with("Next:") && line.contains("/export "))
+                || line.starts_with("Skipped work ")
                 || line.starts_with("Skipped work:")
                 || line.starts_with("Saved report:")
                 || line.starts_with("PRD saved to ")
