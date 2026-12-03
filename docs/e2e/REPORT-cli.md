@@ -39,13 +39,45 @@ is selected with the same `SQUAD_BIN` interface used for installed artifacts.
 A CLI-only aggregate still exits 1 because its remaining supported rows are
 DELEGATED; the scoped CLI collector returns 0 for its own complete evidence.
 
+## Frozen verdict inputs and collection
+
+Each fresh run writes a manifest before its first case and embeds it in the
+result. It pins **647 files**, the exact **770-row registry**, all **359 CLI
+feature-to-case mappings**, platform exclusions, fixture bytes, external owner
+runner files (including configured absences), and candidate hash/version. The
+files include the complete driver package, `observations.py`, registry derivation
+sources, `coverage.json`, the collector, and fixture source/data. Local imports
+read source rather than shared bytecode caches. The run checks the contract
+again before publishing; changed inputs invalidate earlier PASS observations.
+
+The collector verifies that full contract against the current files, then uses
+only the registry and mappings frozen in the run. It cannot attach an old PASS
+case to a new feature. Focused runs can combine only when their full contracts
+and candidate identities match. The two new seeded process checks edit a helper
+assertion and add a registry feature mapped to an already passing case; both
+refuse collection and write no accepted output. Fixture changes and late-created
+runner overrides are rejected too. The previous real 45-PASS record was also
+refused because it has no manifest; it is historical evidence, never upgraded
+into a current result. Fresh current/beta runs replaced those old observations.
+
+The manifest records test-checkout `git status --porcelain` emptiness. This
+runner accepts a provided artifact and never builds it, so its manifest states
+`candidateBuild.performedByRunner: false` and `sourceCleanliness: not attested`.
+**An installed release binary is identified by hash and version only.** Its
+embedded or supplied commit is informational and does not prove a clean build.
+The separate local build record reports a clean checkout before and after the
+build at `07ed764e85a163d09ffa63cd5884450ff7d0b55c`; the final native gate records
+its own pre/post cleanliness and exact commit. No clean-source claim is inferred
+from an installed binary's embedded commit.
+
 ## Review findings and seeded rejection proofs
 
-All **15 runner contract tests** pass in `scripts/e2e/test_runner.py`, also invoked
+All **18 runner contract tests** pass in `scripts/e2e/test_runner.py`, also invoked
 by the native workspace test `squad-cli/tests/e2e_inventory.rs`.
 
 | Finding | Seeded negative proof |
 | --- | --- |
+| Verdict-input manifest | `test_collector_refuses_helper_assertion_edited_after_recording`; `test_collector_refuses_new_feature_mapped_to_an_old_passing_case`; `test_manifest_pins_fixture_bytes_and_absent_external_runners` |
 | Binary identity | `test_binary_swap_mid_run_fails_and_invalidates_identity`; `test_collector_rejects_mixed_hashes_at_the_same_binary_path` |
 | Exact registry acceptance | `test_exact_registry_and_candidate_identity_are_required`; `test_owner_omitting_a_registry_row_is_rejected_in_a_process`; `test_delegated_gaps_and_xfails_never_exit_green`; `test_owner_nonzero_exit_cannot_hide_behind_all_pass_rows` |
 | Explicit fixture | `test_ignored_explicit_fixture_fails_loudly`; `test_missing_explicit_fixture_is_not_silently_replaced` |
@@ -84,7 +116,7 @@ See [runner instructions](../../scripts/e2e/README.md) for the owner contract.
 ## Trunk reconciliation and final gate
 
 The lane merged `origin/release-1.0.0` through
-`4f8298ff54fe325756b0d5b7577e98f87dd7b27c`, retaining CLI repairs and incoming
+`2475c59818b9b17a1479f9477197ad264800e796`, retaining CLI repairs and incoming
 flake-hunt fixes. Re-derivation still yields 770 master rows; native parser walks
 and source guards reject stale commands, arguments, modes, settings and env reads.
 No sibling feature document or TUI/PTY assertion was edited by this review.
@@ -95,7 +127,9 @@ provider-limit check's quiet pass reached the actual 45,015-token round-one and
 73,847-token round-two assertions. Its loaded failure is retained. The flake-hunt
 owner's later fixes arrived through trunk; this lane changed no test deadlines.
 
-The full gate runs after the evidence commit so the completion report can name
+The earlier gate on `c64f47f04` passed 3,903 tests with zero failures and 17
+ignored tests, but predates this manifest repair and is only a checkpoint.
+The new full gate runs after the evidence commit so the completion report can name
 its exact tested SHA. It runs the requested format, Clippy and workspace-test
 command, with `CARGO_BUILD_JOBS=4`, `RUST_TEST_THREADS=2`, and `uptime` recorded.
 Cargo's host runner queues only the three known deadline-sensitive executables

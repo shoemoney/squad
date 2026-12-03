@@ -1,16 +1,16 @@
 # Public installed beta process evidence
 
-The public installer installed and checksum-verified published `v0.9.0-beta.1` in an isolated temporary HOME and directory. The suite selected it through `SQUAD_BIN`, captured its identity before testing, and executed a private copy. Its release commit is caller-supplied from the peeled public release tag; this old beta embeds only its version.
+The public installer installed and checksum-verified published `v0.9.0-beta.1` in an isolated temporary HOME and directory. The suite selected it through `SQUAD_BIN` and executed a private copy. **An installed release binary is identified by hash and version only.** The supplied peeled release commit is informational; it does not attest to clean build sources.
 
-Candidate SHA-256: `384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd`. Source commit: `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.
+Candidate SHA-256: `384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd`. Supplied release commit: `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.
 
-**28 CLI cases PASS; 17 FAIL** across all 45 cases. Master totals: **105 PASS, 254 FAIL, 409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. Every failure below remains visible. A feature failure means its assigned journey did not complete the current contract; it is not a claim of 254 separate product defects.
+Every new run embeds its verdict-input manifest: 647 pinned files, the 770-row registry, all 359 CLI feature mappings, fixture identity and candidate identity. These are fresh observations, not upgraded older results. Older path-only records cannot be collected with the current contract.
 
-The 318 TUI rows explicitly require owner test support and report that the external fixture was not attested as used. The 91 MCP/data rows have no runner in this checkout. Neither owner can manufacture PASS from absent evidence. Final acceptance is **FAIL**, exit 1.
+**28 CLI cases PASS; 17 FAIL** across all 45 cases. Master totals: **105 PASS, 254 FAIL, 409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. Every failure below remains visible. A failed feature means its assigned journey did not complete the current contract; it is not a claim of 254 separate product defects.
 
-The paired current artifact passes all **45 CLI cases / 359 CLI rows**. The diagnostic `--areas cli` aggregate correctly exits 1 because its 409 supported non-CLI rows remain DELEGATED. Its source commit and hash are in the machine-readable report.
+The 318 TUI rows need owner test support and do not attest use of the explicit fixture/manifest. The 91 MCP/data rows have no runner in this checkout. Final acceptance is **FAIL**, exit 1. The paired current artifact passes all **45 CLI cases / 359 CLI rows**; its full aggregate also fails for the same 409 owner prerequisites.
 
-[Complete installer and process evidence](installed-beta-evidence.json.gz) · [Machine-readable results](installed-beta-results.json)
+[Complete installer and process evidence](installed-beta-evidence.json.gz) · [Machine-readable results and manifest](installed-beta-results.json)
 
 | Feature ID | Case | Beta difference |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ The paired current artifact passes all **45 CLI cases / 359 CLI rows**. The diag
 | `cli.arg.squad.export.forge.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.export.forge.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.export.grill.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
-| `cli.arg.squad.export.grill.id` | `mode_grill` | Beta returns while Grill is still QUESTIONING. |
+| `cli.arg.squad.export.grill.id` | `mode_grill` | Beta returns while Grill is still active instead of driving to its saved terminal result. |
 | `cli.arg.squad.export.grill.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.export.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.export.negative_nancy.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
@@ -120,7 +120,7 @@ The paired current artifact passes all **45 CLI cases / 359 CLI rows**. The diag
 | `cli.command.squad.catalog.prove` | `catalog_proof` | Beta treats missing proof selectors as operation failure rather than usage exit 2. |
 | `cli.command.squad.completions` | `completions` | Beta predates the completions subcommand. |
 | `cli.command.squad.doctor` | `doctor` | Current PASS/FAIL credential-label output differs. |
-| `cli.command.squad.export.grill` | `mode_grill` | Beta returns while Grill is still QUESTIONING. |
+| `cli.command.squad.export.grill` | `mode_grill` | Beta returns while Grill is still active instead of driving to its saved terminal result. |
 | `cli.command.squad.export.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.export.help.bass_ackwards_prd` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.export.help.blow_it_up` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
@@ -258,7 +258,7 @@ The paired current artifact passes all **45 CLI cases / 359 CLI rows**. The diag
 | `env.SQUAD_USER_NAME` | `environment` | Beta doctor passes an invalid prompt-pack directory. |
 | `env.TERM` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `env.TOKIO_WORKER_THREADS` | `runtime_environment` | Beta panics (101) for an invalid Tokio thread count instead of configuration exit 3. |
-| `mode.grill` | `mode_grill` | Beta returns while Grill is still QUESTIONING. |
+| `mode.grill` | `mode_grill` | Beta returns while Grill is still active instead of driving to its saved terminal result. |
 | `mode.tournament` | `mode_tournament` | Beta predates tournament-entry-token/resume argument normalization repair. |
 | `setting.CENSUS_PASSES` | `settings` | Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response. |
 | `setting.DEBUG_ROUNDS` | `settings` | Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response. |

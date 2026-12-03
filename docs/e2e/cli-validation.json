@@ -1,5 +1,5 @@
 {
-  "releaseTrunk": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+  "releaseTrunk": "2475c59818b9b17a1479f9477197ad264800e796",
   "counts": {
     "PASS": 359,
     "DELEGATED": 409,
@@ -9,8 +9,8 @@
     "passed": 45,
     "failed": 0
   },
-  "binary": "/tmp/squad-e2e-merged-review-r4ue868z/squad",
-  "binarySha256": "6cca97687fdc534c7c7d002b5202f4b0f5804fd6904cb768e6189219d2939d94",
+  "binary": "/tmp/squad-e2e-manifest-artifacts-qexy7zcp/squad",
+  "binarySha256": "ec8dfcd69674177c36cbf654dc66fc4768f3e4fbeb51978f76679fc81f2c45c5",
   "isolation": [
     {
       "command": [
@@ -123,10 +123,11 @@
       "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER": "/tmp/squad-e2e-quiet-runner.py"
     },
     "log": "/tmp/squad-e2e-release-trunk-gate.log",
-    "result": "Run after this evidence commit; exact tested commit, exit and totals are reported in the completion message. Previous incomplete/failing logs are superseded.",
+    "result": "Run after this manifest-evidence commit; exact tested SHA, exit and totals are reported in the completion message.",
     "queuePolicy": "Only mcp, context_fit and provider_rejections wait before exec until 1-minute host load is below 10; no arguments, assertions, deadlines, results or exit statuses change.",
     "runnerSha256": "2f56d921b91a6f33e6b90a57409f0d934de953f9dbc5e3ffba216fa798c8629a",
-    "runnerDispatchProof": "Cargo native test invocation logged e2e_inventory-6ad7924400ca5aa4 with queuedSeconds 0.0, then the actual test passed."
+    "runnerDispatchProof": "Cargo native test invocation logged e2e_inventory-6ad7924400ca5aa4 with queuedSeconds 0.0, then the actual test passed.",
+    "sourceCleanliness": "Pre/post git status --porcelain emptiness and final commit are recorded by the gate launcher."
   },
   "inventory": "PASS: 770 code-derived rows",
   "shellcheck": "PASS: 0.12.0",
@@ -149,12 +150,131 @@
     "reason": "Reviewed retained CLI completions, JSON-output and runtime-error changes after the merge. Only the CLI-owned fingerprint changed in the shared lock."
   },
   "previousFinalGate": {
-    "commit": "552d38c13aee0c9a42707458df30d721a7656dda",
-    "exit": 101,
-    "passed": 3870,
-    "failed": 1,
-    "ignored": 17,
-    "onlyFailure": "every_interactive_source_change_requires_an_inventory_review; repaired by reviewed CLI main.rs fingerprint refresh"
+    "commit": "c64f47f0466e10d9df0008ed133e3bdd2c3872ec",
+    "started": "2026-12-03T20:55:29.544914+00:00",
+    "uptime": "14:55:29 up 15 days, 51 min,  1 user,  load average: 5.63, 4.79, 6.03",
+    "command": [
+      "env",
+      "-u",
+      "NO_COLOR",
+      "-u",
+      "COLORTERM",
+      "-u",
+      "SQUAD_THEME",
+      "-u",
+      "COLORFGBG",
+      "bash",
+      "-c",
+      "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+    ],
+    "environment": {
+      "CARGO_TARGET_DIR": "/home/shoemoney/squad-targets/e2e-cli",
+      "CARGO_BUILD_JOBS": "4",
+      "RUST_TEST_THREADS": "2",
+      "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER": "/tmp/squad-e2e-quiet-runner.py"
+    },
+    "log": "/tmp/squad-e2e-release-trunk-gate.log",
+    "exit": 0,
+    "seconds": 2886.677,
+    "totals": {
+      "passed": 3903,
+      "failed": 0,
+      "ignored": 17
+    },
+    "logSha256": "8a3bd231c1156086aed860c13d8a1f261580ce3cdda6c0c99105bc0419810eca",
+    "finished": "2026-12-03T21:43:36.224292+00:00",
+    "queue": [
+      {
+        "test": "mcp-601c9efe3fe9aa8c",
+        "sensitive": true,
+        "initialLoad": 4.2275390625,
+        "launchLoad": 4.2275390625,
+        "queuedSeconds": 0.0
+      },
+      {
+        "test": "context_fit-a54669f44ea411bc",
+        "sensitive": true,
+        "initialLoad": 24.13671875,
+        "launchLoad": 9.62060546875,
+        "queuedSeconds": 200.012
+      },
+      {
+        "test": "provider_rejections-a28d70a8fe1ee169",
+        "sensitive": true,
+        "initialLoad": 16.83203125,
+        "launchLoad": 9.595703125,
+        "queuedSeconds": 75.002
+      }
+    ],
+    "queueRunnerSha256": "2f56d921b91a6f33e6b90a57409f0d934de953f9dbc5e3ffba216fa798c8629a",
+    "allOriginalFailuresPassedInFullGate": true,
+    "compressedLog": "/tmp/squad-e2e-final-gate.log.gz",
+    "processSuite": {
+      "identity": {
+        "binary": "/tmp/squad-e2e-exact-c64f47f04-y3ko58w8/squad",
+        "executionBinary": "/tmp/squad-pinned-artifact-qjnvgu1k/squad",
+        "binarySha256": "88a26c988c130008f6758df4da22bce800299881b6c50a139c9a8b1c7fc4041a",
+        "binaryVersion": "squad 0.9.0-beta.1 (commit c64f47f0466e10d9df0008ed133e3bdd2c3872ec; built 2026-12-03T21:10:19Z; target x86_64-unknown-linux-gnu)",
+        "sourceCommit": "c64f47f0466e10d9df0008ed133e3bdd2c3872ec",
+        "sourceCommitOrigin": "embedded",
+        "identityValid": true
+      },
+      "cases": {
+        "PASS": 45
+      },
+      "counts": {
+        "PASS": 359,
+        "NEEDS_DEV_BUILD": 409,
+        "NOT_APPLICABLE": 2
+      },
+      "aggregateExit": 1,
+      "accepted": false,
+      "result": "/tmp/squad-e2e-exact-final-all.json",
+      "scopedEvidence": "/tmp/squad-e2e-exact-final-evidence/cli-results.json",
+      "owners": {
+        "tui": {
+          "status": "NEEDS_DEV_BUILD",
+          "reason": "needs dev build of owner test support/hooks; owner run was invalidated or has no run validation; explicit SQUAD_E2E_FIXTURE was not attested as used",
+          "exit": 2
+        },
+        "mcp-data": {
+          "status": "NEEDS_DEV_BUILD",
+          "reason": "needs dev build of test support: owner runner is unavailable",
+          "exit": null
+        }
+      }
+    },
+    "runnerContractTests": 15,
+    "negativeProofs": [
+      "scripts/e2e/test_runner.py::test_environment_selects_installed_binary_and_forwards_all_owners",
+      "scripts/e2e/test_runner.py::test_conflicting_binary_never_falls_back_to_a_development_build",
+      "scripts/e2e/test_runner.py::test_missing_fixture_is_counted_as_needing_development_support",
+      "scripts/e2e/test_runner.py::test_binary_swap_mid_run_fails_and_invalidates_identity",
+      "scripts/e2e/test_runner.py::test_collector_rejects_mixed_hashes_at_the_same_binary_path",
+      "scripts/e2e/test_runner.py::test_exact_registry_and_candidate_identity_are_required",
+      "scripts/e2e/test_runner.py::test_delegated_gaps_and_xfails_never_exit_green",
+      "scripts/e2e/test_runner.py::test_owner_nonzero_exit_cannot_hide_behind_all_pass_rows",
+      "scripts/e2e/test_runner.py::test_owner_omitting_a_registry_row_is_rejected_in_a_process",
+      "scripts/e2e/test_runner.py::test_ignored_explicit_fixture_fails_loudly",
+      "scripts/e2e/test_runner.py::test_missing_explicit_fixture_is_not_silently_replaced",
+      "scripts/e2e/test_runner.py::test_quiet_and_deferred_cannot_pass_without_specific_saved_work",
+      "scripts/e2e/test_runner.py::test_bus_rows_must_prove_request_commits_and_body_policy",
+      "scripts/e2e/test_runner.py::test_exit_categories_and_doctor_checks_are_specific",
+      "scripts/e2e/test_runner.py::test_palette_origin_mutation_is_rejected"
+    ],
+    "cleanup": {
+      "removed": [
+        "/home/shoemoney/squad-targets/e2e-cli",
+        "/tmp/squad-e2e-exact-c64f47f04-y3ko58w8",
+        "/tmp/squad-e2e-merged-review-r4ue868z",
+        "/tmp/squad-e2e-published-beta-oxzwrdjt",
+        "/tmp/squad-e2e-final-5ff353e9d-or_99k1u",
+        "/tmp/squad-e2e-final-552d38c13-nmzhmbbf",
+        "/tmp/squad-e2e-bash32-bin"
+      ],
+      "targetRemoved": true,
+      "sharedServices": "untouched"
+    }
   },
   "optimizedPortableRun": {
     "passed": 45,
@@ -163,10 +283,11 @@
     "aggregateExit": 1,
     "counts": {
       "PASS": 359,
-      "DELEGATED": 409,
+      "NEEDS_DEV_BUILD": 409,
       "NOT_APPLICABLE": 2
     },
-    "candidateCommit": "49f29e739273eb5198668699eec1ffddef6ada07"
+    "candidateCommit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
+    "manifestSha256": "c011ca46e391af57f23919b735f8389d70de0e2f7db792ab1604b5cd3eaacc7c"
   },
   "installedBinary": {
     "installer": {
@@ -176,17 +297,19 @@
         "--version",
         "v0.9.0-beta.1",
         "--dir",
-        "/tmp/squad-e2e-published-beta-oxzwrdjt/bin"
+        "/tmp/squad-e2e-manifest-beta-xxnbihig/bin"
       ],
       "exit": 0,
       "installerUrl": "https://raw.githubusercontent.com/shoemoney/squad/main/install.sh",
       "installerSha256": "82f140af8e70ac1711ddd85040646f77dfbabe607aa5425fc10387bfa92da027",
-      "binarySha256": "384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd",
-      "version": "v0.9.0-beta.1"
+      "stdout": "Installing squad v0.9.0-beta.1 for x86_64-unknown-linux-gnu\nChecksum verified.\nInstalled squad 0.9.0-beta.1 to /tmp/squad-e2e-manifest-beta-xxnbihig/bin/squad\nRun squad --version and squad --help for this version; read documentation at its release tag.\n\n/tmp/squad-e2e-manifest-beta-xxnbihig/bin is not on your PATH. Add this line to /tmp/squad-e2e-manifest-beta-xxnbihig/home/.bashrc, then open a new terminal:\n\n  export PATH=/tmp/squad-e2e-manifest-beta-xxnbihig/bin:\"$PATH\"\n\nOr run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you.\n\nNext:\n  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in\n     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.\n  2. Run: squad doctor     (it checks your setup and says what to fix)\n  3. Run: squad            (opens the room)\n\nTo remove this copy (your config and sessions are kept):\n  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /tmp/squad-e2e-manifest-beta-xxnbihig/bin --version v0.9.0-beta.1\n",
+      "stderr": "",
+      "binary": "/tmp/squad-e2e-manifest-beta-xxnbihig/bin/squad",
+      "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc"
     },
     "identity": {
-      "binary": "/tmp/squad-e2e-published-beta-oxzwrdjt/bin/squad",
-      "executionBinary": "/tmp/squad-pinned-artifact-vrnmg4n0/squad",
+      "binary": "/tmp/squad-e2e-manifest-beta-xxnbihig/bin/squad",
+      "executionBinary": "/tmp/squad-pinned-artifact-e_f_82mm/squad",
       "binarySha256": "384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd",
       "binaryVersion": "squad 0.9.0-beta.1",
       "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
@@ -205,17 +328,18 @@
     },
     "needsDevBuild": 409,
     "currentCandidateIdentity": {
-      "binary": "/tmp/squad-e2e-merged-review-r4ue868z/squad",
-      "executionBinary": "/tmp/squad-pinned-artifact-1kr9vc8s/squad",
-      "binarySha256": "6cca97687fdc534c7c7d002b5202f4b0f5804fd6904cb768e6189219d2939d94",
-      "binaryVersion": "squad 0.9.0-beta.1 (commit 49f29e739273eb5198668699eec1ffddef6ada07; built 2026-12-03T20:49:50Z; target x86_64-unknown-linux-gnu)",
-      "sourceCommit": "49f29e739273eb5198668699eec1ffddef6ada07",
+      "binary": "/tmp/squad-e2e-manifest-artifacts-qexy7zcp/squad",
+      "executionBinary": "/tmp/squad-pinned-artifact-mreztma4/squad",
+      "binarySha256": "ec8dfcd69674177c36cbf654dc66fc4768f3e4fbeb51978f76679fc81f2c45c5",
+      "binaryVersion": "squad 0.9.0-beta.1 (commit 07ed764e85a163d09ffa63cd5884450ff7d0b55c; built 2026-12-03T22:20:23Z; target x86_64-unknown-linux-gnu)",
+      "sourceCommit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
       "sourceCommitOrigin": "embedded",
       "identityValid": true
     },
+    "currentManifestSha256": "c011ca46e391af57f23919b735f8389d70de0e2f7db792ab1604b5cd3eaacc7c",
     "currentCandidateCounts": {
       "PASS": 359,
-      "DELEGATED": 409,
+      "NEEDS_DEV_BUILD": 409,
       "NOT_APPLICABLE": 2
     },
     "currentCandidateCases": {
@@ -223,13 +347,12 @@
     },
     "finalAcceptance": false,
     "currentFinalAcceptance": false,
-    "driverSha256": "ba709fa3c732ecd502bd57fb74a902030064e7c8e16ff32f61ee48994b5a27c1",
-    "headlessDriverSha256": "5a3df5d41adb489742b2ded397aa96e33056b5eac8cca0e9ea03a4c9295837f9",
     "evidence": "installed-beta-evidence.json.gz",
-    "failures": "installed-beta-results.json"
+    "failures": "installed-beta-results.json",
+    "identityBasis": "hash and version only; supplied commit is informational, not a clean-source attestation"
   },
   "runnerContractTests": {
-    "tests": 15,
+    "tests": 18,
     "status": "PASS",
     "nativeGate": "squad-cli/tests/e2e_inventory.rs::installed_runner_selects_the_supplied_artifact_and_reports_missing_support",
     "bash32": "3.2.57 syntax and shell dispatch PASS",
@@ -237,21 +360,24 @@
     "nativeMac": "not run"
   },
   "identity": {
-    "binary": "/tmp/squad-e2e-merged-review-r4ue868z/squad",
-    "executionBinary": "/tmp/squad-pinned-artifact-1kr9vc8s/squad",
-    "binarySha256": "6cca97687fdc534c7c7d002b5202f4b0f5804fd6904cb768e6189219d2939d94",
-    "binaryVersion": "squad 0.9.0-beta.1 (commit 49f29e739273eb5198668699eec1ffddef6ada07; built 2026-12-03T20:49:50Z; target x86_64-unknown-linux-gnu)",
-    "sourceCommit": "49f29e739273eb5198668699eec1ffddef6ada07",
+    "binary": "/tmp/squad-e2e-manifest-artifacts-qexy7zcp/squad",
+    "executionBinary": "/tmp/squad-pinned-artifact-mreztma4/squad",
+    "binarySha256": "ec8dfcd69674177c36cbf654dc66fc4768f3e4fbeb51978f76679fc81f2c45c5",
+    "binaryVersion": "squad 0.9.0-beta.1 (commit 07ed764e85a163d09ffa63cd5884450ff7d0b55c; built 2026-12-03T22:20:23Z; target x86_64-unknown-linux-gnu)",
+    "sourceCommit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
     "sourceCommitOrigin": "embedded",
     "identityValid": true
   },
   "aggregateAccepted": false,
   "aggregateExit": 1,
-  "aggregateReason": "409 DELEGATED supported rows prevent final green",
+  "aggregateReason": "409 supported owner rows need accepted test support",
   "reviewNegativeProofs": [
     "scripts/e2e/test_runner.py::test_environment_selects_installed_binary_and_forwards_all_owners",
     "scripts/e2e/test_runner.py::test_conflicting_binary_never_falls_back_to_a_development_build",
     "scripts/e2e/test_runner.py::test_missing_fixture_is_counted_as_needing_development_support",
+    "scripts/e2e/test_runner.py::test_collector_refuses_helper_assertion_edited_after_recording",
+    "scripts/e2e/test_runner.py::test_collector_refuses_new_feature_mapped_to_an_old_passing_case",
+    "scripts/e2e/test_runner.py::test_manifest_pins_fixture_bytes_and_absent_external_runners",
     "scripts/e2e/test_runner.py::test_binary_swap_mid_run_fails_and_invalidates_identity",
     "scripts/e2e/test_runner.py::test_collector_rejects_mixed_hashes_at_the_same_binary_path",
     "scripts/e2e/test_runner.py::test_exact_registry_and_candidate_identity_are_required",
@@ -264,5 +390,63 @@
     "scripts/e2e/test_runner.py::test_bus_rows_must_prove_request_commits_and_body_policy",
     "scripts/e2e/test_runner.py::test_exit_categories_and_doctor_checks_are_specific",
     "scripts/e2e/test_runner.py::test_palette_origin_mutation_is_rejected"
-  ]
+  ],
+  "aggregateCounts": {
+    "PASS": 359,
+    "NEEDS_DEV_BUILD": 409,
+    "NOT_APPLICABLE": 2
+  },
+  "manifest": {
+    "contractSha256": "c011ca46e391af57f23919b735f8389d70de0e2f7db792ab1604b5cd3eaacc7c",
+    "files": 647,
+    "registryRows": 770,
+    "mappings": 359,
+    "provenance": {
+      "driverCheckout": {
+        "commit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
+        "statusPorcelainEmpty": true,
+        "statusPorcelainSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "pythonVersion": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+      "candidateBuild": {
+        "performedByRunner": false,
+        "sourceCleanliness": "not attested",
+        "identityBasis": "provided binary hash and version; embedded commit is informational"
+      }
+    },
+    "evidence": "cli-results.json"
+  },
+  "localBuild": {
+    "commit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
+    "statusPorcelainEmpty": true,
+    "statusPorcelainSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "command": [
+      "cargo",
+      "build",
+      "-p",
+      "squad-cli",
+      "--release",
+      "--bin",
+      "squad",
+      "--example",
+      "mock_openrouter"
+    ],
+    "started": "2026-12-03T22:20:21.116740+00:00",
+    "exit": 0,
+    "seconds": 68.388,
+    "statusPorcelainEmptyAfter": true
+  },
+  "legacyRefusal": {
+    "command": [
+      "/usr/bin/python3",
+      "scripts/e2e/collect.py",
+      "/tmp/squad-e2e-exact-final-all.json",
+      "--output",
+      "/tmp/squad-e2e-legacy-must-not-collect"
+    ],
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/collect.py\", line 96, in <module>\n    sys.exit(main())\n             ~~~~^^\n  File \"/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/collect.py\", line 57, in main\n    identity = pinned_identity([run['result'] for run in runs])\n  File \"/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/collect.py\", line 30, in pinned_identity\n    contract = validate_manifest(result.get('manifest'), result.get('identity', result),\n                                 registry, coverage, inventory.NOT_APPLICABLE)\n  File \"/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/manifest.py\", line 87, in validate\n    assert isinstance(manifest, dict) and 'contract' in manifest, 'run has no verdict-input manifest'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: run has no verdict-input manifest\n",
+    "acceptedOutputExists": false
+  }
 }
