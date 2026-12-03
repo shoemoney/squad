@@ -516,6 +516,7 @@ async fn run_with_recovery_class(
         paid_class,
         judge_recovery,
         "Patch",
+        None,
     )
     .await
 }
@@ -527,8 +528,9 @@ pub async fn run_member_model_recovery(
     existing: &SquadConfig,
     excluded: &[String],
     task: &str,
-) -> Result<Option<SavedSetup>, String> {
-    run_with_recovery_task(
+) -> Result<(Option<SavedSetup>, bool), String> {
+    let mut exhausted = false;
+    let saved = run_with_recovery_task(
         options,
         environment,
         Some(existing),
@@ -539,8 +541,10 @@ pub async fn run_member_model_recovery(
         None,
         None,
         task,
+        Some(&mut exhausted),
     )
-    .await
+    .await?;
+    Ok((saved, exhausted))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -555,8 +559,10 @@ async fn run_with_recovery_task(
     paid_class: Option<squad_tui::wizard::PaidPriceClass>,
     judge_recovery: Option<&[String]>,
     member_recovery_task: &str,
+    exhausted_result: Option<&mut bool>,
 ) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+    let mut recovery_exhausted = false;
     let result = run_inner(
         options,
         environment,
@@ -568,9 +574,13 @@ async fn run_with_recovery_task(
         paid_class,
         judge_recovery,
         member_recovery_task,
+        &mut recovery_exhausted,
     )
     .await;
-    if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
+    if let Some(output) = exhausted_result {
+        *output = recovery_exhausted;
+    }
+    if matches!(&result, Ok(None)) && quit_exit_code() == 0 && !recovery_exhausted {
         println!("No setup changes were saved. Run squad again when you are ready.");
     }
     result
@@ -587,6 +597,7 @@ async fn run_inner(
     paid_class: Option<squad_tui::wizard::PaidPriceClass>,
     judge_recovery: Option<&[String]>,
     member_recovery_task: &str,
+    recovery_exhausted: &mut bool,
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -1034,7 +1045,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             .or_else(|| catalog.candidates.first())
             .map(|c| c.model_id.clone())
             .ok_or("No free models available; retry catalog update.")?;
-        if include_paid && let Some(config) = existing {
+        let preserve_room_judge =
+            existing.is_some_and(|config| include_paid || judge_is_free(config));
+        if preserve_room_judge && let Some(config) = existing {
             scan.judge.model = config.judge.model.clone();
         }
         prepare_scan_session(&mut scan, &mut scan_session, reuse_session)?;
@@ -1182,6 +1195,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     && candidate.proven.as_ref().is_some_and(|proof| proof.ruling)
             })
             .map(|candidate| candidate.model_id.clone());
+        let preserve_room_judge =
+            preserve_room_judge && scanned_room_judge_is_usable(&picker, include_paid);
         restore_picker_selection(&mut picker, existing);
         picker.apply_proven(catalog.proven.clone());
         apply_member_recovery_selection(&mut picker, excluded_patch_models, member_recovery_task);
@@ -1329,6 +1344,47 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 }
             }
         }
+        if !excluded_patch_models.is_empty() {
+            let available = eligible_member_recovery_models(&picker, excluded_patch_models).len();
+            let required = required_member_recovery_count(member_recovery_task);
+            if available < required {
+                let mut menu =
+                    member_recovery_exhausted_menu(member_recovery_task, available, required);
+                loop {
+                    let theme = setup_theme(guard.capabilities().background);
+                    terminal
+                        .draw(|frame| menu.render(frame.area(), frame.buffer_mut(), &theme, false))
+                        .map_err(|_| "Cannot draw exhausted member recovery.")?;
+                    let event = next_event(&mut guard, &mut pending)
+                        .await
+                        .map_err(|_| "Cannot read exhausted recovery input.")?;
+                    if interrupted(&event) {
+                        if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
+                            return Ok(None);
+                        }
+                        continue;
+                    }
+                    if stopped(&event) {
+                        return Ok(None);
+                    }
+                    if let Event::Key(event) = event
+                        && event.kind != KeyEventKind::Release
+                        && let squad_tui::widgets::menu::Choice::Selected(action) = menu.key(event)
+                    {
+                        match action {
+                            MemberRecoveryExhaustedAction::Return => {
+                                *recovery_exhausted = true;
+                                return Ok(None);
+                            }
+                            MemberRecoveryExhaustedAction::Rescan => {
+                                force_scan = true;
+                                continue 'setup;
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let mut picker_help: Option<squad_tui::widgets::help::HelpState> = None;
         loop {
             let theme = setup_theme(guard.capabilities().background);
@@ -1336,7 +1392,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 stale_notice.as_deref(),
                 debate_judge_with_existing(
                     &picker,
-                    include_paid && existing.is_some() && picker.paid_price_class.is_none(),
+                    preserve_room_judge && picker.paid_price_class.is_none(),
                 )
                 .and_then(|(_, notice)| notice),
             ) {
@@ -1494,12 +1550,38 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     bindings::FREE_MODELS=>picker.select_free(),
                     bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     bindings::ENTER if picker.valid()=>{
+                        if !excluded_patch_models.is_empty() && picker.count()<required_member_recovery_count(member_recovery_task) {
+                            picker.message=format!("Choose at least {} fresh ready models for this {member_recovery_task}; Space changes a tick, r rescans, Esc returns with saved evidence.",required_member_recovery_count(member_recovery_task));
+                            continue;
+                        }
+
                         if !excluded_patch_models.is_empty() && !fresh_patch_selection(&picker,excluded_patch_models) {
                             picker.message=format!("Failed {member_recovery_task} bindings cannot be saved as replacements. Space unticks them; choose fresh ready models, r rescan, or Esc return with saved evidence.");
                             continue;
                         }
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
-                        let Some((judge, _))=debate_judge_with_existing(&picker, include_paid && existing.is_some() && picker.paid_price_class.is_none()) else {
+                        let Some((judge, _))=debate_judge_with_existing(&picker, preserve_room_judge && picker.paid_price_class.is_none()) else {
+                            if !excluded_patch_models.is_empty() {
+                                let mut menu=member_recovery_exhausted_menu(member_recovery_task,0,1);
+                                menu.title=vec![format!("No working {member_recovery_task} judge is ready"),"The scan found no eligible judge; saved work is kept.".into()];
+                                loop {
+                                    let theme=setup_theme(guard.capabilities().background);
+                                    terminal.draw(|frame|menu.render(frame.area(),frame.buffer_mut(),&theme,false)).map_err(|_|"Cannot draw judge recovery choices.")?;
+                                    let event=next_event(&mut guard,&mut pending).await.map_err(|_|"Cannot read judge recovery choices.")?;
+                                    if interrupted(&event) {
+                                        if confirm_quit_setup(&mut terminal,&mut guard,&mut pending).await? {return Ok(None);}
+                                        continue;
+                                    }
+                                    if stopped(&event) {return Ok(None);}
+                                    if let Event::Key(event)=event && event.kind!=KeyEventKind::Release
+                                        && let squad_tui::widgets::menu::Choice::Selected(action)=menu.key(event) {
+                                        match action {
+                                            MemberRecoveryExhaustedAction::Return=>{*recovery_exhausted=true;return Ok(None);},
+                                            MemberRecoveryExhaustedAction::Rescan=>{force_scan=true;continue 'setup;},
+                                        }
+                                    }
+                                }
+                            }
                             picker.message="No working judge answered. Press r to rescan (recommended), q to change your key, or Esc to go back.".into();
                             continue;
                         };
@@ -1617,12 +1699,12 @@ fn judge_is_free(config: &SquadConfig) -> bool {
     crate::sessions::saved_resolution(&config.data_dir)
         .ok()
         .flatten()
-        .and_then(|snapshot| snapshot.judge.model)
-        .filter(|model| model.id == config.judge.model)
-        .map_or_else(
-            || config.judge.model.ends_with(":free"),
-            |model| model.is_free(),
-        )
+        .and_then(|snapshot| {
+            let model = snapshot.judge.model.as_ref()?;
+            (snapshot.judge.configured == config.judge.model || model.id == config.judge.model)
+                .then(|| model.is_free())
+        })
+        .unwrap_or_else(|| config.judge.model.ends_with(":free"))
 }
 
 fn judge_recovery_choices<'a>(
@@ -1699,10 +1781,10 @@ fn judge_recovery_environment(
         let nick = agent.nick.to_string().to_uppercase();
         env.insert(format!("SQUAD_MODEL_{nick}"), agent.model.clone());
         env.insert(format!("SQUAD_PERSONA_{nick}"), agent.persona.clone());
-        if let Some(effort) = agent.reasoning_effort {
-            if let Ok(serde_json::Value::String(effort)) = serde_json::to_value(effort) {
-                env.insert(format!("SQUAD_REASONING_EFFORT_{nick}"), effort);
-            }
+        if let Some(effort) = agent.reasoning_effort
+            && let Ok(serde_json::Value::String(effort)) = serde_json::to_value(effort)
+        {
+            env.insert(format!("SQUAD_REASONING_EFFORT_{nick}"), effort);
         }
     }
     env.insert("SQUAD_JUDGE_MODEL".into(), judge.into());
@@ -1961,22 +2043,9 @@ fn fresh_patch_selection(picker: &Picker, excluded: &[String]) -> bool {
 fn apply_patch_recovery_selection(picker: &mut Picker, excluded: &[String]) {
     apply_member_recovery_selection(picker, excluded, "Patch");
 }
-fn apply_member_recovery_selection(picker: &mut Picker, excluded: &[String], task: &str) {
-    if excluded.is_empty() {
-        return;
-    }
-    let classes = picker
-        .candidates
-        .iter()
-        .zip(&picker.results)
-        .filter(|(candidate, result)| {
-            excluded.contains(&candidate.id) || excluded.contains(&result.model)
-        })
-        .map(|(_, result)| result.free)
-        .collect::<std::collections::BTreeSet<_>>();
-    let preferred = (classes.len() == 1).then(|| *classes.iter().next().expect("one class"));
+fn eligible_member_recovery_models(picker: &Picker, excluded: &[String]) -> Vec<usize> {
     let mut seen = std::collections::BTreeSet::new();
-    let eligible = picker
+    picker
         .candidates
         .iter()
         .zip(&picker.results)
@@ -1995,7 +2064,49 @@ fn apply_member_recovery_selection(picker: &mut Picker, excluded: &[String], tas
                 && seen.insert(result.model.clone()))
             .then_some(index)
         })
-        .collect::<Vec<_>>();
+        .collect::<Vec<_>>()
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MemberRecoveryExhaustedAction {
+    Return,
+    Rescan,
+}
+fn required_member_recovery_count(task: &str) -> usize {
+    if matches!(task, "attack" | "PRD") {
+        3
+    } else {
+        1
+    }
+}
+fn member_recovery_exhausted_menu(
+    task: &str,
+    available: usize,
+    required: usize,
+) -> squad_tui::widgets::menu::Menu<MemberRecoveryExhaustedAction> {
+    use squad_tui::widgets::menu::{Menu, OptionRow};
+    let mut menu=Menu::new(vec![format!("No fresh {task} roster is ready"),format!("{available} untried ready models found; {required} required. Failed bindings stay excluded.")],vec![
+        OptionRow {key:'q',label:"Return to saved recovery".into(),compact_label:None,description:"Keep the saved plan and findings. Continue with the next available recovery path.".into(),price:Some("free".into()),action:MemberRecoveryExhaustedAction::Return},
+        OptionRow {key:'r',label:"Rescan models".into(),compact_label:None,description:"Recheck availability within scan limits. Paid checks may be billed.".into(),price:None,action:MemberRecoveryExhaustedAction::Rescan},
+    ],0);
+    menu.selected = 0;
+    menu
+}
+
+fn apply_member_recovery_selection(picker: &mut Picker, excluded: &[String], task: &str) {
+    if excluded.is_empty() {
+        return;
+    }
+    let classes = picker
+        .candidates
+        .iter()
+        .zip(&picker.results)
+        .filter(|(candidate, result)| {
+            excluded.contains(&candidate.id) || excluded.contains(&result.model)
+        })
+        .map(|(_, result)| result.free)
+        .collect::<std::collections::BTreeSet<_>>();
+    let preferred = (classes.len() == 1).then(|| *classes.iter().next().expect("one class"));
+    let eligible = eligible_member_recovery_models(picker, excluded);
     let same = eligible
         .iter()
         .copied()
@@ -2170,6 +2281,15 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
     debate_judge_with_existing(picker, false)
 }
 
+fn scanned_room_judge_is_usable(picker: &Picker, include_paid: bool) -> bool {
+    picker.judge.as_ref().is_some_and(|judge| {
+        judge.ok
+            && judge.price_known
+            && (include_paid || judge.free)
+            && judge.contest_readiness() == squad_core::ping::readiness::Readiness::Ready
+    })
+}
+
 fn debate_judge_with_existing(
     picker: &Picker,
     preserve_judge: bool,
@@ -2190,11 +2310,18 @@ fn debate_judge_with_existing(
     let outside = |id: &str| !selected.iter().any(|c| matches(c, id));
     let eligible = |r: &&PingResult| {
         let preset = picker.free_only || picker.paid_price_class.is_some();
+        let retained_ready = preserve_judge
+            && picker
+                .judge
+                .as_ref()
+                .is_some_and(|judge| judge.model == r.model)
+            && r.contest_readiness() == squad_core::ping::readiness::Readiness::Ready;
         r.ok && r.price_known
             && (!picker.free_only || r.free)
             && (!preset
                 || (r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
                     && (picker.proven.contains(&r.model)
+                        || retained_ready
                         || picker.preferred_judge.as_deref() == Some(r.model.as_str()))))
     };
     let recommended = picker.judge.as_ref().filter(eligible);
@@ -3197,6 +3324,167 @@ mod ernie_default_tests {
 }
 #[cfg(test)]
 mod patch_recovery_tests {
+    #[test]
+    fn saved_free_judge_alias_retains_its_actual_resolved_price_class() {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: None,
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: Some(root.path().join("empty-config")),
+            default_data_dir: root.path().into(),
+        };
+        let mut config = SquadConfig::load_with_env(
+            &options,
+            &BTreeMap::from([("OPENROUTER_API_KEY".into(), "fixture-key".into())]),
+        )
+        .unwrap();
+        config.data_dir = root.path().into();
+        config.judge.model = "~saved-free-judge".into();
+        let mut snapshot = squad_agents::resolver::ResolutionSnapshot {
+            catalog: squad_agents::resolver::CatalogSnapshot {
+                fetched_at: 0,
+                models: Default::default(),
+            },
+            cached: true,
+            members: vec![],
+            diagnostics: vec![],
+            judge: squad_agents::resolver::PinnedModel {
+                nick: "judge".into(),
+                configured: "~saved-free-judge".into(),
+                model: Some(squad_agents::resolver::Model {
+                    id: "fixture/concrete-judge".into(),
+                    context_length: 100000,
+                    output_limit: 4096,
+                    supported_parameters: vec![],
+                    reasoning_efforts: vec![],
+                    pricing: serde_json::json!({"prompt":"0","completion":"0"}),
+                }),
+                error: None,
+                probes: vec![],
+                free: false,
+            },
+        };
+        let db = rusqlite::Connection::open(root.path().join("squad.db")).unwrap();
+        db.execute(
+            "CREATE TABLE startup_resolution(id INTEGER PRIMARY KEY,snapshot_json TEXT NOT NULL)",
+            [],
+        )
+        .unwrap();
+        let save = |snapshot: &squad_agents::resolver::ResolutionSnapshot| {
+            db.execute(
+                "INSERT OR REPLACE INTO startup_resolution VALUES(1,?)",
+                [serde_json::to_string(snapshot).unwrap()],
+            )
+            .unwrap();
+        };
+        save(&snapshot);
+        assert!(
+            judge_is_free(&config),
+            "a matching saved requested alias must retain its canonical model's published zero prices"
+        );
+        config.judge.model = "fixture/concrete-judge".into();
+        assert!(
+            judge_is_free(&config),
+            "the canonical requested identity remains valid too"
+        );
+        config.judge.model = "~unrelated-judge".into();
+        assert!(
+            !judge_is_free(&config),
+            "unrelated aliases cannot inherit another seat's price class"
+        );
+        config.judge.model = "~saved-free-judge".into();
+        snapshot.judge.free = true;
+        snapshot.judge.model.as_mut().unwrap().pricing =
+            serde_json::json!({"prompt":"0.000001","completion":"0.000002"});
+        save(&snapshot);
+        assert!(
+            !judge_is_free(&config),
+            "actual published paid prices override a stale free hint"
+        );
+        snapshot.judge.model.as_mut().unwrap().pricing = serde_json::json!({});
+        save(&snapshot);
+        assert!(
+            !judge_is_free(&config),
+            "missing prices do not establish a free class"
+        );
+    }
+
+    #[test]
+    fn free_room_recovery_keeps_a_live_ready_judge_without_fabricating_catalog_proof() {
+        let mut picker = picker(0, 3);
+        picker.free_only = true;
+        apply_member_recovery_selection(&mut picker, &excluded(), "attack");
+        let mut judge = picker
+            .results
+            .iter()
+            .find(|result| result.free)
+            .unwrap()
+            .clone();
+        judge.model = "fixture/kept-room-judge".into();
+        judge.nick = "judge".into();
+        picker.judge = Some(judge);
+        picker.preferred_judge = None;
+        picker.proven.clear();
+        assert!(scanned_room_judge_is_usable(&picker, false));
+        assert_eq!(
+            debate_judge_with_existing(&picker, true).unwrap().0,
+            "fixture/kept-room-judge"
+        );
+        assert!(
+            picker.proven.is_empty(),
+            "live role readiness is not full catalog proof"
+        );
+        picker
+            .judge
+            .as_mut()
+            .unwrap()
+            .readiness
+            .as_mut()
+            .unwrap()
+            .status = squad_core::ping::readiness::Readiness::NotReady;
+        assert!(!scanned_room_judge_is_usable(&picker, false));
+        assert!(
+            debate_judge_with_existing(&picker, true).is_none(),
+            "a failed live role check cannot be preferred"
+        );
+    }
+
+    #[test]
+    fn attack_recovery_with_fewer_than_three_ready_bindings_defaults_to_return() {
+        use squad_tui::widgets::menu::Choice;
+        for count in 0..3 {
+            let mut picker = picker(count, 0);
+            apply_member_recovery_selection(&mut picker, &excluded(), "attack");
+            let available = eligible_member_recovery_models(&picker, &excluded()).len();
+            assert_eq!(available, count);
+            assert!(available < required_member_recovery_count("attack"));
+            let mut menu = member_recovery_exhausted_menu("attack", available, 3);
+            assert_eq!(
+                menu.options[menu.selected].action,
+                MemberRecoveryExhaustedAction::Return
+            );
+            assert!(matches!(
+                menu.key(crossterm::event::KeyEvent::new(
+                    crossterm::event::KeyCode::Enter,
+                    crossterm::event::KeyModifiers::NONE
+                )),
+                Choice::Selected(MemberRecoveryExhaustedAction::Return)
+            ));
+            assert!(menu.title.iter().any(|line| line.contains("attack")));
+            assert!(
+                picker.results.iter().all(|result| result.ok
+                    && result.contest_readiness() == squad_core::ping::readiness::Readiness::Ready),
+                "do not fabricate failed readiness to create exhaustion"
+            );
+        }
+        assert_eq!(
+            required_member_recovery_count("Patch"),
+            1,
+            "single-author Patch keeps its existing contract"
+        );
+    }
+
     use super::*;
     fn picker(paid_fresh: usize, free_fresh: usize) -> Picker {
         let rows = [("failed0".to_owned(), false), ("failed1".to_owned(), false)]

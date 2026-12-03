@@ -2,9 +2,13 @@
 use super::*;
 pub(super) fn target(scenario: &str) -> Option<&'static str> {
     match scenario {
-        "demo-captured-a" | "demo-captured-partial" => Some(include_str!(
-            "../../../../squad-core/tests/fixtures/attack-demo-beta/a-target.txt"
-        )),
+        scenario
+            if scenario.starts_with("demo-captured-a") || scenario == "demo-captured-partial" =>
+        {
+            Some(include_str!(
+                "../../../../squad-core/tests/fixtures/attack-demo-beta/a-target.txt"
+            ))
+        }
         "demo-captured-b" => Some(include_str!(
             "../../../../squad-core/tests/fixtures/attack-demo-beta/b-target.txt"
         )),
@@ -33,7 +37,7 @@ pub(super) fn attack(request: &Value, scenario: &str, count: usize) -> Option<Re
     if index >= 3 {
         return None;
     }
-    if scenario == "demo-captured-a" && count > 2 {
+    if scenario.starts_with("demo-captured-a") && count > 2 {
         assert!(
             target.contains("[Context-sized extractive summary:"),
             "the first retry must really change to the canonical shorter material"
@@ -48,10 +52,11 @@ pub(super) fn attack(request: &Value, scenario: &str, count: usize) -> Option<Re
             "the first captured replay must retain the full original authorized evidence"
         );
     }
+    let a_case = scenario.starts_with("demo-captured-a");
     let (session, run, member) = match (scenario, index) {
-        ("demo-captured-a", 0) => ("a", if count <= 2 { 1 } else { 2 }, "super"),
-        ("demo-captured-a", 1) => ("a", if count <= 2 { 1 } else { 2 }, "ultra"),
-        ("demo-captured-a", _) => ("a", if count <= 2 { 1 } else { 2 }, "nano"),
+        (_, 0) if a_case => ("a", if count <= 2 { 1 } else { 2 }, "super"),
+        (_, 1) if a_case => ("a", if count <= 2 { 1 } else { 2 }, "ultra"),
+        (_, _) if a_case => ("a", if count <= 2 { 1 } else { 2 }, "nano"),
         ("demo-captured-b", 0) => ("b", 2, "super"),
         ("demo-captured-b", 1) => ("b", 2, "nano"),
         ("demo-captured-b", _) => ("b", 2, "ultra"),

@@ -241,7 +241,7 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval() {
                 PendingPreflight::Debate(plan) =>
                     format!("pending debate calls={}", plan.estimate.model_calls),
             },
-            RequestResult::Rejected { error, .. } => format!("rejected {}", error.code.as_str()),
+            RequestResult::Rejected { error, .. } => format!("rejected {:?}", error.code),
             _ => "other".into(),
         }
     );
@@ -865,6 +865,16 @@ fn captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval() {
         estimate.estimated_usd < estimate.remaining_usd,
         "C's likely-affordable source must qualify for exact remaining-cap admission"
     );
+    let disclosure = authority
+        .disclosure
+        .as_deref()
+        .expect("the first capped quote must disclose cap and partial-output risk");
+    assert!(
+        disclosure.contains("uncapped maximum")
+            && disclosure.contains("hard remaining-budget cap")
+            && disclosure.contains("partial")
+            && disclosure.contains("limit is unchanged")
+    );
     let admitted = router
         .process(
             Request::FollowupApprove {
@@ -891,7 +901,7 @@ fn captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval() {
                 .as_ref()
                 .map_or("none", |warning| warning.as_str())
         ),
-        RequestResult::Rejected { error, .. } => format!("rejected {}", error.code.as_str()),
+        RequestResult::Rejected { error, .. } => format!("rejected {:?}", error.code),
         RequestResult::Accepted { .. } => "accepted".into(),
         _ => "other result".into(),
     };
@@ -921,4 +931,142 @@ fn captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval() {
         snapshot(&store).2 > before.2,
         "one explicit approval queues native PRD work"
     );
+}
+
+#[test]
+fn capped_quote_disclosure_is_visible_before_the_human_approval() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.guided.enabled = false;
+    app.session.snapshot.context.roster = (0..3)
+        .map(|i| format!("member{i}").parse().unwrap())
+        .collect();
+    let mut result = ResultPlan {
+        repeat: None,
+        chain: None,
+        id: ContestId::new(),
+        kind: ContestKind::Tournament,
+        question: "Synthetic bounded queue".into(),
+        rematch_prompt: "Synthetic bounded queue".into(),
+        rematch_command: None,
+        plan: Some("Keep a durable bounded queue.".into()),
+        action: None,
+        champion: Some("member0".into()),
+        members: (0..3).map(|i| format!("member{i}")).collect(),
+        saved: Some(SavedResult {
+            path: "synthetic.md".into(),
+            markdown: "Synthetic queue plan".into(),
+            acknowledgement: "saved".into(),
+        }),
+        root: None,
+        findings: None,
+        status: LifecycleStatus::Complete,
+        error: None,
+        can_save: true,
+    };
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let Some(Request::FollowupQuote { request_id, .. }) = app.pending.take() else {
+        panic!("first request must be a read-only quote")
+    };
+    let disclosure = "Uncapped maximum $36.66. Hard remaining-budget cap $4.32; calls may stop with a partial result. Today's limit is unchanged.";
+    app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 1.62,
+            reserved_usd: 4.318447,
+            remaining_usd: 4.318447,
+            model_calls: 24,
+        },
+        approval: Some(FollowupQuoteAuthority {
+            quote_request_id: request_id,
+            fingerprint: "ab".repeat(32),
+            disclosure: Some(disclosure.into()),
+        }),
+    }));
+    assert!(
+        app.pending.is_none(),
+        "disclosure cannot start provider work"
+    );
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.title.iter().any(|line| line == disclosure));
+    let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+    let mut buffer = ratatui::buffer::Buffer::empty(area);
+    menu.render(area, &mut buffer, &app.theme, false);
+    let text = buffer
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect::<String>();
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for phrase in [
+        "Uncapped maximum",
+        "remaining-budget cap",
+        "partial result",
+        "limit is unchanged",
+    ] {
+        assert!(
+            text.contains(phrase),
+            "{phrase} must be visible before approval"
+        );
+    }
+}
+
+#[test]
+fn genuinely_unaffordable_quote_rolls_back_failed_speculation_before_forecasting() {
+    let (_dir, store, mut router, source) = capped_c_approval_fixture();
+    store
+        .call(|db| {
+            db.execute("UPDATE spend_daily SET spent_micros=4999999", [])?;
+            Ok(())
+        })
+        .unwrap();
+    let snapshot = |store: &Store| {
+        store
+            .call(|db| {
+                Ok((
+                    db.query_row("SELECT COUNT(*) FROM events", [], |row| {
+                        row.get::<_, i64>(0)
+                    })?,
+                    db.query_row("SELECT COUNT(*) FROM contests", [], |row| {
+                        row.get::<_, i64>(0)
+                    })?,
+                    db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get::<_, i64>(0))?,
+                    db.query_row(
+                        "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
+                        [],
+                        |row| row.get::<_, i64>(0),
+                    )?,
+                ))
+            })
+            .unwrap()
+    };
+    let before = snapshot(&store);
+    let quote = router
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap();
+    assert!(quote.events.is_empty());
+    assert_eq!(
+        snapshot(&store),
+        before,
+        "failed cap preparation and fallback forecast must not leak native rows or reservations"
+    );
+    let RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate,
+        approval: Some(_),
+    }) = quote.result
+    else {
+        panic!("a genuine refusal still needs a useful read-only forecast")
+    };
+    assert!(estimate.reserved_usd > estimate.remaining_usd);
+    assert!((estimate.remaining_usd - 0.000001).abs() < 0.0000001);
 }

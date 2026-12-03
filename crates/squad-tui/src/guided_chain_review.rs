@@ -21,9 +21,19 @@ pub struct Review {
     changing: Option<(EventId, Change)>,
 }
 impl App {
-    pub(crate) fn prepare_guided_chain_request(&self, request: &mut Request) {
-        if self.guided.enabled
+    pub(crate) fn guided_chain_forecast_required(&self, request: &Request) -> bool {
+        self.guided.enabled
             && !self.free_room()
+            && matches!(
+                request,
+                Request::UserMessage {
+                    parsed: ParsedInput::Tournament { .. },
+                    ..
+                }
+            )
+    }
+    pub(crate) fn prepare_guided_chain_request(&self, request: &mut Request) {
+        if self.guided_chain_forecast_required(request)
             && let Request::UserMessage {
                 input,
                 parsed: ParsedInput::Tournament { .. },

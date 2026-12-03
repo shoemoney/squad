@@ -54,6 +54,7 @@ pub struct Guidance {
     pub screen: Option<Screen>,
     pub selected: usize,
     selections: [usize; 3],
+    explicit_start: bool,
     pub enabled: bool,
     saved_enabled: bool,
     pub answered_offer: bool,
@@ -67,6 +68,7 @@ impl Default for Guidance {
             screen: None,
             selected: 0,
             selections: [0; 3],
+            explicit_start: false,
             enabled: true,
             saved_enabled: true,
             answered_offer: false,
@@ -130,10 +132,11 @@ impl Guidance {
 impl App {
     pub(crate) fn compact_start_menu(&self) -> bool {
         !self.guided.enabled
-            || self
-                .session
-                .restored_messages
-                .is_some_and(|count| count > 0)
+            || (!self.guided.explicit_start
+                && self
+                    .session
+                    .restored_messages
+                    .is_some_and(|count| count > 0))
     }
     pub fn guided_menus_enabled(&self) -> bool {
         self.guided.enabled
@@ -207,6 +210,9 @@ impl App {
                 .all(|p| p.queue_depth == 0)
             && (self.input.text().is_empty() || self.now_what.return_to_start)
         {
+            // Returning from a completed result is an explicit guided choice,
+            // even when a model-recovery restart restored this room's history.
+            self.guided.explicit_start |= self.now_what.return_to_start;
             self.guided.screen = Some(Screen::Start);
             self.guided.selected = 0;
             self.now_what.return_to_start = false;

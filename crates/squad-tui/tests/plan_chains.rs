@@ -28,6 +28,7 @@ fn resolve_cost_quote(a: &mut App) -> FollowupQuoteAuthority {
     let authority = FollowupQuoteAuthority {
         quote_request_id: request_id,
         fingerprint: "ab".repeat(32),
+        disclosure: None,
     };
     a.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
         approval: Some(authority.clone()),

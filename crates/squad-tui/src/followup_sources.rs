@@ -935,6 +935,7 @@ mod prd_repeat_tests {
                 approval: Some(FollowupQuoteAuthority {
                     quote_request_id: quote_id,
                     fingerprint: "ab".repeat(32),
+                    disclosure: None,
                 }),
                 estimate: DebateEstimate {
                     estimated_usd: 0.,

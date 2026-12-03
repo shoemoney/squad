@@ -1078,3 +1078,18 @@ fn discard_dialog_owns_paste_and_requires_a_fresh_confirmation_press() {
     assert!(!a.quit_confirmation && !a.quit);
     assert_eq!(a.input.text(), "Retained draft");
 }
+
+#[test]
+fn explicit_result_return_restores_guided_start_after_room_recovery() {
+    let mut a = app();
+    a.session.restored_messages = Some(3);
+    assert!(frame(&mut a, 80, 24).contains(squad_tui::guided::COMPACT));
+    a.now_what.return_to_start = true;
+    a.open_start_menu();
+    assert_eq!(a.session.restored_messages, Some(3));
+    assert!(a.guided_menus_enabled());
+    assert!(!a.now_what.return_to_start);
+    let text = frame(&mut a, 80, 24);
+    assert!(text.contains("What are you here to do?"));
+    assert!(!text.contains(squad_tui::guided::COMPACT));
+}

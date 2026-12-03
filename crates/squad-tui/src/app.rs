@@ -816,6 +816,9 @@ impl App {
                 return;
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate, approval }) => {
+                let disclosure = approval
+                    .as_ref()
+                    .and_then(|authority| authority.disclosure.clone());
                 if self.now_what.quote_pending
                     && let Some(quoted) = &mut self.now_what.quoted_stage
                     && let Some(authority) = approval
@@ -848,6 +851,11 @@ impl App {
                             }
                         )
                     };
+                    if let Some(disclosure) = disclosure
+                        && !menu.title.contains(&disclosure)
+                    {
+                        menu.title.push(disclosure);
+                    }
                     menu.options[0].label = if estimate.reserved_usd == 0.0 {
                         "Run this step".into()
                     } else {

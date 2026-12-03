@@ -448,43 +448,6 @@ pub fn restore_unaddressed(
     }
 }
 
-#[cfg(test)]
-mod redaction_tests {
-    use super::*;
-    #[test]
-    fn blinding_preserves_structural_ids_and_scrubs_nested_unicode_prose() {
-        let setup = BassAckwardsPrdSetup {
-            contest_id: ContestId::new(),
-            end_result: String::new(),
-            today: None,
-            participants: vec!["alice".parse().unwrap()],
-            human_review: false,
-            rotation: vec![],
-            models: Default::default(),
-            prompt_refs: Default::default(),
-            room_words: 100,
-            plan_words: 100,
-            prd_words: 100,
-            data_dir: String::new(),
-            redaction_tokens: vec!["Vendor/Model-One".into(), "élise".into(), "a+b".into()],
-        };
-        let mut value = serde_json::json!({
-            "key":"alice", "lens":"ALICE", "sources":["Vendor/Model-One"],
-            "text":"Alice ALICE malice élise ÉLISE a+b aa+b Vendor/Model-One Model one",
-            "nested":[{"ref":"alice", "text":"vendor and alice"}, 17, null]
-        });
-        blind(&mut value, &setup);
-        assert_eq!(
-            value,
-            serde_json::json!({
-                "key":"alice", "lens":"ALICE", "sources":["Vendor/Model-One"],
-                "text":"[redacted] [redacted] malice [redacted] [redacted] [redacted] aa+b [redacted] [redacted] [redacted]",
-                "nested":[{"ref":"alice", "text":"[redacted] and [redacted]"}, 17, null]
-            })
-        );
-    }
-}
-
 /// Deterministically preserve accepted tree tasks when no admissible judge can merge them.
 /// The document contains only saved node fields, source IDs and recorded tree dependencies.
 #[allow(clippy::indexing_slicing)]
@@ -658,4 +621,41 @@ pub fn assemble_trees(
     )
     .map_err(|_| invalid())?;
     Ok(document)
+}
+
+#[cfg(test)]
+mod redaction_tests {
+    use super::*;
+    #[test]
+    fn blinding_preserves_structural_ids_and_scrubs_nested_unicode_prose() {
+        let setup = BassAckwardsPrdSetup {
+            contest_id: ContestId::new(),
+            end_result: String::new(),
+            today: None,
+            participants: vec!["alice".parse().unwrap()],
+            human_review: false,
+            rotation: vec![],
+            models: Default::default(),
+            prompt_refs: Default::default(),
+            room_words: 100,
+            plan_words: 100,
+            prd_words: 100,
+            data_dir: String::new(),
+            redaction_tokens: vec!["Vendor/Model-One".into(), "élise".into(), "a+b".into()],
+        };
+        let mut value = serde_json::json!({
+            "key":"alice", "lens":"ALICE", "sources":["Vendor/Model-One"],
+            "text":"Alice ALICE malice élise ÉLISE a+b aa+b Vendor/Model-One Model one",
+            "nested":[{"ref":"alice", "text":"vendor and alice"}, 17, null]
+        });
+        blind(&mut value, &setup);
+        assert_eq!(
+            value,
+            serde_json::json!({
+                "key":"alice", "lens":"ALICE", "sources":["Vendor/Model-One"],
+                "text":"[redacted] [redacted] malice [redacted] [redacted] [redacted] aa+b [redacted] [redacted] [redacted]",
+                "nested":[{"ref":"alice", "text":"[redacted] and [redacted]"}, 17, null]
+            })
+        );
+    }
 }

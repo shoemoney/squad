@@ -1915,19 +1915,18 @@ impl App {
             .rev()
             .filter(|event| event.base.correlation_id == request_id)
             .any(|event| {
-                serde_json::to_value(&event.content)
-                    .ok()
-                    .and_then(|value| {
-                        value.as_object().map(|object| {
-                            object.iter().any(|(kind, body)| {
-                                kind.ends_with(".preflight")
-                                    && (body.get("planId") == Some(&expected)
-                                        || body.get("base").and_then(|base| base.get("planId"))
-                                            == Some(&expected))
-                            })
-                        })
-                    })
-                    .unwrap_or(false)
+                let Ok(value) = serde_json::to_value(&event.content) else {
+                    return false;
+                };
+                if !value["kind"]
+                    .as_str()
+                    .is_some_and(|kind| kind.ends_with(".preflight"))
+                {
+                    return false;
+                }
+                let body = &value["payload"];
+                body.get("planId") == Some(&expected)
+                    || body.get("base").and_then(|base| base.get("planId")) == Some(&expected)
             })
     }
 
@@ -2442,7 +2441,15 @@ impl App {
                         *request_id,
                     ));
                 }
-                self.now_what.lineage = Some((result, action));
+                // The recovery choice is a rematch, but its admitted material is
+                // still an attack. Keep saved artifacts and subsequent stages on
+                // the canonical attack lineage.
+                let lineage_action = if shorter_attack {
+                    Action::BlowUp
+                } else {
+                    action
+                };
+                self.now_what.lineage = Some((result, lineage_action));
                 self.now_what.pending_request = Some(request.clone());
                 if let Err(message) = self.persist_plan_chains() {
                     self.now_what.lineage = None;

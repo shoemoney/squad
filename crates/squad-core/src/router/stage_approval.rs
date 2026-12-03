@@ -17,6 +17,7 @@ pub(super) struct Receipt {
     ceiling: i64,
     calls: u32,
     expires: DateTime,
+    disclosure: Option<String>,
 }
 pub(super) struct Approval {
     pub receipt: Option<Receipt>,
@@ -55,10 +56,7 @@ impl Receipts {
             }) {
                 approvals.insert(
                     option.key.clone(),
-                    serde_json::to_value(FollowupQuoteAuthority {
-                        quote_request_id: *id,
-                        fingerprint: receipt.fingerprint()?,
-                    })?,
+                    serde_json::to_value(receipt.authority(*id)?)?,
                 );
             }
         }
@@ -203,7 +201,15 @@ impl Receipt {
             self.ceiling,
             self.calls,
             self.expires,
+            &self.disclosure,
         ))
+    }
+    pub fn authority(&self, quote_request_id: EventId) -> Result<FollowupQuoteAuthority> {
+        Ok(FollowupQuoteAuthority {
+            quote_request_id,
+            fingerprint: self.fingerprint()?,
+            disclosure: self.disclosure.clone(),
+        })
     }
     pub fn new(context: Context, plan: &ContestPreflight) -> Result<Self> {
         Ok(Self {
@@ -213,6 +219,7 @@ impl Receipt {
                 .map_err(|_| StoreError::Unavailable)?,
             calls: plan.estimate.model_calls,
             expires: plan.expires_at,
+            disclosure: plan.warning.as_ref().map(ToString::to_string),
         })
     }
     fn changed(&self, context: &Context, plan: &ContestPreflight) -> Result<Option<&'static str>> {
@@ -247,23 +254,55 @@ pub(super) fn quote(
     resolved: followups::Resolved,
     bindings: &BTreeMap<String, ExecutorBinding>,
     config: Option<&SquadConfig>,
+    max: i64,
 ) -> Result<ContestPreflight> {
-    let result = if let Some(setup) = resolved.grill {
+    // A likely-affordable quote must freeze exactly the cap/quality the real
+    // admission would use. Preparing may write a failed native stage, so an
+    // unaffordable forecast retry needs a savepoint and a fresh event group.
+    tx.execute_batch("SAVEPOINT stage_quote_effective_limit")?;
+    match quote_once(tx, group, id, &resolved, bindings, config, max) {
+        Ok(plan) => {
+            tx.execute_batch("RELEASE stage_quote_effective_limit")?;
+            Ok(plan)
+        }
+        Err(error) => {
+            tx.execute_batch("ROLLBACK TO stage_quote_effective_limit")?;
+            tx.execute_batch("RELEASE stage_quote_effective_limit")?;
+            *group = CommitGroup::speculative(tx)?;
+            if error.domain_code() == Some(ErrorCode::DAILY_MAX_REACHED) {
+                quote_once(tx, group, id, &resolved, bindings, config, i64::MAX)
+            } else {
+                Err(error)
+            }
+        }
+    }
+}
+
+fn quote_once(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    resolved: &followups::Resolved,
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    config: Option<&SquadConfig>,
+    max: i64,
+) -> Result<ContestPreflight> {
+    let result = if let Some(setup) = resolved.grill.clone() {
         grill::prepare(
             tx,
             group,
             id,
-            resolved.input,
+            resolved.input.clone(),
             setup,
             bindings,
-            i64::MAX,
+            max,
             -1.0,
             false,
             config.ok_or(StoreError::Unavailable)?,
             false,
         )?
     } else {
-        let parsed = resolved.parsed.ok_or(StoreError::Unavailable)?;
+        let parsed = resolved.parsed.clone().ok_or(StoreError::Unavailable)?;
         if let Some(kind) = new_mode_parsed_kind(&parsed) {
             new_mode_prepare(
                 kind,
@@ -275,7 +314,7 @@ pub(super) fn quote(
                 &NewModeAdmission {
                     bindings,
                     config,
-                    daily_max: i64::MAX,
+                    daily_max: max,
                     confirmation_threshold: -1.0,
                     preconfirmed: false,
                 },
@@ -290,12 +329,12 @@ pub(super) fn quote(
                 tx,
                 group,
                 id,
-                resolved.input,
+                resolved.input.clone(),
                 input,
                 entrants,
                 prompt,
                 bindings,
-                i64::MAX,
+                max,
                 -1.0,
                 config,
                 false,
@@ -359,7 +398,7 @@ pub(super) fn finish(
     } else {
         Some("No earlier authoritative bounded quote approval was supplied for this stage.")
     };
-    if reason.is_none() {
+    let Some(reason) = reason else {
         return match plan.kind {
             ContestKind::Tournament => {
                 tournaments::resolve(tx, group, id, plan.contest_id, plan.plan_id, false, max)
@@ -369,11 +408,8 @@ pub(super) fn finish(
             }
             _ => preflight::resolve(tx, group, id, plan.contest_id, plan.plan_id, false),
         };
-    }
-    let reason = format!(
-        "{} Review this current frozen plan; Enter confirms, Esc cancels.",
-        reason.unwrap()
-    );
+    };
+    let reason = format!("{reason} Review this current frozen plan; Enter confirms, Esc cancels.");
     let warning = plan
         .warning
         .as_ref()

@@ -305,6 +305,9 @@ pub enum InternalRequest {
 pub struct FollowupQuoteAuthority {
     pub quote_request_id: EventId,
     pub fingerprint: String,
+    /// Human review of cap, partial-output risk or rolling reservations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

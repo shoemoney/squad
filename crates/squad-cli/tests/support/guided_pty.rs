@@ -1900,7 +1900,16 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
 }
 
 async fn run_captured_demo_attack_chain(scenario: &str) {
-    let server = guided_offline::OfflineServer::start_sized(scenario, 0, 0, 6)
+    let exhausted = scenario.contains("-exhausted-");
+    let a_case = scenario.starts_with("demo-captured-a");
+    let members = if scenario.ends_with("-zero") {
+        3
+    } else if scenario.ends_with("-two") {
+        5
+    } else {
+        6
+    };
+    let server = guided_offline::OfflineServer::start_sized(scenario, 0, 0, members)
         .await
         .unwrap();
     let root = tempfile::tempdir().unwrap();
@@ -1966,7 +1975,7 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         s.contains("Run this step")
     });
     pty.send(b"\r");
-    if scenario == "demo-captured-a" {
+    if a_case {
         pty.wait_for("captured A1 actual failure", |s| {
             s.contains("Now what?")
                 && !s.contains("Saving result")
@@ -1999,58 +2008,95 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         pty.send(b"\r");
         pty.wait_for("captured A native model recovery", |s| {
             s.contains("Choose models")
+                || s.contains("No fresh attack roster is ready")
                 || s.contains("Optional paid scan (billed)")
                 || s.contains("Include paid models for this saved room (billed)")
         });
-        if !pty.contents().contains("Choose models") {
+        if pty.contents().contains("Optional paid scan (billed)")
+            || pty
+                .contents()
+                .contains("Include paid models for this saved room (billed)")
+        {
             pty.send(b"\r");
         }
-        pty.wait_for("captured A save models", |s| {
-            s.contains("Choose models") && s.contains("Save and open")
-        });
-        pty.send(b"\r");
-        pty.wait_for("captured A changed-roster recovery", |s| {
-            s.contains("Run this step") || (s.contains("Now what?") && s.contains("Retry"))
-        });
-        if !pty.contents().contains("Run this step") {
+        if exhausted {
+            pty.wait_for("genuinely exhausted attack roster", |s| {
+                s.contains("No fresh attack roster is ready")
+                    && s.contains("Return to saved recovery")
+            });
+            let choices = pty.contents();
+            assert!(
+                choices
+                    .lines()
+                    .any(|line| line.contains("> ") && line.contains("Return to saved recovery")),
+                "zero or two untried ready models cannot start a three-member attack; Enter must return: {choices}"
+            );
+            pty.send(b"\r");
+            pty.wait_for("exhausted roster chooses next saved fallback", |s| {
+                s.contains("Now what?")
+                    && !s.contains("Saving result")
+                    && s.contains("Write the PRD")
+            });
             let fallback = pty.contents();
             assert!(
                 fallback
                     .lines()
-                    .any(|line| line.contains("> ") && line.contains("Retry")),
-                "genuinely fresh physical bindings must enable a changed retry: {fallback}"
+                    .any(|line| line.contains("> ") && line.contains("Write the PRD")),
+                "returning from exhausted Models must advance to a different recovery: {fallback}"
             );
             pty.send(b"\r");
+            pty.wait_for("exhausted attack kept-plan PRD quote", |s| {
+                s.contains("Run this step")
+            });
+            pty.send(b"\r");
+        } else {
+            pty.wait_for("captured A save models", |s| {
+                s.contains("Choose models") && s.contains("Save and open")
+            });
+            pty.send(b"\r");
+            pty.wait_for("captured A changed-roster recovery", |s| {
+                s.contains("Run this step") || (s.contains("Now what?") && s.contains("Retry"))
+            });
+            if !pty.contents().contains("Run this step") {
+                let fallback = pty.contents();
+                assert!(
+                    fallback
+                        .lines()
+                        .any(|line| line.contains("> ") && line.contains("Retry")),
+                    "genuinely fresh physical bindings must enable a changed retry: {fallback}"
+                );
+                pty.send(b"\r");
+            }
+            pty.wait_for("captured A fresh physical attack quote", |s| {
+                s.contains("Run this step")
+            });
+            pty.send(b"\r");
         }
-        pty.wait_for("captured A fresh physical attack quote", |s| {
-            s.contains("Run this step")
-        });
-        pty.send(b"\r");
     }
-    pty.wait_for("captured usable attack findings", |s| {
-        s.contains("Now what?") && s.contains("Saved to") && s.contains("-blown-up.md")
-    });
-    if scenario == "demo-captured-partial" {
-        let partial = pty.contents();
-        assert!(
-            partial
-                .lines()
-                .any(|line| line.contains("> ")
+    if !exhausted {
+        pty.wait_for("captured usable attack findings", |s| {
+            s.contains("Now what?") && s.contains("Saved to") && s.contains("-blown-up.md")
+        });
+        if scenario == "demo-captured-partial" {
+            let partial = pty.contents();
+            assert!(
+                partial.lines().any(|line| line.contains("> ")
                     && line.contains("Continue with the partial findings")),
-            "one usable captured attacker must default to keeping its real findings: {partial}"
-        );
-    }
-    for saved in ["Champion patched the plan", "-nancy.md"] {
+                "one usable captured attacker must default to keeping its real findings: {partial}"
+            );
+        }
+        for saved in ["Champion patched the plan", "-nancy.md"] {
+            pty.send(b"\r");
+            pty.wait_for("captured next stage quote", |s| s.contains("Run this step"));
+            pty.send(b"\r");
+            pty.wait_for("captured next saved stage", |s| {
+                s.contains("Now what?") && s.contains("Saved to") && s.contains(saved)
+            });
+        }
         pty.send(b"\r");
-        pty.wait_for("captured next stage quote", |s| s.contains("Run this step"));
+        pty.wait_for("captured final PRD quote", |s| s.contains("Run this step"));
         pty.send(b"\r");
-        pty.wait_for("captured next saved stage", |s| {
-            s.contains("Now what?") && s.contains("Saved to") && s.contains(saved)
-        });
     }
-    pty.send(b"\r");
-    pty.wait_for("captured final PRD quote", |s| s.contains("Run this step"));
-    pty.send(b"\r");
     pty.wait_for("captured nonpartial saved PRD", |s| {
         s.contains("PRD saved:") && s.contains("Now what?")
     });
@@ -2058,14 +2104,15 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
     let session = super::session_dir(root.path());
     let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
     let attacks:Vec<(String,String)>=db.prepare("SELECT contest_id,json_extract(state_json,'$.state') FROM contests WHERE kind='blow_it_up' ORDER BY rowid").unwrap().query_map([],|row|Ok((row.get(0)?,row.get(1)?))).unwrap().collect::<Result<_,_>>().unwrap();
-    if scenario == "demo-captured-a" {
+    if a_case {
         assert_eq!(
             attacks.len(),
-            3,
-            "initial and shorter failures must lead to exactly one changed-physical-roster retry"
+            if exhausted { 2 } else { 3 },
+            "exhaustion returns to a different fallback; otherwise fresh physical bindings get one changed attack"
         );
         assert!(
-            attacks[..2].iter().all(|(_, state)| state == "FAILED") && attacks[2].1 == "COMPLETE",
+            attacks[..2].iter().all(|(_, state)| state == "FAILED")
+                && (exhausted || attacks[2].1 == "COMPLETE"),
             "uncited A2 evidence must stay rejected until genuinely fresh physical bindings recover the step"
         );
         let requests: Vec<serde_json::Value> = server
@@ -2106,11 +2153,13 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
                 "no invented captured evidence may be accepted just to advance the chain"
             );
         }
-        let fresh:i64=db.query_row("SELECT COUNT(*) FROM work WHERE kind='blow_it_up.attack' AND contest_id=? AND status='completed' AND json_extract(scheduling_meta,'$.binding.model') NOT IN ('fixture/member0','fixture/member1','fixture/member2')",[&attacks[2].0],|row|row.get(0)).unwrap();
-        assert!(
-            fresh >= 2,
-            "recovery must really use at least two fresh physical attackers"
-        );
+        if !exhausted {
+            let fresh:i64=db.query_row("SELECT COUNT(*) FROM work WHERE kind='blow_it_up.attack' AND contest_id=? AND status='completed' AND json_extract(scheduling_meta,'$.binding.model') NOT IN ('fixture/member0','fixture/member1','fixture/member2')",[&attacks[2].0],|row|row.get(0)).unwrap();
+            assert!(
+                fresh >= 2,
+                "recovery must really use at least two fresh physical attackers"
+            );
+        }
     } else {
         assert_eq!(attacks.len(), 1);
         assert_eq!(
@@ -2180,6 +2229,12 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
     pty.wait_for("captured normal next step", |s| {
         s.contains("What are you here to do?") || s.contains("Switch to expert mode?")
     });
+    if pty.contents().contains("Switch to expert mode?") {
+        pty.send(b"\r");
+        pty.wait_for("captured guided room restored", |s| {
+            s.contains("What are you here to do?")
+        });
+    }
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
@@ -2211,4 +2266,24 @@ async fn captured_partial_findings_continue_through_patch_to_saved_prd_enter_onl
         return;
     }
     run_captured_demo_attack_chain("demo-captured-partial").await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only()
+{
+    if pty_deadline::run_test(
+        "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+    ) {
+        return;
+    }
+    run_captured_demo_attack_chain("demo-captured-a-exhausted-zero").await;
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only() {
+    if pty_deadline::run_test(
+        "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only",
+    ) {
+        return;
+    }
+    run_captured_demo_attack_chain("demo-captured-a-exhausted-two").await;
 }

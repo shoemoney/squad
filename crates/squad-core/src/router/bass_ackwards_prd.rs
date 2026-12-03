@@ -456,7 +456,7 @@ pub fn prepare(
     // An explicit free judge is also an authorized free policy even when its
     // picker cleared the automatic free-roster overlay to retain that choice.
     let free_only = source.as_ref().is_some_and(|source| source.prd_free_roster)
-        || setup.models.get("judge").is_some_and(&binding_is_free);
+        || setup.models.get("judge").is_some_and(binding_is_free);
     let eligible_binding = |binding: &ExecutorBinding| !free_only || binding_is_free(binding);
     let mut assemble_only = false;
     if let Some(previous) = retained {

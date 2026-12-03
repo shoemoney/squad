@@ -797,6 +797,7 @@ impl Runtime {
                             squad_protocol::config::LoadOptions::from_environment(cwd, environment);
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
+                        let mut member_recovery_exhausted = false;
                         let saved = if let Some(failed) = &prd_judge_repair {
                             crate::wizard::run_prd_judge_recovery(
                                 &options,
@@ -814,6 +815,10 @@ impl Runtime {
                                 member_recovery_task.as_deref().unwrap_or("Patch"),
                             )
                             .await
+                            .map(|(saved, exhausted)| {
+                                member_recovery_exhausted = exhausted;
+                                saved
+                            })
                         } else if let Some(class) = paid_price_class {
                             crate::wizard::run_paid_price_recovery(
                                 &options,
@@ -844,6 +849,7 @@ impl Runtime {
                             return Ok((crate::wizard::quit_exit_code(), session_id));
                         }
                         if saved.is_none()
+                            && !member_recovery_exhausted
                             && prd_judge_repair.is_none()
                             && let Some(draft) = &mut draft
                         {

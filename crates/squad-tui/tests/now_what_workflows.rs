@@ -285,15 +285,17 @@ async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
             .unwrap()
             .into_iter()
             .rev()
+            .filter(|event| event.base.correlation_id == request_id)
             .find_map(|e| match e.content {
                 EnvelopePayload::ContestPreflight(p) => Some(p.estimate),
+                EnvelopePayload::TournamentPreflight(p) => Some(p.base.estimate),
                 _ => None,
             })
             .unwrap();
         assert_eq!(
             (quote.reserved_usd * 100.0).ceil(),
             (admitted.reserved_usd * 100.0).ceil(),
-            "quote and admission agree to the cent"
+            "{letter}: quote and this request's actual admission agree to the cent"
         );
         assert_eq!(quote.estimated_usd, admitted.estimated_usd);
     }
@@ -1163,10 +1165,55 @@ async fn cancelled_rematch_keeps_original_final_entries_for_forge() {
     assert_eq!(original.final_entries.len(), 4);
     let before = server.chat_bodies().len();
     key(&mut app, 'r');
-    if app.now_what.confirmation.is_some() {
-        key(&mut app, 'y');
-    }
-    let result = room.submit(app.pending.take().unwrap()).await;
+    let quote_request = app
+        .pending
+        .take()
+        .expect("rematch opens a readonly authoritative quote");
+    let Request::FollowupQuote {
+        source: legacy_source,
+        ..
+    } = &quote_request
+    else {
+        panic!("rematch must quote before approval")
+    };
+    let legacy_source = legacy_source.clone();
+    let quote_result = room.submit(quote_request).await;
+    assert!(
+        matches!(
+            &quote_result,
+            RequestResult::Internal(InternalResult::FollowupQuote {
+                approval: Some(_),
+                ..
+            })
+        ),
+        "{quote_result:?}"
+    );
+    app.acknowledge(quote_result);
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        app.pending.is_none(),
+        "Esc cancels the quote without approving a stage"
+    );
+    let (_, after_quote_cancel) = app
+        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Forge)
+        .unwrap();
+    assert_eq!(after_quote_cancel.final_entries, original.final_entries);
+    assert_eq!(
+        server.chat_bodies().len(),
+        before,
+        "quote cancellation starts no provider work"
+    );
+    // Keep the original backend cancellation contract as a separate control:
+    // a legacy unapproved start still exposes its frozen Pending plan.
+    let result = room
+        .submit(Request::FollowupStart {
+            request_id: EventId::new(),
+            source: legacy_source,
+        })
+        .await;
     let RequestResult::PendingConfirmation {
         preflight: PendingPreflight::Contest(plan),
         ..

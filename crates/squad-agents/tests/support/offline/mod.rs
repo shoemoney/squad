@@ -36,6 +36,8 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "demo-captured-a",
+    "demo-captured-a-exhausted-zero",
+    "demo-captured-a-exhausted-two",
     "demo-captured-b",
     "demo-captured-partial",
     "happy",
@@ -836,6 +838,8 @@ async fn serve(
                 "ping-free"
                     | "patch-five-failover"
                     | "demo-captured-a"
+                    | "demo-captured-a-exhausted-zero"
+                    | "demo-captured-a-exhausted-two"
                     | "demo-captured-b"
                     | "demo-captured-partial"
                     | "chaos-chain"
@@ -857,6 +861,8 @@ async fn serve(
                         "ping-free"
                             | "patch-five-failover"
                             | "demo-captured-a"
+                    | "demo-captured-a-exhausted-zero"
+                    | "demo-captured-a-exhausted-two"
                             | "demo-captured-b"
                             | "demo-captured-partial"
                             | "chaos-chain"
@@ -962,7 +968,7 @@ async fn serve(
         if scenario == "accounting-timeout" {
             tokio::time::sleep(Duration::from_secs(3600)).await;
         }
-        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":if matches!(scenario,"patch-five-failover"|"demo-captured-a"|"demo-captured-b"|"demo-captured-partial") {0.0}else{0.000045},"tokens_prompt":11,"tokens_completion":17}}))
+        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":if matches!(scenario,"patch-five-failover"|"demo-captured-a"|"demo-captured-a-exhausted-zero"|"demo-captured-a-exhausted-two"|"demo-captured-b"|"demo-captured-partial") {0.0}else{0.000045},"tokens_prompt":11,"tokens_completion":17}}))
     } else if path == "/api/v1/chat/completions" {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
         let model = v["model"].as_str().unwrap_or("").to_owned();
@@ -1013,6 +1019,8 @@ async fn serve(
                 "ping-free"
                     | "patch-five-failover"
                     | "demo-captured-a"
+                    | "demo-captured-a-exhausted-zero"
+                    | "demo-captured-a-exhausted-two"
                     | "demo-captured-b"
                     | "demo-captured-partial"
                     | "mcp-free"
@@ -1086,6 +1094,8 @@ async fn serve(
                     "ping-free"
                         | "patch-five-failover"
                         | "demo-captured-a"
+                        | "demo-captured-a-exhausted-zero"
+                        | "demo-captured-a-exhausted-two"
                         | "demo-captured-b"
                         | "demo-captured-partial"
                         | "mcp-free"

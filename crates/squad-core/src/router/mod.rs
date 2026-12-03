@@ -625,6 +625,7 @@ impl Router {
                     resolved,
                     &bindings,
                     config.as_ref(),
+                    max,
                 )?;
                 let context = stage_approval::freeze_context(&tx, context, &plan)?;
                 let receipt = stage_approval::Receipt::new(context, &plan)?;
@@ -639,10 +640,7 @@ impl Router {
                 tx.rollback()?;
                 Ok((estimate, receipt))
             })?;
-            let approval = Some(FollowupQuoteAuthority {
-                quote_request_id: request_id,
-                fingerprint: receipt.fingerprint()?,
-            });
+            let approval = Some(receipt.authority(request_id)?);
             self.stage_quotes.insert(request_id, receipt);
             return Ok(CommitOutcome {
                 result: RequestResult::Internal(InternalResult::FollowupQuote {
