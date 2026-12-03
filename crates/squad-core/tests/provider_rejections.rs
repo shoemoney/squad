@@ -296,13 +296,7 @@ impl Respond for HiddenProviderLimit {
             if size > 64000 {
                 return ResponseTemplate::new(400).set_body_json(serde_json::json!({"error":{"code":400,"message":"Provider returned error","metadata":{"provider_name":"LimitedFixtureCloud","raw":format!("prompt too long for this provider (fixture limit 64,000 input units; received {size})")}}}));
             }
-            // This fixture checks full request sizes, not one-character SSE load.
-            // Preserve the exact 28K reply while avoiding 28,000 setup frames.
-            return raw_sse(stream_body_chunked(
-                &format!("OWN_PLAN_{}", "p".repeat(28000)),
-                "stop",
-                1024,
-            ));
+            return streaming(&format!("OWN_PLAN_{}", "p".repeat(28000)), "stop");
         }
         Rejected {
             status: 400,

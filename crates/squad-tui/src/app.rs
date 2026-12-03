@@ -16,6 +16,8 @@ use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use squad_protocol::*;
 use std::time::Duration;
 
+mod prd_retirement;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EscapeAction {
     Help,
@@ -57,6 +59,10 @@ pub struct App {
     pub recovery_entry_tokens: Option<u32>,
     pub recovery_min_context: Option<u64>,
     pub recovery_review: bool,
+    prd_admission_request: Option<(EventId, Option<ContestId>)>,
+    prd_review_cursor: Option<Cursor>,
+    prd_admission_source: Option<SavedFollowup>,
+    retired_prd_requests: std::collections::BTreeSet<EventId>,
     pub picker_requested: bool,
     pub prd_free_scan_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
@@ -463,6 +469,10 @@ impl App {
             recovery_entry_tokens: None,
             recovery_min_context: None,
             recovery_review: false,
+            prd_admission_request: None,
+            prd_review_cursor: None,
+            prd_admission_source: None,
+            retired_prd_requests: Default::default(),
         };
         if theme_notice.is_some() {
             app.notice = theme_notice;
@@ -505,6 +515,7 @@ impl App {
                 .dismiss_outcome(crate::widgets::contest_status::latest_contest(
                     &self.session,
                 ));
+            self.track_prd_admission(&request);
             self.session.begin_request(&request);
             self.pending = Some(request);
             self.awaiting_ack = true;
@@ -669,6 +680,9 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        if self.retired_prd_result(&result) {
+            return;
+        }
         let budget_recovery = matches!(&result, RequestResult::Rejected { error, .. } if error.recovery.as_ref().is_some_and(|r|r.details["budget"]==true || r.details["savedFollowup"]==true));
         let followup_error = if let RequestResult::Rejected { error, .. } = &result {
             Some(error.text.to_string())
@@ -811,9 +825,9 @@ impl App {
                         )
                     };
                     menu.options[0].label = if estimate.reserved_usd == 0.0 {
-                        "Continue to admission · free".into()
+                        "Run this step".into()
                     } else {
-                        "Continue to admission · Enter starts paid work".into()
+                        "Run this step · Enter starts paid work".into()
                     };
                     menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
@@ -1467,6 +1481,7 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        self.retire_prd_stage_admissions();
         crate::recovery::ensure_decision(self);
         let storage_error = self
             .storage_errors
@@ -1693,9 +1708,11 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        self.retire_prd_stage_admissions();
         #[cfg(feature = "review-state")]
         let origin = crate::review_state::surface(self);
         self.handle_review_inner(event, now);
+        self.retire_prd_stage_admissions();
         #[cfg(feature = "review-state")]
         crate::review_state::observe(self, Some(origin));
     }
@@ -1715,6 +1732,7 @@ impl App {
     /// Interrupt work before considering application exit. Stored results are durable;
     /// only a local draft or an unfinished export needs discard confirmation.
     pub fn interrupt(&mut self) {
+        self.retire_prd_stage_admissions();
         if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
             // A read-only price request is not provider work to stop.
             self.request_quit();
@@ -2379,7 +2397,9 @@ impl App {
                         self.page(key.code == crate::help::bindings::PAGE_UP);
                         return;
                     }
-                    crate::help::bindings::END => {
+                    crate::help::bindings::END
+                        if !self.focus_input || !key.modifiers.contains(KeyModifiers::SHIFT) =>
+                    {
                         self.resume_live();
                         return;
                     }

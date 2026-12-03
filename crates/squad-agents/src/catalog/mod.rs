@@ -254,7 +254,8 @@ impl Fetcher for HttpFetcher<'_> {
     }
 }
 async fn fetch_url(url: &str, source: Source) -> Result<Vec<u8>, &'static str> {
-    // Separate client: no key, app headers, cookies, identifiers or redirect forwarding.
+    // Separate credential-free client. Attribute only OpenRouter requests;
+    // the hints host receives no app headers or credentials.
     let client = reqwest::Client::builder()
         .user_agent("squad-catalog")
         .redirect(reqwest::redirect::Policy::none())
@@ -262,8 +263,13 @@ async fn fetch_url(url: &str, source: Source) -> Result<Vec<u8>, &'static str> {
         .timeout(FETCH_TIMEOUT)
         .build()
         .map_err(|_| "HTTP unavailable")?;
-    let mut response = client
-        .get(url)
+    let mut request = client.get(url);
+    if source == Source::Models {
+        request = request
+            .header("http-referer", env!("CARGO_PKG_REPOSITORY"))
+            .header("x-openrouter-title", "Squad");
+    }
+    let mut response = request
         .send()
         .await
         .map_err(|_| "network unavailable")?
@@ -683,7 +689,7 @@ mod transport_tests {
         matchers::{method, path},
     };
     #[tokio::test]
-    async fn public_get_has_only_generic_headers_and_rejects_http_redirects_and_oversize() {
+    async fn public_get_attributes_only_provider_and_rejects_redirects_and_oversize() {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
             .and(path("/models"))
@@ -699,15 +705,14 @@ mod transport_tests {
         assert!(request.body.is_empty());
         assert!(request.url.query().is_none());
         assert_eq!(request.headers.get("user-agent").unwrap(), "squad-catalog");
-        for header in [
-            "authorization",
-            "cookie",
-            "referer",
-            "x-title",
-            "http-referer",
-        ] {
+        for header in ["authorization", "cookie", "referer", "x-title"] {
             assert!(!request.headers.contains_key(header));
         }
+        assert_eq!(
+            request.headers.get("http-referer").unwrap(),
+            env!("CARGO_PKG_REPOSITORY")
+        );
+        assert_eq!(request.headers.get("x-openrouter-title").unwrap(), "Squad");
         for (endpoint, template) in [
             ("/missing", ResponseTemplate::new(404)),
             (
@@ -727,7 +732,21 @@ mod transport_tests {
             let result = fetch_url(&format!("{}{endpoint}", server.uri()), Source::Hints).await;
             assert!(result.is_err() || parse_catalog(&result.unwrap()).is_err());
         }
-        assert_eq!(server.received_requests().await.unwrap().len(), 4);
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 4);
+        for request in &requests[1..] {
+            for header in [
+                "authorization",
+                "cookie",
+                "http-referer",
+                "x-openrouter-title",
+            ] {
+                assert!(
+                    !request.headers.contains_key(header),
+                    "app headers must stay off the hints host"
+                );
+            }
+        }
     }
 }
 

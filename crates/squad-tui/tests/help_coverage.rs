@@ -1226,10 +1226,13 @@ fn help_coverage_search_ranks_exact_keys_and_commands() {
         ("retry", HelpContext::Retry),
         ("Ctrl+J", HelpContext::Composer),
         ("RETRY", HelpContext::Retry),
+        ("cost", HelpContext::Participants),
     ] {
         h.filter = query.into();
         assert_eq!(h.topics().first(), Some(&expected), "{query}");
     }
+    h.filter = "budget".into();
+    assert!(h.topics().contains(&HelpContext::Participants));
     h.filter = "/answer".into();
     let best = help::topic(h.topics()[0]);
     assert!(
@@ -1839,6 +1842,9 @@ fn representative_help_frames_answer_before_the_fold() {
         HelpContext::ExportPath,
         HelpContext::HumanStep,
         HelpContext::GuidedStart,
+        HelpContext::ModelPicker,
+        HelpContext::FollowupConfirm,
+        HelpContext::Participants,
         HelpContext::GuidedMaterial,
         HelpContext::ResultMenu,
         HelpContext::Tournament,
@@ -1879,6 +1885,34 @@ fn representative_help_frames_answer_before_the_fold() {
             )
         );
         assert!(frame.contains("Esc") && frame.contains("Tab index"));
+        let prose = (0..24)
+            .map(|y| {
+                (2..78)
+                    .map(|x| terminal.backend().buffer()[(x, y)].symbol())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let prose = prose.split_whitespace().collect::<Vec<_>>().join(" ");
+        if context == HelpContext::GuidedStart {
+            assert!(prose.contains("A PRD is a product requirements document"));
+        }
+        if context == HelpContext::ModelPicker {
+            assert!(prose.contains("Proven passed recorded ballot"));
+            assert!(prose.contains("ready passed your recent ballot check"));
+            assert!(help::topic(context).tips.iter().any(|tip| {
+                tip.contains("SQUAD_MODEL_<NICK>=<OpenRouter model ID>")
+                    && tip.contains("only the members you list")
+            }));
+        }
+        if context == HelpContext::FollowupConfirm {
+            assert!(prose.contains("Decide whether to run this follow-up"));
+            assert!(prose.contains("may start paid work"));
+        }
+        if context == HelpContext::Participants {
+            assert!(prose.contains("FREE models cost $0"));
+            assert!(prose.contains("The daily budget is per session"));
+        }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);
             std::fs::create_dir_all(&directory).unwrap();
@@ -2371,7 +2405,7 @@ fn followup_approval_help_projects_the_actual_menu_instead_of_core_preview_keys(
         vec![
             OptionRow {
                 key: 'y',
-                label: "Continue to admission".into(),
+                label: "Run this step".into(),
                 compact_label: None,
                 description: String::new(),
                 price: Some("fixture $0.25".into()),

@@ -355,7 +355,7 @@ pub struct Picker {
     pub checked: Vec<bool>,
     pub selected: usize,
     pub message: String,
-    free_selection_ack: bool,
+    pub no_selection_reason: Option<String>,
     pub free_only: bool,
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
@@ -488,7 +488,7 @@ impl Picker {
             checked,
             selected,
             message: String::new(),
-            free_selection_ack: false,
+            no_selection_reason: None,
             free_only,
             reply_prices: Default::default(),
             top: Cell::new(0),
@@ -592,7 +592,6 @@ impl Picker {
             && self.ready_count() < 3
     }
     pub fn include_shaky(&mut self) {
-        self.free_selection_ack = false;
         self.low_ready_ack = true;
         let mut remaining = DEFAULT_ROSTER_SIZE.saturating_sub(self.count());
         for (tick, r) in self.checked.iter_mut().zip(&self.results) {
@@ -609,7 +608,6 @@ impl Picker {
         }
     }
     pub fn toggle_expert(&mut self) {
-        self.free_selection_ack = false;
         self.expert = !self.expert;
         self.message = if self.expert {
             "Expert model list on: all readiness levels are visible. Ctrl+G changes room guidance after saving.".into()
@@ -673,7 +671,6 @@ impl Picker {
         self.checked.iter().filter(|v| **v).count()
     }
     pub fn toggle(&mut self) {
-        self.free_selection_ack = false;
         if let Some(result) = self.results.get(self.selected) {
             if result.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady
                 && !self.expert
@@ -702,7 +699,7 @@ impl Picker {
         }
     }
     pub fn select_free(&mut self) {
-        self.free_selection_ack = true;
+        self.message.clear();
         let mut remaining = MAX_MEMBERS;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
             *checked = remaining > 0
@@ -714,17 +711,19 @@ impl Picker {
                 remaining -= 1;
             }
         }
-        self.message = format!(
-            "Selected {} free models; limited and unreliable. No reply cost.",
-            self.count()
-        );
     }
     pub fn valid(&mut self) -> bool {
+        let count = self.count();
+        if count == 0
+            && let Some(reason) = &self.no_selection_reason
+        {
+            self.message = reason.clone();
+            return false;
+        }
         if self.nothing_works() {
             self.message = "No model answered yet, so there is nothing to save. Press r to try again, or Esc to change your key.".into();
             return false;
         }
-        let count = self.count();
         if !(1..=MAX_MEMBERS).contains(&count) {
             self.message = format!(
                 "Selected {count}; choose 1–{MAX_MEMBERS}. Space ticks one; f ticks all free answers."
@@ -910,9 +909,7 @@ impl Picker {
                 "judged debates need two speakers and a separate third model.",
             ));
         }
-        if !self.message.is_empty()
-            && !(self.free_selection_ack && free_n > 0 && paid_n + paid_judge == 0)
-        {
+        if !self.message.is_empty() {
             bottom.push(Line::styled(self.message.clone(), theme.warning()));
         }
         if paid_n > 0 {
@@ -1239,14 +1236,7 @@ impl Picker {
                 theme.warning(),
             )
         } else if free_n > 0 {
-            Line::styled(
-                if self.free_selection_ack {
-                    self.message.clone()
-                } else {
-                    FREE_NOTICE.into()
-                },
-                theme.quiet_chrome(),
-            )
+            Line::styled(FREE_NOTICE, theme.quiet_chrome())
         } else {
             Line::raw("")
         }

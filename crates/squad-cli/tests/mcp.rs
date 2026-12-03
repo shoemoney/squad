@@ -1,9 +1,5 @@
 // The launcher fixture and the wiremock fixture intentionally share wire helpers.
 #![allow(clippy::duplicate_mod)]
-// Bulk mode matrices each run many engines against loopback providers. Avoid
-// overlapping those CPU-heavy fixtures on shared builders; per-RPC deadlines
-// and the dedicated concurrent-client tests retain their original contracts.
-static BULK_MODE_JOURNEY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 use std::{path::Path, process::Stdio, time::Duration};
 
 use serde::Deserialize;
@@ -355,7 +351,7 @@ async fn tournament_provider() -> FakeOpenRouter {
             json!({
                 "id": id, "context_length": 2_000_000,
                 "top_provider": {"max_completion_tokens": 100_000},
-                "supported_parameters": ["reasoning", "response_format"],
+                "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
                 "pricing": {"prompt": "0.000001", "completion": "0.000002"}
             })
         })
@@ -1560,7 +1556,6 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
 
 #[tokio::test]
 async fn modes_other_fronts_use_existing_engines() {
-    let _journey = BULK_MODE_JOURNEY.lock().await;
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
@@ -1935,7 +1930,7 @@ async fn modes_reasoning_output_refusal_names_the_limit_without_provider_calls()
         .map(|id| {
             json!({
                 "id":id,"context_length":65536,"top_provider":{"max_completion_tokens":512},
-                "supported_parameters":["reasoning","response_format"],
+                "supported_parameters":["reasoning","response_format","structured_outputs"],
                 "pricing":{"prompt":"0.000001","completion":"0.000002"}
             })
         })
@@ -2001,27 +1996,30 @@ async fn modes_http_generates_private_token_once_and_reuses_it() {
             .spawn()
             .unwrap();
         let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
-        let (address, token_shown) = squad_test_support::timeout(
+        let (address, token_announced, startup) = squad_test_support::timeout(
             Duration::from_secs(10),
             "HTTP generated token startup",
             async {
-                let mut shown = false;
+                let mut announced = false;
+                let mut startup = String::new();
                 loop {
                     let line = lines
                         .next_line()
                         .await
                         .unwrap()
                         .expect("Server exited before listening");
-                    shown |= line.contains("bearer token (shown once)");
+                    announced |= line.contains("bearer token file created:");
+                    startup.push_str(&line);
+                    startup.push('\n');
                     if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
-                        break (address.to_owned(), shown);
+                        break (address.to_owned(), announced, startup);
                     }
                 }
             },
         )
         .await
         .unwrap();
-        assert_eq!(token_shown, attempt == 0);
+        assert_eq!(token_announced, attempt == 0);
         let session =
             squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
         let path = session.data_dir.join("mcp-http.token");
@@ -2030,6 +2028,14 @@ async fn modes_http_generates_private_token_once_and_reuses_it() {
             0o600
         );
         let token = std::fs::read_to_string(&path).unwrap();
+        assert!(
+            !startup.contains(&token),
+            "readiness must not reveal the bearer token"
+        );
+        if attempt == 0 {
+            assert!(startup.contains(&path.display().to_string()));
+            assert!(startup.contains("Configure the client Authorization header"));
+        }
         if let Some(previous) = &original {
             assert_eq!(&token, previous);
         } else {
@@ -2062,7 +2068,6 @@ async fn modes_http_generates_private_token_once_and_reuses_it() {
 
 #[tokio::test]
 async fn modes_grill_preserves_native_ten_round_limit() {
-    let _journey = BULK_MODE_JOURNEY.lock().await;
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
@@ -2536,7 +2541,6 @@ impl ConformanceHttp {
 
 #[tokio::test]
 async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
-    let _journey = BULK_MODE_JOURNEY.lock().await;
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
@@ -2601,7 +2605,6 @@ async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
 
 #[tokio::test]
 async fn conformance_http_every_direct_tool_schema_validity_and_refusals() {
-    let _journey = BULK_MODE_JOURNEY.lock().await;
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("oversized.md"), "x".repeat(1048577)).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
@@ -2870,5 +2873,46 @@ async fn conformance_task_capable_client_can_request_a_blocking_result() {
         )
         .await;
     assert_review(root.path(), &result);
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn automatic_mcp_resume_preserves_saved_member_and_judge_bindings() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let saved = squad_cli::sessions::select(&root.path().join("room"), None, true).unwrap();
+    let members: Vec<_> = (0..3)
+        .map(|i| {
+            json!({
+                "nick": format!("saved{i}"), "model": format!("fixture/member{i}"), "effort": null
+            })
+        })
+        .collect();
+    std::fs::write(
+        saved.data_dir.join("session-roster.json"),
+        json!({
+            "members": members, "judge": "fixture/member2", "judge_effort": "medium", "paid": true
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    let roster = session.tool("squad_roster", json!({})).await;
+    let models = roster["models"].as_array().unwrap();
+    for i in 0..3 {
+        assert!(
+            models
+                .iter()
+                .any(|model| model["nick"] == format!("saved{i}")),
+            "{roster}"
+        );
+    }
+    assert!(
+        models
+            .iter()
+            .any(|model| model["nick"] == "judge" && model["resolvedSlug"] == "fixture/member2"),
+        "{roster}"
+    );
+    assert!(provider.chat_bodies().is_empty());
     session.finish().await;
 }

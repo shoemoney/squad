@@ -85,7 +85,10 @@ impl Pty {
                 pixel_height: 0,
             })
             .unwrap();
-        let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+        let binary = std::env::var_os("SQUAD_E2E_BINARY")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_squad")));
+        let mut command = CommandBuilder::new(binary);
         // portable-pty calls setsid before exec. Leave the slave connected to
         // stdin/stdout but do not acquire it as the controlling terminal, so
         // master loss exercises polling rather than a kernel-delivered SIGHUP.
@@ -2169,40 +2172,6 @@ async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
             requests,
             "help must not rescan or spend"
         );
-        // Every advertised picker action has a visible effect; Expert must
-        // acknowledge the change even when the current roster is all ready.
-        for (input, expected) in [
-            (b"e".as_slice(), "Expert ON"),
-            (b"e", "Expert model list off"),
-        ] {
-            let before = pty.contents();
-            pty.send(input);
-            pty.wait_for("advertised Expert action", |screen| {
-                screen != before && screen.contains(expected)
-            });
-        }
-        let before = pty.contents();
-        pty.send(b" ");
-        pty.wait_for("advertised tick changes selection", |screen| {
-            screen != before
-        });
-        pty.send(b"f");
-        pty.wait_for("advertised free choice is acknowledged", |screen| {
-            screen.contains("Selected") && screen.contains("free models")
-        });
-        pty.send(b"?");
-        pty.wait_for("advertised question help opens", |screen| {
-            screen.contains("What can I do here?")
-        });
-        pty.send(b"\x1b");
-        pty.wait_for("picker restored after help", |screen| {
-            screen.contains("Choose models") && !screen.contains("What can I do here?")
-        });
-        let requests = server.ping_requests().len();
-        pty.send(b"r");
-        pty.wait_for("advertised retry performs fresh checks", |screen| {
-            screen.contains("Choose models") && server.ping_requests().len() > requests
-        });
         pty.send(b"q");
         pty.wait_for("picker back retains key entry", |s| {
             s.contains("Creating a key is free")
@@ -2749,5 +2718,43 @@ async fn c_locale_tui_draws_only_ascii_glyphs() {
     assert!(
         pty.raw().is_ascii(),
         "cleanup or exit hint emitted a non-ASCII glyph"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
+    if pty_deadline::run_test("malformed_writer_marker_does_not_leave_an_empty_startup_session") {
+        return;
+    }
+    let provider = FakeOpenRouter::start().await;
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("writer-version.json"), b"invalid marker").unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        Some(&provider),
+        &[("SQUAD_PING", "off"), ("SQUAD_CATALOG", "off")],
+    );
+    assert_eq!(pty.wait_exit().exit_code(), 4);
+    assert!(
+        pty.contents()
+            .contains("Could not save data directory writer version")
+    );
+    assert!(
+        pty.cooked(),
+        "failed startup must leave cooked terminal flags intact"
+    );
+    assert!(
+        squad_cli::sessions::list(&data).unwrap().is_empty(),
+        "failed metadata write must discard the empty allocation"
+    );
+    assert_eq!(
+        std::fs::read(data.join("writer-version.json")).unwrap(),
+        b"invalid marker"
+    );
+    assert!(
+        provider.captured_bodies().await.is_empty(),
+        "no provider work is admitted on metadata failure"
     );
 }

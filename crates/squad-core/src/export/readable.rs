@@ -615,12 +615,26 @@ fn separator(values: &[String]) -> bool {
 fn narrow_tables(markdown: &str) -> String {
     let mut out = String::new();
     let mut lines = markdown.lines().peekable();
-    let mut fenced = false;
+    let mut fence: Option<(char, usize)> = None;
     while let Some(line) = lines.next() {
-        if line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~") {
-            fenced = !fenced;
+        let trimmed = line.trim_start();
+        let marker = trimmed.chars().next().unwrap_or(' ');
+        let count = trimmed.chars().take_while(|ch| *ch == marker).count();
+        let was_fenced = fence.is_some();
+        if matches!(marker, '`' | '~') && count >= 3 {
+            match fence {
+                Some((ch, n))
+                    if ch == marker && count >= n && trimmed[count..].trim().is_empty() =>
+                {
+                    fence = None;
+                }
+                None if marker != '`' || !trimmed[count..].contains('`') => {
+                    fence = Some((marker, count));
+                }
+                _ => {}
+            }
         }
-        if !fenced && line.trim_start().starts_with('|') {
+        if !was_fenced && fence.is_none() && trimmed.starts_with('|') {
             let mut table = vec![line];
             while lines
                 .peek()
@@ -725,6 +739,14 @@ mod tests {
         assert!(details.contains(path));
         let shared = rendered.replace(path, "session report (private locator omitted)");
         assert!(!shared.contains("/private/room") && !shared.contains("/sessions/"));
+    }
+
+    #[test]
+    fn nested_fence_markers_leave_literal_tables_verbatim() {
+        for (open, inner, close) in [("````markdown", "```", "````"), ("~~~text", "```", "~~~")] {
+            let source = format!("{open}\n{inner}\n| A | B |\n|---|---|\n| x | y |\n{close}\n");
+            assert_eq!(narrow_tables(&source), source);
+        }
     }
 
     #[test]

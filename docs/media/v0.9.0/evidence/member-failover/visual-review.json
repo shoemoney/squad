@@ -1,0 +1,14 @@
+{
+  "reviewed": true,
+  "width": 800,
+  "six_evenly_spaced_frames": true,
+  "decoded_gif_reviewed": true,
+  "gif_800_sha256": "bbdbd1ad5a918cb1a9bd80287dae9577a249e96120fa8e506b1d05ad40aa3405",
+  "contact_sha256": "753b2cabf32a20eabae9489cc46d990362afb76f36eaf6b1acf8d65231221e56",
+  "media_sha256": {
+    ".tape": "75d71d679dd51816ecb4d12a58a62f43b366cfd4dc627341a521fdb9cec03353",
+    ".gif": "3cf1cab4fa3e729615cd87af56e4b0b8c7878041d98c77f77c526c0dbf4df54b",
+    ".mp4": "dca4ba2d1612238a189f346538924e83e3a9048a76a7eea6f809188f3d4fc4bb"
+  },
+  "findings": "Free cost preview, Gemini failure, OpenAI replacement and completed patch are readable. Cropped whole source phrases at word boundaries; database event confirms the handoff. No unexpected blank/error frames or flicker. All internal cuts labelled."
+}
