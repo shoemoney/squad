@@ -917,6 +917,16 @@ impl App {
     }
     /// Admission did not start work. Return to the editor, retaining attachments.
     pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
+        if let Some((result, _)) = self.now_what.lineage.take() {
+            self.now_what.result = Some(result);
+            self.now_what.pending_reply = None;
+            self.now_what.pending_request = None;
+            self.now_what.confirmation = None;
+            self.working = None;
+            self.rebuild_now_what();
+            self.dirty = true;
+            return;
+        }
         if self.input.text().is_empty() {
             if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
                 self.input.restore_submission(&recipients);
