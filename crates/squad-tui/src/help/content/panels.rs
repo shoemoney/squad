@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Participants: HelpTopic = HelpTopic {
     id: "participants",
     title: "Cost",
-    summary: "FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The daily budget is per session, not your whole OpenRouter account. The spend bar and F8 show usage. Spent is known daily cost; pending reserves money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known.",
+    summary: "FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The daily budget is per session, not your whole OpenRouter account. The spend bar and F8 show usage. Spent is known daily cost; pending is reserved money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Participants),
         super::super::bindings::hint(super::super::bindings::Action::Up),

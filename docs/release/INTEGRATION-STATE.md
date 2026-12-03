@@ -89,3 +89,11 @@ Latest future-lane rechecks: faster CI `36a28a22a` still lacks three green runs;
 Owner cancelled stable preparation CI `47128276822` deliberately to free the macOS release runner; this is not a failed candidate. Both `build-local-artifacts` jobs in Release `47128787698` are now green (checked 14:51 UTC), so the CI hold is lifted. Continue local integration and gates. Re-trigger stable CI after those two jobs finish. Beta ref stays frozen; owner merges it to main after publication.
 
 Contained security follow-ups passed 50 focused checks before the second batch gate: browser/clipboard helpers drop the provider-key environment variable; generated MCP bearer startup names only its private file; Unix lock leaves reject symlinks/nonregular descriptors before mutation. A new synthetic UTF-8 configured-credential boundary test reproduced successful-response reflection; the accessor now reads its valid UTF-8 header bytes. Existing ASCII/cross-chunk/property-name redaction remains. These do not close the broader report findings or dependency advisories.
+
+## Protected CI and current local validation
+
+Remote `release-1.0.0` is held at `2ba7d6187` until CI `47141883961` completes. No per-merge pushes: later local batches may advance without moving that ref. Only a faster-CI lane with three verified full green runs permits an early push; latest faster audit finds none. First batch CI was superseded, not green.
+
+The second exact local gate at `018808f97` passed fmt/strict Clippy and reported 3,810 passes, one failure and 17 ignores (16 prior, one new manual performance benchmark). The only failure is the participants budget help's exact reserved-money wording; the source copy is corrected while retaining the assertion. Run focused help checks, then the next combined full gate after local merges; do not claim this attempt passed. Local post-gate script no longer pushes.
+
+New pending inputs: `fix/v1.0.0-demo-release-binary` (await final source gate; repair startup allocation ownership before a fallible writer-marker write), and the installer acceptance change that the owner will merge to main after CI. Merge main's landed installer delta afterward; do not directly merge the installer feature branch.
