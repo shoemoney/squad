@@ -539,6 +539,17 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             code: error.code,
             message: error.message,
         })?;
+        // A saved filename is a filesystem value, not a protocol reference.
+        // Keep it copyable even when it contains UUIDs or non-ASCII characters.
+        if !cli.json && export.output.is_some() {
+            if !cli.quiet {
+                print!(
+                    "{}",
+                    squad_tui::markdown::sanitize(&String::from_utf8_lossy(&bytes))
+                );
+            }
+            return Ok(0);
+        }
         emit(
             cli.json,
             cli.quiet,

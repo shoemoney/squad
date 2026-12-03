@@ -912,16 +912,18 @@ async fn populated_export_sessions_models_and_roster_contracts() {
         .output()
         .unwrap();
     assert!(sent.status.success());
+    let named_export = format!("résumé-{}.md", uuid::Uuid::new_v4());
     for args in [
         vec!["export", "room"],
         vec!["export", "room", "-o", "room.md"],
+        vec!["export", "room", "-o", named_export.as_str()],
         vec!["sessions"],
         vec!["models"],
         vec!["send", "/who"],
     ] {
         for json in [false, true] {
             let mut cmd = command(root.path(), Some(&server));
-            cmd.args(&args);
+            cmd.env("TERM", "dumb").args(&args);
             if json {
                 cmd.arg("--json");
             }
@@ -937,6 +939,9 @@ async fn populated_export_sessions_models_and_roster_contracts() {
                 assert_human_contract(&result.stdout);
                 assert_human_contract(&result.stderr);
                 assert!(!result.stdout.is_empty());
+                if args.get(2) == Some(&"-o") {
+                    assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), args[3]);
+                }
             }
         }
     }
