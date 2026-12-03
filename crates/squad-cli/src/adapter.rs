@@ -783,6 +783,7 @@ impl Runtime {
                     if picker {
                         reopening_room = true;
                         let prd_free_scan = final_draft.prd_free_scan;
+                        let exhausted_patch_models = final_draft.exhausted_patch_models.clone();
                         draft = Some(final_draft);
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
                             code: ErrorCode::UNAVAILABLE,
@@ -793,7 +794,15 @@ impl Runtime {
                             squad_protocol::config::LoadOptions::from_environment(cwd, environment);
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
-                        let saved = if prd_free_scan {
+                        let saved = if !exhausted_patch_models.is_empty() {
+                            crate::wizard::run_patch_model_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                &exhausted_patch_models,
+                            )
+                            .await
+                        } else if prd_free_scan {
                             crate::wizard::run_prd_free_recovery(&options, environment, &config)
                                 .await
                         } else {

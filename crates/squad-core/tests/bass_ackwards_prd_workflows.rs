@@ -1069,3 +1069,166 @@ async fn rejected_five_member_prd_then_smaller_saved_prd_reopens_without_pending
     }).unwrap();
     assert_eq!(std::fs::read_to_string(saved.path).unwrap(), document);
 }
+
+#[tokio::test]
+async fn cancelled_prd_admission_retires_execution_intent_but_restores_exact_input() {
+    let mut fixture = Fixture::new().await;
+    fixture.config.ping.enabled = false;
+    fixture.config.budget.debate_confirm_usd = 0.;
+    let room = fixture.open(OpenMode::Interactive).await;
+    const COMMAND: &str = "@all $bass_ackwards_prd Preserve the exact original goal\n--\nKeep the existing service working";
+    let admission = request(&fixture.config, COMMAND);
+    let expected = match &admission {
+        Request::UserMessage { input, .. } => input.clone(),
+        other => panic!("unexpected admission: {other:?}"),
+    };
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = room.submit(admission).await
+    else {
+        panic!("paid PRD must await confirmation");
+    };
+    let cancelled = room
+        .submit(Request::ContestCancel {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(cancelled, RequestResult::Accepted { .. }),
+        "{cancelled:?}"
+    );
+    let drafts = room.cancelled_admission_inputs().await.unwrap();
+    assert_eq!(drafts.get(&plan.contest_id), Some(&expected));
+    let (pending, expiry): (Option<String>, Option<String>) = fixture
+        .db()
+        .query_row(
+            "SELECT pending_request_json,expires_at FROM contests WHERE contest_id=?",
+            [plan.contest_id.to_string()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert!(
+        pending.is_none() && expiry.is_none(),
+        "cancelled draft archive must not remain executable pending intent"
+    );
+    assert!(fixture.fake.captured_bodies().await.is_empty());
+    fixture.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
+#[test]
+fn startup_repairs_historical_prd_admissions_without_dispatch_or_mutating_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = squad_store::Store::open(dir.path().join("history.db")).unwrap();
+    let cancelled = ContestId::new();
+    let failed = ContestId::new();
+    let complete = ContestId::new();
+    let live = ContestId::new();
+    let unrelated = ContestId::new();
+    let unknown = ContestId::new();
+    let input = UserMessageInput {
+        message_id: MessageId::new(),
+        text: Text::new("Exact historical goal\n--\nKeep every source byte").unwrap(),
+        quote: None,
+        reply_to: None,
+        tournament_entry_tokens: None,
+    };
+    let expected = input.clone();
+    store.call(move |db| {
+        for (id, kind, state, reason, active) in [
+            (cancelled,"bass_ackwards_prd","STOPPED",Some("cancelled"),false),
+            (failed,"bass_ackwards_prd","FAILED",Some("budget_refused"),false),
+            (complete,"bass_ackwards_prd","COMPLETE",Some("saved"),false),
+            (live,"bass_ackwards_prd","PREFLIGHT",None,true),
+            (unrelated,"debate","STOPPED",Some("cancelled"),false),
+            (unknown,"bass_ackwards_prd","FUTURE_PRD_STATE",None,false),
+        ] {
+            let state = serde_json::json!({"contestId":id,"stateVersion":2,"state":state,"stepId":null,"round":0,"artifactEventIds":[],"terminalReason":reason});
+            db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json,expires_at) VALUES(?,?,(SELECT epoch FROM room_meta),2,?,?,?,?)",rusqlite::params![id.to_string(),kind,state.to_string(),active,serde_json::json!({"input":input,"preconfirmed":false,"max":200000000}).to_string(),"2027-01-01T00:00:00Z"])?;
+        }
+        Ok(())
+    }).unwrap();
+    let request_id = EventId::new();
+    store
+        .commit(
+            request_id,
+            "historical-test".into(),
+            "historical-test".into(),
+            move |tx, group| {
+                group.push(
+                    tx,
+                    ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id: EventId::new(),
+                            room_id: MainRoom::Main,
+                            correlation_id: request_id,
+                            causation_id: None,
+                            sender: Actor::System,
+                            recipients: vec![Recipient::Me],
+                            created_at: group.accepted_at,
+                        },
+                        content: EnvelopePayload::BassAckwardsPrdState(BassAckwardsPrdState {
+                            contest_id: failed,
+                            state_version: 2,
+                            state: BassAckwardsPrdStatus::Failed,
+                            step_id: None,
+                            round: 0,
+                            artifact_event_ids: vec![],
+                            terminal_reason: Some(Text::new("budget_refused").unwrap()),
+                        }),
+                    },
+                )?;
+                Ok(group.accepted(request_id))
+            },
+        )
+        .unwrap();
+    let original_event = store.call(|db| squad_store::events::at(db, 1)).unwrap();
+    let before = store
+        .call(|db| {
+            let mut q = db
+                .prepare("SELECT contest_id,state_json,active FROM contests ORDER BY contest_id")?;
+            Ok(q.query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, bool>(2)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+        .unwrap();
+    squad_core::router::recovery::recover_on_open_mode(
+        &store,
+        OpenMode::Interactive,
+        "2026-12-03T00:00:00Z".parse().unwrap(),
+    )
+    .unwrap();
+    store.call(move |db| {
+        for id in [cancelled,failed,complete] {
+            let (pending,expiry):(Option<String>,Option<String>)=db.query_row("SELECT pending_request_json,expires_at FROM contests WHERE contest_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?)))?;
+            assert!(pending.is_none() && expiry.is_none(),"historical retired PRD still has executable admission intent");
+        }
+        for id in [live,unrelated,unknown] {
+            let retained:bool=db.query_row("SELECT pending_request_json IS NOT NULL AND expires_at IS NOT NULL FROM contests WHERE contest_id=?",[id.to_string()],|r|r.get(0))?;
+            assert!(retained,"repair changed live, unrelated or unrecognized state");
+        }
+        let archived:UserMessageInput=squad_store::bass_ackwards_prd::get(db,cancelled,"cancelled_admission_input")?;
+        assert_eq!(archived,expected);
+        for id in [failed,complete] { assert!(squad_store::bass_ackwards_prd::optional::<serde_json::Value>(db,id,"cancelled_admission_input")?.is_none()); }
+        let mut q=db.prepare("SELECT contest_id,state_json,active FROM contests ORDER BY contest_id")?;
+        let after=q.query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,bool>(2)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
+        assert_eq!(after,before,"repair must retain historical statuses and bodies");
+        assert_eq!(squad_store::events::at(db,1)?,original_event,"startup must preserve the exact immutable event prefix");
+        let events:i64=db.query_row("SELECT COUNT(*) FROM events",[],|r|r.get(0))?;
+        assert_eq!(events,1,"startup must not fabricate historical events");
+        for table in ["work","attempts","reservations"] {
+            let count:i64=db.query_row(&format!("SELECT COUNT(*) FROM {table}"),[],|r|r.get(0))?;
+            assert_eq!(count,0,"startup repair must not dispatch, bill, or fabricate history");
+        }
+        Ok(())
+    }).unwrap();
+}

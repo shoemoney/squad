@@ -120,6 +120,7 @@ pub(crate) fn try_next(
     }
     ranked.sort_by_key(|(recent, nick, _)| (*recent, ranks.get(nick).copied().unwrap_or(u32::MAX)));
     let mut eligible = Vec::new();
+    let mut budget_blocked = 0usize;
     for (recent, nick, model) in ranked {
         if tried.contains(&model) {
             continue;
@@ -182,6 +183,7 @@ pub(crate) fn try_next(
             }
         };
         let Some(fallback_budget) = fallback_budget else {
+            budget_blocked += 1;
             continue;
         };
         eligible.push((recent, nick, model, fallback_budget));
@@ -423,6 +425,18 @@ pub(crate) fn try_next(
             ),
         )?;
         return Ok(true);
+    }
+    if patch {
+        let reason = if budget_blocked > 0 {
+            "Automatic Patch failover stopped: remaining replacements exceed the admitted budget or call bound. Change models; the saved plan and findings are kept. An untried explicit retry is checked separately."
+        } else {
+            "Automatic Patch failover stopped: no untried eligible replacement remains in the admitted price class. Change models; the saved plan and findings are kept."
+        };
+        let mut query = tx.prepare("SELECT resolved_slug FROM models WHERE role='member'")?;
+        let stopped_models = query
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.patchAutomaticStop',?,'$.patchAutomaticStopModels',json(?)) WHERE work_id=?",params![reason,serde_json::to_string(&stopped_models)?,work.work_id.to_string()])?;
     }
     Ok(false)
 }

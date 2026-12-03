@@ -362,6 +362,7 @@ impl App {
     }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
+        self.retire_prd_stage_admissions();
         if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
             return None;
         }
@@ -962,6 +963,7 @@ impl App {
     /// Restore a persisted menu only after receiving the authoritative room snapshot.
     /// Explicitly opening a historical saved plan still uses rebuild_now_what.
     pub fn restore_now_what(&mut self) {
+        self.retire_prd_stage_admissions();
         // A reply result uses its submitted message identity, not the prior contest.
         // Keep save work queued for the normal event loop after restoring its menu.
         if self.now_what.pending_reply.is_some()
@@ -1449,10 +1451,21 @@ impl App {
             .map(|c| c.surviving())
             .unwrap_or(usize::from(result.findings.is_some()));
         let (current, next) = chain_next(result, remaining > 0);
-        let patch_exhausted = !good
-            && retry == Action::Patch
-            && crate::followup_sources::source(result, retry, &self.session.snapshot.context)
-                .is_ok_and(|mut source| self.rebind_patch_retry(&mut source).is_err());
+        let patch_reason = if !good && retry == Action::Patch {
+            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .ok()
+                .and_then(|mut source| self.rebind_patch_retry(&mut source).err())
+        } else {
+            None
+        };
+        let patch_stop = if !good && retry == Action::Patch {
+            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .ok()
+                .and_then(|source| self.patch_automatic_stop_reason(&source))
+        } else {
+            None
+        };
+        let patch_exhausted = patch_reason.is_some() || patch_stop.is_some();
         let recommended = if save_failed {
             Action::Save
         } else if let Some((repair, _)) = deterministic {
@@ -1537,10 +1550,19 @@ impl App {
             ));
         }
         menu.selected = selected;
-        if patch_exhausted {
-            for (index, option) in menu.options.iter().enumerate() {
+        if let Some(reason) = patch_reason {
+            for (index, option) in menu.options.iter_mut().enumerate() {
                 if option.action == Action::Patch {
-                    menu.unavailable.insert(index, "Every current author failed for this material; choose different models or leave.".into());
+                    menu.unavailable.insert(index, reason.clone());
+                } else if option.action == Action::Models {
+                    option.description="Current Patch authors failed. Change models; your saved plan and findings are kept.".into();
+                }
+            }
+        }
+        if let Some(reason) = patch_stop {
+            for option in &mut menu.options {
+                if option.action == Action::Models {
+                    option.description = reason.clone();
                 }
             }
         }

@@ -37,12 +37,12 @@ Use the verified beta commit as the base. Gate after roughly three merges and CI
 - Code review `d3506f40f` merged as `973c6628f`, retaining both appended test sets and replacement structured-output capability. Initial focused core gate 102 passed / one failed: stricter replay validation rejected the old speculative saved-source fixture. Fixture now seeds actual complete commits without weakening any pricing/history/material assertions; focused rerun passed all 196 tests.
 - CLI surface `932cbe244` merging third: safe JSON argument diagnostics omit arbitrary values, retaining known suggestions and command-specific help. All 52 focused CLI/help/doctor/config/release tests pass. Generated help/manual/completions preserve actual verbose semantics, with reviewed snapshot and roff whitespace repairs. Build metadata revision watches are narrowed to this checkout; cache probe follows.
 - Performance `0f0111c80` integrated as `127e5d949` plus tracing compatibility `ee9016c20`: 126 focused tests pass, one new manual benchmark is intentionally ignored. direct envelope range decoding retains all complete-group/start/missing-prefix-tail guards; keep both corruption and query-count tests. Test tracing uses patched rusqlite 0.41.
-- Newcomer `3ae1d118e` merging: Run this step copy, keeping all twenty Rust PTY and eleven Python driver predicates aligned while preserving their other assertions and deadlines.
+- Newcomer `3ae1d118e` integrated as `07d5c40e8`, 202 focused tests passed including all 54 PTYs: Run this step copy, keeping all twenty Rust PTY and eleven Python driver predicates aligned while preserving their other assertions and deadlines.
 - The rest of `docs/v0.9.0-demo-walkthrough` is content-reconciled against `f93ebb61a`, with every script/asset present and current enhancements retained. Corrected the remaining tournament prose to d then End; see `docs/reports/v1.0.0-demo-reconciliation.md`.
 - `docs/v1.0.0-updatedocs` only when its last commit says the docs pass is final (owner estimates two to three hours from 12:03 UTC).
 - `fix/v0.9.0-r10b-flow`
 - `fix/v0.9.0-r10b-plain`
-- `fix/v0.9.0-chain-h`: owner confirms green gate at `95cf1ccb` (source `bbea5ec3`), ready for admission.
+- `fix/v0.9.0-chain-h`: merging `95cf1ccbc` (worker source `bbea5ec3`: 3,765/0/16); retain durable committed-source fixture setup alongside the third-author, budget-stop, immutable-history and physical-binding assertions.
 - `test/v1.0.0-e2e-inventory-cli`
 - `test/v1.0.0-e2e-tui`
 - `test/v1.0.0-e2e-mcp-data`
