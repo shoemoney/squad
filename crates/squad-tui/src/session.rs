@@ -303,6 +303,8 @@ pub struct Session {
     work_started: BTreeMap<WorkId, DateTime>,
     provider_limits: BTreeMap<WorkId, String>,
     provider_retry: BTreeMap<WorkId, String>,
+    /// Replacement identity belongs to the new work, not its logical target.
+    replacements: BTreeMap<WorkId, (String, String)>,
     retried: BTreeSet<WorkId>,
     pending_retries: BTreeMap<EventId, WorkId>,
     pub contests: BTreeMap<ContestId, ContestView>,
@@ -398,6 +400,7 @@ impl Session {
         let active_work_times = std::mem::take(&mut self.work_started);
         self.provider_limits.clear();
         self.provider_retry.clear();
+        self.replacements.clear();
         self.retried.clear();
         self.pending_retries.clear();
         // Reduce history, then restore the newer authoritative room snapshot.
@@ -1125,6 +1128,44 @@ impl Session {
             );
         }
         if let EnvelopePayload::SystemNotice(notice) = content
+            && notice.code.as_str() == "MODEL_FAILOVER"
+            && let Some(failed) = notice.work_id.and_then(|id| self.work_states.get(&id))
+        {
+            // The router commits failed work, queued replacement, then this
+            // notice together. Recover the same association during live/replay.
+            let replacement = self.snapshot.events.iter().rev().find_map(|event| {
+                let EnvelopePayload::WorkState(work) = &event.content else {
+                    return None;
+                };
+                (work.status == WorkStatus::Queued
+                    && work.work_id != failed.1.work_id
+                    && work.trigger_event_id == failed.1.trigger_event_id
+                    && work.target == failed.1.target
+                    && work.contest_id == failed.1.contest_id
+                    && work.case_id == failed.1.case_id)
+                    .then_some(work.work_id)
+            });
+            // Keep compatibility with already committed failover notices.
+            let member = notice
+                .text
+                .as_str()
+                .split_once(". ")
+                .and_then(|(_, tail)| tail.split_once(" is "))
+                .map(|(member, _)| member);
+            if let (Some(work), Some(member)) = (replacement, member) {
+                self.replacements
+                    .insert(work, (member.to_owned(), notice.text.to_string()));
+                if let Some(contest) = notice.contest_id
+                    && let Some(card) = self
+                        .contests
+                        .get_mut(&contest)
+                        .and_then(|view| view.work.get_mut(&work))
+                {
+                    card.target = format!("{} · {member}", failed.1.target);
+                }
+            }
+        }
+        if let EnvelopePayload::SystemNotice(notice) = content
             && notice.code.as_str() == "JUDGE_FALLBACK"
             && let Some(contest) = notice.contest_id
         {
@@ -1194,7 +1235,12 @@ impl Session {
         if let EnvelopePayload::WorkState(w) = content
             && let Some(id) = w.contest_id
         {
-            let card = crate::widgets::contest_status::WorkCard::from_event(w);
+            let mut card = crate::widgets::contest_status::WorkCard::from_event(w);
+            if self.replacements.contains_key(&w.work_id)
+                && let Some(actor) = self.work_actor(w.work_id)
+            {
+                card.target = actor;
+            }
             let view = self.contests.entry(id).or_default();
             match view.work.get(&w.work_id) {
                 Some(old) if !old.accepts(&card) => {}
@@ -2528,6 +2574,7 @@ impl Session {
                 self.work_started.clear();
                 self.provider_limits.clear();
                 self.provider_retry.clear();
+                self.replacements.clear();
                 self.retried.clear();
                 self.pending_retries.clear();
                 self.contests.clear();
@@ -3590,6 +3637,20 @@ impl Session {
             .filter(move |(_, work)| self.work_contest_id(work) == Some(id))
             .filter_map(|(_, work)| work.error.as_ref())
     }
+    fn work_actor(&self, id: WorkId) -> Option<String> {
+        let (_, work) = self.work_states.get(&id)?;
+        let role = work.target.to_string();
+        Some(match self.replacements.get(&id) {
+            Some((member, _)) => format!("{role} · {member}"),
+            None => role,
+        })
+    }
+    pub fn active_replacement_notice(&self) -> Option<String> {
+        self.replacements
+            .iter()
+            .rfind(|(id, _)| self.work_in_flight(**id))
+            .map(|(_, (_, notice))| notice.clone())
+    }
     pub fn provider_failure_summary(&self, id: ContestId) -> Option<(String, String)> {
         let errors: Vec<_> = self
             .work_states
@@ -3597,6 +3658,17 @@ impl Session {
             .filter(|(_, w)| self.work_contest_id(w) == Some(id))
             .filter_map(|(_, w)| w.error.as_ref())
             .collect();
+        if self.contests.get(&id).and_then(|view| view.state.as_ref()).is_some_and(|state| {
+            matches!(state, ContestState::BlowItUp(s) if s.terminal_reason.as_ref().map(Text::as_str) == Some("insufficient_attacks"))
+        }) {
+            let causes = self.work_states.iter()
+                .filter(|(_, (_, work))| self.work_contest_id(work) == Some(id))
+                .filter_map(|(work_id, (_, work))| work.error.as_ref().map(|error| {
+                    format!("{}: {}.", self.work_actor(*work_id).unwrap_or_else(|| work.target.to_string()), squad_core::contest_failure::reason(error))
+                }))
+                .collect::<Vec<_>>().join("\n");
+            return Some(("Not enough usable attack responses".into(), format!("{causes}\nReview the retained partial findings, then retry or change models; your material is kept.")));
+        }
         if errors.iter().any(|e| {
             matches!(e.provider_status, Some(401 | 403)) || e.code == ErrorCode::CREDENTIALS_MISSING
         }) {
@@ -3614,10 +3686,10 @@ impl Session {
         {
             return Some(("The model timed out (504)".into(), "The provider did not finish in time. Try again later or choose another model; your draft is kept.".into()));
         }
-        if errors.iter().any(|e| {
-            e.code == ErrorCode::PROVIDER_NETWORK_ERROR
-                || (e.code == ErrorCode::PROVIDER_ERROR && e.provider_status.is_none())
-        }) {
+        if errors
+            .iter()
+            .any(|e| e.code == ErrorCode::PROVIDER_NETWORK_ERROR)
+        {
             return Some((
                 "The connection dropped".into(),
                 "Check the connection, then try again; your draft is kept.".into(),
@@ -3644,7 +3716,7 @@ impl Session {
         let who = self
             .work_states
             .get(work)
-            .map(|(_, w)| w.target.to_string())
+            .and_then(|_| self.work_actor(*work))
             .or_else(|| {
                 self.snapshot
                     .participants
@@ -3710,7 +3782,7 @@ impl Session {
                 let who = self
                     .work_states
                     .get(id)
-                    .map(|(_, w)| w.target.to_string())
+                    .and_then(|_| self.work_actor(*id))
                     .unwrap_or_else(|| "Model".into());
                 format!("{who}: {text}")
             })
@@ -3742,7 +3814,7 @@ impl Session {
                 let who = self
                     .work_states
                     .get(&work)
-                    .map(|(_, w)| w.target.to_string())
+                    .and_then(|_| self.work_actor(work))
                     .unwrap_or_else(|| "Model".into());
                 format!("{who} · recorded call limits: {text}")
             })

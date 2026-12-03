@@ -144,11 +144,20 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.session.transcript.new_activity()
         ));
     }
-    let primary = app
-        .session
-        .phase_notice
+    let active_replacement = app.session.active_replacement_notice();
+    let replacing = active_replacement.is_some();
+    let primary = active_replacement
         .as_ref()
-        .map(|(_, text)| text.clone())
+        .and_then(|_| {
+            app.session
+                .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+        })
+        .or_else(|| {
+            app.session
+                .phase_notice
+                .as_ref()
+                .map(|(_, text)| text.clone())
+        })
         .or_else(|| {
             app.session
                 .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
@@ -161,6 +170,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             })
         });
     let mut notices: Vec<String> = notice.into_iter().collect();
+    if let Some(replacement) = active_replacement {
+        // Preserve failed-attempt details in F7 while current recovery leads.
+        notices.insert(0, replacement);
+    }
     notices.extend(waits.iter().cloned());
     if app.search_open {
         notices.insert(
@@ -176,6 +189,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         && app.now_what.menu.is_none();
     if complete_room {
         notices.retain(|s| !s.starts_with("Expert mode on"));
+    }
+    if replacing
+        && let Some((_, phase)) = &app.session.phase_notice
+        && !notices.contains(phase)
+    {
+        notices.push(phase.clone());
     }
     app.status_notices.clone_from(&notices);
     if let Some(menu) = &app.now_what.menu {
@@ -232,17 +251,43 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             )]
         }
     });
-    let notice = primary
-        .into_iter()
+    let mut notice = primary
+        .iter()
+        .flat_map(|text| {
+            crate::markdown::wrap_lines(&[Line::raw(text.as_str())], usize::from(area.width))
+                .into_iter()
+                .map(|line| line.to_string())
+        })
         .chain(exceptional.into_iter().flatten())
         .collect::<Vec<_>>();
+    // Keep the room's controls visible even when a phase/diagnostic is long.
+    // The complete primary remains in F7 instead of overrunning the viewport.
+    let available = geometry
+        .transcript
+        .height
+        .saturating_sub(3)
+        .min(3)
+        .min(geometry.input.y.saturating_sub(area.y));
+    if notice.len() > usize::from(available) {
+        if let Some(primary) = primary
+            && !app.status_notices.contains(&primary)
+        {
+            app.status_notices.push(primary);
+        }
+        notice.truncate(usize::from(available));
+    }
     let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
     if geometry.viewport == layout::Viewport::Wide {
         geometry.participants.height = geometry.participants.height.saturating_sub(rows);
     }
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
-    let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
+    let notice_area = Rect::new(
+        area.x,
+        geometry.input.y.saturating_sub(rows),
+        area.width,
+        rows,
+    );
     let compact_start_area = if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
         && app.compact_start_menu()
     {

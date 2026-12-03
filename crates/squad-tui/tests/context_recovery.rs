@@ -854,3 +854,114 @@ fn exhausted_model_scan_can_return_to_an_editable_retained_brief() {
     }
     assert!(after.focus_input && !after.recovery_review && after.pending.is_none());
 }
+
+#[test]
+fn fitting_budget_alternative_never_claims_all_funds_are_exhausted() {
+    for width in [80, 160] {
+        let mut app = app();
+        app.session.snapshot.context.roster = ["alice", "bob", "carol"]
+            .into_iter()
+            .map(|n| n.parse().unwrap())
+            .collect();
+        let mut error = squad_core::router::error(
+            ErrorCode::DAILY_MAX_REACHED,
+            "Selected maximum $4.85; $4.37 remains of today's $5.00 limit.",
+        );
+        error.recovery.as_mut().unwrap().options.insert(
+            0,
+            RecoveryOption {
+                key: "1".into(),
+                label: "Run with three members (maximum $2.67)".into(),
+                selected: true,
+                action: RecoveryAction::Submit,
+                entry_tokens: None,
+                draft: Some("@all $blow_it_up Review a synthetic bridge plan".into()),
+            },
+        );
+        for row in error.recovery.as_mut().unwrap().options.iter_mut().skip(1) {
+            row.selected = false;
+        }
+        app.session.error_payload = Some(error);
+        let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            text.contains("selected configuration exceeds the remaining funds"),
+            "{text}"
+        );
+        assert!(!text.contains("budget is exhausted"), "{text}");
+        assert!(text.contains("$4.37") && text.contains("$2.67"), "{text}");
+        assert!(recovery::key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+        ));
+        assert!(app.pending.is_some(), "{:?}", app.notice);
+    }
+}
+
+#[test]
+fn unavailable_context_reason_is_complete_via_page_reading_without_losing_actions() {
+    for width in [80, 160] {
+        let mut app = app();
+        let reason = "judge (fixture/small-window) has insufficient context: the checked request needs up to 332044 tokens; the model allows 256000 tokens. END OF REASON";
+        let mut options = vec![];
+        for i in 0..6 {
+            options.push(serde_json::json!({
+                "key":if i == 5 {"q".to_owned()} else {(i+1).to_string()},
+                "label":if i==2 {format!("Run without alice — unavailable: {reason}")} else {format!("Choice {}",i+1)},
+                "action":if i==5 {"cancel"} else {"edit"}, "selected":i==0
+            }));
+        }
+        app.session.error_payload = Some(
+            serde_json::from_value(serde_json::json!({
+                "code":"CONTEXT_TOO_LARGE","text":"A synthetic context refusal.","retryable":false,
+                "recovery":{"options":options,"details":{"preStart":true,"disabled":{"2":reason}}}
+            }))
+            .unwrap(),
+        );
+        let mut seen = String::new();
+        let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+        for _ in 0..10 {
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+                .unwrap();
+            let text = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(text.contains("Ctrl+C exit"), "{text}");
+            seen.push_str(&text);
+            recovery::key(
+                &mut app,
+                &KeyEvent::new(KeyCode::PageDown, KeyModifiers::NONE),
+            );
+        }
+        for expected in ["fixture/small-window", "332044", "256000", "END OF REASON"] {
+            assert!(seen.contains(expected), "missing {expected}: {seen}");
+        }
+        assert!(!seen.contains("u…"));
+        let original = recovery::decision(&app).unwrap().options.clone();
+        recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+        recovery::key(&mut app, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+        assert!(recovery::decision(&app).unwrap().options[2].selected);
+        recovery::key(&mut app, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(app.pending.is_none());
+        assert_eq!(
+            recovery::decision(&app).unwrap().options.len(),
+            original.len()
+        );
+        recovery::key(&mut app, &KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(recovery::decision(&app).is_none());
+    }
+}

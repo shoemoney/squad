@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Show current replacement members beside logical roles, keep live recovery ahead of old toasts, and explain budget, unusable-output and complete context reasons without hiding controls.
+
 - Close refused PRD preflights durably and clear stale admission overlays on replay; bound Patch author retries by retained material and physical binding, preserving price class and first-prompt bounds.
 
 - Replace the unavailable Flint free-judge default with Ernie, retain Super/Ultra/Nano fallbacks, and distinguish observed contest completion from full catalog proof.

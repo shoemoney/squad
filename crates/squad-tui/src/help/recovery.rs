@@ -168,7 +168,7 @@ pub fn repair(code: ErrorCode) -> &'static str {
             "The final cost or a model price is unavailable. Read accounting details; wait for receipts, or choose models with published prices before starting new work."
         }
         DAILY_MAX_REACHED => {
-            "The daily budget is exhausted. Wait for the next daily reset, or change the configured daily limit and restart. Approval cannot bypass it."
+            "The selected configuration exceeds the remaining funds. Choose a fitting option below, reduce the request, or wait for the next daily reset. Approval cannot bypass the daily limit."
         }
         STORAGE_LIMIT | DATA_DIR_NOT_WRITABLE => {
             "Storage could not accept the change. Keep your draft, free space or repair directory permissions, then retry. Reopen the session if work was interrupted."

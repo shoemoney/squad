@@ -443,7 +443,10 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
                     .map_or(o.label.as_str(), |(label, _)| label)
                     .to_owned()
             } else {
-                o.label.clone()
+                o.label
+                    .split_once(" — unavailable:")
+                    .map_or(o.label.as_str(), |(label, _)| label)
+                    .to_owned()
             };
             OptionRow {
                 key: o.key.chars().next().unwrap_or('q'),
@@ -532,6 +535,32 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         std::borrow::Cow::Owned(format!("{repair}\n\n{cause}"))
     } else {
         std::borrow::Cow::Borrowed(cause)
+    };
+    // Full unavailable reasons belong to the scrollable explanation, rather
+    // than being shortened into an action row at narrow terminal widths.
+    let unavailable = recovery.details["disabled"]
+        .as_object()
+        .map(|disabled| {
+            recovery
+                .options
+                .iter()
+                .enumerate()
+                .filter_map(|(index, option)| {
+                    let reason = disabled.get(&index.to_string())?.as_str()?;
+                    let label = option
+                        .label
+                        .split_once(" — unavailable:")
+                        .map_or(option.label.as_str(), |(label, _)| label);
+                    Some(format!("[{}] {label} — unavailable: {reason}", option.key))
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        })
+        .unwrap_or_default();
+    let text = if unavailable.is_empty() {
+        text
+    } else {
+        std::borrow::Cow::Owned(format!("{text}\n\n{unavailable}"))
     };
     let text = if recovery.details["prdLoopGuard"].is_object() {
         std::borrow::Cow::Owned(format!(

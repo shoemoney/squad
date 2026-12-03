@@ -82,6 +82,9 @@ fn checked_reason(error: &StoreError) -> String {
             .max_by_key(|r| r["overBy"].as_u64().unwrap_or(0))
     {
         let member = row["member"].as_str().unwrap_or("A selected model");
+        let member = row["model"]
+            .as_str()
+            .map_or_else(|| member.to_owned(), |model| format!("{member} ({model})"));
         let task = match row["step"]
             .as_str()
             .unwrap_or("")
@@ -415,5 +418,27 @@ impl Router {
             details: serde_json::json!({"preStart":true,"savedFollowup":true,"prd":true,"disabled":disabled,"prdProgression":progression,"prdFreeScan":true,"savedFollowupSource":source_for_state,"quotedFailure":quoted_failure,"prdStateKey":state_key}),
         });
         Ok(failure)
+    }
+}
+
+#[cfg(test)]
+mod display_tests {
+    #[test]
+    fn unavailable_context_reason_names_frozen_judge_model_and_bounds() {
+        let mut error = super::super::error(
+            squad_protocol::ErrorCode::CONTEXT_TOO_LARGE,
+            "Synthetic context refusal",
+        );
+        error.recovery.as_mut().unwrap().details["contextFailures"] = serde_json::json!([{
+            "member":"judge", "model":"fixture/frozen-judge", "step":"bass_ackwards_prd.merge",
+            "requiredUpperBound":332044, "contextTokens":256000, "overBy":76044
+        }]);
+        let reason = super::checked_reason(&squad_store::StoreError::Refusal(Box::new(error)));
+        assert!(reason.contains("judge (fixture/frozen-judge)"), "{reason}");
+        assert!(reason.contains("combine build plans"), "{reason}");
+        assert!(
+            reason.contains("332044") && reason.contains("256000"),
+            "{reason}"
+        );
     }
 }

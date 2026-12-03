@@ -94,7 +94,12 @@ impl<A: Clone> Menu<A> {
             .map(|s| wrapped_text(s, usize::from(width.max(1))).len())
             .sum::<usize>();
         let details = self.options.get(self.selected).map_or(0, |o| {
-            Paragraph::new(o.description.as_str())
+            let description = self
+                .unavailable
+                .get(&self.selected)
+                .map(|reason| format!("Unavailable: {reason}"))
+                .unwrap_or_else(|| o.description.clone());
+            Paragraph::new(description)
                 .wrap(Wrap { trim: true })
                 .line_count(width.saturating_sub(4).max(1))
         });
