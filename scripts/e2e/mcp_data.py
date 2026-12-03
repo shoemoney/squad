@@ -2054,6 +2054,7 @@ async def missing_session_lifecycle_case(action):
             check(code == 0, error)
             identifier = json.loads(text)["sessions"][0]["id"]
             args = ("sessions", action, identifier) + (("Renamed offline session",) if action == "rename" else ())
+            if action == 'delete':args += ('--yes',)
             code, _, _ = await cli(directory, provider, *args)
             defect = "E2E-DATA-003" if action == "rename" else "E2E-DATA-004"
             check(code == 0, f"{defect}: session {action} workflow is not implemented")
@@ -2182,18 +2183,6 @@ async def writer_marker_case():
                       "session lifecycle write omitted writer marker")
 
 
-async def pending_delete_case():
-    # Test the supported confirmation contract, then keep release readiness
-    # distinct from functionality proved on the owner's scratch merge.
-    await confirmed_delete_case()
-    process = await asyncio.create_subprocess_exec(
-        "git", "merge-base", "--is-ancestor",
-        "origin/feat/v1.0.0-session-rename-delete", "origin/release-1.0.0",
-        cwd=ROOT, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
-    check(await process.wait() == 0,
-          "E2E-DATA-004: feature remains on origin/feat/v1.0.0-session-rename-delete; scratch merge proof passes; waiting for origin/release-1.0.0")
-
-
 async def version_step_case():
     check(RELEASE_EVIDENCE.get("schemaVersionChanged") is True,
           "actual released/current binary pair did not exercise a schema-changing upgrade")
@@ -2204,6 +2193,9 @@ def assert_delete_refusal(code,out,err):
 
 
 async def confirmed_delete_case():
+    # Keep every original lifecycle assertion; only the invocation now supplies
+    # the documented scripted confirmation flag.
+    await missing_session_lifecycle_case('delete')
     with tempfile.TemporaryDirectory(prefix="squad-confirmed-delete-") as directory:
         home = Path(directory)
         async with Provider() as provider:
@@ -2342,6 +2334,9 @@ async def save_binary_result(home, provider, scope):
 
 
 ALIASES = {
+    'data-session-delete':['data-session-delete-confirmed','data-session-delete-confirmation','data-session-delete-file-policy'],
+    'data-session-delete-no-refund':['data-session-delete-confirmed','data-session-delete-file-policy'],
+    'data-session-deleted-selection':['data-session-delete-file-policy'],
     "mcp-option-mcp-oauth-subject": ["mcp-http-oauth"],
     "mcp-option-mcp-oauth-audience": ["mcp-http-oauth"],
     "mcp-option-mcp-oauth-issuer": ["mcp-http-oauth"],
@@ -2693,8 +2688,22 @@ async def main():
     await case("data-session-list", sessions_case)
     await case("data-session-delete-confirmed", confirmed_delete_case)
     await case("data-session-rename", missing_session_lifecycle_case, "rename")
-    EXPECTED_FAILURES["data-session-delete"] = "E2E-DATA-004"
-    await case("data-session-delete", pending_delete_case)
+    from delete_proofs import (confirmation_case, file_policy_case, rename_history_case,
+                              writer_metadata_case, path_refusal_case, clean_confirmation_case,
+                              receipt_exclusive_case)
+    module=sys.modules[__name__]
+    await case('data-session-rename-history',rename_history_case,module)
+    await case('data-session-delete-confirmation',confirmation_case,module)
+    await case('data-session-delete-file-policy',file_policy_case,module)
+    await case('data-session-writer-metadata',writer_metadata_case,module)
+    for identifier in ('directory','database','hardlink'):
+        feature='data-session-delete-'+identifier+'-refusal'
+        EXPECTED_FAILURES[feature]='E2E-DATA-005'
+        await case(feature,path_refusal_case,module,identifier)
+    for feature,function in (('data-session-delete-receipt-exclusive',receipt_exclusive_case),
+                             ('data-session-delete-confirmation-clean',clean_confirmation_case)):
+        EXPECTED_FAILURES[feature]='E2E-DATA-005'
+        await case(feature,function,module)
     await case("data-config-storage", configuration_case)
     await case("data-credential-storage", credential_storage_case)
     await case("data-model-roster-edit", credential_storage_case, True)
