@@ -109,3 +109,16 @@ Every row points to
 `pty:session_picker_rename_delete_at_both_terminal_sizes`, including both file
 retention and explicit file removal. The preselected empty-state Enter action
 and visible Ctrl+C exit remain covered by `dead_end.rs` and the picker journey.
+
+
+## Verification command
+
+On the shared reek host, the final gate uses six build jobs and two Rust test
+harness threads. No assertion, timeout multiplier, or existing deadline is
+relaxed. The exact exit status and commit are reported with the final result.
+
+```sh
+env CARGO_TARGET_DIR="$HOME/squad-targets/sessions" CARGO_BUILD_JOBS=6 RUST_TEST_THREADS=2 \
+  env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c \
+  'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+```
