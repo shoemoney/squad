@@ -1,7 +1,7 @@
 <div align="center">
 
 <a id="top"></a>
-<img src="docs/media/banner.svg" alt="Squad terminal banner with model seats" width="160">
+<img src="docs/media/banner.svg" alt="Squad terminal banner with model seats" width="100">
 
 ![Status](https://img.shields.io/badge/status-prerelease-orange)
 ![Version](https://img.shields.io/badge/version-0.9.0--beta.1-blue)
@@ -11,11 +11,11 @@
 
 </div>
 
-😖 **Pain:** One confident answer. Was a better one missed?
+😖 **Pain:** One answer. Is it best?
 
 ✨ **Potential:** Independent answers. A plan that survives critique.
 
-✅ **Proof:** **$1.15**, one supplied live-run measurement ([source and limits](docs/live-run-costs.md)). Demo: synthetic offline answers.
+✅ **Proof:** **$1.15** ([supplied run](docs/live-run-costs.md)). Demo: synthetic offline answers.
 
 **Squad: models compete in your terminal through OpenRouter.**
 

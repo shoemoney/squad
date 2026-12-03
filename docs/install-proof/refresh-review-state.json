@@ -2,5 +2,12 @@
   "round": 3,
   "ready_at": "2026-12-03T12:28:26.504558+00:00",
   "deadline": "2026-12-03T13:43:26.504558+00:00",
-  "status": "awaiting-review"
+  "status": "closed-after-round-3",
+  "closed_at": "2026-12-03T12:37:11.149621+00:00",
+  "remaining": [
+    "Phone terminal evidence is partly unreadable at inline size",
+    "Linux execution unverified",
+    "Isolated Homebrew installation unverified",
+    "Final small opening adjustment not independently rerendered"
+  ]
 }

@@ -79,3 +79,7 @@ Fresh published macOS installer and archive runs passed. The isolated Homebrew a
 | Isolated Homebrew | Sandbox failure; unverified | [Attempt](refresh-macos-homebrew.txt) |
 
 The dedicated build directory was removed after these checks. Linux execution remains unverified on this host. Rendered GitHub review is pending, separate from the completed local theme/phone simulations.
+
+## 🏁 Rendered review closeout
+
+Three independent rendered-review rounds completed. [Final response and residual limits](../reports/updatedocs/response-round-3.md). Installation, disclosures, diagrams and reviewed links pass within the recorded scope; wide terminal media remains difficult to inspect inline on phones. A final small opening-height adjustment has only a local light/dark simulation, not a fourth independent GitHub review. Polling stopped at the requested three-round limit.
