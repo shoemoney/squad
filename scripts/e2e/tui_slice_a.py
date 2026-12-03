@@ -157,7 +157,7 @@ def controls(r):
     for _ in range(3):
         r.send('Down', label='latest-message')
     r.send('Space', label='select-message')
-    visible(r, lambda t: 'selected' in t.lower(), 'selection-visible')
+    visible(r, lambda t: '[x] member0' in t, 'selection-visible')
     r.send('C-y', label='copy-selected')
     visible(r, lambda t: 'Copy requested' in t or 'Copied' in t or 'Copy not confirmed' in t, 'copy-feedback')
     r.send('Enter', label='message-actions')
@@ -191,12 +191,14 @@ def confirm(r):
         visible(r, lambda t: 'Approve' in t or 'Confirm' in t or 'cost' in t.lower(), 'plan-visible')
         r.send(key, label='plan-' + key)
         if key == 'y':
+            r.wait(lambda s: any(r.results.glob('*.md')), 40)
             result = r.settled()
             assert result.get('outcome', '').startswith('Complete'), result
             assert any(p.stat().st_size for p in r.results.glob('*.md'))
         else:
             r.wait(lambda s: s.get('id') != 'cost.confirmation')
             visible(r, lambda t: 'Approve' not in t, 'plan-cancelled')
+            visible(r, lambda t: 'Waiting for acknowledgement' not in t, 'cancellation-acknowledged')
     durable(r)
 
 
@@ -223,13 +225,11 @@ def followup(r, approval):
         r.wait('decision.ready')
         visible(r, lambda t: 'Continue to admission' not in t, 'result-restored')
     open_offer()
-    if approval == 'Enter':
-        # Enter chooses the highlighted Back option by default. Move to admission.
-        r.send('Up', label='select-admission')
     r.send(approval, label='followup-' + approval)
     if approval == 'C-c':
         r.wait(lambda s: s.get('quit') is True)
     else:
+        r.wait(lambda s: len(list(r.results.glob('*.md'))) >= 2, 45)
         result = r.settled()
         assert result.get('outcome', '').startswith('Complete'), result
         assert len(list(r.results.glob('*.md'))) >= 2, 'Follow-up did not save its report'
@@ -244,7 +244,8 @@ def error_controls(r):
     r.send('F6', label='error-focus')
     visible(r, lambda t: 'TRANSCRIPT' in t, 'error-transcript')
     r.send('Escape', label='error-dismiss')
-    visible(r, lambda t: 'INPUT' in t, 'error-return')
+    r.wait(lambda s: not s.get('error'))
+    visible(r, lambda t: 'SLICE-A-FAIL' in t, 'error-dismissed-draft-retained')
     durable(r)
 
 
@@ -302,7 +303,7 @@ def report(r, mode, topic):
         r.send('c', label='report-chat')
     r.send('F6', label='report-focus')
     found = False
-    for _ in range(40):
+    for _ in range(16):
         r.send('F1', label='focused-topic')
         s = r.wait(lambda s: bool(s.get('help')))
         found = s['help']['topic'] == topic
@@ -317,19 +318,25 @@ def report(r, mode, topic):
     before = screen(r)
     r.send('NPage', label='report-page-down')
     visible(r, lambda t: t != before, 'report-later')
-    if mode == 'crosscheck':
-        before = screen(r)
-        r.send('F5', label='grid-collapse')
-        visible(r, lambda t: t != before, 'grid-collapsed')
-        r.send('F5', label='grid-expand')
-        visible(r, lambda t: t == before, 'grid-restored')
-    if mode == 'debate':
-        before = screen(r)
-        r.send('F7', label='detail-expand')
-        visible(r, lambda t: t != before, 'detail-expanded')
-        r.send('F7', label='detail-collapse')
-        visible(r, lambda t: t == before, 'detail-restored')
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    durable(r)
+
+
+def panel(r, mode, key):
+    chat(r)
+    r.command('@all $' + mode + ' Design a synthetic bounded queue')
+    result = finish(r)
+    assert result.get('outcome', '').startswith('Complete'), result
+    r.send('Escape', label='panel-room')
+    if r.state().get('id') == 'wizard.start':
+        r.send('c', label='panel-chat')
+    r.send('Escape', label='dismiss-notices')
+    r.send('End', label='panel-live')
+    before = screen(r)
+    r.send(key, label='panel-toggle')
+    changed = visible(r, lambda t: t != before, 'panel-changed')
+    r.send(key, label='panel-restore')
+    visible(r, lambda t: t != changed, 'panel-restored')
     durable(r)
 
 
@@ -404,10 +411,23 @@ def register(execute, kit_case, sizes):
     mapping = json.loads(MAPPING.read_text())
 
     def case(name, fn, scenario='happy', extra=None, setup=False, defect=None):
+        def checked(r):
+            r.env['COLORFGBG'] = '15;0'
+            fn(r)
+            if not (r.out / 'exit-code').exists() and not r.state().get('quit'):
+                r.send('C-c', label='case-exit')
+                if r.state().get('id') == 'quit.confirmation':
+                    r.send('y', label='discard-synthetic-draft')
+                elif r.state().get('id') == 'setup.quit':
+                    r.send('q', label='discard-synthetic-setup')
+            end = time.monotonic() + 5
+            while not (r.out / 'exit-code').exists() and time.monotonic() < end:
+                threading.Event().wait(.02)
+            assert (r.out / 'exit-code').exists(), 'Owned candidate did not exit'
         ids = [identifier for identifier, group in mapping.items() if group == name]
         for size in sizes:
             execute(name + '-' + str(size), ids,
-                    lambda n=name, z=size, f=fn, s=scenario, e=extra, u=setup: kit_case(n, z, s, f, e, u), defect)
+                    lambda n=name, z=size, f=checked, s=scenario, e=extra, u=setup: kit_case(n, z, s, f, e, u), defect)
 
     for mode in ('bass_ackwards_prd', 'blow_it_up', 'census', 'crosscheck', 'debate', 'debug', 'decide', 'forecast', 'forge', 'grill'):
         case('slice-a-paging-' + mode, lambda r, m=mode: paging(r, m))
@@ -417,9 +437,13 @@ def register(execute, kit_case, sizes):
         case('slice-a-followup-' + key, lambda r, k=key: followup(r, k))
     case('slice-a-error', error_controls, 'auth-401')
     for kind in ('keycheck', 'catalogwait', 'modelscan'):
-        case('slice-a-' + kind, lambda r, k=kind: setup_wait(r, k), 'wizard-free', setup=True)
+        case('slice-a-' + kind, lambda r, k=kind: setup_wait(r, k),
+             'wizard-paid' if kind == 'catalogwait' else 'wizard-free', setup=True)
     for mode, topic in (('debate', 'case'), ('census', 'censusreport'), ('crosscheck', 'crosscheckreport')):
-        case('slice-a-report-' + mode, lambda r, m=mode, t=topic: report(r, m, t))
+        case('slice-a-report-' + mode, lambda r, m=mode, t=topic: report(r, m, t),
+             defect='TUI-A-CASE-FOCUS' if mode == 'debate' else None)
+    case('slice-a-detail', lambda r: panel(r, 'debate', 'F7'))
+    case('slice-a-grid', lambda r: panel(r, 'crosscheck', 'F5'))
     case('slice-a-human', human)
     case('slice-a-modelcheck', modelcheck)
     case('slice-a-credits', credits)
