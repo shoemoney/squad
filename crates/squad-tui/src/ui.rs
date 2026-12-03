@@ -1180,12 +1180,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 app.now_what.reader_height = height;
                 let start = crate::markdown::reader_top(
                     app.now_what.read_scroll,
-                    reader.row_count(),
+                    reader.reader_row_count(),
                     height,
                 );
                 app.now_what.read_scroll = start;
                 reader.render_rows_themed(
-                    start..start + usize::from(area.height.saturating_sub(2)),
+                    start..(start + height).min(reader.reader_row_count()),
                     Rect::new(
                         area.x + area.width.saturating_sub(94) / 2,
                         area.y + 1,
@@ -1195,7 +1195,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     frame.buffer_mut(),
                     &theme.palette,
                 );
-                let total = reader.row_count().max(1);
+                if reader.reader_row_count() == 0 && height > 0 {
+                    Paragraph::new("  Empty document")
+                        .style(theme.body())
+                        .render(
+                            Rect::new(area.x, area.y + 1, area.width, 1),
+                            frame.buffer_mut(),
+                        );
+                }
+                let total = reader.reader_row_count().max(1);
                 let end = (start + height).min(total);
                 let position = if end >= total {
                     "100% · End of document".to_owned()
@@ -1203,7 +1211,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     format!("{}%", end * 100 / total)
                 };
                 Paragraph::new(format!(
-                    "{position} · PgUp/PgDn · Home/End g/G · Esc: menu · q: room · F1"
+                    "{position} · PgUp/PgDn · Home/End g/G · Esc: menu · Enter/q: room · F1"
                 ))
                 .style(theme.body())
                 .render(

@@ -220,7 +220,8 @@ fn saved_nancy_and_prd_defaults_advance_even_with_open_findings() {
                 KeyModifiers::NONE,
             )));
             let text = screen(&mut a, "03-prd-reader");
-            assert!(text.contains("back to room (selected)"));
+            assert!(text.contains("Enter/q: room"));
+            assert!(text.contains("End of document") || text.contains("% · PgUp/PgDn"));
             a.now_what_event(&Event::Key(KeyEvent::new(
                 KeyCode::Enter,
                 KeyModifiers::NONE,

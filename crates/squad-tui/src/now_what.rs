@@ -1529,7 +1529,7 @@ impl App {
                 .now_what
                 .reader_markdown
                 .as_ref()
-                .map_or(0, |r| r.row_count());
+                .map_or(0, |r| r.reader_row_count());
             let max = rows.saturating_sub(height);
             match key.code {
                 KeyCode::Esc | KeyCode::Char('v') => self.now_what.reading = false,

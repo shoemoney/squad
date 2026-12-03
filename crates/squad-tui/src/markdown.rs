@@ -44,6 +44,8 @@ pub struct MarkdownBlock {
     styled: Vec<Line<'static>>,
     unwrapped_width: usize,
     table: Option<Vec<Vec<String>>>,
+    indent: usize,
+    details_end: usize,
     wrapped: Vec<Line<'static>>,
 }
 
@@ -129,7 +131,8 @@ impl MarkdownRenderer {
             };
             self.stats.parse_passes += 1;
             self.stats.parsed_bytes += source.len() - start;
-            let mut parsed = parse_blocks(&source[start..], start, &mut self.fence);
+            let section_depth = self.blocks.last().map_or(0, |block| block.details_end);
+            let mut parsed = parse_blocks(&source[start..], start, &mut self.fence, section_depth);
             // A parser can temporarily emit an incomplete table row as a new
             // paragraph, then absorb it into the table on the next append. Keep
             // the whole contiguous group revisable until a blank-line boundary.
@@ -163,6 +166,7 @@ impl MarkdownRenderer {
                 // a styled line, its cached cells and height are identical.
                 if !changed
                     && block.table.is_none()
+                    && block.indent == 0
                     && old_width >= 5
                     && width >= 5
                     && block.unwrapped_width <= old_width.saturating_sub(4)
@@ -214,6 +218,19 @@ impl MarkdownRenderer {
 
     pub fn row_count(&self) -> usize {
         self.blocks.iter().map(|block| block.wrapped.len()).sum()
+    }
+
+    /// The saved reader stops at the last visible content, even when a code
+    /// block or HTML section ends in blank presentation rows.
+    pub fn reader_row_count(&self) -> usize {
+        let trailing = self
+            .blocks
+            .iter()
+            .rev()
+            .flat_map(|block| block.wrapped.iter().rev())
+            .take_while(|line| line.spans.iter().all(|span| span.content.trim().is_empty()))
+            .count();
+        self.row_count().saturating_sub(trailing)
     }
 
     /// Clone only requested cached rows. Out-of-range/empty ranges yield empty text.
@@ -383,7 +400,7 @@ fn render_report_chunk(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> 
         }
         text.push('\n');
     }
-    parse_styled_blocks(&text, 0, &mut FenceHighlighter::default(), &styles)
+    parse_styled_blocks(&text, 0, &mut FenceHighlighter::default(), &styles, 0)
         .into_iter()
         .flat_map(|block| layout_block(&block, width.max(1)))
         .collect()
@@ -458,8 +475,13 @@ fn sanitize_chars(input: &str, mut emit: impl FnMut(usize, char)) {
     }
 }
 
-fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<MarkdownBlock> {
-    parse_styled_blocks(source, base, fence, &[])
+fn parse_blocks(
+    source: &str,
+    base: usize,
+    fence: &mut FenceHighlighter,
+    section_depth: usize,
+) -> Vec<MarkdownBlock> {
+    parse_styled_blocks(source, base, fence, &[], section_depth)
 }
 
 fn parse_styled_blocks(
@@ -467,6 +489,7 @@ fn parse_styled_blocks(
     base: usize,
     fence: &mut FenceHighlighter,
     source_styles: &[(Range<usize>, Style)],
+    section_depth: usize,
 ) -> Vec<MarkdownBlock> {
     let options =
         Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
@@ -474,6 +497,7 @@ fn parse_styled_blocks(
     let mut events = Vec::new();
     let mut event_styles = Vec::new();
     let mut depth = 0usize;
+    let mut details_depth = section_depth;
     let mut start = 0;
     for (event, range) in Parser::new_ext(source, options).into_offset_iter() {
         if events.is_empty() {
@@ -538,6 +562,16 @@ fn parse_styled_blocks(
             } else {
                 render_events(&events, &event_styles, base + start, fence)
             };
+            let indent = details_depth * 2;
+            for event in &events {
+                if let Event::Html(html) | Event::InlineHtml(html) = event {
+                    let html = html.to_ascii_lowercase();
+                    details_depth = details_depth
+                        .saturating_add(html.matches("<details").count())
+                        .saturating_sub(html.matches("</details").count())
+                        .min(8);
+                }
+            }
             blocks.push(MarkdownBlock {
                 kind: kind.clone(),
                 source_range: base + start..base + range.end,
@@ -555,6 +589,8 @@ fn parse_styled_blocks(
                     .max()
                     .unwrap_or(0),
                 table: matches!(kind, BlockKind::Table).then(|| table_cells(&events)),
+                indent,
+                details_end: details_depth,
                 styled,
                 wrapped: Vec::new(),
             });
@@ -616,14 +652,23 @@ fn table_cells(events: &[Event<'_>]) -> Vec<Vec<String>> {
 }
 
 fn layout_block(block: &MarkdownBlock, width: usize) -> Vec<Line<'static>> {
-    if let Some(rows) = &block.table {
-        return layout_table(rows, width);
+    let indent = block.indent.min(width.saturating_sub(5));
+    let inner = width.saturating_sub(indent);
+    let mut lines = if let Some(rows) = &block.table {
+        layout_table(rows, inner)
+    } else {
+        wrap_lines_policy(
+            &block.styled,
+            inner,
+            !matches!(block.kind, BlockKind::Code { .. }),
+        )
+    };
+    if indent > 0 {
+        for line in &mut lines {
+            line.spans.insert(0, Span::raw(" ".repeat(indent)));
+        }
     }
-    wrap_lines_policy(
-        &block.styled,
-        width,
-        !matches!(block.kind, BlockKind::Code { .. }),
-    )
+    lines
 }
 
 fn layout_table(rows: &[Vec<String>], width: usize) -> Vec<Line<'static>> {
@@ -642,15 +687,20 @@ fn layout_table(rows: &[Vec<String>], width: usize) -> Vec<Line<'static>> {
     let needed = widths.iter().sum::<usize>() + widths.len().saturating_sub(1) * 3;
     let bold = Style::default().add_modifier(Modifier::BOLD);
     if needed > width.saturating_sub(4) {
+        if rows.len() == 1 {
+            return wrap_lines_policy(&[Line::styled(headers.join(" · "), bold)], width, true);
+        }
         let mut lines = Vec::new();
-        for row in rows.iter().skip(1) {
+        for (index, row) in rows.iter().skip(1).enumerate() {
+            if index > 0 {
+                lines.push(Line::default());
+            }
             for (label, value) in headers.iter().zip(row) {
                 lines.push(Line::from(vec![
                     Span::styled(format!("{label}: "), bold),
                     Span::raw(value.clone()),
                 ]));
             }
-            lines.push(Line::default());
         }
         return wrap_lines_policy(&lines, width, true);
     }
@@ -941,12 +991,12 @@ fn wrap_safe_lines(lines: &[Line<'_>], width: usize, padding: Option<usize>) -> 
                 clean
             })
             .collect();
-        return wrap_lines_with_padding(&clean, width, true, padding);
+        return wrap_lines_with_padding(&clean, width, true, padding, false);
     }
-    wrap_lines_with_padding(lines, width, true, padding)
+    wrap_lines_with_padding(lines, width, true, padding, false)
 }
 fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<'static>> {
-    wrap_lines_with_padding(lines, width, prose, None)
+    wrap_lines_with_padding(lines, width, prose, None, true)
 }
 
 fn wrap_lines_with_padding(
@@ -954,6 +1004,7 @@ fn wrap_lines_with_padding(
     width: usize,
     prose: bool,
     padding: Option<usize>,
+    document: bool,
 ) -> Vec<Line<'static>> {
     if width == 0 {
         return Vec::new();
@@ -969,13 +1020,14 @@ fn wrap_lines_with_padding(
             .collect();
         let trimmed = text.trim_start();
         let marker = trimmed.split_whitespace().next().unwrap_or("");
-        let hanging = if prose
+        let hanging = if document
+            && prose
             && (marker == "•"
                 || marker
                     .strip_suffix('.')
                     .is_some_and(|n| n.parse::<u64>().is_ok()))
         {
-            (text.len() - trimmed.len() + marker.len() + 1).min(available / 2)
+            (text.len() - trimmed.len() + crate::text::display_width(marker) + 1).min(available / 2)
         } else {
             0
         };
@@ -987,15 +1039,22 @@ fn wrap_lines_with_padding(
         let mut span_index = 0;
         let mut span_end = line.spans.first().map_or(0, |span| span.content.len());
         let mut words = text
-            .match_indices(|c: char| !c.is_whitespace())
-            .filter(|(offset, _)| *offset == 0 || text[..*offset].ends_with(char::is_whitespace))
-            .map(|(offset, _)| {
-                (
-                    offset,
-                    text[offset..].split_whitespace().next().unwrap_or(""),
-                )
+            .split_word_bound_indices()
+            .filter(|(_, word)| !word.chars().all(char::is_whitespace))
+            .map(|(offset, word)| {
+                // Reserve punctuation with its preceding word, while retaining
+                // Unicode word boundaries (including CJK) and span styles.
+                let punctuation = if document && prose {
+                    text[offset + word.len()..]
+                        .chars()
+                        .take_while(|c| ",.;:!?)]}，。；：！？）》」』】\"'".contains(*c))
+                        .map(|c| crate::text::display_width(&c.to_string()))
+                        .sum()
+                } else {
+                    0
+                };
+                (offset, crate::text::display_width(word) + punctuation)
             })
-            .map(|(offset, word)| (offset, crate::text::display_width(word)))
             .peekable();
         for (offset, grapheme) in text.grapheme_indices(true) {
             while words.peek().is_some_and(|(start, _)| *start < offset) {
@@ -1242,6 +1301,35 @@ mod reader_tests {
             prop_assert_eq!(reader_top(top.saturating_add(height), rows, height), top.saturating_add(height).min(end));
         }
     }
+    proptest! {
+        #[test]
+        fn rendered_final_viewport_retains_text(length in 1usize..500, width in 1usize..130, height in 1usize..80) {
+            let source = "A longwordwithoutbreaks and a sentence.\n\n".repeat(length);
+            let mut renderer = MarkdownRenderer::new();
+            renderer.update("property", &source, true, width);
+            let top = reader_top(usize::MAX, renderer.reader_row_count(), height);
+            let visible = renderer.visible_rows(top..(top + height).min(renderer.reader_row_count()));
+            prop_assert!(!visible.lines.is_empty());
+            prop_assert!(visible.lines.iter().any(|line| !line.to_string().trim().is_empty()));
+            prop_assert!(visible.lines.iter().all(|line| line.width() <= width));
+            prop_assert_eq!(top + visible.lines.len(), renderer.reader_row_count());
+        }
+    }
+    #[test]
+    fn list_continuations_hang_under_text_and_punctuation_stays_attached() {
+        let rows = rendered_lines("- alpha beta gamma delta epsilon zeta\n", 20);
+        assert!(rows[0].to_string().starts_with("  • alpha"));
+        assert!(
+            rows.iter()
+                .skip(1)
+                .all(|line| line.to_string().starts_with("    "))
+        );
+        let rows = rendered_lines("**A phrase** ending punctuation. Next phrase.", 22);
+        assert!(
+            rows.iter()
+                .all(|line| !matches!(line.to_string().trim(), "." | "," | ";"))
+        );
+    }
     #[test]
     fn html_keeps_summary_and_content_without_tags() {
         let lines = rendered_lines(
@@ -1256,6 +1344,25 @@ mod reader_tests {
         assert!(text.contains("Section: Evidence"));
         assert!(text.contains("Useful body"));
         assert!(!text.contains('<'));
+        let source = "<details>\n<summary>Evidence</summary>\n\n- Read this evidence with a hanging continuation.\n\n| A | B |\n| - | - |\n| Data | 42 |\n\n</details>";
+        let mut streamed = MarkdownRenderer::new();
+        for end in 1..=source.len() {
+            streamed.update("html", &source[..end], false, 24);
+            let mut fresh = MarkdownRenderer::new();
+            fresh.update("html", &source[..end], false, 24);
+            assert_eq!(
+                streamed.visible_rows(0..usize::MAX),
+                fresh.visible_rows(0..usize::MAX)
+            );
+        }
+        streamed.update("html", source, true, 24);
+        assert!(
+            streamed
+                .visible_rows(0..usize::MAX)
+                .lines
+                .iter()
+                .any(|l| l.to_string().starts_with("    • Read"))
+        );
     }
     #[test]
     fn tables_align_numbers_and_stack_wide_cells() {
