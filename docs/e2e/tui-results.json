@@ -6123,6 +6123,57 @@
       ]
     },
     {
+      "id": "tui-state-setup-consent",
+      "feature": "Setup structural step setup.consent",
+      "source": "crates/squad-cli/src/wizard.rs:751",
+      "test": "kit:paid-scan",
+      "status": "PASS",
+      "journeys": [
+        "paid-scan-(80, 24)",
+        "paid-scan-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-state-setup-key",
+      "feature": "Setup structural step setup.key",
+      "source": "crates/squad-cli/src/wizard.rs:526",
+      "test": "kit:setup-good-key",
+      "status": "PASS",
+      "journeys": [
+        "setup-good-key-(80, 24)",
+        "setup-good-key-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-state-setup-picker",
+      "feature": "Setup structural step setup.picker",
+      "source": "crates/squad-cli/src/wizard.rs:1099",
+      "test": "kit:paid-scan",
+      "status": "PASS",
+      "journeys": [
+        "paid-scan-(80, 24)",
+        "paid-scan-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-state-setup-quit",
+      "feature": "Setup structural step setup.quit",
+      "source": "crates/squad-cli/src/wizard.rs:243",
+      "test": "pty:keyboard_contract_setup_root_routes_and_terminal_restoration",
+      "status": "PASS",
+      "journeys": [
+        "pty:keyboard_contract_setup_root_routes_and_terminal_restoration"
+      ]
+    },
+    {
+      "id": "tui-state-setup-scan",
+      "feature": "Setup structural step setup.scan",
+      "source": "crates/squad-cli/src/wizard.rs:940",
+      "test": "GAP",
+      "status": "GAP",
+      "journeys": []
+    },
+    {
       "id": "tui-state-terminal-small",
       "feature": "terminal.small",
       "source": "crates/squad-tui/src/review_state.rs:41",
@@ -8119,7 +8170,7 @@
     }
   ],
   "report_derivations": {
-    "reason": "Coverage mappings reconciled against already executed assertions; original run hashes retained. Free roster uses the native zero-price chaos fixture.",
+    "reason": "Coverage mappings reconciled against already executed assertions; original run hashes retained. Free roster uses the native zero-price chaos fixture. Five setup state IDs were added from CLI instrumentation.",
     "mapping_updates": [
       {
         "feature_id": "tui-chain-free",
@@ -8729,6 +8780,47 @@
         ]
       },
       {
+        "feature_id": "tui-state-setup-consent",
+        "original_test": null,
+        "mapped_test": "kit:paid-scan",
+        "journeys": [
+          "paid-scan-(80, 24)",
+          "paid-scan-(120, 36)"
+        ]
+      },
+      {
+        "feature_id": "tui-state-setup-key",
+        "original_test": null,
+        "mapped_test": "kit:setup-good-key",
+        "journeys": [
+          "setup-good-key-(80, 24)",
+          "setup-good-key-(120, 36)"
+        ]
+      },
+      {
+        "feature_id": "tui-state-setup-picker",
+        "original_test": null,
+        "mapped_test": "kit:paid-scan",
+        "journeys": [
+          "paid-scan-(80, 24)",
+          "paid-scan-(120, 36)"
+        ]
+      },
+      {
+        "feature_id": "tui-state-setup-quit",
+        "original_test": null,
+        "mapped_test": "pty:keyboard_contract_setup_root_routes_and_terminal_restoration",
+        "journeys": [
+          "pty:keyboard_contract_setup_root_routes_and_terminal_restoration"
+        ]
+      },
+      {
+        "feature_id": "tui-state-setup-scan",
+        "original_test": null,
+        "mapped_test": "GAP",
+        "journeys": []
+      },
+      {
         "feature_id": "tui-state-terminal-small",
         "original_test": "GAP",
         "mapped_test": "navigation",
@@ -8785,5 +8877,15 @@
     ],
     "free_roster_proof": "tui-free-roster-proof.json"
   },
-  "report_inventory_sha256": "2e649802b4d717a92a458ebdc740947d0969ee6152e46ec4854d1f272ffafd74"
+  "report_inventory_sha256": "220f1d9a0e137cb8d310ec815fe0b8adf07195a8fa152156ce7d5dda7a047a82",
+  "workspace_gate": {
+    "status": "PASS",
+    "exit_code": 0,
+    "log": "/tmp/squad-e2e-tui-final-gate.log",
+    "formatting": "PASS",
+    "clippy": "PASS",
+    "workspace_tests": "PASS",
+    "post_audit_inventory_check": "PASS"
+  },
+  "dedicated_build_target_removed": true
 }

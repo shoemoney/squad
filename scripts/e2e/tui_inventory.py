@@ -205,6 +205,10 @@ def inventory():
     for mode in ('debug','readback','census'):rows['tui-mode-'+mode+'-pause']['test']='mode:'+mode
     for identifier,test in [('stopped','failure:cancel'),('failed','kit:malformed'),('contestfailure','kit:malformed'),('credentials','kit:credential-repair'),('scanconsent','kit:paid-scan'),('wizardkey','kit:setup-bad-key'),('modelpicker','kit:setup-all-fail')]:
         rows['tui-recovery-'+identifier]['test']=test
+    path='crates/squad-cli/src/wizard.rs'; text=source(path)
+    setup_tests={'setup.key':'kit:setup-good-key','setup.consent':'kit:paid-scan','setup.picker':'kit:paid-scan','setup.quit':'pty:keyboard_contract_setup_root_routes_and_terminal_restoration'}
+    for match in re.finditer(r'"(setup\.[a-z_]+)"',text):
+        add('state-'+slug(match[1]),'Setup structural step '+match[1],path,match.start(),setup_tests.get(match[1],'GAP'))
     return sorted(rows.values(),key=lambda r:r['id'])
 
 def lock():
