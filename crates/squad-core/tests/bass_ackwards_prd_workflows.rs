@@ -1631,6 +1631,17 @@ impl Respond for QualityReplay {
         let data = extract_data(text);
         let schema = &body["response_format"]["json_schema"]["schema"]["properties"];
         if schema.get("items").is_some() {
+            if !self.repair_succeeds {
+                let captured: Value = serde_json::from_str(include_str!(
+                    "fixtures/prd-quality/captured-task-tracker.json"
+                ))
+                .unwrap();
+                return streaming(&json!({"items":[
+                    {"localId":"a","test":captured["done"]["items"][0]["test"],"verifiedBy":"Captured restore check"},
+                    {"localId":"b","test":captured["done"]["items"][1]["test"],"verifiedBy":"Captured migration check"},
+                    {"localId":"c","test":captured["items"][1]["test"],"verifiedBy":"Captured export check"}
+                ]}).to_string(), "stop");
+            }
             return streaming(&json!({"items":[
                 {"localId":"a","test":"Offline, add a task, edit its title, complete it, search its notes and restart; the exact task and status persist.","verifiedBy":"Browser offline acceptance test"},
                 {"localId":"b","test":"Export a backup, change tasks, restore it and compare every persisted field with the exported snapshot.","verifiedBy":"Backup round-trip equality test"},
@@ -1638,6 +1649,13 @@ impl Respond for QualityReplay {
             ]}).to_string(), "stop");
         }
         if schema.get("nodes").is_some() {
+            if !self.repair_succeeds {
+                let captured: Value = serde_json::from_str(include_str!(
+                    "fixtures/prd-quality/captured-task-tracker.json"
+                ))
+                .unwrap();
+                return streaming(&captured["trees"][0]["tree"].to_string(), "stop");
+            }
             let mut tree = fixtures::tree();
             tree["nodes"][0]["deliverable"] =
                 json!("Offline task workflow with add, edit, complete and search");
@@ -1791,8 +1809,12 @@ async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
         .call(move |db| squad_store::bass_ackwards_prd::get(db, state.contest_id, "report"))
         .unwrap();
     assert!(!report.checks.covered);
-    assert!(report.markdown.contains("Coverage incomplete:"));
-    assert!(report.markdown.contains("offline"));
+    let coverage = report
+        .markdown
+        .lines()
+        .find(|line| line.starts_with("Coverage incomplete:"))
+        .expect("explicit residual coverage finding");
+    assert!(coverage.contains("offline"), "{coverage}");
     assert!(!report.markdown.contains("PRD structure checks passed: 4/4"));
     f.assert_ledger();
 }

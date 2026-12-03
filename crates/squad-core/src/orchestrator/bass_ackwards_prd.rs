@@ -364,9 +364,14 @@ pub fn request_gaps(
     for line in d.lines() {
         covered.extend(terms(&line.text));
     }
-    let scaffolding = terms(
+    let mut scaffolding = terms(
         "must should include support let users user work works and the this that with for from they their them can are be it its a an to of on in or as at by not no keep first version small concrete acceptance implementation plan design one person after before into through when then also allow allows able use using make provide ensure",
     );
+    // The DoD schema already supplies acceptance tests. Its test strings need
+    // not echo the output-format noun “test” to count as acceptance criteria.
+    if lower.contains("acceptance test") {
+        scaffolding.insert("test".into());
+    }
     required
         .difference(&covered)
         .filter(|term| term.len() > 2 && !scaffolding.contains(*term))
@@ -989,5 +994,29 @@ mod quality_regressions {
         let d = serde_json::from_value(f["document"].clone()).unwrap();
         // The same ladder/store producer must not consume two diagnostic slots.
         assert_eq!(dependency_findings(&d).len(), 6);
+    }
+    #[test]
+    fn structured_acceptance_tests_do_not_need_to_echo_the_word_test() {
+        let f = captured();
+        let mut d: BassAckwardsPrdDocument = serde_json::from_value(f["document"].clone()).unwrap();
+        for m in &mut d.milestones {
+            for p in &mut m.phases {
+                for line in &mut p.line_items {
+                    line.text = "Deliver the documented behavior.".into();
+                }
+            }
+        }
+        let mut done: BassAckwardsPrdDone = serde_json::from_value(f["done"].clone()).unwrap();
+        for (i, item) in done.items.iter_mut().enumerate() {
+            item.test = format!("Observable outcome {i} persists after restart.");
+        }
+        assert!(
+            request_gaps(
+                &d,
+                &done,
+                "Include concrete acceptance tests and an implementation plan."
+            )
+            .is_empty()
+        );
     }
 }

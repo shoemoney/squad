@@ -11,8 +11,9 @@ consensus selection are retained as regression evidence.
 not a newly generated paid-model result. The loopback responder first emits the
 captured narrow document (with replay-local source identities), then emits this
 response only when the existing repair prompt arrives. Its acceptance tests and
-trees are scripted from the same request. Another replay always returns the bad
-merge and checks that saved fallback coverage remains incomplete.
+trees are scripted from the same request. The exhausted replay retains captured narrow acceptance criteria and a captured
+planning tree, always returns the bad merge, and checks that the residual coverage
+finding itself names the missing offline capability.
 
 Run without external providers:
 
