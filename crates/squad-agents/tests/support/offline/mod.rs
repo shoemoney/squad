@@ -763,6 +763,11 @@ async fn serve(
         let model: String = serde_json::from_slice(body).unwrap_or_default();
         contracts.removed_models.lock().unwrap().insert(model);
         ResponseTemplate::new(200).set_body_json(json!({"removed":true}))
+    } else if path == "/fixture/catalog-hints" {
+        ResponseTemplate::new(200).set_body_raw(
+            include_str!("../../../src/catalog/builtin-catalog.json").to_owned(),
+            "application/json",
+        )
     } else if path == "/fixture/release" {
         contracts
             .barrier_released
@@ -783,7 +788,11 @@ async fn serve(
                 catalog_for(members)
             };
             catalog["data"].as_array_mut().unwrap().retain(|model| {
-                !contracts.removed_models.lock().unwrap().contains(model["id"].as_str().unwrap())
+                !contracts
+                    .removed_models
+                    .lock()
+                    .unwrap()
+                    .contains(model["id"].as_str().unwrap())
             });
             if matches!(
                 scenario,

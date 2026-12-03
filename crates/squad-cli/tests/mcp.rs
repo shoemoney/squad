@@ -37,8 +37,13 @@ const TOOLS: [&str; 13] = [
     "squad_tournament_start",
 ];
 
+// The standalone release gate can target any supplied release executable.
+fn squad_binary() -> std::ffi::OsString {
+    std::env::var_os("SQUAD_E2E_BINARY").unwrap_or_else(|| env!("CARGO_BIN_EXE_squad").into())
+}
+
 fn squad(root: &Path, provider: &FakeOpenRouter) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
+    let mut command = Command::new(squad_binary());
     command
         .env_clear()
         .env("SQUAD_PING", "off")
@@ -1004,7 +1009,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             offline::OfflineServer::start_sized("happy", 0, 0, if count == 4 { 4 } else { 6 })
                 .await
                 .unwrap();
-        let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
+        let mut command = Command::new(squad_binary());
         command
             .env_clear()
             .env("HOME", root.path())
@@ -1406,7 +1411,7 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
 }
 
 fn offline_squad(root: &Path, provider: &offline::OfflineServer) -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_squad"));
+    let mut cmd = Command::new(squad_binary());
     cmd.env_clear()
         .envs([
             ("HOME", root.to_str().unwrap()),

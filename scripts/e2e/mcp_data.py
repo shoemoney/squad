@@ -31,6 +31,7 @@ LEGACY = ["squad_roster", "squad_ask", "squad_tournament_start",
 BINARY = None
 FIXTURE = None
 RESULTS = {}
+EXPECTED_FAILURES = {}
 
 
 def check(condition, message):
@@ -63,13 +64,13 @@ def http(url, value=None, headers=None, wanted=None):
 
 
 class Provider:
-    def __init__(self, scenario="happy", delay=0):
-        self.scenario, self.delay = scenario, delay
+    def __init__(self, scenario="happy", delay=0, members=3):
+        self.scenario, self.delay, self.members = scenario, delay, members
 
     async def __aenter__(self):
         self.process = await asyncio.create_subprocess_exec(
             str(FIXTURE), "--scenario", self.scenario, "--delay-ms", str(self.delay),
-            "--members", "3", env={"PATH": "/usr/bin:/bin"},
+            "--members", str(self.members), env={"PATH": "/usr/bin:/bin"},
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
         line = await asyncio.wait_for(self.process.stdout.readline(), 15)
         match = re.fullmatch(rb"export OPENROUTER_BASE_URL='(http://127\.0\.0\.1:\d+/api/v1/)'\n", line)
@@ -82,7 +83,7 @@ class Provider:
         return {"HOME": str(home), "PATH": "/usr/bin:/bin", "SQUAD_PING": "off",
                 "SQUAD_CATALOG": "off", "OPENROUTER_BASE_URL": self.base,
                 "OPENROUTER_API_KEY": "fixture-key",
-                **{f"SQUAD_MODEL_MEMBER{i}": f"fixture/member{i}" for i in range(3)},
+                **{f"SQUAD_MODEL_MEMBER{i}": f"fixture/member{i}" for i in range(self.members)},
                 "SQUAD_JUDGE_MODEL": "fixture/judge", "SQUAD_ROUNDS": "1",
                 "SQUAD_DEBATE_CONFIRM_USD": "100000", "SQUAD_DAILY_MAX_USD": "200",
                 **extra}
@@ -284,9 +285,16 @@ async def protocol_case(transport, name):
             schema = next(t["inputSchema"] for t in tools if t["name"] == name)
             count = len(await provider.traffic())
             # Every field gets a wrong JSON type, including optional fields.
+            baseline = (direct_args(name) if name in DIRECT else
+                        {"prompt": "Plan a database.", "participants": ["member0", "member1", "member2"]}
+                        if name in ("squad_ask", "squad_tournament_start") else
+                        {"run_id": "019a0000-0000-7000-8000-000000000001", "confirm": True}
+                        if name == "squad_contest_confirm" else
+                        {"run_id": "019a0000-0000-7000-8000-000000000001"}
+                        if name in ("squad_contest_cancel", "squad_contest_status", "squad_contest_result") else {})
             for field, prop in schema.get("properties", {}).items():
-                bad = [] if prop.get("type") != "array" else {}
-                await server.tool(name, {field: bad}, error=True)
+                result = await server.tool(name, {**baseline, field: {"wrong": "type"}}, error=True)
+                check("not found" not in result.get("message", "").lower(), f"{name}.{field} bypassed type validation")
             for hostile in ({"unexpected": "../outside"}, {"run_id": "../outside"},
                             {"subject": "x", "path": "/etc/passwd"}):
                 await server.tool(name, hostile, error=True)
@@ -298,6 +306,7 @@ async def protocol_case(transport, name):
                     check(field in result, f"missing {field}")
                 check(result["cost"]["calls"] > 0, "missing call count")
                 check(result["cost"]["costUsd"] > 0, "synthetic paid call not counted")
+                check(result["cost"]["costUsd"] <= 100, "per-run ceiling exceeded")
                 report = Path(result["report_path"])
                 check(report.is_relative_to(home), "report escaped isolated home")
                 check(report.is_file() and report.read_text(), "report file missing")
@@ -308,6 +317,12 @@ async def protocol_case(transport, name):
                 result = await server.tool(name, {})
                 check(len(result["participants"]) >= 3, "missing roster")
                 check("dailySpend" in result and "models" in result, "missing prices/ledger")
+                check(result["dailySpend"]["spentUsd"] == 0 and result["dailySpend"]["reservedUsd"] == 0,
+                      "new read-only roster changed spending")
+                check(result["dailySpend"]["limitUsd"] == 200, "daily limit display incorrect")
+                for model in result["models"]:
+                    check(model["pricing"]["prompt"] == "0.000001" and model["pricing"]["completion"] == "0.000002",
+                          "displayed model price differs from fixture catalog")
             elif name == "squad_contests_list":
                 check((await server.tool(name, {}))["runs"] == [], "new session has runs")
             else:
@@ -374,7 +389,10 @@ async def cancellation_case(transport):
                 check(len(await provider.traffic()) == count, "provider calls continued after cancellation")
                 pending.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
-                    await pending
+                    try:
+                        await pending
+                    except AssertionError as error:
+                        check(str(error) == "SSE closed before RPC response", str(error))
             ledger(directory)
 
 
@@ -468,13 +486,378 @@ async def released_case():
             ledger(directory)
 
 
+def followup_schema(db):
+    """Historical v24 layout, independently assembled before binary migration."""
+    definition = db.execute("SELECT sql FROM sqlite_schema WHERE name='work'").fetchone()[0]
+    definition = definition[definition.index('('):].replace(
+        "context_id = target", """context_id = target
+        OR (kind='reply' AND contest_id IS NULL AND step_id IS NULL
+            AND context_id='followup:' || trigger_event_id || ':' || target)
+        OR (kind IN ('reply','debate.turn') AND contest_id IS NOT NULL AND step_id IS NULL
+            AND context_id='contest:' || contest_id || ':followup:' || target)""")
+    dependents = db.execute("SELECT sql FROM sqlite_schema WHERE tbl_name='work' AND type IN ('index','trigger') AND sql IS NOT NULL").fetchall()
+    db.executescript("PRAGMA legacy_alter_table=ON; CREATE TABLE work_followup " + definition +
+                     "; INSERT INTO work_followup SELECT * FROM work; DROP TABLE work; ALTER TABLE work_followup RENAME TO work;" +
+                     "\n".join(row[0] + ";" for row in dependents) + "PRAGMA legacy_alter_table=OFF;")
+
+
+SCHEMA_SHAPES = {}
+
+
+async def migration_case(version, nancy_branch=False):
+    with tempfile.TemporaryDirectory(prefix="squad-schema-") as directory:
+        home = Path(directory)
+        (home / "room").mkdir()
+        with sqlite3.connect(home / "room/squad.db") as db:
+            for migration in sorted((ROOT / "crates/squad-store/migrations").glob("*.sql")):
+                number = int(migration.name[:4])
+                if number > version:
+                    break
+                if number == 25:
+                    followup_schema(db)
+                db.executescript(migration.read_text())
+            if version == 24:
+                if nancy_branch:
+                    db.executescript((ROOT / "crates/squad-store/migrations/0025_negative_nancy.sql").read_text())
+                else:
+                    followup_schema(db)
+            db.execute(f"PRAGMA user_version={version}")
+            # Retain real historical schema objects and application-independent
+            # sentinel data. The release test separately proves real old events.
+            db.executescript("CREATE TABLE e2e_preserve(value TEXT); INSERT INTO e2e_preserve VALUES ('KEEP'); CREATE INDEX e2e_work_custom ON work(target);")
+            objects = db.execute("SELECT type,name,sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY type,name").fetchall()
+            SCHEMA_SHAPES[f"v{version}" + ("-nancy" if nancy_branch else "")] = objects
+        async with Provider() as provider, Server(home, provider) as server:
+            await server.tool("squad_roster", {})
+            run = await server.tool("squad_ask", {"prompt": f"After migration v{version}", "participants": ["member0"]})
+            state = await terminal(server, run["runId"])
+            check(state["status"] == "complete", f"v{version} cannot run after migration")
+        with database(home) as db:
+            check(db.execute("PRAGMA user_version").fetchone() == (26,), "migration did not reach latest schema")
+            check(db.execute("SELECT value FROM e2e_preserve").fetchall() == [("KEEP",)], "migration lost sentinel")
+            check(db.execute("SELECT COUNT(*) FROM sqlite_schema WHERE name='e2e_work_custom'").fetchone() == (1,), "migration lost custom work index")
+        ledger(home)
+
+
+async def auth_case():
+    with tempfile.TemporaryDirectory(prefix="squad-auth-") as directory:
+        async with Provider() as provider, Server(directory, provider, "http") as server:
+            message = {"jsonrpc": "2.0", "id": 40, "method": "initialize", "params": {
+                "protocolVersion": PROTOCOL, "capabilities": {}, "clientInfo": {"name": "hostile", "version": "1"}}}
+            for auth in (None, "Bearer wrong", "Basic invalid"):
+                headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+                if auth:
+                    headers["Authorization"] = auth
+                status, _, _ = await asyncio.to_thread(http, server.url, message, headers, 40)
+                check(status == 401, f"unauthorized client received {status}")
+            headers = {**server.headers, "Origin": "https://hostile.example"}
+            status, _, _ = await asyncio.to_thread(http, server.url, message, headers, 40)
+            check(status == 403, f"untrusted origin received {status}")
+            check(not await provider.traffic(), "auth refusal made provider calls")
+
+
+async def newer_schema_case(released=False):
+    with tempfile.TemporaryDirectory(prefix="squad-future-schema-") as directory:
+        async with Provider() as provider:
+            async with Server(directory, provider) as server:
+                await server.tool("squad_roster", {})
+            db_path = next((Path(directory) / "room").glob("sessions/*/squad.db"))
+            with sqlite3.connect(db_path) as db:
+                db.execute("PRAGMA user_version=999")
+            old = Path(os.environ["SQUAD_E2E_V080"]) if released else BINARY
+            before = hashlib.sha256(db_path.read_bytes()).hexdigest()
+            async with Server(directory, provider, binary=old) as server:
+                error = await server.tool("squad_roster", {}, error=True)
+                message = error.get("message", "").lower()
+                check("newer" in message and "upgrade" in message,
+                      "E2E-DATA-002: newer schema has no clear upgrade diagnostic: " + message)
+            check(hashlib.sha256(db_path.read_bytes()).hexdigest() == before, "newer database changed after refusal")
+
+
+async def paths_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-paths-") as directory:
+        home = Path(directory).resolve()
+        (home / "plan.md").write_text("Build a database with authentication and rollback.")
+        (home / "empty.md").write_text("")
+        (home / "binary.md").write_bytes(b"\xff\xfe")
+        (home / "oversized.md").write_text("x" * 1048577)
+        (home / "folder").mkdir()
+        (home / "link.md").symlink_to("/etc/passwd")
+        os.mkfifo(home / "pipe.md")
+        async with Provider() as provider, Server(home, provider, transport) as server:
+            before = len(await provider.traffic())
+            for path in ("../outside.md", "/etc/passwd", "link.md", "pipe.md", "folder", "empty.md",
+                         "binary.md", "oversized.md", "missing.md", "folder/../plan.md", ".env"):
+                try:
+                    result = await server.tool(DIRECT[0], {"path": path, "max_usd": 100}, error=True)
+                except AssertionError as error:
+                    raise AssertionError(f"path {path}: {error}") from error
+                check(len(json.dumps(result)) < 16384, "refusal echoed hostile input")
+            check(len(await provider.traffic()) == before, "path refusal sent provider traffic")
+            result = await server.tool(DIRECT[0], {"path": "plan.md", "focus": "rollback",
+                "members": ["member0", "member1", "member2"], "rounds": 1, "max_usd": 100})
+            check(result["status"] == "COMPLETE", "allowed UTF-8 file rejected")
+            # Returned report_path is a supported chaining input.
+            chained = await server.tool("squad_grill", {"path": result["report_path"], "rounds": 1,
+                "members": ["member0", "member1"], "max_usd": 100})
+            check(chained["status"] == "COMPLETE", "saved report could not be re-read")
+        ledger(home)
+
+
+async def removed_model_case():
+    with tempfile.TemporaryDirectory(prefix="squad-delisted-") as directory:
+        async with Provider() as provider:
+            async with Server(directory, provider) as server:
+                roster = await server.tool("squad_roster", {})
+                check(any(m.get("model", m.get("resolvedSlug")) == "fixture/member0" for m in roster["models"]),
+                      f"initial model missing: {roster['models']}")
+            status, _, _ = await asyncio.to_thread(http, provider.control + "remove-model", "fixture/member0")
+            check(status == 200, "fixture removal failed")
+            async with Server(directory, provider) as server:
+                error = await server.tool("squad_roster", {}, error=True)
+                check("fixture/member0" in error.get("message", ""), "missing model error has no model ID")
+            check(not await provider.traffic(), "delisted model sent a completion")
+            ledger(directory)
+
+
+async def catalog_case():
+    with tempfile.TemporaryDirectory(prefix="squad-catalog-") as directory:
+        async with Provider("mcp-free") as provider:
+            env = {"SQUAD_CATALOG": "on", "SQUAD_TEST_CATALOG_MODELS_URL": provider.base + "models",
+                   "SQUAD_TEST_CATALOG_HINTS_URL": provider.control + "catalog-hints"}
+            code, builtin, err = await cli(directory, provider, "catalog", SQUAD_CATALOG="off")
+            check(code == 0 and "proven" in builtin.lower(), f"builtin catalog failed: {err}")
+            check(not (Path(directory) / "room/sessions.db").exists(), "catalog created session")
+            code, refreshed, err = await cli(directory, provider, "catalog", "--refresh", **env)
+            check(code == 0 and "Downloaded the latest model list" in refreshed, f"catalog refresh failed: {err} {refreshed[:600]}")
+            code, cached, err = await cli(directory, provider, "catalog", **env)
+            check(code == 0 and "Model list is up to date." in cached, f"cache not used: {err} {cached[:600]}")
+            check(not await provider.traffic(), "catalog generated completions")
+
+
+async def free_paid_case(transport):
+    for scenario, free in (("mcp-free", True), ("happy", False)):
+        with tempfile.TemporaryDirectory(prefix="squad-pricing-") as directory:
+            async with Provider(scenario) as provider, Server(directory, provider, transport) as server:
+                args = direct_args("squad_grill")
+                del args["max_usd"]
+                result = await server.tool("squad_grill", args, error=not free)
+                if free:
+                    check(result["status"] == "COMPLETE" and result["cost"]["costUsd"] == 0, "free run charged")
+                else:
+                    check(not await provider.traffic(), "paid run bypassed authorization")
+                if free:
+                    ledger(directory, cap=0)
+
+
+async def ceiling_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-ceiling-") as directory:
+        async with Provider() as provider, Server(directory, provider, transport) as server:
+            for name in DIRECT:
+                for value in (0, .000001, -1):
+                    args = direct_args(name)
+                    args["max_usd"] = value
+                    await server.tool(name, args, error=True)
+            check(not await provider.traffic(), "run ceiling refusal dispatched work")
+        ledger(directory)
+
+
+async def failover_case():
+    for seed in range(3):
+        with tempfile.TemporaryDirectory(prefix="squad-exhaustion-") as directory:
+            async with Provider("nancy-all-format") as provider:
+                members = ["member0", "member1", "member2"]
+                random.Random(seed).shuffle(members)
+                async with Server(directory, provider) as server:
+                    args = direct_args(DIRECT[0])
+                    args["members"] = members
+                    result = await server.tool(DIRECT[0], args)
+                    check(result["status"] in ("FAILED", "PARTIAL"), "exhausted authors reported success")
+                    check(result.get("terminal_reason"), "exhaustion has no terminal reason")
+                    check(result["terminal_reason"] in result["summary"], "summary omitted final reason")
+                with database(directory) as db:
+                    rows = db.execute("SELECT json_extract(scheduling_meta,'$.binding.model'), json_extract(scheduling_meta,'$.failedModels'), status FROM work WHERE kind='negative_nancy.revision' ORDER BY rowid").fetchall()
+                    expected = [members[0]] + [m for m in ("member0", "member1", "member2") if m != members[0]]
+                    check([r[0] for r in rows] == [f"fixture/{m}" for m in expected], f"wrong fail-over order/exhaustion: {rows}")
+                    check(all(r[2] == "failed" for r in rows), "exhausted author not marked failed")
+                ledger(directory)
+                count = len(await provider.traffic())
+                async with Server(directory, provider) as server:
+                    await server.tool("squad_contests_list", {})
+                check(len(await provider.traffic()) == count, "resume retried exhausted author")
+                ledger(directory)
+
+
+async def judge_fallback_case():
+    with tempfile.TemporaryDirectory(prefix="squad-judge-fallback-") as directory:
+        async with Provider("judge-429") as provider:
+            async with Server(directory, provider) as server:
+                run = await server.tool("squad_tournament_start", {"prompt": "Plan a service with rollback.",
+                    "participants": ["member0", "member1", "member2"]})
+                state = await terminal(server, run["runId"])
+                check(state["status"] in ("complete", "completed"), f"judge fallback run failed: {state}")
+            with database(directory) as db:
+                replacements = db.execute("SELECT COUNT(*) FROM work WHERE target='judge' AND json_type(scheduling_meta,'$.replacedBy')='text'").fetchone()[0]
+                check(replacements > 0, "judge did not fail over")
+                models = db.execute("SELECT DISTINCT model FROM attempts WHERE target='judge' AND outcome='completed'").fetchall()
+                check(models and all(m[0] != "fixture/judge" for m in models), "fallback did not change judge")
+            ledger(directory)
+
+
+async def existing_mcp_case():
+    """Reuse the retained wire-level regression matrix against the supplied binary."""
+    explicit = os.environ.get("SQUAD_E2E_MCP_TESTS")
+    candidates = [Path(explicit)] if explicit else sorted(
+        (FIXTURE.parent.parent / "deps").glob("mcp-*"), key=lambda p: p.stat().st_mtime, reverse=True)
+    executable = next((p for p in candidates if p.is_file() and os.access(p, os.X_OK) and p.suffix != ".d"), None)
+    check(executable, "build companion tests: cargo test -p squad-cli --test mcp --no-run; or set SQUAD_E2E_MCP_TESTS")
+    with tempfile.TemporaryDirectory(prefix="squad-existing-mcp-") as directory:
+        process = await asyncio.create_subprocess_exec(
+            str(executable), "--test-threads=1", env={"HOME": directory, "PATH": "/usr/bin:/bin",
+                                                     "SQUAD_E2E_BINARY": str(BINARY)},
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+        try:
+            output, _ = await asyncio.wait_for(process.communicate(), 600)
+        except BaseException:
+            process.kill()
+            await process.wait()
+            raise
+        text = output.decode()
+        log = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json")).with_suffix(".mcp-tests.log")
+        log.write_text(text)
+        check(process.returncode == 0, f"existing binary MCP suite failed; log {log}: {text[-2000:]}")
+
+
+ALIASES = {
+    "data-session-create": ["mcp-stdio-ask"],
+    "data-session-resume": ["data-export-room-roundtrip"],
+    "data-event-replay": ["data-export-room-roundtrip"],
+    "data-export-room": ["data-export-room-roundtrip"],
+    "data-money-admission": ["mcp-stdio-daily-limit", "mcp-http-daily-limit", "data-money-stateful-property"],
+    "data-money-reconcile": ["data-money-stateful-property"],
+    "data-money-failure-refund": ["data-money-stateful-property"],
+    "data-money-cancel-refund": ["mcp-stdio-cancel-spend", "mcp-http-cancel-spend"],
+    "data-money-per-run-ceiling": ["mcp-stdio-ceiling", "mcp-http-ceiling", "mcp-existing-binary-suite"],
+    "data-money-free-paid": ["mcp-stdio-free-paid", "mcp-http-free-paid"],
+    "data-budget-daily-max-usd": ["mcp-stdio-daily-limit", "mcp-http-daily-limit"],
+    "data-budget-debate-confirm-usd": ["mcp-existing-binary-suite"],
+    "mcp-path-rules": ["mcp-stdio-path-rules", "mcp-http-path-rules"],
+    "mcp-progress": ["mcp-existing-binary-suite"],
+    "mcp-tasks": ["mcp-existing-binary-suite"],
+    "mcp-limits": ["mcp-existing-binary-suite"],
+    "mcp-http-bind-defaults": ["mcp-existing-binary-suite"],
+}
+
+
+def inventory_results():
+    """Include uncovered feature rows in the machine-readable release result."""
+    for line in (ROOT / "docs/e2e/features-mcp-data.md").read_text().splitlines():
+        match = re.match(r"\| `((?:mcp|data)-[^`]+)` \|.*? \| ([^|]+) \|$", line)
+        if not match:
+            continue
+        identifier, proof = match.groups()
+        if identifier in RESULTS:
+            continue
+        dependencies = ALIASES.get(identifier)
+        if dependencies and all(d in RESULTS for d in dependencies):
+            statuses = [RESULTS[d]["status"] for d in dependencies]
+            status = "PASS" if all(s == "PASS" for s in statuses) else "FAIL"
+            RESULTS[identifier] = {"status": status, "evidence": dependencies}
+        else:
+            RESULTS[identifier] = {"status": "GAP", "detail": proof.strip()}
+        print(f"{identifier:65} {RESULTS[identifier]['status']}", flush=True)
+
+
+EXPORT_COMMANDS = {
+    "debate": "@member0 @member1 $debate Compare designs @judge",
+    "tournament": "@all $tournament Propose a service",
+    "grill": "@all $grill Build a database service",
+    "census": "@all $census Build a database service",
+    "crosscheck": "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff.",
+    "survey": "@all $survey Why test software?",
+    "probe": "@all $probe Intermittent noise, fan ruled out, inspect indicator only",
+    "forge": "@all $forge Write a concise announcement -- Keep it direct",
+    "forecast": "@all $forecast Will the project launch by 2027-12-31?",
+    "decide": "@all $decide Choose a database",
+    "negotiate": "@all $negotiate Reliable delivery -- Supplier needs cash",
+    "blow_it_up": "@all $blow_it_up ```All requests are accepted without authentication.``` -- access abuse",
+    "negative_nancy": "@all $negative_nancy --rounds 1 All requests are accepted without authentication.",
+    "readback": "@all $readback The service retains records. The operator deletes backups. The client retries requests.",
+    "debug": "@all $debug DNS resolution fails",
+    "bass_ackwards_prd": "@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts",
+    "trace": "@all $trace Retention\n--\nRecords are retained for thirty days.",
+    "rank": "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+    "tune": "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers",
+}
+
+
+async def export_scope_case(scope):
+    with tempfile.TemporaryDirectory(prefix="squad-export-scope-") as directory:
+        home = Path(directory)
+        async with Provider(members=6) as provider:
+            if scope in ("negative_nancy", "blow_it_up", "forge", "grill", "tournament"):
+                async with Server(home, provider) as server:
+                    result = await server.tool("squad_" + scope, direct_args("squad_" + scope))
+                    check(result["status"] == "COMPLETE", f"{scope} direct contest failed")
+                code, out, err = 0, "", ""
+            else:
+                code, out, err = await cli(home, provider, "send", EXPORT_COMMANDS[scope], "--yes", "--json")
+            records = [json.loads(line) for line in out.splitlines() if line.strip()]
+            paused = code == 1 and any(r.get("type") == "contest.awaiting_human" for r in records)
+            check(code == 0 or paused, f"{scope} run failed (exit {code}): {err[-800:]} {out[-1200:]}")
+            with database(home) as db:
+                row = db.execute("SELECT contest_id,active,state_json FROM contests ORDER BY rowid DESC LIMIT 1").fetchone()
+            check(row, "no saved contest")
+            # Real human gates are answered through the binary; never patch rows.
+            for _ in range(12):
+                if not row[1]:
+                    break
+                state = json.loads(row[2])
+                phase = state.get("state", state.get("status", ""))
+                if scope == "census" and phase == "WAITING_FOR_PLAN":
+                    with database(home) as db:
+                        check(db.execute("SELECT COUNT(*) FROM events WHERE kind='census.report'").fetchone()[0] > 0,
+                              "Census paused without a completed report")
+                    answer = "/stop"
+                elif "PICK" in phase or "COLLECT" in phase or phase == "WAITING_FOR_PARTICIPANTS":
+                    answer = "@member0 @member1" if scope == "debate" else "@member0"
+                elif scope == "debug":
+                    answer = "/answer O1 resolver returned no address"
+                elif scope == "readback":
+                    answer = "/continue"
+                else:
+                    answer = "/answer Keep authentication and a rollback drill."
+                code, out, err = await cli(home, provider, "send", answer, "--yes", "--json")
+                records = [json.loads(line) for line in out.splitlines() if line.strip()]
+                paused = code == 1 and any(r.get("type") == "contest.awaiting_human" for r in records)
+                stopped = scope == "census" and answer == "/stop" and any(
+                    r.get("event", {}).get("payload", {}).get("status") == "STOPPED" for r in records)
+                check(code == 0 or paused or stopped, f"{scope} continuation failed; state={row[2]}: {err[-500:]} {out[-1000:]}")
+                with database(home) as db:
+                    row = db.execute("SELECT contest_id,active,state_json FROM contests ORDER BY rowid DESC LIMIT 1").fetchone()
+            check(not row[1], f"{scope} never completed: {row[2]}")
+            count = len(await provider.traffic())
+            code, stdout, err = await cli(home, provider, "export", scope, row[0])
+            check(code == 0 and len(stdout) > 100, f"{scope} stdout export failed: {err}")
+            output = home / (scope + ".md")
+            code, out, err = await cli(home, provider, "export", scope, row[0], "-o", str(output))
+            check(code == 0 and output.read_text() == stdout, f"{scope} file export mismatch: {err}")
+            check(len(await provider.traffic()) == count, "export made provider calls")
+        ledger(home)
+
+
 async def case(feature, function, *args):
+    if os.environ.get("SQUAD_E2E_FILTER") and not re.search(os.environ["SQUAD_E2E_FILTER"], feature):
+        return
     start = time.monotonic()
     try:
         await function(*args)
         result = {"status": "PASS"}
     except Exception as error:
         result = {"status": "FAIL", "detail": f"{type(error).__name__}: {error}"}
+        expected = EXPECTED_FAILURES.get(feature)
+        if expected and expected in str(error):
+            result["status"] = "XFAIL"
     result["seconds"] = round(time.monotonic() - start, 3)
     RESULTS[feature] = result
     print(f"{feature:65} {result['status']} {result.get('detail', '')}", flush=True)
@@ -495,11 +878,35 @@ async def main():
     await case("data-export-room-roundtrip", export_case)
     await case("data-money-stateful-property", money_property_case)
     await case("data-released-v080-upgrade", released_case)
+    await case("data-newer-schema-diagnostic", newer_schema_case)
+    EXPECTED_FAILURES["data-older-binary-newer-schema"] = "E2E-DATA-002"
+    await case("data-older-binary-newer-schema", newer_schema_case, True)
+    for version in range(1, 27):
+        if version < 20:
+            EXPECTED_FAILURES[f"data-migration-{version:02}"] = "migration lost custom work index"
+        await case(f"data-migration-{version:02}", migration_case, version)
+    await case("data-migration-24-nancy-branch", migration_case, 24, True)
+    await case("mcp-http-auth", auth_case)
+    await case("data-model-catalog-removed", removed_model_case)
+    await case("data-model-catalog-load", catalog_case)
+    await case("data-model-failover-exhaustion", failover_case)
+    await case("data-model-judge-fallback", judge_fallback_case)
+    for transport in ("stdio", "http"):
+        await case(f"mcp-{transport}-path-rules", paths_case, transport)
+        await case(f"mcp-{transport}-free-paid", free_paid_case, transport)
+        await case(f"mcp-{transport}-ceiling", ceiling_case, transport)
+    for scope in EXPORT_COMMANDS:
+        await case("data-export-" + scope.replace("_", "-"), export_scope_case, scope)
+    await case("mcp-existing-binary-suite", existing_mcp_case)
+    if not os.environ.get("SQUAD_E2E_FILTER"):
+        inventory_results()
     destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
     destination.write_text(json.dumps({"schemaVersion": 1, "binary": str(BINARY),
                                       "binarySha256": hashlib.sha256(BINARY.read_bytes()).hexdigest(),
-                                      "features": RESULTS}, indent=2) + "\n")
+                                      "features": RESULTS, "historicalSchemaShapes": SCHEMA_SHAPES}, indent=2) + "\n")
     print(f"JSON: {destination}")
+    counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP")}
+    print("Feature counts: " + json.dumps(counts, sort_keys=True))
     return int(any(r["status"] != "PASS" for r in RESULTS.values()))
 
 

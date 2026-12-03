@@ -26,7 +26,9 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
             return Err(rusqlite::Error::InvalidParameterName("squad-development-schema".into()));
         }
         if version > CURRENT_VERSION {
-            return Err(rusqlite::Error::InvalidQuery);
+            return Err(rusqlite::Error::InvalidParameterName(
+                "squad-newer-schema".into(),
+            ));
         }
         if version == 0 {
             tx.execute_batch(INITIAL)?;

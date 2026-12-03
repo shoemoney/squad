@@ -5,7 +5,9 @@ This does not infer test coverage. A row marked GAP remains a release gap.
 """
 from pathlib import Path
 import re
+import shutil
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCUMENT = ROOT / "docs/e2e/features-mcp-data.md"
@@ -62,6 +64,15 @@ def inventory():
             f"Schema v{version}: {migration.stem[5:]}; creates {', '.join(objects) or 'constraints/table rebuilds'}")
     add("data-migration-24", "crates/squad-store/src/schema.rs", 161,
         "Schema v24: follow-up contexts rebuild work while retaining indexes/triggers; v24 Nancy branch detected separately")
+    schema_file = "crates/squad-store/src/schema.rs"
+    current = re.search(r"CURRENT_VERSION: i64 = (\d+)", (ROOT / schema_file).read_text())
+    identifier = f"data-migration-{int(current[1]):02}"
+    if identifier not in rows:
+        add(identifier, schema_file, 5, "Current schema version requires its own migration row")
+    for struct, field, kind, line in structs("crates/squad-cli/src/args.rs"):
+        if struct in ("Export", "Mcp"):
+            add(f"{'mcp' if struct == 'Mcp' else 'data'}-option-{slug(struct)}-{slug(field)}",
+                "crates/squad-cli/src/args.rs", line, f"{struct}.{field}: `{kind.rstrip(',')}`")
     file = "crates/squad-protocol/src/parser/types.rs"
     text = (ROOT / file).read_text()
     block = re.search(r"pub enum ExportScope \{(.*?)\n\}", text, re.S)
@@ -95,9 +106,62 @@ def check():
     print(f"MCP/data inventory: {len(documented)} unique rows; all extracted features mapped")
 
 
+def self_test():
+    """Prove guard sensitivity by mutating an isolated miniature source tree."""
+    global ROOT, DOCUMENT
+    original_root, original_document = ROOT, DOCUMENT
+    mutations = [
+        ("crates/squad-cli/src/mcp/mod.rs", "\nasync fn squad_new_release_tool() {}\n"),
+        ("crates/squad-cli/src/mcp/types.rs", "\npub struct NewArgs {\n    pub new_field: bool,\n}\n"),
+        ("crates/squad-cli/src/mcp/backend.rs", '\nlet new_result = json!({"newOutputField": true});\n'),
+        ("crates/squad-store/migrations/0027_new.sql", "CREATE TABLE new_feature(id INTEGER);"),
+        ("crates/squad-cli/src/args.rs", "\npub struct Export {\n    pub format: String,\n}\n"),
+        ("crates/squad-protocol/src/config.rs", "\npub struct BudgetConfig {\n    pub per_run_ceiling: f64,\n}\n"),
+    ]
+    try:
+        for file, addition in mutations:
+            with tempfile.TemporaryDirectory(prefix="squad-inventory-mutation-") as temporary:
+                ROOT = Path(temporary)
+                files = {row[0] for row in inventory_at(original_root).values()}
+                files.update({"crates/squad-cli/src/mcp/tasks.rs", "crates/squad-cli/src/mcp/backend/modes.rs",
+                              "crates/squad-cli/src/mcp/backend.rs"})
+                for source in files:
+                    target = ROOT / source
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(original_root / source, target)
+                DOCUMENT = ROOT / "features.md"
+                DOCUMENT.write_text(original_document.read_text())
+                target = ROOT / file
+                # Insert before test-only code so the production extractor sees it.
+                text = target.read_text() if target.exists() else ""
+                target.write_text(addition + text)
+                try:
+                    check()
+                except AssertionError as error:
+                    if "no inventory row" not in str(error):
+                        raise
+                else:
+                    raise AssertionError("staleness guard missed mutation in " + file)
+    finally:
+        ROOT, DOCUMENT = original_root, original_document
+    print("MCP/data inventory: tool, input, output, migration, format and budget mutations all rejected")
+
+
+def inventory_at(root):
+    global ROOT
+    previous = ROOT
+    try:
+        ROOT = root
+        return inventory()
+    finally:
+        ROOT = previous
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--check"]:
         check()
+    elif sys.argv[1:] == ["--self-test"]:
+        self_test()
     else:
         for identifier, (file, line, behavior) in inventory().items():
             print(f"| `{identifier}` | `{file}:{line}` | {behavior} | GAP |")
