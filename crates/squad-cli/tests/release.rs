@@ -150,7 +150,7 @@ fn squad(root: &Path) -> Command {
 fn big_catalog() -> serde_json::Value {
     serde_json::json!({"data": [{"id": MODEL, "name": "Fixture reasoner", "context_length": 2000000,
         "top_provider": {"max_completion_tokens": 100000},
-        "supported_parameters": ["reasoning", "response_format"],
+        "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
         "pricing": {"prompt": "0.000001", "completion": "0.000002"}}]})
 }
 

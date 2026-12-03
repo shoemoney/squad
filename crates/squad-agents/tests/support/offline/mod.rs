@@ -278,7 +278,7 @@ pub fn catalog() -> Value {
 pub fn catalog_for(members: usize) -> Value {
     let mut data = (0..members).map(|i|format!("fixture/member{i}"))
         .chain(std::iter::once("fixture/judge".into()))
-        .map(|id|json!({"id":id,"name":"Synthetic fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        .map(|id|json!({"id":id,"name":"Synthetic fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
     if members < 12 {
         data.push(json!({
             "id":"perplexity/sonar-pro-search", "name":"Perplexity fixture",

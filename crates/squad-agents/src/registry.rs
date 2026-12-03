@@ -258,6 +258,7 @@ impl<'a> Registry<'a> {
             visible_ceiling: visible,
             published_output_limit: model.output_limit,
             supports_reasoning: model.supports_reasoning(),
+            supports_structured_output: model.supports_structured_output(),
             reasoning_effort: match effort {
                 ReasoningEffort::Low => WireEffort::Low,
                 ReasoningEffort::Medium => WireEffort::Medium,

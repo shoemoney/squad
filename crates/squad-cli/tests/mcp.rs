@@ -351,7 +351,7 @@ async fn tournament_provider() -> FakeOpenRouter {
             json!({
                 "id": id, "context_length": 2_000_000,
                 "top_provider": {"max_completion_tokens": 100_000},
-                "supported_parameters": ["reasoning", "response_format"],
+                "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
                 "pricing": {"prompt": "0.000001", "completion": "0.000002"}
             })
         })
@@ -1930,7 +1930,7 @@ async fn modes_reasoning_output_refusal_names_the_limit_without_provider_calls()
         .map(|id| {
             json!({
                 "id":id,"context_length":65536,"top_provider":{"max_completion_tokens":512},
-                "supported_parameters":["reasoning","response_format"],
+                "supported_parameters":["reasoning","response_format","structured_outputs"],
                 "pricing":{"prompt":"0.000001","completion":"0.000002"}
             })
         })
