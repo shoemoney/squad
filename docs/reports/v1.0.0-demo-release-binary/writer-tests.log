@@ -215,4 +215,3 @@ test writer_version::tests::old_unmarked_data_and_equal_version_reads_do_not_mut
 test writer_version::tests::upgrade_and_downgrade_preserve_highest_writer_and_keep_reads_available ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 90 filtered out; finished in 0.03s
-

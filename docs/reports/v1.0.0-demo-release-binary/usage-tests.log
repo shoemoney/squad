@@ -19,4 +19,3 @@ test widgets::participants::usage_tests::contest_usage_counts_attempts_once_and_
 test widgets::participants::usage_tests::absent_provider_usage_is_written_in_words_and_subcent_cost_is_visible ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.00s
-
