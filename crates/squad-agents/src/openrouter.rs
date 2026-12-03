@@ -987,7 +987,8 @@ impl OpenRouterClient {
             // even when the caller requested SSE. Preserve its billing receipt.
             if response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v|v.to_str().ok())
                 .is_some_and(|v|v.split(';').next().unwrap_or_default().trim().eq_ignore_ascii_case("application/json")) {
-                let value = bounded_json(response).await?;
+                let mut value = bounded_json(response).await?;
+                if response_error(&value).is_some() { value = self.redact_diagnostic(&value,0); }
                 if let Some(usage) = value.get("usage").filter(|u|!u.is_null()) {
                     let usage = serde_json::from_value(usage.clone()).map_err(|_|TransportError::MalformedEvent)?;
                     yield StreamEvent::Usage { attempt, usage };
@@ -1037,7 +1038,8 @@ impl OpenRouterClient {
                         yield StreamEvent::Complete { attempt };
                         return;
                     }
-                    let value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
+                    let mut value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
+                    if event.is_error || response_error(&value).is_some() { value = self.redact_diagnostic(&value,0); }
                     if let Some(usage) = value.get("usage").filter(|u| !u.is_null()) {
                         reasoning |= usage.pointer("/completion_tokens_details/reasoning_tokens").and_then(Value::as_u64).is_some_and(|n| n > 0);
                         let usage = serde_json::from_value(usage.clone()).map_err(|_| TransportError::MalformedEvent)?;

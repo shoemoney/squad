@@ -452,3 +452,41 @@ async fn catalog_and_generation_lookups_honor_metadata_cooldowns() {
     );
     assert_eq!(server.received_requests().await.unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn credentials_echoed_in_error_frame_metadata_never_reach_events() {
+    let server = MockServer::start().await;
+    let client =
+        OpenRouterClient::new(&format!("{}/metadata-redaction/", server.uri()), KEY).unwrap();
+    let frame = json!({"id":format!("gen-{KEY}"),"model":format!("fixture/{KEY}"),
+        "citations":[format!("https://example.invalid/{KEY}")],
+        "search_results":[{"url":format!("https://example.invalid/{KEY}")}],
+        "usage":{"prompt_tokens":1,"completion_tokens":1,"cost":0.001},
+        "error":{"code":401,"message":format!("Invalid credential {KEY}")}});
+    for sse in [false, true] {
+        server.reset().await;
+        let response = if sse {
+            ResponseTemplate::new(200)
+                .insert_header("content-type", "text/event-stream")
+                .set_body_string(format!("data: {frame}\n\ndata: [DONE]\n\n"))
+        } else {
+            ResponseTemplate::new(200).set_body_json(&frame)
+        };
+        Mock::given(method("POST"))
+            .respond_with(response)
+            .mount(&server)
+            .await;
+        let events = client
+            .stream(request(), CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert!(!format!("{events:?}").contains(KEY));
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e,StreamEvent::Usage {usage,..} if usage.cost==Some(0.001)))
+        );
+        assert!(events.iter().any(|e|matches!(e,StreamEvent::Metadata {generation_id:Some(id),..} if id=="gen-[REDACTED]")));
+        assert!(events.iter().any(|e|matches!(e,StreamEvent::AttemptFailed {error,..} if error.failure_kind()==Some(ProviderFailureKind::BadKey))));
+    }
+}

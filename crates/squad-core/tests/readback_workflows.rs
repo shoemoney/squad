@@ -500,7 +500,7 @@ impl Direct {
             .map(|a| a.model.clone())
             .chain(std::iter::once(f.config.judge.model.clone()))
             .collect::<Vec<_>>();
-        store.call(move|db|{for model in models{db.execute("INSERT INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]','2026-11-26T00:00:00Z')",[model])?;}Ok(())}).unwrap();
+        store.call(move|db|{for model in models{db.execute("INSERT INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\",\"response_format\",\"structured_outputs\"]','2026-11-26T00:00:00Z')",[model])?;}Ok(())}).unwrap();
         let bindings = f
             .config
             .agents

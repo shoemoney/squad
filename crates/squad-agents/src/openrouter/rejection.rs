@@ -101,7 +101,7 @@ impl OpenRouterClient {
                 .collect()
         }
     }
-    fn redact_diagnostic(&self, value: &Value, depth: u8) -> Value {
+    pub(super) fn redact_diagnostic(&self, value: &Value, depth: u8) -> Value {
         if depth >= 16 {
             return Value::String("[diagnostic nesting limit]".into());
         }

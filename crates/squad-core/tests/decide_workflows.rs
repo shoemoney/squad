@@ -370,7 +370,7 @@ async fn owned_run(generated: bool, fault: Fault) -> (Fixture, squad_store::Stor
         )))
         .collect::<BTreeMap<_, _>>();
     let b = bindings.clone();
-    store.call(move |db|{for x in b.values(){db.execute("INSERT OR IGNORE INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]','2026-11-26T00:00:00Z')",[x.model.as_str()])?;}Ok(())}).unwrap();
+    store.call(move |db|{for x in b.values(){db.execute("INSERT OR IGNORE INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\",\"response_format\",\"structured_outputs\"]','2026-11-26T00:00:00Z')",[x.model.as_str()])?;}Ok(())}).unwrap();
     let id = EventId::new();
     let roster = config
         .agents
