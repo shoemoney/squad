@@ -955,18 +955,7 @@ fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> 
 }
 
 fn is_deleted(dir: &Path) -> bool {
-    if dir.join(".deleted").exists() {
-        return true;
-    }
-    crate::export::open_readonly(dir)
-        .and_then(|db| {
-            db.query_row(
-                "SELECT deleted FROM session_lifecycle WHERE singleton=1",
-                [],
-                |r| r.get::<_, bool>(0),
-            )
-        })
-        .unwrap_or(false)
+    squad_store::session_lifecycle::is_deleted(dir)
 }
 fn custom_name(dir: &Path) -> Option<String> {
     crate::export::open_readonly(dir)

@@ -225,3 +225,50 @@ fn picker_mode_comes_from_contest_kind_and_returns_to_chat() {
         "chat"
     );
 }
+
+#[tokio::test]
+async fn stale_selection_cannot_recreate_a_deleted_room() {
+    for with_files in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let session = create(root.path());
+        let config = squad_protocol::SquadConfig::load_with_env(
+            &squad_protocol::config::LoadOptions {
+                env_file: Some("/dev/null".into()),
+                data_dir: Some(session.data_dir.clone()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: session.data_dir.clone(),
+            },
+            &std::collections::BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                ("SQUAD_MODEL_A".into(), "fixture/member0".into()),
+                ("SQUAD_JUDGE_MODEL".into(), "fixture/judge".into()),
+            ]),
+        )
+        .unwrap();
+        squad_cli::sessions::delete(&root.path().join("data"), &session.id, with_files).unwrap();
+        // Reproduce the selection/open gap deterministically. Any request to
+        // this closed local port would fail; retirement must precede resolution.
+        let client = squad_agents::openrouter::OpenRouterClient::new(
+            "http://127.0.0.1:9/api/v1/",
+            "fixture-key",
+        )
+        .unwrap();
+        let result = squad_core::room::RoomHandle::open_with_client(
+            config,
+            "main",
+            squad_protocol::OpenMode::OneShot,
+            client,
+        )
+        .await;
+        let error = match result {
+            Err(error) => error,
+            Ok(room) => {
+                room.shutdown().await.unwrap();
+                panic!("retired session reopened");
+            }
+        };
+        assert_eq!(error.code, squad_protocol::ErrorCode::SESSION_NOT_FOUND);
+        assert!(!session.data_dir.join("squad.db").exists());
+    }
+}

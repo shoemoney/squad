@@ -2,6 +2,40 @@
 //! the room lease. Daily accounting survives retirement in the same database.
 use rusqlite::Connection;
 
+/// Called after acquiring the room lease, before opening a writable store.
+/// Receipts cover interrupted cleanup; the retained ledger covers --with-files
+/// even when a stale selector recreates the removed directory.
+pub fn is_deleted(dir: &std::path::Path) -> bool {
+    if dir.join(".deleted").exists() {
+        return true;
+    }
+    if let Some(parent) = dir.parent()
+        && parent.file_name() == Some(std::ffi::OsStr::new("sessions"))
+        && let Some(root) = parent.parent()
+        && let Some(id) = dir.file_name()
+        && root
+            .join("deleted-sessions")
+            .join(id)
+            .join("ledger.db")
+            .exists()
+    {
+        return true;
+    }
+    let path = dir.join("squad.db");
+    if !path.exists() {
+        return false;
+    }
+    Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .and_then(|db| {
+            db.query_row(
+                "SELECT deleted FROM session_lifecycle WHERE singleton=1",
+                [],
+                |r| r.get(0),
+            )
+        })
+        .unwrap_or(false)
+}
+
 pub fn rename(db: &Connection, name: &str) -> rusqlite::Result<()> {
     if name.trim().is_empty()
         || name.chars().any(char::is_control)

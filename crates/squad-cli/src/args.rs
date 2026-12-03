@@ -1054,11 +1054,24 @@ mod malformed_export_matches {
 #[derive(Debug, clap::Subcommand)]
 pub enum SessionCommand {
     /// List saved sessions (also the default for `squad sessions`)
+    #[command(after_help = "Examples:\n  squad sessions list\n  squad sessions list --json")]
     List,
     /// Change a display name without rewriting conversation history
-    Rename { id: String, name: String },
+    #[command(
+        after_help = "Examples:\n  squad sessions rename <short-id> \"Project notes\"\n  squad sessions rename <short-id> \"Project notes\" --json"
+    )]
+    Rename {
+        /// Saved session UUID or unique prefix of at least 8 characters
+        id: String,
+        /// New display name (1 to 256 characters; quote names containing spaces)
+        name: String,
+    },
     /// Delete conversation data, retaining daily spend and exported files
+    #[command(
+        after_help = "Examples:\n  squad sessions delete <short-id>\n  squad sessions delete <short-id> --yes --json\n  squad sessions delete <short-id> --yes --with-files\nEnter keeps the session at the terminal prompt. JSON never prompts and requires --yes. Daily spend and external exports are retained."
+    )]
     Delete {
+        /// Saved session UUID or unique prefix of at least 8 characters
         id: String,
         /// Confirm deletion without a terminal prompt (required for scripts)
         #[arg(long)]
