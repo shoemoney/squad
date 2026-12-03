@@ -114,6 +114,11 @@
       "cause": "Cargo can run many complete multi-seat room fixtures in one process. The existing twelve-listener descriptor budget did not bound the CPU and SQLite fsync work of those rooms; target-level 20-thread load reproduced the coordinator\u2019s Tournament/Tune timeouts with active work still processing.",
       "fix": "Restore all original 15-second total guards. Bound native Tournament fixtures to one per process and Tune to two; reserve all nextest slots for three exhaustive Tournament cases. These preserve every provider/result/ledger assertion but remain insufficient on the explicitly forced stressed physical filesystem. Linux fixtures use isolated tmpfs; actual Mac after-results are unavailable. Native physical-disk timing sensitivity is unresolved, not claimed fixed.",
       "product_bug": false
+    },
+    "menu_detail_wide_overflow": {
+      "cause": "PRODUCT rendering bug: the dependency word wrapper can append a two-column final grapheme beyond a nearly full menu description row. The randomized Unicode input exposed right-edge overflow.",
+      "fix": "Use the existing grapheme-safe chrome wrapper for description height measurement and painting, preserving response text and all buffer safety assertions. Retain the generated proptest seed and add a short ASCII/wide-word example. Fixed-source confirmation pending.",
+      "product_bug": true
     }
   },
   "tests": {
@@ -3721,6 +3726,18 @@
         "hard-limits/mac-targets/before-timed/tournament_workflows"
       ],
       "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix"
+    },
+    "squad-tui::text_surfaces$arbitrary_content_on_major_room_surfaces": {
+      "cause": "menu_detail_wide_overflow",
+      "failed_runs": [
+        "hard-limits/final-attempt-02/verification-01",
+        "hard-limits/unicode-overflow/old-seed-replay"
+      ],
+      "passed_runs": [
+        "hard-limits/final-attempt-01/verification-01",
+        "hard-limits/final-attempt-01/verification-02"
+      ],
+      "disposition": "product fix pending focused and full revalidation"
     }
   },
   "hard_limit_review": "Original caps restored. First corrected one-thread suite green; next 16-thread suite exposed all-menu TUI CPU sensitivity. Both growing-history TUI scenarios now reserve all nextest slots. Three coordinator Mac cases reproduced in loaded 20-thread native targets; complete workflow fixture capacity is now two, pending after-results and fresh five-run confirmation."

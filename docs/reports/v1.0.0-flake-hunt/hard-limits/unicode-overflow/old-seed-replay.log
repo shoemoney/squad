@@ -1,0 +1,34 @@
+
+running 1 test
+test arbitrary_content_on_major_room_surfaces ... FAILED
+
+failures:
+
+---- arbitrary_content_on_major_room_surfaces stdout ----
+proptest: FileFailurePersistence::SourceParallel set, but failed to find lib.rs or main.rs
+
+thread 'arbitrary_content_on_major_room_surfaces' (3553185) panicked at crates/squad-tui/tests/text_surfaces.rs:93:13:
+overflow setup/menu 4 80x24 input="\"\u{b3852}$\u{7c6d1}_\u{e89b7}&¡?Ѩq6\u{b}\u{b}..-*\u{b}Ѩ/*\u{202e}F\u{7f}\u{1b}됓\u{5}<\0 \u{feff}.'Ⱥj^&v$9jnȺ\t3\u{3}G\u{3753f}/\u{720c4}\u{74468}p1*\u{65636}\u{b75ef}{\u{ff56d}&?.\0\u{77760}\u{4}<(\"\u{3ddeb}\u{feff}�.\u{b206f}¥\u{1c0d7}\u{4892e}<]\t?#\\\0𥉷/?,\tVȺ\u{3763c}\u{feff}\r\u{bc76b}\u{b}\u{828c0}𜷇'$𢨿" (79,5): "\u{3763c}"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'arbitrary_content_on_major_room_surfaces' (3553185) panicked at crates/squad-tui/tests/text_surfaces.rs:93:13:
+overflow setup/menu 4 80x24 input="\"\u{b3852}$\u{7c6d1}_\u{e89b7}&¡?Ѩq6\u{b}\u{b}..-*\u{b}Ѩ/*\u{202e}F\u{7f}\u{1b}됓\u{5}<\0 \u{feff}.'Ⱥj^&v$9jnȺ\t3\u{3}G\u{3753f}/\u{720c4}\u{74468}p1*\u{65636}\u{b75ef}{\u{ff56d}&?.\0\u{77760}\u{4}<(\"\u{3ddeb}\u{feff}�.\u{b206f}¥\u{1c0d7}\u{4892e}<]\t?#\\\0𥉷/?,\tVȺ\u{3763c}\u{feff}\r\u{bc76b}\u{b}\u{828c0}𜷇'$𢨿" (79,5): "\u{3763c}"
+
+thread 'arbitrary_content_on_major_room_surfaces' (3553185) panicked at crates/squad-tui/tests/text_surfaces.rs:93:13:
+overflow setup/menu 4 80x24 input="\"\u{b3852}$\u{7c6d1}_\u{e89b7}&¡?Ѩq6\u{b}\u{b}..-*\u{b}Ѩ/*\u{202e}F\u{7f}\u{1b}됓\u{5}<\0 \u{feff}.'Ⱥj^&v$9jnȺ\t3\u{3}G\u{3753f}/\u{720c4}\u{74468}p1*\u{65636}\u{b75ef}{\u{ff56d}&?.\0\u{77760}\u{4}<(\"\u{3ddeb}\u{feff}�.\u{b206f}¥\u{1c0d7}\u{4892e}<]\t?#\\\0𥉷/?,\tVȺ\u{3763c}\u{feff}\r\u{bc76b}\u{b}\u{828c0}𜷇'$𢨿" (79,5): "\u{3763c}"
+proptest: Aborting shrinking after the PROPTEST_MAX_SHRINK_ITERS environment variable or ProptestConfig.max_shrink_iters iterations (set 4 to a large(r) value to shrink more; current configuration: 4 iterations)
+
+thread 'arbitrary_content_on_major_room_surfaces' (3553185) panicked at crates/squad-tui/tests/text_surfaces.rs:271:1:
+Test failed: overflow setup/menu 4 80x24 input="\"\u{b3852}$\u{7c6d1}_\u{e89b7}&¡?Ѩq6\u{b}\u{b}..-*\u{b}Ѩ/*\u{202e}F\u{7f}\u{1b}됓\u{5}<\0 \u{feff}.'Ⱥj^&v$9jnȺ\t3\u{3}G\u{3753f}/\u{720c4}\u{74468}p1*\u{65636}\u{b75ef}{\u{ff56d}&?.\0\u{77760}\u{4}<(\"\u{3ddeb}\u{feff}�.\u{b206f}¥\u{1c0d7}\u{4892e}<]\t?#\\\0𥉷/?,\tVȺ\u{3763c}\u{feff}\r\u{bc76b}\u{b}\u{828c0}𜷇'$𢨿" (79,5): "\u{3763c}".
+minimal failing input: input = "\"\u{b3852}$\u{7c6d1}_\u{e89b7}&¡?Ѩq6\u{b}\u{b}..-*\u{b}Ѩ/*\u{202e}F\u{7f}\u{1b}됓\u{5}<\0 \u{feff}.'Ⱥj^&v$9jnȺ\t3\u{3}G\u{3753f}/\u{720c4}\u{74468}p1*\u{65636}\u{b75ef}{\u{ff56d}&?.\0\u{77760}\u{4}<(\"\u{3ddeb}\u{feff}�.\u{b206f}¥\u{1c0d7}\u{4892e}<]\t?#\\\0𥉷/?,\tVȺ\u{3763c}\u{feff}\r\u{bc76b}\u{b}\u{828c0}𜷇'$𢨿", size = 0
+	successes: 0
+	local rejects: 0
+	global rejects: 0
+
+
+
+failures:
+    arbitrary_content_on_major_room_surfaces
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.72s
+

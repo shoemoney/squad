@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 9cc7f997a38a3ca0e96ad31e976bde0aecd18bb8a4c61533882463bd91c0b417 # shrinks to input = ";\u{beaa4}𧓉\u{59254}$'$\\\u{e3b2f}%\\,*{\\ậ쉞u<{\"\u{bdd97}q�\u{66d2c}\u{8fecf}Ⱥ&N{V\u{5efa0}\tv&疺🕴F\u{10a3a3}h'{\u{dd9c4}$\u{839c2}'\u{a8810}<^`?<{êcE*'<\u{1ecde}`\u{92ae5}w\u{b}\u{4}\u{7f}Ѩ&{/\"\tȺ:k\u{7f6dc}Ⱥ $\u{15774}🕴&b9{敜\u{2}/#|.\u{a5aae}¥U\u{b}w\u{3}j\u{202e}=\u{8aef1}<\u{5}8\u{c3035}\u{3f5b0}", size = 2
+cc 5ac69886de0d543f7edb2a70177d40e65b7d1cef081597980f6fe0e5644dbfdf # shrinks to input = "\"\u{b3852}$\u{7c6d1}_\u{e89b7}&¡?Ѩq6..-*Ѩ/*F\u{1b}\u{5}< .'Ⱥj^&v$9jnȺ\t3\u{3}G\u{3753f}/\u{720c4}\u{74468}p1*\u{65636}\u{b75ef}{\u{ff56d}&?.\0\u{77760}\u{4}<(\"\u{3ddeb}\u{feff}�.\u{b206f}¥\u{1c0d7}\u{4892e}<]\t?#\\\0𥉷/?,\tVȺ\u{3763c}\u{feff}\r\u{bc76b}\u{b}\u{828c0}𜷇'$𢨿", size = 0

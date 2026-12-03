@@ -1,0 +1,7 @@
+{
+  "build_revision": "a2c8329cbbdedfb2d0110f2e51bae1899e69b152",
+  "test": "squad-tui::text_surfaces$arbitrary_content_on_major_room_surfaces",
+  "exit_code": 101,
+  "source": "pre-fix executable; persisted generated proptest seed",
+  "weakening": "none"
+}

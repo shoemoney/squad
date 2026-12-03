@@ -99,9 +99,7 @@ impl<A: Clone> Menu<A> {
                 .get(&self.selected)
                 .map(|reason| format!("Unavailable: {reason}"))
                 .unwrap_or_else(|| o.description.clone());
-            Paragraph::new(description)
-                .wrap(Wrap { trim: true })
-                .line_count(width.saturating_sub(4).max(1))
+            wrapped_description(&description, width.saturating_sub(4).max(1)).len()
         });
         (title
             + self.visible_indices().len()
@@ -290,13 +288,11 @@ impl<A: Clone> Menu<A> {
                     .map(|o| o.description.clone())
                     .unwrap_or_default()
             });
+        let detail_lines = wrapped_description(&description, area.width.saturating_sub(4).max(1));
         let detail_estimate = if description.is_empty() {
             0
         } else {
-            Paragraph::new(description.as_str())
-                .wrap(Wrap { trim: true })
-                .line_count(area.width.saturating_sub(4).max(1))
-                + 1
+            detail_lines.len() + 1
         };
         let visible = self.visible_indices();
         let folded = visible.contains(&self.options.len());
@@ -337,9 +333,8 @@ impl<A: Clone> Menu<A> {
         let detail_rows = if description.is_empty() {
             0
         } else {
-            Paragraph::new(description.as_str())
-                .wrap(Wrap { trim: true })
-                .line_count(area.width.saturating_sub(4).max(1))
+            detail_lines
+                .len()
                 .min(usize::from(body_height.saturating_sub(3))) as u16
         };
         let list_height = body_height.saturating_sub(detail_rows + u16::from(detail_rows > 0));
@@ -458,14 +453,10 @@ impl<A: Clone> Menu<A> {
         // Details occupy a separate bounded area after the list. Changing selection
         // never inserts rows between actions or moves their keys and names.
         if spare > 0 && !description.is_empty() {
-            let detail_height = Paragraph::new(description.as_str())
-                .wrap(Wrap { trim: true })
-                .line_count(area.width.saturating_sub(4).max(1))
-                .min(spare) as u16;
+            let detail_height = detail_lines.len().min(spare) as u16;
             let detail_y = body_y + used_list_height + 1;
-            Paragraph::new(description.as_str())
+            Paragraph::new(detail_lines)
                 .style(theme.quiet_chrome())
-                .wrap(Wrap { trim: true })
                 .render(
                     Rect::new(
                         area.x + 4,
@@ -673,6 +664,12 @@ impl<A: Clone> Step<A> {
             }
         }
     }
+}
+
+fn wrapped_description(text: &str, width: u16) -> Vec<Line<'static>> {
+    // Measure and paint the same safe rows. Paragraph's word wrapper can put a
+    // final two-column grapheme beyond the right edge of a nearly full row.
+    crate::markdown::wrap_chrome_lines(&ratatui::text::Text::from(text).lines, usize::from(width))
 }
 
 pub(crate) fn compact_text(text: &str, width: usize) -> String {

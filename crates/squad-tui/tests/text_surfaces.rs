@@ -42,7 +42,8 @@ fn inputs() -> Vec<String> {
     ]
     .into_iter()
     .map(str::to_owned)
-    .chain(["x".repeat(65_536)])
+    // A final wide grapheme must wrap before the menu detail area's last cell.
+    .chain([format!("{}a界", "a ".repeat(37)), "x".repeat(65_536)])
     .collect()
 }
 fn app() -> App {
