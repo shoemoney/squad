@@ -4,6 +4,10 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Installer: stop refusing a stock Mac. macOS has no `xz` command, and its system `tar` unpacks `.tar.xz` by itself, so `xz` is now required only when `tar` cannot read the archive alone (Linux still gets the package hint).
+
 ## [0.9.0-beta.1] - 2026-12-03
 
 - Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.
