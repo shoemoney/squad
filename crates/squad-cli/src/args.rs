@@ -226,6 +226,9 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Generate a shell completion script without configuration or provider calls
+    #[command(
+        after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad"
+    )]
     Completions {
         #[arg(value_enum)]
         shell: clap_complete::Shell,

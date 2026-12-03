@@ -128,6 +128,10 @@ def discovery(room):
     assert 'Usage:' in out.stdout and 'Exit codes:' in out.stdout and not out.stderr
     out = room.invoke('--version')
     assert out.stdout.startswith('squad') and not out.stderr
+    out = room.invoke('-h')
+    assert 'Usage:' in out.stdout and not out.stderr
+    out = room.invoke('-V')
+    assert out.stdout.startswith('squad ') and not out.stderr
     out = room.invoke('modes')
     assert len(out.stdout.splitlines()) == 19 and not out.stderr
     records = room.invoke('--json', 'modes', json_output=True)
@@ -344,7 +348,7 @@ def mode_run(room, mode, fallback=False):
     args = ['send', MATERIAL[mode], '--yes', '--json']
     if mode == 'tournament':
         args += ['--tournament-entry-tokens', '256']
-    records = room.invoke(*args, code=None, json_output=True)
+    records = room.invoke(*args, code=1 if mode == 'debug' else None, json_output=True)
     assert any(r['type'] == 'ack' for r in records), records
     for _ in range(12):
         with room.db() as db:
@@ -399,6 +403,36 @@ def paths(room):
     # HOME is isolated and used for the ordinary default when XDG is absent.
     room.invoke('doctor', default_data=False)
     assert list(room.home.rglob('squad.jsonl'))
+
+
+@case('nancy_options')
+def nancy_options(room):
+    for options in ('--rounds 0', '--rounds 6', '--rounds nope', '--author absent', '--rounds', '--author'):
+        rows = room.invoke('send', '@all $negative_nancy ' + options,
+                           '--json', code=2, json_output=True)
+        assert rows[-1]['error']['code'] == 'INVALID_COMMAND'
+    room.invoke('send', '@all $negative_nancy --rounds 1 --author member0 Deploy without a rollback plan',
+                '--yes', '--json', json_output=True)
+    with room.db() as db:
+        setup = json.loads(db.execute("SELECT payload FROM events WHERE kind='negative_nancy.setup' ORDER BY seq DESC LIMIT 1").fetchone()[0])
+        assert setup['settings']['rounds'] == 1 and setup['settings']['author'] == 'member0', setup
+        contest_id, active, raw = db.execute('SELECT contest_id,active,state_json FROM contests ORDER BY rowid DESC LIMIT 1').fetchone()
+        assert not active and json.loads(raw)['state'] == 'COMPLETE'
+    result = room.root / 'nancy-options.md'
+    room.invoke('export', 'negative_nancy', contest_id, '-o', result)
+    assert result.stat().st_size > 50
+
+
+@case('catalog_free')
+def catalog_free(room):
+    rows = room.invoke('catalog', 'prove', '--free', '--json', json_output=True)
+    text = rows[0]['text']
+    assert rows[0]['command'] == 'catalog.prove'
+    raw = text.split('RFC 7396 JSON merge patch for catalog.json:\n')[1].split('\nNext:')[0]
+    models = json.loads(raw)['models']
+    assert models, text
+    assert all(model['proven'][key] is True for model in models.values()
+               for key in ('ballot', 'attack', 'ruling', 'revise')), models
 
 
 @case('catalog_proof')
@@ -532,7 +566,7 @@ def interrupt(room):
         assert any(row['type'] == 'ack' for row in records)
         assert all(row['schemaVersion'] == 1 for row in records)
         with room.db() as db:
-            assert db.execute("SELECT COUNT(*) FROM work WHERE status IN ('pending','running')").fetchone()[0] == 0
+            assert db.execute("SELECT COUNT(*) FROM work WHERE status IN ('queued','running')").fetchone()[0] == 0
     finally:
         if process.poll() is None:
             process.kill()
@@ -572,7 +606,7 @@ def plan(room):
     assert records[-1]['markdown'] == output.read_text()
     goal = room.root / 'goal.txt'
     goal.write_text('Build a task service')
-    for args, stdin in [(('--file', goal), None), (('-',), 'Build a task service')]:
+    for args, stdin in [(('--file', goal), None), (('-', '--output', room.root / 'stdin-prd.md'), 'Build a task service')]:
         rows = room.invoke('run', 'plan', *args, '--json', stdin=stdin, json_output=True, timeout=240)
         saved = Path(rows[-1]['path'])
         assert rows[-1]['type'] == 'plan.saved' and saved.read_text() == rows[-1]['markdown']
@@ -595,7 +629,7 @@ def main():
         start = time.monotonic()
         commands = []
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
-            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'failover': 'attack-fallback'}.get(name, 'happy')
+            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback'}.get(name, 'happy')
             try:
                 with fixture(args.fixture, scenario) as env:
                     room = Room(args.binary, Path(root), env)

@@ -93,6 +93,14 @@ def derive():
     text = (ROOT / path).read_text().split('#[cfg(test)]')[0]
     for title in re.findall(r'title: "([^"\n]+)"', text):
         rows.append(dict(id='tui.palette.' + re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-'), feature=title, area='tui', source=location(path, 'title: "' + title)))
+    for source in sorted((ROOT / 'crates/squad-protocol/src/parser').glob('*.rs')):
+        if 'test' in source.name:
+            continue
+        text = source.read_text().split('#[cfg(test)]')[0]
+        for flag in sorted(set(re.findall(r'"(--[a-z][a-z-]*)"', text))):
+            relative = str(source.relative_to(ROOT))
+            rows.append(dict(id='cli.input.flag.' + flag[2:], feature='Human command option ' + flag,
+                             area='cli', source=location(relative, '"' + flag + '"')))
     # Palette also derives one action per binding/slash/mode/setting.
     for row in list(rows):
         if row['id'].startswith(('tui.key.', 'tui.slash.', 'mode.', 'verb.', 'setting.')):

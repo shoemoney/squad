@@ -66,3 +66,9 @@ line numbers intentionally regenerate after formatting or integration merges.
 
 Shell lint: `shellcheck scripts/e2e/run-all.sh` (validated with 0.12.0, including
 SC2337). The wrapper works with Bash 3.2 as well as newer Bash.
+
+`collect.py RESULT.json [FOCUSED.json ...] --output DIR` archives full runner
+outputs in `cli-process-evidence.json.gz` and writes a compact `cli-results.json`
+with channel sizes/hashes, test results and current inventory ownership. Earlier
+runs remain in the archive; focused reruns replace only their named test in the
+summary. GAPs still produce a failing collector exit status.
