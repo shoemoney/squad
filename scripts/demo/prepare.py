@@ -278,7 +278,11 @@ def main():
         else:
             command = [a.binary, '--env-file', '/dev/null', '--no-catalog-update']
             command += ['models'] if a.slate == 'models' else ['mcp', '--help']
-            subprocess.run(command, check=True)
+            if a.slate == 'mcp':
+                output = subprocess.check_output(command, text=True)
+                print('\n'.join(output.splitlines()[:4]), flush=True)
+            else:
+                subprocess.run(command, check=True)
         input()
         return
     if a.resume_live:
