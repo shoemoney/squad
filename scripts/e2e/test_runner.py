@@ -3,6 +3,7 @@
 import json
 import copy
 import sqlite3
+import shutil
 from types import SimpleNamespace
 import os
 from pathlib import Path
@@ -13,9 +14,12 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.dont_write_bytecode = True
+sys.pycache_prefix = str(Path(tempfile.gettempdir()) / f'squad-e2e-source-{os.getpid()}')
 import inventory
 from acceptance import aggregate_green, final_green, validate_report
 from artifact import Artifact, IdentityError, digest
+from manifest import capture as capture_manifest, recorded_mapping
 from collect import pinned_identity
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
 from suite import Room
@@ -36,6 +40,7 @@ class InstalledRunner(unittest.TestCase):
         script.write_text('#!' + sys.executable + '\n' +
                           'import json,os,sys,hashlib\nfrom pathlib import Path\n' +
                           'identity=json.loads(Path(os.environ["SQUAD_E2E_IDENTITY"]).read_text())\n' +
+                          'manifest=json.loads(Path(os.environ["SQUAD_E2E_MANIFEST"]).read_text())\n' +
                           'assert sys.argv[1] == os.environ["SQUAD_BIN"] == os.environ["SQUAD_E2E_BINARY"] == identity["executionBinary"]\n' +
                           'rows=json.loads(Path(os.environ["SQUAD_E2E_REQUIRED_REGISTRY"]).read_text())\n' +
                           'for r in rows:r.update(status=' + repr(status) + ',test="seed")\n' +
@@ -44,7 +49,7 @@ class InstalledRunner(unittest.TestCase):
                           'fixture=os.environ.get("SQUAD_E2E_FIXTURE")\n' +
                           'fi={"path":str(Path(fixture).resolve()),"sha256":hashlib.sha256(Path(fixture).read_bytes()).hexdigest()} if fixture and Path(fixture).is_file() else None\n' +
                           ('fi=None\n' if mutation == 'ignore-fixture' else '') +
-                          'p.write_text(json.dumps({**identity,"identity":identity,"runValid":True,"fixtureIdentity":fi,"features":rows,"tests":{"seed":{"status":"PASS","commands":[{"exit":0,"binarySha256":identity["binarySha256"]}]}}}))\n' +
+                          'p.write_text(json.dumps({**identity,"identity":identity,"manifest":manifest,"runValid":True,"fixtureIdentity":fi,"features":rows,"tests":{"seed":{"status":"PASS","commands":[{"exit":0,"binarySha256":identity["binarySha256"]}]}}}))\n' +
                           'print("JSON results: "+str(p))\n')
         script.chmod(0o700)
         return str(script)
@@ -95,15 +100,67 @@ class InstalledRunner(unittest.TestCase):
         return dict(binary=str(self.binary), executionBinary=str(self.binary), binarySha256=digest(self.binary),
                     binaryVersion='seeded', sourceCommit='0'*40, identityValid=True)
 
-    def seeded_report(self):
+    def seeded_report(self, root=inventory.ROOT):
         identity = self.identity()
         required = inventory.derive()
+        coverage = json.loads((HERE/'coverage.json').read_text())
+        manifest = capture_manifest(identity, None, required, coverage, inventory.NOT_APPLICABLE, root=root)
         rows = [dict(r, status='NOT_APPLICABLE' if r['id'] in inventory.NOT_APPLICABLE else 'PASS',
-                     reason=inventory.NOT_APPLICABLE.get(r['id']), test='seed') for r in required]
+                     reason=inventory.NOT_APPLICABLE.get(r['id']), test=coverage.get(r['id'],'seed')) for r in required]
         report = dict(identity, identity=identity, features=rows,
+                      manifest=manifest,
                       runValid=True, headlessDriverSha256=digest(HERE/'suite.py'),
-                      tests={'seed': {'status':'PASS', 'commands':[{'exit':0,'binarySha256':identity['binarySha256']}]}})
+                      tests={name: {'status':'PASS', 'commands':[{'exit':0,'binarySha256':identity['binarySha256'],
+                                                              'args':[], 'stdout':'', 'stderr':''}]}
+                             for name in set(coverage.values()) | {'seed'}})
         return required, identity, report
+
+    def recorded_checkout(self):
+        root = self.root/'isolated checkout'
+        shutil.copytree(HERE, root/'scripts/e2e', ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+        for source in (inventory.ROOT/'crates').glob('*/src/**/*.rs'):
+            destination = root/source.relative_to(inventory.ROOT)
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(source,destination)
+        required,identity,report = self.seeded_report(root)
+        recorded = self.root/'recorded.json';recorded.write_text(json.dumps(report))
+        command = [sys.executable,str(root/'scripts/e2e/collect.py'),str(recorded),'--output']
+        baseline = subprocess.run(command+[str(self.root/'baseline')],capture_output=True,text=True,timeout=30)
+        self.assertEqual(baseline.returncode,0,baseline.stderr)
+        return root, report, command
+
+    def test_collector_refuses_helper_assertion_edited_after_recording(self):
+        root,report,command = self.recorded_checkout()
+        helper = root/'scripts/e2e/observations.py'
+        before = helper.read_text()
+        after = before.replace("assert output.stdout == '' and output.stderr == ''", 'assert True')
+        self.assertNotEqual(before,after)
+        helper.write_text(after)
+        output = self.root/'changed helper'
+        result = subprocess.run(command+[str(output)],capture_output=True,text=True,timeout=30)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('run manifest files changed',result.stderr)
+        self.assertIn('observations.py',result.stderr)
+        self.assertFalse((output/'cli-results.json').exists())
+
+    def test_collector_refuses_new_feature_mapped_to_an_old_passing_case(self):
+        root,report,command = self.recorded_checkout()
+        feature = 'cli.command.squad.seeded-contract'
+        surface = root/'scripts/e2e/cli-surface.json'
+        rows = json.loads(surface.read_text())
+        rows.append(dict(id=feature,feature='squad seeded-contract',area='cli'))
+        surface.write_text(json.dumps(rows))
+        coverage = root/'scripts/e2e/coverage.json'
+        mapping = json.loads(coverage.read_text());mapping[feature]='send_resume_export'
+        coverage.write_text(json.dumps(mapping))
+        self.assertEqual(report['tests']['send_resume_export']['status'],'PASS')
+        with self.assertRaisesRegex(AssertionError,'did not exist in the run manifest'):
+            recorded_mapping(report['manifest'],feature,'send_resume_export')
+        output = self.root/'new contract'
+        result = subprocess.run(command+[str(output)],capture_output=True,text=True,timeout=30)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('run manifest files changed',result.stderr)
+        self.assertFalse((output/'cli-results.json').exists())
 
     def test_binary_swap_mid_run_fails_and_invalidates_identity(self):
         marker = self.root / 'version captured'

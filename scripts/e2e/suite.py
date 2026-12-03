@@ -23,6 +23,11 @@ import traceback
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Read local modules from pinned source, never a stale shared bytecode cache.
+sys.dont_write_bytecode = True
+sys.pycache_prefix = str(Path(tempfile.gettempdir()) / f'squad-e2e-source-{os.getpid()}')
+from manifest import capture as capture_manifest, package_files, validate as validate_manifest
+IMPORTED_PACKAGE = package_files()
 import inventory
 from artifact import Artifact, IdentityError, digest, load_identity
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
@@ -815,12 +820,26 @@ def main():
     parser.add_argument('binary', nargs='?')
     parser.add_argument('--fixture')
     parser.add_argument('--identity-file', help=argparse.SUPPRESS)
+    parser.add_argument('--manifest-file', help=argparse.SUPPRESS)
     parser.add_argument('--output', default=os.environ.get('SQUAD_E2E_RESULTS', 'e2e-results.json'))
     parser.add_argument('--case', action='append', dest='selected')
     args = parser.parse_args()
     args.binary = candidate_binary(parser, args.binary)
     args.fixture = fixture_binary(args.binary, args.fixture)
     artifact = Artifact(args.binary, load_identity(args.identity_file) if args.identity_file else None)
+    registry = inventory.derive()
+    coverage = json.loads((inventory.HERE / 'coverage.json').read_text())
+    manifest = (json.loads(Path(args.manifest_file).read_text()) if args.manifest_file else
+                capture_manifest(artifact.identity, args.fixture, registry, coverage, inventory.NOT_APPLICABLE,
+                                 imported_package=IMPORTED_PACKAGE))
+    validate_manifest(manifest, artifact.identity, registry, coverage, inventory.NOT_APPLICABLE)
+    output = Path(args.output).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path = output.with_suffix(output.suffix + '.manifest.json')
+    manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
+    registry = manifest['contract']['registry']
+    coverage = manifest['contract']['coverage']
+    exclusions = manifest['contract']['notApplicable']
     headless_hash = digest(__file__)
     args.binary = artifact.execution
     print('Candidate: ' + json.dumps(artifact.identity, sort_keys=True), flush=True)
@@ -859,22 +878,24 @@ def main():
         print(f'{name:32} {results[name]["status"]}', flush=True)
         if results[name]['status'] == 'FAIL':
             print(results[name]['error'][:3000], file=sys.stderr, flush=True)
-    coverage = json.loads((inventory.HERE / 'coverage.json').read_text())
     try:
         artifact.verify()
     except IdentityError as error:
         identity_error = str(error)
-    if digest(__file__) != headless_hash:
-        identity_error = 'headless assertion code changed during the run'
+    try:
+        validate_manifest(manifest, artifact.identity, inventory.derive(),
+                          json.loads((inventory.HERE / 'coverage.json').read_text()), inventory.NOT_APPLICABLE)
+    except (AssertionError, OSError, KeyError) as error:
+        identity_error = str(error)
     if identity_error:
         for result in results.values():
             if result['status'] == 'PASS':
-                result.update(status='FAIL', error='binary identity invalidated: ' + identity_error)
+                result.update(status='FAIL', error='run invalidated: ' + identity_error)
     features = []
-    for row in inventory.derive():
+    for row in registry:
         test = coverage.get(row['id']) if row['area'] == 'cli' else None
         status = 'DELEGATED' if row['area'] != 'cli' else 'GAP'
-        reason = inventory.NOT_APPLICABLE.get(row['id'])
+        reason = exclusions.get(row['id'])
         if reason:
             status = 'NOT_APPLICABLE'
         if test:
@@ -885,13 +906,12 @@ def main():
     print('\nFEATURE ID | OWNER | RESULT')
     for row in features:
         print(f'{row["id"]} | {row["area"]} | {row["status"]}')
-    output = Path(args.output).resolve()
-    output.parent.mkdir(parents=True, exist_ok=True)
     counts = {status: sum(row['status'] == status for row in features) for status in ('PASS', 'FAIL', 'GAP', 'NOT_RUN', 'DELEGATED', 'NOT_APPLICABLE', 'NEEDS_DEV_BUILD')}
     report = dict(artifact.identity, identity=dict(artifact.identity), scope='cli',
+                  manifest=manifest, manifestPath=str(manifest_path),
                   headlessDriverSha256=headless_hash, runValid=identity_error is None,
                   binarySelector='SQUAD_BIN' if os.environ.get('SQUAD_BIN') else 'argument',
-                  fixture=args.fixture, fixtureIdentity=dict(path=args.fixture, sha256=digest(args.fixture)) if args.fixture else None,
+                  fixture=args.fixture, fixtureIdentity=manifest['contract']['fixture'],
                   counts=counts, tests=results, features=features, identityError=identity_error)
     output.write_text(json.dumps(report, indent=2) + '\n')
     print(f'JSON results: {output}')

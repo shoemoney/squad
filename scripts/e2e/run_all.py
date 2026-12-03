@@ -10,13 +10,17 @@ import subprocess
 import sys
 import tempfile
 
+sys.dont_write_bytecode = True
+sys.pycache_prefix = str(Path(tempfile.gettempdir()) / f'squad-e2e-source-{os.getpid()}')
+from manifest import capture as capture_manifest, package_files, validate as validate_manifest
+IMPORTED_PACKAGE = package_files()
 import inventory
 from acceptance import aggregate_green, final_green, validate_report
 from artifact import Artifact, IdentityError, digest
 from suite import candidate_binary, fixture_binary
 
 
-def run_owner(area, artifact, fixture, directory, identity_file, required, override=None):
+def run_owner(area, artifact, fixture, directory, identity_file, manifest_file, manifest, required, override=None):
     names = ['run-tui.sh'] if area == 'tui' else ['run-mcp-data.sh', 'run-mcp.sh']
     runner = Path(override) if override else next((inventory.HERE / n for n in names if (inventory.HERE / n).is_file()), None)
     if not runner or not runner.is_file() or not os.access(runner, os.X_OK):
@@ -26,6 +30,7 @@ def run_owner(area, artifact, fixture, directory, identity_file, required, overr
     registry.write_text(json.dumps(required, indent=2) + '\n')
     env = dict(os.environ, SQUAD_BIN=artifact.execution, SQUAD_E2E_BINARY=artifact.execution,
                SQUAD_E2E_RESULTS=str(output), SQUAD_E2E_IDENTITY=str(identity_file),
+               SQUAD_E2E_MANIFEST=str(manifest_file),
                SQUAD_E2E_REQUIRED_REGISTRY=str(registry), UV_OFFLINE='1')
     if fixture:
         env['SQUAD_E2E_FIXTURE'] = fixture['path']
@@ -51,7 +56,7 @@ def run_owner(area, artifact, fixture, directory, identity_file, required, overr
     raw_features = evidence.get('features', [])
     raw_features = raw_features if isinstance(raw_features, list) else []
     try:
-        features = validate_report(evidence, required, artifact.identity, fixture)
+        features = validate_report(evidence, required, artifact.identity, fixture, manifest)
         validated = True
         status = 'PASS' if result.returncode == 0 and final_green(features, required, inventory.NOT_APPLICABLE) else 'FAIL'
         reason = 'complete artifact-bound owner evidence' if status == 'PASS' else 'owner contains unsupported, failed, delegated or unproved rows'
@@ -86,14 +91,23 @@ def main():
     if not areas or not areas <= {'cli', 'tui', 'mcp-data'}:
         parser.error('--areas must contain cli, tui and/or mcp-data')
     artifact = Artifact(binary)
+    required = inventory.derive()
+    coverage = json.loads((inventory.HERE / 'coverage.json').read_text())
+    manifest = capture_manifest(artifact.identity, fixture_path, required, coverage, inventory.NOT_APPLICABLE,
+                                imported_package=IMPORTED_PACKAGE,
+                                external_paths=[os.environ[key] for key in
+                                                ('SQUAD_E2E_TUI_RUNNER', 'SQUAD_E2E_MCP_DATA_RUNNER') if os.environ.get(key)])
+    validate_manifest(manifest, artifact.identity, required, coverage, inventory.NOT_APPLICABLE)
     print('Candidate: ' + json.dumps(artifact.identity, sort_keys=True), flush=True)
     output = Path(args.output).resolve(); output.parent.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix=output.stem + '-owners-', dir=output.parent))
     identity_file = directory / 'identity.json'; identity_file.write_text(json.dumps(artifact.identity))
-    required = inventory.derive()
+    manifest_file = directory / 'manifest.json'; manifest_file.write_text(json.dumps(manifest, indent=2) + '\n')
+    required = manifest['contract']['registry']
     features = [dict(row, status='NOT_APPLICABLE' if row['id'] in inventory.NOT_APPLICABLE else 'DELEGATED',
                      reason=inventory.NOT_APPLICABLE.get(row['id'], 'owner evidence not yet accepted')) for row in required]
     results = dict(artifact.identity, identity=dict(artifact.identity), scope='all',
+                   manifest=manifest, manifestPath=str(manifest_file),
                    binarySelector='SQUAD_BIN' if os.environ.get('SQUAD_BIN') else 'argument',
                    driverSha256=digest(__file__), headlessDriverSha256=digest(inventory.HERE / 'suite.py'),
                    fixture=fixture_path, fixtureIdentity=fixture, tests={}, owners={}, acceptanceErrors={})
@@ -103,7 +117,7 @@ def main():
         if 'cli' in areas:
             cli_output = directory / 'cli.json'
             command = [sys.executable, str(inventory.HERE / 'suite.py'), artifact.execution,
-                       '--identity-file', str(identity_file), '--output', str(cli_output)]
+                       '--identity-file', str(identity_file), '--manifest-file', str(manifest_file), '--output', str(cli_output)]
             if fixture_path:
                 command += ['--fixture', fixture_path]
             artifact.verify()
@@ -114,7 +128,7 @@ def main():
             evidence = json.loads(cli_output.read_text()) if cli_output.is_file() else {}
             results.update(tests=evidence.get('tests', {}), cliExitCode=run.returncode, cliResult=str(cli_output))
             try:
-                rows = validate_report(evidence, required, artifact.identity, fixture)
+                rows = validate_report(evidence, required, artifact.identity, fixture, manifest)
                 accepted = {row['id']: row for row in rows if row['area'] == 'cli'}
                 features = [accepted.get(row['id'], row) for row in features]
             except (AssertionError, KeyError, TypeError) as error:
@@ -127,7 +141,8 @@ def main():
                 continue
             registry = [r for r in required if r['area'] == area]
             owner = (dict(status='NEEDS_DEV_BUILD', reason=fixture_error, features=[]) if fixture_error else
-                     run_owner(area, artifact, fixture, directory, identity_file, registry, os.environ.get(variable)))
+                     run_owner(area, artifact, fixture, directory, identity_file, manifest_file, manifest,
+                               registry, os.environ.get(variable)))
             results['owners'][area] = owner
             print(area + ': ' + owner['status'] + ' ' + owner['reason'], flush=True)
             if owner.get('validated'):
@@ -142,12 +157,20 @@ def main():
                     if row['area'] == area:
                         row.update(status=owner['status'], reason=owner['reason'], ownerResult=owner.get('result'))
         artifact.verify()
+        validate_manifest(manifest, artifact.identity, inventory.derive(),
+                          json.loads((inventory.HERE / 'coverage.json').read_text()), inventory.NOT_APPLICABLE)
     except IdentityError as error:
         results['acceptanceErrors']['identity'] = str(error)
         for row in features:
             if row['id'] not in inventory.NOT_APPLICABLE:
                 row.update(status='FAIL', reason=str(error))
+    except (AssertionError, OSError, KeyError) as error:
+        results['acceptanceErrors']['manifest'] = str(error)
+        for row in features:
+            if row['id'] not in inventory.NOT_APPLICABLE:
+                row.update(status='FAIL', reason=str(error))
     results.update(artifact.identity, identity=dict(artifact.identity), features=features)
+    results['runValid'] = not any(key in results['acceptanceErrors'] for key in ('identity', 'manifest'))
     results['counts'] = dict(collections.Counter(row['status'] for row in features))
     results['requestedAreas'] = sorted(areas)
     results['requiredFeatureIds'] = sorted(r['id'] for r in required)

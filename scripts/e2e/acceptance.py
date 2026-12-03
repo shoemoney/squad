@@ -2,9 +2,12 @@
 from collections import Counter
 
 from artifact import identity_key
+from manifest import recorded_mapping, validate as validate_manifest
+import inventory
+import json
 
 
-def validate_report(result, required, identity, fixture=None):
+def validate_report(result, required, identity, fixture=None, manifest=None):
     if result.get('runValid') is not True:
         raise AssertionError('owner run was invalidated or has no run validation')
     if identity_key(result) != identity_key(identity):
@@ -19,11 +22,18 @@ def validate_report(result, required, identity, fixture=None):
     duplicates = {key for key, count in counts.items() if count != 1}
     if missing or extra or duplicates:
         raise AssertionError(f'feature registry mismatch: missing={sorted(missing)}, extra={sorted(extra)}, duplicates={sorted(duplicates)}')
+    observed_manifest = result.get('manifest')
+    validate_manifest(observed_manifest, identity, inventory.derive(),
+                      json.loads((inventory.HERE / 'coverage.json').read_text()), inventory.NOT_APPLICABLE)
+    if manifest:
+        assert observed_manifest['contractSha256'] == manifest['contractSha256'], 'owner used different verdict inputs'
     tests = result.get('tests', {})
     journeys = {r.get('journey'): r for r in result.get('journeys', [])}
     for row in rows:
         if row.get('status') != 'PASS':
             continue
+        if row['area'] == 'cli':
+            recorded_mapping(observed_manifest, row['id'], row.get('test'))
         test = tests.get(row.get('test'), {})
         commands = test.get('commands', [])
         process_proof = test.get('status') == 'PASS' and commands and all(
