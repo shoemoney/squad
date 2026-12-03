@@ -311,7 +311,8 @@ async fn ordinary_missing_cost_must_retain_a_positive_priced_reservation() {
     f.finals(1).await;
     let state = room.state().await;
     room.shutdown().await.unwrap();
-    assert!(state.daily_spend.reserved_usd > 0.);
+    f.assert_daily_projection(&state);
+    assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
 }
 #[tokio::test]
 async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {

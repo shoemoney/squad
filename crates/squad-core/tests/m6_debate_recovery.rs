@@ -109,15 +109,7 @@ async fn recovered_admitted_debate_accounts_scores_once_with_low_reasoning_ceili
     // Attempts can straddle local midnight. The room projects the current
     // day, while the exactly-once recovery assertion covers all six attempts.
     let state = room.state().await;
-    let today_spent: i64 = f
-        .db()
-        .query_row(
-            "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily WHERE day=?",
-            [&state.daily_spend.day],
-            |row| row.get(0),
-        )
-        .unwrap();
-    assert_eq!(state.daily_spend.spent_usd, today_spent as f64 / 1e6);
+    f.assert_daily_projection(&state);
     assert_eq!(f.scalar("SELECT SUM(spent_micros) FROM spend_daily"), 270);
     assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 6);
     room.shutdown().await.unwrap();

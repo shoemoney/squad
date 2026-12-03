@@ -266,7 +266,16 @@ async fn room_full_debate() {
     );
     assert!(verdict.verdict.round_tally.values().all(|t| *t == 14));
     let state = room.state().await;
-    assert_eq!(state.daily_spend.spent_usd, 0.000405);
+    assert_daily_projection(&f, &state);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |row| row
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+        405
+    );
     assert_eq!(state.daily_spend.reserved_usd, 0.);
     assert_eq!(state.daily_spend.unknown_calls, 0);
     assert_eq!(
@@ -465,7 +474,17 @@ async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalo
     f.wait(|| f.count("message.final") == 1).await;
     assert_eq!(f.fake.captured_bodies().await.len(), 2);
     assert_eq!(f.db().query_row("SELECT COUNT(*) FROM attempts WHERE context_id='probe:member0' AND reported_cost_micros=45",[],|r|r.get::<_,i64>(0)).unwrap(),1);
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000090);
+    let state = room.state().await;
+    assert_daily_projection(&f, &state);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |row| row
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+        90
+    );
     room.submit(squad_protocol::Request::Clear {
         request_id: EventId::new(),
     })
@@ -679,4 +698,16 @@ async fn explicit_judge_rejection_restores_prior_terminal_state_and_reservations
     assert_eq!(f.count("case.opened"), 0);
     assert_eq!(room.state().await.daily_spend.reserved_usd, 0.);
     room.shutdown().await.unwrap();
+}
+
+fn assert_daily_projection(f: &Fixture, state: &RoomState) {
+    let spent: i64 = f
+        .db()
+        .query_row(
+            "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily WHERE day=?",
+            [&state.daily_spend.day],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state.daily_spend.spent_usd, spent as f64 / 1e6);
 }
