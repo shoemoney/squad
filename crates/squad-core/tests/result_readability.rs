@@ -84,7 +84,7 @@ fn every_mode_writes_readable_healthy_and_failed_member_results() {
             }
             if name == "blow_it_up" {
                 assert!(
-                    saved.contains("1 retained consolidated findings: 1 survived;"),
+                    saved.contains("1 retained consolidated finding: 1 survived;"),
                     "{saved}"
                 );
             }
@@ -140,7 +140,7 @@ fn guard_rejects_headlines_that_disagree_with_the_body() {
     for doc in [
         "# Debate\n\n8 criterion scores assessed.\n\n## Full result\n| alpha | clarity | 8/10 | Clear |\n",
         "# Survey\n\n25 unique claims.\n\n## Full result\n\n## Supporting evidence\n\n### Accepted claims\n- One claim.\n",
-        "# Blow it up\n\n11 retained consolidated findings: 11 survived.\n\n## Full result\nRebuttal: weakened. Residual: Open.\n",
+        "# Blow it up\n\n11 retained consolidated finding: 11 survived.\n\n## Full result\nRebuttal: weakened. Residual: Open.\n",
         "# Crosscheck\n\n1 gap found on the coverage grid.\n\n## Full result\n| gap: Missing handling | 37 |\n",
     ] {
         assert!(!headline_violations(doc).is_empty(), "guard accepted {doc}");

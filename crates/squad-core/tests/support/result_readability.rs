@@ -59,10 +59,15 @@ pub fn violations(markdown: &str) -> Vec<String> {
     if markdown.matches("\n## Run details\n").count() != 1 {
         errors.push("expected one final Run details section".into());
     }
-    if details
-        .lines()
-        .any(|line| line.starts_with("# ") || line.starts_with("## "))
-    {
+    if pulldown_cmark::Parser::new(details).any(|event| {
+        matches!(
+            event,
+            pulldown_cmark::Event::Start(pulldown_cmark::Tag::Heading {
+                level: pulldown_cmark::HeadingLevel::H1 | pulldown_cmark::HeadingLevel::H2,
+                ..
+            })
+        )
+    }) {
         errors.push("a top-level section follows Run details".into());
     }
     let mut fenced = false;
@@ -135,7 +140,7 @@ pub fn headline_violations(markdown: &str) -> Vec<String> {
             ));
         }
     }
-    if let Some(expected) = number(r"(\d+) retained consolidated findings") {
+    if let Some(expected) = number(r"(\d+) retained consolidated findings?") {
         let statuses = Regex::new(r"(?m)^Rebuttal: ([^.]+)\.").unwrap();
         let actual = statuses.captures_iter(body).count();
         if expected != actual {

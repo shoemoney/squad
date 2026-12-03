@@ -856,11 +856,11 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
 }
 
 fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
-    let ruling = doc
+    let ledger_at = doc
         .secs
         .iter()
-        .rev()
-        .find(|s| s.title == "Coverage ledger")?;
+        .rposition(|s| s.title == "Coverage ledger")?;
+    let ruling = &doc.secs[ledger_at];
     let mut groups: Vec<(String, usize)> = Vec::new();
     let mut lines = ruling.body.lines().peekable();
     let mut extra = String::new();
@@ -912,7 +912,6 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     if !extra.is_empty() {
         let _ = write!(body, "\n### Additions\n\n{extra}");
     }
-    let ledger_at = doc.index("Coverage ledger")?;
     let tail = doc.secs[ledger_at].body.lines().filter(|l| {
         !l.starts_with("- ") && !l.trim().starts_with("Proposed fix:") && !l.trim().is_empty()
     });
@@ -1351,8 +1350,12 @@ fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .collect::<Vec<_>>()
         .join(" · ");
     let summary = format!(
-        "{} retained consolidated findings: {breakdown}{}.",
-        n,
+        "{}: {breakdown}{}.",
+        plural(
+            n,
+            "retained consolidated finding",
+            "retained consolidated findings"
+        ),
         top.map_or(String::new(), |t| format!("; the worst is {t}"))
     );
     let mut appendix = String::new();
@@ -1436,12 +1439,50 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .find("All judgments")
         .map(|section| sec_md(section, 0))
         .unwrap_or_default();
-    let appendix = format!(
+    let mut appendix = format!(
         "{} (full context: /export rank).\n\n{}\n\n{}",
         plural(judgments, "pairwise judgment", "pairwise judgments"),
         cycles,
         audit
     );
+    // Legacy audits retain the actual item addresses from the ORDER binding.
+    // Resolve those bindings instead of guessing entity types from token shape.
+    for (id, title) in &names {
+        appendix = super::readable::replace_word(&appendix, id, title);
+    }
+    if let Some(section) = doc.find("CYCLES") {
+        for (index, line) in section
+            .body
+            .lines()
+            .filter(|line| line.contains('→'))
+            .enumerate()
+        {
+            if let Some((id, _)) = line.trim_start_matches("- ").split_once(':') {
+                appendix =
+                    super::readable::replace_word(&appendix, id, &format!("Cycle {}", index + 1));
+            }
+        }
+    }
+    if let Some(section) = doc.find("All judgments") {
+        for (index, line) in section
+            .body
+            .lines()
+            .filter(|line| line.starts_with("- @"))
+            .enumerate()
+        {
+            if let Some(id) = line
+                .split_whitespace()
+                .nth(2)
+                .and_then(|token| token.strip_suffix(':'))
+            {
+                appendix = super::readable::replace_word(
+                    &appendix,
+                    id,
+                    &format!("Comparison {}", index + 1),
+                );
+            }
+        }
+    }
     Some(Parts {
         summary: format!(
             "{} ranked; the top item is {}.",

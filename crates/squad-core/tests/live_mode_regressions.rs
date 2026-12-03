@@ -161,6 +161,21 @@ fn captured_nancy_keeps_later_stage_evidence_and_proposal_limits() {
                 }
             })
             .unwrap();
+        let report: negative_nancy::NegativeNancyReport =
+            serde_json::from_value(artifact.body.clone().unwrap()).unwrap();
+        let native = export::negative_nancy::saved_report_text(&report);
+        assert!(
+            readability::violations(&native).is_empty(),
+            "{:?}\n{native}",
+            readability::violations(&native)
+        );
+        assert!(
+            !native
+                .split("## Run details")
+                .next()
+                .unwrap()
+                .contains("offTask")
+        );
         let (_, saved) = save(
             &source,
             ContestKind::NegativeNancy,

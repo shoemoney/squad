@@ -402,7 +402,7 @@ fn saved_titles_and_long_finding_summaries_retain_complete_text() {
     assert!(saved.lines().next().unwrap().contains(title.trim()));
     let summary = result::outcome_summary(&saved).unwrap();
     assert!(
-        summary.contains("1 retained consolidated findings: 1 unruled"),
+        summary.contains("1 retained consolidated finding: 1 unruled"),
         "{summary}"
     );
     assert!(summary.contains(&finding), "{summary}");

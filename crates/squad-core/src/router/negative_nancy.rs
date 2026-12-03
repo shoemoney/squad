@@ -947,7 +947,7 @@ fn publish(report: &NegativeNancyReport) -> std::io::Result<()> {
             options.mode(0o600);
         }
         let mut f = options.open(&temporary)?;
-        f.write_all(crate::export::negative_nancy::report_text(report, true).as_bytes())?;
+        f.write_all(crate::export::negative_nancy::saved_report_text(report).as_bytes())?;
         f.sync_all()?;
         drop(f);
         std::fs::rename(&temporary, path)?;

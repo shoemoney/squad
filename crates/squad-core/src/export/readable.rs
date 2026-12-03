@@ -397,11 +397,11 @@ pub(super) fn document(markdown: &str) -> String {
     let (body, mut quoted) = literal_source(&body);
     quoted.extend(original_answers);
     let (body, mut literals) = mask_literals(&body);
-    let body = Regex::new(r"[^\s]+[/@\\][^\s]*|[/@\\][^\s]+")
+    let body = Regex::new(r"(?m)(^|[\s(])([^\s<>]*[/@\\][^\s<>]+)")
         .expect("constant path and address pattern")
         .replace_all(&body, |caps: &regex::Captures<'_>| {
-            let literal = restore_literals(&caps[0], &literals);
-            let mut encoded = String::new();
+            let literal = restore_literals(&caps[2], &literals);
+            let mut encoded = caps[1].to_owned();
             append_literal(&mut encoded, &mut literals, &literal);
             encoded
         });
