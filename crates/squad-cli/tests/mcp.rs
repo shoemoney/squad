@@ -41,6 +41,7 @@ fn squad(root: &Path, provider: &FakeOpenRouter) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("OPENROUTER_BASE_URL", provider.base_url())
@@ -1008,6 +1009,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
         command
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("HOME", root.path())
             .current_dir(root.path())
             .args([
@@ -1409,6 +1411,7 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
 fn offline_squad(root: &Path, provider: &offline::OfflineServer) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_squad"));
     cmd.env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .envs([
             ("HOME", root.to_str().unwrap()),
             ("SQUAD_PING", "off"),

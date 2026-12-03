@@ -36,6 +36,7 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
@@ -94,6 +95,7 @@ fn invoke(root: &Path, args: &[&str], key: Option<&str>) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
@@ -336,6 +338,7 @@ fn non_utf8_environment_never_panics_or_prints_values() {
         let temp = tempfile::tempdir().unwrap();
         let output = Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
@@ -472,6 +475,7 @@ fn no_home_requires_explicit_data_directory() {
     let invoke = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
             .env("OPENROUTER_API_KEY", "fixture")
@@ -586,6 +590,7 @@ fn invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command() {
     for args in [vec![], vec!["doctor"], vec!["send", "hello"]] {
         let output = Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("SQUAD_PING", "off")
             .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
@@ -800,6 +805,7 @@ fn help_help_flag_is_successful_without_configuration() {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .args(["--env-file", "/dev/null", "help", "--help"])
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root.path())
         .env("PATH", "/usr/bin:/bin")
         .current_dir(root.path())

@@ -19,6 +19,7 @@ async fn offline_commands_never_fetch_catalog_or_probe_aliases() {
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("SQUAD_PING", "off")
             .env("HOME", root.path())
             .current_dir(root.path())

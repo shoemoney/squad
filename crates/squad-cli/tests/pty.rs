@@ -92,6 +92,9 @@ impl Pty {
         // Unlike detaching with TIOCNOTTY, this also works on Darwin.
         command.set_controlling_tty(!extra.iter().any(|(key, _)| *key == "SQUAD_TEST_NO_CTTY"));
         command.env_clear();
+        for (key, value) in squad_test_support::isolated_process_environment() {
+            command.env(key, value);
+        }
         if provider.is_some() {
             command.env("SQUAD_PING", "off");
         }
@@ -244,6 +247,7 @@ impl Pty {
         loop {
             let contents = self.contents();
             if ready(&contents) {
+                squad_test_support::pty_progress();
                 return;
             }
             assert!(
@@ -506,6 +510,7 @@ fn stdin_eof_from_start_exits() {
     let root = tempfile::tempdir().unwrap();
     let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root.path())
         .env("OPENROUTER_API_KEY", "fixture-key")
         .env("OPENROUTER_BASE_URL", "http://127.0.0.1:1/api/v1/")

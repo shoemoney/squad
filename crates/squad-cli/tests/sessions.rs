@@ -268,6 +268,7 @@ async fn cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript() {
     let invoke = |args: &[&str]| {
         std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("SQUAD_PING", "off")
             .env("HOME", root.path())
             .env("OPENROUTER_API_KEY", "fake-room-key")
@@ -457,7 +458,9 @@ fn missing_session_folder_is_not_recreated() {
 fn binary_send_without_sessions_creates_nothing() {
     let root = tempfile::tempdir().unwrap();
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_squad"));
-    command.env_clear();
+    command
+        .env_clear()
+        .envs(squad_test_support::isolated_process_environment());
     command.env("SQUAD_PING", "off");
     command.env("OPENROUTER_API_KEY", "fake-room-key");
     let output = command
@@ -490,6 +493,7 @@ fn doctor_reports_corrupt_index_and_root_permissions() {
     std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .current_dir(root.path())

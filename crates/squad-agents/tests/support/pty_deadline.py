@@ -1,4 +1,4 @@
-"""Run one isolated PTY test with a wall-clock process-tree deadline."""
+"""Run one isolated PTY test with a process-tree deadline with optional accepted-checkpoint progress."""
 import os
 import signal
 import subprocess
@@ -40,10 +40,22 @@ def main():
     command = sys.argv[2:]
     # A descendant can retain stdout after the test exits. A regular file avoids
     # an unbounded pipe/EOF wait in both normal completion and failure cleanup.
-    with tempfile.TemporaryFile() as output:
-        child = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryDirectory(prefix="squad-pty-progress-") as progress_dir:
+        progress = os.path.join(progress_dir, "checkpoint")
+        env = dict(os.environ)
+        watching_progress = env.get("SQUAD_PTY_PROGRESS_WATCHDOG") == "1"
+        if watching_progress:
+            open(progress, "wb").close()
+            env["SQUAD_PTY_PROGRESS_FILE"] = progress
+        child = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT, start_new_session=True, env=env)
         deadline = time.monotonic() + timeout
+        checkpoint = None
         while child.poll() is None and time.monotonic() < deadline:
+            if watching_progress:
+                observed = os.stat(progress).st_mtime_ns
+                if observed != checkpoint:
+                    checkpoint = observed
+                    deadline = time.monotonic() + timeout
             time.sleep(min(0.02, max(0, deadline - time.monotonic())))
         timed_out = child.poll() is None
         if timed_out:

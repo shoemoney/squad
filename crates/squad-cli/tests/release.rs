@@ -122,6 +122,7 @@ fn release_binary_snapshot_survives_source_replacement_and_removal() {
     let output = Command::new(&binary)
         .arg("--version")
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .current_dir(root.path())
@@ -138,6 +139,7 @@ fn squad(root: &Path) -> Command {
     let mut command = Command::new(release_binary());
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("HTTPS_PROXY", "http://127.0.0.1:9")

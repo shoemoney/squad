@@ -12,6 +12,7 @@ use std::{
 fn command(root: &Path, server: Option<&offline::OfflineServer>) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_squad"));
     cmd.env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root)
         .env("PATH", "/usr/bin:/bin")
         .env("SQUAD_CATALOG", "off")

@@ -342,6 +342,7 @@ async fn headless_rate_limit_is_structured_and_doctor_stays_offline() {
         .collect::<BTreeMap<_, _>>();
     let output = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root.path())
         .envs(&env)
         .current_dir(root.path())
@@ -375,6 +376,7 @@ async fn headless_rate_limit_is_structured_and_doctor_stays_offline() {
     let before = server.ping_requests().len();
     let doctor = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root.path())
         .envs(env)
         .current_dir(root.path())

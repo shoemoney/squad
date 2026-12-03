@@ -33,11 +33,12 @@ pub fn run_test(name: &str) -> bool {
         .arg(std::env::current_exe().expect("PTY test binary"))
         .args(["--exact", name, "--nocapture"])
         .env("SQUAD_PTY_SUPERVISED_TEST", name)
+        .env("SQUAD_PTY_PROGRESS_WATCHDOG", "1")
         .output()
         .expect("launch PTY deadline supervisor");
     assert!(
         result.status.success(),
-        "PTY test {name} failed under its scaled overall deadline (multiplier={}, {:?}):\n{}\n{}",
+        "PTY test {name} failed under its scaled progress deadline (multiplier={}, {:?}):\n{}\n{}",
         deadline.error().multiplier,
         result.status,
         String::from_utf8_lossy(&result.stdout),

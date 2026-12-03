@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 import signal
+import shlex
+import sys
 import subprocess
 import time
 import tempfile
@@ -46,15 +48,15 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
         if key.endswith('_API_KEY') or key in ('NO_COLOR', 'COLORTERM', 'SQUAD_THEME', 'COLORFGBG', 'SQUAD_TEST_TIMEOUT_MULTIPLIER'):
             env.pop(key)
     env.update(CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS='8', TZ=tz,
-               TMPDIR=str(temp), NEXTEST_EXPERIMENTAL_LIBTEST_JSON='1')
+               TMPDIR=str(temp), NEXTEST_EXPERIMENTAL_LIBTEST_JSON='1', SQUAD_FLAKE_HUNT='1')
     preload = []
     if slow:
         preload.append(str(tools / 'slow-fs.so'))
         env['SQUAD_SLOW_TMP'] = str(temp)
     if midnight:
-        preload.append(str(tools / 'usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1'))
-        # Advance normally through midnight while leaving monotonic timers real.
-        env.update(FAKETIME='@2026-12-03 23:59:59', FAKETIME_DONT_FAKE_MONOTONIC='1', FAKETIME_NO_CACHE='1', NO_FAKE_STAT='1')
+        # Offset is selected for each test, then inherited unchanged by children.
+        env['CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER'] = shlex.join(
+            [sys.executable, str(root / 'scripts/flake-hunt/clock-runner.py')])
         env['TZ'] = 'UTC'
     if preload:
         env['LD_PRELOAD'] = ':'.join(preload)
