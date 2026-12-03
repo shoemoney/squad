@@ -656,7 +656,10 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
     assert!(picker.valid());
     picker.select_free();
     assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
-    assert!(picker.message.is_empty());
+    assert_eq!(
+        picker.message,
+        "Selected 12 free models; limited and unreliable. No reply cost."
+    );
 }
 
 #[tokio::test]
