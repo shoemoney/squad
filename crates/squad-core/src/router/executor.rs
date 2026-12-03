@@ -96,7 +96,6 @@ pub(crate) fn terminal(
         let model = meta["binding"]["model"]
             .as_str()
             .ok_or(StoreError::Unavailable)?;
-        let room = super::followups::patch_room_bindings(tx)?;
         let recovery = failure.recovery.get_or_insert_with(|| RecoveryDecision {
             options: vec![
                 RecoveryOption {
@@ -133,9 +132,6 @@ pub(crate) fn terminal(
             }
         }
         recovery.details["patchFailedModel"] = model.into();
-        if !room.is_empty() {
-            recovery.details["patchRoomBindings"] = serde_json::to_value(room)?;
-        }
     }
     let seq = group.push(
         tx,

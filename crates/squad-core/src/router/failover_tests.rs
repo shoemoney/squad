@@ -356,7 +356,6 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         let durable_failure:String=tx.query_row("SELECT error_json FROM work WHERE work_id=?",[work.work_id.to_string()],|row|row.get(0))?;
         let durable_failure:serde_json::Value=serde_json::from_str(&durable_failure)?;
         assert_eq!(durable_failure["recovery"]["details"]["patchFailedModel"],"fixture/alice","the failed binding must survive even if no UsageRecord is emitted");
-        assert_eq!(durable_failure["recovery"]["details"]["patchRoomBindings"]["alice"],"fixture/alice");
         let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
         let (replacement,binding) = squad_store::work::template(&tx,next.parse().unwrap())?.unwrap();
         assert_eq!(binding.model.as_str(),"fixture/bob","free candidate cannot replace a paid Patch automatically");
@@ -374,11 +373,21 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         squad_store::accounting::start_priced(&tx,&replacement_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
         settle_zero(&replacement_grant)?;
         failure.work_id=Some(replacement.work_id);
-        assert!(!try_next(&tx,&mut group,id,&replacement,&failure)?,"only one automatic Patch alternate may be admitted");
-        super::super::executor::terminal(&tx,&mut group,id,&replacement,failure)?;
-        let retry=super::super::followups::resolve(&tx,EventId::new(),source.clone(),&roster,&bindings).err().expect("the same room cannot default another identical Patch after both authors fail");
-        let StoreError::Refusal(refusal)=retry else {panic!("expected explicit model-change recovery: {retry}")};
-        assert!(refusal.recovery.unwrap().options.iter().any(|option|option.selected && option.action==RecoveryAction::Models));
+        assert!(try_next(&tx,&mut group,id,&replacement,&failure)?,"an untried third paid author must remain eligible");
+        let third: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[replacement.work_id.to_string()],|r|r.get(0))?;
+        let (third,third_binding)=squad_store::work::template(&tx,third.parse().unwrap())?.unwrap();
+        assert_eq!(third_binding.model.as_str(),"fixture/carol");
+        tx.execute("UPDATE work SET status='running',attempt=1,lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[3].clone()))?,third.work_id.to_string()])?;
+        let third_grant = ExecutionGrant {work:third.clone(),binding:third_binding,owner:ExecutorKey::Member(roster[3].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
+        squad_store::accounting::start_priced(&tx,&third_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
+        settle_zero(&third_grant)?;
+        failure.work_id=Some(third.work_id);
+        assert!(!try_next(&tx,&mut group,id,&third,&failure)?,"all paid physical authors exhausted; a free author cannot replace a paid work automatically");
+        super::super::executor::terminal(&tx,&mut group,id,&third,failure)?;
+        // Explicit retry can choose an untried free author, but cannot recycle a failed paid binding.
+        let retry=super::super::followups::resolve(&tx,EventId::new(),source.clone(),&roster,&bindings)?;
+        let retained:SavedFollowup=serde_json::from_str(retry.input.text.as_str().strip_prefix(SAVED_FOLLOWUP_PREFIX).unwrap())?;
+        assert_eq!(retained.leader.unwrap().as_str(),"eve");
         let mut repaired=bindings.clone();
         repaired.get_mut("alice").unwrap().model=Text::new("fixture/repaired_alice").unwrap();
         tx.execute("UPDATE models SET resolved_slug='fixture/repaired_alice' WHERE nick='alice'",[])?;
@@ -386,7 +395,7 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         let retained:SavedFollowup=serde_json::from_str(next.input.text.as_str().strip_prefix(SAVED_FOLLOWUP_PREFIX).unwrap())?;
         assert_eq!(retained.plan,source.plan);assert_eq!(retained.findings,source.findings);
         let failed=super::super::followups::failed_patch_models(&tx,&source)?;
-        assert!(failed.contains("fixture/alice") && failed.contains("fixture/bob"));
+        assert!(failed.contains("fixture/alice") && failed.contains("fixture/bob") && failed.contains("fixture/carol"));
         Ok(())
     }).unwrap();
 }

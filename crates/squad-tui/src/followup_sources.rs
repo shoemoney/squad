@@ -173,10 +173,7 @@ impl App {
     }
     /// Match durable failed work to the canonical retained material and historical
     /// physical model. A reused nick with a new model remains eligible.
-    fn patch_failure_history(
-        &self,
-        source: &SavedFollowup,
-    ) -> (std::collections::BTreeSet<String>, bool) {
+    fn patch_failure_history(&self, source: &SavedFollowup) -> std::collections::BTreeSet<String> {
         let events = &self.session.snapshot.events;
         let mut states = BTreeMap::new();
         let mut sources = BTreeMap::new();
@@ -200,10 +197,7 @@ impl App {
                 _ => {}
             }
         }
-        let mut requests = BTreeMap::<
-            EventId,
-            (std::collections::BTreeSet<&str>, Option<serde_json::Value>),
-        >::new();
+        let mut failed = std::collections::BTreeSet::new();
         for work in states
             .values()
             .filter(|work| work.status == WorkStatus::Failed)
@@ -214,7 +208,6 @@ impl App {
             {
                 continue;
             }
-            let (failed, room) = requests.entry(work.trigger_event_id).or_default();
             if let Some(recovery) = work
                 .error
                 .as_ref()
@@ -227,55 +220,19 @@ impl App {
                 {
                     failed.insert(model);
                 }
-                if let Some(saved) = recovery
-                    .details
-                    .get("patchRoomBindings")
-                    .filter(|value| value.is_object())
-                {
-                    *room = Some(saved.clone());
-                }
             }
             failed.extend(models.get(&work.work_id).into_iter().flatten().copied());
         }
-        let current = self
-            .session
-            .snapshot
-            .models
-            .iter()
-            .filter_map(|model| match &model.nick {
-                Actor::Member(nick) => Some((nick.to_string(), model.resolved_slug.to_string())),
-                _ => None,
-            })
-            .collect::<BTreeMap<_, _>>();
-        let fingerprint = serde_json::json!(current);
-        let requires_change = requests.values().any(|(failed, room)| {
-            failed.len() >= 2
-                && room.as_ref().map_or_else(
-                    || {
-                        failed
-                            .iter()
-                            .all(|model| current.values().any(|binding| binding.as_str() == *model))
-                    },
-                    |room| room == &fingerprint,
-                )
-        });
-        let failed = requests
-            .values()
-            .flat_map(|(failed, _)| failed.iter().map(|model| (*model).to_owned()))
-            .collect();
-        (failed, requires_change)
+        failed.into_iter().map(str::to_owned).collect()
     }
     pub(crate) fn failed_patch_bindings(
         &self,
         source: &SavedFollowup,
     ) -> std::collections::BTreeSet<String> {
-        self.patch_failure_history(source).0
+        self.patch_failure_history(source)
     }
     pub fn rebind_patch_retry(&self, source: &mut SavedFollowup) -> Result<(), String> {
-        let (failed, requires_change) = self.patch_failure_history(source);
-        if requires_change {
-            return Err("The Patch author and automatic alternate both failed. Choose different models; your saved plan and findings are kept.".into());
-        }
+        let failed = self.patch_failure_history(source);
         if failed.is_empty() {
             return Ok(());
         }

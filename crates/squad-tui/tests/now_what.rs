@@ -2983,7 +2983,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
         let work_id = WorkId::new();
         let target = Target::Member(format!("member{author}").parse().unwrap());
         let context = ContextId(format!("followup:{request}:member{author}"));
-        let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":"MODE_INVALID_OUTPUT","text":"The patch was cut off after its shorter repair.","retryable":false,"workId":work_id,"recovery":{"options":[{"key":"m","label":"Choose different models","selected":true,"action":"models"}],"details":{"patchFailedModel":format!("fixture/member{author}"),"patchRoomBindings":{"member0":"fixture/member0","member1":"fixture/member1","member2":"fixture/member2"}}}})).unwrap();
+        let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":"MODE_INVALID_OUTPUT","text":"The patch was cut off after its shorter repair.","retryable":false,"workId":work_id,"recovery":{"options":[{"key":"m","label":"Choose different models","selected":true,"action":"models"}],"details":{"patchFailedModel":format!("fixture/member{author}")}}})).unwrap();
         shell
             .session
             .snapshot
@@ -3046,6 +3046,15 @@ fn run13_patch_author_sequence(with_usage: bool) {
     // Recorded Run13 sequence: one automatic Deepseek replacement belongs to
     // Anthropic's retained retry request, rather than a new user request.
     append_failure(&mut shell, retry_id, 0);
+    // A third untried physical author remains a valid retry after both previous authors fail.
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Patch);
+    assert!(menu.options[menu.selected].label.contains("Member2"));
+    let third = make_request(2);
+    let third_id = third.base.id;
+    shell.session.snapshot.events.push(third);
+    append_failure(&mut shell, third_id, 2);
     let persisted_result = serde_json::to_string(&result).unwrap();
     let persisted_events = serde_json::to_string(&shell.session.snapshot.events).unwrap();
     let mut resumed = app();
@@ -3077,7 +3086,11 @@ fn run13_patch_author_sequence(with_usage: bool) {
     let draft = squad_tui::room_adapter::RoomDraft::capture(&resumed);
     assert_eq!(
         draft.exhausted_patch_models,
-        vec!["fixture/member0".to_owned(), "fixture/member1".to_owned()],
+        vec![
+            "fixture/member0".to_owned(),
+            "fixture/member1".to_owned(),
+            "fixture/member2".to_owned()
+        ],
         "the native model-picker restart must carry physical failed bindings"
     );
     let mut rebound = canonical.clone();
