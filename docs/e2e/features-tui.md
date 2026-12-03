@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 375 mapped to candidate journeys; 302 GAP rows.
+677 feature rows; 394 mapped to candidate journeys; 283 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -418,7 +418,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-journey-setup-good-key | Offline recovery/setup journey setup-good-key | scripts/review-kit/v2/journeys.py:226 | kit:setup-good-key |
 | tui-journey-setup-no-key | Offline recovery/setup journey setup-no-key | scripts/review-kit/v2/journeys.py:224 | kit:setup-no-key |
 | tui-mode-alias-why-it-fails | Negative Nancy alias | crates/squad-tui/src/typeahead.rs:36 | GAP |
-| tui-mode-bass_ackwards_prd-failure | bass_ackwards_prd: failure | crates/squad-tui/src/typeahead.rs:21 | GAP |
+| tui-mode-bass_ackwards_prd-failure | bass_ackwards_prd: failure | crates/squad-tui/src/typeahead.rs:21 | slice-d:failure-bass_ackwards_prd |
 | tui-mode-bass_ackwards_prd-input | bass_ackwards_prd: input | crates/squad-tui/src/typeahead.rs:21 | mode:bass_ackwards_prd |
 | tui-mode-bass_ackwards_prd-pause | bass_ackwards_prd: pause | crates/squad-tui/src/typeahead.rs:21 | GAP |
 | tui-mode-bass_ackwards_prd-reader | bass_ackwards_prd: reader | crates/squad-tui/src/typeahead.rs:21 | mode:bass_ackwards_prd |
@@ -426,14 +426,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-bass_ackwards_prd-resume | bass_ackwards_prd: resume | crates/squad-tui/src/typeahead.rs:21 | mode:bass_ackwards_prd |
 | tui-mode-bass_ackwards_prd-running | bass_ackwards_prd: running | crates/squad-tui/src/typeahead.rs:21 | mode:bass_ackwards_prd |
 | tui-mode-bass_ackwards_prd-save | bass_ackwards_prd: save | crates/squad-tui/src/typeahead.rs:21 | mode:bass_ackwards_prd |
-| tui-mode-blow_it_up-failure | blow_it_up: failure | crates/squad-tui/src/typeahead.rs:29 | GAP |
+| tui-mode-blow_it_up-failure | blow_it_up: failure | crates/squad-tui/src/typeahead.rs:29 | slice-d:failure-blow_it_up |
 | tui-mode-blow_it_up-input | blow_it_up: input | crates/squad-tui/src/typeahead.rs:29 | mode:blow_it_up |
 | tui-mode-blow_it_up-reader | blow_it_up: reader | crates/squad-tui/src/typeahead.rs:29 | mode:blow_it_up |
 | tui-mode-blow_it_up-result | blow_it_up: result | crates/squad-tui/src/typeahead.rs:29 | mode:blow_it_up |
 | tui-mode-blow_it_up-resume | blow_it_up: resume | crates/squad-tui/src/typeahead.rs:29 | mode:blow_it_up |
 | tui-mode-blow_it_up-running | blow_it_up: running | crates/squad-tui/src/typeahead.rs:29 | mode:blow_it_up |
 | tui-mode-blow_it_up-save | blow_it_up: save | crates/squad-tui/src/typeahead.rs:29 | mode:blow_it_up |
-| tui-mode-census-failure | census: failure | crates/squad-tui/src/typeahead.rs:27 | GAP |
+| tui-mode-census-failure | census: failure | crates/squad-tui/src/typeahead.rs:27 | slice-d:failure-census |
 | tui-mode-census-input | census: input | crates/squad-tui/src/typeahead.rs:27 | mode:census |
 | tui-mode-census-pause | census: pause | crates/squad-tui/src/typeahead.rs:27 | mode:census |
 | tui-mode-census-reader | census: reader | crates/squad-tui/src/typeahead.rs:27 | mode:census |
@@ -441,14 +441,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-census-resume | census: resume | crates/squad-tui/src/typeahead.rs:27 | mode:census |
 | tui-mode-census-running | census: running | crates/squad-tui/src/typeahead.rs:27 | mode:census |
 | tui-mode-census-save | census: save | crates/squad-tui/src/typeahead.rs:27 | mode:census |
-| tui-mode-crosscheck-failure | crosscheck: failure | crates/squad-tui/src/typeahead.rs:44 | GAP |
+| tui-mode-crosscheck-failure | crosscheck: failure | crates/squad-tui/src/typeahead.rs:44 | slice-d:failure-crosscheck |
 | tui-mode-crosscheck-input | crosscheck: input | crates/squad-tui/src/typeahead.rs:44 | mode:crosscheck |
 | tui-mode-crosscheck-reader | crosscheck: reader | crates/squad-tui/src/typeahead.rs:44 | mode:crosscheck |
 | tui-mode-crosscheck-result | crosscheck: result | crates/squad-tui/src/typeahead.rs:44 | mode:crosscheck |
 | tui-mode-crosscheck-resume | crosscheck: resume | crates/squad-tui/src/typeahead.rs:44 | mode:crosscheck |
 | tui-mode-crosscheck-running | crosscheck: running | crates/squad-tui/src/typeahead.rs:44 | mode:crosscheck |
 | tui-mode-crosscheck-save | crosscheck: save | crates/squad-tui/src/typeahead.rs:44 | mode:crosscheck |
-| tui-mode-debate-failure | debate: failure | crates/squad-tui/src/typeahead.rs:11 | GAP |
+| tui-mode-debate-failure | debate: failure | crates/squad-tui/src/typeahead.rs:11 | slice-d:failure-debate |
 | tui-mode-debate-input | debate: input | crates/squad-tui/src/typeahead.rs:11 | mode:debate |
 | tui-mode-debate-pause | debate: pause | crates/squad-tui/src/typeahead.rs:11 | GAP |
 | tui-mode-debate-reader | debate: reader | crates/squad-tui/src/typeahead.rs:11 | mode:debate |
@@ -456,7 +456,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-debate-resume | debate: resume | crates/squad-tui/src/typeahead.rs:11 | mode:debate |
 | tui-mode-debate-running | debate: running | crates/squad-tui/src/typeahead.rs:11 | mode:debate |
 | tui-mode-debate-save | debate: save | crates/squad-tui/src/typeahead.rs:11 | mode:debate |
-| tui-mode-debug-failure | debug: failure | crates/squad-tui/src/typeahead.rs:38 | GAP |
+| tui-mode-debug-failure | debug: failure | crates/squad-tui/src/typeahead.rs:38 | slice-d:failure-debug |
 | tui-mode-debug-input | debug: input | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
 | tui-mode-debug-pause | debug: pause | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
 | tui-mode-debug-reader | debug: reader | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
@@ -464,28 +464,28 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-debug-resume | debug: resume | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
 | tui-mode-debug-running | debug: running | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
 | tui-mode-debug-save | debug: save | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
-| tui-mode-decide-failure | decide: failure | crates/squad-tui/src/typeahead.rs:13 | GAP |
+| tui-mode-decide-failure | decide: failure | crates/squad-tui/src/typeahead.rs:13 | slice-d:failure-decide |
 | tui-mode-decide-input | decide: input | crates/squad-tui/src/typeahead.rs:13 | mode:decide |
 | tui-mode-decide-reader | decide: reader | crates/squad-tui/src/typeahead.rs:13 | mode:decide |
 | tui-mode-decide-result | decide: result | crates/squad-tui/src/typeahead.rs:13 | mode:decide |
 | tui-mode-decide-resume | decide: resume | crates/squad-tui/src/typeahead.rs:13 | mode:decide |
 | tui-mode-decide-running | decide: running | crates/squad-tui/src/typeahead.rs:13 | mode:decide |
 | tui-mode-decide-save | decide: save | crates/squad-tui/src/typeahead.rs:13 | mode:decide |
-| tui-mode-forecast-failure | forecast: failure | crates/squad-tui/src/typeahead.rs:17 | GAP |
+| tui-mode-forecast-failure | forecast: failure | crates/squad-tui/src/typeahead.rs:17 | slice-d:failure-forecast |
 | tui-mode-forecast-input | forecast: input | crates/squad-tui/src/typeahead.rs:17 | mode:forecast |
 | tui-mode-forecast-reader | forecast: reader | crates/squad-tui/src/typeahead.rs:17 | mode:forecast |
 | tui-mode-forecast-result | forecast: result | crates/squad-tui/src/typeahead.rs:17 | mode:forecast |
 | tui-mode-forecast-resume | forecast: resume | crates/squad-tui/src/typeahead.rs:17 | mode:forecast |
 | tui-mode-forecast-running | forecast: running | crates/squad-tui/src/typeahead.rs:17 | mode:forecast |
 | tui-mode-forecast-save | forecast: save | crates/squad-tui/src/typeahead.rs:17 | mode:forecast |
-| tui-mode-forge-failure | forge: failure | crates/squad-tui/src/typeahead.rs:10 | GAP |
+| tui-mode-forge-failure | forge: failure | crates/squad-tui/src/typeahead.rs:10 | slice-d:failure-forge |
 | tui-mode-forge-input | forge: input | crates/squad-tui/src/typeahead.rs:10 | mode:forge |
 | tui-mode-forge-reader | forge: reader | crates/squad-tui/src/typeahead.rs:10 | mode:forge |
 | tui-mode-forge-result | forge: result | crates/squad-tui/src/typeahead.rs:10 | mode:forge |
 | tui-mode-forge-resume | forge: resume | crates/squad-tui/src/typeahead.rs:10 | mode:forge |
 | tui-mode-forge-running | forge: running | crates/squad-tui/src/typeahead.rs:10 | mode:forge |
 | tui-mode-forge-save | forge: save | crates/squad-tui/src/typeahead.rs:10 | mode:forge |
-| tui-mode-grill-failure | grill: failure | crates/squad-tui/src/typeahead.rs:37 | GAP |
+| tui-mode-grill-failure | grill: failure | crates/squad-tui/src/typeahead.rs:37 | slice-d:failure-grill |
 | tui-mode-grill-input | grill: input | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-pause | grill: pause | crates/squad-tui/src/typeahead.rs:37 | GAP |
 | tui-mode-grill-reader | grill: reader | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
@@ -493,35 +493,35 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-grill-resume | grill: resume | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-running | grill: running | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-save | grill: save | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
-| tui-mode-negative_nancy-failure | negative_nancy: failure | crates/squad-tui/src/typeahead.rs:33 | GAP |
+| tui-mode-negative_nancy-failure | negative_nancy: failure | crates/squad-tui/src/typeahead.rs:33 | slice-d:failure-negative_nancy |
 | tui-mode-negative_nancy-input | negative_nancy: input | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
 | tui-mode-negative_nancy-reader | negative_nancy: reader | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
 | tui-mode-negative_nancy-result | negative_nancy: result | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
 | tui-mode-negative_nancy-resume | negative_nancy: resume | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
 | tui-mode-negative_nancy-running | negative_nancy: running | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
 | tui-mode-negative_nancy-save | negative_nancy: save | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
-| tui-mode-negotiate-failure | negotiate: failure | crates/squad-tui/src/typeahead.rs:24 | GAP |
+| tui-mode-negotiate-failure | negotiate: failure | crates/squad-tui/src/typeahead.rs:24 | slice-d:failure-negotiate |
 | tui-mode-negotiate-input | negotiate: input | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-negotiate-reader | negotiate: reader | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-negotiate-result | negotiate: result | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-negotiate-resume | negotiate: resume | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-negotiate-running | negotiate: running | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-negotiate-save | negotiate: save | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
-| tui-mode-probe-failure | probe: failure | crates/squad-tui/src/typeahead.rs:43 | GAP |
+| tui-mode-probe-failure | probe: failure | crates/squad-tui/src/typeahead.rs:43 | slice-d:failure-probe |
 | tui-mode-probe-input | probe: input | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-probe-reader | probe: reader | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-probe-result | probe: result | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-probe-resume | probe: resume | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-probe-running | probe: running | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-probe-save | probe: save | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
-| tui-mode-rank-failure | rank: failure | crates/squad-tui/src/typeahead.rs:25 | GAP |
+| tui-mode-rank-failure | rank: failure | crates/squad-tui/src/typeahead.rs:25 | slice-d:failure-rank |
 | tui-mode-rank-input | rank: input | crates/squad-tui/src/typeahead.rs:25 | mode:rank |
 | tui-mode-rank-reader | rank: reader | crates/squad-tui/src/typeahead.rs:25 | mode:rank |
 | tui-mode-rank-result | rank: result | crates/squad-tui/src/typeahead.rs:25 | mode:rank |
 | tui-mode-rank-resume | rank: resume | crates/squad-tui/src/typeahead.rs:25 | mode:rank |
 | tui-mode-rank-running | rank: running | crates/squad-tui/src/typeahead.rs:25 | mode:rank |
 | tui-mode-rank-save | rank: save | crates/squad-tui/src/typeahead.rs:25 | mode:rank |
-| tui-mode-readback-failure | readback: failure | crates/squad-tui/src/typeahead.rs:45 | GAP |
+| tui-mode-readback-failure | readback: failure | crates/squad-tui/src/typeahead.rs:45 | slice-d:failure-readback |
 | tui-mode-readback-input | readback: input | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
 | tui-mode-readback-pause | readback: pause | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
 | tui-mode-readback-reader | readback: reader | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
@@ -529,28 +529,28 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-readback-resume | readback: resume | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
 | tui-mode-readback-running | readback: running | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
 | tui-mode-readback-save | readback: save | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
-| tui-mode-survey-failure | survey: failure | crates/squad-tui/src/typeahead.rs:26 | GAP |
+| tui-mode-survey-failure | survey: failure | crates/squad-tui/src/typeahead.rs:26 | slice-d:failure-survey |
 | tui-mode-survey-input | survey: input | crates/squad-tui/src/typeahead.rs:26 | mode:survey |
 | tui-mode-survey-reader | survey: reader | crates/squad-tui/src/typeahead.rs:26 | mode:survey |
 | tui-mode-survey-result | survey: result | crates/squad-tui/src/typeahead.rs:26 | mode:survey |
 | tui-mode-survey-resume | survey: resume | crates/squad-tui/src/typeahead.rs:26 | mode:survey |
 | tui-mode-survey-running | survey: running | crates/squad-tui/src/typeahead.rs:26 | mode:survey |
 | tui-mode-survey-save | survey: save | crates/squad-tui/src/typeahead.rs:26 | mode:survey |
-| tui-mode-tournament-failure | tournament: failure | crates/squad-tui/src/typeahead.rs:9 | GAP |
+| tui-mode-tournament-failure | tournament: failure | crates/squad-tui/src/typeahead.rs:9 | slice-d:failure-tournament |
 | tui-mode-tournament-input | tournament: input | crates/squad-tui/src/typeahead.rs:9 | mode:tournament |
 | tui-mode-tournament-reader | tournament: reader | crates/squad-tui/src/typeahead.rs:9 | mode:tournament |
 | tui-mode-tournament-result | tournament: result | crates/squad-tui/src/typeahead.rs:9 | mode:tournament |
 | tui-mode-tournament-resume | tournament: resume | crates/squad-tui/src/typeahead.rs:9 | mode:tournament |
 | tui-mode-tournament-running | tournament: running | crates/squad-tui/src/typeahead.rs:9 | mode:tournament |
 | tui-mode-tournament-save | tournament: save | crates/squad-tui/src/typeahead.rs:9 | mode:tournament |
-| tui-mode-trace-failure | trace: failure | crates/squad-tui/src/typeahead.rs:40 | GAP |
+| tui-mode-trace-failure | trace: failure | crates/squad-tui/src/typeahead.rs:40 | slice-d:failure-trace |
 | tui-mode-trace-input | trace: input | crates/squad-tui/src/typeahead.rs:40 | mode:trace |
 | tui-mode-trace-reader | trace: reader | crates/squad-tui/src/typeahead.rs:40 | mode:trace |
 | tui-mode-trace-result | trace: result | crates/squad-tui/src/typeahead.rs:40 | mode:trace |
 | tui-mode-trace-resume | trace: resume | crates/squad-tui/src/typeahead.rs:40 | mode:trace |
 | tui-mode-trace-running | trace: running | crates/squad-tui/src/typeahead.rs:40 | mode:trace |
 | tui-mode-trace-save | trace: save | crates/squad-tui/src/typeahead.rs:40 | mode:trace |
-| tui-mode-tune-failure | tune: failure | crates/squad-tui/src/typeahead.rs:46 | GAP |
+| tui-mode-tune-failure | tune: failure | crates/squad-tui/src/typeahead.rs:46 | slice-d:failure-tune |
 | tui-mode-tune-input | tune: input | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
 | tui-mode-tune-reader | tune: reader | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
 | tui-mode-tune-result | tune: result | crates/squad-tui/src/typeahead.rs:46 | mode:tune |

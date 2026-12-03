@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "slice": "d",
+  "mappings": {
+    "tui-mode-tournament-failure": "slice-d:failure-tournament",
+    "tui-mode-forge-failure": "slice-d:failure-forge",
+    "tui-mode-debate-failure": "slice-d:failure-debate",
+    "tui-mode-decide-failure": "slice-d:failure-decide",
+    "tui-mode-forecast-failure": "slice-d:failure-forecast",
+    "tui-mode-bass_ackwards_prd-failure": "slice-d:failure-bass_ackwards_prd",
+    "tui-mode-negotiate-failure": "slice-d:failure-negotiate",
+    "tui-mode-rank-failure": "slice-d:failure-rank",
+    "tui-mode-survey-failure": "slice-d:failure-survey",
+    "tui-mode-census-failure": "slice-d:failure-census",
+    "tui-mode-blow_it_up-failure": "slice-d:failure-blow_it_up",
+    "tui-mode-negative_nancy-failure": "slice-d:failure-negative_nancy",
+    "tui-mode-grill-failure": "slice-d:failure-grill",
+    "tui-mode-debug-failure": "slice-d:failure-debug",
+    "tui-mode-trace-failure": "slice-d:failure-trace",
+    "tui-mode-probe-failure": "slice-d:failure-probe",
+    "tui-mode-crosscheck-failure": "slice-d:failure-crosscheck",
+    "tui-mode-readback-failure": "slice-d:failure-readback",
+    "tui-mode-tune-failure": "slice-d:failure-tune"
+  }
+}
