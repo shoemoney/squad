@@ -369,14 +369,14 @@ def report(r, mode, topic):
     from modes_c import MATERIAL
     chat(r)
     material = '\n'.join(f'REPORT-A-{i:03d} retain an auditable record of the decision.' for i in range(90))
-    paste_command(r, '@member0 ' + material)
-    visible(r, lambda t: 'member0 · complete' in t, 'report-scrollable-history', 25)
     r.command('@all $' + mode + ' ' + MATERIAL.get(mode, 'Design a synthetic bounded queue'))
     result = finish(r)
     assert result.get('outcome', '').startswith('Complete'), result
     r.send('Escape', label='report-room')
     if r.state().get('id') == 'wizard.start':
         r.send('c', label='report-chat')
+    paste_command(r, '@member0 ' + material)
+    visible(r, lambda t: 'member0 · complete' in t, 'report-scrollable-history', 25)
     r.send('F6', label='report-focus')
     if topic == 'case':
         r.send('NPage', label='case-page-attempt')
@@ -394,11 +394,17 @@ def report(r, mode, topic):
     def positions(text):
         return [int(value) for value in re.findall(r'REPORT-A-(\d+)', transcript_body(text))]
 
-    for _ in range(64):
-        if 0 in positions(screen(r)):break
-        before_top=r.state()['transcript_top']
-        r.send('PPage',label='report-earlier-page')
-        r.wait(lambda s:s.get('transcript_top',0)<before_top or 0 in positions(screen(r)))
+    for _ in range(512):
+        current = screen(r)
+        if 0 in positions(current):
+            break
+        r.send('PPage', label='report-earlier')
+        visible(r, lambda t: transcript_body(t) != transcript_body(current) or
+                0 in positions(t), 'report-page-ready')
+    else:
+        raise AssertionError('Report paging did not reach the first material line')
+    help_at(r, topic)
+
     first = visible(r, lambda t: 0 in positions(t), 'report-first-page')
     before = max(positions(first))
     r.send('NPage', label='report-page-down')
