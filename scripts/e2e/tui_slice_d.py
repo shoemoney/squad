@@ -212,6 +212,100 @@ def alias(r):
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
 
 
+def overlay_quits(r):
+    for index,(action,marker,topic) in enumerate((('F8','member0','participants'),('/set','ROUNDS','settings'),('/sessions','Sessions','sessions'),('/help commands','Commands','commands'))):
+        r.launch(resume=bool(index));r.wait('wizard.start');r.send('c',label='overlay-quit-composer')
+        if action.startswith('/'):r.command(action)
+        else:r.send(action,label='overlay-open-'+topic)
+        before=r.tm('capture-pane','-p','-t','review');assert marker in before,before
+        if topic=='commands':
+            r.send('F1',label='commands-help-toggle');r.wait(lambda s:not s.get('help'))
+            r.command('/help commands');r.wait(lambda s:(s.get('help') or {}).get('topic')=='commands')
+        else:
+            r.send('F1',label='overlay-help-'+topic);r.wait(lambda s:(s.get('help') or {}).get('topic')==topic)
+            r.send('Escape',label='overlay-help-return-'+topic);r.wait(lambda s:not s.get('help'))
+        assert r.tm('capture-pane','-p','-t','review')==before
+        r.send('C-c',label='overlay-quit-'+topic);r.wait(lambda s:(r.out/'exit-code').exists(),8)
+    for path in (r.state_dir/'data/sessions').glob('*/squad.db'):
+        with sqlite3.connect(path) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
+def session_controls(r):
+    def frame():return r.tm('capture-pane','-p','-t','review')
+    def visible(text):
+        r.wait(lambda _:text in frame(),8)
+    def named(path):
+        with sqlite3.connect(path/'squad.db') as db:return db.execute('SELECT name FROM session_lifecycle WHERE singleton=1').fetchone()[0]
+    def help_back():
+        before=frame();r.send('F1',label='session-edit-help');r.wait(lambda s:bool(s.get('help')))
+        r.send('Escape',label='session-edit-help-close');r.wait(lambda s:not s.get('help'))
+        assert frame()==before,'Help changed the session editor'
+    r.launch();r.wait('wizard.start');r.contest()
+    first=next((r.state_dir/'data/sessions').iterdir())
+    r.quit();r.launch();r.wait('wizard.start');r.contest()
+    second=next(p for p in (r.state_dir/'data/sessions').iterdir() if p!=first)
+    r.quit();r.launch();r.wait('wizard.start');r.send('c',label='session-controls-composer')
+    current=next(p for p in (r.state_dir/'data/sessions').iterdir() if p not in (first,second))
+    saved={p.name:p.read_bytes() for p in r.results.glob('*.md')}
+    ledgers={}
+    for directory in (first,second):
+        with sqlite3.connect(directory/'squad.db') as db:ledgers[directory.name]=db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()
+    assert saved
+    r.command('/sessions');visible('r rename')
+    before=frame();r.send('Down',label='session-browse-down');assert frame()!=before
+    r.send('Up',label='session-browse-up');assert frame()==before
+    r.send('NPage',label='session-browse-page-down');assert frame()!=before
+    r.send('PPage',label='session-browse-page-up');assert frame()==before
+    help_back();r.send('Enter',label='session-browse-current');r.wait(lambda s:'r rename' not in frame())
+    r.command('/sessions');r.send('Down',label='select-saved-session')
+    original=named(second)
+    r.send('r',label='rename-session');visible('Rename session');help_back()
+    r.send('C-u',label='rename-clear');r.send('Enter',label='rename-empty-refusal');visible('Name cannot be empty')
+    r.send(text='Cancelled name',label='rename-cancelled-name');r.send('Escape',label='rename-cancel')
+    assert named(second)==original
+    r.send('r',label='rename-editor');r.send('C-u',label='rename-clear-again')
+    r.tm('set-buffer','Aé漢B');r.tm('paste-buffer','-p','-r','-t','review');visible('Aé漢B')
+    for key,expected in [('Home','│Aé漢B'),('Right','A│é漢B'),('Delete','A│漢B'),('End','A漢B│'),('BSpace','A漢│'),('Left','A│漢')]:
+        r.send(key,label='rename-'+key);visible(expected)
+    r.send(text='X',label='rename-insert');visible('AX│漢')
+    r.send('Right',label='rename-unicode-right');r.send(text='Y',label='rename-final-character');visible('AX漢Y│')
+    r.send('Enter',label='rename-save');visible('Session renamed')
+    assert named(second)=='AX漢Y'
+    r.send('Delete',label='delete-key-alias');visible('Delete session: AX漢Y');help_back()
+    for key,expected in [('Down','> Delete conversation; keep files'),('Left','> Keep'),('Right','> Delete conversation; keep files'),('Up','> Keep'),('Tab','> Delete conversation; keep files'),('Down','> Delete conversation and session files'),('Tab','> Keep')]:
+        r.send(key,label='delete-choice-'+key);visible(expected)
+    r.send('C-c',label='quit-from-delete-confirmation');r.wait(lambda s:(r.out/'exit-code').exists(),8)
+    assert (second/'squad.db').exists()
+    r.launch(resume=True);r.wait('wizard.start');r.send('c',label='resume-delete-composer')
+    r.command('/sessions');r.send('Down',label='resume-delete-selection');r.send('d',label='resume-delete-confirmation')
+    visible('Delete session: AX漢Y')
+    r.send('q',label='delete-q-cancel');visible('r rename');assert (second/'squad.db').exists()
+    r.send('d',label='delete-letter');r.send('Escape',label='delete-escape-cancel');visible('r rename')
+    r.send('d',label='delete-keep');r.send('Enter',label='delete-default-keep');visible('r rename')
+    assert (second/'squad.db').exists()
+    r.send('d',label='delete-conversation');r.send('Down',label='keep-saved-files');r.send('Enter',label='confirm-conversation-delete')
+    visible('Session deleted');assert not (second/'squad.db').exists()
+    assert all((r.results/name).read_bytes()==body for name,body in saved.items())
+    r.send('d',label='delete-other-with-files');visible('Delete session:')
+    r.send('Down',label='delete-files-next');r.send('Down',label='delete-session-files');r.send('Enter',label='confirm-file-deletion')
+    visible('Session deleted');assert not first.exists()
+    assert (current/'squad.db').exists()
+    for identifier,before in ledgers.items():
+        with sqlite3.connect(r.state_dir/'data/deleted-sessions'/identifier/'ledger.db') as db:
+            assert db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()==before
+            assert db.execute('SELECT deleted FROM session_lifecycle').fetchone()==(1,)
+            assert db.execute('SELECT count(*) FROM events').fetchone()==(0,)
+    r.send('d',label='protect-current-session');visible('Cannot delete the currently open session')
+    r.send('Escape',label='close-session-picker');r.command('/sessions');r.send('r',label='current-session-rename')
+    r.send('C-c',label='quit-from-session-rename');r.wait(lambda s:(r.out/'exit-code').exists(),8)
+    with sqlite3.connect(current/'squad.db') as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+    r.launch(resume=True);r.wait('wizard.start');r.send('c',label='resume-session-rename-composer')
+    r.command('/sessions');r.send('r',label='resume-session-rename');visible('Rename session')
+    r.send('Escape',label='close-resumed-rename');r.send('q',label='close-resumed-sessions')
+    r.command('/sessions');r.send('C-c',label='quit-session-browse');r.wait(lambda s:(r.out/'exit-code').exists(),8)
+    assert all((r.results/name).read_bytes()==body for name,body in saved.items())
+
+
 def offline_member_recovery(r):
     r.env['COLORFGBG']='15;0'
     r.env['SQUAD_MODEL_MEMBER0']='fixture/not-in-catalog'
@@ -407,6 +501,8 @@ def input_recovery(r):
 
 
 def register(add):
+    add('overlay-quits',overlay_quits,fast=True)
+    add('session-controls',session_controls)
     add('offline-member',offline_member_recovery,defect='TUI-D-004')
     add('model-price',model_price_recovery)
     add('no-judge',no_judge_recovery)

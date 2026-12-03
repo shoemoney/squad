@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 674 mapped to candidate journeys; 3 GAP rows.
+726 feature rows; 723 mapped to candidate journeys; 3 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -211,6 +211,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-census-pageup | Census: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:92 | slice-a:paging-census |
 | tui-hint-censusreport-help | CensusReport: canonical Help binding | crates/squad-tui/src/help/content/panels.rs:126 | slice-a:report-census |
 | tui-hint-censusreport-pagedown | CensusReport: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:126 | slice-a:report-census |
+| tui-hint-commands-ctrl-c | Commands: Ctrl+C | crates/squad-tui/src/help/content/room.rs:166 | slice-d:overlay-quits |
+| tui-hint-commands-f1 | Commands: F1 | crates/squad-tui/src/help/content/room.rs:166 | slice-d:overlay-quits |
 | tui-hint-composer-clearline | Composer: canonical ClearLine binding | crates/squad-tui/src/help/content/room.rs:3 | editor |
 | tui-hint-composer-complete | Composer: canonical Complete binding | crates/squad-tui/src/help/content/room.rs:3 | slice-a:controls |
 | tui-hint-composer-enter | Composer: canonical Enter binding | crates/squad-tui/src/help/content/room.rs:3 | editor |
@@ -359,6 +361,10 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-search-escape | Search: canonical Escape binding | crates/squad-tui/src/help/content/room.rs:36 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-hint-search-search | Search: canonical Search binding | crates/squad-tui/src/help/content/room.rs:36 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-hint-search-up | Search: canonical Up binding | crates/squad-tui/src/help/content/room.rs:36 | slice-b:search |
+| tui-hint-sessions-ctrl-c | Sessions: Ctrl+C | crates/squad-tui/src/help/content/room.rs:188 | slice-d:overlay-quits |
+| tui-hint-sessions-f1 | Sessions: F1 | crates/squad-tui/src/help/content/room.rs:188 | slice-d:overlay-quits |
+| tui-hint-settings-ctrl-c | Settings: Ctrl+C | crates/squad-tui/src/help/content/room.rs:177 | slice-d:overlay-quits |
+| tui-hint-settings-f1 | Settings: F1 | crates/squad-tui/src/help/content/room.rs:177 | slice-d:overlay-quits |
 | tui-hint-startup-help | Startup: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:3 | slice-b:startup |
 | tui-hint-startup-quit | Startup: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:3 | slice-b:startup |
 | tui-hint-statusdetails-down | Down: Scroll down | crates/squad-tui/src/help/content/room.rs:289 | slice-b:details |
@@ -630,9 +636,52 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-result-action-save | Result/recovery action Save | crates/squad-tui/src/now_what.rs:33 | slice-d:save-action |
 | tui-result-action-usesummary | Result/recovery action UseSummary | crates/squad-tui/src/now_what.rs:37 | GAP — reference:now_what.rs:1824 handler retained, but no menu constructor emits Action::UseSummary; current context recovery is covered by tui-chain-small-context |
 | tui-result-action-withoutsmallest | Result/recovery action WithoutSmallest | crates/squad-tui/src/now_what.rs:36 | GAP — reference:now_what.rs:1824 handler retained, but no menu constructor emits Action::WithoutSmallest; current roster recovery is covered by tui-chain-prd-budget |
+| tui-session-browse-ctrl-c | Session browse: ctrl-c | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-current-delete-refusal | Session browse: current-delete-refusal | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-delete-d | Session browse: delete-d | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-delete-key | Session browse: delete-key | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-down | Session browse: down | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-enter | Session browse: enter | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-escape | Session browse: escape | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-f1 | Session browse: f1 | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-pagedown | Session browse: pagedown | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-pageup | Session browse: pageup | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-q | Session browse: q | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-rename-r | Session browse: rename-r | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-browse-up | Session browse: up | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
 | tui-session-delete | Confirm deletion of a saved session in the picker | crates/squad-tui/src/session_picker.rs:64 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-delete-ctrl-c | Session delete: ctrl-c | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-down | Session delete: down | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-enter-conversation | Session delete: enter-conversation | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-enter-files | Session delete: enter-files | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-enter-keep | Session delete: enter-keep | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-escape | Session delete: escape | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-f1 | Session delete: f1 | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-ledger-preservation | Delete keeps daily spend while removing conversation rows | crates/squad-tui/src/session_picker.rs:226 | slice-d:session-controls |
+| tui-session-delete-left | Session delete: left | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-q | Session delete: q | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-right | Session delete: right | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-tab | Session delete: tab | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-delete-up | Session delete: up | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
 | tui-session-list | List saved sessions | crates/squad-tui/src/session_picker.rs:64 | navigation |
 | tui-session-rename | Rename a saved session in the picker | crates/squad-tui/src/session_picker.rs:64 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-rename-backspace | Session rename: backspace | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-ctrl-c | Session rename: ctrl-c | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-ctrl-u | Session rename: ctrl-u | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-delete | Session rename: delete | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-empty-refusal | Empty rename is refused and draft retained | crates/squad-tui/src/session_picker.rs:134 | slice-d:session-controls |
+| tui-session-rename-end | Session rename: end | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-enter | Session rename: enter | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-escape | Session rename: escape | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-f1 | Session rename: f1 | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-home | Session rename: home | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-left | Session rename: left | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-paste | Session rename: paste | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-right | Session rename: right | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-rename-text | Session rename: text | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
+| tui-session-state-browse | Session picker browse state | crates/squad-tui/src/session_picker.rs:44 | slice-d:session-controls |
+| tui-session-state-delete | Session picker delete state | crates/squad-tui/src/session_picker.rs:44 | slice-d:session-controls |
+| tui-session-state-rename | Session picker rename state | crates/squad-tui/src/session_picker.rs:44 | slice-d:session-controls |
 | tui-session-switch | Switch sessions preserving draft | crates/squad-tui/src/session_picker.rs:64 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
 | tui-size-guard | Resize below 80x24, recover to same state | crates/squad-tui/src/layout.rs:4 | navigation |
 | tui-slash-accept | /accept dispatched inside app | crates/squad-protocol/src/parser/parser.rs:727 | mode:crosscheck |
