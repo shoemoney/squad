@@ -2599,6 +2599,12 @@ def write_report():
             pin.verify()
         except AssertionError as error:
             RESULTS["data-e2e-prerequisites"] = {"status":"FAIL", "detail":"final artifact identity mismatch: "+str(error)}
+    if 'fixture' in PINS:
+        try:
+            check(artifact_identity.source_fingerprint(ROOT) == PINS['fixture'].record['sourceFingerprint'],
+                  'source tree changed after artifact bootstrap')
+        except AssertionError as error:
+            RESULTS['data-e2e-prerequisites'] = {'status':'FAIL','detail':str(error)}
     destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
     destination.write_text(json.dumps({"schemaVersion": 1, "artifacts": ARTIFACT_HEADER, "negativeChecks": NEGATIVE_CHECKS, "transports": TRANSPORT_RESULTS, "binary": str(SOURCE_BINARY or BINARY),
                                       "executionSnapshot": SNAPSHOT is not None,
