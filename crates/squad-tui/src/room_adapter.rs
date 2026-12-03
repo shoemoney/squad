@@ -246,6 +246,8 @@ pub struct RoomDraft {
     pub entry_tokens: Option<u32>,
     pub minimum_model_context: Option<u64>,
     pub recovery_review: bool,
+    pub repair_brief: Option<String>,
+    pub editing_repair: bool,
     pub guided_origin: Option<(crate::guided::Door, String, String, String)>,
 }
 impl RoomDraft {
@@ -260,7 +262,49 @@ impl RoomDraft {
             entry_tokens: app.recovery_entry_tokens,
             minimum_model_context: app.recovery_min_context,
             recovery_review: app.recovery_review,
+            editing_repair: false,
+            repair_brief: app
+                .now_what
+                .result
+                .as_ref()
+                .filter(|result| {
+                    app.recovery_review
+                        && (app.now_what.blocked_action.is_some()
+                            || result.error.is_some()
+                            || result.status != crate::session::LifecycleStatus::Complete)
+                })
+                .map(|result| {
+                    let full = format!(
+                        "@all {}\n\nCurrent saved plan:\n{}\n\nFindings:\n{}",
+                        result.question,
+                        result.plan.as_deref().unwrap_or(""),
+                        result.findings.as_deref().unwrap_or("")
+                    );
+                    if crate::widgets::input::validate_input(&full).is_ok() {
+                        full
+                    } else {
+                        let question = format!("@all {}", result.question);
+                        if crate::widgets::input::validate_input(&question).is_ok() {
+                            question
+                        } else {
+                            "@all ".into()
+                        }
+                    }
+                }),
             guided_origin: app.guided.admission_origin.clone(),
+        }
+    }
+    pub fn edit_after_cancelled_model_repair(&mut self) {
+        if self.guided_origin.is_none()
+            && let Some(brief) = self.repair_brief.take()
+        {
+            self.input.save_for_replacement();
+            self.input.restore_submission(&brief);
+            self.quotes.clear();
+            self.entry_tokens = None;
+            self.minimum_model_context = None;
+            self.recovery_review = false;
+            self.editing_repair = true;
         }
     }
     pub fn restore(self, app: &mut crate::app::App) {
@@ -270,6 +314,13 @@ impl RoomDraft {
         app.recovery_min_context = self.minimum_model_context;
         app.recovery_review = self.recovery_review;
         app.guided.admission_origin = self.guided_origin;
+        if self.editing_repair {
+            app.now_what.menu = None;
+            app.now_what.lineage = None;
+            app.now_what.pending_request = None;
+            app.now_what.pending_reply = None;
+            app.now_what.overrides = None;
+        }
         if app.guided.admission_origin.is_some() {
             app.return_to_guided_admission(true);
             return;

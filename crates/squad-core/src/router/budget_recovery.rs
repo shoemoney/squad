@@ -291,7 +291,15 @@ impl Router {
             }
             failure.text = Text::new("The saved material does not fit every model for this step. Choose a checked alternative below; the full material remains stored.").map_err(|_| StoreError::Unavailable)?;
         }
-        let forward_selected = contextual && !options.iter().any(|o| o.selected);
+        let needs_models = matches!(
+            failure.code,
+            ErrorCode::CONTEXT_TOO_LARGE
+                | ErrorCode::MODEL_UNAVAILABLE
+                | ErrorCode::MODEL_PARAMETER_UNSUPPORTED
+                | ErrorCode::MODEL_CATALOG_UNAVAILABLE
+                | ErrorCode::COST_UNKNOWN
+        );
+        let forward_selected = needs_models && !options.iter().any(|o| o.selected);
         options.push(RecoveryOption {
             entry_tokens: None,
             key: "m".into(),
@@ -300,14 +308,19 @@ impl Router {
             action: RecoveryAction::Models,
             draft: None,
         });
-        // Missing references return to the saved result; context refusals select
-        // a checked submission or the model picker as their forward action.
-        let selected = !options.iter().any(|o| o.selected);
+        options.push(RecoveryOption {
+            entry_tokens: None,
+            key: "e".into(),
+            label: "Edit a fresh brief; keep the saved result".into(),
+            selected: !options.iter().any(|o| o.selected),
+            action: RecoveryAction::Edit,
+            draft: Some(source.mode.editor_prefix().into()),
+        });
         options.push(RecoveryOption {
             entry_tokens: None,
             key: "q".into(),
             label: "Back to the saved result".into(),
-            selected,
+            selected: false,
             action: RecoveryAction::Cancel,
             draft: None,
         });

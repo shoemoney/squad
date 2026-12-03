@@ -269,6 +269,27 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     app.quit = true;
                 }
                 RecoveryAction::Edit | RecoveryAction::Cancel => {
+                    if option.action == RecoveryAction::Edit
+                        && let Some(draft) = option.draft.as_deref()
+                    {
+                        app.input.save_for_replacement();
+                        app.input.restore_submission(draft);
+                        app.quotes.clear();
+                        app.submitted_draft = None;
+                        app.now_what.menu = None;
+                        app.now_what.blocked_action = None;
+                        app.now_what.confirmation = None;
+                        app.now_what.lineage = None;
+                        app.now_what.pending_request = None;
+                        app.now_what.pending_reply = None;
+                        app.now_what.overrides = None;
+                        app.guided.screen = None;
+                        app.focus_input = true;
+                        app.notice = Some("Edit a fresh brief below. The saved result is kept; Enter reviews the edited request.".into());
+                        app.refresh_preview();
+                        app.dirty = true;
+                        return true;
+                    }
                     if option.action == RecoveryAction::Cancel
                         && app.now_what.blocked_action.is_some()
                         && app.now_what.result.is_some()

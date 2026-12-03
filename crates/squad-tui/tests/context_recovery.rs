@@ -637,3 +637,70 @@ fn repaired_roster_review_preselects_confirm_and_enter_submits_the_displayed_pla
     assert!(a.recovery_min_context.is_none());
     assert!(!a.recovery_review);
 }
+
+#[test]
+fn missing_source_edit_opens_a_fresh_mode_brief_without_submitting_work() {
+    let mut a = app();
+    let mut error =
+        squad_core::router::error(ErrorCode::INVALID_REFERENCE, "Saved plan is unavailable");
+    error.recovery = Some(RecoveryDecision {
+        options: vec![RecoveryOption {
+            entry_tokens: None,
+            key: "e".into(),
+            label: "Edit a fresh brief".into(),
+            selected: true,
+            action: RecoveryAction::Edit,
+            draft: Some(FollowupMode::Prd.editor_prefix().into()),
+        }],
+        details: serde_json::json!({"savedFollowup":true}),
+    });
+    a.session.error_payload = Some(error);
+    a.quotes.ids.push(EventId::new());
+    assert!(recovery::key(
+        &mut a,
+        &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+    ));
+    assert_eq!(a.input.text(), "@all $bass_ackwards_prd ");
+    assert!(a.quotes.ids.is_empty());
+    assert!(a.focus_input && a.pending.is_none());
+    assert!(a.session.error_payload.is_none() && a.now_what.menu.is_none());
+}
+
+#[test]
+fn exhausted_model_scan_can_return_to_an_editable_retained_brief() {
+    use squad_tui::{now_what::ResultPlan, room_adapter::RoomDraft, session::LifecycleStatus};
+    let mut before = app();
+    before.recovery_review = true;
+    before.now_what.blocked_action = Some(squad_tui::now_what::Action::Prd);
+    before.now_what.result = Some(ResultPlan {
+        chain: None,
+        repeat: None,
+        id: ContestId::new(),
+        kind: ContestKind::Tournament,
+        question: "Build a bounded queue".into(),
+        rematch_prompt: String::new(),
+        rematch_command: None,
+        plan: Some("Authenticate every submission".into()),
+        action: None,
+        champion: None,
+        members: vec![],
+        saved: None,
+        root: None,
+        findings: Some("Reject overload".into()),
+        status: LifecycleStatus::Complete,
+        error: None,
+        can_save: false,
+    });
+    let mut draft = RoomDraft::capture(&before);
+    draft.edit_after_cancelled_model_repair();
+    let mut after = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    draft.restore(&mut after);
+    for text in [
+        "@all Build a bounded queue",
+        "Authenticate every submission",
+        "Reject overload",
+    ] {
+        assert!(after.input.text().contains(text));
+    }
+    assert!(after.focus_input && !after.recovery_review && after.pending.is_none());
+}
