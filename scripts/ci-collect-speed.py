@@ -17,7 +17,7 @@ REPOSITORY = "shoemoney/squad"
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 RESULT = re.compile(r"\b(PASS|FAIL|SKIP|TIMEOUT|ABORT|LEAK)\s+\[[^\]]*\]\s+"
                     r"(?:\(\s*\d+/\d+\)\s+)?(\S+)\s+(.+?)\s*$")
-SUMMARY = re.compile(r"\bSummary\s+\[([\d.]+)s\]\s+([\d,]+) tests run:\s+([\d,]+) passed(.*)$")
+SUMMARY = re.compile(r"\bSummary\s+\[\s*([\d.]+)s\]\s+([\d,]+) tests run:\s+([\d,]+) passed(.*)$")
 RUST_JOB = re.compile(r"rust \(([^,]+), (\d+)/2\)")
 
 
@@ -229,7 +229,7 @@ class ParsingTests(unittest.TestCase):
             "2026-12-03T00:00:00Z \x1b[32;1m PASS\x1b[0m [ 0.012s] ( 1/2) squad-core::suite test::one\n"
             " PASS [ 0.02s] squad-core test::two\n"
             " SKIP [        ] squad-core ignored::one\n"
-            " Summary [12.345s] 2 tests run: 2 passed (1 slow), 1 skipped\n")
+            " Summary [ 12.345s] 2 tests run: 2 passed (1 slow), 1 skipped\n")
         self.assertEqual(results["PASS"], [("squad-core::suite", "test::one"), ("squad-core", "test::two")])
         self.assertEqual(len(results["SKIP"]), 1)
         self.assertEqual(summaries, [{"seconds": 12.345, "run": 2, "passed": 2, "skipped": 1}])
