@@ -7,6 +7,8 @@ answer needs current external facts. The fixture deliberately keeps some risks o
 
 ## Prepare off camera
 
+Preparation needs Python 3, tmux and uv (or pyte/Pillow already installed). Resume needs Python 3 and the preserved binaries.
+
 Build once (six jobs; one build at a time on mediabox):
 
 ```bash

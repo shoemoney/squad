@@ -1,0 +1,30 @@
+ SQUAD / Design a public status page for
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────╮
+│ You seem to know your way around. Switch to expert mode?                                         │
+│ Menus become one-line shortcuts. Ctrl+G brings guidance back.                                    │
+│                                                                                                  │
+│   1. [y] Use expert shortcuts                                                                    │
+│ > 2. [n] Keep guidance                                                                           │
+│   3. [d] don't ask again                                                                         │
+│                                                                                                  │
+│     Keep labelled menus and suggested steps                                                      │
+│ ↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt                               │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+                        attempts or time ran out.
+                        @member0 could not finish after revision attack round 2 before its
+                        attempts or time ran out.
+                        @member0 could not finish after revision attack round 3 before its
+                        attempts or time ran out.
+                        18 failure reasons remain. Review the findings before using the revised
+                        plan.
+                        Saved report: session folder
+                        Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C
+                        when idle: leave
+                        /save · /export negative_nancy · F7 details
+
+negative_nancy · Complete · 18 failure reasons remain. Review the findings before using the revised…
+/save · /export negative_nancy · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+
