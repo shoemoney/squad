@@ -14,12 +14,7 @@ impl Output<'_> {
         if self.json {
             self.record(json!({"type":"contest.awaiting_human","contestId":pending.contest_id,"pending":pending}))
         } else {
-            writeln!(
-                self.stdout,
-                "{} · AWAITING_HUMAN · {}",
-                pending.kind.as_str(),
-                pending.contest_id
-            )?;
+            writeln!(self.stdout, "{} · AWAITING_HUMAN", pending.kind.as_str())?;
             for line in squad_tui::widgets::human_step::lines(pending) {
                 writeln!(self.stdout, "{}", sanitize(&line))?;
             }
@@ -183,6 +178,198 @@ impl Output<'_> {
             Ok(())
         }
     }
+    /// Human send output deliberately has no catch-all event serialization.
+    /// Protocol receipts and provider diagnostics belong to --json/--verbose.
+    pub fn human_event(
+        &mut self,
+        event: &CommittedEnvelope,
+        latest_round: Option<u32>,
+    ) -> io::Result<()> {
+        let value = serde_json::to_value(event)?;
+        let kind = value["kind"].as_str().unwrap_or("");
+        let payload = &value["payload"];
+        let author = value["sender"].as_str().unwrap_or("system");
+        if let EnvelopePayload::DebateRoundScore(score) = &event.content {
+            let late = if latest_round.is_some_and(|round| round > score.round) {
+                " (late)"
+            } else {
+                ""
+            };
+            let status = if score.scores.is_some() {
+                "score"
+            } else {
+                "unscored"
+            };
+            self.human_line(&format!("Round {} {status}{late}:", score.round))?;
+            if let Some(scores) = payload["scores"].as_object() {
+                for (nick, score) in scores {
+                    self.human_line(&format!(
+                        "{nick}: {} — {}",
+                        score["score"],
+                        score["reason"].as_str().unwrap_or("")
+                    ))?;
+                }
+            }
+            if let Some(tally) = payload["tally"].as_object() {
+                let totals = tally
+                    .iter()
+                    .map(|(nick, total)| format!("{nick}: {total}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                self.human_line(&format!("Tally: {totals}"))?;
+            }
+            return Ok(());
+        }
+        if let EnvelopePayload::ContestArtifact(artifact) = &event.content
+            && !matches!(artifact.audience, Some(ArtifactAudience::Human))
+        {
+            return Ok(());
+        }
+        if let EnvelopePayload::TournamentChampion(champion) = &event.content {
+            return self.human_line(&format!("Champion: {}", champion.champion));
+        }
+        if let EnvelopePayload::TournamentResult(result) = &event.content {
+            self.human_line(&format!(
+                "{}: rank {}{}",
+                result.entrant,
+                result.rank,
+                if result.survived {
+                    "; advances"
+                } else {
+                    "; eliminated"
+                }
+            ))?;
+            if let Some(critique) = &result.critique {
+                self.human_line(critique)?;
+            }
+            return Ok(());
+        }
+        if let EnvelopePayload::ContestArtifact(artifact) = &event.content
+            && artifact.artifact_kind.as_str() == "bass_ackwards_prd.saved"
+            && matches!(artifact.audience, Some(ArtifactAudience::Human))
+            && let Some(path) = artifact
+                .body
+                .as_ref()
+                .and_then(|body| body["path"].as_str())
+        {
+            return self.human_line(&format!("PRD saved to {path}"));
+        }
+        match kind {
+            "user.message" | "system.notice" | "work.state" | "budget.state" | "usage.record"
+            | "presence" | "contest.step" => Ok(()),
+            "message.final" | "agent.reply" | "case.ruling" => {
+                let text = payload["content"]
+                    .as_str()
+                    .or_else(|| payload["body"].as_str());
+                if let Some(text) = text {
+                    self.human_line(&format!("{author}: {text}"))?;
+                }
+                Ok(())
+            }
+            "error" => {
+                let text = payload["text"].as_str().unwrap_or("A member failed.");
+                writeln!(self.stderr, "{}", sanitize(text))
+            }
+            "tournament.entry" | "debate.turn" => {
+                let speaker = payload["entrant"]
+                    .as_str()
+                    .or_else(|| payload["speaker"].as_str())
+                    .unwrap_or(author);
+                let outcome = &payload["outcome"];
+                let text = outcome["content"]
+                    .as_str()
+                    .or_else(|| outcome["text"].as_str());
+                if let Some(text) = text {
+                    self.human_line(&format!("{speaker}: {text}"))?;
+                }
+                Ok(())
+            }
+            _ => {
+                if kind.ends_with(".state") || kind == "contest.collecting" {
+                    if !self.quiet
+                        && let Some(status) = payload["status"]
+                            .as_str()
+                            .or_else(|| payload["state"].as_str())
+                            .or_else(|| payload["question"].as_str())
+                    {
+                        writeln!(self.stderr, "{}", sanitize(status))?;
+                    }
+                    return Ok(());
+                }
+                if let EnvelopePayload::CensusReport(report) = &event.content {
+                    return self.human_line(&squad_core::export::census::report_text(report));
+                }
+                // Render public result prose, never identifiers or provider fields.
+                // New protocol fields are hidden until explicitly supported here.
+                self.human_result(payload)
+            }
+        }
+    }
+
+    fn human_result(&mut self, value: &Value) -> io::Result<()> {
+        if let Some(text) = value.as_str() {
+            return self.human_line(text);
+        }
+        if let Some(items) = value.as_array() {
+            for item in items {
+                self.human_result(item)?;
+            }
+        } else if let Some(fields) = value.as_object() {
+            for key in [
+                "title",
+                "content",
+                "text",
+                "body",
+                "summary",
+                "banner",
+                "question",
+                "report",
+                "data",
+                "findings",
+                "recommendations",
+                "skippedMembers",
+                "caveat",
+                "estimate",
+                "unexpectedResult",
+                "bands",
+                "nicks",
+                "answer",
+                "rationale",
+                "critique",
+                "reason",
+                "winner",
+                "champion",
+            ] {
+                if let Some(value) = fields.get(key) {
+                    self.human_result(value)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn human_line(&mut self, text: &str) -> io::Result<()> {
+        let width = crossterm::terminal::size().map_or(80, |(width, _)| usize::from(width.max(1)));
+        self.human_line_at_width(text, width)
+    }
+
+    fn human_line_at_width(&mut self, text: &str, width: usize) -> io::Result<()> {
+        let clean = sanitize(text);
+        let lines = clean
+            .lines()
+            .map(ratatui::text::Line::from)
+            .collect::<Vec<_>>();
+        // The shared document wrapper reserves two cells at each edge. Remove
+        // its padding while retaining its word and grapheme wrapping policy.
+        for line in squad_tui::markdown::wrap_lines(&lines, width.max(1).saturating_add(4)) {
+            for span in &line.spans[1..line.spans.len() - 1] {
+                write!(self.stdout, "{}", span.content)?;
+            }
+            writeln!(self.stdout)?;
+        }
+        Ok(())
+    }
+
     /// Serialize the shared event intact, including scores, unscored markers,
     /// tallies and mode-specific reports. No ephemeral deltas reach this method.
     pub fn event(&mut self, event: &CommittedEnvelope) -> io::Result<()> {
@@ -325,4 +512,33 @@ fn public_settings(settings: &serde_json::Value) -> serde_json::Value {
         map.remove("stepInputBounds");
     }
     settings
+}
+
+#[cfg(test)]
+mod human_tests {
+    use super::*;
+
+    #[test]
+    fn human_wrap_preserves_graphemes_and_sanitizes_controls() {
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let mut output = Output {
+            quiet: false,
+            json: false,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        };
+        output
+            .human_line_at_width("A 漢字 e\u{301} 😀 end\nsecond\x1b[31m line", 12)
+            .unwrap();
+        let text = String::from_utf8(stdout).unwrap();
+        assert!(!text.contains('\x1b'));
+        assert!(text.contains("e\u{301}"));
+        assert!(text.contains("漢字"));
+        assert!(text.contains("😀"));
+        assert!(text.lines().count() >= 3, "{text}");
+        for line in text.lines() {
+            assert!(ratatui::text::Line::from(line).width() <= 12, "{line}");
+        }
+    }
 }

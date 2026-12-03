@@ -355,7 +355,7 @@ pub struct Send {
     /// Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
     #[arg(skip)]
     pub json: bool,
-    /// Print raw accounting updates instead of coalesced call summaries
+    /// Print diagnostic event payloads and raw accounting updates
     #[arg(long)]
     pub verbose: bool,
     /// Exit after durable commit, print the accepted cursor, and leave accepted work for the next interactive open

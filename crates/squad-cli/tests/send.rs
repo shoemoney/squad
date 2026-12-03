@@ -103,6 +103,7 @@ async fn human_labels_completed_replies() {
     insta::assert_snapshot!(output, @"
     Accepted (cursor 1).
     alpha: A useful answer.
+    Completed.
     ");
 }
 
@@ -393,8 +394,8 @@ fn lines(output: &str) -> Vec<serde_json::Value> {
 }
 
 #[tokio::test]
-async fn late_and_unscored_round_scores_render_with_tallies_in_human_and_json() {
-    for json in [false, true] {
+async fn late_and_unscored_round_scores_retain_tallies_in_human_diagnostics_and_json() {
+    for (json, verbose) in [(false, false), (false, true), (true, false)] {
         let room = FakeRoom::default();
         room.emitted.borrow_mut().extend([
             event(
@@ -413,7 +414,9 @@ async fn late_and_unscored_round_scores_render_with_tallies_in_human_and_json() 
                 serde_json::json!({"debateId":ID,"caseId":ID,"round":2,"scores":null,"tally":{"alpha":1,"beta":0},"reason":"unscored"}),
             ),
         ]);
-        let (code, output, _) = send(&room, &args("@all hello", json, false), None).await;
+        let mut options = args("@all hello", json, false);
+        options.verbose = verbose;
+        let (code, output, _) = send(&room, &options, None).await;
         assert_eq!(code, 0);
         if json {
             let records = lines(&output);
@@ -429,13 +432,21 @@ async fn late_and_unscored_round_scores_render_with_tallies_in_human_and_json() 
         } else {
             assert!(output.contains("Round 1 score (late):"), "{output}");
             assert!(output.contains("Round 2 unscored (late):"), "{output}");
-            assert!(output.contains("\"tally\""));
+            if verbose {
+                assert!(output.contains("\"tally\""));
+            } else {
+                assert!(output.contains("Tally: alpha: 1, beta: 0"));
+                assert!(output.contains("alpha: 9"));
+                assert!(output.contains("Clear"));
+                assert!(!output.contains(ID));
+                assert!(!output.contains("debateId"));
+            }
         }
     }
 }
 
 #[tokio::test]
-async fn tournament_grill_collecting_and_pick_events_render_through_committed_fixtures() {
+async fn tournament_grill_committed_diagnostics_and_json_keep_full_payloads() {
     let fixtures = [
         (
             "tournament.state",
@@ -461,8 +472,9 @@ async fn tournament_grill_collecting_and_pick_events_render_through_committed_fi
                 .borrow_mut()
                 .push(event(index as u32 + 2, kind, payload.clone()));
         }
-        let (code, output, progress) =
-            send(&room, &args("@all $grill hello", json, false), None).await;
+        let mut options = args("@all $grill hello", json, false);
+        options.verbose = true; // Explicit diagnostic output retains committed payloads.
+        let (code, output, progress) = send(&room, &options, None).await;
         assert_eq!(code, 0);
         if json {
             let records = lines(&output);
@@ -576,7 +588,9 @@ async fn four_mode_steps_reports_and_skipped_members_keep_unchanged_shared_paylo
             event(2, "contest.step", step.clone()),
             event(3, "contest.report", report.clone()),
         ]);
-        let (code, output, _) = send(&room, &args("@all $census hello", json, false), None).await;
+        let mut options = args("@all $census hello", json, false);
+        options.verbose = true; // Explicit diagnostic output retains committed payloads.
+        let (code, output, _) = send(&room, &options, None).await;
         assert_eq!(code, 0);
         if json {
             let records = lines(&output);
@@ -783,4 +797,54 @@ async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_optio
         record["error"]["recovery"]["options"][1]["action"],
         "cancel"
     );
+}
+
+#[tokio::test]
+async fn human_usage_hides_records_but_json_and_verbose_retain_them() {
+    for (json_output, verbose) in [(false, false), (false, true), (true, false)] {
+        let room = FakeRoom::default();
+        room.emitted.borrow_mut().extend([
+            reply(2, "A retained answer."),
+            event(3, "usage.record", json!({
+                "workId": ID, "attempt": 1, "target": "alpha", "contextId": "member:alpha",
+                "model": "p/model", "startedAt": "2026-11-24T00:00:00Z",
+                "endedAt": "2026-11-24T00:00:01Z", "outcome": "completed",
+                "usage": {"inputTokens": 10, "outputTokens": 5, "costUsd": 0.001},
+                "providerRequestId": "provider-private-id", "responseModel": "p/model", "day": "2026-11-24"
+            })),
+            event(4, "usage.record", json!({
+                "workId": ID, "attempt": 2, "target": "alpha", "contextId": "member:alpha",
+                "model": "p/model", "startedAt": "2026-11-24T00:00:00Z",
+                "endedAt": "2026-11-24T00:00:01Z", "outcome": "completed",
+                "usage": null, "day": "2026-11-24"
+            })),
+        ]);
+        let mut options = args("@alpha hello", json_output, false);
+        options.verbose = verbose;
+        let (code, stdout, stderr) = send(&room, &options, None).await;
+        assert_eq!(code, 0);
+        assert!(stderr.is_empty());
+        assert!(stdout.contains("A retained answer."));
+        if json_output {
+            let records = lines(&stdout);
+            assert_eq!(
+                records[2]["event"]["payload"]["providerRequestId"],
+                "provider-private-id"
+            );
+            assert_eq!(records.last().unwrap()["calls"], 2);
+            assert_eq!(records.last().unwrap()["unknownCostCalls"], 1);
+        } else {
+            assert!(stdout.contains("Usage: 2 calls; known cost $0.001000; unknown-cost calls: 1"));
+            assert!(stdout.contains("Completed."));
+            for field in [
+                ID,
+                "provider-private-id",
+                "p/model",
+                "workId",
+                "usage.record",
+            ] {
+                assert_eq!(stdout.contains(field), verbose, "{field}: {stdout}");
+            }
+        }
+    }
 }

@@ -457,9 +457,13 @@ async fn execute<R: RoomApi>(
                         continue;
                     }
                 }
-                output
-                    .event_with_round(&event, latest_round)
-                    .map_err(io_error)?;
+                if output.json || args.verbose {
+                    output
+                        .event_with_round(&event, latest_round)
+                        .map_err(io_error)?;
+                } else {
+                    output.human_event(&event, latest_round).map_err(io_error)?;
+                }
             }
             watermark = Some(event.commit.seq);
         }
@@ -480,7 +484,7 @@ async fn execute<R: RoomApi>(
                             None => unknown += 1,
                         }
                     }
-                    if !args.verbose {
+                    if !args.verbose && output.json {
                         output.event(event).map_err(io_error)?;
                     }
                 }
@@ -505,6 +509,20 @@ async fn execute<R: RoomApi>(
                 );
                 output
                     .error(Some(request_id), code, message, false)
+                    .map_err(io_error)?;
+            }
+            if !output.json {
+                output
+                    .human_line(match progress {
+                        Progress::Failed if produced_result => {
+                            "Partially completed; some members failed."
+                        }
+                        Progress::Failed => "Failed; no result was produced.",
+                        Progress::AwaitingHuman => {
+                            "Paused; follow the instructions above to continue."
+                        }
+                        _ => "Completed.",
+                    })
                     .map_err(io_error)?;
             }
             return Ok(if progress == Progress::Failed {

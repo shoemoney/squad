@@ -474,3 +474,58 @@ async fn sigint_during_startup_is_also_a_clean_130() {
     let _lock =
         squad_store::room_lock::RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    for dumb in [false, true] {
+        for quiet in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let mut cmd = command(root.path(), Some(&server));
+            if dumb {
+                cmd.env("TERM", "dumb");
+            } else {
+                cmd.arg("--plain");
+            }
+            if quiet {
+                cmd.arg("--quiet");
+            }
+            let out = cmd
+                .args(["send", "@all Review a bounded queue 😀 漢字 مرحبا שלום"])
+                .output()
+                .unwrap();
+            let stdout = String::from_utf8(out.stdout).unwrap();
+            let stderr = String::from_utf8(out.stderr).unwrap();
+            assert_eq!(out.status.code(), Some(0), "{stdout}\n{stderr}");
+            if quiet {
+                assert!(
+                    stdout.is_empty(),
+                    "--quiet must preserve its output suppression: {stdout}"
+                );
+            } else {
+                for member in 0..6 {
+                    assert!(stdout.contains(&format!("member{member}: ")), "{stdout}");
+                }
+                assert!(stdout.contains("Completed."), "{stdout}");
+                assert!(stdout.contains("Usage: 6 calls; known cost $"), "{stdout}");
+            }
+            for forbidden in [
+                "workId",
+                "messageId",
+                "triggerEventId",
+                "providerRequestId",
+                "responseModel",
+                "fixture/member",
+                "[work.state]",
+                "[budget.state]",
+                "[usage.record]",
+                "[system.notice]",
+                "[user.message]",
+                "\x1b",
+            ] {
+                assert!(!stdout.contains(forbidden), "{forbidden}: {stdout}");
+                assert!(!stderr.contains(forbidden), "{forbidden}: {stderr}");
+            }
+        }
+    }
+}
