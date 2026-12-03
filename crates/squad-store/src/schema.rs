@@ -34,7 +34,7 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         // indexes and triggers. Keep their definitions in the same transaction;
         // migrations own any object they recreate under the same name.
         let dependents = if version < CURRENT_VERSION {
-            let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE (tbl_name='work' AND type IN ('index','trigger') OR type='view') AND sql IS NOT NULL ORDER BY type,name")?;
+            let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE (tbl_name='work' AND type IN ('index','trigger') OR type='view' OR type='trigger' AND tbl_name IN (SELECT name FROM sqlite_schema WHERE type='view')) AND sql IS NOT NULL ORDER BY CASE WHEN type='view' THEN 0 ELSE 1 END,type,name")?;
             statement
                 .query_map([], |row| {
                     Ok((

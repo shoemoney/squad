@@ -1314,7 +1314,7 @@ SCHEMA_SHAPES = {}
 
 
 async def migration_case(version, nancy_branch=False):
-    custom = "CREATE TABLE e2e_preserve(value TEXT); INSERT INTO e2e_preserve VALUES ('KEEP'); CREATE INDEX e2e_work_custom ON work(target); CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END; CREATE VIEW e2e_work_view AS SELECT work_id,target FROM work;"
+    custom = "CREATE TABLE e2e_preserve(value TEXT); INSERT INTO e2e_preserve VALUES ('KEEP'); CREATE INDEX e2e_work_custom ON work(target); CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END; CREATE VIEW e2e_work_view AS SELECT work_id,target FROM work; CREATE TRIGGER e2e_view_trigger INSTEAD OF DELETE ON e2e_work_view BEGIN SELECT 1; END;"
     def master(db):
         return db.execute("SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name").fetchall()
     with tempfile.TemporaryDirectory(prefix="squad-fresh-schema-") as fresh:
@@ -2070,6 +2070,16 @@ async def writer_marker_case():
                 code, out, err = await cli(home, provider, *args)
                 check(code == 0 and "written by Squad 9.0.0" in out + err, "newer writer was not clearly disclosed")
                 check(marker.read_bytes() == before, "downgrade overwrote highest writer version")
+            code, out, err = await cli(home, provider, "sessions", "--json")
+            check(code == 0, err)
+            identifier = json.loads(out)["sessions"][0]["id"]
+            for args in (("sessions", "rename", identifier, "Versioned lifecycle"),
+                         ("sessions", "delete", identifier, "--yes")):
+                marker.unlink()
+                code, _, err = await cli(home, provider, *args)
+                check(code == 0, err)
+                check(marker.is_file() and json.loads(marker.read_text())["version"],
+                      "session lifecycle write omitted writer marker")
 
 
 async def version_step_case():
