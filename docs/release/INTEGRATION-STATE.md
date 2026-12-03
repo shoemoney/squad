@@ -1,9 +1,9 @@
-# Integration state — 2026-12-03 22:05 UTC
+# Integration state — 2026-12-03 22:10 UTC
 
 ## Active checkpoint and push hold
 
 - **1.0 is not ready.** Integrate locally on `release-1.0.0`. Never push main, force-push or tag.
-- Pushed checkpoint: **`4f8298ff54fe325756b0d5b7577e98f87dd7b27c`**. Actual-head CI: https://github.com/shoemoney/squad/actions/runs/47193513601 . **Hold the remote here until this run finishes.** Continue local merges/gates. No duplicate dispatch.
+- Pushed checkpoint: **`2475c59818b9b17a1479f9477197ad264800e796`**. Actual-head CI: https://github.com/shoemoney/squad/actions/runs/47214350498 . **Hold the remote here until this run finishes.** Continue local merges/gates. No duplicate dispatch. Prior4f CI47193513601 is SUCCESS after the authorized Debian-only infrastructure rerun.
 - Last exact full gate: **`7ea024af0b08e337227aeadcfdc50272d0cd7fc9`, 3,900 passed / zero failed / 17 ignored**, 424 targets, formatting and strict all-target workspace Clippy green. Setup, real doctor, Homebrew and exact CI-glob ShellCheck0.12 all exit0.
 - Later main installer merge `82ce544` passes42 offline contracts, one Rust install/README contract and changed-script ShellCheck. Combined MCP startup/first-response cap correction `4f8298f` passes all40 MCP tests. These focused checks supplement the earlier full-gate scope; do not claim a full exact gate on4f.
 - The coordinator explicitly released the previous3d hold because Linux runner overload/offline state made that receipt unsuitable for candidate acceptance. Old CI47164382717 officially concluded success as this push landed; retain it as historical diagnostics, **excluded by owner instruction**, not the candidate's CI. Normal push-at-batch-boundary rules resume after this explicit exception. One Linux runner is recovering, so the new run may queue slowly.
@@ -294,3 +294,18 @@ reports. Mainf87199d21 container jobs are green. A matching test_demo import
 error onsquad-ci-macos caused by the now-fixed Homebrew sqlite keg permissions
 is an identified infrastructure rerun, not grounds for changing product code.
 The numericquote P2s are with the first-run owner before its final freeze.
+
+## Current push hold — 2026-12-03 22:12 UTC
+
+Batch2475c59818b9b17a1479f9477197ad264800e796 is pushed; automatic
+CI47214350498 is queued. Do not push again until it finishes. No duplicate
+dispatch was used. All source changes are covered by7ea024af0 exact gate;
+subsequent commits contain only reports/state/receipts. Beta remains frozen.
+
+Two static numeric Patch quote defects in8c5ddbf12 were relayed and assigned
+to the first-run owner before its final freeze: count the fully rendered system
+prompt, including repeated supported override placeholders; ignore unused
+alternates that cannot support the inherited reasoning/output configuration
+when computing a healthy primary's quote. Forecast-only approval is not itself
+a defect under the existing paid-chain scope. Preserve all original frozen
+material, pricing/failover and one-use contest authority through integration.
