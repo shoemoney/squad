@@ -385,4 +385,10 @@ Complete source plans and copyable code survive export/save round trips. Provide
 
 ## Validation
 
-The offline live writer sweep passed for all 19 healthy and 19 failed-member runs. Final workspace gate results are recorded after the gate completes.
+The offline live writer sweep passed for all 19 healthy and 19 failed-member runs. The exact full workspace gate passed with exit code **0** on `4a17868929288980f8bb6e58b512b6f2c587181e`, after merging integration through `a2440ddadd09730029e3b8ddd881074ebb2904ce`.
+
+```sh
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+```
+
+The gate used eight build jobs, eight test threads and the dedicated `r9-writers` target directory. Formatting, clippy with warnings denied, every workspace test and documentation tests passed. See the [validation receipt](round-9-writers-gate.json) and [compressed full log](round-9-writers-gate.log.gz). Snapshots were accepted only after reading their diffs. No external provider calls were made.
