@@ -1380,6 +1380,22 @@ fn apply_context_repair(
     {
         judge.ok = false;
     }
+    if paid && !same_class {
+        // The disclosed $0 fallback applies to the whole room, including its judge.
+        picker.free_only = true;
+        picker.judge = picker
+            .results
+            .iter()
+            .find(|result| {
+                result.ok
+                    && result.price_known
+                    && result.free
+                    && picker.proven.contains(&result.model)
+                    && result.contest_readiness()
+                        != squad_core::ping::readiness::Readiness::NotReady
+            })
+            .cloned();
+    }
     if same_class && paid {
         picker.judge = picker
             .results
@@ -2359,5 +2375,81 @@ mod context_repair_tests {
             assert!(picker.nothing_works());
             assert_eq!(picker.count(), 0);
         }
+    }
+    #[test]
+    fn free_context_repair_replaces_a_fitting_paid_judge() {
+        let mut models = BTreeMap::new();
+        let mut results = Vec::new();
+        let mut candidates = Vec::new();
+        for index in 0..3 {
+            let id = format!("fixture/free{index}");
+            models.insert(
+                id.clone(),
+                squad_agents::resolver::Model {
+                    id: id.clone(),
+                    context_length: 1_000_000,
+                    output_limit: 65536,
+                    supported_parameters: vec![],
+                    reasoning_efforts: vec![],
+                    pricing: serde_json::json!({"prompt":"0","completion":"0"}),
+                },
+            );
+            candidates.push(PickerCandidate {
+                id: id.clone(),
+                nick: format!("free{index}"),
+                free: true,
+                note: None,
+                order: index,
+                hidden: false,
+            });
+            results.push(PingResult {
+                nick: format!("free{index}"),
+                model: id,
+                free: true,
+                price_known: true,
+                ok: true,
+                detail: "ready".into(),
+                response: None,
+                latency_ms: 0,
+                cached_age_seconds: None,
+                readiness: None,
+            });
+        }
+        let mut paid = results[0].clone();
+        paid.model = "fixture/paid-judge".into();
+        paid.nick = "paid-judge".into();
+        paid.free = false;
+        let mut model = models[&results[0].model].clone();
+        model.id = paid.model.clone();
+        model.pricing = serde_json::json!({"prompt":"0.000001","completion":"0.000002"});
+        models.insert(paid.model.clone(), model);
+        candidates.push(PickerCandidate {
+            id: paid.model.clone(),
+            nick: paid.nick.clone(),
+            free: false,
+            note: None,
+            order: 3,
+            hidden: false,
+        });
+        results.push(paid.clone());
+        let mut picker = Picker::new(
+            candidates,
+            squad_core::ping::PingReport {
+                models: results,
+                notice: None,
+            },
+            false,
+        );
+        picker.apply_proven(models.keys().cloned().collect());
+        picker.judge = Some(paid);
+        apply_context_repair(&mut picker, &models, 200_000, true);
+        let (judge, _) =
+            debate_judge_with_existing(&picker, true).expect("free fallback has a judge");
+        assert!(
+            models[judge].is_free(),
+            "advertised free roster retained {judge}"
+        );
+        assert!(picker.free_only);
+        assert!(picker.valid());
     }
 }
