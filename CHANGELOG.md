@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Use accent-backed bold selection across editor themes, including Nord, with a measured distinction from neighboring rows.
+
 - Omit empty help sections across all topics.
 
 - Show the completed mode in result breadcrumbs and reserve the Tournament trail for its actual chain.
