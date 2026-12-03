@@ -243,13 +243,15 @@ squad setup
 squad
 ```
 
+The one-line installer selects the latest **published stable release**. Run `squad --version` and select its tag on GitHub for the matching documentation.
+
 The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, bare `squad` can open key setup automatically. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
 
 ![Offline setup: masked fixture key followed by free model roster in the current beta](docs/media/v0.9.0/setup.gif)
 
 The key is masked; setup then offers the free roster. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/setup.gif).
 
-[First-run walkthrough and keys](docs/getting-started.md). `squad doctor` checks setup offline; `squad -r` resumes the newest session. A bare `squad` starts a new session.
+[First-run walkthrough and keys](docs/getting-started.md). `squad doctor` checks setup offline; `squad -r` resumes the newest session. Use `squad -r <session-id>` or `squad --resume <session-id>` to select a known session. A bare `squad` starts a new session.
 
 ## ⌨️ Command reference
 

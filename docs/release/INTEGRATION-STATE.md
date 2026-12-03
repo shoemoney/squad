@@ -1,15 +1,35 @@
 # Integration state — 2026-12-03
 
-## Active stable checkpoint — 16:35 UTC
+## Active stable checkpoint — 17:01 UTC
 
-- Work locally on `release-1.0.0`; frozen beta ref stays at `a8dfd631` (published prerelease).
-- **Push hold:** remote stable is `2ba7d618`, CI https://github.com/shoemoney/squad/actions/runs/47141883961 is still running. Do not push another commit until it finishes. Future pushes happen only at chosen batch boundaries, then hold the tested ref through completion. Faster CI has no three-green receipt, so its exception does not apply.
-- Second stable gate at `018808f97`: formatting/strict Clippy passed; 3,810 tests passed, one failed, 17 ignored (16 existing plus one new manual performance benchmark). Sole failure was the reserved-money help wording; production repair `51fe10bf4` passes all 104 focused help tests. A new combined full gate is required; do not describe this gate as green.
-- Plain-output lane `f356c6b7f` integrated as `016b41210`: 226 focused tests pass. Preserve authored export literals/markup, generated-details separation, safe JSON argument errors, and zero-cost accounting for catalog-priced free calls. No push.
-- Consolidated docs `8ba177fc8` integrated locally, with 11 README images/path/size checks, six recording hashes and primary relative links passing. Retain the three-round closeout limitations; see `docs/reports/v1.0.0-updatedocs-integration.md`.
-- TUI E2E `61f02660f` integrated locally: 53 Rust tests plus both editor PTY sizes pass. Exact binding mapping leaves left-click GAP. Historical coverage is corrected to 372 PASS / 303 GAP / two XFAIL; full release coverage remains incomplete. Full exact gate follows these three local lanes.
-- Newly required `fix/v1.0.0-demo-release-binary` awaits its final gate. Installer acceptance is owner-owned: wait for the owner to merge it to main, then bring main's installer change into stable; do not merge that feature branch directly.
-- The older CI statuses below are historical checkpoints; cancelled runs are not successful stable verification.
+- **1.0 is not ready.** Use `release-1.0.0`; frozen beta ref remains `a8dfd631` (published prerelease). Do not push main or tag.
+- **Push hold:** remote stable is `2ba7d618`; CI https://github.com/shoemoney/squad/actions/runs/47141883961 is still running. macOS finished 3,804 passed / one failed / 15 skipped; its sole reserved-money help wording failure is already repaired locally (`51fe10bf4`, 104 focused passes). Linux is still running. No stable push until the run finishes. Push future batches only when selecting the exact commit for CI, then keep that ref fixed through completion.
+- Local batch `700cf9f9c` contains plain output, consolidated docs and TUI E2E infrastructure. Its exact gate finished **3,855 passed / five failed / 17 ignored**; formatting and strict Clippy passed. Setup, real doctor, Homebrew and ShellCheck 0.12 all exit zero. The five failures are two README omissions (space-form selected resume and stable/tag explanation) and three export tests retaining full-provenance assertions on newly human-only stdout. Repairs retain complete assertions via files/JSON and independently check human output; all six focused checks pass (the five failures plus a neighboring Debate export case). Do not call this full gate green.
+- Plain `f356c6b7f` → `016b41210`: 226 focused tests pass. Preserve authored export literals/markup, generated-details separation, safe JSON argument errors, and zero-cost accounting for catalog-priced free calls.
+- Consolidated docs `8ba177fc8` → `9d03faef1`: 11 README images/path/size checks, six recording hashes and primary links pass. Three-round phone-media/install limits remain explicit. Restore the six historical v0.8 hero/chain assets overwritten by that lane; README uses the separate current-beta v0.9 paths.
+- TUI infrastructure `61f02660f` → `700cf9f9c`: 53 focused Rust tests and editor PTYs at both sizes pass. Exact binding IDs fix a false left-click PASS: historical classification is **372 PASS / 303 GAP / two XFAIL**, versus the original 373/302/2 receipt. The corrected mapping leaves mouse coverage unproved until an actual mouse assertion lands.
+- Released-binary demo `ff0f47362` is ready: worker exact source `8d14a31cf` gate 3,780/0/15. Merge next, repairing marker FIFO/symlink safety, bounded lock waiting and startup ownership before fallible metadata writes; parent union validation required.
+- Installer acceptance is owner-owned: wait for its CI and the owner's main merge, then merge main's installer change; do not merge the feature branch directly.
+- Faster CI currently has zero qualifying full greens; three actual green runs remain required for its early-push exception. Latest branch run is in progress, not a qualifying receipt.
+- Older statuses below are historical; cancelled runs do not establish stable platform verification.
+
+## Owner's expanded 1.0 queue and release bar
+
+The first end-to-end pass and live free-roster run leave 1.0 blocked on product and coverage evidence:
+
+- CLI: 352 of 354 rows proven. **The two Windows-only rows are not applicable**, because Windows is unsupported; update the consolidated table accordingly when integrated.
+- MCP/data: 438 PASS, 22 expected failures, eight gaps. Round two must close migration-index E2E-DATA-001 and remaining gaps; explanations must distinguish unsupported behavior from supported product defects.
+- TUI: original worker receipt 373/677 PASS and 302 GAP; retain the left-click correction above until new proof replaces it. Rename/delete are still two expected failures.
+- Owner's real free-roster evidence: **16 of 19 complete**; Census fails immediately, Negotiate and Probe are not admitted. Several saved-document headline counts contradict their bodies. These are not offline-verified fixes yet.
+
+New pending inputs (require each worker's final full green gate):
+
+- `fix/v1.0.0-live-modes` — **1.0 blocker**: Census, Negotiate and Probe admission; structured input boundaries; headline counts; Survey and Negative Nancy exports.
+- `feat/v1.0.0-session-rename-delete` — picker and CLI session management.
+- `test/v1.0.0-e2e-tui` — merge the **consolidated branch again** after its owner folds coverage slices and reports the final table. Never merge `-a`, `-b`, `-c` or other slices independently.
+- `test/v1.0.0-e2e-mcp-data` round two — migration index and gap closure.
+
+**Final tag bar:** all three coverage tables show **zero GAP and zero unexplained expected failures on the final commit**; all 19 modes complete on real free models; one paid chain passes; final CI is green; clean installs are verified. No silent deferrals. Root continues offline only; fresh live spending is not authorized here. The owner merges/tags after receiving the verified candidate.
 
 ## Current candidate and build slot
 

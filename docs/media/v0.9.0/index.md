@@ -2,7 +2,7 @@
 
 Release build from `origin/integration/v0.9.0-rc1` at `baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43`. The binary reports `squad 0.9.0-beta.1`. [Build hashes](build.json), [workflow](recording-pipeline.md), [verification](verification.json), [cleanup](cleanup.json).
 
-All footage is from the actual release application and loopback fixture. No real provider calls or real credentials. Eighty columns, whole-raster spotlight cards over a dimmed live frame, measured labelled cuts, and original real-time playback. README.md and Rust sources are untouched. Hero and chain also replace their established `../v0.8.0/` paths.
+All footage is from the actual release application and loopback fixture. No real provider calls or real credentials. Eighty columns, whole-raster spotlight cards over a dimmed live frame, measured labelled cuts, and original real-time playback. README.md and Rust sources are untouched. The historical `../v0.8.0/` recordings remain at their original paths with their original version captions; current beta footage is published only in this versioned directory. The producer verification receipt predates this integration archive separation.
 
 | Recording | GIF bytes | MP4 bytes | Seconds | GIF / MP4 frames | Shows | Review |
 |---|---:|---:|---:|---:|---|---|

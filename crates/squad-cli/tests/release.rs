@@ -1007,12 +1007,8 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             stderr(&exported)
         );
         let document = text(&exported);
-        assert!(
-            document.starts_with("# ")
-                && document.contains("## Run details")
-                && document.contains("For the shareable result, run /save."),
-            "{scope}: {document}"
-        );
+        assert!(document.starts_with("# "), "{scope}: {document}");
+        assert!(!document.contains("## Run details"), "{scope}: {document}");
         assert!(
             !document.contains("<!-- Squad /export"),
             "{scope}: {document}"
@@ -1037,6 +1033,12 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             .unwrap();
         assert_eq!(text(&to_file).trim(), file.to_str().unwrap(), "{scope}");
         let saved = std::fs::read_to_string(&file).unwrap();
+        assert!(
+            saved.starts_with("# ")
+                && saved.contains("## Run details")
+                && saved.contains("For the shareable result, run /save."),
+            "{scope}: {saved}"
+        );
         // Full audit content remains exact in saved files and machine output.
         let machine = squad(root.path())
             .args(["export", scope, &id, "--json", "--data-dir", "data"])
@@ -1115,7 +1117,16 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
         text(&exported),
         stderr(&exported)
     );
-    let document = text(&exported);
+    let human = text(&exported);
+    assert!(human.starts_with("# "));
+    assert!(!human.contains("## Run details"));
+    let complete = squad(root.path())
+        .args(["export", "grill", &id, "--json", "--data-dir", "data"])
+        .output_when_ready()
+        .unwrap();
+    assert!(complete.status.success(), "{complete:?}");
+    let record: serde_json::Value = serde_json::from_slice(&complete.stdout).unwrap();
+    let document = record["text"].as_str().unwrap();
     assert!(document.starts_with("# ") && document.contains("## Run details"));
     assert!(!document.contains("<!-- Squad /export"));
     assert!(document.contains("For the shareable result, run /save."));
@@ -1500,7 +1511,26 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
             .output_when_ready()
             .unwrap();
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-        let markdown = text(&output);
+        let human = text(&output);
+        assert!(human.contains("No rollback plan"), "{human}");
+        assert!(!human.contains("## Run details"), "{human}");
+        if reason.is_some() {
+            assert!(human.contains("stopped by user"), "{human}");
+        }
+        let complete = squad(root.path())
+            .args([
+                "export",
+                "census",
+                &id.to_string(),
+                "--json",
+                "--data-dir",
+                "data",
+            ])
+            .output_when_ready()
+            .unwrap();
+        assert!(complete.status.success(), "{complete:?}");
+        let record: serde_json::Value = serde_json::from_slice(&complete.stdout).unwrap();
+        let markdown = record["text"].as_str().unwrap();
         assert!(markdown.contains("No rollback plan"), "{markdown}");
         assert!(markdown.contains(
             "Models share blind spots; the true number still unfound is at least this estimate."
