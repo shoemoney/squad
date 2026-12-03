@@ -11,6 +11,14 @@ Preparation needs Python 3, tmux and uv (or pyte/Pillow already installed). Resu
 
 Build once (six jobs; one build at a time on the selected development host):
 
+**Published-binary limitation (macOS beta acceptance):** this preparation command
+requires a `review-state` development binary. The published v0.9.0-beta.1 binary
+does not emit the state channel: preparation times out and creates no usable
+checkpoint launchers. For a take using that exact release, drive an isolated
+loopback fixture room with terminal keys and preserve its data for `squad -r`;
+do not assume the launchers below have been generated. See the
+[macOS acceptance report](../reports/v0.9.0-beta-acceptance-macos.md).
+
 ```bash
 CARGO_TARGET_DIR="$HOME/squad-targets/demo" CARGO_BUILD_JOBS=6 \
   cargo build -p squad-cli --features review-state --bin squad --example mock_openrouter
@@ -96,7 +104,7 @@ The [capture index](captures/README.md) maps these beats to actual terminal text
 |---|---|---|---|---|
 | 0:00–0:20 / 20s | Start on the room's guided start screen. No keys for the first sentence. | Build a plan, Break something, Just chat. | “One model can give you one very confident answer. I want several independent attempts, then a way to challenge the winner.” | The problem and the guided entry. **Prepared room**, no model work. |
 | 0:20–1:00 / 40s | Show the prepared setup clip: launch `squad --env-file /path/to/NEW-private-settings --data-dir /path/to/NEW-demo-root --theme dark setup`; type key **off camera**, Enter; on scan consent choose **f**, then Enter at the free picker. Show the masked-key frame for two seconds. **TIME SKIP — free scan completed earlier.** | Masked credential; free roster ticked; separate free judge; price classes; ready room. | “One OpenRouter key, several models. This free roster costs nothing per model reply, but those models have limits.” | First-run path in under a minute of screen time, not a guarantee that a provider scan takes under a minute. **Prepared setup clip**; committed rehearsal uses a synthetic credential. |
-| 1:00–1:50 / 50s | Optional live start: Enter (Build), Enter (Tournament); type `Design a public status page for a model-routing API`; Enter (participants), Enter (everyone). If the highlighted computed shorter-plan summary appears, Enter. At a Y/N cost card review and press **y**. After at most 8s, Ctrl+C to stop working, then Ctrl+C to quit. **TIME SKIP** to `"$DEMO/resume-BlowUp.sh"`, Enter in shell. Press **v** to read the tournament; **End** for Run details; **Esc** to return to its result menu. | Tournament champion; saved report; anonymized rankings and critiques in the report. | “They write independently. The judge sees labelled entries, not the model names, and eliminates the weakest until one plan wins.” | Independent proposals and blind judging. **Optional real models** only for the opening; **resumed finished tournament** for the result. Fixture judge scores demonstrate mechanics, not quality. |
+| 1:00–1:50 / 50s | Optional live start: Enter (Build), Enter (Tournament); type `Design a public status page for a model-routing API`; Enter (participants), Enter (everyone). If the highlighted computed shorter-plan summary appears, Enter. At a Y/N cost card review and press **y**. After at most 8s, Ctrl+C to stop working, then Ctrl+C to quit. **TIME SKIP** to `"$DEMO/resume-BlowUp.sh"`, Enter in shell. Press **v** to read the tournament; **d** for Run details, then **End**; **d** returns to the report and **Esc** to its result menu. | Tournament champion; saved report; anonymized rankings and critiques in the report. | “They write independently. The judge sees labelled entries, not the model names, and eliminates the weakest until one plan wins.” | Independent proposals and blind judging. **Optional real models** only for the opening; **resumed finished tournament** for the result. Fixture judge scores demonstrate mechanics, not quality. |
 | 1:50–2:35 / 45s | Ctrl+C to quit. **TIME SKIP** to `"$DEMO/resume-Patch.sh"`. Enter (Patch), Enter at its source/cost summary. Pause for the short fixture step; on completion **F7**, then PgDn only if needed to see the `patching instead` notice naming the failed member and its replacement. **Esc** closes details. | The failure is recorded; another member completes the patch. Budget strip shows spent, pending and remaining; details retain the replacement after the transient error passes. For a precise per-run price, read the tournament/Nancy saved report, press **d** for Run details, then **End**; sub-cent budget totals round on the strip. | “That member couldn't finish, so another model takes over the same job automatically. A failed attempt can still cost money; pending reserves and unknown charges aren't zero.” | Actual app fail-over with deterministic injected failure. **Offline fixture running now**, synthetic replies/prices. If unavailable, **TIME SKIP** to `resume-Nancy.sh`, F7, show recorded replacement. Never force a real outage. |
 | 2:35–4:00 / 85s | Resume the Patch result (`resume-Nancy.sh` if needed). Enter (Nancy), Enter (source/cost summary). **TIME SKIP** to `resume-Prd.sh` when Nancy has finished. Enter (Write PRD), Enter at the checked summary; if selected, Enter for the extractive-summary/staged recovery. **TIME SKIP** to `resume.sh` for the finished PRD. | The breadcrumb advances Tournament → Blow it up → Patch → Negative Nancy → PRD. Saved files and unresolved findings remain visible. | “Enter takes the suggested next step: attack it, patch it, ask for failure reasons, then turn the surviving plan into a saved PRD. Each step gets fresh context; the original material stays saved.” | The rehearsed complete chain uses Enter after the brief, including labelled context and cost summaries. **Prepared results** remove model waits. Keep every cut label. Do not imply missing coverage was reviewed. |
 | 4:00–4:40 / 40s | At the finished PRD menu press Enter. PgDn once, **End**, **Home**, **Esc**. | Actual saved Markdown opens in Squad's reader. Overview, requirements, milestones, definition of done, remaining risks and partial-coverage warning. Press **d** to inspect Run details, then **d** to return to the same result position. End shows the bottom without endless blank scrolling. | “This is the file on disk. It includes what is still open and how it was produced, so the next person can review it before building.” | A usable artifact and bounded reader. **Resumed finished session**; no calls. Keep the caveats visible. |
@@ -109,8 +117,9 @@ Close on:
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-The install line follows the released channel; the walkthrough candidate may be newer
-than the published installer. Keep `squad --version` in the recording slate.
+The default install line installs stable **0.8.0**, not the rehearsed beta. To offer
+the exact filmed version, use the README's explicit `--version v0.9.0-beta.1`
+beta install line. Keep `squad --version` in the recording slate.
 
 ## Ninety-second cut
 

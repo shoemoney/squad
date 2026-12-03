@@ -1,0 +1,8 @@
+FAIL [terminal] 0x0; resize to 120x36 (minimum rehearsed 100x30)
+PASS [theme] Use export SQUAD_THEME=dark; unset NO_COLOR; use a dark xterm-256color/truecolor terminal
+PASS [version] squad 0.9.0-beta.1; use the rehearsed v0.9.0-beta.1 build
+PASS [key] Present in process environment
+FAIL [prepared session] Run prepare-session.sh --output NEW_DIRECTORY, then pass it as --prepared
+PASS [daily limit] remaining $199.996490; actual $0.003510; reserved $0.000000; unknown calls 0. Use this same --data-dir and environment for the live opening; resolve unknowns or wait for reset if blocked
+SKIP [free/paid model probes] offline; run --live off camera for exactly two tiny completion calls, total bound under $0.05
+FAIL [ready]

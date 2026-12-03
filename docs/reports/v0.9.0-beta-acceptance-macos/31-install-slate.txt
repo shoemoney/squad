@@ -1,0 +1,7 @@
+Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+
+Usage: squad mcp [OPTIONS]
+
+wick% printf "%s\n" "curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash"
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+wick%

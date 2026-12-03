@@ -1,0 +1,30 @@
+design-a-public-stat-1-prd.md · in this session's folder
+     :"The full revision now requires an explicit release check.","id":"F3","status":"fixed"}
+     Imported finding excerpt 4
+     Exact admitted excerpt; complete originals remain in the saved plan/finding ledger.
+     {"detail":{"title":"Unauthenticated requests expose records 4 fixture/member1"},"handling"
+     :"The full revision now requires an explicit release check.","id":"F4","status":"fixed"}
+     Imported finding excerpt 5
+     Exact admitted excerpt; complete originals remain in the saved plan/finding ledger.
+     {"detail":{"title":"Unauthenticated requests expose records 5 fixture/member1"},"handling"
+     :"The full revision now requires an explicit release check.","id":"F5","status":"fixed"}
+     Imported finding excerpt 6
+     Exact admitted excerpt; complete originals remain in the saved plan/finding ledger.
+     {"detail":{"title":"Unauthenticated requests expose records 0 fixture/member3"},"handling"
+     :"The full revision now requires an explicit release check.","id":"F6","status":"fixed"}
+     Imported finding excerpt 7
+     Exact admitted excerpt; complete originals remain in the saved plan/finding ledger.
+     {"detail":{"title":"Unauthenticated requests expose records 1 fixture/member3"},"handling"
+     :"The full revision now requires an explicit release check.","id":"F7","status":"fixed"}
+     Validation checks
+     Checks
+     • Every line maps to DoD: true
+     • Every DoD item served: false
+     • No missing dependency: true
+     • No dependency cycle: true
+     • Uncovered DoD: Done item 3
+     Provenance
+     • Foundation: member0 — From member tree
+     • Alerts: member0 — From member tree
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

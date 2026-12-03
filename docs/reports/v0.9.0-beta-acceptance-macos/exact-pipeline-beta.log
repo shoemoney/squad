@@ -1,0 +1,18 @@
+Installing squad v0.9.0-beta.1 for aarch64-apple-darwin
+Checksum verified.
+Installed squad 0.9.0-beta.1 to /var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/tmp.FLdgxZ3b2i/.local/bin/squad-beta/squad
+Run squad --version and squad --help for this version; read documentation at its release tag.
+
+/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/tmp.FLdgxZ3b2i/.local/bin/squad-beta is not on your PATH. Add this line to /Users/shoemoney/.config/zsh/.zshrc, then open a new terminal:
+
+  export PATH="/var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/tmp.FLdgxZ3b2i/.local/bin/squad-beta:$PATH"
+
+Or run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove it later, run this installer again with --uninstall.

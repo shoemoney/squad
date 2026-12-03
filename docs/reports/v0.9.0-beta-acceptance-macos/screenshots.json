@@ -1,0 +1,613 @@
+[
+  {
+    "file": "01-no-key.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "edc6c439454b9c4eec95fcf80adaa85d552a17d54192a681dbb0c358075d97e3",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "02-masked-key.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "78fbd165abd5c41461623e7d94de46e2888d650509b477489c7257f46e7568f2",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "03-free-picker.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "afa8badf05571dc4b247339e107771e95b6f3c15c4bf7d559ce54ab9b748c5e0",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "05-ready.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "8a23efd55a785aba13b4ec76a13e2f7662e8f2e13d4b425ae0e69c4cfe1a8db8",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "06-free-result.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "d8a0a35fb758c48ae4958268846b39ae9ef85aee50a301b48db2ed62aabe4d3d",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "07-free-reader.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "6dc65dfdfda1a7ba5c4f1c9f3a9ce4d9d238b5f971ef62aeb3bbc3057ce8fb03",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "08-free-resume.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "57da766eb726cc31618ee5f4ceaab849a34974a3e11758612b6d93b0f9a18d86",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "09-demo-root.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "b5ba68569dbaf0b0e5333431761601788598b2a323843e9d51ca1fe9ade6c163",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "10-shorter-plans.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "fdb33b868384a75776befcb43bdefadb8ebc342764ae6473a82222c9bed01b7f",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "13-tournament-finished.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "626ac81dcfcd427baafdceccd0ac90ce4ba0cda4b2d1a080a1a118f0b3641722",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "14-tournament-reader-end.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "1488d7671df00a04e7fcbcf8e203f286af8bc6fef77432a75158f966ad0cd4cf",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "15-blowup-summary.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "e69ec772a8e86739e99bcc78ac180ce0380b7d5396710b9e9658c833d3a431f9",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "16-blowup-result.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "29b8d2472367a97c4727aa59791fe98cf66d87687db5cb34745c376ff85d2f93",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "17-patch-summary.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "f9415c6dd47ef4388dd76bad000de30d015e21b7b8baa78660755239bfd8520e",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "18-patch-result.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "8ccfd28cf03bcf12f2c46c2fa9d9ea24dd67bf6a13dffeda3d54c8cadd02e745",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "19-patch-failover.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "a6186b3b681a3ec1fa453393a12f021ca91684f4227ab66429d1c57f653b2423",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "21-nancy-result.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "843e83faf6838d37b32cf2e88217bd6d2d48f881619f5778543d01950898f7c7",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "22-prd-summary.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "a360d28ec6158ee9d7470929908016f9838bb316645ee7af5bc7e0c107e4f665",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "23-prd-result.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "3b28322d6fc2e3b4979fffc2f54ec3548d533402e79643ee88fc4f80dab88fb5",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "24-prd-reader.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "fc736d7c621b557b690271c7e9123b9daab9ee86236e50017e607d249d7a9c1b",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "25-prd-reader-end.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "1a11515ca94cab2fadf50463737c0c3628af05138d1c8f5f99ec975951076d57",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "26-prd-details.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "7bbe665642e4b73035ee4117b231a4982d048e31098232043de21ccb8a3f7806",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "27-reader-escape.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "3b28322d6fc2e3b4979fffc2f54ec3548d533402e79643ee88fc4f80dab88fb5",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "28-model-usage.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "1802e90b37173870f199392b0f533e883373e39761f8fc71bc51e919c0361150",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "29-catalog.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "07950fab2d3356c5e55c0042038f2bbec986bebda668fd92fe7216fabd95bce8",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "30-mcp-help.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "c87d9cc3848b86c5e7ab9b61c40dfcdaeeef87cae92a116aae90f1eabf77b887",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "31-install-slate.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "189fe8a2400831374544566d06b7cd411d98f50009699e041f3a740b1e7e19bf",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "32-preflight.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "ab393feb652230466b55a7600217b309b2f8d4a2c0645a56404ee36f3bcb9fdb",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "33-picker-toggled.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "7cd06fcb488cc561de67badce26c99fea01a49b8e4e76642f2a6245424395671",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "34-signing.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "3dfd964442658941699a0081167f2b55b5b579978a7e34bb19cd09428864713b",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "35-upgrade.png",
+    "original_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "6fbadaad3d9bb96600a3591712f02bf14741306d94a7d21e074588784d3bb8ab",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "36-prd-menu-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "1a182cbca6a971305714a3ceff4e5cbf45ae176d03d5430804b69f45be3b28d4",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "37-reader-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "fef472e4682c904316a5025b6e0b82de2fbaf4b374e0807f76e2817b2e310858",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "38-file-limit.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "a681062ed82a3da3486fe91e8c20321b0fb44cb005ef435a3b43be88c1ae350e",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "40-root-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "75ffa2eb240c9c3a99087d026a71f62d125edf9d37646c5c10032fef9cf7240d",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "41-shorter-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "1d538779c4caa94d3a9d1c263b1dfe59afa5599c428c2d7229315a71cd6350a1",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "42-tournament-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "0080f59ddcca36ebc5d23e907f32816b831fe573857108738c82c406479e8434",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "44-blowup-summary-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "81048448d69cb852504ee23464dd7904eab3d01bd2e9d9f810ab38ea7a9fe24f",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "44-patch-summary-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "9edb0e40767ddda8ea57f212877fab1efa440dc1d7b81a1742dd057754c7f2cb",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "45-nancy-result-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "f67ec025493e0659128c193ff449147d21aedb8a6479cf5827bb4b4a618e7517",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "45-patch-result-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "4dc0f112697fa440a7c7afda24d04d38d19f55f0750ae3d0b967f1393e3fe8a2",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "46-failover-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "edd2493c922abb2ae0d384f01bf692f3a9da12089af951928e6c5a181629044f",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "47-prd-recovery-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "188df370e564e7171bc24a568efffaa6cd05d9ee4e7d939347eac5538ae16037",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "48-prd-result-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "a164f8058f66d82f020fdbc87c2c2f920fe7a173eab242bdb7daff9947e44788",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "49-prd-reader-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "fef472e4682c904316a5025b6e0b82de2fbaf4b374e0807f76e2817b2e310858",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "50-reader-end-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "07fd816cd9fa73b1f08ef3cedec769024b42f93744cc6de2ae91fbe9d241aada",
+    "capture": "native Terminal.app via mac_capture.py"
+  },
+  {
+    "file": "51-details-100x30.png",
+    "original_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "52c6172e27b73d567792a40152917f825a8d3d11cf7b9a819e15ec4e97e1799c",
+    "capture": "native Terminal.app via mac_capture.py"
+  }
+]

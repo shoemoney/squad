@@ -1,0 +1,14 @@
+Executable=/private/tmp/squad-beta-accept-wick/finder-extract/squad-cli-aarch64-apple-darwin/squad
+Identifier=squad-43322f09baa36e7f
+Format=Mach-O thin (arm64)
+CodeDirectory v=20400 size=744632 flags=0x20002(adhoc,linker-signed) hashes=23266+0 location=embedde
+d
+Signature=adhoc
+Info.plist=not bound
+TeamIdentifier=not set
+Sealed Resources=none
+Internal requirements=none
+/tmp/squad-beta-accept-wick/finder-extract/squad-cli-aarch64-apple-darwin/squad: rejected
+assessments enabled
+squad 0.9.0-beta.1
+wick%

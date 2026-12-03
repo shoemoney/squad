@@ -1,0 +1,36 @@
+Resumed: Step finished; choose the next step.
+🏆 Congratulations! Particle is your champion.
+particle won the tournament after 8 elimination rounds (8 accepted rankings, including replays). Champion's final
+answer: SOURCE_particle-ai/particle-1:free
+Saved to design-a-public-stat-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+> [b] 💣 Blow it up · free
+  [n] !  Negative Nancy · free
+  [p] ✎  Patch the holes · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

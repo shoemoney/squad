@@ -1,0 +1,16 @@
+Warning: this shell allows only 256 open files. A 12-member room may run out during simultaneous rep
+lies.
+  > Recommended: quit with Ctrl+C, run `ulimit -n 1024`, then start Squad again.
+    Or use fewer members; Ctrl+C exits.
+Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Run `squad setup` in an interactive terminal for guided setup.
+Get a key: https://openrouter.ai/keys
+OS config file: /var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/tmp.6NFKhTDF2d/Library/Application
+Support/squad/.env
+Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Run `squad setup` in an interactive terminal for guided setup.
+Get a key: https://openrouter.ai/keys
+1024
+wick%

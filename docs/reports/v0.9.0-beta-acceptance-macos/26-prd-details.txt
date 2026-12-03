@@ -1,0 +1,36 @@
+design-a-public-stat-1-prd.md · in this session's folder
+               Run details
+               How this was produced
+               • Members: member0, member1, member2, member3
+               • Cost: $0.0018
+               • Date: 2026-12-03
+               • Session: 01a23c6b-6da2-7673-9820-b7ca03656a6e
+               • Contest ID: 01a23c6c-689e-7544-8370-da25acb3d477
+               • Complete transcript and evidence: in the original room, run /export bass_ackwards_prd
+                 01a23c6c-689e-7544-8370-da25acb3d477.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Technical details · 100% · End of document
+PgUp/Dn Home/End · d: result · Esc: result · Enter/q: room · F1

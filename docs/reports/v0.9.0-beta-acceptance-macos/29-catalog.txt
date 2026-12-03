@@ -1,0 +1,36 @@
+wick%
+wick% Design a public status page for a model-routing API
+zsh: command not found: Design
+wick%
+wick% /tmp/squad-beta-accept-wick/first/launch.sh -r
+Resume this session: squad -r 01a23c6a · start a new session: squad.
+wick% /tmp/squad-beta-accept-wick/chain/launch.sh
+Resume this session: squad -r 01a23c6a · start a new session: squad.
+wick% /tmp/squad-beta-accept-wick/chain/launch.sh
+Resume this session: squad -r 01a23c6b · start a new session: squad.
+wick% /tmp/squad-beta-accept-wick/chain/launch.sh -r
+Resume this session: squad -r 01a23c6b · start a new session: squad.
+wick% env -i PATH=/usr/bin:/bin HOME=$(mktemp -d) /tmp/squad-beta-accept-wick/finder-extract/squad-cli-aarch64-apple-dar
+win/squad --env-file /dev/null --no-catalog-update catalog
+Loading model catalog
+Model list updates are off. Using the list on this computer.
+4 proven models listed
+nvidia/nemotron-3.5-super-vl:free  FREE [proven]
+  reads images and video
+nvidia/nemotron-3-ultra-550b-a55b:free  FREE [proven]
+  large open model
+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free  FREE [proven]
+  small open model
+recursive/flint-v1.0:free  FREE [proven]
+  built for coding
+baidu/ernie-5.5-flash-preview:free  FREE [judge]
+  general chat and reasoning
+nvidia/nemotron-3.5-lightning:free  FREE
+  open model for chat
+google/gemma-4-31b-it:free  FREE
+  Google open model for chat
+particle-ai/particle-1:free  FREE
+  general chat; lightly tested
+google/gemma-4-26b-a4b-it:free  FREE
+  open model for chat
+wick%

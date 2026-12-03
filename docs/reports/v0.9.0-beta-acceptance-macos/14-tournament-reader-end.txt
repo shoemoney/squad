@@ -1,0 +1,36 @@
+design-a-public-stat-1.md · in this session's folder
+               Tournament: Design a public status page for a model-routing API
+               member3 won the tournament after 3 elimination rounds (3 accepted
+               rankings, including replays). Champion's final answer: chaos preferred
+               plan: use bounded queues, authenticated requests and measurable recovery
+               checks. judge did not contribute; see participation details.
+               Full result
+               Participation details
+               • judge was rate limited; that reply did not contribute to the result.
+               Champion: member3 · trophies 1
+               Final placements
+               1. member3
+               2. member0
+               3. member1
+               4. member2
+               Champion's final answer
+               chaos preferred plan: use bounded queues, authenticated requests and measurable recovery
+               checks.
+               Supporting evidence
+               Accepted ranking · round 1 · replay 0
+               1. member3 · 10/10 · Strong proposal; add measurable validation.
+               2. member1 · 8/10 · Strong proposal; add measurable validation.
+               3. member0 · 8/10 · Strong proposal; add measurable validation.
+               4. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+               Accepted ranking · round 2 · replay 0
+               1. member3 · 10/10 · Strong proposal; add measurable validation.
+               2. member0 · 8/10 · Strong proposal; add measurable validation.
+               3. member1 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+               Accepted ranking · round 3 · replay 0
+               1. member3 · 10/10 · Strong proposal; add measurable validation.
+               2. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+
+
+
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

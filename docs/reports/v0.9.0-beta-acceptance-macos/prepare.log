@@ -1,0 +1,4 @@
+Downloading pillow (4.6MiB)
+ Downloaded pillow
+Installed 3 packages in 2ms
+FAIL preparation (TimeoutError): inspect structural captures; use a new output directory

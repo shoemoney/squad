@@ -1,0 +1,36 @@
+design-a-public-stat-1.md · in this session's folder
+               Accepted ranking · round 3 · replay 0
+               1. ultra · 8/10 · Strong proposal; add measurable validation.
+               2. flint · 8/10 · Strong proposal; add measurable validation.
+               3. gemma · 8/10 · Strong proposal; add measurable validation.
+               4. ernie · 8/10 · Strong proposal; add measurable validation.
+               5. particle · 8/10 · Strong proposal; add measurable validation.
+               6. lightning · 8/10 · Strong proposal; add measurable validation.
+               7. nano · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+               Accepted ranking · round 4 · replay 0
+               1. flint · 8/10 · Strong proposal; add measurable validation.
+               2. gemma · 8/10 · Strong proposal; add measurable validation.
+               3. ernie · 8/10 · Strong proposal; add measurable validation.
+               4. particle · 8/10 · Strong proposal; add measurable validation.
+               5. lightning · 8/10 · Strong proposal; add measurable validation.
+               6. ultra · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+               Accepted ranking · round 5 · replay 0
+               1. particle · 8/10 · Strong proposal; add measurable validation.
+               2. lightning · 8/10 · Strong proposal; add measurable validation.
+               3. gemma · 8/10 · Strong proposal; add measurable validation.
+               4. flint · 8/10 · Strong proposal; add measurable validation.
+               5. ernie · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+               Accepted ranking · round 6 · replay 0
+               1. particle · 8/10 · Strong proposal; add measurable validation.
+               2. gemma · 8/10 · Strong proposal; add measurable validation.
+               3. lightning · 8/10 · Strong proposal; add measurable validation.
+               4. flint · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+               Accepted ranking · round 7 · replay 0
+               1. lightning · 8/10 · Strong proposal; add measurable validation.
+               2. particle · 8/10 · Strong proposal; add measurable validation.
+               3. gemma · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+               Accepted ranking · round 8 · replay 0
+               1. particle · 8/10 · Strong proposal; add measurable validation.
+               2. lightning · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+Result · 100% · End of document
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1
