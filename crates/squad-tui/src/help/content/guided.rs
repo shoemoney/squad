@@ -7,7 +7,7 @@ use super::super::{
 pub static GuidedStart: HelpTopic = HelpTopic {
     id: "guided-start",
     title: "Choose a task",
-    summary: "Choose Build a plan to create or compare plans, Break something to review existing material, or Just chat to ask a question. Arrows move the preselected choice; Enter chooses it. Esc returns to the normal prompt.",
+    summary: "Choose Build a plan to create or compare plans, Break something to review existing material, or Just chat to ask a question. A PRD is a product requirements document: a build spec saved as a file. Arrows move the preselected choice; Enter chooses it. Esc returns to the normal prompt.",
     keys: &[
         bindings::hint(Action::Up),
         bindings::hint(Action::Down),

@@ -493,6 +493,7 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
     app.session.snapshot.models = catalog(free);
     {
         let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        fixture_result.plan = Some("Queue".into());
         saved_followups::attach(&mut app, &mut fixture_result);
         app.now_what.result = Some(fixture_result);
     }
@@ -510,6 +511,20 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
             .filter_map(|o| o.price.as_deref())
             .all(|p| p == "free")
     );
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 0.0,
+            reserved_usd: 0.0,
+            remaining_usd: 5.0,
+            model_calls: 9,
+        },
+    }));
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[0].label, "Continue to admission");
+    assert_eq!(menu.options[0].price.as_deref(), Some("free"));
+    assert!(!menu.compact().contains("free · free"));
+    assert!(menu.title.iter().any(|line| line.contains("word count: 1")));
 }
 
 #[test]

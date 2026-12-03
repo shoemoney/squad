@@ -1925,9 +1925,9 @@ impl App {
                                         "; a previous member is gone; using the current room"
                                     } else { "" };
                                     if bounded_prd_summary {
-                                        format!("Using: {subject}; original source {words} words{ledger}{roster_notice}")
+                                        format!("Using: {subject}; original source word count: {words}{ledger}{roster_notice}")
                                     } else {
-                                        format!("Using: {subject}, {words} words{ledger}{roster_notice}")
+                                        format!("Using: {subject}; word count: {words}{ledger}{roster_notice}")
                                     }
                                 })
                         })
@@ -1965,7 +1965,7 @@ impl App {
                     - self.session.snapshot.daily_spend.reserved_usd;
                 let menu = self.now_what.menu.as_mut().unwrap();
                 menu.options[0].label = if free {
-                    "Continue to admission · free"
+                    "Continue to admission"
                 } else {
                     "Continue to admission · Enter starts paid work"
                 }

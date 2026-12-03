@@ -786,7 +786,7 @@ impl App {
                         )
                     };
                     menu.options[0].label = if estimate.reserved_usd == 0.0 {
-                        "Continue to admission · free".into()
+                        "Continue to admission".into()
                     } else {
                         "Continue to admission · Enter starts paid work".into()
                     };

@@ -1808,6 +1808,7 @@ fn representative_help_frames_answer_before_the_fold() {
         HelpContext::ExportPath,
         HelpContext::HumanStep,
         HelpContext::GuidedStart,
+        HelpContext::ModelPicker,
         HelpContext::GuidedMaterial,
         HelpContext::ResultMenu,
         HelpContext::Tournament,
@@ -1848,6 +1849,13 @@ fn representative_help_frames_answer_before_the_fold() {
             )
         );
         assert!(frame.contains("Esc") && frame.contains("Tab index"));
+        if context == HelpContext::GuidedStart {
+            assert!(frame.contains("A PRD is a product requirements document"));
+        }
+        if context == HelpContext::ModelPicker {
+            assert!(frame.contains("Proven passed recorded ballot"));
+            assert!(frame.contains("ready passed your recent ballot check"));
+        }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);
             std::fs::create_dir_all(&directory).unwrap();
