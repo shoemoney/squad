@@ -53,7 +53,7 @@ Merge only when the worker's final commit/report records its full green gate. Re
 - `test/v1.0.0-e2e-mcp-data` round two — migration-index E2E-DATA-001 and gap closure.
 - `test/v1.0.0-e2e-inventory-cli` — provenance/assertion repairs plus two unsupported Windows rows marked N/A.
 - `test/v1.0.0-property-tests` — restore existing parser 256 / Unicode 128 default cases while honoring explicit overrides; retain domains/seeds/oracles.
-- `test/v1.0.0-flake-hunt` — final standard green gate and original hard deadline preservation; keep its real lifecycle/accounting/listener fixes.
+- Flake-hunt `02b9e90a8` is being integrated locally: worker gate is green on beta-based `59ebbab86`; restore original total deadlines and retain the bounded session-index lock before parent focused/full validation. Keep its real lifecycle/accounting/listener fixes.
 - `fix/v0.9.0-r10b-flow` — no exact final green receipt found yet.
 - `ci/v1.0.0-faster` — three actual full green runs required before early integration/push. Verify complete job/step inventory, not a report label.
 - Installer acceptance is integrated locally from the owner's main commit `9b334e4ac`, not its feature branch. Focus: 41 offline contracts / 18 native acceptance cases / one Rust README-installer contract pass, plus setup/Homebrew/ShellCheck. The original host-only run retains seven skips; a separate full matrix now passes 25/0/0, including clean Debian/Ubuntu/Fedora curl/wget installs and Alpine refusal.

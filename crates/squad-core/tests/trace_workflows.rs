@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -272,19 +274,22 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
         )
         .await
         .unwrap();
-        let result = squad_test_support::timeout(
+        let progress_db = f.db();
+        let result = committed_progress::wait(
+            &progress_db,
             std::time::Duration::from_secs(25),
-            "trace_workflows.rs::owned_run",
-            async {
-                loop {
-                    let state = squad_core::router::trace::load_state(&f.db(), c).unwrap();
-                    if state.state.is_terminal() {
-                        assert_eq!(state.state, TraceStatus::Complete);
-                        break;
-                    }
-                    tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+            "Trace completion committed progress",
+            || {
+                let state = squad_core::router::trace::load_state(&progress_db, c).unwrap();
+                if state.state.is_terminal() {
+                    assert_eq!(state.state, TraceStatus::Complete);
+                    true
+                } else {
+                    false
                 }
             },
+            || {},
+            std::time::Duration::from_millis(25),
         )
         .await;
         let captured = f.fake.captured_bodies().await.len();

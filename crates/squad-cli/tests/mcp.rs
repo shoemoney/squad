@@ -41,6 +41,7 @@ fn squad(root: &Path, provider: &FakeOpenRouter) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("OPENROUTER_BASE_URL", provider.base_url())
@@ -237,7 +238,7 @@ impl StdioMcp {
         self.next_id += 1;
         let id = self.next_id;
         self.write(request(id, method, params)).await;
-        squad_test_support::timeout(Duration::from_secs(10), "mcp.rs::call", async {
+        let response = async {
             loop {
                 let line = self
                     .output
@@ -262,9 +263,10 @@ impl StdioMcp {
                     "{message}"
                 );
             }
-        })
-        .await
-        .unwrap_or_else(|timeout| panic!("{timeout}; RPC method: {method}"))
+        };
+        squad_test_support::timeout(Duration::from_secs(10), "mcp.rs::call", response)
+            .await
+            .unwrap_or_else(|timeout| panic!("{timeout}; RPC method: {method}"))
     }
 
     async fn tool_response(&mut self, name: &str, arguments: Value) -> Value {
@@ -832,7 +834,7 @@ async fn stdio_preconfirmation_still_obeys_the_daily_cap() {
 #[cfg(unix)]
 #[tokio::test]
 async fn streamable_http_requires_bearer_for_discovery_and_calls() {
-    use std::{io::Write, net::TcpListener, os::unix::fs::OpenOptionsExt};
+    use std::{io::Write, os::unix::fs::OpenOptionsExt};
 
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
@@ -847,18 +849,31 @@ async fn streamable_http_requires_bearer_for_discovery_and_calls() {
     writeln!(file, "{token}").unwrap();
     drop(file);
 
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    drop(listener);
-    let endpoint = format!("http://{address}/mcp");
     let mut child = configured_squad(root.path(), &provider)
-        .args(["--http", &address.to_string(), "--token-file"])
+        .args(["--http", "127.0.0.1:0", "--token-file"])
         .arg(token_file)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
+    let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+    let endpoint = squad_test_support::timeout(
+        Duration::from_secs(10),
+        "MCP HTTP bound-port announcement",
+        async {
+            // The child owns its ephemeral listener continuously. Probing and
+            // releasing a port first lets a parallel process acquire it.
+            loop {
+                let line = lines.next_line().await.unwrap().expect("server startup");
+                if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
+                    break format!("http://{address}");
+                }
+            }
+        },
+    )
+    .await
+    .expect("Squad never announced its bound listener");
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
     let post = || {
         client
@@ -866,21 +881,7 @@ async fn streamable_http_requires_bearer_for_discovery_and_calls() {
             .header("Accept", "application/json, text/event-stream")
     };
     let initialize = request(1, "initialize", initialize_params());
-    let denied = squad_test_support::timeout(
-        Duration::from_secs(10),
-        "mcp.rs::streamable_http_requires_bearer_for_discovery_and_calls",
-        async {
-            loop {
-                match http_send(post().json(&initialize)).await {
-                    Ok(response) => break response,
-                    Err(error) if error.is_connect() => sleep(Duration::from_millis(25)).await,
-                    Err(error) => panic!("MCP HTTP request failed: {error}"),
-                }
-            }
-        },
-    )
-    .await
-    .expect("Squad never started listening");
+    let denied = http_send(post().json(&initialize)).await.unwrap();
     assert_eq!(denied.status(), reqwest::StatusCode::UNAUTHORIZED);
     assert_eq!(denied.headers()["WWW-Authenticate"], "Bearer");
 
@@ -947,45 +948,38 @@ async fn http_send(request: reqwest::RequestBuilder) -> reqwest::Result<reqwest:
 
 #[cfg(unix)]
 async fn http_message(response: reqwest::Response) -> Value {
-    squad_test_support::timeout(
-        Duration::from_secs(5),
-        "MCP HTTP JSON-RPC response body",
-        http_message_inner(response),
-    )
-    .await
-    .unwrap()
-}
-
-#[cfg(unix)]
-async fn http_message_inner(response: reqwest::Response) -> Value {
-    let mut response = response.error_for_status().unwrap();
-    let content_type = response.headers()["Content-Type"].to_str().unwrap();
-    if content_type.starts_with("application/json") {
-        return response.json().await.unwrap();
-    }
-    assert!(
-        content_type.starts_with("text/event-stream"),
-        "{content_type}"
-    );
-    let mut pending = Vec::new();
-    while let Some(chunk) = response.chunk().await.unwrap() {
-        pending.extend_from_slice(&chunk);
-        while let Some(newline) = pending.iter().position(|byte| *byte == b'\n') {
-            let line: Vec<_> = pending.drain(..=newline).collect();
-            let line = std::str::from_utf8(&line).unwrap();
-            if let Some(data) = line.strip_prefix("data:") {
-                let data = data.trim();
-                if data.is_empty() {
-                    continue;
-                }
-                let message: Value = serde_json::from_str(data).unwrap();
-                if message.get("id").is_some() {
-                    return message;
+    squad_test_support::timeout(Duration::from_secs(5), "MCP HTTP response body", async {
+        let mut response = response.error_for_status().unwrap();
+        let content_type = response.headers()["Content-Type"].to_str().unwrap();
+        if content_type.starts_with("application/json") {
+            return response.json().await.unwrap();
+        }
+        assert!(
+            content_type.starts_with("text/event-stream"),
+            "{content_type}"
+        );
+        let mut pending = Vec::new();
+        while let Some(chunk) = response.chunk().await.unwrap() {
+            pending.extend_from_slice(&chunk);
+            while let Some(newline) = pending.iter().position(|byte| *byte == b'\n') {
+                let line: Vec<_> = pending.drain(..=newline).collect();
+                let line = std::str::from_utf8(&line).unwrap();
+                if let Some(data) = line.strip_prefix("data:") {
+                    let data = data.trim();
+                    if data.is_empty() {
+                        continue;
+                    }
+                    let message: Value = serde_json::from_str(data).unwrap();
+                    if message.get("id").is_some() {
+                        return message;
+                    }
                 }
             }
         }
-    }
-    panic!("MCP HTTP stream ended without a response");
+        panic!("MCP HTTP stream ended without a response");
+    })
+    .await
+    .unwrap()
 }
 
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
@@ -1007,6 +1001,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
         command
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("HOME", root.path())
             .current_dir(root.path())
             .args([
@@ -1375,20 +1370,42 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
             json!({"run_id":run["run_id"],"confirm":true}),
         )
         .await;
-    squad_test_support::timeout(
-        Duration::from_secs(15),
-        "mcp.rs::stdio_peer_jury_argument_estimate_and_vote_export",
-        async {
-            loop {
-                let status = session.tool("squad_contest_status", run.clone()).await;
-                if status["status"] == "complete" {
-                    break;
-                }
-                assert_eq!(status["status"], "running", "{status}");
-                sleep(Duration::from_millis(25)).await;
+    let data = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+        .unwrap()
+        .data_dir;
+    let db = rusqlite::Connection::open(data.join("squad.db")).unwrap();
+    squad_test_support::timeout(Duration::from_secs(15), "peer jury completion", async {
+        let budget = Duration::from_secs(15);
+        let mut deadline =
+            squad_test_support::Deadline::new(budget, "peer jury committed progress");
+        // Lease renewals write SQLite without advancing the workflow.
+        // Only a durable event may renew this inactivity guard.
+        let mut version: i64 = db
+            .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        loop {
+            let status = session.tool("squad_contest_status", run.clone()).await;
+            if status["status"] == "complete" {
+                break;
             }
-        },
-    )
+            assert_eq!(status["status"], "running", "{status}");
+            let observed = db
+                .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            if observed != version {
+                version = observed;
+                deadline =
+                    squad_test_support::Deadline::new(budget, "peer jury committed progress");
+            } else {
+                deadline.check("peer jury has made no committed progress");
+            }
+            sleep(Duration::from_millis(25)).await;
+        }
+    })
     .await
     .unwrap();
     let result = session.tool("squad_contest_result", run).await;
@@ -1408,6 +1425,7 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
 fn offline_squad(root: &Path, provider: &offline::OfflineServer) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_squad"));
     cmd.env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .envs([
             ("HOME", root.to_str().unwrap()),
             ("SQUAD_PING", "off"),

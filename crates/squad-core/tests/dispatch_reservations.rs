@@ -2,8 +2,15 @@ mod support;
 use squad_protocol::*;
 use support::*;
 
+fn accounting_day() -> chrono::NaiveDate {
+    chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap()
+}
+async fn fixture(count: usize, max: i64) -> Fixture {
+    Fixture::with_accounting_day(count, max, accounting_day()).await
+}
+
 async fn priced(max: i64) -> Fixture {
-    let f = Fixture::new(2, max).await;
+    let f = fixture(2, max).await;
     f.store.call(|db| {
         db.execute(r#"UPDATE catalog SET pricing_json='{"prompt":"0.000001","completion":"0.000002"}'"#, [])?;
         Ok(())
@@ -11,7 +18,7 @@ async fn priced(max: i64) -> Fixture {
     f
 }
 fn totals(f: &Fixture) -> (i64, i64, u32) {
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = accounting_day().to_string();
     let d = f
         .store
         .call(move |db| squad_store::accounting::daily(db, &day))
@@ -241,8 +248,8 @@ async fn rollover_moves_only_unused_capacity_and_preserves_unknown_started_share
     let id = f.send("@member0 rollover").await[0];
     let mut g = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
     let unit = totals(&f).1 / 2;
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let tomorrow = (chrono::Local::now().date_naive() + chrono::Duration::days(1)).to_string();
+    let today = accounting_day().to_string();
+    let tomorrow = (accounting_day() + chrono::Duration::days(1)).to_string();
     g.work.attempt = 2;
     let next = tomorrow.clone();
     f.store
@@ -270,7 +277,7 @@ async fn rollover_moves_only_unused_capacity_and_preserves_unknown_started_share
 }
 
 async fn opus_class(max: i64) -> Fixture {
-    let f = Fixture::new(2, max).await;
+    let f = fixture(2, max).await;
     f.store.call(|db| {
         db.execute(r#"UPDATE catalog SET context_length=1000000,max_output=128000,pricing_json='{"prompt":"0.000015","completion":"0.000075"}'"#, [])?;
         Ok(())
@@ -511,7 +518,8 @@ async fn bounded_search(max: i64) -> Fixture {
             bindings,
             max,
         )
-        .unwrap(),
+        .unwrap()
+        .with_accounting_day(accounting_day()),
     )
     .unwrap();
     f

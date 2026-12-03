@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep workflow observations and accounting-day tests deterministic, avoid duplicate readiness calls for shared models, and wait for complete event commits before offering recovery.
+
 - Remove the installer’s awk dependency, diagnose prerequisites before downloading, and retain custom install directories in uninstall instructions.
 
 - Preserve provider-reported charges on catalog-free readiness and proof calls, including receipts with missing token counters; stop explicit free proofs after unexpected or invalid charges instead of sending more calls.

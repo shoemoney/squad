@@ -1809,7 +1809,16 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             "the very first admission must use the priced 8192-token roster"
         );
     }
-    let deadline = std::time::Instant::now() + Duration::from_secs(45);
+    let progress_db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    // Lease renewals write SQLite without advancing the workflow.
+    // Only a durable event may renew this inactivity guard.
+    let mut version: i64 = progress_db
+        .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    let budget = Duration::from_secs(45);
+    let deadline = std::time::Instant::now() + budget;
     let mut capture_index = 0;
     let mut previous = String::new();
     let mut last_dispatched = String::new();
@@ -1827,10 +1836,25 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
         if screen.contains("PRD saved:") && screen.contains("Now what?") {
             break;
         }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "Enter-only 8192-token chain did not finish:\n{screen}"
-        );
+        let observed = progress_db
+            .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        if observed != version {
+            version = observed;
+            squad_test_support::pty_progress();
+        }
+        if std::time::Instant::now() >= deadline {
+            let rows = progress_db.prepare("SELECT kind,target,status,attempt,error_json,json_extract(scheduling_meta,'$.binding.model'),json_extract(scheduling_meta,'$.replacedBy'),json_extract(scheduling_meta,'$.failedModels') FROM work ORDER BY rowid").unwrap().query_map([], |row| Ok((row.get::<_,String>(0)?,row.get::<_,String>(1)?,row.get::<_,String>(2)?,row.get::<_,i64>(3)?,row.get::<_,Option<String>>(4)?,row.get::<_,Option<String>>(5)?,row.get::<_,Option<String>>(6)?,row.get::<_,Option<String>>(7)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+            let retained = root.keep();
+            panic!(
+                "{}; retained fixture {}; work={rows:?}; provider calls={:?}; screen:\n{screen}",
+                "8192-token chain exceeded its original 45-second total deadline",
+                retained.display(),
+                server.chat_log()
+            );
+        }
         let forward = screen.contains("Currently selected:")
             || screen.contains("Scan models before choosing")
             || (screen.contains("Choose models") && screen.contains("Save and open"))
@@ -1842,6 +1866,7 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
             pty.send(b"\r");
             last_dispatched = screen;
+            squad_test_support::pty_progress();
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }

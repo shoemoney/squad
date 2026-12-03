@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -14,6 +16,7 @@ struct Fixture {
     _dir: tempfile::TempDir,
     config: SquadConfig,
     fake: FakeOpenRouter,
+    seeded_spend_micros: i64,
 }
 impl Fixture {
     async fn new() -> Self {
@@ -53,6 +56,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            seeded_spend_micros: 0,
         }
     }
     async fn open(&self, mode: OpenMode) -> RoomHandle {
@@ -100,36 +104,24 @@ impl Fixture {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
+        assert_eq!(
+            (spent, reserved, unknown),
+            (actual + self.seeded_spend_micros, held, pending)
+        );
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        squad_test_support::timeout(Duration::from_secs(15), "e2e_room.rs::wait", async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "e2e_room.rs::wait committed progress",
+            check,
+            || self.assert_ledger(),
+            Duration::from_millis(20),
+        )
         .await
-        .unwrap_or_else(|timeout| {
-            let db = self.db();
-            let mut q = db
-                .prepare("SELECT kind,status,attempt,error_json FROM work")
-                .unwrap();
-            let rows = q
-                .query_map([], |r| {
-                    Ok((
-                        r.get::<_, String>(0)?,
-                        r.get::<_, String>(1)?,
-                        r.get::<_, i64>(2)?,
-                        r.get::<_, Option<String>>(3)?,
-                    ))
-                })
-                .unwrap()
-                .collect::<Result<Vec<_>, _>>()
-                .unwrap();
-            panic!("{timeout}; last observed work: {rows:?}")
-        });
+        .expect("room completion");
     }
 }
 fn nick(s: &str) -> MemberNick {
@@ -266,7 +258,16 @@ async fn room_full_debate() {
     );
     assert!(verdict.verdict.round_tally.values().all(|t| *t == 14));
     let state = room.state().await;
-    assert_eq!(state.daily_spend.spent_usd, 0.000405);
+    assert_daily_projection(&f, &state);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |row| row
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+        405
+    );
     assert_eq!(state.daily_spend.reserved_usd, 0.);
     assert_eq!(state.daily_spend.unknown_calls, 0);
     assert_eq!(
@@ -402,6 +403,42 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, "@member0 first")).await;
     f.wait(|| f.count("message.final") == 1).await;
+    // The refusal scenario needs a full budget on either side of midnight.
+    // Verify the real charge first, then seed a separate known next-day balance.
+    let db = f.db();
+    assert_eq!(
+        db.query_row("SELECT SUM(reported_cost_micros) FROM attempts", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .unwrap(),
+        45
+    );
+    let outstanding: (i64,i64) = db.query_row(
+        "SELECT COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+        [], |r| Ok((r.get(0)?,r.get(1)?))
+    ).unwrap();
+    assert_eq!(outstanding, (0, 0));
+    let paid_day: String = db
+        .query_row(
+            "SELECT day FROM spend_daily WHERE spent_micros=45",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let next = chrono::NaiveDate::parse_from_str(&paid_day, "%Y-%m-%d")
+        .unwrap()
+        .succ_opt()
+        .unwrap()
+        .to_string();
+    db.execute(
+        "INSERT INTO spend_daily VALUES (?,45,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=45",
+        [&next],
+    )
+    .unwrap();
+    drop(db);
+    f.seeded_spend_micros = 45;
+    // Check immediately, even if the following wait completes without polling.
+    f.assert_ledger();
     room.submit(request(&f.config, "@member0 over cap")).await;
     f.wait(|| {
         f.db()
@@ -433,7 +470,22 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
         "{result:?}"
     );
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000045);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(reported_cost_micros) FROM attempts", [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap(),
+        45
+    );
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        90
+    );
+    assert_daily_projection(&f, &room.state().await);
     room.shutdown().await.unwrap();
 }
 
@@ -465,7 +517,17 @@ async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalo
     f.wait(|| f.count("message.final") == 1).await;
     assert_eq!(f.fake.captured_bodies().await.len(), 2);
     assert_eq!(f.db().query_row("SELECT COUNT(*) FROM attempts WHERE context_id='probe:member0' AND reported_cost_micros=45",[],|r|r.get::<_,i64>(0)).unwrap(),1);
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000090);
+    let state = room.state().await;
+    assert_daily_projection(&f, &state);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |row| row
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+        90
+    );
     room.submit(squad_protocol::Request::Clear {
         request_id: EventId::new(),
     })
@@ -679,4 +741,16 @@ async fn explicit_judge_rejection_restores_prior_terminal_state_and_reservations
     assert_eq!(f.count("case.opened"), 0);
     assert_eq!(room.state().await.daily_spend.reserved_usd, 0.);
     room.shutdown().await.unwrap();
+}
+
+fn assert_daily_projection(f: &Fixture, state: &squad_core::RoomState) {
+    let spent: i64 = f
+        .db()
+        .query_row(
+            "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily WHERE day=?",
+            [&state.daily_spend.day],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state.daily_spend.spent_usd, spent as f64 / 1e6);
 }

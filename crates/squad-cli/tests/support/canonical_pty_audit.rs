@@ -74,17 +74,29 @@ fn scalar(root: &Path, sql: &str) -> i64 {
         .query_row(sql, [], |row| row.get(0))
         .unwrap()
 }
-fn submit(pty: &Pty, text: &str) {
+fn submit(pty: &Pty, channel: &Path, text: &str) {
+    // The draft clears optimistically; a durable database event can also
+    // precede the TUI response. Use structural review telemetry to synchronize
+    // the acknowledgement, without exposing input material in the channel.
+    pty.wait_for("previous request acknowledged", |_| {
+        review_latest(channel)["awaiting_ack"] == false
+    });
     pty.send(b"\x01\x7f");
     pty.send(text.as_bytes());
-    pty.wait_for("the complete draft", |screen| screen.contains(text));
-    // A trailing space closes recipient/command completion before submission.
-    pty.send(b" \r");
-    pty.wait_for("draft consumed or confirmation", |screen| {
-        !screen
+    pty.wait_for("the complete composer draft", |screen| {
+        screen
             .lines()
             .any(|line| line.starts_with('>') && line.contains(text))
-            || screen.contains("Confirm")
+            && review_latest(channel)["input_length"] == text.chars().count()
+    });
+    // A trailing space closes recipient/command completion before submission.
+    pty.send(b" \r");
+    pty.wait_for("submission acknowledged or export dialog opened", |_| {
+        let state = review_latest(channel);
+        state["awaiting_ack"] == false
+            && (state["input_length"] == 0
+                || state["export_open"] == true
+                || state["id"] == "cost.confirmation")
     });
 }
 fn resize(pty: &Pty, cols: u16, rows: u16) {
@@ -128,7 +140,9 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         .mount(&server.server)
         .await;
     let root = tempfile::tempdir().unwrap();
+    let channel = root.path().join("canonical-review.jsonl");
     let extra = [
+        ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
         ("SQUAD_MODEL_A", "fixture/plain-v1"),
         ("SQUAD_MODEL_B", "fixture/plain-v1"),
         ("SQUAD_ROUNDS", "1"),
@@ -137,11 +151,15 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     ];
     let mut pty = Pty::spawn(root.path(), Some(&server), &extra);
     pty.wait_for("startup", ready_screen);
-    submit(&pty, "@all $debate AUDIT_CANONICAL_QUESTION @judge");
+    submit(
+        &pty,
+        &channel,
+        "@all $debate AUDIT_CANONICAL_QUESTION @judge",
+    );
     pty.wait_for("question-first pick", |screen| {
         screen.contains("CHOOSE") || screen.contains("Pick exactly")
     });
-    submit(&pty, "@a @b");
+    submit(&pty, &channel, "@a @b");
     pty.wait_for("cost preview", |screen| {
         screen.contains("Confirm") || screen.contains("confirm")
     });
@@ -156,8 +174,26 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         scalar(root.path(), "SELECT COUNT(*) FROM contests WHERE active=1") == 0
     });
 
+    // Durable completion precedes delivery to the TUI. Dismiss the rendered
+    // follow-up before testing composer shortcuts, so it cannot appear later
+    // and consume the recall key after the settings acknowledgement closes.
+    pty.wait_for("canonical follow-up rendered", |screen| {
+        screen.contains("Now what?")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("canonical follow-up dismissed", |screen| {
+        !screen.contains("Now what?")
+            && (screen.contains("What are you here to do?") || screen.contains("─ Input ·"))
+    });
+    if pty.contents().contains("What are you here to do?") {
+        pty.send(b"\x1b");
+    }
+    pty.wait_for("composer available after the follow-up", |screen| {
+        !screen.contains("What are you here to do?") && screen.contains("─ Input ·")
+    });
+
     // Commands and recipient recall reach the parser through real terminal input.
-    submit(&pty, "/set ROUNDS 2");
+    submit(&pty, &channel, "/set ROUNDS 2");
     pty.wait_for("settings acknowledgement", |screen| {
         screen.contains("ROUNDS: 1 → 2 · applies to the next contest")
     });
@@ -208,7 +244,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     });
     resize(&pty, 100, 40);
     pty.wait_for("restored viewport", ready_screen);
-    submit(&pty, "@a AUDIT_ORDINARY");
+    submit(&pty, &channel, "@a AUDIT_ORDINARY");
     pty.wait_for("ordinary answer", |_| {
         scalar(
             root.path(),
@@ -252,7 +288,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     pty.wait_for("quote focuses composer", |screen| {
         screen.contains("INPUT ·") && screen.contains("type your follow-up")
     });
-    submit(&pty, "@b AUDIT_QUOTED");
+    submit(&pty, &channel, "@b AUDIT_QUOTED");
     pty.wait_for("quoted answer", |_| {
         scalar(
             root.path(),
@@ -309,11 +345,11 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         ) >= 7
     });
     pty.send(b"\x1b[17~");
-    submit(&pty, "@a AUDIT_STOP");
+    submit(&pty, &channel, "@a AUDIT_STOP");
     pty.wait_for("generation before stop", |_| {
         stops.load(Ordering::SeqCst) >= 1
     });
-    submit(&pty, "/stop");
+    submit(&pty, &channel, "/stop");
     pty.wait_for("stopped work", |_| {
         scalar(
             root.path(),
@@ -321,7 +357,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         ) >= 1
     });
 
-    submit(&pty, "/export room");
+    submit(&pty, &channel, "/export room");
     pty.wait_for("export path", |screen| screen.contains("squad-export.md"));
     pty.send(b"\r");
     pty.wait_for("export flushed", |screen| {
@@ -331,7 +367,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     assert!(export.contains("AUDIT_CANONICAL_QUESTION") && export.contains("AUDIT_VERDICT"));
     assert!(!export.contains("PRIVATE REASONING") && !export.contains("fixture-key"));
 
-    submit(&pty, "@b AUDIT_HANGUP");
+    submit(&pty, &channel, "@b AUDIT_HANGUP");
     pty.wait_for("in-flight work at hangup", |_| {
         hangups.load(Ordering::SeqCst) >= 1
     });

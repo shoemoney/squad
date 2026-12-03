@@ -1,0 +1,31 @@
+   Compiling squad-test-support v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-test-support)
+   Compiling hashlink v0.12.2
+   Compiling libsqlite3-sys v0.39.1
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-agents)
+   Compiling squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-protocol)
+   Compiling rusqlite v0.41.1
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-store)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-cli)
+error[E0425]: cannot find type `RoomState` in this scope
+  --> crates/squad-cli/tests/../../squad-core/tests/support/m6_room.rs:76:51
+   |
+76 |     pub fn assert_daily_projection(&self, state: &RoomState) {
+   |                                                   ^^^^^^^^^
+   |
+  ::: crates/squad-protocol/src/rank.rs:27:1
+   |
+27 | pub struct RankState {
+   | -------------------- similarly named struct `RankState` defined here
+   |
+help: a struct with a similar name exists
+   |
+76 -     pub fn assert_daily_projection(&self, state: &RoomState) {
+76 +     pub fn assert_daily_projection(&self, state: &RankState) {
+   |
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `squad-cli` (test "streaming_memory_audit") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: command `/home/shoemoney/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/cargo '--color=auto' test --no-run '--message-format=json-render-diagnostics' --workspace` exited with code 101

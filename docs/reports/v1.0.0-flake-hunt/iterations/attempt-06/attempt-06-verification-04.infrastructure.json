@@ -1,0 +1,10 @@
+{
+  "count_as_complete": false,
+  "reason": "Operator interruption after the new cap fixture exposed an omitted known seed in its generic ledger checker",
+  "interrupted_tests": [
+    "squad-cli::attack_chain$singleton_tune",
+    "squad-core::m5b_debate_audit$question_first_pick_confirms_frozen_sources_without_calling_provider",
+    "squad-core::mode_recovery$negotiate_recovers_at_every_boundary",
+    "squad-core::rank_workflows$public_one_shot_dispatch_completes_rank_and_exports"
+  ]
+}

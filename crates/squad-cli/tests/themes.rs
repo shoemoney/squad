@@ -3,6 +3,7 @@ fn squad(home: &std::path::Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", home)
         .env("XDG_CONFIG_HOME", home.join("config"));
     command

@@ -1,4 +1,6 @@
 //! Shared real-router tournament fixture; no provider traffic leaves loopback.
+#[path = "committed_progress.rs"]
+mod committed_progress;
 use super::*;
 
 pub(super) struct Fixture {
@@ -98,16 +100,14 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     pub(super) async fn wait(&self, check: impl Fn() -> bool) {
-        let ledger = self.db();
-        squad_test_support::timeout(
+        let db = self.db();
+        committed_progress::wait(
+            &db,
             Duration::from_secs(15),
-            "tournament_workflows.rs::wait",
-            async {
-                while !check() {
-                    Self::assert_ledger_on(&ledger);
-                    tokio::time::sleep(Duration::from_millis(20)).await;
-                }
-            },
+            "tournament_workflows.rs::wait committed progress",
+            check,
+            || Self::assert_ledger_on(&db),
+            Duration::from_millis(20),
         )
         .await
         .unwrap_or_else(|timeout| {

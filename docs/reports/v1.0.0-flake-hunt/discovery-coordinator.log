@@ -1,0 +1,24 @@
+{"event": "start", "run": 3, "threads": 16, "active_test_slots": 16, "epoch": 1796302139.4372709}
+{"event": "start", "run": 5, "threads": 4, "active_test_slots": 20, "epoch": 1796302139.4375045}
+START discovery-03 threads=16 TZ=Pacific/Honolulu stress=True slow=False midnight=False
+START discovery-05 threads=4 TZ=UTC stress=True slow=False midnight=True
+END discovery-03 exit=100 seconds=479.772
+{"event": "finish", "run": 3, "active_test_slots": 4, "epoch": 1796302619.3267798}
+{"event": "start", "run": 7, "threads": 16, "active_test_slots": 20, "epoch": 1796302619.326879}
+START discovery-07 threads=16 TZ=UTC stress=True slow=True midnight=True
+END discovery-07 exit=100 seconds=1325.472
+{"event": "finish", "run": 7, "active_test_slots": 4, "epoch": 1796303944.9397585}
+{"event": "start", "run": 6, "threads": 4, "active_test_slots": 8, "epoch": 1796303944.9413836}
+{"event": "start", "run": 8, "threads": 4, "active_test_slots": 12, "epoch": 1796303944.941692}
+START discovery-06 threads=4 TZ=Asia/Tokyo stress=True slow=False midnight=False
+START discovery-08 threads=4 TZ=UTC stress=True slow=True midnight=False
+END discovery-05 exit=100 seconds=2048.973
+{"event": "finish", "run": 5, "active_test_slots": 8, "epoch": 1796304188.5214362}
+END discovery-06 exit=100 seconds=1720.038
+{"event": "finish", "run": 6, "active_test_slots": 4, "epoch": 1796305665.117395}
+{"event": "start", "run": 4, "threads": 16, "active_test_slots": 20, "epoch": 1796305665.1208627}
+START discovery-04 threads=16 TZ=Asia/Tokyo stress=True slow=True midnight=False
+END discovery-04 exit=100 seconds=1305.547
+{"event": "finish", "run": 4, "active_test_slots": 4, "epoch": 1796306970.7691743}
+END discovery-08 exit=100 seconds=3729.739
+{"event": "finish", "run": 8, "active_test_slots": 0, "epoch": 1796307674.8167005}
