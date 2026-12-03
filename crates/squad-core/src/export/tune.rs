@@ -59,7 +59,7 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
     let lineage = match candidate_lineage(&run.candidates, &report.winner) {
         Some(lineage) => lineage,
         None => {
-            return "Saved Tune lineage is damaged; reopen the session or start a new Tune run.\n"
+            return "Saved Tune lineage is damaged; this report cannot be reconstructed.\n\nNext steps:\n1. Recommended: start a fresh Tune run with @all $tune <prompt>, then a -- separator line and <task>.\n2. Restore this session from a known-good backup before reopening it.\n3. Finish here and keep the current saved session; Esc closes the result viewer.\n"
                 .into();
         }
     };
