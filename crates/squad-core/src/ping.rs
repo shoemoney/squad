@@ -335,86 +335,187 @@ async fn check_impl(
             progress(&waiting);
         }
     }
-    let results = futures::future::join_all(snapshot.members.iter().chain(std::iter::once(&snapshot.judge)).map(|seat| { let cache_store = &cache_store; async move {
-        let model = seat.model.as_ref();
-        let mut result = PingResult {
-            nick: seat.nick.clone(), model: model.map_or_else(|| seat.configured.clone(), |m| m.id.clone()),
-            free: seat.free, price_known: model.is_some(), ok: false, detail: String::new(), response: None, latency_ms: 0, cached_age_seconds: None, readiness: None,
-        };
-        let now = chrono::Utc::now().timestamp();
-        let endpoint = cache_scope(config);
-        let id = result.model.clone();
-        let cached = cache_store.cached(&endpoint,&id)?;
-        if let Some((at, response)) = cached.filter(|(at,_)| !config.ping.force && now.checked_sub(*at).is_some_and(|age| age >= 0 && (age as u64) < config.ping.cache_ttl_seconds)) {
-            let age = (now-at) as u64;
-            result.ok = true; result.detail = format!("ok (checked {} min ago)",age/60);
-            result.cached_age_seconds = Some(age); result.response = Some(config.openrouter_api_key.redact(&response));
-        } else if let Some(model) = model {
-            let tokens = (if model.supports_reasoning() { 2048 } else { 16 }).min(model.output_limit);
-            let mut ledger = ResolutionPersistence::new(store.clone(), max)?;
-            let nick = format!("ping:{}",seat.nick);
-            match ledger.before_probe(&nick, &model.id, 1, tokens) {
-                Err(error) => result.detail = format!("budget/accounting refused; {error}"),
-                Ok(()) => {
-                    let start = Instant::now();
-                    let response = client.ping(&model.id, tokens, model.lowest_reasoning_effort(), Duration::from_secs(config.ping.timeout_seconds)).await;
-                    result.latency_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
-                    let mut attempt = ProbeAttempt::capture(tokens, &response);
-                    for value in [&mut attempt.generation_id,&mut attempt.response_model,&mut attempt.error].into_iter().flatten() {
-                        *value=config.openrouter_api_key.redact(value);
+    use futures::FutureExt;
+    // Reachability and readiness belong to a resolved model, not to a seat.
+    // A member and judge can share a model: concurrent cache misses must not
+    // duplicate provider calls or charges, including an explicitly forced scan.
+    // Share only within this sweep; a later forced sweep still checks afresh.
+    let mut checks = std::collections::BTreeMap::new();
+    let results = futures::future::join_all(
+        snapshot
+            .members
+            .iter()
+            .chain(std::iter::once(&snapshot.judge))
+            .map(|seat| {
+                let key = match &seat.model {
+                    Some(model) => (true, model.id.clone()),
+                    None => (false, seat.nick.clone()),
+                };
+                let check = checks
+                    .entry(key)
+                    .or_insert_with(|| {
+                        check_model(
+                            client,
+                            config,
+                            seat,
+                            store,
+                            &cache_store,
+                            max,
+                            approved_paid,
+                        )
+                        .shared()
+                    })
+                    .clone();
+                async move {
+                    let mut result = check.await?;
+                    result.nick = seat.nick.clone();
+                    let mut update = seat.clone();
+                    update.error = Some(result.detail.clone());
+                    if !result.ok {
+                        update.model = None;
                     }
-                    if model.is_free() || matches!(&response, Err(error) if matches!(error.http_status(),Some(401|403|404|429))) {
-                        let usage = attempt.usage.get_or_insert_with(Default::default);
-                        usage.cost.get_or_insert(0.0);
-                        usage.prompt_tokens.get_or_insert(0); usage.completion_tokens.get_or_insert(0); usage.total_tokens.get_or_insert(0);
-                    }
-                    ledger.after_probe(&nick, &model.id, 1, &attempt)?;
-                    match response {
-                        Ok(value) => {
-                            if let Some(content) = visible_content(&value) {
-                                let content=config.openrouter_api_key.redact(content);
-                                result.ok = true; result.response = Some(content.clone());
-                                result.detail = format!("ok ({} ms)",result.latency_ms);
-                                let endpoint = cache_scope(config); let id = model.id.clone();
-                                cache_store.save(&endpoint,&id,now,&content)?;
-                            } else { result.detail = "bad response (empty answer); retry or choose another model".into(); }
-                        }
-                        Err(error) => result.detail = reason(&error),
-                    }
+                    progress(&update);
+                    Ok::<_, RoomError>(result)
                 }
-            }
-        } else {
-            let text = seat.probes.iter().rev().find_map(|p| p.error.as_deref()).unwrap_or("not found");
-            let status = [400, 401, 402, 403, 404, 408, 422, 429, 500, 502, 503, 504]
-                .into_iter().find(|code| text.contains(&code.to_string()));
-            result.detail = if status.is_none() && text.contains("not found") {
-                "not found; OpenRouter has no model with this name".into()
-            } else { failure_detail(status, text) };
-        }
-        if result.ok && let Some(model) = model {
-            result.readiness = if seat.free || approved_paid {
-                Some(contest_check(client, config, model, store, cache_store, max).await?)
-            } else {
-                // Startup must not introduce a paid check outside the explicitly approved scan.
-                cached_readiness(config).get(&model.id).cloned()
-            };
-        }
-        // A forced failure invalidates any earlier pass; failures never become cache entries.
-        if !result.ok {
-            let endpoint = cache_scope(config); let id = result.model.clone();
-            cache_store.remove(&endpoint,&id)?;
-        }
-        let mut update = seat.clone();
-        update.error = Some(result.detail.clone()); // progress carries the human-readable ping status
-        if !result.ok { update.model = None; }
-        progress(&update);
-        Ok::<_,RoomError>(result)
-    }})).await.into_iter().collect::<Result<Vec<_>,_>>()?;
+            }),
+    )
+    .await
+    .into_iter()
+    .collect::<Result<Vec<_>, _>>()?;
     let notice = results.iter().any(|m| m.free).then(|| FREE_NOTICE.into());
     Ok(PingReport {
         models: results,
         notice,
     })
+}
+
+async fn check_model(
+    client: &OpenRouterClient,
+    config: &SquadConfig,
+    seat: &PinnedModel,
+    store: &Store,
+    cache_store: &squad_store::model_ping::PingCache,
+    max: i64,
+    approved_paid: bool,
+) -> Result<PingResult, RoomError> {
+    let model = seat.model.as_ref();
+    let mut result = PingResult {
+        nick: seat.nick.clone(),
+        model: model.map_or_else(|| seat.configured.clone(), |m| m.id.clone()),
+        free: seat.free,
+        price_known: model.is_some(),
+        ok: false,
+        detail: String::new(),
+        response: None,
+        latency_ms: 0,
+        cached_age_seconds: None,
+        readiness: None,
+    };
+    let now = chrono::Utc::now().timestamp();
+    let endpoint = cache_scope(config);
+    let id = result.model.clone();
+    let cached = cache_store.cached(&endpoint, &id)?;
+    if let Some((at, response)) = cached.filter(|(at, _)| {
+        !config.ping.force
+            && now
+                .checked_sub(*at)
+                .is_some_and(|age| age >= 0 && (age as u64) < config.ping.cache_ttl_seconds)
+    }) {
+        let age = (now - at) as u64;
+        result.ok = true;
+        result.detail = format!("ok (checked {} min ago)", age / 60);
+        result.cached_age_seconds = Some(age);
+        result.response = Some(config.openrouter_api_key.redact(&response));
+    } else if let Some(model) = model {
+        let tokens = (if model.supports_reasoning() { 2048 } else { 16 }).min(model.output_limit);
+        let mut ledger = ResolutionPersistence::new(store.clone(), max)?;
+        let nick = format!("ping:{}", seat.nick);
+        match ledger.before_probe(&nick, &model.id, 1, tokens) {
+            Err(error) => result.detail = format!("budget/accounting refused; {error}"),
+            Ok(()) => {
+                let start = Instant::now();
+                let response = client
+                    .ping(
+                        &model.id,
+                        tokens,
+                        model.lowest_reasoning_effort(),
+                        Duration::from_secs(config.ping.timeout_seconds),
+                    )
+                    .await;
+                result.latency_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
+                let mut attempt = ProbeAttempt::capture(tokens, &response);
+                for value in [
+                    &mut attempt.generation_id,
+                    &mut attempt.response_model,
+                    &mut attempt.error,
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    *value = config.openrouter_api_key.redact(value);
+                }
+                if model.is_free()
+                    || matches!(&response, Err(error) if matches!(error.http_status(),Some(401|403|404|429)))
+                {
+                    let usage = attempt.usage.get_or_insert_with(Default::default);
+                    usage.cost.get_or_insert(0.0);
+                    usage.prompt_tokens.get_or_insert(0);
+                    usage.completion_tokens.get_or_insert(0);
+                    usage.total_tokens.get_or_insert(0);
+                }
+                ledger.after_probe(&nick, &model.id, 1, &attempt)?;
+                match response {
+                    Ok(value) => {
+                        if let Some(content) = visible_content(&value) {
+                            let content = config.openrouter_api_key.redact(content);
+                            result.ok = true;
+                            result.response = Some(content.clone());
+                            result.detail = format!("ok ({} ms)", result.latency_ms);
+                            let endpoint = cache_scope(config);
+                            let id = model.id.clone();
+                            cache_store.save(&endpoint, &id, now, &content)?;
+                        } else {
+                            result.detail =
+                                "bad response (empty answer); retry or choose another model".into();
+                        }
+                    }
+                    Err(error) => result.detail = reason(&error),
+                }
+            }
+        }
+    } else {
+        let text = seat
+            .probes
+            .iter()
+            .rev()
+            .find_map(|p| p.error.as_deref())
+            .unwrap_or("not found");
+        let status = [400, 401, 402, 403, 404, 408, 422, 429, 500, 502, 503, 504]
+            .into_iter()
+            .find(|code| text.contains(&code.to_string()));
+        result.detail = if status.is_none() && text.contains("not found") {
+            "not found; OpenRouter has no model with this name".into()
+        } else {
+            failure_detail(status, text)
+        };
+    }
+    if result.ok
+        && let Some(model) = model
+    {
+        result.readiness = if seat.free || approved_paid {
+            Some(contest_check(client, config, model, store, cache_store, max).await?)
+        } else {
+            // Startup must not introduce a paid check outside the explicitly approved scan.
+            cached_readiness(config).get(&model.id).cloned()
+        };
+    }
+    // A forced failure invalidates any earlier pass; failures never become cache entries.
+    if !result.ok {
+        let endpoint = cache_scope(config);
+        let id = result.model.clone();
+        cache_store.remove(&endpoint, &id)?;
+    }
+    Ok(result)
 }
 
 /// Readiness shares the private ping database, scoped by endpoint, credential and probe version.
