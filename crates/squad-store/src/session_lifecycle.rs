@@ -55,6 +55,8 @@ mod tests {
         crate::schema::migrate(&mut db).unwrap();
         super::rename(&db, "Renamed room").unwrap();
         assert!(super::rename(&db, "  ").is_err());
+        assert!(super::rename(&db, &"界".repeat(257)).is_err());
+        assert!(super::rename(&db, "invalid\nname").is_err());
         db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',42,0,0)", []).unwrap();
         super::delete(&mut db).unwrap();
         assert_eq!(

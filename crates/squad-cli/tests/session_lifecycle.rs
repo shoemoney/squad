@@ -47,6 +47,12 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
         serde_json::from_slice::<serde_json::Value>(&renamed.stdout).unwrap()["type"],
         "session.updated"
     );
+    let quiet = cli(
+        root.path(),
+        &["sessions", "rename", &first.id, "New name λ", "--quiet"],
+    );
+    assert!(quiet.status.success());
+    assert!(quiet.stdout.is_empty());
     let unchanged = rusqlite::Connection::open(first.data_dir.join("squad.db")).unwrap();
     assert_eq!(
         unchanged
