@@ -387,8 +387,11 @@ def main():
         candidates=[Path(supplied)] if supplied else [binary.parent/'e2e-pty',*binary.parent.glob('build/squad-cli/*/out/pty-*'),*binary.parent.glob('deps/pty-*')]
         candidates=sorted((p for p in candidates if p.is_file() and os.access(p,os.X_OK)),key=lambda p:p.stat().st_mtime,reverse=True)
         args.pty_harness=next((p for p in candidates if b'SQUAD_E2E_BINARY' in p.read_bytes()),None)
-    if args.pty_harness is not None and not args.pty_harness.is_file():
-        parser.error('The supplied PTY harness does not exist')
+    if args.pty_harness is not None:
+        if not args.pty_harness.is_file() or not os.access(args.pty_harness,os.X_OK):
+            parser.error('The supplied PTY harness is not an executable file')
+        if b'SQUAD_E2E_BINARY' not in args.pty_harness.read_bytes():
+            parser.error('The PTY harness cannot select the supplied candidate: SQUAD_E2E_BINARY support is required')
     if not binary.is_file():
         parser.error('Candidate binary does not exist')
     review_capable=b'SQUAD_REVIEW_STATE' in binary.read_bytes()

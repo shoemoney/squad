@@ -112,7 +112,8 @@ def stop_confirmation(r):
     r.send('Enter',label='keep-contest-running')
     r.wait(lambda s:not s.get('stop_confirmation') and s.get('id')=='contest.running')
     r.send('Escape',label='rearm-stop-confirmation')
-    r.send('F1',label='stop-confirmation-help');r.wait(lambda s:bool(s.get('help')))
+    r.send('F1',label='stop-confirmation-help');r.wait(lambda s:(s.get('help') or {}).get('topic')=='confirm')
+    assert r.state()['help']['origin']=='confirm'
     r.send('Escape',label='stop-confirmation-help-close')
     # The confirmation expires after two seconds; explicitly arm again if help
     # rendering consumed that interval, then confirm within the live window.
@@ -544,7 +545,18 @@ def chain_corruption(r):
 
 
 def input_recovery(r):
+    r.env['COLORFGBG']='15;0'
     r.launch();r.wait('wizard.start');r.send('c',label='composer')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT count(*) FROM events WHERE kind='user.message'").fetchone()==(0,)
+    instruction='Write @all and a question, then press Enter.'
+    r.wait(lambda s:instruction in r.tm('capture-pane','-p','-t','review'),8)
+    r.send('F1',label='empty-room-recovery-help')
+    r.wait(lambda s:(s.get('help') or {}).get('topic')=='composer')
+    assert 'Room composer' in r.tm('capture-pane','-p','-t','review')
+    r.send('Escape',label='empty-room-recovery-return');r.wait(lambda s:not s.get('help'))
+    assert instruction in r.tm('capture-pane','-p','-t','review')
     for command in ('/not_a_command','@absent hello','@all $rank only one candidate','@member0 $tournament Design a bounded queue'):
         r.command(command)
         r.wait(lambda s:s.get('error'),10)
