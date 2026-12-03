@@ -1,10 +1,10 @@
 {
-  "revision": "5195eddb56ee353f6bd219a631975c86f79b56c6",
+  "revision": "301b79555a8fe8cf0a4a3ee8ec133e21d4fffcec",
   "enabled_tests": 3735,
   "fixture_capacity_per_process": {
     "tournament": 1,
     "tune": 2
   },
   "nextest_serial_tests": 5,
-  "tournament_response_chunk_chars": "original"
+  "tournament_response_chunk_chars": 1024
 }
