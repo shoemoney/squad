@@ -76,6 +76,7 @@ pub fn snapshot(app: &App) -> Value {
     json!({"schema":1,"id":id,"surface":surface(app),"mode":mode,
         "selected":app.guided.selected,"action":action,"help":help,
         "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(),
+        "awaiting_ack":app.awaiting_ack, "export_open":app.export_path.is_some(),
         "menu_selected":app.now_what.menu.as_ref().map(|menu| menu.selected),
         "palette_selected":app.palette.as_ref().map(|palette| palette.selected),
         "palette_filter_length":app.palette.as_ref().map(|palette| palette.query.chars().count()),
