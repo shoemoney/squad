@@ -156,6 +156,17 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         scalar(root.path(), "SELECT COUNT(*) FROM contests WHERE active=1") == 0
     });
 
+    // Durable completion precedes delivery to the TUI. Dismiss the rendered
+    // follow-up before testing composer shortcuts, so it cannot appear later
+    // and consume the recall key after the settings acknowledgement closes.
+    pty.wait_for("canonical follow-up rendered", |screen| {
+        screen.contains("Now what?")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("canonical follow-up dismissed", |screen| {
+        !screen.contains("Now what?") && screen.contains("INPUT ·")
+    });
+
     // Commands and recipient recall reach the parser through real terminal input.
     submit(&pty, "/set ROUNDS 2");
     pty.wait_for("settings acknowledgement", |screen| {

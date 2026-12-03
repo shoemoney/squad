@@ -1269,7 +1269,13 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             "the very first admission must use the priced 8192-token roster"
         );
     }
-    let deadline = std::time::Instant::now() + Duration::from_secs(45);
+    let progress_db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    let mut version: i64 = progress_db
+        .query_row("PRAGMA data_version", [], |row| row.get(0))
+        .unwrap();
+    let budget = Duration::from_secs(45);
+    let mut deadline =
+        squad_test_support::Deadline::new(budget, "8192-token chain committed progress");
     let mut capture_index = 0;
     let mut previous = String::new();
     let mut last_dispatched = String::new();
@@ -1287,10 +1293,18 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
         if screen.contains("PRD saved:") && screen.contains("Now what?") {
             break;
         }
-        assert!(
-            std::time::Instant::now() < deadline,
+        let observed = progress_db
+            .query_row("PRAGMA data_version", [], |row| row.get(0))
+            .unwrap();
+        if observed != version {
+            version = observed;
+            deadline =
+                squad_test_support::Deadline::new(budget, "8192-token chain committed progress");
+            squad_test_support::pty_progress();
+        }
+        deadline.check(format!(
             "Enter-only 8192-token chain did not finish:\n{screen}"
-        );
+        ));
         let forward = screen.contains("Currently selected:")
             || screen.contains("Scan models before choosing")
             || (screen.contains("Choose models") && screen.contains("Save and open"))
@@ -1302,6 +1316,8 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
             pty.send(b"\r");
             last_dispatched = screen;
+            deadline = squad_test_support::Deadline::new(budget, "8192-token chain menu action");
+            squad_test_support::pty_progress();
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
