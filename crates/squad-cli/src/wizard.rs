@@ -1630,6 +1630,7 @@ fn apply_patch_recovery_selection(picker: &mut Picker, excluded: &[String]) {
             "{reason}. {prices}. Enter saves; Space changes a tick; r rescans; Esc keeps saved evidence."
         )
     };
+    picker.no_selection_reason = (count == 0).then(|| picker.message.clone());
 }
 
 fn restore_picker_selection(picker: &mut Picker, existing: Option<&SquadConfig>) {
@@ -2931,5 +2932,11 @@ mod patch_recovery_tests {
         assert_eq!(picker.count(), 0);
         assert!(!picker.valid() && !fresh_patch_selection(&picker, &excluded()));
         assert!(picker.message.contains("r rescans") && picker.message.contains("Esc"));
+        let reason = picker.message.clone();
+        assert!(!picker.valid());
+        assert_eq!(
+            picker.message, reason,
+            "pressing Enter again must retain the available recovery paths"
+        );
     }
 }

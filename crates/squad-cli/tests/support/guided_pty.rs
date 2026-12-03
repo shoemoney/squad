@@ -28,6 +28,13 @@ pub(super) fn capture(pty: &Pty, name: &str) {
         std::fs::write(path.join(format!("{name}.ansi")), pty.raw()).unwrap();
     }
 }
+fn normal_idle_room(screen: &str) -> bool {
+    !screen.contains("Continue to admission")
+        && !screen.contains("Now what?")
+        && (screen.contains("What are you here to do?")
+            || (screen.contains("Input · To squad") && screen.contains("@all your question")))
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn guided_pty_each_door_starts_a_real_offline_contest() {
     if pty_deadline::run_test("guided_pty::guided_pty_each_door_starts_a_real_offline_contest") {
@@ -1008,12 +1015,12 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         });
         pty.send(b"\r");
         pty.wait_for("normal room after reader Enter", |s| {
-            s.contains("What are you here to do?") || s.contains("Switch to expert mode?")
+            normal_idle_room(s) || s.contains("Switch to expert mode?")
         });
         if pty.contents().contains("Switch to expert mode?") {
             pty.send(b"\r");
             pty.wait_for("normal start after guidance preference", |s| {
-                s.contains("What are you here to do?")
+                normal_idle_room(s)
             });
         }
         pty.send(b"\x03");
@@ -1310,11 +1317,11 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
     });
     resumed.send(b"\r");
     resumed.wait_for("normal room after resumed PRD", |s| {
-        s.contains("What are you here to do?") || s.contains("Switch to expert mode?")
+        normal_idle_room(s) || s.contains("Switch to expert mode?")
     });
     if resumed.contents().contains("Switch to expert mode?") {
         resumed.send(b"\r");
-        resumed.wait_for("normal start", |s| s.contains("What are you here to do?"));
+        resumed.wait_for("normal start", |s| normal_idle_room(s));
     }
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);
