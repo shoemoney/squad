@@ -3380,6 +3380,8 @@ fn healthy_patch_has_running_help_until_its_reply_ends() {
         participants: vec!["alpha".parse().unwrap()],
         leader: Some("alpha".parse().unwrap()),
         summary: false,
+        prd_staged: false,
+        prd_free_roster: false,
     };
     let trigger = help_event(
         EnvelopePayload::UserMessage(UserMessage {

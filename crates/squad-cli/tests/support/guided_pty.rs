@@ -618,7 +618,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     // Native saved-material admission intentionally bypasses the 32KiB typed
     // command parser, just as the guided follow-up route does in production.
     room.shutdown().await.unwrap();
-    let store = squad_store::Store::open(&session.join("squad.db")).unwrap();
+    let store = squad_store::Store::open(session.join("squad.db")).unwrap();
     let native_config = config.clone();
     let native_goal = goal.clone();
     let id = EventId::new();
