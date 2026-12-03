@@ -26,6 +26,17 @@ All notable changes to Squad will be documented in this file, following
 - Keep guided separator forms on the ordinary parser path, and offer a roster change when Probe or Negotiate needs a fourth participant.
 
 - Admit explicitly zero-cost Census runs at zero or exhausted paid-work caps while preserving paid reservation checks.
+- Use accent-backed bold selection across editor themes, including Nord, with a measured distinction from neighboring rows.
+
+- Omit empty help sections across all topics.
+
+- Show the completed mode in result breadcrumbs and reserve the Tournament trail for its actual chain.
+
+- Route reader, details, model and diagnostic help to the active view and preserve that view on close.
+
+- Match human-pause help to the shared Enter action, including accepting the Census plan.
+
+- Use one quoted follow-up cost review, require Y above the configured limit, and keep cancellation at the retained result.
 
 - Let transcript focus reach judge cases for contextual help and paging.
 - Keep generic contest reports selectable during live use and after resume.

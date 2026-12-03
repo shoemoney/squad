@@ -1004,13 +1004,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
         dialog = Some(rect);
         clear_overlay_rows(rect, area, frame.buffer_mut());
-        preflight::render_themed_with_default(
+        preflight::render_themed_with_limit(
             &view,
             &source,
             rect,
             frame.buffer_mut(),
             &theme,
             app.recovery_review,
+            app.confirmation_limit_usd,
         );
     }
     if let Some(text) = &app.transient {

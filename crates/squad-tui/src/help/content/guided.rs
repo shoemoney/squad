@@ -141,7 +141,7 @@ pub static ResultMenu: HelpTopic = HelpTopic {
 pub static FollowupConfirm: HelpTopic = HelpTopic {
     id: "followup-approval",
     title: "Approve the follow-up",
-    summary: "Decide whether to run this follow-up. Enter chooses the highlighted option; y approves the step and may start paid work. The daily spending limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
+    summary: "Enter runs work inside your limit and never approves work above it. Above your limit, Enter goes back to the result; Y approves. Review the highlighted option; explicit y approves the step and may start paid work. The daily spending limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
     keys: &[
         ("Up", "Previous choice"),
         ("Down", "Next choice"),

@@ -49,6 +49,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub confirmation_limit_usd: f64,
     pub readiness_admission: crate::readiness_admission::Admission,
     pub now_what: crate::now_what::NowWhat,
 
@@ -447,6 +448,7 @@ impl App {
             fx: FxManager::new(clock.clone(), caps),
             clock,
             now_what: Default::default(),
+            confirmation_limit_usd: squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
             readiness_admission: Default::default(),
             picker_requested: false,
             prd_free_scan_requested: false,
@@ -767,6 +769,18 @@ impl App {
                 preflight,
                 ..
             } => {
+                if let Some((authorized_id, bound)) = self.now_what.authorized_cost.take()
+                    && authorized_id == request_id
+                {
+                    let reserve = match &preflight {
+                        PendingPreflight::Contest(plan) => plan.estimate.reserved_usd,
+                        PendingPreflight::Debate(plan) => plan.estimate.reserved_usd,
+                    };
+                    if reserve <= bound {
+                        self.queue(actions::preflight(&preflight, true));
+                        return;
+                    }
+                }
                 if let Some(Request::FollowupStart {
                     request_id: pending_id,
                     source,
@@ -795,6 +809,8 @@ impl App {
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
                 self.now_what.quote_pending = false;
+                self.now_what.quoted_cost = Some(estimate.clone());
+                let over_limit = estimate.estimated_usd > self.confirmation_limit_usd;
                 if let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
                         .title
@@ -834,7 +850,23 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
-                    menu.hint = "Enter continue · q/Esc Back · F1 help · Ctrl+C exit".into();
+                    if over_limit {
+                        menu.title.push(format!(
+                            "Approval needs Y: above your ${} limit.",
+                            self.confirmation_limit_usd
+                        ));
+                        menu.selected = 1;
+                        menu.options[1].label = "Back to the result".into();
+                        menu.options[1].compact_label = Some("Back to the result".into());
+                        menu.options[0].label = "Run this step · Y approves".into();
+                        menu.options[0].compact_label = Some(menu.options[0].label.clone());
+                    }
+                    menu.hint = if over_limit {
+                        "Enter back to result · Y approve · Esc back · F1 help"
+                    } else {
+                        "Enter run · q/Esc Back · F1 help · Ctrl+C exit"
+                    }
+                    .into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
@@ -885,6 +917,16 @@ impl App {
     }
     /// Admission did not start work. Return to the editor, retaining attachments.
     pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
+        if let Some((result, _)) = self.now_what.lineage.take() {
+            self.now_what.result = Some(result);
+            self.now_what.pending_reply = None;
+            self.now_what.pending_request = None;
+            self.now_what.confirmation = None;
+            self.working = None;
+            self.rebuild_now_what();
+            self.dirty = true;
+            return;
+        }
         if self.input.text().is_empty() {
             if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
                 self.input.restore_submission(&recipients);
@@ -981,7 +1023,15 @@ impl App {
         let focus = self.msg_focus.and_then(|id| context.record(id));
         self.notice = Some(match (self.action_menu, focus) {
             (true, _) => format!(
-                "Actions · Enter Quote ({} selected) · Esc Close{}",
+                "Actions · Enter {} ({} selected) · Esc Close{}",
+                if self
+                    .focused_reply()
+                    .is_some_and(|(id, _, _)| self.session.can_stop(id))
+                {
+                    "Stop"
+                } else {
+                    "Quote"
+                },
                 self.msg_selected
                     .len()
                     .max(usize::from(self.msg_focus.is_some())),
@@ -1013,7 +1063,7 @@ impl App {
                 || "No quotable message".into(),
                 |(_, nick, _)| {
                     format!(
-                        "@{nick} · streaming{} · Enter Stop · ↑/↓ Move · F6 Compose",
+                        "@{nick} · streaming{} · Enter Actions · ↑/↓ Move · F6 Compose",
                         self.reply_action_hints(false)
                     )
                 },
@@ -1143,7 +1193,12 @@ impl App {
             .focused_reply()
             .is_some_and(|(id, _, _)| self.session.can_stop(id))
         {
-            self.stop_focused();
+            if self.action_menu {
+                self.stop_focused();
+            } else {
+                self.action_menu = true;
+                self.message_notice();
+            }
             return;
         }
         if !self.action_menu {
