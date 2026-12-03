@@ -1621,7 +1621,7 @@ async fn non_ascii_configured_credentials_are_redacted_from_successful_streams_a
         json!({"id":key,"choices":[{"message":{"content":key}}]}),
     )])
     .await;
-    let value = client.probe_alias(fake::MODEL, 16).await.unwrap();
+    let value = client.probe_alias("~fixture/alias", 16).await.unwrap();
     assert!(!value.to_string().contains(key));
     assert_eq!(value["id"], "[REDACTED]");
     assert_eq!(value["choices"][0]["message"]["content"], "[REDACTED]");
