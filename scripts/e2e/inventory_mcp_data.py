@@ -34,9 +34,13 @@ def inventory():
     for struct, field, kind, line in structs(types):
         add(f"mcp-input-{slug(struct)}-{slug(field)}", types, line,
             f"{struct}.{field}: `{kind.rstrip(',')}`")
+    for match in re.finditer(r'alias = "([^"]+)"', (ROOT / types).read_text()):
+        add(f"mcp-input-alias-{slug(match[1])}", types,
+            (ROOT / types).read_text()[:match.start()].count("\n") + 1,
+            f"Accepted input alias `{match[1]}`")
     module = "crates/squad-cli/src/mcp/mod.rs"
     text = (ROOT / module).read_text()
-    for match in re.finditer(r"async fn (squad_\w+)\(", text):
+    for match in re.finditer(r"(?:async\s+)?fn (squad_\w+)\(", text):
         name = match[1].removeprefix("squad_").replace("_", "-")
         for transport in ("stdio", "http"):
             add(f"mcp-{transport}-{name}", module, text[:match.start()].count("\n") + 1,
@@ -45,15 +49,21 @@ def inventory():
     # including nested finding/recovery fields absent from the broad SDK schema.
     for file in ["crates/squad-cli/src/mcp/backend.rs",
                  "crates/squad-cli/src/mcp/backend/modes.rs", types,
-                 "crates/squad-cli/src/mcp/tasks.rs"]:
-        text = (ROOT / file).read_text().split("#[cfg(test)]")[0]
+                 "crates/squad-cli/src/mcp/tasks.rs", module,
+                 "crates/squad-core/src/router/questions.rs"]:
+        text = re.split(r"#\[cfg\(test\)\]\s*mod\s", (ROOT / file).read_text(), maxsplit=1)[0]
         for match in re.finditer(r'"([a-zA-Z][a-zA-Z0-9_]*)"\s*:|\["([a-zA-Z][a-zA-Z0-9_]*)"\]\s*=', text):
             field = match[1] or match[2]
+            if field in {"type", "required", "properties", "minLength", "maxLength", "items", "enum",
+                         "minimum", "maximum", "anyOf", "oneOf", "description", "additionalProperties", "const"}:
+                continue
             add(f"mcp-output-{slug(field)}", file, text[:match.start()].count("\n") + 1,
                 f"Serialized projection/schema key `{field}` (phase dependent)")
-    for file in ["crates/squad-core/src/state.rs", "crates/squad-protocol/src/capabilities.rs"]:
+    for file in ["crates/squad-core/src/state.rs", "crates/squad-protocol/src/capabilities.rs",
+                 "crates/squad-protocol/src/envelopes.rs", "crates/squad-core/src/ping.rs"]:
         for struct, field, kind, line in structs(file):
-            if struct in ("DailySpend", "Model", "Participant", "ParticipantState", "UsageTotal"):
+            if struct in ("DailySpend", "Model", "Presence", "ContestActivity", "ContestWorkCounts", "ContestUsage",
+                          "ErrorPayload", "RecoveryDecision", "RecoveryOption", "PingReport", "PingResult"):
                 add(f"mcp-output-{slug(struct)}-{slug(field)}", file, line,
                     f"Roster/result serialized {struct}.{field}: `{kind.rstrip(',')}`")
     for migration in sorted((ROOT / "crates/squad-store/migrations").glob("*.sql")):
@@ -87,6 +97,8 @@ def inventory():
             add(f"data-export-{slug(name)}", file,
                 text[:block.start(1)].count("\n") + offset + 1,
                 f"Markdown export scope `{name}`; stdout and private file destination, re-read")
+            add(f"data-save-{slug(name)}", "crates/squad-tui/src/save.rs", 584,
+                f"Saved `{name}` result: explicit private Markdown file, no overwrite, result reread; default name uses prompt slug and sequence")
             rename = None
     file = "crates/squad-protocol/src/config.rs"
     for struct, field, kind, line in structs(file):

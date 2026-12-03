@@ -129,6 +129,10 @@ fn check_initialize(result: &Value) -> &str {
 }
 
 fn check_tools(list: &Value) {
+    let inventory = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/e2e/features-mcp-data.md"),
+    )
+    .expect("MCP/data feature inventory must exist");
     let tools = list["tools"].as_array().unwrap();
     let mut names: Vec<_> = tools
         .iter()
@@ -139,6 +143,50 @@ fn check_tools(list: &Value) {
     for tool in tools {
         jsonschema::validator_for(&tool["inputSchema"]).expect("valid input schema");
         jsonschema::validator_for(&tool["outputSchema"]).expect("valid output schema");
+        let args = match tool["name"].as_str().unwrap() {
+            "squad_ask" => "askargs",
+            "squad_tournament_start" => "startargs",
+            "squad_contest_confirm" => "confirmargs",
+            "squad_contest_cancel" | "squad_contest_status" | "squad_contest_result" => "runargs",
+            "squad_roster" | "squad_contests_list" => "emptyargs",
+            _ => "modeargs",
+        };
+        for key in tool["inputSchema"]["properties"]
+            .as_object()
+            .into_iter()
+            .flat_map(|properties| properties.keys())
+        {
+            let id = format!("mcp-input-{args}-{}", key.to_lowercase().replace('_', "-"));
+            assert!(
+                inventory.contains(&format!("| `{id}` |")),
+                "Unlisted input field: {id}"
+            );
+        }
+        fn output_fields(value: &Value, inventory: &str) {
+            match value {
+                Value::Object(object) => {
+                    if let Some(properties) = object.get("properties").and_then(Value::as_object) {
+                        for key in properties.keys() {
+                            let id = format!("mcp-output-{}", key.to_lowercase().replace('_', "-"));
+                            assert!(
+                                inventory.contains(&format!("| `{id}` |")),
+                                "Unlisted output field: {id}"
+                            );
+                        }
+                    }
+                    for child in object.values() {
+                        output_fields(child, inventory);
+                    }
+                }
+                Value::Array(array) => {
+                    for child in array {
+                        output_fields(child, inventory);
+                    }
+                }
+                _ => {}
+            }
+        }
+        output_fields(&tool["outputSchema"], &inventory);
     }
     for (name, max) in [("squad_negative_nancy", 5.0), ("squad_grill", 10.0)] {
         let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();

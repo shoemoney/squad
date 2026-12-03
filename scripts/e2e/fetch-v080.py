@@ -38,6 +38,10 @@ def main():
         with bundle.extractfile(members[0]) as source:
             binary.write_bytes(source.read())
         binary.chmod(0o700)
+    version = subprocess.run([str(binary), "--version"], check=True, capture_output=True,
+                             text=True, cwd=root, env={"PATH": "/usr/bin:/bin"}).stdout.strip()
+    if version != "squad 0.8.0":
+        raise SystemExit("release executable reports an unexpected version")
     (binary.parent / "verified-release.json").write_text(json.dumps({
         "version": "v0.8.0", "asset": archive.name, "archive_sha256": actual,
         "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),

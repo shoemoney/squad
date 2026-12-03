@@ -8,14 +8,17 @@ SQUAD_E2E_RESULT selects the JSON report destination. Missing prerequisites fail
 import asyncio
 import contextlib
 import hashlib
+import fcntl
 import json
 import os
 from pathlib import Path
 import random
 import re
 import sqlite3
+import struct
 import sys
 import tempfile
+import termios
 import time
 import urllib.error
 import urllib.request
@@ -32,6 +35,7 @@ BINARY = None
 FIXTURE = None
 RESULTS = {}
 EXPECTED_FAILURES = {}
+RELEASE_EVIDENCE = {}
 
 
 def check(condition, message):
@@ -219,9 +223,9 @@ class Server:
         self.error_log.close()
 
 
-async def cli(home, provider, *args, binary=None, **env):
+async def cli(home, provider, *args, binary=None, config_file=None, **env):
     process = await asyncio.create_subprocess_exec(
-        str(binary or BINARY), "--env-file", "/dev/null", "--data-dir", "room", *args,
+        str(binary or BINARY), "--env-file", str(config_file or "/dev/null"), "--data-dir", "room", *args,
         cwd=home, env=provider.env(home, **env), stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE)
     try:
@@ -422,19 +426,44 @@ async def export_case():
             check(database(home).execute("SELECT * FROM events WHERE seq<=? ORDER BY seq", (before[-1][0],)).fetchall() == before,
                   "event replay changed committed events")
             check(len(await provider.traffic()) == count, "export/resume spent money")
+            await save_binary_result(home, provider, "message")
+            check(len(await provider.traffic()) == count, "saving ordinary reply generated provider calls")
 
 
 async def money_property_case():
-    """Seeded stateful property against the actual process and SQLite ledger."""
+    """Seeded stateful property against actual processes and one durable ledger.
+
+    Each operation reopens the same session. Provider choice injects real failures
+    and fail-over without editing application rows or calling the library.
+    """
     for seed in range(4):
         rng = random.Random(seed)
         with tempfile.TemporaryDirectory(prefix="squad-ledger-") as directory:
-            async with Provider("fail-once-500" if seed % 2 else "happy", delay=0) as provider:
-                for epoch in range(3):
+            async with Provider() as happy, Provider("server-500") as failed, Provider("nancy-all-format") as exhausted:
+                previous = []
+                actions = ["complete", "decline", "cancel", "retry", "fail", "failover", "resume"]
+                # Every operation occurs at least once; its order and subsequent
+                # choices vary reproducibly. Failed/replaced work survives resume.
+                sequence = actions + [rng.choice(actions) for _ in range(14)]
+                rng.shuffle(sequence)
+                for index, action in enumerate(sequence):
+                    provider = exhausted if action == "failover" else failed if action == "fail" else happy
                     async with Server(directory, provider, SQUAD_DEBATE_CONFIRM_USD="0") as server:
-                        for _ in range(6):
-                            action = rng.choice(["complete", "decline", "cancel", "retry"])
-                            args = {"prompt": f"seed {seed}, epoch {epoch}", "request_id": str(uuid.UUID(int=rng.getrandbits(128))),
+                        if action == "resume":
+                            count = len(await provider.traffic())
+                            await server.tool("squad_roster", {})
+                            for run in previous:
+                                await server.tool("squad_contest_result", {"run_id": run})
+                            check(len(await provider.traffic()) == count, "resume repeated provider work")
+                        elif action == "failover":
+                            result = await server.tool(DIRECT[0], direct_args(DIRECT[0]))
+                            check(result["status"] in ("PARTIAL", "FAILED"), "exhausted author reported success")
+                            with database(directory) as db:
+                                count = db.execute("SELECT COUNT(*) FROM work WHERE json_type(scheduling_meta,'$.replacedBy')='text'").fetchone()[0]
+                                check(count > 0, "property fail-over did not exercise replacement")
+                        else:
+                            args = {"prompt": f"seed {seed}, step {index}",
+                                    "request_id": str(uuid.UUID(int=rng.getrandbits(128))),
                                     "participants": [f"member{rng.randrange(3)}"]}
                             start = await server.tool("squad_ask", args)
                             ledger(directory, idle=False)
@@ -442,14 +471,18 @@ async def money_property_case():
                                 attempts_before = ledger(directory, idle=False)
                                 again = await server.tool("squad_ask", args)
                                 check(start["runId"] == again["runId"], "retry created a second run")
-                                check(ledger(directory, idle=False) == attempts_before, "retry dispatched a provider attempt before confirmation")
+                                check(ledger(directory, idle=False) == attempts_before,
+                                      "retry dispatched a provider attempt before confirmation")
                             run = {"run_id": start["runId"]}
                             if action == "cancel":
                                 await server.tool("squad_contest_cancel", run)
                             else:
                                 await server.tool("squad_contest_confirm", {**run, "confirm": action != "decline"})
-                            await terminal(server, start["runId"])
-                            ledger(directory)
+                            state = await terminal(server, start["runId"])
+                            if action == "fail":
+                                check(state["status"] == "failed", "failure injection did not fail the run")
+                            previous.append(start["runId"])
+                        ledger(directory)
                     ledger(directory)
 
 
@@ -478,7 +511,11 @@ async def released_case():
                 new = await server.tool("squad_ask", {"prompt": "Continue after upgrade", "participants": ["member1"]})
                 await terminal(server, new["runId"])
             with database(directory) as db:
-                check(db.execute("PRAGMA user_version").fetchone()[0] >= version, "schema went backwards")
+                current_version = db.execute("PRAGMA user_version").fetchone()[0]
+                RELEASE_EVIDENCE.update({"releasedVersion": "v0.8.0", "releasedSchema": version,
+                                         "currentSchema": current_version, "schemaVersionChanged": current_version != version,
+                                         "releaseReceipt": receipt})
+                check(current_version >= version, "schema went backwards")
                 check(db.execute("SELECT * FROM events WHERE seq<=? ORDER BY seq", (events[-1][0],)).fetchall() == events, "upgrade lost events")
                 check(db.execute("SELECT * FROM history WHERE pos<=? ORDER BY pos", (history[-1][0],)).fetchall() == history, "upgrade lost history")
                 for row in attempts:
@@ -562,6 +599,8 @@ async def newer_schema_case(released=False):
             async with Server(directory, provider) as server:
                 await server.tool("squad_roster", {})
             db_path = next((Path(directory) / "room").glob("sessions/*/squad.db"))
+            # The release and current build may share a schema version. Model
+            # a strictly newer schema header to exercise both version guards.
             with sqlite3.connect(db_path) as db:
                 db.execute("PRAGMA user_version=999")
             old = Path(os.environ["SQUAD_E2E_V080"]) if released else BINARY
@@ -707,8 +746,10 @@ async def judge_fallback_case():
 async def existing_mcp_case():
     """Reuse the retained wire-level regression matrix against the supplied binary."""
     explicit = os.environ.get("SQUAD_E2E_MCP_TESTS")
+    target = FIXTURE.parent.parent
     candidates = [Path(explicit)] if explicit else sorted(
-        (FIXTURE.parent.parent / "deps").glob("mcp-*"), key=lambda p: p.stat().st_mtime, reverse=True)
+        list((target / "deps").glob("mcp-*")) + list(target.glob("build/squad-cli/*/out/mcp-*")),
+        key=lambda p: p.stat().st_mtime, reverse=True)
     executable = next((p for p in candidates if p.is_file() and os.access(p, os.X_OK) and p.suffix != ".d"), None)
     check(executable, "build companion tests: cargo test -p squad-cli --test mcp --no-run; or set SQUAD_E2E_MCP_TESTS")
     with tempfile.TemporaryDirectory(prefix="squad-existing-mcp-") as directory:
@@ -726,6 +767,199 @@ async def existing_mcp_case():
         log = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json")).with_suffix(".mcp-tests.log")
         log.write_text(text)
         check(process.returncode == 0, f"existing binary MCP suite failed; log {log}: {text[-2000:]}")
+
+
+async def fields_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-fields-") as directory:
+        async with Provider() as provider, Server(directory, provider, transport,
+                                                 SQUAD_DEBATE_CONFIRM_USD="0") as server:
+            for tokens, jury in ((256, "judge"), (8192, "peers")):
+                args = {"prompt": "Plan a database with rollback.", "participants": ["member0", "member1", "member2"],
+                        "entry_tokens": tokens, "jury": jury, "request_id": str(uuid.uuid4()), "confirm": False}
+                start = await server.tool("squad_tournament_start", args)
+                check(start["status"] == "pending_confirmation", "unconfirmed field variant dispatched")
+                check(start.get("jury", "judge") == jury, "jury field ignored")
+                repeated = await server.tool("squad_tournament_start", args)
+                check(repeated["runId"] == start["runId"], "request_id field ignored")
+                await server.tool("squad_contest_cancel", {"run_id": start["runId"]})
+            for tool in ("squad_ask", "squad_tournament_start"):
+                baseline = {"prompt": "Plan a database.", "participants": ["member0", "member1", "member2"]}
+                invalid = [{"prompt": ""}, {"participants": ["member0", "member0"]},
+                           {"participants": ["missing"]}, {"request_id": "../not-a-uuid"}]
+                if tool == "squad_tournament_start":
+                    invalid += [{"entry_tokens": n} for n in (0, 255, 8193)] + [{"jury": "unknown"}]
+                for replacement in invalid:
+                    await server.tool(tool, {**baseline, **replacement}, error=True)
+            check(not await provider.traffic(), "invalid fields or pending previews sent completions")
+            args = {"prompt": "Each member answers this literal question.", "request_id": str(uuid.uuid4()), "confirm": True}
+            run = await server.tool("squad_ask", args)
+            state = await terminal(server, run["runId"])
+            check(state["status"] == "complete" and len(state["replies"]) == 3, "default participant field behavior wrong")
+            before = len(await provider.traffic())
+            repeated = await server.tool("squad_ask", args)
+            check(repeated["runId"] == run["runId"] and len(await provider.traffic()) == before,
+                  "completed request_id retry spent twice")
+            args = direct_args("squad_grill")
+            args["entrants"] = args.pop("members")
+            args["focus"] = "authentication and rollback"
+            result = await server.tool("squad_grill", args)
+            check(result["status"] == "COMPLETE", "members alias/focus fields rejected")
+            suggestion = result["options"][0]["call"]["arguments"]
+            check(suggestion["focus"] == args["focus"], "focus field not preserved")
+        ledger(directory)
+
+
+async def logs_case():
+    for bodies in (False, True):
+        with tempfile.TemporaryDirectory(prefix="squad-logs-") as directory:
+            home = Path(directory)
+            path = home / "bus.jsonl"
+            async with Provider() as provider:
+                args = ["--bus-log", str(path)]
+                if bodies:
+                    args += ["--bus-log-bodies"]
+                args += ["send", "@member0 E2E_LOG_BODY_SENTINEL", "--json"]
+                code, out, err = await cli(home, provider, *args, SQUAD_LOG="debug")
+                check(code == 0, f"logged run failed: {err} {out[-500:]}")
+                text = path.read_text()
+                rows = [json.loads(line) for line in text.splitlines()]
+                kinds = {r.get("kind") for r in rows}
+                check({"request", "commit", "mailbox"}.issubset(kinds), f"diagnostic events missing: {kinds}")
+                check(("E2E_LOG_BODY_SENTINEL" in text) == bodies, "bus-log body policy violated")
+                check("fixture-key" not in text, "synthetic credential leaked in bus log")
+                check(path.stat().st_mode & 0o077 == 0, "bus log permissions not private")
+                logs = list((home / "room").rglob("logs/squad.jsonl"))
+                check(logs, "ordinary JSON log missing")
+                for log in logs:
+                    log_text = log.read_text()
+                    check("fixture-key" not in log_text and "E2E_LOG_BODY_SENTINEL" not in log_text,
+                          "ordinary log leaked credential or prompt")
+                    check(log.stat().st_mode & 0o077 == 0, "ordinary log permissions not private")
+                    for line in log_text.splitlines():
+                        check("level" in json.loads(line), "invalid structured log record")
+            ledger(home)
+
+
+async def sessions_case():
+    with tempfile.TemporaryDirectory(prefix="squad-sessions-") as directory:
+        home = Path(directory)
+        async with Provider() as provider:
+            async with Server(home, provider) as server:
+                run = await server.tool("squad_ask", {"prompt": "KEEP_SESSION_HISTORY", "participants": ["member0"]})
+                await terminal(server, run["runId"])
+            code, out, err = await cli(home, provider, "sessions", "--json")
+            check(code == 0, f"session list failed: {err}")
+            rows = json.loads(out)["sessions"]
+            check(len(rows) == 1, "created session missing from list")
+            identifier = rows[0]["id"]
+            with database(home) as db:
+                old_events = db.execute("SELECT * FROM events ORDER BY seq").fetchall()
+            # The index is a cache; destroying only the generated cache must not
+            # erase the authoritative session store or hide it from discovery.
+            for suffix in ("", "-wal", "-shm"):
+                (home / ("room/sessions.db" + suffix)).unlink(missing_ok=True)
+            code, out, err = await cli(home, provider, "sessions", "--json")
+            check(code == 0 and [r["id"] for r in json.loads(out)["sessions"]] == [identifier],
+                  f"index rebuild lost session: {err}")
+            code, out, err = await cli(home, provider, "-r", identifier[:8], "send", "@member1 Continue saved session", "--json")
+            check(code == 0, f"unique-prefix resume failed: {err} {out[-500:]}")
+            with database(home) as db:
+                check(db.execute("SELECT * FROM events WHERE seq<=? ORDER BY seq", (old_events[-1][0],)).fetchall() == old_events,
+                      "index rebuild/resume lost committed events")
+            ledger(home)
+
+
+async def configuration_case():
+    with tempfile.TemporaryDirectory(prefix="squad-config-") as directory:
+        home = Path(directory)
+        file = home / "settings.cfg"
+        file.write_text("SQUAD_DAILY_MAX_USD=7\nSQUAD_ROUNDS=2\n")
+        async with Provider() as provider:
+            code, out, err = await cli(home, provider, "doctor", "--env", config_file=file,
+                                       SQUAD_DAILY_MAX_USD="5", SQUAD_ROUNDS="3")
+            check(code == 0, f"configuration doctor failed: {err} {out[-500:]}")
+            check(str(file) in out and "effective 5; source process environment" in out,
+                  "explicit config path/process precedence not disclosed")
+            check("fixture-key" not in out + err, "doctor leaked synthetic credential")
+            check(not (home / "room/sessions.db").exists(), "doctor created session")
+            code, out, err = await cli(home, provider, "doctor", SQUAD_DAILY_MAX_USD="-1")
+            check(code != 0 and "nonnegative finite" in out + err, "invalid budget accepted")
+            check(not await provider.traffic(), "offline configuration check generated completions")
+
+
+async def save_binary_result(home, provider, scope):
+    """Exercise only the real /save entry point; assertions concern saved data."""
+    master, slave = os.openpty()
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 36, 120, 0, 0))
+    transcript = bytearray()
+    loop = asyncio.get_running_loop()
+    os.set_blocking(master, False)
+
+    def read_terminal():
+        try:
+            data = os.read(master, 65536)
+            transcript.extend(data)
+            if len(transcript) > 500_000:
+                del transcript[:-250_000]
+        except (BlockingIOError, OSError):
+            pass
+
+    def child_terminal():
+        os.setsid()
+        fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
+    loop.add_reader(master, read_terminal)
+    process = None
+    try:
+        process = await asyncio.create_subprocess_exec(
+            str(BINARY), "--env-file", "/dev/null", "--data-dir", "room", "-r", "--expert",
+            cwd=home, env=provider.env(home, TERM="xterm-256color", SQUAD_FX="off"),
+            stdin=slave, stdout=slave, stderr=slave, preexec_fn=child_terminal)
+        os.close(slave)
+        slave = None
+        for _ in range(400):
+            if b"\x1b[?2004h" in transcript:
+                break
+            check(process.returncode is None, f"TUI exited during /save startup: {transcript[-1000:]!r}")
+            await asyncio.sleep(.025)
+        check(b"\x1b[?2004h" in transcript, "TUI did not enable its input reader")
+        # Input initialization precedes the initial render by a short event-loop
+        # turn; wait for actual screen output before entering a command.
+        for _ in range(200):
+            if len(transcript) > 500:
+                break
+            await asyncio.sleep(.025)
+        os.write(master, b"\x1b")
+        await asyncio.sleep(.2)
+        destination = Path(home) / ("saved-" + scope + ".md")
+        command = ("/save " + destination.name).encode()
+        os.write(master, b"\x1b[200~" + command + b"\x1b[201~\r")
+        for _ in range(400):
+            if destination.is_file() and destination.stat().st_size:
+                break
+            await asyncio.sleep(.025)
+        check(destination.is_file(), f"{scope} /save did not create artifact: {transcript[-1500:]!r}")
+        text = destination.read_text()
+        check(len(text) > (0 if scope == "message" else 100), f"{scope} /save produced empty result")
+        check("fixture-key" not in text and "/sessions/" not in text, "saved result leaked private material")
+        check(destination.stat().st_mode & 0o077 == 0, "saved result file not private")
+        before = destination.read_bytes()
+        os.write(master, b"\x1b[200~" + command + b"\x1b[201~\r")
+        await asyncio.sleep(.2)
+        check(destination.read_bytes() == before, "explicit /save overwrote an existing file")
+        process.terminate()
+        try:
+            await asyncio.wait_for(process.wait(), 12)
+        except asyncio.TimeoutError as error:
+            raise AssertionError("owned TUI process did not stop after /save") from error
+    finally:
+        if process is not None and process.returncode is None:
+            process.kill()
+            await process.wait()
+        loop.remove_reader(master)
+        os.close(master)
+        if slave is not None:
+            os.close(slave)
 
 
 ALIASES = {
@@ -746,6 +980,9 @@ ALIASES = {
     "mcp-tasks": ["mcp-existing-binary-suite"],
     "mcp-limits": ["mcp-existing-binary-suite"],
     "mcp-http-bind-defaults": ["mcp-existing-binary-suite"],
+    "data-money-price-display": ["mcp-stdio-roster", "mcp-http-roster"],
+    "data-money-failover-property": ["data-money-stateful-property"],
+    "data-save-room": ["data-export-room-roundtrip"],
 }
 
 
@@ -759,6 +996,10 @@ def inventory_results():
         if identifier in RESULTS:
             continue
         dependencies = ALIASES.get(identifier)
+        if identifier.startswith("mcp-input-"):
+            dependencies = ["mcp-stdio-fields", "mcp-http-fields", "mcp-existing-binary-suite"]
+        if identifier.startswith("data-save-") and identifier != "data-save-room":
+            dependencies = [identifier.replace("data-save-", "data-export-", 1)]
         if dependencies and all(d in RESULTS for d in dependencies):
             statuses = [RESULTS[d]["status"] for d in dependencies]
             status = "PASS" if all(s == "PASS" for s in statuses) else "FAIL"
@@ -843,6 +1084,8 @@ async def export_scope_case(scope):
             code, out, err = await cli(home, provider, "export", scope, row[0], "-o", str(output))
             check(code == 0 and output.read_text() == stdout, f"{scope} file export mismatch: {err}")
             check(len(await provider.traffic()) == count, "export made provider calls")
+            await save_binary_result(home, provider, scope)
+            check(len(await provider.traffic()) == count, "saving resumed result generated provider calls")
         ledger(home)
 
 
@@ -895,6 +1138,10 @@ async def main():
         await case(f"mcp-{transport}-path-rules", paths_case, transport)
         await case(f"mcp-{transport}-free-paid", free_paid_case, transport)
         await case(f"mcp-{transport}-ceiling", ceiling_case, transport)
+        await case(f"mcp-{transport}-fields", fields_case, transport)
+    await case("data-logs", logs_case)
+    await case("data-session-list", sessions_case)
+    await case("data-config-storage", configuration_case)
     for scope in EXPORT_COMMANDS:
         await case("data-export-" + scope.replace("_", "-"), export_scope_case, scope)
     await case("mcp-existing-binary-suite", existing_mcp_case)
@@ -903,7 +1150,8 @@ async def main():
     destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
     destination.write_text(json.dumps({"schemaVersion": 1, "binary": str(BINARY),
                                       "binarySha256": hashlib.sha256(BINARY.read_bytes()).hexdigest(),
-                                      "features": RESULTS, "historicalSchemaShapes": SCHEMA_SHAPES}, indent=2) + "\n")
+                                      "features": RESULTS, "historicalSchemaShapes": SCHEMA_SHAPES,
+                                      "releasedUpgrade": RELEASE_EVIDENCE}, indent=2) + "\n")
     print(f"JSON: {destination}")
     counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP")}
     print("Feature counts: " + json.dumps(counts, sort_keys=True))
