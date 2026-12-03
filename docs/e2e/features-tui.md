@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-749 feature rows; 744 mapped to candidate journeys; 5 GAP rows.
+765 feature rows; 762 mapped to candidate journeys; 3 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -16,6 +16,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | Feature ID | Behavior | Code | Candidate journey |
 |---|---|---|---|
 | tui-binding-actions-q-escape | Actions: q | crates/squad-tui/src/help/bindings.rs:423 | slice-c:actions |
+| tui-binding-case-header-enter-help | Enter on a focused case header opens its contextual help and returns | crates/squad-tui/src/app.rs:1223 | slice-c:case-card |
 | tui-binding-commands-g-globals | Commands: g | crates/squad-tui/src/help/bindings.rs:391 | slice-c:help-controls |
 | tui-binding-commands-tab-editor | Commands: Tab | crates/squad-tui/src/help/bindings.rs:447 | slice-c:help-controls |
 | tui-binding-composer-alt-enter-editor | Composer: Alt+Enter | crates/squad-tui/src/help/bindings.rs:279 | editor |
@@ -39,6 +40,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-composer-shift-up-editor | Composer: Shift+Up | crates/squad-tui/src/help/bindings.rs:327 | slice-c:composer |
 | tui-binding-composer-up-down-editor | Composer: Up / Down | crates/squad-tui/src/help/bindings.rs:287 | editor |
 | tui-binding-confirm-q-cancel | Confirm: q | crates/squad-tui/src/help/bindings.rs:431 | slice-c:confirm-q |
+| tui-binding-contest-report-enter-help | Enter on a focused generic contest report opens its help and returns | crates/squad-tui/src/app.rs:1223 | slice-c:report-tournament |
 | tui-binding-debug-q-escape | Debug: q | crates/squad-tui/src/help/bindings.rs:407 | slice-c:room-help |
 | tui-binding-global-alt-down-historynext | Alt+Down: Recall next submitted input | crates/squad-tui/src/help/bindings.rs:236 | editor |
 | tui-binding-global-alt-up-historyprevious | Alt+Up: Recall previous submitted input | crates/squad-tui/src/help/bindings.rs:229 | editor |
@@ -96,10 +98,11 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-scanconsent-a-confirm | ScanConsent: a | crates/squad-tui/src/help/bindings.rs:503 | slice-c:setup-picker |
 | tui-binding-scanconsent-f-select | ScanConsent: f | crates/squad-tui/src/help/bindings.rs:495 | slice-c:setup-scan-free |
 | tui-binding-settings-q-escape | Settings: q | crates/squad-tui/src/help/bindings.rs:415 | slice-c:room-help |
+| tui-binding-streaming-enter-stop | Enter opens Actions; Enter Stop cancels a focused in-flight member reply | crates/squad-tui/src/app.rs:1223 | slice-c:stop-reply-enter |
 | tui-binding-transcript-q-quit | Transcript: q | crates/squad-tui/src/help/bindings.rs:439 | slice-c:transcript-quit |
 | tui-binding-wizardkey-alt-o-setup | WizardKey: Alt+o | crates/squad-tui/src/help/bindings.rs:86 | slice-c:open-key-page |
 | tui-cancel-mid-run | Cancel active work and complete retry | crates/squad-tui/src/now_what.rs:20 | pty:keyboard_contract_interrupt_retains_completed_sibling_output |
-| tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:108 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
+| tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:120 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-chain-free | Enter-only free chain through saved PRD and reader | crates/squad-tui/src/plan_chain.rs:28 | kit:chaos-chain |
 | tui-chain-prd-budget | Enter-only paid chain with insufficient PRD budget recovers | crates/squad-tui/src/followup_recovery.rs:379 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
 | tui-chain-resume-attack | Quit and resume guided chain at attack | crates/squad-tui/src/plan_chain.rs:28 | slice-d:chain-resumes |
@@ -108,11 +111,11 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-chain-resume-prd | Quit and resume guided chain at prd | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume |
 | tui-chain-resume-tournament | Quit and resume guided chain at tournament | crates/squad-tui/src/plan_chain.rs:28 | slice-d:chain-resumes |
 | tui-chain-small-context | Enter-only paid small-context chain recovers | crates/squad-tui/src/followup_recovery.rs:379 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
-| tui-command-controls | Typed /help, /who, /set, /regen and /clear with rendered/durable effects | scripts/e2e/tui.py:262 | commands |
-| tui-editor-controls | Composer editing, multiline input, history, focus and suspend notice | scripts/e2e/tui.py:301 | editor |
-| tui-failure-cancel | Tournament cancel failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:cancel |
-| tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:network |
-| tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:rate |
+| tui-command-controls | Typed /help, /who, /set, /regen and /clear with rendered/durable effects | scripts/e2e/tui.py:265 | commands |
+| tui-editor-controls | Composer editing, multiline input, history, focus and suspend notice | scripts/e2e/tui.py:304 | editor |
+| tui-failure-cancel | Tournament cancel failure → healthy retry → saved result and reader | scripts/e2e/tui.py:99 | failure:cancel |
+| tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:99 | failure:network |
+| tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:99 | failure:rate |
 | tui-guided-expert | Ctrl+G persists expert/guided preference | crates/squad-tui/src/guided.rs:175 | navigation |
 | tui-help-account-credits | Help topic account-credits opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:172 | slice-c:startup-credits |
 | tui-help-actions | Help topic actions opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:95 | slice-c:actions |
@@ -499,6 +502,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-grill-resume | grill: resume | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-running | grill: running | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-save | grill: save | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
+| tui-mode-judge-followup | Quote a ruling and ask @judge; the follow-up preserves the sealed case identity | crates/squad-core/src/runtime/judge.rs:452 | slice-d:case-provider-recovery |
+| tui-mode-judge-quoted-question | Quote a source and ask @judge; recover a failed case to a real ruling | crates/squad-core/src/runtime/judge.rs:484 | slice-d:case-provider-recovery |
 | tui-mode-negative_nancy-failure | negative_nancy: failure | crates/squad-tui/src/typeahead.rs:33 | slice-d:failure-negative_nancy |
 | tui-mode-negative_nancy-input | negative_nancy: input | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
 | tui-mode-negative_nancy-reader | negative_nancy: reader | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
@@ -511,6 +516,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-negotiate-reader | negotiate: reader | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-negotiate-result | negotiate: result | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-negotiate-resume | negotiate: resume | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
+| tui-mode-negotiate-roster-recovery | negotiate: fewer than four participants; F1 help, Esc preserves material, Enter selects models, then saved result and reader end | crates/squad-tui/src/guided.rs:448 | slice-d:small-roster-negotiate |
 | tui-mode-negotiate-running | negotiate: running | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-negotiate-save | negotiate: save | crates/squad-tui/src/typeahead.rs:24 | mode:negotiate |
 | tui-mode-probe-failure | probe: failure | crates/squad-tui/src/typeahead.rs:43 | slice-d:failure-probe |
@@ -518,6 +524,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-probe-reader | probe: reader | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-probe-result | probe: result | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-probe-resume | probe: resume | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
+| tui-mode-probe-roster-recovery | probe: fewer than four participants; F1 help, Esc preserves material, Enter selects models, then saved result and reader end | crates/squad-tui/src/guided.rs:448 | slice-d:small-roster-probe |
 | tui-mode-probe-running | probe: running | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-probe-save | probe: save | crates/squad-tui/src/typeahead.rs:43 | mode:probe |
 | tui-mode-rank-failure | rank: failure | crates/squad-tui/src/typeahead.rs:25 | slice-d:failure-rank |
@@ -564,36 +571,43 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-tune-running | tune: running | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
 | tui-mode-tune-save | tune: save | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
 | tui-no-color | NO_COLOR renders without colour SGR | crates/squad-tui/src/fx/caps.rs:88 | no-color |
-| tui-overlay-action-menu | Interactive overlay action_menu | crates/squad-tui/src/app.rs:100 | slice-c:actions |
-| tui-overlay-completion-open | Interactive overlay completion_open | crates/squad-tui/src/app.rs:89 | slice-d:overlays |
-| tui-overlay-debug-open | Interactive overlay debug_open | crates/squad-tui/src/app.rs:126 | slice-d:overlays |
-| tui-overlay-export-path | Interactive overlay export_path | crates/squad-tui/src/app.rs:110 | mode:tournament |
-| tui-overlay-help | Interactive overlay help | crates/squad-tui/src/app.rs:81 | mode:tournament |
-| tui-overlay-palette | Interactive overlay palette | crates/squad-tui/src/app.rs:74 | navigation |
-| tui-overlay-participant-details | Interactive overlay participant_details | crates/squad-tui/src/app.rs:101 | slice-d:palette-actions |
-| tui-overlay-quit-confirmation | Interactive overlay quit_confirmation | crates/squad-tui/src/app.rs:103 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
-| tui-overlay-recovery-menu-view | Interactive overlay recovery_menu_view | crates/squad-tui/src/app.rs:57 | slice-d:model-price |
-| tui-overlay-search-open | Interactive overlay search_open | crates/squad-tui/src/app.rs:129 | slice-d:overlays |
-| tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:76 | navigation |
-| tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:123 | slice-d:stop-confirmation |
-| tui-overlay-transient | Interactive overlay transient | crates/squad-tui/src/app.rs:125 | commands |
+| tui-overlay-action-menu | Interactive overlay action_menu | crates/squad-tui/src/app.rs:101 | slice-c:actions |
+| tui-overlay-completion-open | Interactive overlay completion_open | crates/squad-tui/src/app.rs:90 | slice-d:overlays |
+| tui-overlay-debug-open | Interactive overlay debug_open | crates/squad-tui/src/app.rs:127 | slice-d:overlays |
+| tui-overlay-debug-palette-help | debug-palette: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:821 | slice-d:overlay-help-debug-palette |
+| tui-overlay-debug-quit-help | debug-quit: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:821 | slice-d:overlay-help-debug-quit |
+| tui-overlay-export-path | Interactive overlay export_path | crates/squad-tui/src/app.rs:111 | mode:tournament |
+| tui-overlay-help | Interactive overlay help | crates/squad-tui/src/app.rs:82 | mode:tournament |
+| tui-overlay-palette | Interactive overlay palette | crates/squad-tui/src/app.rs:75 | navigation |
+| tui-overlay-participant-details | Interactive overlay participant_details | crates/squad-tui/src/app.rs:102 | slice-d:palette-actions |
+| tui-overlay-quit-confirmation | Interactive overlay quit_confirmation | crates/squad-tui/src/app.rs:104 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
+| tui-overlay-reader-palette-help | reader-palette: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:821 | slice-d:overlay-help-reader-palette |
+| tui-overlay-recovery-menu-view | Interactive overlay recovery_menu_view | crates/squad-tui/src/app.rs:58 | slice-d:model-price |
+| tui-overlay-search-open | Interactive overlay search_open | crates/squad-tui/src/app.rs:130 | slice-d:overlays |
+| tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:77 | navigation |
+| tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:124 | slice-d:stop-confirmation |
+| tui-overlay-transient | Interactive overlay transient | crates/squad-tui/src/app.rs:126 | commands |
+| tui-palette-case-enter-help | Palette Enter opens help for the focused case header | crates/squad-tui/src/app.rs:1223 | slice-c:case-card |
 | tui-palette-insert | Palette effect Insert | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
 | tui-palette-key | Palette effect Key | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
 | tui-palette-local | Palette effect Local | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
+| tui-palette-report-enter-help | Palette Enter opens help for the focused contest report | crates/squad-tui/src/app.rs:1223 | slice-c:report-tournament |
 | tui-palette-sessions | Palette effect Sessions | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
+| tui-palette-stream-enter-stop | Palette Enter opens Actions; Enter Stop cancels a focused in-flight member reply | crates/squad-tui/src/app.rs:1223 | slice-d:palette-stream-enter-stop |
+| tui-palette-stream-stop | Palette x stops a focused in-flight member reply | crates/squad-tui/src/app.rs:1223 | slice-d:palette-stream-stop |
 | tui-palette-theme | Palette effect Theme | crates/squad-tui/src/palette.rs:12 | navigation |
 | tui-palette-topic | Palette effect Topic | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
-| tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:733 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
-| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2595 | pty:help_coverage_live_results_and_reader_roundtrip |
-| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2532 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
-| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2339 | pty:help_coverage_live_topics_and_origin_roundtrip |
-| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2098 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
-| tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:467 | pty:signals_during_stream_leave_work_resumable |
-| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1663 | pty:startup_ping_recovery_cases_at_both_sizes |
-| tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1340 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
-| tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:140 | reader-controls |
+| tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:772 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
+| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2643 | pty:help_coverage_live_results_and_reader_roundtrip |
+| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2580 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
+| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2387 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2146 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
+| tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:505 | pty:signals_during_stream_leave_work_resumable |
+| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1702 | pty:startup_ping_recovery_cases_at_both_sizes |
+| tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1379 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
+| tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:141 | reader-controls |
 | tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:117 | slice-d:accounting |
-| tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:117 | GAP — gap: The x-stop journey fails while focusing the running reply, before CancelledReply recovery is visible. Ctrl+C cancellation is tested separately; no real-PTY producer yet proves this specific recovery branch. |
+| tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:117 | slice-d:case-key-recovery |
 | tui-recovery-caprefusal | Dead-end recovery CapRefusal | crates/squad-tui/src/help/mod.rs:117 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
 | tui-recovery-contestfailure | Dead-end recovery ContestFailure | crates/squad-tui/src/help/mod.rs:117 | kit:malformed |
 | tui-recovery-contextrefusal | Dead-end recovery ContextRefusal | crates/squad-tui/src/help/mod.rs:117 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
@@ -601,13 +615,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-recovery-emptyroom | Dead-end recovery EmptyRoom | crates/squad-tui/src/help/mod.rs:117 | slice-d:input-recovery |
 | tui-recovery-error | Dead-end recovery Error | crates/squad-tui/src/help/mod.rs:117 | slice-a:error |
 | tui-recovery-failed | Dead-end recovery Failed | crates/squad-tui/src/help/mod.rs:117 | kit:malformed |
+| tui-recovery-invalid-model-startup | Unresolved model: contextual help, q exit, corrected private configuration and a saved result | crates/squad-tui/src/startup.rs:796 | slice-d:offline-member |
 | tui-recovery-invalidoutput | Dead-end recovery InvalidOutput | crates/squad-tui/src/help/mod.rs:117 | kit:malformed |
 | tui-recovery-membercount | Dead-end recovery MemberCount | crates/squad-tui/src/help/mod.rs:117 | slice-d:input-recovery |
 | tui-recovery-missingkey | Dead-end recovery MissingKey | crates/squad-tui/src/help/mod.rs:117 | GAP — reference:screens.rs missing_key screen is retained without a live producer; missing configuration routes through the tested setup.key wizard. |
 | tui-recovery-modelpicker | Dead-end recovery ModelPicker | crates/squad-tui/src/help/mod.rs:117 | kit:setup-all-fail |
 | tui-recovery-modelselection | Dead-end recovery ModelSelection | crates/squad-tui/src/help/mod.rs:117 | slice-d:model-price |
 | tui-recovery-nojudge | Dead-end recovery NoJudge | crates/squad-tui/src/help/mod.rs:117 | slice-d:no-judge |
-| tui-recovery-offlinemember | Dead-end recovery OfflineMember | crates/squad-tui/src/help/mod.rs:117 | GAP — gap:No fixture yet reaches the live OfflineMember room handler and recovers to a saved result. slice-d:offline-member proves startup interception of unresolved models, not this handler; its failed attempt is retained without claiming feature evidence. |
+| tui-recovery-offlinemember | Dead-end recovery OfflineMember | crates/squad-tui/src/help/mod.rs:117 | slice-d:case-provider-recovery |
 | tui-recovery-pingfailure | Dead-end recovery PingFailure | crates/squad-tui/src/help/mod.rs:117 | slice-a:modelcheck |
 | tui-recovery-provider | Dead-end recovery Provider | crates/squad-tui/src/help/mod.rs:117 | failure:network |
 | tui-recovery-ratelimit | Dead-end recovery RateLimit | crates/squad-tui/src/help/mod.rs:117 | failure:rate |
@@ -731,8 +746,9 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-failure-ready | failure.ready | crates/squad-tui/src/review_state.rs:62 | slice-d:input-recovery |
 | tui-state-models-details | models.details | crates/squad-tui/src/review_state.rs:49 | slice-d:palette-actions |
 | tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
-| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:235 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:245 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
+| tui-state-session-picker-empty | Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable | crates/squad-tui/src/session_picker.rs:400 | slice-d:session-empty-picker |
 | tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:776 | kit:paid-scan |
 | tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:551 | kit:setup-good-key |
 | tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1125 | kit:paid-scan |
@@ -743,7 +759,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:56 | slice-c:guided-offer |
 | tui-state-wizard-input | wizard.input | crates/squad-tui/src/review_state.rs:54 | mode:tournament |
 | tui-state-wizard-modes | wizard.modes | crates/squad-tui/src/review_state.rs:53 | mode:tournament |
-| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:265 | mode:tournament |
+| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:275 | mode:tournament |
 | tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:52 | mode:tournament |
 | tui-theme-catppuccin-latte | Apply catppuccin-latte and render screen | crates/squad-tui/src/theme/builtins.rs:15 | themes |
 | tui-theme-catppuccin-mocha | Apply catppuccin-mocha and render screen | crates/squad-tui/src/theme/builtins.rs:14 | themes |

@@ -36,6 +36,29 @@ def inventory():
         for phase in phases:
             test='mode:'+mode if phase in ('input','running','result','reader','save','resume') else 'GAP'
             add('mode-'+mode+'-'+phase, f'{mode}: {phase}',path,match.start(),test)
+    path='crates/squad-tui/src/guided.rs'; text=source(path)
+    if 'This mode needs four participating models' in text:
+        for mode in ('probe','negotiate'):
+            add('mode-'+mode+'-roster-recovery',mode+': fewer than four participants; F1 help, Esc preserves material, Enter selects models, then saved result and reader end',path,text.index('&& self.session.snapshot.context.roster.len() < 4'))
+    path='crates/squad-tui/src/app.rs'; text=source(path)
+    if 'fn focused_navigation_card' in text:
+        for identifier,description in [
+            ('binding-case-header-enter-help','Enter on a focused case header opens its contextual help and returns'),
+            ('binding-contest-report-enter-help','Enter on a focused generic contest report opens its help and returns'),
+            ('binding-streaming-enter-stop','Enter opens Actions; Enter Stop cancels a focused in-flight member reply'),
+            ('palette-case-enter-help','Palette Enter opens help for the focused case header'),
+            ('palette-report-enter-help','Palette Enter opens help for the focused contest report'),
+            ('palette-stream-stop','Palette x stops a focused in-flight member reply'),
+            ('palette-stream-enter-stop','Palette Enter opens Actions; Enter Stop cancels a focused in-flight member reply')]:
+            add(identifier,description,path,text.index('fn activate_message_action'))
+    path='crates/squad-tui/src/help/mod.rs'; text=source(path)
+    for panel in ('reader-palette','debug-palette','debug-quit'):
+        add('overlay-'+panel+'-help',panel+': help belongs to the upper overlay and closes to the preserved underlying state',path,text.index('pub fn surface_context'))
+    path='crates/squad-core/src/runtime/judge.rs'; text=source(path)
+    add('mode-judge-quoted-question','Quote a source and ask @judge; recover a failed case to a real ruling',path,text.index('CaseInput::Standalone'))
+    add('mode-judge-followup','Quote a ruling and ask @judge; the follow-up preserves the sealed case identity',path,text.index('CaseInput::Followup'))
+    path='crates/squad-tui/src/startup.rs'; text=source(path)
+    add('recovery-invalid-model-startup','Unresolved model: contextual help, q exit, corrected private configuration and a saved result',path,text.index('pub fn render_ping_failure_themed'))
     # Session edit states have their own input handlers, outside shared bindings.
     path='crates/squad-tui/src/session_picker.rs'; text=source(path)
     test='slice-d:session-controls'
@@ -43,6 +66,7 @@ def inventory():
         add('session-state-'+state,'Session picker '+state+' state',path,text.index('pub enum PickerEdit') if 'pub enum PickerEdit' in text else text.index('enum PickerEdit'),test)
         for key in keys:
             add('session-'+state+'-'+key,'Session '+state+': '+key,path,text.index('session_picker_event'),test)
+    add('state-session-picker-empty','Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable',path,text.index('if picker.entries.is_empty()'))
     add('session-delete-ledger-preservation','Delete keeps daily spend while removing conversation rows',path,text.index('Session deleted.'),test)
     add('session-rename-empty-refusal','Empty rename is refused and draft retained',path,text.index('Name cannot be empty'),test)
     # Canonical state telemetry plus all help contexts: both detect additions.

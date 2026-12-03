@@ -10,22 +10,6 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Use accent-backed bold selection across editor themes, including Nord, with a measured distinction from neighboring rows.
-
-- Omit empty help sections across all topics.
-
-- Show the completed mode in result breadcrumbs and reserve the Tournament trail for its actual chain.
-
-- Route reader, details, model and diagnostic help to the active view and preserve that view on close.
-
-- Match human-pause help to the shared Enter action, including accepting the Census plan.
-
-- Use one quoted follow-up cost review, require Y above the configured limit, and keep cancellation at the retained result.
-
-- Let transcript focus reach judge cases for contextual help and paging.
-- Keep generic contest reports selectable during live use and after resume.
-- Make F5 collapse completed Crosscheck ledgers to a visible summary and expand them again.
-- Let transcript navigation select streaming replies so x stops the focused member.
 - Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.
 
 - Accept stock macOS tar with built-in xz support; require an external xz command only when the tar implementation needs it.
@@ -44,6 +28,22 @@ All notable changes to Squad will be documented in this file, following
 - Keep guided separator forms on the ordinary parser path, and offer a roster change when Probe or Negotiate needs a fourth participant.
 
 - Admit explicitly zero-cost Census runs at zero or exhausted paid-work caps while preserving paid reservation checks.
+- Use accent-backed bold selection across editor themes, including Nord, with a measured distinction from neighboring rows.
+
+- Omit empty help sections across all topics.
+
+- Show the completed mode in result breadcrumbs and reserve the Tournament trail for its actual chain.
+
+- Route reader, details, model and diagnostic help to the active view and preserve that view on close.
+
+- Match human-pause help to the shared Enter action, including accepting the Census plan.
+
+- Use one quoted follow-up cost review, require Y above the configured limit, and keep cancellation at the retained result.
+
+- Let transcript focus reach judge cases for contextual help and paging.
+- Keep generic contest reports selectable during live use and after resume.
+- Make F5 collapse completed Crosscheck ledgers to a visible summary and expand them again.
+- Let transcript navigation select streaming replies so x stops the focused member.
 
 - Attribute OpenRouter calls, classify provider failures and recovery, honor server cooldowns for streams and metadata lookups, and check structured-output capabilities before routing.
 - Redact credentials echoed in failed-response metadata before emitting stream events or diagnostics.
@@ -67,35 +67,6 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
-- Price Patch from the runtime-rendered system prompt, including repeated override fields; omit unrunnable replacements without blocking a healthy author and disclose the covered alternate count.
-
-- Keep the chosen paid roster on Enter when the projected whole-chain worst case exceeds the limit; default to stage-by-stage quotes and leave class changes explicit.
-
-- Offer an explicit private-key save when free scans are exhausted, with local account-quota reset times, fresh paid consent and a no-save exit; keep every cancellation and existing model setting unchanged.
-- Show numeric likely and maximum prices before every paid chain stage, including Patch and repaired rosters; include eligible automatic Patch replacements in its maximum.
-
-- Prove private settings creation and atomic replacement before any setup provider check; preserve existing file and directory metadata and keep rejected inputs usable through session-only setup.
-- Retire missing-model cache successes, explain unavailable prices truthfully, date retained picker proof, and keep paid defaults within their actual proof qualification.
-
-- Keep exact guided admission reviews forward after model repair, including question-first modes, while unrelated native confirmations retain cancellation as the default.
-
-- Require free-first model setup for keyed first launches and key-only/null input files; offer session-only or an explicit writable destination before scanning.
-- Quote and dispatch the same frozen scan catalog, including each paid role, readiness repair and request fee; skip unavailable or unpriced bindings without generation calls.
-
-- Show current scan failures and uncalled models ahead of retained proof, and keep unavailable picker bindings disabled.
-
-- Consume one exact checked stage approval across admission, explain changed-plan reviews, retire resolved confirmation overlays, and keep superseded refusals from offering obsolete retries.
-- Persist failed physical attacker bindings independently of usage records and exclude them from replacement selection while preserving truthful readiness checks.
-
-- Accept formatting-only evidence quotations through one source-span matcher while rejecting invented, paraphrased or incomplete replies; make attack retries change their input and retain usable partial findings.
-- Preserve successful PRD trees across judge repair and resume; try remaining eligible judges and save an explicitly disclosed local assembly when merge judges are exhausted.
-- Review the complete paid chain before its first stage, offer proven relative price presets, restore exact session seats, and support judge-only repair without writing isolated settings to a global file.
-- Admit likely-affordable stages under an immutable remaining-budget ceiling, fund each actual call including reasoning and fees, and enforce the funded output allowance on the provider request.
-- Distinguish Nancy-stage findings from retained earlier risks and label replaced admission refusals as superseded in history.
-
-- Open guided model setup on a first interactive launch when a process credential exists but no model settings have been saved.
-- Ship concrete fallback member IDs and packaged provider metadata for defaults and existing qualified paid choices; load the recommended free Ernie judge without claiming complete four-probe qualification.
-- Version the default-roster billing notice with the installed release instead of displaying the historical v0.6.0 announcement.
 
 
 - Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.

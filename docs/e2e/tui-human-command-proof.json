@@ -20,7 +20,7 @@
     "size": "80x24",
     "command": "/continue",
     "rendered_input_frames": [
-      "0035-command.txt"
+      "0034-command.txt"
     ]
   },
   {
@@ -36,7 +36,7 @@
     "size": "80x24",
     "command": "/continue",
     "rendered_input_frames": [
-      "0039-command.txt"
+      "0040-command.txt"
     ]
   },
   {
@@ -44,7 +44,7 @@
     "size": "120x36",
     "command": "/continue",
     "rendered_input_frames": [
-      "0039-command.txt"
+      "0038-command.txt"
     ]
   }
 ]

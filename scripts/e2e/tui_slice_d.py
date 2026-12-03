@@ -30,10 +30,11 @@ def mode_failure(r, mode):
     r.tm('set-buffer',MATERIAL[mode]);r.tm('paste-buffer','-p','-r','-t','review')
     r.send('Enter',label='submit-material');r.wait('wizard.participants')
     r.send('Enter',label='start-failing-provider')
-    deadline=time.monotonic()+40
+    # Tournament exhausts its entry and judge replay attempts before failing.
+    deadline=time.monotonic()+(120 if mode=='tournament' else 40)
     while time.monotonic()<deadline:
         s=r.state();text=r.tm('capture-pane','-p','-t','review')
-        if (s.get('error') or (s.get('outcome') or '').startswith('Failed')) and any(word in text.lower() for word in ('rate','429','failed','limit')):
+        if s.get('id')=='decision.ready' and not s.get('saving') and (s.get('outcome') or '').startswith('Failed') and any(word in text.lower() for word in ('rate','429','failed','limit')):
             break
         if '[Enter]' in text and ('CHOOSE' in text or 'waiting for you' in text):
             r.send('Enter',label='choose-default-participants')
@@ -42,7 +43,7 @@ def mode_failure(r, mode):
     text=r.tm('capture-pane','-p','-t','review')
     assert any(word in text.lower() for word in ('rate','429','failed','limit')), text
     r.shot('visible-mode-failure')
-    if r.state().get('id')=='contest.running':r.send('C-c',label='stop-failed-work')
+    assert r.state().get('id')=='decision.ready' and (r.state().get('outcome') or '').startswith('Failed'),r.state()
     settle(r)
     r.fixture.restart('happy')
     r.send('r',label='retry-mode-with-healthy-provider')
@@ -70,6 +71,7 @@ def mode_failure(r, mode):
     assert files, 'Recovery did not save a report'
     r.send('v',label='read-recovered-report');r.wait('reader.ready')
     r.send('End',label='recovered-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     database=next((r.state_dir/'data').glob('sessions/*/squad.db'))
     with sqlite3.connect(database) as db:
@@ -101,6 +103,58 @@ def palette_actions(r):
     r.send('Escape',label='close-sessions')
 
 
+def small_roster_recovery(r, mode):
+    r.env={k:v for k,v in r.env.items() if not k.startswith('SQUAD_MODEL_')}
+    r.env.update({f'SQUAD_MODEL_MEMBER{i}':f'fixture/member{i}' for i in range(3)})
+    r.env['COLORFGBG']='15;0'
+    # A private writable settings target is required when the picker saves.
+    # Keep the synthetic fixture credential already present in this run.
+    r.setup=True
+    (r.home/'review.settings').touch(mode=0o600)
+    r.launch();r.wait('wizard.start')
+    r.send('p' if mode in BUILD else 'b',label='small-roster-door');r.wait('wizard.modes')
+    for _ in range((BUILD if mode in BUILD else BREAK).index(mode)):r.send('Down',label='small-roster-mode')
+    r.send('Enter',label='small-roster-material');r.wait('wizard.input')
+    material=MATERIAL[mode]
+    r.tm('set-buffer',material);r.tm('paste-buffer','-p','-r','-t','review')
+    r.send('Enter',label='small-roster-participants');r.wait('wizard.participants')
+    marker='four participating models'
+    r.wait(lambda s:marker in r.tm('capture-pane','-p','-t','review'),8)
+    r.send('F1',label='small-roster-help');r.wait(lambda s:(s.get('help') or {}).get('topic')=='guided-participants')
+    r.send('Escape',label='small-roster-help-back');r.wait(lambda s:not s.get('help') and marker in r.tm('capture-pane','-p','-t','review'))
+    r.send('Escape',label='small-roster-edit-back');r.wait('wizard.input')
+    assert r.state()['input_length']==len(material)
+    assert material.splitlines()[0][:40] in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='small-roster-reopen');r.wait('wizard.participants')
+    r.send('Enter',label='small-roster-select-models')
+    r.wait(lambda s:s.get('id') in ('setup.key','setup.consent','setup.scan','setup.picker'),40)
+    if r.state()['id']=='setup.key':
+        r.send(text='fixture-key',label='small-roster-fixture-key');r.send('Enter',label='small-roster-key-submit')
+        r.wait(lambda s:s.get('id') in ('setup.consent','setup.scan','setup.picker'),30)
+    if r.state()['id']=='setup.consent':r.send('a',label='small-roster-scan-all')
+    r.wait('setup.picker',45)
+    if sum(r.state().get('checked',[]))<4:r.send('f',label='small-roster-working-free')
+    assert sum(r.state().get('checked',[]))>=4,r.state()
+    r.send('Enter',label='small-roster-save-models');r.wait('wizard.input',40)
+    assert r.state()['mode']=='$'+mode and r.state()['input_length']==len(material),r.state()
+    assert material.splitlines()[0][:40] in r.tm('capture-pane','-p','-t','review')
+    assert (r.home/'review.settings').is_file()
+    assert (r.home/'review.settings').stat().st_mode & 0o077==0
+    r.send('Enter',label='repaired-roster-participants');r.wait('wizard.participants')
+    assert marker not in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='repaired-roster-start')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='small-roster-reader');r.wait('reader.ready');r.send('End',label='small-roster-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
+    assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:
+        assert db.execute('SELECT count(*) FROM contests WHERE kind=? AND active=0',(mode,)).fetchone()[0]>=1
+        assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
 def stop_confirmation(r):
     r.launch();r.wait('wizard.start');r.send('c',label='stop-composer')
     r.command('@all $tournament Design a bounded offline queue')
@@ -111,7 +165,8 @@ def stop_confirmation(r):
     r.send('Enter',label='keep-contest-running')
     r.wait(lambda s:not s.get('stop_confirmation') and s.get('id')=='contest.running')
     r.send('Escape',label='rearm-stop-confirmation')
-    r.send('F1',label='stop-confirmation-help');r.wait(lambda s:bool(s.get('help')))
+    r.send('F1',label='stop-confirmation-help');r.wait(lambda s:(s.get('help') or {}).get('topic')=='confirm')
+    assert r.state()['help']['origin']=='confirm'
     r.send('Escape',label='stop-confirmation-help-close')
     # The confirmation expires after two seconds; explicitly arm again if help
     # rendering consumed that interval, then confirm within the live window.
@@ -132,6 +187,7 @@ def stop_confirmation(r):
     assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     r.send('v',label='read-after-stop');r.wait('reader.ready');r.send('End',label='stopped-recovery-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
 
@@ -186,6 +242,7 @@ def chain_resumes(r):
             if r.state().get('id')=='decision.admission':r.send('Enter',label='confirm-next')
     r.send('v',label='read-resumed-patch');r.wait('reader.ready')
     r.send('End',label='resumed-patch-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     r.send('Escape',label='reader-close')
 
@@ -274,6 +331,57 @@ def composer_mouse(r):
         bodies=[json.loads(p)['text'] for (p,) in db.execute("SELECT payload FROM events WHERE kind='user.message'")]
         assert any('abcdefghijZ' in body for body in bodies),bodies
         assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
+def overlay_help_priority(r, panel):
+    r.launch();r.wait('wizard.start');result=r.contest()
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    saved={p.name:p.read_bytes() for p in r.results.glob('*.md')}
+    assert saved
+    def visible(marker):r.wait(lambda s:marker in r.tm('capture-pane','-p','-t','review'),8)
+    def help_is(topic, marker):
+        r.send('F1',label=panel+'-help')
+        r.wait(lambda s:bool(s.get('help')))
+        assert r.state()['help']['topic']==topic, panel+' help is shadowed: '+str(r.state()['help'])
+        visible(marker);r.shot(panel+'-visible-help')
+    if panel=='reader-palette':
+        r.send('v',label='priority-reader');r.wait('reader.ready')
+        r.send('End',label='priority-reader-end');visible('End of document')
+        before=r.tm('capture-pane','-p','-t','review');scroll=r.state()['reader_scroll']
+        r.send('C-p',label='palette-over-reader');r.wait('palette')
+        help_is('palette','Command palette')
+        r.send('Escape',label='priority-help-back');r.wait(lambda s:not s.get('help') and s.get('id')=='palette')
+        r.send('Escape',label='priority-palette-back');r.wait('reader.ready')
+        r.wait(lambda s:r.tm('capture-pane','-p','-t','review')==before)
+        assert r.state()['reader_scroll']==scroll
+    else:
+        r.send('q',label='priority-leave-result')
+        r.wait(lambda s:s.get('id') in ('wizard.start','room.ready'))
+        if r.state()['id']=='wizard.start':r.send('c',label='priority-debug-composer')
+        draft='Preserve the overlay draft'
+        r.send(text=draft,label='priority-retained-draft')
+        r.send('F12',label='priority-debug');visible('draws')
+        origin=r.state().copy()
+        if panel=='debug-palette':
+            r.send('C-p',label='palette-over-debug');r.wait('palette')
+            help_is('palette','Command palette')
+            r.send('Escape',label='priority-help-back');r.wait(lambda s:not s.get('help') and s.get('id')=='palette')
+            r.send('Escape',label='priority-palette-back');visible('draws')
+        else:
+            r.send('C-c',label='quit-over-debug');r.wait('quit.confirmation')
+            help_is('quit-confirm','Discard unsaved draft?')
+            r.send('Escape',label='priority-help-back');r.wait(lambda s:not s.get('help') and s.get('id')=='quit.confirmation')
+            r.send('Escape',label='priority-keep-draft');visible('draws')
+        assert r.state()['input_length']==origin['input_length']==len(draft)
+        assert r.state()['cursor']==origin['cursor']
+        r.send('q',label='priority-close-debug');visible(draft)
+        r.send('C-u',label='priority-clear-private-draft')
+    assert all((r.results/name).read_bytes()==body for name,body in saved.items())
+    for database in (r.state_dir/'data/sessions').glob('*/squad.db'):
+        with sqlite3.connect(database) as db:
+            assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+            assert db.execute("SELECT count(*) FROM contests WHERE kind='tournament'").fetchone()[0]>=1
+            assert db.execute("SELECT count(*) FROM work WHERE status IN ('queued','running')").fetchone()==(0,)
 
 
 def overlay_quits(r):
@@ -370,23 +478,187 @@ def session_controls(r):
     assert all((r.results/name).read_bytes()==body for name,body in saved.items())
 
 
+def session_empty_picker(r):
+    # A live current session is intentionally protected from deletion. Exercise
+    # the genuine empty-list producer by temporarily removing only this run's
+    # private data mount, then restore every original byte and continue the room.
+    import shutil
+    r.launch();r.wait('wizard.start');result=r.contest()
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    saved={p.name:p.read_bytes() for p in r.results.glob('*.md')};assert saved
+    r.send('q',label='empty-picker-leave-result')
+    r.wait(lambda s:s.get('id') in ('wizard.start','room.ready'))
+    if r.state()['id']=='wizard.start':r.send('c',label='empty-picker-composer')
+    data=r.state_dir/'data';retained=r.state_dir/'data-retained-empty-picker'
+    database=next((data/'sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:
+        original_events=db.execute('SELECT count(*) FROM events').fetchone()[0]
+    data.rename(retained);data.mkdir();(data/'empty-picker-fixture-owner').write_text('private fixture')
+    try:
+        def visible(marker):r.wait(lambda s:marker in r.tm('capture-pane','-p','-t','review'),12)
+        for close in ('Escape','q','Enter'):
+            r.command('/sessions');visible('No saved sessions.')
+            assert 'Start work in this room' in r.tm('capture-pane','-p','-t','review')
+            before=r.tm('capture-pane','-p','-t','review')
+            r.send('F1',label='empty-picker-help');r.wait(lambda s:(s.get('help') or {}).get('topic')=='sessions')
+            assert 'What can I do here?' in r.tm('capture-pane','-p','-t','review')
+            r.send('Escape',label='empty-picker-help-back');r.wait(lambda s:not s.get('help'))
+            assert r.tm('capture-pane','-p','-t','review')==before
+            r.shot('empty-picker-'+close)
+            r.send(close,label='empty-picker-close-'+close)
+            r.wait(lambda s:'No saved sessions.' not in r.tm('capture-pane','-p','-t','review'))
+            if r.state()['id']=='wizard.start':r.send('c',label='empty-picker-return-composer')
+    finally:
+        assert retained.is_dir() and (data/'empty-picker-fixture-owner').exists()
+        shutil.rmtree(data);retained.rename(data)
+    r.command('/sessions')
+    r.wait(lambda s:'r rename' in r.tm('capture-pane','-p','-t','review') and 'No saved sessions.' not in r.tm('capture-pane','-p','-t','review'))
+    r.send('Escape',label='restored-picker-close')
+    with sqlite3.connect(database) as db:
+        assert db.execute('SELECT count(*) FROM events').fetchone()[0]==original_events
+        assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+    r.command('@member0 The restored room remains usable')
+    def answered(_):
+        with sqlite3.connect(database) as db:return db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]>0 and db.execute('SELECT count(*) FROM events').fetchone()[0]>original_events
+    r.wait(answered,20)
+    r.send('End',label='restored-picker-live-reply')
+    r.wait(lambda s:'SOURCE_fixture/member0' in r.tm('capture-pane','-p','-t','review'))
+    assert all((r.results/name).read_bytes()==body for name,body in saved.items())
+
+
 def offline_member_recovery(r):
+    # The earlier probe incorrectly expected an unresolved model to enter the
+    # room. Assert the actual startup refusal and its documented quit/repair path.
     r.env['COLORFGBG']='15;0'
     r.env['SQUAD_MODEL_MEMBER0']='fixture/not-in-catalog'
-    from tui_slice_c import launch_unobserved
+    from tui_slice_c import launch_unobserved, rendered_help
     launch_unobserved(r)
-    try:r.wait('wizard.start',20)
-    except TimeoutError as exc:
-        screen=r.tm('capture-pane','-p','-t','review')
-        assert not any(marker in screen for marker in ('Opening your room','Model check needs attention')), 'TUI-D-004: unresolved member is intercepted by startup checks; the offline-member room recovery never becomes reachable'
-        raise exc
-    r.send('c',label='offline-member-composer')
-    text=r.tm('capture-pane','-p','-t','review')
-    assert 'Check model configuration' in text or 'offline' in text.lower(),text
-    r.command('@member1 @member2 @member3 $forge Design a bounded offline queue')
-    result=settle(r)
+    r.wait(lambda s:'Model check needs attention' in r.tm('capture-pane','-p','-t','review'),40)
+    rendered_help(r,'Model check')
+    for database in (r.state_dir/'data/sessions').glob('*/squad.db'):
+        with sqlite3.connect(database) as db:assert db.execute('SELECT count(*) FROM work').fetchone()==(0,)
+    r.tm('send-keys','-t','review','q');r.wait(lambda s:(r.out/'exit-code').exists(),8)
+    assert (r.out/'exit-code').read_text()=='0'
+    r.env['SQUAD_MODEL_MEMBER0']='fixture/member0'
+    r.launch();r.wait('wizard.start');result=r.contest()
     assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='startup-repaired-reader');r.wait('reader.ready');r.send('End',label='startup-repaired-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
+    assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    for database in (r.state_dir/'data/sessions').glob('*/squad.db'):
+        with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
+def quote_source(r, event):
+    if r.state().get('focus_input'):r.send('F6',label='focus-quote-source')
+    for direction in ('Up','Down'):
+        for _ in range(24):
+            if r.state().get('message_focus')==event:break
+            r.send(direction,label='seek-quote-source')
+        if r.state().get('message_focus')==event:break
+    assert r.state().get('message_focus')==event,'The original source cannot receive transcript focus'
+    r.send('Space',label='select-quote-source');r.send('Enter',label='source-actions')
+    r.wait(lambda s:s.get('action_menu'))
+    r.send('Enter',label='attach-quote-source');r.wait(lambda s:s.get('focus_input') and not s.get('action_menu'))
+    r.wait(lambda s:any(marker in r.tm('capture-pane','-p','-t','review') for marker in ('Quoted 1','1 quoted reply')),8)
+
+
+def dismiss_error(r):
+    for _ in range(5):
+        if not r.state().get('error'):return
+        r.send('Escape',label='dismiss-case-error')
+    assert not r.state().get('error'),r.state()
+
+
+def case_recovery(r, kind):
+    r.env['COLORFGBG']='15;0'
+    r.launch();r.wait('wizard.start');r.send('c',label='case-composer')
+    r.command('@member1 Synthetic source to judge')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    def count(event):
+        with sqlite3.connect(database) as db:return db.execute('SELECT count(*) FROM events WHERE kind=?',(event,)).fetchone()[0]
+    if kind=='key':r.wait(lambda s:s.get('error') and not s.get('awaiting_ack'),20)
+    else:r.wait(lambda s:count('message.final')>0,20)
+    with sqlite3.connect(database) as db:
+        source=db.execute('SELECT id FROM events WHERE kind=? ORDER BY seq LIMIT 1',('user.message' if kind=='key' else 'message.final',)).fetchone()[0]
+    dismiss_error(r);quote_source(r,source)
+    if kind=='provider':r.fixture.restart('server-500')
+    question='Is this source consistent?'
+    r.command('@judge '+question)
+    def failed_case(state):
+        with sqlite3.connect(database) as db:
+            failed=[json.loads(p) for (p,) in db.execute("SELECT payload FROM events WHERE kind='work.state'") if json.loads(p).get('caseId') and json.loads(p).get('status')=='failed']
+            active=db.execute("SELECT count(*) FROM work WHERE case_id IS NOT NULL AND status IN ('queued','running')").fetchone()[0]
+        return failed and active==0 and state.get('error') and not state.get('awaiting_ack')
+    r.wait(failed_case,60)
+    assert count('case.opened')>=1
+    r.send('F1',label='failed-case-recovery-help');r.wait(lambda s:(s.get('help') or {}).get('topic')=='error')
+    marker='Send again: Up recalls it.' if kind=='key' else 'Check model configuration'
+    assert marker in r.tm('capture-pane','-p','-t','review')
+    r.shot('live-recovery-'+kind)
+    r.send('Escape',label='failed-case-help-return');dismiss_error(r)
+    if kind=='key':
+        if not r.state().get('focus_input'):r.send('F6',label='recall-case-composer')
+        r.send('Up',label='recall-failed-judge-question')
+        assert question in r.tm('capture-pane','-p','-t','review') and r.state()['input_length']>0
+        r.quit();r.env['OPENROUTER_API_KEY']='repaired-fixture-credential'
+        r.launch(resume=True);r.wait(lambda s:s.get('id') in ('wizard.start','room.ready','failure.ready','decision.ready'))
+        if r.state()['id']=='wizard.start':r.send('c',label='repaired-case-composer')
+        dismiss_error(r)
+    else:
+        r.fixture.restart('happy')
+        before=count('message.final');r.command('@member2 A recovered request')
+        r.wait(lambda s:count('message.final')>before,20)
+        r.send('End',label='recovered-member-live')
+        r.wait(lambda s:'SOURCE_fixture/member2' in r.tm('capture-pane','-p','-t','review'),8)
+    r.send('C-u',label='clear-recovered-case-draft');quote_source(r,source)
+    r.command('@judge '+question)
+    r.wait(lambda s:count('case.ruling')>=1,30);r.send('End',label='healthy-ruling-live')
+    r.wait(lambda s:'STANDALONE_RULING' in r.tm('capture-pane','-p','-t','review'),8)
+    with sqlite3.connect(database) as db:
+        ruling=db.execute("SELECT id FROM events WHERE kind='case.ruling' ORDER BY seq DESC LIMIT 1").fetchone()[0]
+        opened=count('case.opened')
+    quote_source(r,ruling);r.command('@judge What uncertainty remains?')
+    r.wait(lambda s:count('case.ruling')>=2,30);r.send('End',label='followup-ruling-live')
+    r.wait(lambda s:'FOLLOWUP_RULING' in r.tm('capture-pane','-p','-t','review'),8)
+    with sqlite3.connect(database) as db:
+        rulings=[json.loads(p) for (p,) in db.execute("SELECT payload FROM events WHERE kind='case.ruling' ORDER BY seq")]
+        assert rulings[-1]['caseId']==rulings[-2]['caseId']
+        assert count('case.opened')==opened,'Follow-up opened a different case'
+    dismiss_error(r);r.command('@all $tournament Design a bounded offline queue')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete') and not result.get('save_failed'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='case-recovery-report');r.wait('reader.ready');r.send('End',label='case-recovery-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
+    assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
+def palette_stream_stop(r, query):
+    r.launch();r.wait('wizard.start');r.send('c',label='palette-stream-composer')
+    r.command('@member0 Stop a selected streaming reply')
+    r.wait(lambda s:'FIRST_TOKEN' in r.tm('capture-pane','-p','-t','review'),20)
+    r.send('F6',label='palette-stream-focus');r.send('Up',label='palette-stream-reply')
+    r.wait(lambda s:'Enter Actions' in r.tm('capture-pane','-p','-t','review'),8)
+    r.send('C-p',label='stream-palette');r.wait('palette');r.send(text=query,label='stream-palette-filter')
+    r.wait(lambda s:s.get('palette_filter_length')==len(query))
+    entry=r.state().get('palette_entry')
+    expected='Stop reply' if query=='x' else 'Open / submit'
+    assert entry and entry['title']==expected and entry['key']==query,entry
+    assert entry['unavailable'] is None,'Palette refuses a focused running reply: '+str(entry)
+    assert expected in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='palette-stop-stream')
+    if query=='Enter':
+        r.wait(lambda s:s.get('action_menu'))
+        assert 'Enter Stop' in r.tm('capture-pane','-p','-t','review')
+        r.send('Enter',label='actions-stop-stream')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    def cancelled(_):
+        with sqlite3.connect(database) as db:return db.execute("SELECT count(*) FROM work WHERE status='cancelled'").fetchone()[0]>0
+    r.wait(cancelled,8)
+    r.wait(lambda s:'cancelled' in r.tm('capture-pane','-p','-t','review').lower(),8)
 
 
 def model_price_recovery(r):
@@ -485,7 +757,7 @@ def save_action(r):
     r.wait(lambda s:not s.get('saving') and not s.get('save_failed'),15)
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     r.send('v',label='read-repaired-save');r.wait('reader.ready')
-    r.send('End',label='saved-reader-end');assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    r.send('End',label='saved-reader-end');r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8);assert 'End of document' in r.tm('capture-pane','-p','-t','review')
 
 
 def error_actions(r):
@@ -539,11 +811,22 @@ def chain_corruption(r):
     assert any(p.read_bytes()==bad for p in path.parent.glob('plan-chains.json.bad-*'))
     assert json.loads(path.read_text())
     r.send('v',label='read-preserved-result');r.wait('reader.ready')
-    r.send('End',label='reader-end');assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    r.send('End',label='reader-end');r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8);assert 'End of document' in r.tm('capture-pane','-p','-t','review')
 
 
 def input_recovery(r):
+    r.env['COLORFGBG']='15;0'
     r.launch();r.wait('wizard.start');r.send('c',label='composer')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT count(*) FROM events WHERE kind='user.message'").fetchone()==(0,)
+    instruction='Write @all and a question, then press Enter.'
+    r.wait(lambda s:instruction in r.tm('capture-pane','-p','-t','review'),8)
+    r.send('F1',label='empty-room-recovery-help')
+    r.wait(lambda s:(s.get('help') or {}).get('topic')=='composer')
+    assert 'Room composer' in r.tm('capture-pane','-p','-t','review')
+    r.send('Escape',label='empty-room-recovery-return');r.wait(lambda s:not s.get('help'))
+    assert instruction in r.tm('capture-pane','-p','-t','review')
     for command in ('/not_a_command','@absent hello','@all $rank only one candidate','@member0 $tournament Design a bounded queue'):
         r.command(command)
         r.wait(lambda s:s.get('error'),10)
@@ -574,11 +857,20 @@ def named_failure(fn, marker):
 
 
 def register(add):
+    for mode in ('probe','negotiate'):
+        add('small-roster-'+mode,lambda r,m=mode:small_roster_recovery(r,m),scenario='wizard-paid')
     add('stop-confirmation',stop_confirmation,scenario='stream-barrier')
     add('composer-mouse',composer_mouse,fast=True)
     add('overlay-quits',overlay_quits,fast=True)
+    for panel in ('reader-palette','debug-palette','debug-quit'):
+        add('overlay-help-'+panel,lambda r,p=panel:overlay_help_priority(r,p))
     add('session-controls',session_controls)
-    add('offline-member',named_failure(offline_member_recovery,'TUI-D-004'),defect='TUI-D-004')
+    add('session-empty-picker',session_empty_picker)
+    add('offline-member',offline_member_recovery)
+    add('case-provider-recovery',lambda r:case_recovery(r,'provider'))
+    add('case-key-recovery',lambda r:case_recovery(r,'key'),scenario='auth-401')
+    add('palette-stream-stop',lambda r:palette_stream_stop(r,'x'),scenario='stream-barrier')
+    add('palette-stream-enter-stop',lambda r:palette_stream_stop(r,'Enter'),scenario='stream-barrier')
     add('model-price',model_price_recovery)
     add('no-judge',no_judge_recovery)
     add('accounting',accounting_recovery,scenario='accounting-timeout')

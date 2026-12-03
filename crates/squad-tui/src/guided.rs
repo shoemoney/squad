@@ -327,6 +327,7 @@ impl App {
             self.guided.screen = None;
         }
         if self.now_what.menu.is_none()
+            && self.guided.screen != Some(Screen::Offer)
             && !self.now_what.saving
             && self.guided.enabled
             && !self.guided.answered_offer

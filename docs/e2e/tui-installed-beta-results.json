@@ -1,46 +1,51 @@
 {
   "summary": {
     "features": {
-      "NEEDS_DEV_BUILD": 670,
-      "PASS": 34,
+      "NEEDS_DEV_BUILD": 701,
+      "PASS": 21,
       "FAIL": 40,
-      "GAP": 5
+      "GAP": 3
     },
     "journeys": {
-      "NEEDS_DEV_BUILD": 361,
-      "PASS": 11,
+      "NEEDS_DEV_BUILD": 384,
+      "PASS": 10,
       "FAIL": 6
     }
   },
   "manifest": {
-    "pty_harness": "/Users/shoemoney/squad-targets/e2e-tui/debug/build/squad-cli/8ece00cf40020043/out/pty-8ece00cf40020043",
-    "pty_harness_sha256": "068f7cb8e8e54bd1f882b48ea27da751f6e3491054606fb19796e0c766858e32",
+    "pty_harness": "/tmp/squad-tui-final-candidate-r3/pty-kit",
+    "pty_harness_sha256": "4ad4c653e648aca2f8f95a9f6dcb8fc582db73b1d1ef2950e6f43edb36ba5697",
     "binary": "/private/tmp/squad-installed-beta1-proof/bin/squad",
     "binary_sha256": "3ff4f786b334b28a1ea592e50a21d137bd4819846a41277d9a12d9b59126a3b2",
-    "provider_sha256": null,
-    "driver_sha256": "326e9e493890635f98e9fe387ccb7c07fcb3b048ae54028b0a4209412ec17358",
-    "inventory_sha256": "4e9d95d404c68d986f85c1d9b21b3635f2299f76a8e9de94519a89bd6ba25b10",
+    "provider_sha256": "7384f6374a6bc90b6339a3ce33762c3d2ff6ec1dac1ba1d000f05074e329e1c8",
+    "driver_sha256": "14890f4cb748837e9654bbb5fd1ead9e84678c4815267104ea5e6a7078d59c55",
+    "inventory_sha256": "04704347d548928c9c2569db6ff186c5bc21d1aee87ef1ee361161540e1497fd",
     "candidate_source": null,
-    "workspace_revision": "e6133987248cc020c624e23a8cb360cc6591ce61",
+    "workspace_revision": "53b3dbfeeba64b9a434c5e4b7837cf5fcf53cc19",
     "fast": false,
     "installed": true,
     "review_state_compiled": false,
+    "host": {
+      "system": "Darwin",
+      "machine": "arm64"
+    },
+    "candidate_path_source": "SQUAD_BIN",
     "review_capability_detection": "compiled SQUAD_REVIEW_STATE literal",
     "candidate_version": "squad 0.9.0-beta.1",
     "suite_files_sha256": {
       "scripts/e2e/SLICE-CONTRACT.md": "b9d79acefe86ef65c9b754c3878f122841253118c778eb341610fd54f2d4ecd9",
-      "scripts/e2e/mappings/slice_d.json": "82f4aa39c903f2e1ff87689e56900eda78cdb92e5c58e103a135da7ffe39c05c",
+      "scripts/e2e/mappings/slice_d.json": "6a3f8a8bd8aa8686a202ef7c552330a50bf83f5c804f22c79379ac5b6cd08e47",
       "scripts/e2e/run-tui.sh": "7d26641e9cd0326272b74cf1604f4ea46c739d906ecdbff63c6bb46635a77d9c",
-      "scripts/e2e/tui.py": "326e9e493890635f98e9fe387ccb7c07fcb3b048ae54028b0a4209412ec17358",
+      "scripts/e2e/tui.py": "14890f4cb748837e9654bbb5fd1ead9e84678c4815267104ea5e6a7078d59c55",
       "scripts/e2e/tui_collect.py": "cb035455cb4d8a334892513865782b9847f5603a75360c8326010d6e61616418",
-      "scripts/e2e/tui_inventory.py": "feeffd2d4cd06f5abc21a3255ccbc57237de723120cbea201dddc8440237ba9c",
+      "scripts/e2e/tui_inventory.py": "aeba2d4d3d5162ef64d07af0f760c5ed96de0731bda31ec477784380a5604f87",
       "scripts/e2e/tui_slice_a.json": "62d79755f52f2831818d150c4293680742e0d49c28f7d257b37f73357416d895",
-      "scripts/e2e/tui_slice_a.py": "4b15f2a20f1e908923ffa41bc5deddd2e38169d2d68d2345db96e65544afacb7",
+      "scripts/e2e/tui_slice_a.py": "f3e2f78286552c50030a570aef44fab97470e35b41336e7f3b1524a6519417bc",
       "scripts/e2e/tui_slice_b.json": "0f36653dd09a1b5858c78ddc74f61ce545e7aad5efc757378e735071d2a45d01",
-      "scripts/e2e/tui_slice_b.py": "decd013129dbe35fe46af723c55605b043dd8b6a7c134c8aed86d24877b691d8",
-      "scripts/e2e/tui_slice_c.json": "87a3ca17dfcab4f6a0f17f73b0a5766322de99f5de2093ca8c746abdf3fc0a41",
-      "scripts/e2e/tui_slice_c.py": "e3b10434ccb3700774f1afbbd85f3a06b73b66e1728c637589b0e5a071f7643a",
-      "scripts/e2e/tui_slice_d.py": "b7819d2bd4f693ebe8bf84e994e646b49adc26c976a35814fe19072107a80ded",
+      "scripts/e2e/tui_slice_b.py": "1e91665efebdeaeec730eb95d7e891fbd0d5e9042d848bba98d231fcf0e82ab4",
+      "scripts/e2e/tui_slice_c.json": "1fb3bcd53a9b899bfae8683e6679bdbcde95a3ce9ee7e2b86ffbf67537741a62",
+      "scripts/e2e/tui_slice_c.py": "4e0d5e68239ccf107e0ce050ef5955aa95d43f52460e6f06edb424c92be8e8b4",
+      "scripts/e2e/tui_slice_d.py": "6e099a2564ddf8cc445f9db36154e4e6ebf99e8cd05236baffa32686e9c27094",
       "scripts/e2e/tui_slices.py": "45099538327d73628d224a1dc3740090cc2062ee418ce0d324422d1973feea9a",
       "scripts/review-kit/check-output.py": "dfe16899a8f2701aabc4333f4a544fbff16b88c864148183594e37530f675f08",
       "scripts/review-kit/contrast.py": "3be7e093e768d144e8ec838c5aef6585710b4eb44696b3e776e4bdc7b80e6c9a",
@@ -76,7 +81,7 @@
       "scripts/review-kit/v2/transcript.py": "13b84f655f82c4c0a00d51b01ea46be5e200baeac03f90cd06415f96d65013d1"
     }
   },
-  "seconds": 80.021,
+  "seconds": 46.474,
   "features": [
     {
       "id": "tui-binding-actions-q-escape",
@@ -87,6 +92,17 @@
       "journeys": [
         "slice-c:actions-(80, 24)",
         "slice-c:actions-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-binding-case-header-enter-help",
+      "feature": "Enter on a focused case header opens its contextual help and returns",
+      "source": "crates/squad-tui/src/app.rs:1223",
+      "test": "slice-c:case-card",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-c:case-card-(80, 24)",
+        "slice-c:case-card-(120, 36)"
       ]
     },
     {
@@ -343,6 +359,17 @@
       ]
     },
     {
+      "id": "tui-binding-contest-report-enter-help",
+      "feature": "Enter on a focused generic contest report opens its help and returns",
+      "source": "crates/squad-tui/src/app.rs:1223",
+      "test": "slice-c:report-tournament",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-c:report-tournament-(80, 24)",
+        "slice-c:report-tournament-(120, 36)"
+      ]
+    },
+    {
       "id": "tui-binding-debug-q-escape",
       "feature": "Debug: q",
       "source": "crates/squad-tui/src/help/bindings.rs:407",
@@ -401,7 +428,7 @@
       "feature": "Ctrl+F: Search",
       "source": "crates/squad-tui/src/help/bindings.rs:196",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -510,7 +537,7 @@
       "feature": "End: Return live",
       "source": "crates/squad-tui/src/help/bindings.rs:195",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -652,7 +679,7 @@
       "feature": "r: Regenerate reply",
       "source": "crates/squad-tui/src/help/bindings.rs:219",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -673,7 +700,7 @@
       "feature": "Space: Select reply",
       "source": "crates/squad-tui/src/help/bindings.rs:217",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -740,7 +767,9 @@
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "slice-c:stop-reply-(80, 24)",
-        "slice-c:stop-reply-(120, 36)"
+        "slice-c:stop-reply-enter-(80, 24)",
+        "slice-c:stop-reply-(120, 36)",
+        "slice-c:stop-reply-enter-(120, 36)"
       ]
     },
     {
@@ -748,7 +777,7 @@
       "feature": "y: Confirm plan",
       "source": "crates/squad-tui/src/help/bindings.rs:227",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -971,6 +1000,17 @@
       ]
     },
     {
+      "id": "tui-binding-streaming-enter-stop",
+      "feature": "Enter opens Actions; Enter Stop cancels a focused in-flight member reply",
+      "source": "crates/squad-tui/src/app.rs:1223",
+      "test": "slice-c:stop-reply-enter",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-c:stop-reply-enter-(80, 24)",
+        "slice-c:stop-reply-enter-(120, 36)"
+      ]
+    },
+    {
       "id": "tui-binding-transcript-q-quit",
       "feature": "Transcript: q",
       "source": "crates/squad-tui/src/help/bindings.rs:439",
@@ -1005,9 +1045,9 @@
     {
       "id": "tui-canonical-transcript",
       "feature": "Commands, quotes, recall, search, regeneration, export, stop and recovery",
-      "source": "crates/squad-cli/tests/support/canonical_pty_audit.rs:108",
+      "source": "crates/squad-cli/tests/support/canonical_pty_audit.rs:120",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -1099,7 +1139,7 @@
     {
       "id": "tui-command-controls",
       "feature": "Typed /help, /who, /set, /regen and /clear with rendered/durable effects",
-      "source": "scripts/e2e/tui.py:262",
+      "source": "scripts/e2e/tui.py:265",
       "test": "commands",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -1110,7 +1150,7 @@
     {
       "id": "tui-editor-controls",
       "feature": "Composer editing, multiline input, history, focus and suspend notice",
-      "source": "scripts/e2e/tui.py:301",
+      "source": "scripts/e2e/tui.py:304",
       "test": "editor",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -1121,7 +1161,7 @@
     {
       "id": "tui-failure-cancel",
       "feature": "Tournament cancel failure \u2192 healthy retry \u2192 saved result and reader",
-      "source": "scripts/e2e/tui.py:98",
+      "source": "scripts/e2e/tui.py:99",
       "test": "failure:cancel",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -1132,7 +1172,7 @@
     {
       "id": "tui-failure-network",
       "feature": "Tournament network failure \u2192 healthy retry \u2192 saved result and reader",
-      "source": "scripts/e2e/tui.py:98",
+      "source": "scripts/e2e/tui.py:99",
       "test": "failure:network",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -1143,7 +1183,7 @@
     {
       "id": "tui-failure-rate",
       "feature": "Tournament rate failure \u2192 healthy retry \u2192 saved result and reader",
-      "source": "scripts/e2e/tui.py:98",
+      "source": "scripts/e2e/tui.py:99",
       "test": "failure:rate",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -3965,7 +4005,7 @@
       "feature": "Search: canonical Enter binding",
       "source": "crates/squad-tui/src/help/content/room.rs:36",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -3975,7 +4015,7 @@
       "feature": "Search: canonical Escape binding",
       "source": "crates/squad-tui/src/help/content/room.rs:36",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -3985,7 +4025,7 @@
       "feature": "Search: canonical Search binding",
       "source": "crates/squad-tui/src/help/content/room.rs:36",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -4396,7 +4436,7 @@
       "feature": "Transcript: canonical Regenerate binding",
       "source": "crates/squad-tui/src/help/content/room.rs:19",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -4417,7 +4457,7 @@
       "feature": "Transcript: canonical Select binding",
       "source": "crates/squad-tui/src/help/content/room.rs:19",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -5508,6 +5548,28 @@
       ]
     },
     {
+      "id": "tui-mode-judge-followup",
+      "feature": "Quote a ruling and ask @judge; the follow-up preserves the sealed case identity",
+      "source": "crates/squad-core/src/runtime/judge.rs:452",
+      "test": "slice-d:case-provider-recovery",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:case-provider-recovery-80x24",
+        "slice-d:case-provider-recovery-120x36"
+      ]
+    },
+    {
+      "id": "tui-mode-judge-quoted-question",
+      "feature": "Quote a source and ask @judge; recover a failed case to a real ruling",
+      "source": "crates/squad-core/src/runtime/judge.rs:484",
+      "test": "slice-d:case-provider-recovery",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:case-provider-recovery-80x24",
+        "slice-d:case-provider-recovery-120x36"
+      ]
+    },
+    {
       "id": "tui-mode-negative_nancy-failure",
       "feature": "negative_nancy: failure",
       "source": "crates/squad-tui/src/typeahead.rs:33",
@@ -5640,6 +5702,17 @@
       ]
     },
     {
+      "id": "tui-mode-negotiate-roster-recovery",
+      "feature": "negotiate: fewer than four participants; F1 help, Esc preserves material, Enter selects models, then saved result and reader end",
+      "source": "crates/squad-tui/src/guided.rs:448",
+      "test": "slice-d:small-roster-negotiate",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:small-roster-negotiate-80x24",
+        "slice-d:small-roster-negotiate-120x36"
+      ]
+    },
+    {
       "id": "tui-mode-negotiate-running",
       "feature": "negotiate: running",
       "source": "crates/squad-tui/src/typeahead.rs:24",
@@ -5714,6 +5787,17 @@
       "journeys": [
         "probe-80x24",
         "probe-120x36"
+      ]
+    },
+    {
+      "id": "tui-mode-probe-roster-recovery",
+      "feature": "probe: fewer than four participants; F1 help, Esc preserves material, Enter selects models, then saved result and reader end",
+      "source": "crates/squad-tui/src/guided.rs:448",
+      "test": "slice-d:small-roster-probe",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:small-roster-probe-80x24",
+        "slice-d:small-roster-probe-120x36"
       ]
     },
     {
@@ -6225,7 +6309,7 @@
     {
       "id": "tui-overlay-action-menu",
       "feature": "Interactive overlay action_menu",
-      "source": "crates/squad-tui/src/app.rs:100",
+      "source": "crates/squad-tui/src/app.rs:101",
       "test": "slice-c:actions",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6236,7 +6320,7 @@
     {
       "id": "tui-overlay-completion-open",
       "feature": "Interactive overlay completion_open",
-      "source": "crates/squad-tui/src/app.rs:89",
+      "source": "crates/squad-tui/src/app.rs:90",
       "test": "slice-d:overlays",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6247,7 +6331,7 @@
     {
       "id": "tui-overlay-debug-open",
       "feature": "Interactive overlay debug_open",
-      "source": "crates/squad-tui/src/app.rs:126",
+      "source": "crates/squad-tui/src/app.rs:127",
       "test": "slice-d:overlays",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6256,9 +6340,31 @@
       ]
     },
     {
+      "id": "tui-overlay-debug-palette-help",
+      "feature": "debug-palette: help belongs to the upper overlay and closes to the preserved underlying state",
+      "source": "crates/squad-tui/src/help/mod.rs:821",
+      "test": "slice-d:overlay-help-debug-palette",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:overlay-help-debug-palette-80x24",
+        "slice-d:overlay-help-debug-palette-120x36"
+      ]
+    },
+    {
+      "id": "tui-overlay-debug-quit-help",
+      "feature": "debug-quit: help belongs to the upper overlay and closes to the preserved underlying state",
+      "source": "crates/squad-tui/src/help/mod.rs:821",
+      "test": "slice-d:overlay-help-debug-quit",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:overlay-help-debug-quit-80x24",
+        "slice-d:overlay-help-debug-quit-120x36"
+      ]
+    },
+    {
       "id": "tui-overlay-export-path",
       "feature": "Interactive overlay export_path",
-      "source": "crates/squad-tui/src/app.rs:110",
+      "source": "crates/squad-tui/src/app.rs:111",
       "test": "mode:tournament",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6305,7 +6411,7 @@
     {
       "id": "tui-overlay-help",
       "feature": "Interactive overlay help",
-      "source": "crates/squad-tui/src/app.rs:81",
+      "source": "crates/squad-tui/src/app.rs:82",
       "test": "mode:tournament",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6352,7 +6458,7 @@
     {
       "id": "tui-overlay-palette",
       "feature": "Interactive overlay palette",
-      "source": "crates/squad-tui/src/app.rs:74",
+      "source": "crates/squad-tui/src/app.rs:75",
       "test": "navigation",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6363,7 +6469,7 @@
     {
       "id": "tui-overlay-participant-details",
       "feature": "Interactive overlay participant_details",
-      "source": "crates/squad-tui/src/app.rs:101",
+      "source": "crates/squad-tui/src/app.rs:102",
       "test": "slice-d:palette-actions",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6374,7 +6480,7 @@
     {
       "id": "tui-overlay-quit-confirmation",
       "feature": "Interactive overlay quit_confirmation",
-      "source": "crates/squad-tui/src/app.rs:103",
+      "source": "crates/squad-tui/src/app.rs:104",
       "test": "pty:guided_pty::keyboard_contract_root_exits_restore_terminal",
       "status": "PASS",
       "journeys": [
@@ -6382,9 +6488,20 @@
       ]
     },
     {
+      "id": "tui-overlay-reader-palette-help",
+      "feature": "reader-palette: help belongs to the upper overlay and closes to the preserved underlying state",
+      "source": "crates/squad-tui/src/help/mod.rs:821",
+      "test": "slice-d:overlay-help-reader-palette",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:overlay-help-reader-palette-80x24",
+        "slice-d:overlay-help-reader-palette-120x36"
+      ]
+    },
+    {
       "id": "tui-overlay-recovery-menu-view",
       "feature": "Interactive overlay recovery_menu_view",
-      "source": "crates/squad-tui/src/app.rs:57",
+      "source": "crates/squad-tui/src/app.rs:58",
       "test": "slice-d:model-price",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6395,7 +6512,7 @@
     {
       "id": "tui-overlay-search-open",
       "feature": "Interactive overlay search_open",
-      "source": "crates/squad-tui/src/app.rs:129",
+      "source": "crates/squad-tui/src/app.rs:130",
       "test": "slice-d:overlays",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6406,7 +6523,7 @@
     {
       "id": "tui-overlay-session-picker",
       "feature": "Interactive overlay session_picker",
-      "source": "crates/squad-tui/src/app.rs:76",
+      "source": "crates/squad-tui/src/app.rs:77",
       "test": "navigation",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6417,7 +6534,7 @@
     {
       "id": "tui-overlay-stop-confirmation",
       "feature": "Interactive overlay stop_confirmation",
-      "source": "crates/squad-tui/src/app.rs:123",
+      "source": "crates/squad-tui/src/app.rs:124",
       "test": "slice-d:stop-confirmation",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6428,12 +6545,23 @@
     {
       "id": "tui-overlay-transient",
       "feature": "Interactive overlay transient",
-      "source": "crates/squad-tui/src/app.rs:125",
+      "source": "crates/squad-tui/src/app.rs:126",
       "test": "commands",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "commands-(80, 24)",
         "commands-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-palette-case-enter-help",
+      "feature": "Palette Enter opens help for the focused case header",
+      "source": "crates/squad-tui/src/app.rs:1223",
+      "test": "slice-c:case-card",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-c:case-card-(80, 24)",
+        "slice-c:case-card-(120, 36)"
       ]
     },
     {
@@ -6470,6 +6598,17 @@
       ]
     },
     {
+      "id": "tui-palette-report-enter-help",
+      "feature": "Palette Enter opens help for the focused contest report",
+      "source": "crates/squad-tui/src/app.rs:1223",
+      "test": "slice-c:report-tournament",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-c:report-tournament-(80, 24)",
+        "slice-c:report-tournament-(120, 36)"
+      ]
+    },
+    {
       "id": "tui-palette-sessions",
       "feature": "Palette effect Sessions",
       "source": "crates/squad-tui/src/palette.rs:12",
@@ -6478,6 +6617,28 @@
       "journeys": [
         "slice-d:palette-actions-80x24",
         "slice-d:palette-actions-120x36"
+      ]
+    },
+    {
+      "id": "tui-palette-stream-enter-stop",
+      "feature": "Palette Enter opens Actions; Enter Stop cancels a focused in-flight member reply",
+      "source": "crates/squad-tui/src/app.rs:1223",
+      "test": "slice-d:palette-stream-enter-stop",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:palette-stream-enter-stop-80x24",
+        "slice-d:palette-stream-enter-stop-120x36"
+      ]
+    },
+    {
+      "id": "tui-palette-stream-stop",
+      "feature": "Palette x stops a focused in-flight member reply",
+      "source": "crates/squad-tui/src/app.rs:1223",
+      "test": "slice-d:palette-stream-stop",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:palette-stream-stop-80x24",
+        "slice-d:palette-stream-stop-120x36"
       ]
     },
     {
@@ -6505,7 +6666,7 @@
     {
       "id": "tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers",
       "feature": "Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers",
-      "source": "crates/squad-cli/tests/pty.rs:733",
+      "source": "crates/squad-cli/tests/pty.rs:772",
       "test": "pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers",
       "status": "PASS",
       "journeys": [
@@ -6515,7 +6676,7 @@
     {
       "id": "tui-pty-help-coverage-live-results-and-reader-roundtrip",
       "feature": "Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip",
-      "source": "crates/squad-cli/tests/pty.rs:2595",
+      "source": "crates/squad-cli/tests/pty.rs:2643",
       "test": "pty:help_coverage_live_results_and_reader_roundtrip",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6525,7 +6686,7 @@
     {
       "id": "tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip",
       "feature": "Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip",
-      "source": "crates/squad-cli/tests/pty.rs:2532",
+      "source": "crates/squad-cli/tests/pty.rs:2580",
       "test": "pty:help_coverage_live_setup_topics_and_origin_roundtrip",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6535,7 +6696,7 @@
     {
       "id": "tui-pty-help-coverage-live-topics-and-origin-roundtrip",
       "feature": "Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip",
-      "source": "crates/squad-cli/tests/pty.rs:2339",
+      "source": "crates/squad-cli/tests/pty.rs:2387",
       "test": "pty:help_coverage_live_topics_and_origin_roundtrip",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6545,7 +6706,7 @@
     {
       "id": "tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection",
       "feature": "Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection",
-      "source": "crates/squad-cli/tests/pty.rs:2098",
+      "source": "crates/squad-cli/tests/pty.rs:2146",
       "test": "pty:help_setup_key_and_picker_restore_exact_input_and_selection",
       "status": "PASS",
       "journeys": [
@@ -6555,7 +6716,7 @@
     {
       "id": "tui-pty-signals-during-stream-leave-work-resumable",
       "feature": "Existing real-binary PTY contract: signals_during_stream_leave_work_resumable",
-      "source": "crates/squad-cli/tests/pty.rs:467",
+      "source": "crates/squad-cli/tests/pty.rs:505",
       "test": "pty:signals_during_stream_leave_work_resumable",
       "status": "PASS",
       "journeys": [
@@ -6565,7 +6726,7 @@
     {
       "id": "tui-pty-startup-ping-recovery-cases-at-both-sizes",
       "feature": "Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes",
-      "source": "crates/squad-cli/tests/pty.rs:1663",
+      "source": "crates/squad-cli/tests/pty.rs:1702",
       "test": "pty:startup_ping_recovery_cases_at_both_sizes",
       "status": "PASS",
       "journeys": [
@@ -6575,7 +6736,7 @@
     {
       "id": "tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes",
       "feature": "Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes",
-      "source": "crates/squad-cli/tests/pty.rs:1340",
+      "source": "crates/squad-cli/tests/pty.rs:1379",
       "test": "pty:wizard_free_path_and_room_picker_work_at_both_sizes",
       "status": "PASS",
       "journeys": [
@@ -6585,7 +6746,7 @@
     {
       "id": "tui-reader-controls",
       "feature": "Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip",
-      "source": "scripts/e2e/tui.py:140",
+      "source": "scripts/e2e/tui.py:141",
       "test": "reader-controls",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -6608,10 +6769,12 @@
       "id": "tui-recovery-cancelledreply",
       "feature": "Dead-end recovery CancelledReply",
       "source": "crates/squad-tui/src/help/mod.rs:117",
-      "test": "GAP",
-      "gap_reason": "gap: The x-stop journey fails while focusing the running reply, before CancelledReply recovery is visible. Ctrl+C cancellation is tested separately; no real-PTY producer yet proves this specific recovery branch.",
-      "status": "GAP",
-      "journeys": []
+      "test": "slice-d:case-key-recovery",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:case-key-recovery-80x24",
+        "slice-d:case-key-recovery-120x36"
+      ]
     },
     {
       "id": "tui-recovery-caprefusal",
@@ -6689,6 +6852,17 @@
       ]
     },
     {
+      "id": "tui-recovery-invalid-model-startup",
+      "feature": "Unresolved model: contextual help, q exit, corrected private configuration and a saved result",
+      "source": "crates/squad-tui/src/startup.rs:796",
+      "test": "slice-d:offline-member",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:offline-member-80x24",
+        "slice-d:offline-member-120x36"
+      ]
+    },
+    {
       "id": "tui-recovery-invalidoutput",
       "feature": "Dead-end recovery InvalidOutput",
       "source": "crates/squad-tui/src/help/mod.rs:117",
@@ -6756,10 +6930,12 @@
       "id": "tui-recovery-offlinemember",
       "feature": "Dead-end recovery OfflineMember",
       "source": "crates/squad-tui/src/help/mod.rs:117",
-      "test": "GAP",
-      "gap_reason": "gap:No fixture yet reaches the live OfflineMember room handler and recovers to a saved result. slice-d:offline-member proves startup interception of unresolved models, not this handler; its failed attempt is retained without claiming feature evidence.",
-      "status": "GAP",
-      "journeys": []
+      "test": "slice-d:case-provider-recovery",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:case-provider-recovery-80x24",
+        "slice-d:case-provider-recovery-120x36"
+      ]
     },
     {
       "id": "tui-recovery-pingfailure",
@@ -8015,7 +8191,7 @@
       "feature": "/set dispatched inside app",
       "source": "crates/squad-protocol/src/parser/parser.rs:714",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -8025,7 +8201,7 @@
       "feature": "/stop dispatched inside app",
       "source": "crates/squad-protocol/src/parser/parser.rs:716",
       "test": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "status": "PASS",
+      "status": "NEEDS_DEV_BUILD",
       "journeys": [
         "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery"
       ]
@@ -8150,7 +8326,7 @@
     {
       "id": "tui-state-reader-ready",
       "feature": "reader.ready",
-      "source": "crates/squad-tui/src/review_state.rs:235",
+      "source": "crates/squad-tui/src/review_state.rs:245",
       "test": "pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
       "status": "FAIL",
       "journeys": [
@@ -8166,6 +8342,17 @@
       "journeys": [
         "navigation-(80, 24)",
         "navigation-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-state-session-picker-empty",
+      "feature": "Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable",
+      "source": "crates/squad-tui/src/session_picker.rs:400",
+      "test": "slice-d:session-empty-picker",
+      "status": "NEEDS_DEV_BUILD",
+      "journeys": [
+        "slice-d:session-empty-picker-80x24",
+        "slice-d:session-empty-picker-120x36"
       ]
     },
     {
@@ -8280,7 +8467,7 @@
     {
       "id": "tui-state-wizard-participants",
       "feature": "wizard.participants",
-      "source": "crates/squad-tui/src/review_state.rs:265",
+      "source": "crates/squad-tui/src/review_state.rs:275",
       "test": "mode:tournament",
       "status": "NEEDS_DEV_BUILD",
       "journeys": [
@@ -10055,6 +10242,28 @@
       "seconds": 0
     },
     {
+      "journey": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
+      "feature_ids": [
+        "tui-binding-global-ctrl-f-search",
+        "tui-binding-global-end-end",
+        "tui-binding-global-r-regenerate",
+        "tui-binding-global-space-select",
+        "tui-binding-global-y-confirm",
+        "tui-canonical-transcript",
+        "tui-hint-search-enter",
+        "tui-hint-search-escape",
+        "tui-hint-search-search",
+        "tui-hint-transcript-regenerate",
+        "tui-hint-transcript-select",
+        "tui-slash-set",
+        "tui-slash-stop"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
       "journey": "pty:help_coverage_live_topics_and_origin_roundtrip",
       "feature_ids": [
         "tui-binding-global-u003f-help",
@@ -10104,67 +10313,6 @@
       "seconds": 0
     },
     {
-      "journey": "pty:keyboard_contract_interrupt_retains_completed_sibling_output",
-      "feature_ids": [
-        "tui-cancel-mid-run"
-      ],
-      "status": "PASS",
-      "error": null,
-      "defect": null,
-      "seconds": 1.376
-    },
-    {
-      "journey": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
-      "feature_ids": [
-        "tui-binding-global-ctrl-f-search",
-        "tui-binding-global-end-end",
-        "tui-binding-global-r-regenerate",
-        "tui-binding-global-space-select",
-        "tui-binding-global-y-confirm",
-        "tui-canonical-transcript",
-        "tui-hint-search-enter",
-        "tui-hint-search-escape",
-        "tui-hint-search-search",
-        "tui-hint-transcript-regenerate",
-        "tui-hint-transcript-select",
-        "tui-slash-set",
-        "tui-slash-stop"
-      ],
-      "status": "PASS",
-      "error": null,
-      "defect": null,
-      "seconds": 3.053
-    },
-    {
-      "journey": "pty:guided_pty::keyboard_contract_root_exits_restore_terminal",
-      "feature_ids": [
-        "tui-binding-global-ctrl-c-quit",
-        "tui-hint-guidedmenus-ctrl-c",
-        "tui-hint-guidedmenus-q",
-        "tui-hint-guidedmenus-u003f",
-        "tui-hint-quitconfirm-confirm",
-        "tui-hint-quitconfirm-enter",
-        "tui-overlay-quit-confirmation",
-        "tui-state-quit-confirmation"
-      ],
-      "status": "PASS",
-      "error": null,
-      "defect": null,
-      "seconds": 5.943
-    },
-    {
-      "journey": "pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
-      "feature_ids": [
-        "tui-chain-prd-budget",
-        "tui-chain-resume-nancy",
-        "tui-recovery-caprefusal"
-      ],
-      "status": "FAIL",
-      "error": "Existing PTY contract failed: guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
-      "defect": null,
-      "seconds": 31.348
-    },
-    {
       "journey": "pty:help_coverage_live_setup_topics_and_origin_roundtrip",
       "feature_ids": [
         "tui-help-models",
@@ -10180,15 +10328,14 @@
       "seconds": 0
     },
     {
-      "journey": "pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+      "journey": "pty:keyboard_contract_interrupt_retains_completed_sibling_output",
       "feature_ids": [
-        "tui-chain-resume-prd",
-        "tui-hint-guidedmenus-tab"
+        "tui-cancel-mid-run"
       ],
-      "status": "FAIL",
-      "error": "Existing PTY contract failed: guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+      "status": "PASS",
+      "error": null,
       "defect": null,
-      "seconds": 31.235
+      "seconds": 1.521
     },
     {
       "journey": "pty:keyboard_contract_setup_root_routes_and_terminal_restoration",
@@ -10201,7 +10348,7 @@
       "status": "PASS",
       "error": null,
       "defect": null,
-      "seconds": 0.747
+      "seconds": 0.834
     },
     {
       "journey": "pty:guided_pty::guided_pty_back_escape_expert_and_saved_offer",
@@ -10211,7 +10358,7 @@
       "status": "PASS",
       "error": null,
       "defect": null,
-      "seconds": 2.599
+      "seconds": 2.789
     },
     {
       "journey": "pty:help_coverage_live_results_and_reader_roundtrip",
@@ -10231,7 +10378,7 @@
       "status": "PASS",
       "error": null,
       "defect": null,
-      "seconds": 1.021
+      "seconds": 0.995
     },
     {
       "journey": "pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers",
@@ -10241,7 +10388,24 @@
       "status": "PASS",
       "error": null,
       "defect": null,
-      "seconds": 2.172
+      "seconds": 2.219
+    },
+    {
+      "journey": "pty:guided_pty::keyboard_contract_root_exits_restore_terminal",
+      "feature_ids": [
+        "tui-binding-global-ctrl-c-quit",
+        "tui-hint-guidedmenus-ctrl-c",
+        "tui-hint-guidedmenus-q",
+        "tui-hint-guidedmenus-u003f",
+        "tui-hint-quitconfirm-confirm",
+        "tui-hint-quitconfirm-enter",
+        "tui-overlay-quit-confirmation",
+        "tui-state-quit-confirmation"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.319
     },
     {
       "journey": "pty:signals_during_stream_leave_work_resumable",
@@ -10251,7 +10415,7 @@
       "status": "PASS",
       "error": null,
       "defect": null,
-      "seconds": 3.911
+      "seconds": 4.067
     },
     {
       "journey": "pty:startup_ping_recovery_cases_at_both_sizes",
@@ -10261,18 +10425,7 @@
       "status": "PASS",
       "error": null,
       "defect": null,
-      "seconds": 9.869
-    },
-    {
-      "journey": "pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
-      "feature_ids": [
-        "tui-chain-small-context",
-        "tui-recovery-contextrefusal"
-      ],
-      "status": "FAIL",
-      "error": "Existing PTY contract failed: guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
-      "defect": null,
-      "seconds": 42.307
+      "seconds": 10.148
     },
     {
       "journey": "pty:wizard_free_path_and_room_picker_work_at_both_sizes",
@@ -10282,7 +10435,7 @@
       "status": "PASS",
       "error": null,
       "defect": null,
-      "seconds": 15.331
+      "seconds": 15.606
     },
     {
       "journey": "pty:session_switch_then_models_keeps_destination_and_scan_ledger",
@@ -10293,7 +10446,7 @@
       "status": "PASS",
       "error": null,
       "defect": null,
-      "seconds": 2.79
+      "seconds": 2.787
     },
     {
       "journey": "pty:malformed_writer_marker_does_not_leave_an_empty_startup_session",
@@ -10303,7 +10456,30 @@
       "status": "FAIL",
       "error": "Existing PTY contract failed: malformed_writer_marker_does_not_leave_an_empty_startup_session",
       "defect": null,
-      "seconds": 0.996
+      "seconds": 0.999
+    },
+    {
+      "journey": "pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+      "feature_ids": [
+        "tui-chain-resume-prd",
+        "tui-hint-guidedmenus-tab"
+      ],
+      "status": "FAIL",
+      "error": "Existing PTY contract failed: guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+      "defect": null,
+      "seconds": 31.448
+    },
+    {
+      "journey": "pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+      "feature_ids": [
+        "tui-chain-prd-budget",
+        "tui-chain-resume-nancy",
+        "tui-recovery-caprefusal"
+      ],
+      "status": "FAIL",
+      "error": "Existing PTY contract failed: guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+      "defect": null,
+      "seconds": 31.538
     },
     {
       "journey": "pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
@@ -10320,7 +10496,18 @@
       "status": "FAIL",
       "error": "Existing PTY contract failed: guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
       "defect": null,
-      "seconds": 31.229
+      "seconds": 31.29
+    },
+    {
+      "journey": "pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+      "feature_ids": [
+        "tui-chain-small-context",
+        "tui-recovery-contextrefusal"
+      ],
+      "status": "FAIL",
+      "error": "Existing PTY contract failed: guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+      "defect": null,
+      "seconds": 42.53
     },
     {
       "journey": "pty:session_picker_rename_delete_at_both_terminal_sizes",
@@ -10353,7 +10540,47 @@
       "status": "FAIL",
       "error": "Existing PTY contract failed: session_picker_rename_delete_at_both_terminal_sizes",
       "defect": null,
-      "seconds": 31.197
+      "seconds": 31.24
+    },
+    {
+      "journey": "slice-d:small-roster-probe-80x24",
+      "feature_ids": [
+        "tui-mode-probe-roster-recovery"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:small-roster-probe-120x36",
+      "feature_ids": [
+        "tui-mode-probe-roster-recovery"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:small-roster-negotiate-80x24",
+      "feature_ids": [
+        "tui-mode-negotiate-roster-recovery"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:small-roster-negotiate-120x36",
+      "feature_ids": [
+        "tui-mode-negotiate-roster-recovery"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
     },
     {
       "journey": "slice-d:stop-confirmation-80x24",
@@ -10419,6 +10646,66 @@
         "tui-hint-sessions-f1",
         "tui-hint-settings-ctrl-c",
         "tui-hint-settings-f1"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:overlay-help-reader-palette-80x24",
+      "feature_ids": [
+        "tui-overlay-reader-palette-help"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:overlay-help-reader-palette-120x36",
+      "feature_ids": [
+        "tui-overlay-reader-palette-help"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:overlay-help-debug-palette-80x24",
+      "feature_ids": [
+        "tui-overlay-debug-palette-help"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:overlay-help-debug-palette-120x36",
+      "feature_ids": [
+        "tui-overlay-debug-palette-help"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:overlay-help-debug-quit-80x24",
+      "feature_ids": [
+        "tui-overlay-debug-quit-help"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:overlay-help-debug-quit-120x36",
+      "feature_ids": [
+        "tui-overlay-debug-quit-help"
       ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
@@ -10530,8 +10817,30 @@
       "seconds": 0
     },
     {
+      "journey": "slice-d:session-empty-picker-80x24",
+      "feature_ids": [
+        "tui-state-session-picker-empty"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:session-empty-picker-120x36",
+      "feature_ids": [
+        "tui-state-session-picker-empty"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
       "journey": "slice-d:offline-member-80x24",
-      "feature_ids": [],
+      "feature_ids": [
+        "tui-recovery-invalid-model-startup"
+      ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
       "defect": null,
@@ -10539,7 +10848,93 @@
     },
     {
       "journey": "slice-d:offline-member-120x36",
-      "feature_ids": [],
+      "feature_ids": [
+        "tui-recovery-invalid-model-startup"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:case-provider-recovery-80x24",
+      "feature_ids": [
+        "tui-mode-judge-followup",
+        "tui-mode-judge-quoted-question",
+        "tui-recovery-offlinemember"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:case-provider-recovery-120x36",
+      "feature_ids": [
+        "tui-mode-judge-followup",
+        "tui-mode-judge-quoted-question",
+        "tui-recovery-offlinemember"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:case-key-recovery-80x24",
+      "feature_ids": [
+        "tui-recovery-cancelledreply"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:case-key-recovery-120x36",
+      "feature_ids": [
+        "tui-recovery-cancelledreply"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:palette-stream-stop-80x24",
+      "feature_ids": [
+        "tui-palette-stream-stop"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:palette-stream-stop-120x36",
+      "feature_ids": [
+        "tui-palette-stream-stop"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:palette-stream-enter-stop-80x24",
+      "feature_ids": [
+        "tui-palette-stream-enter-stop"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-d:palette-stream-enter-stop-120x36",
+      "feature_ids": [
+        "tui-palette-stream-enter-stop"
+      ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
       "defect": null,
@@ -12910,7 +13305,9 @@
     {
       "journey": "slice-c:report-tournament-(80, 24)",
       "feature_ids": [
-        "tui-help-reports"
+        "tui-binding-contest-report-enter-help",
+        "tui-help-reports",
+        "tui-palette-report-enter-help"
       ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
@@ -12951,7 +13348,9 @@
     {
       "journey": "slice-c:case-card-(80, 24)",
       "feature_ids": [
-        "tui-help-case"
+        "tui-binding-case-header-enter-help",
+        "tui-help-case",
+        "tui-palette-case-enter-help"
       ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
@@ -13025,6 +13424,17 @@
       "journey": "slice-c:stop-reply-(80, 24)",
       "feature_ids": [
         "tui-binding-global-x-stop"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-c:stop-reply-enter-(80, 24)",
+      "feature_ids": [
+        "tui-binding-global-x-stop",
+        "tui-binding-streaming-enter-stop"
       ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
@@ -13378,7 +13788,9 @@
     {
       "journey": "slice-c:report-tournament-(120, 36)",
       "feature_ids": [
-        "tui-help-reports"
+        "tui-binding-contest-report-enter-help",
+        "tui-help-reports",
+        "tui-palette-report-enter-help"
       ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
@@ -13419,7 +13831,9 @@
     {
       "journey": "slice-c:case-card-(120, 36)",
       "feature_ids": [
-        "tui-help-case"
+        "tui-binding-case-header-enter-help",
+        "tui-help-case",
+        "tui-palette-case-enter-help"
       ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
@@ -13493,6 +13907,17 @@
       "journey": "slice-c:stop-reply-(120, 36)",
       "feature_ids": [
         "tui-binding-global-x-stop"
+      ],
+      "status": "NEEDS_DEV_BUILD",
+      "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+      "defect": null,
+      "seconds": 0
+    },
+    {
+      "journey": "slice-c:stop-reply-enter-(120, 36)",
+      "feature_ids": [
+        "tui-binding-global-x-stop",
+        "tui-binding-streaming-enter-stop"
       ],
       "status": "NEEDS_DEV_BUILD",
       "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
@@ -13607,28 +14032,28 @@
     "target": "aarch64-apple-darwin",
     "checksum_verified": true,
     "install_log_sha256": "9d0a607713405777833b6fad770e4a6afa11e277e39f2e1ea57a79633ace0758",
-    "raw_results_sha256": "e5e321c21b0b739b28d90a51095547ff7a7986cd2e634234f62432ee8b0a6125"
+    "raw_results_sha256": "42b0f7cbafaf178b4187fa029583c2dd5ceae4ec49818ba115ad69ff2478301a"
   },
   "compatibility_failures": [
     {
-      "journey": "pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
-      "error": "Existing PTY contract failed: guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop"
+      "journey": "pty:malformed_writer_marker_does_not_leave_an_empty_startup_session",
+      "error": "Existing PTY contract failed: malformed_writer_marker_does_not_leave_an_empty_startup_session"
     },
     {
       "journey": "pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
       "error": "Existing PTY contract failed: guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume"
     },
     {
-      "journey": "pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
-      "error": "Existing PTY contract failed: guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd"
-    },
-    {
-      "journey": "pty:malformed_writer_marker_does_not_leave_an_empty_startup_session",
-      "error": "Existing PTY contract failed: malformed_writer_marker_does_not_leave_an_empty_startup_session"
+      "journey": "pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+      "error": "Existing PTY contract failed: guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop"
     },
     {
       "journey": "pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
       "error": "Existing PTY contract failed: guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves"
+    },
+    {
+      "journey": "pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+      "error": "Existing PTY contract failed: guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd"
     },
     {
       "journey": "pty:session_picker_rename_delete_at_both_terminal_sizes",

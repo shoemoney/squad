@@ -92,5 +92,8 @@
   "tui-help-traceclaim": "slice-c:report-trace",
   "tui-help-typeahead": "slice-c:room-help",
   "tui-help-verdict": "slice-c:verdict",
-  "tui-binding-composer-left-click-editor": "slice-d:composer-mouse"
+  "tui-binding-composer-left-click-editor": "slice-d:composer-mouse",
+  "tui-binding-case-header-enter-help": "slice-c:case-card",
+  "tui-binding-contest-report-enter-help": "slice-c:report-tournament",
+  "tui-binding-streaming-enter-stop": "slice-c:stop-reply-enter"
 }

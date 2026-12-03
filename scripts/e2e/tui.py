@@ -10,6 +10,7 @@ import threading
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import sqlite3
@@ -147,8 +148,10 @@ class ModeJourney(KitJourney):
                 self.send('g',label='reader-g');assert self.observe()['reader_scroll']==0
                 before=self.capture('reader-before-details',True)
                 self.send('d',label='reader-technical-details')
+                self.wait(lambda s,t:'Technical details ·' in t,'reader-details-proof',8)
                 assert self.capture('reader-details-proof')!=before, 'Technical details did not open'
                 self.send('d',label='reader-details-close')
+                self.wait(lambda s,t:t==before,'reader-details-restored',8)
                 assert self.capture('reader-details-restored')==before, 'Technical details did not restore the document'
             self.send('Escape', label='reader-close')
             self.send('Escape', label='result-close')
@@ -387,8 +390,11 @@ def main():
         candidates=[Path(supplied)] if supplied else [binary.parent/'e2e-pty',*binary.parent.glob('build/squad-cli/*/out/pty-*'),*binary.parent.glob('deps/pty-*')]
         candidates=sorted((p for p in candidates if p.is_file() and os.access(p,os.X_OK)),key=lambda p:p.stat().st_mtime,reverse=True)
         args.pty_harness=next((p for p in candidates if b'SQUAD_E2E_BINARY' in p.read_bytes()),None)
-    if args.pty_harness is not None and not args.pty_harness.is_file():
-        parser.error('The supplied PTY harness does not exist')
+    if args.pty_harness is not None:
+        if not args.pty_harness.is_file() or not os.access(args.pty_harness,os.X_OK):
+            parser.error('The supplied PTY harness is not an executable file')
+        if b'SQUAD_E2E_BINARY' not in args.pty_harness.read_bytes():
+            parser.error('The PTY harness cannot select the supplied candidate: SQUAD_E2E_BINARY support is required')
     if not binary.is_file():
         parser.error('Candidate binary does not exist')
     review_capable=b'SQUAD_REVIEW_STATE' in binary.read_bytes()
@@ -403,6 +409,8 @@ def main():
     if not review_capable and not args.installed:
         parser.error('Candidate has no review-state hook; use SQUAD_BIN or --installed to report required development journeys')
     manifest.update(installed=args.installed,review_state_compiled=review_capable,
+        host=dict(system=platform.system(),machine=platform.machine()),
+        candidate_path_source='SQUAD_BIN' if supplied_binary else 'argument',
         review_capability_detection='compiled SQUAD_REVIEW_STATE literal',
         candidate_version=subprocess.check_output([str(binary),'--version'],text=True).strip())
     manifest['suite_files_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted([*Path(__file__).parent.rglob('*'),*(ROOT/'scripts/review-kit').rglob('*')]) if path.is_file() and path.suffix in ('.py','.json','.sh','.md')}
@@ -426,6 +434,7 @@ def main():
         ids=sorted(set(ids)|{f['id'] for f in feature_registry if f['test'] in test_groups})
         begin=time.monotonic()
         requires_review=(not name.startswith('pty:') or name[4:] in {
+            'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery',
             'help_coverage_live_topics_and_origin_roundtrip',
             'help_coverage_live_setup_topics_and_origin_roundtrip',
             'help_coverage_live_results_and_reader_roundtrip'})

@@ -50,7 +50,7 @@
     "tui-state-wizard-expert-offer": "slice-c:guided-offer",
     "tui-recovery-error": "slice-a:error",
     "tui-recovery-pingfailure": "slice-a:modelcheck",
-    "tui-recovery-cancelledreply": "gap: The x-stop journey fails while focusing the running reply, before CancelledReply recovery is visible. Ctrl+C cancellation is tested separately; no real-PTY producer yet proves this specific recovery branch.",
+    "tui-recovery-cancelledreply": "slice-d:case-key-recovery",
     "tui-result-action-chainfolder": "slice-d:chain-corruption",
     "tui-result-action-freshchain": "slice-d:chain-corruption",
     "tui-recovery-unknowncommand": "slice-d:input-recovery",
@@ -68,9 +68,22 @@
     "tui-recovery-accounting": "slice-d:accounting",
     "tui-recovery-modelselection": "slice-d:model-price",
     "tui-recovery-nojudge": "slice-d:no-judge",
-    "tui-recovery-offlinemember": "gap:No fixture yet reaches the live OfflineMember room handler and recovers to a saved result. slice-d:offline-member proves startup interception of unresolved models, not this handler; its failed attempt is retained without claiming feature evidence.",
+    "tui-recovery-offlinemember": "slice-d:case-provider-recovery",
     "tui-recovery-missingkey": "reference:screens.rs missing_key screen is retained without a live producer; missing configuration routes through the tested setup.key wizard.",
-    "tui-overlay-recovery-menu-view": "slice-d:model-price"
+    "tui-overlay-recovery-menu-view": "slice-d:model-price",
+    "tui-mode-probe-roster-recovery": "slice-d:small-roster-probe",
+    "tui-mode-negotiate-roster-recovery": "slice-d:small-roster-negotiate",
+    "tui-recovery-invalid-model-startup": "slice-d:offline-member",
+    "tui-mode-judge-quoted-question": "slice-d:case-provider-recovery",
+    "tui-mode-judge-followup": "slice-d:case-provider-recovery",
+    "tui-palette-stream-stop": "slice-d:palette-stream-stop",
+    "tui-palette-stream-enter-stop": "slice-d:palette-stream-enter-stop",
+    "tui-palette-case-enter-help": "slice-c:case-card",
+    "tui-palette-report-enter-help": "slice-c:report-tournament",
+    "tui-overlay-reader-palette-help": "slice-d:overlay-help-reader-palette",
+    "tui-overlay-debug-palette-help": "slice-d:overlay-help-debug-palette",
+    "tui-overlay-debug-quit-help": "slice-d:overlay-help-debug-quit",
+    "tui-state-session-picker-empty": "slice-d:session-empty-picker"
   },
   "defects": {
     "TUI-D-001": {
@@ -87,13 +100,6 @@
         "tui-mode-bass_ackwards_prd-pause"
       ],
       "reason": "With PRD_HUMAN_REVIEW=1, Enter completes and saves the PRD in the store but leaves awaiting_ack true, so the result menu never returns. The test still requires the ready result."
-    },
-    "TUI-D-004": {
-      "features": [
-        "tui-recovery-offlinemember"
-      ],
-      "reason": "The invalid-model fixture is intercepted by startup checks. This does not establish the live OfflineMember producer or a product defect in its recovery; the feature remains GAP and the attempted journey retains its assertion.",
-      "classification": "coverage"
     }
   }
 }
