@@ -489,7 +489,12 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         options.data_dir = Some(session.data_dir.clone());
         if let Ok(config) = &mut config {
             config.data_dir = session.data_dir.clone();
-            if cli.resume.is_some() {
+            // Send and MCP reuse the newest session without requiring -r.
+            // Every reused room must retain its saved roster, while credentials
+            // and budget preferences continue to come from this launch.
+            if cli.resume.is_some()
+                || matches!(cli.command, Some(Command::Send(_) | Command::Mcp(_)))
+            {
                 squad_cli::sessions::restore_config(config).map_err(|error| CliFailure {
                     code: error.code,
                     message: error.message,

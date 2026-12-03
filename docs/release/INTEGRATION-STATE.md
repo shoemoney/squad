@@ -33,8 +33,8 @@ ShellCheck 0.12 is the latest official release checked; its verified archive is 
 
 Use the verified beta commit as the base. Gate after roughly three merges and CI after all required inputs. Each new worker lane is ready when its final commit/report says its gate passed.
 
-- `fix/v1.0.0-openrouter-fit`
-- `review/v1.0.0-code`
+- Merged provider-fit `43abae8c3` with security-preserving conflict repairs; `d33c15c7` plus module-name repair `8e6ade670`, 127 focused tests pass, formatting green.
+- `review/v1.0.0-code`: merging next, keeping appended tests and replacement structured-output capability.
 - `feat/v1.0.0-cli-surface`
 - `perf/v1.0.0`
 - `test/v1.0.0-newcomer`
