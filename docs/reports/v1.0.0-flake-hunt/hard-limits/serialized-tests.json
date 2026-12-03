@@ -23,15 +23,28 @@
     "reason": "The original 15s total completion cap covers long ordered judge/fallback/replay sequences of durable commits. Two full physical-disk fixtures still exceeded that cap; a peer-tied fixture alone passed under identical external stress. Reserve test CPU/fsync bandwidth; preserve every provider/roster/evidence assertion.",
     "failed_runs": [
       "hard-limits/mac-targets/before-timed/tournament_workflows",
-      "hard-limits/mac-targets/after-capacity-2/tournament_workflows"
+      "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+      "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
+      "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+      "hard-limits/mac-targets/before/tournament_workflows",
+      "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
     ],
-    "passed_runs": []
+    "passed_runs": [
+      "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+      "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows"
+    ]
   },
   "squad-core::tournament_workflows$peer_tied_judge_unavailable_uses_roster_and_records_rule": {
     "reason": "The original 15s total completion cap covers long ordered judge/fallback/replay sequences of durable commits. Two full physical-disk fixtures still exceeded that cap; a peer-tied fixture alone passed under identical external stress. Reserve test CPU/fsync bandwidth; preserve every provider/roster/evidence assertion.",
     "failed_runs": [
       "hard-limits/mac-targets/before-timed/tournament_workflows",
-      "hard-limits/mac-targets/after-capacity-2/tournament_workflows"
+      "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+      "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+      "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+      "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
+      "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+      "hard-limits/mac-targets/before/tournament_workflows",
+      "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
     ],
     "passed_runs": [
       "hard-limits/mac-targets/peer-alone-slow/tournament_workflows"
@@ -41,8 +54,15 @@
     "reason": "The original 15s total completion cap covers long ordered judge/fallback/replay sequences of durable commits. Two full physical-disk fixtures still exceeded that cap; a peer-tied fixture alone passed under identical external stress. Reserve test CPU/fsync bandwidth; preserve every provider/roster/evidence assertion.",
     "failed_runs": [
       "hard-limits/mac-targets/before-timed/tournament_workflows",
-      "hard-limits/mac-targets/after-capacity-2/tournament_workflows"
+      "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+      "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+      "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+      "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+      "hard-limits/mac-targets/before/tournament_workflows",
+      "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
     ],
-    "passed_runs": []
+    "passed_runs": [
+      "hard-limits/mac-targets/after-exclusive-original/tournament_workflows"
+    ]
   }
 }

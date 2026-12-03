@@ -1,0 +1,5 @@
+{
+  "native_physical_disk_load": "Unresolved 15-second completion timeouts despite bounded fixtures; explicit physical-root override bypasses Linux tmpfs isolation.",
+  "mac_after_validation": "Unavailable: SSH authentication rejected; T3 environment link pending.",
+  "deadline_caps": "Original durations and total scopes retained; no renewals, retries, ignores or extensions."
+}

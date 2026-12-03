@@ -112,7 +112,7 @@
     },
     "cargo_fixture_capacity": {
       "cause": "Cargo can run many complete multi-seat room fixtures in one process. The existing twelve-listener descriptor budget did not bound the CPU and SQLite fsync work of those rooms; target-level 20-thread load reproduced the coordinator\u2019s Tournament/Tune timeouts with active work still processing.",
-      "fix": "Bound complete Tournament fixtures to one per native test process and Tune to two, before opening resources through teardown. Three exhaustive Tournament fallback/replay cases also reserve all nextest slots in wall-clock-completion; Tournament timing sensitivity is explicitly serialized. Tune retains concurrent fixtures. Per-room product concurrency, original 15-second total completion waits, original mock responses and every result/ledger assertion remain. Controlled original-response after-load validation pending.",
+      "fix": "Restore all original 15-second total guards. Bound native Tournament fixtures to one per process and Tune to two; reserve all nextest slots for three exhaustive Tournament cases. These preserve every provider/result/ledger assertion but remain insufficient on the explicitly forced stressed physical filesystem. Linux fixtures use isolated tmpfs; actual Mac after-results are unavailable. Native physical-disk timing sensitivity is unresolved, not claimed fixed.",
       "product_bug": false
     }
   },
@@ -2634,7 +2634,8 @@
     "squad-core::tournament_workflows$ballots_receive_complete_long_entries_and_end_with_strict_json_instructions": {
       "cause": "workflow_progress",
       "failed_runs": [
-        "discovery-07"
+        "discovery-07",
+        "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -2662,9 +2663,19 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before/tournament_workflows",
+        "hard-limits/mac-targets/before-timed/tournament_workflows"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "additional_causes": [
+        "cargo_fixture_capacity"
+      ]
     },
     "squad-core::tournament_workflows$judge_http_failure_carries_sanitized_provider_status_and_message": {
       "cause": "workflow_progress",
@@ -2673,7 +2684,9 @@
         "discovery-07",
         "discovery-08",
         "hard-limits/mac-targets/before/tournament_workflows",
-        "hard-limits/mac-targets/before-timed/tournament_workflows"
+        "hard-limits/mac-targets/before-timed/tournament_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -2700,9 +2713,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tournament_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -2714,7 +2731,11 @@
         "discovery-07",
         "discovery-08",
         "hard-limits/mac-targets/before/tournament_workflows",
-        "hard-limits/mac-targets/before-timed/tournament_workflows"
+        "hard-limits/mac-targets/before-timed/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -2743,9 +2764,11 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -2753,7 +2776,8 @@
     "squad-core::tournament_workflows$peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives": {
       "cause": "workflow_progress",
       "failed_runs": [
-        "discovery-07"
+        "discovery-07",
+        "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -2790,14 +2814,25 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before/tournament_workflows",
+        "hard-limits/mac-targets/before-timed/tournament_workflows"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "additional_causes": [
+        "cargo_fixture_capacity"
+      ]
     },
     "squad-core::tournament_workflows$peer_jury_keeps_eliminated_voters_and_delivers_private_critiques": {
       "cause": "workflow_progress",
       "failed_runs": [
-        "discovery-08"
+        "discovery-08",
+        "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -2828,9 +2863,19 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before/tournament_workflows",
+        "hard-limits/mac-targets/before-timed/tournament_workflows"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "additional_causes": [
+        "cargo_fixture_capacity"
+      ]
     },
     "squad-core::tournament_workflows$peer_tied_judge_unavailable_uses_roster_and_records_rule": {
       "cause": "workflow_progress",
@@ -2839,7 +2884,13 @@
         "discovery-07",
         "discovery-08",
         "hard-limits/mac-targets/before/tournament_workflows",
-        "hard-limits/mac-targets/before-timed/tournament_workflows"
+        "hard-limits/mac-targets/before-timed/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -2869,9 +2920,10 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/peer-alone-slow/tournament_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -2884,7 +2936,12 @@
         "discovery-07",
         "discovery-08",
         "hard-limits/mac-targets/before/tournament_workflows",
-        "hard-limits/mac-targets/before-timed/tournament_workflows"
+        "hard-limits/mac-targets/before-timed/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tournament_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -2914,9 +2971,10 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-exclusive-original/tournament_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -2953,16 +3011,29 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tournament_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tournament_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before/tournament_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tournament_workflows",
+        "hard-limits/mac-targets/before-timed/tournament_workflows"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "additional_causes": [
+        "cargo_fixture_capacity"
+      ]
     },
     "squad-core::tune_workflows$complete_blind_tune_reuses_outputs_and_balances_ledger": {
       "cause": "workflow_progress",
       "failed_runs": [
         "discovery-07",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "correct-clock-probe",
@@ -2996,9 +3067,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -3008,7 +3083,9 @@
       "failed_runs": [
         "discovery-04",
         "discovery-07",
-        "discovery-08"
+        "discovery-08",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3041,9 +3118,18 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
+        "hard-limits/mac-targets/before/tune_workflows",
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "additional_causes": [
+        "cargo_fixture_capacity"
+      ]
     },
     "squad-core::tune_workflows$invalid_notes_repair_once_and_skipped_member_keeps_quorum": {
       "cause": "workflow_progress",
@@ -3052,7 +3138,10 @@
         "discovery-07",
         "discovery-08",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3083,9 +3172,12 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -3097,7 +3189,9 @@
         "discovery-07",
         "discovery-08",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3129,9 +3223,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -3141,7 +3239,9 @@
       "failed_runs": [
         "discovery-08",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3171,9 +3271,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -3185,7 +3289,10 @@
         "discovery-07",
         "discovery-08",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3211,9 +3318,12 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -3224,7 +3334,9 @@
         "discovery-04",
         "discovery-07",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3256,9 +3368,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -3269,7 +3385,9 @@
         "discovery-04",
         "discovery-07",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3296,9 +3414,13 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -3310,7 +3432,10 @@
         "discovery-07",
         "discovery-08",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3337,9 +3462,12 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
@@ -3349,7 +3477,8 @@
       "failed_runs": [
         "discovery-04",
         "discovery-07",
-        "discovery-08"
+        "discovery-08",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3377,9 +3506,19 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
+        "hard-limits/mac-targets/before/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows",
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
+      "additional_causes": [
+        "cargo_fixture_capacity"
+      ]
     },
     "squad-core::tune_workflows$waiting_for_prior_member_work_survives_restart_and_can_stop": {
       "cause": "workflow_progress",
@@ -3387,7 +3526,8 @@
         "discovery-04",
         "discovery-07",
         "hard-limits/mac-targets/before/tune_workflows",
-        "hard-limits/mac-targets/before-timed/tune_workflows"
+        "hard-limits/mac-targets/before-timed/tune_workflows",
+        "hard-limits/mac-targets/before-normal-sync/tune_workflows"
       ],
       "passed_runs": [
         "diagnostic-16",
@@ -3416,9 +3556,14 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/mac-targets/after-capacity-2/tune_workflows",
+        "hard-limits/mac-targets/after-capacity-and-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-chunks/tune_workflows",
+        "hard-limits/mac-targets/after-exclusive-original/tune_workflows",
+        "hard-limits/mac-targets/after-normal-sync/tune_workflows"
       ],
-      "disposition": "fixture_capacity_fix_pending_validation",
+      "disposition": "Linux storage isolation; native physical-disk load remains unresolved; fixture bound is isolation, not a complete timing fix",
       "additional_causes": [
         "cargo_fixture_capacity"
       ]
