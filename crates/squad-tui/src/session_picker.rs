@@ -25,6 +25,9 @@ pub trait SessionNavigation: Send + Sync {
     fn delete(&self, _id: &str, _with_files: bool) -> Result<(), String> {
         Err("Session delete is unavailable here.".into())
     }
+    fn title(&self, _id: &str) -> Option<String> {
+        None
+    }
     fn name(&self, id: &str) -> String {
         self.list()
             .ok()
@@ -109,6 +112,12 @@ impl App {
         self.dirty = true;
         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
             self.quit = true;
+            return;
+        }
+        if key.code == KeyCode::F(1) {
+            self.help = Some(crate::widgets::help::HelpState::new(
+                crate::help::HelpContext::Sessions,
+            ));
             return;
         }
         if let Some(picker) = &mut self.session_picker {
@@ -237,12 +246,6 @@ impl App {
             self.quit = true;
             return;
         }
-        if key.code == KeyCode::F(1) {
-            self.help = Some(crate::widgets::help::HelpState::new(
-                crate::help::HelpContext::Sessions,
-            ));
-            return;
-        }
         let Some(picker) = &mut self.session_picker else {
             return;
         };
@@ -328,8 +331,16 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     let inner = block.inner(rect);
     block.render(rect, buffer);
     if let PickerEdit::Rename { text, cursor } = &picker.edit {
-        let before = &text[..*cursor];
-        let after = &text[*cursor..];
+        let width = usize::from(inner.width.saturating_sub(2));
+        let before: String = text[..*cursor]
+            .chars()
+            .rev()
+            .take(width / 2)
+            .collect::<String>()
+            .chars()
+            .rev()
+            .collect();
+        let after = crate::text::help_prefix(&text[*cursor..], width / 2);
         Paragraph::new(format!(
             "Rename session\n\n{before}│{after}\n\nEnter saves · Esc cancels · Ctrl+U clears\n{}",
             picker.notice.as_deref().unwrap_or("Name cannot be empty.")
@@ -344,7 +355,14 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             .get(picker.selected)
             .map(|e| e.label.as_str())
             .unwrap_or("");
-        let mut text = format!("Delete session: {name}\n\n{files}\n\n");
+        let name = crate::text::help_prefix(name, usize::from(inner.width) * 3);
+        let files = crate::text::help_prefix(files, usize::from(inner.width) * 4);
+        let id = picker
+            .entries
+            .get(picker.selected)
+            .map(|e| e.id.as_str())
+            .unwrap_or("");
+        let mut text = format!("Delete session: {name}\nID: {id}\n\n{files}\n\n");
         for (i, label) in [
             "Keep",
             "Delete conversation; keep files",
@@ -386,13 +404,12 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
                 .into(),
         );
     }
-    lines.push(picker.notice.clone().unwrap_or_else(|| {
-        picker
-            .entries
-            .get(picker.selected)
-            .map(|entry| format!("Selected: {}", entry.label))
-            .unwrap_or_else(|| "Esc keeps the current room and draft.".into())
-    }));
+    if let Some(entry) = picker.entries.get(picker.selected) {
+        lines.push(format!("Selected: {}", entry.label));
+    }
+    if let Some(notice) = &picker.notice {
+        lines.push(notice.clone());
+    }
     if let Some(entry) = picker.entries.get(picker.selected) {
         lines.push(format!(
             "Session ID: {}",

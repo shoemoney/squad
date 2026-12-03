@@ -386,7 +386,7 @@ pub async fn run_started_navigable(
     app.session_name = navigation
         .as_ref()
         .zip(session_id.as_deref())
-        .map(|(n, id)| n.name(id));
+        .and_then(|(n, id)| n.title(id));
     app.session_id = session_id;
     app.tips_enabled = config.tips;
     app.configure_guidance(&config.data_dir, config.guided_menus);
@@ -484,7 +484,7 @@ pub async fn run_started_navigable(
                     next.input = input;
                     next.quotes = quotes;
                 }
-                next.session_name = Some(navigation.name(&target));
+                next.session_name = navigation.title(&target);
                 next.session_id = Some(target);
                 next.session_navigation = Some(navigation.clone());
                 next.session_picker = None;

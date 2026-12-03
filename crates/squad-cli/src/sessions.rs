@@ -809,15 +809,31 @@ fn rebuild(
 }
 
 fn allocate(root: &Path) -> Result<Session, RoomError> {
-    let id = uuid::Uuid::now_v7().to_string();
-    let data_dir = root.join("sessions").join(&id);
     private_dir(&root.join("sessions"))?;
-    private_dir(&data_dir)?;
-    Ok(Session {
-        id,
-        data_dir,
-        notices: Vec::new(),
-    })
+    loop {
+        let id = uuid::Uuid::now_v7().to_string();
+        if root.join("deleted-sessions").join(&id).exists() {
+            continue;
+        }
+        let data_dir = root.join("sessions").join(&id);
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        match builder.create(&data_dir) {
+            Ok(()) => {
+                return Ok(Session {
+                    id,
+                    data_dir,
+                    notices: Vec::new(),
+                });
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(data_error(&data_dir, error)),
+        }
+    }
 }
 fn private_database(path: &Path) -> Result<(), RoomError> {
     #[cfg(unix)]
@@ -952,7 +968,7 @@ fn is_deleted(dir: &Path) -> bool {
         })
         .unwrap_or(false)
 }
-fn session_name(dir: &Path) -> String {
+fn custom_name(dir: &Path) -> Option<String> {
     crate::export::open_readonly(dir)
         .and_then(|db| {
             db.query_row(
@@ -963,6 +979,9 @@ fn session_name(dir: &Path) -> String {
         })
         .ok()
         .flatten()
+}
+fn session_name(dir: &Path) -> String {
+    custom_name(dir)
         .unwrap_or_else(|| first_prompt(dir).unwrap_or_else(|_| "(prompt unavailable)".into()))
 }
 fn session_mode(dir: &Path) -> String {
@@ -1002,7 +1021,8 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
             "No such session.",
         ));
     }
-    let db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
+    let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
+    squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::rename(&db, name).map_err(unavailable)
 }
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
@@ -1015,6 +1035,7 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     let archive = root.join("deleted-sessions").join(&session.id);
     private_dir(&archive)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
+    squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
     db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
         .map_err(unavailable)?;
@@ -1268,6 +1289,9 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
         delete(&self.root, id, with_files)
             .map(|_| ())
             .map_err(|e| e.message)
+    }
+    fn title(&self, id: &str) -> Option<String> {
+        custom_name(&self.root.join("sessions").join(id))
     }
     fn name(&self, id: &str) -> String {
         session_name(&self.root.join("sessions").join(id))

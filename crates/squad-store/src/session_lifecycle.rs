@@ -68,5 +68,35 @@ mod tests {
             1
         );
     }
+    #[test]
+    fn failed_delete_rolls_back_rows_and_tombstone() {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        super::rename(&db, "Keep name").unwrap();
+        db.execute_batch("CREATE TABLE scratch(value TEXT); INSERT INTO scratch VALUES ('keep'); CREATE TRIGGER refuse_delete BEFORE DELETE ON scratch BEGIN SELECT RAISE(ABORT,'fixture failure'); END;").unwrap();
+        assert!(super::delete(&mut db).is_err());
+        assert_eq!(
+            db.query_row("SELECT deleted FROM session_lifecycle", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            db.query_row("SELECT name FROM session_lifecycle", [], |r| r
+                .get::<_, String>(0))
+                .unwrap(),
+            "Keep name"
+        );
+        assert_eq!(
+            db.query_row("SELECT value FROM scratch", [], |r| r.get::<_, String>(0))
+                .unwrap(),
+            "keep"
+        );
+        assert_eq!(
+            db.query_row("PRAGMA foreign_keys", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+    }
     use rusqlite::Connection;
 }

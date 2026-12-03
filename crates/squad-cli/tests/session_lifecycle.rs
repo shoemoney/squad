@@ -15,7 +15,10 @@ fn cli(root: &Path, args: &[&str]) -> Output {
         .unwrap()
 }
 fn create(root: &Path) -> squad_cli::sessions::Session {
-    squad_cli::sessions::select(&root.join("data"), None, true).unwrap()
+    let session = squad_cli::sessions::select(&root.join("data"), None, true).unwrap();
+    let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+    squad_store::schema::migrate(&mut db).unwrap();
+    session
 }
 #[test]
 fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions() {
@@ -23,6 +26,9 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
     let first = create(root.path());
     let second = create(root.path());
     let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
+    db.execute_batch("DROP TABLE session_lifecycle; PRAGMA user_version=26;")
+        .unwrap();
+    db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(1,'original','main',1,1,'user.message','request','me','[\"me\"]','{\"text\":\"Original question\"}','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z',1,0,1)", []).unwrap();
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0)", []).unwrap();
     drop(db);
     std::fs::write(first.data_dir.join("result.md"), "saved result").unwrap();
@@ -40,6 +46,16 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
         serde_json::from_slice::<serde_json::Value>(&renamed.stdout).unwrap()["type"],
         "session.updated"
     );
+    let unchanged = rusqlite::Connection::open(first.data_dir.join("squad.db")).unwrap();
+    assert_eq!(
+        unchanged
+            .query_row("SELECT payload FROM events WHERE id='original'", [], |r| {
+                r.get::<_, String>(0)
+            })
+            .unwrap(),
+        "{\"text\":\"Original question\"}"
+    );
+    drop(unchanged);
     for args in [
         vec!["sessions", "--json"],
         vec!["sessions", "list", "--json"],
@@ -107,7 +123,9 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].id, second.id);
     assert_eq!(
-        cli(root.path(), &["-r", &first.id, "export"]).status.code(),
+        cli(root.path(), &["-r", &first.id, "export", "room"])
+            .status
+            .code(),
         Some(4)
     );
     assert_eq!(
