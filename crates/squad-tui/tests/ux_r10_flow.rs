@@ -285,3 +285,80 @@ fn backing_out_of_attack_participants_restores_original_unwrapped_material() {
         Some(squad_tui::guided::Screen::Input(..))
     ));
 }
+
+#[test]
+fn saved_material_never_intercepts_the_committed_pause_default() {
+    for case in 0..6 {
+        let mut a = app();
+        a.guided.screen = None;
+        a.focus_input = true;
+        a.session.followup_cards.insert(
+            MessageId::new(),
+            FollowupDisplay {
+                message: "Earlier saved task".into(),
+                attachment: "Retained material".into(),
+                rows: vec![],
+            },
+        );
+        let contest_id = ContestId::new();
+        match case {
+            0 | 1 => {
+                let eligible = vec!["alpha".parse().unwrap(), "beta".parse().unwrap()];
+                a.session.snapshot.context.roster = eligible.clone();
+                a.session.snapshot.context.pending_pick = Some(PendingPick {
+                    contest_id,
+                    mode: if case == 0 {
+                        QuestionFirstMode::Debate
+                    } else {
+                        QuestionFirstMode::Grill
+                    },
+                    eligible,
+                });
+            }
+            2 => {
+                let state = ContestState::Census(census::CensusState {
+                    contest_id,
+                    state_version: 2,
+                    status: census::CensusStatus::WaitingForPlan,
+                    pass: 1,
+                    plan_version: 1,
+                    step_id: Some(StepId::new()),
+                    artifact_event_ids: vec![],
+                    unfinished_work_ids: vec![],
+                    terminal_reason: None,
+                });
+                a.session.snapshot.context.active_contest = Some(state.clone());
+                a.session.contests.entry(contest_id).or_default().state = Some(state);
+            }
+            _ => {
+                a.session.snapshot.context.pending_human = Some(PendingHuman {
+                    contest_id,
+                    kind: [
+                        ContestKind::Readback,
+                        ContestKind::Debugging,
+                        ContestKind::BassAckwardsPrd,
+                    ][case - 3],
+                    state_version: 2,
+                    step_id: StepId::new(),
+                    prompt: "Review this result".into(),
+                    items: vec!["one".into()],
+                    choices: vec![],
+                    outcome_labels: vec!["O1".into()],
+                    answers: Default::default(),
+                })
+            }
+        }
+        assert!(squad_tui::pause::continuation(&a.session.snapshot.context).is_some());
+        key(&mut a, KeyCode::Enter);
+        assert!(
+            a.transient.is_none(),
+            "case {case}: saved details intercepted the pause"
+        );
+        let expected = match case {
+            0 | 1 => matches!(a.pending, Some(Request::ContestPick { .. })),
+            2 => matches!(a.pending, Some(Request::CensusContinue { .. })),
+            _ => matches!(a.pending, Some(Request::HumanAnswer { text: None, .. })),
+        };
+        assert!(expected, "case {case}: {:?}", a.notice);
+    }
+}

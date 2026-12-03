@@ -11,7 +11,7 @@ All notable changes to Squad will be documented in this file, following
 - Preserve literal links, paths, addresses and cited case numbers while formatting internal writer labels.
 
 - Count each mode’s accepted output in saved and result-menu summaries, humanize coverage labels, use one-based case labels, and keep Tune diffs in valid fenced code blocks.
-- Keep help above discard and other modal choices; preserve their state while help owns input. Give live participant picks, Census plan pauses and human review steps explicit Enter defaults, accept guided fenced attack material, and shorten prose summaries at word boundaries.
+- Keep help above discard and other modal choices; preserve their state while help owns input. Give live participant picks, Census plan pauses and human review steps explicit Enter defaults ahead of old saved-material details, accept guided fenced attack material, and shorten prose summaries at word boundaries.
 
 - Guard all 19 result writers with healthy and failed-member offline runs, keep saved Run details short, and round displayed scores with explicit units.
 
