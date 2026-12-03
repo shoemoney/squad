@@ -7,5 +7,16 @@
     "passed_runs": [
       "hard-limits/storage-isolation/single-large-probe/verification-05"
     ]
+  },
+  "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context": {
+    "reason": "Growing saved-history replay across every menu follow-up shares CPU and memory bandwidth with other heavy tests; preserve original 45s TOTAL settle caps and reserve all nextest slots.",
+    "failed_runs": [
+      "hard-limits/unisolated/verification-05",
+      "hard-limits/final-attempt-01/verification-02"
+    ],
+    "passed_runs": [
+      "hard-limits/final-attempt-01/verification-01",
+      "hard-limits/storage-isolation/concurrent-probe/verification-05"
+    ]
   }
 }
