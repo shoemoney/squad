@@ -1,0 +1,20 @@
+{
+  "before_source": "0ca285310373e93d53f6a941007ab67dc08debd5",
+  "after_source": "129207c8522c0e9c3f143f24fca7816900775444",
+  "merged_integration": "185f999906736066b93f03e3f3150814e449c85c",
+  "geometry": "80x24",
+  "host": "reek, macOS Apple Silicon",
+  "capture": "review-kit PTY ANSI/text; no native screenshots or raster substitutes",
+  "native_limits": [
+    "CGPreflightScreenCaptureAccess returned false",
+    "Terminal Automation launch timed out after 15 seconds; profile checks unverified",
+    "UUID-owned Terminal window cleanup also timed out; no unowned window was closed."
+  ],
+  "binaries": {
+    "before": "d200ebf560583c4562e31dcc766ee9407fc4a45a4be0c6c17248486c79b68674",
+    "after": "86b16aa7110c4bbc62634db87b4158b30eb820c8907356df78195ffabc1df0c2"
+  },
+  "provider_sha256": "029df31dbc9a3647a2b2ef47ea2a9883b0ac69c980b7a01793c2c141b5400eaf",
+  "safety": "Kit-only synthetic provider, env -i, private HOME, --env-file /dev/null; no real provider calls",
+  "gate_source": "129207c8522c0e9c3f143f24fca7816900775444"
+}

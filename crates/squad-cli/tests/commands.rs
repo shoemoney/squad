@@ -145,7 +145,7 @@ async fn bound_commands_only_report_real_provider_output() {
     assert_eq!(
         String::from_utf8_lossy(&output.stderr).trim(),
         format!(
-            "Full-screen UI unavailable: plain mode, TERM=dumb, or no interactive TTY. {} Use squad run plan for a saved PRD.",
+            "Full-screen UI unavailable: no interactive TTY. {}",
             squad_cli::onboarding::TERMINAL_HELP
         )
     );

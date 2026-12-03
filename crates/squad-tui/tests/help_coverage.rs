@@ -385,6 +385,38 @@ fn every_binding_drives_real_dispatch() {
     {
         let mut a = app();
         a.focus_input = false;
+        if binding.context == Some(HelpContext::ResultReader) {
+            use squad_tui::widgets::menu::{Menu, OptionRow};
+            a.now_what.menu = Some(Menu::new(
+                vec!["Result".into()],
+                vec![OptionRow {
+                    key: 'v',
+                    label: "Read".into(),
+                    compact_label: None,
+                    description: "Read retained result".into(),
+                    action: squad_tui::now_what::Action::Read,
+                    price: None,
+                }],
+                0,
+            ));
+            let mut renderer = squad_tui::markdown::MarkdownRenderer::new();
+            renderer.update("keys", &"Line\n\n".repeat(100), true, 80);
+            a.now_what.reader_markdown = Some(renderer);
+            a.now_what.reader_height = 22;
+            a.now_what.read_scroll = 10;
+            a.now_what.reading = true;
+            a.handle(
+                Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
+                Duration::ZERO,
+            );
+            assert!(a.now_what.reading);
+            assert!(a.help.is_none() && a.pending.is_none());
+            assert_eq!(
+                a.now_what.read_scroll,
+                if binding.action == Action::End { 78 } else { 0 }
+            );
+            continue;
+        }
         match binding.action {
             Action::Guidance => {}
             Action::Palette => {}

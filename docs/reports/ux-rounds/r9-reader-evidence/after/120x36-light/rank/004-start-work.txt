@@ -1,0 +1,36 @@
+ SQUAD / impact for effort Items: Fix data
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.85 · remaining $199.14
+member0 · 0           CONTEST
+thinking                RANK
+member1 · 1             comparing
+ready                   COMPARING 7 judgments returned
+member2 · 2
+ready
+member3 · 3
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -515,6 +515,38 @@ pub const BINDINGS: &[Binding] = &[
         action: Action::MenuChoice,
         description: "Write or revise the PRD in a result menu",
     },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "Home",
+        code: KeyCode::Home,
+        modifiers: M::NONE,
+        action: Action::Up,
+        description: "Start of document",
+    },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "g",
+        code: KeyCode::Char('g'),
+        modifiers: M::NONE,
+        action: Action::Up,
+        description: "Start of document",
+    },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "End",
+        code: KeyCode::End,
+        modifiers: M::NONE,
+        action: Action::End,
+        description: "End of document",
+    },
+    Binding {
+        context: Some(HelpContext::ResultReader),
+        key: "G",
+        code: KeyCode::Char('G'),
+        modifiers: M::SHIFT,
+        action: Action::End,
+        description: "End of document",
+    },
 ];
 pub fn key(action: Action) -> &'static str {
     hint(action).0

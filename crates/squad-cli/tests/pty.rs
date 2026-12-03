@@ -2121,9 +2121,12 @@ async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
         // the partial credential: the fixture accepts only this synthetic value.
         pty.send(b"key\r");
         pty.wait_for("model selection", |screen| {
+            let text = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             screen.contains("Choose models")
                 && screen.contains("FREE")
                 && screen.contains("need credits")
+                && text.contains("> [x] super")
+                && text.contains("super OpenRouter ID:")
         });
         let before_move = pty.contents();
         let initial = before_move.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -2639,10 +2642,12 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
 fn dumb_terminal_refuses_fullscreen_before_configuration() {
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[("TERM", "dumb")]);
-    assert_eq!(pty.wait_exit().exit_code(), 2);
+    assert_eq!(pty.wait_exit().exit_code(), 0);
     let raw = pty.raw();
     let text = String::from_utf8_lossy(&raw);
-    assert!(text.contains("Full-screen UI unavailable"));
+    assert!(text.contains("Plain mode has no interactive menus yet"));
+    assert!(!text.contains("open a terminal"));
+    assert!(text.contains("squad modes"));
     assert!(text.contains("squad run plan"));
     assert!(!text.contains("\x1b[?1049h"));
     assert!(!root.path().join("data").exists());

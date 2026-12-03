@@ -13,7 +13,7 @@ No members · /models to choose
    Already raised: 1
    • @alpha, before revision round 1: The plan has no peak-demand limit.
    • @beta, after revision round 2: The revision still leaves overload
-   unbounded.
+     unbounded.
    REVISED PLAN
    Authenticate requests; stage release; monitor capacity.
    What the revision fixed

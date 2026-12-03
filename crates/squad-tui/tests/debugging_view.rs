@@ -120,7 +120,7 @@ async fn composed_differential_greys_only_eliminated_rows() {
         let caps = TerminalCaps::resolve(
             |k| match k {
                 "SQUAD_FX" => Some("off".into()),
-                // This assertion checks the unquantized dark-palette swatch.
+                // This assertion checks the theme's unquantized quiet-text pair.
                 "COLORTERM" => Some("truecolor".into()),
                 _ => None,
             },
@@ -130,6 +130,13 @@ async fn composed_differential_greys_only_eliminated_rows() {
         .unwrap();
         let mut app = App::new(caps);
         app.session.restore(snapshot);
+        let quiet = app
+            .theme
+            .quiet_chrome()
+            .fg
+            .expect("explicit quiet foreground");
+        let background = app.theme.body().bg.expect("explicit background");
+        assert!(matches!(quiet, Color::Rgb(..)));
         let mut terminal = Terminal::new(TestBackend::new(140, 60)).unwrap();
         terminal
             .draw(|f| ui::render(&mut app, f, Duration::ZERO))
@@ -146,11 +153,10 @@ async fn composed_differential_greys_only_eliminated_rows() {
                 })
                 .expect("differential row missing");
             for offset in 0..text.len() as u16 {
-                assert_eq!(
-                    buffer[(x + offset, y)].fg == Color::DarkGray,
-                    dim,
-                    "{kind}/{text}"
-                );
+                let cell = &buffer[(x + offset, y)];
+                assert_eq!(cell.fg == quiet, dim, "{kind}/{text}");
+                assert!(matches!(cell.fg, Color::Rgb(..)), "{kind}/{text}");
+                assert_eq!(cell.bg, background, "{kind}/{text}");
             }
         }
     }

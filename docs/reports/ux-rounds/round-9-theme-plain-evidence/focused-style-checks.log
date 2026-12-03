@@ -1,0 +1,87 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-r9-theme-pla-f273241800ca3834/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-r9-theme-pla-f273241800ca3834/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-r9-theme-pla-f273241800ca3834/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.05s
+     Running tests/debugging_view.rs (/Users/shoemoney/squad-targets/r9-theme/debug/build/squad-tui/31a9a920602dd200/out/debugging_view-31a9a920602dd200)
+
+running 4 tests
+test discovery_uses_the_enabled_switch ... ok
+test settled_reason_is_readable ... ok
+test committed_state_is_idempotent_and_pending_shape_is_visible ... ok
+test composed_differential_greys_only_eliminated_rows ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/legacy_theme_snapshot.rs (/Users/shoemoney/squad-targets/r9-theme/debug/build/squad-tui/f8f4d4a7eb2d7791/out/legacy_theme_snapshot-f8f4d4a7eb2d7791)
+
+running 1 test
+test dark_light_and_mono_cells_match_the_readable_style_contract_at_every_colour_depth ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/theme_contrast.rs (/Users/shoemoney/squad-targets/r9-theme/debug/build/squad-tui/10844e74dc0fc62d/out/theme_contrast-10844e74dc0fc62d)
+
+running 3 tests
+test every_builtin_is_a_concrete_custom_theme_parent_including_mono ... ok
+test selection_has_a_text_marker_in_every_theme_and_without_color ... ok
+test every_theme_semantic_pair_is_explicit_and_meets_contrast ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/ux_r4_terminal.rs (/Users/shoemoney/squad-targets/r9-theme/debug/build/squad-tui/66cf6bd96d00cdf8/out/ux_r4_terminal-66cf6bd96d00cdf8)
+
+running 39 tests
+test a_failed_write_says_the_copy_did_not_happen ... ok
+test ansi16_dark_never_emits_plain_blue_foreground ... ok
+test composer_history::clearing_a_recalled_entry_ends_the_recall ... ok
+test composer_history::editing_a_recalled_entry_keeps_the_recall_and_its_draft ... ok
+test a_signal_ends_the_loop_through_the_normal_quit_and_is_reported ... ok
+test a_split_background_reply_leaves_the_composer_empty ... ok
+test dark_frames_use_explicit_quiet_text_and_mono_keeps_faint ... ok
+test light_frames_carry_no_faint_text_and_quiet_text_is_a_real_grey ... ok
+test local_clipboard::a_failing_or_missing_tool_is_reported_not_called_copied ... ok
+test local_clipboard::a_temporarily_busy_executable_starts_when_its_writer_closes ... ok
+test local_clipboard::a_tool_that_hangs_is_given_up_on_and_never_blocks_for_long ... ok
+test local_clipboard::linux_prefers_wayland_then_xclip_then_xsel ... ok
+test local_clipboard::macos_uses_pbcopy ... ok
+test local_clipboard::over_ssh_the_clipboard_is_the_other_machines_so_osc52_is_used ... ok
+test local_clipboard::the_text_reaches_the_tool_on_stdin_and_success_means_exit_zero ... ok
+test panels_share_one_rounded_quiet_frame_in_every_theme ... ok
+test split_background_reply::a_character_that_cannot_be_part_of_the_reply_ends_the_discarding_and_is_the_users ... ok
+test split_background_reply::a_users_own_alt_bracket_then_typing_is_still_replayed_intact ... ok
+test split_background_reply::an_st_terminated_tail_is_discarded_too ... ok
+test split_background_reply::nothing_is_discarded_forever ... ok
+test split_background_reply::the_late_tail_of_a_split_reply_never_reaches_the_composer ... ok
+test start_here_is_as_tall_as_its_content ... ok
+test a_copy_request_is_written_to_the_terminal ... ok
+test copy_through_the_loop::a_failing_tool_falls_back_to_osc52_and_says_so ... ok
+test copy_through_the_loop::a_working_tool_gets_the_text_and_the_notice_says_copied ... ok
+test terminal_restoration::pty_panic_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_room_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_startup_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_startup_child_without_a_runtime ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::a_panic_restores_the_terminal_before_its_message_is_printed ... ok
+test terminal_restoration::a_signal_before_the_event_loop_starts_still_restores_the_terminal ... ok
+test terminal_restoration::sighup_restores_the_terminal_and_exits_129 ... ok
+test terminal_restoration::a_signal_during_the_startup_screen_restores_the_terminal_with_no_runtime_yet ... ok
+test the_focused_pane_is_marked_in_every_theme ... ok
+test the_preflight_panel_is_the_only_place_that_asks_for_y_or_n ... ok
+test too_small_screen_centres_recovery_and_marks_the_default_action ... ok
+test terminal_restoration::sigint_restores_the_terminal_and_exits_130 ... ok
+test terminal_restoration::sigquit_restores_the_terminal_and_exits_131 ... ok
+test terminal_restoration::sigterm_restores_the_terminal_and_exits_143 ... ok
+
+test result: ok. 35 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 7.23s
+
