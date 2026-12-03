@@ -390,6 +390,7 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
     };
     let lines = d.lines();
     let mut findings = vec![];
+    let mut reported_edges = BTreeSet::new();
     for producer in &lines {
         let captured = pattern.captures(&producer.text);
         let deliverable = producer
@@ -412,6 +413,7 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
                     && format!(" {} ", normalize(&consumer.precondition))
                         .contains(&format!(" {artifact} "))
                     && !consumer.depends_on.iter().any(|id| id == p)
+                    && reported_edges.insert((c.to_owned(), p.to_owned()))
                 {
                     findings.push(format!("{c} consumes {artifact} created by {p}; list {p} in dependsOn so the consumer is at a later level."));
                 }
@@ -980,5 +982,12 @@ mod quality_regressions {
             1
         );
         assert!(done.single_source.is_empty());
+    }
+    #[test]
+    fn captured_producer_diagnostics_cover_each_missing_edge_once() {
+        let f = captured();
+        let d = serde_json::from_value(f["document"].clone()).unwrap();
+        // The same ladder/store producer must not consume two diagnostic slots.
+        assert_eq!(dependency_findings(&d).len(), 6);
     }
 }

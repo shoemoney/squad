@@ -91,12 +91,12 @@ impl ExecutorSubmit for QualitySubmit {
                         rejected_output: body.to_string(),
                         validation_errors: findings
                             .into_iter()
-                            .take(5)
+                            .take(8)
                             .map(|f| {
                                 f.chars()
                                     .scan(0, |bytes, c| {
                                         *bytes += c.len_utf8();
-                                        (*bytes <= 300).then_some(c)
+                                        (*bytes <= 200).then_some(c)
                                     })
                                     .collect()
                             })
