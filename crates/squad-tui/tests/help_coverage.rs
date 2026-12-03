@@ -239,57 +239,62 @@ fn help_references_follow_inventories_and_current_values() {
 }
 
 #[test]
-fn question_marks_belong_to_every_text_editor() {
-    for field in [
-        "empty composer",
-        "composer",
-        "search",
-        "export",
-        "save",
-        "pick",
-        "answer",
-    ] {
-        let mut a = app();
-        if field == "composer" {
-            let _ = a.input.apply(EditorAction::Insert("why".into()));
+fn every_printable_ascii_character_belongs_to_every_text_editor() {
+    for byte in b' '..=b'~' {
+        let character = byte as char;
+        for field in [
+            "empty composer",
+            "composer",
+            "search",
+            "export",
+            "save",
+            "pick",
+            "answer",
+        ] {
+            let mut a = app();
+            if field == "composer" {
+                let _ = a.input.apply(EditorAction::Insert("why".into()));
+            }
+            if field == "search" {
+                a.open_search();
+            }
+            if field == "export" || field == "save" {
+                a.export_path = Some(Default::default());
+            }
+            if field == "pick" {
+                a.session.snapshot.context.pending_pick =
+                    Some(squad_protocol::parser::PendingPick {
+                        contest_id: squad_protocol::ContestId::new(),
+                        mode: squad_protocol::parser::QuestionFirstMode::Debate,
+                        eligible: vec![],
+                    });
+            }
+            if field == "answer" {
+                a.session.snapshot.context.pending_human =
+                    Some(squad_protocol::parser::PendingHuman {
+                        contest_id: squad_protocol::ContestId::new(),
+                        kind: squad_protocol::ContestKind::Tune,
+                        state_version: 1,
+                        step_id: squad_protocol::StepId::new(),
+                        prompt: "Answer".into(),
+                        items: vec![],
+                        choices: vec![],
+                        outcome_labels: vec![],
+                        answers: Default::default(),
+                    });
+            }
+            press(&mut a, KeyCode::Char(character));
+            assert!(a.help.is_none(), "{field}");
+            if let Some(path) = &a.export_path {
+                assert_eq!(path.text(), character.to_string());
+            } else if field == "search" {
+                assert_eq!(a.search.query, character.to_string());
+            } else {
+                assert!(a.input.text().ends_with(character), "{field}");
+            }
+            press(&mut a, KeyCode::F(1));
+            assert!(a.help.is_some(), "{field}");
         }
-        if field == "search" {
-            a.open_search();
-        }
-        if field == "export" || field == "save" {
-            a.export_path = Some(Default::default());
-        }
-        if field == "pick" {
-            a.session.snapshot.context.pending_pick = Some(squad_protocol::parser::PendingPick {
-                contest_id: squad_protocol::ContestId::new(),
-                mode: squad_protocol::parser::QuestionFirstMode::Debate,
-                eligible: vec![],
-            });
-        }
-        if field == "answer" {
-            a.session.snapshot.context.pending_human = Some(squad_protocol::parser::PendingHuman {
-                contest_id: squad_protocol::ContestId::new(),
-                kind: squad_protocol::ContestKind::Tune,
-                state_version: 1,
-                step_id: squad_protocol::StepId::new(),
-                prompt: "Answer".into(),
-                items: vec![],
-                choices: vec![],
-                outcome_labels: vec![],
-                answers: Default::default(),
-            });
-        }
-        press(&mut a, KeyCode::Char('?'));
-        assert!(a.help.is_none(), "{field}");
-        if let Some(path) = &a.export_path {
-            assert_eq!(path.text(), "?");
-        } else if field == "search" {
-            assert_eq!(a.search.query, "?");
-        } else {
-            assert!(a.input.text().ends_with('?'), "{field}");
-        }
-        press(&mut a, KeyCode::F(1));
-        assert!(a.help.is_some(), "{field}");
     }
     assert!(help::bindings::key_strip(true).contains("F1 help"));
     assert!(help::bindings::key_strip(false).contains("? help"));
@@ -750,7 +755,7 @@ fn diagnostics_and_budget_explain_visible_counters() {
 }
 
 #[test]
-fn composer_help_includes_active_mode_and_phase() {
+fn active_mode_help_includes_stage_and_phase() {
     use squad_protocol::*;
     let mut a = app();
     a.session.snapshot.context.active_contest = Some(ContestState::Generic(GenericContestState {
@@ -764,7 +769,7 @@ fn composer_help_includes_active_mode_and_phase() {
     }));
     press(&mut a, KeyCode::F(1));
     let h = a.help.unwrap();
-    assert_eq!(h.context, HelpContext::Composer);
+    assert_eq!(h.context, HelpContext::Rank);
     assert_eq!(h.mode, Some(HelpContext::Rank));
     let n = h.notice.unwrap();
     assert!(n.contains("Now running: Rank mode · Comparing"), "{n}");
@@ -908,7 +913,7 @@ fn help_coverage_healthy_accounting_and_live_completion() {
         }),
         1,
     ));
-    assert_eq!(a.help_context(), HelpContext::Composer);
+    assert_eq!(a.help_context(), HelpContext::Survey);
     press(&mut a, KeyCode::F(1));
     assert!(
         a.help
@@ -1220,7 +1225,7 @@ fn help_coverage_search_ranks_exact_keys_and_commands() {
     terminal
         .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
         .unwrap();
-    assert!(text(&terminal).contains("no matches · Backspace to edit"));
+    assert!(text(&terminal).contains("> [Enter] Clear search · Backspace to edit"));
     assert!(!text(&terminal).contains("Enter open topic"));
     h.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
     assert_eq!(h.filter, "no-such-help-topi");
@@ -1330,7 +1335,7 @@ fn help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not()
         }),
         1,
     ));
-    assert_eq!(a.help_context(), HelpContext::Composer);
+    assert_eq!(a.help_context(), HelpContext::Survey);
     let record: UsageRecord = serde_json::from_value(serde_json::json!({
         "workId": work, "attempt":1, "target":Target::Member("alice".parse().unwrap()),
         "contextId":"member:alice", "model":"fixture/alice", "startedAt":"2026-11-29T00:00:00Z",
@@ -1353,7 +1358,7 @@ fn help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not()
         .snapshot
         .events
         .push(help_event(EnvelopePayload::UsageRecord(settled), 3));
-    assert_eq!(a.help_context(), HelpContext::Composer);
+    assert_eq!(a.help_context(), HelpContext::Survey);
 }
 
 #[test]
@@ -1525,7 +1530,8 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
         assert!(help::topic(phase.context).summary.contains("Choose it"));
         assert!(!phase.label.contains('_'));
         let mut a = app();
-        a.focus_input = false;
+        a.focus_input = true;
+        a.session.last_error = Some("Previous stage error".into());
         a.session.snapshot.context.active_contest = Some(squad_protocol::ContestState::Generic(
             squad_protocol::GenericContestState {
                 contest_id: squad_protocol::ContestId::new(),
@@ -1538,12 +1544,20 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
                 terminal_reason: None,
             },
         ));
+        let running = squad_tui::widgets::contest_status::outcome(
+            a.session.snapshot.context.active_contest.as_ref().unwrap(),
+        ) == squad_tui::widgets::contest_status::RunOutcome::Running;
+        if !running {
+            a.focus_input = false;
+            a.session.last_error = None;
+        }
         assert_eq!(a.help_context(), phase.context);
         press(&mut a, KeyCode::F(1));
         let h = a.help.as_ref().unwrap();
         assert_eq!(h.context, phase.context);
         let notice = h.notice.as_deref().unwrap();
-        if notice.starts_with("Now running:") {
+        if running {
+            assert!(notice.starts_with("Now running:"), "{phase:?}: {notice}");
             assert!(notice.contains(phase.answer), "{phase:?}: {notice}");
         } else {
             assert!(notice.contains("Latest result:"), "{phase:?}: {notice}");
@@ -3319,4 +3333,140 @@ fn help_coverage_small_terminal_keeps_its_own_introduction() {
     let rendered = text(&terminal);
     assert!(rendered.contains("What can I do here?") && rendered.contains("Resize to at least 80"));
     assert!(!rendered.contains("Enter material for Terminal"));
+}
+
+#[test]
+fn printable_ascii_stays_in_palette_help_and_guided_fields() {
+    for byte in b' '..=b'~' {
+        let c = byte as char;
+        for field in ["palette", "help", "material", "participants"] {
+            let mut a = app();
+            match field {
+                "palette" => a.palette = Some(squad_tui::palette::Palette::from_app(&a)),
+                "help" => {
+                    let mut h = HelpState::new(HelpContext::Composer);
+                    h.filtering = true;
+                    h.index_open = true;
+                    a.help = Some(h);
+                }
+                "material" => {
+                    a.guided.screen = Some(squad_tui::guided::Screen::Input(
+                        squad_tui::guided::Door::Build,
+                        "tournament".into(),
+                    ))
+                }
+                _ => {
+                    a.guided.screen = Some(squad_tui::guided::Screen::Participants(
+                        squad_tui::guided::Door::Build,
+                        "tournament".into(),
+                        "brief".into(),
+                    ))
+                }
+            }
+            press(&mut a, KeyCode::Char(c));
+            assert!(!a.quit && a.pending.is_none(), "{field}: {c}");
+            let actual = match field {
+                "palette" => a.palette.as_ref().unwrap().query.clone(),
+                "help" => a.help.as_ref().unwrap().filter.clone(),
+                _ => a.input.text().to_owned(),
+            };
+            assert_eq!(actual, c.to_string(), "{field}");
+        }
+    }
+}
+
+#[test]
+fn empty_palette_enter_restores_actions_and_empty_sessions_enter_starts_work() {
+    let mut help = HelpState::new(HelpContext::Composer);
+    help.filtering = true;
+    help.index_open = true;
+    help.filter = "no-such-topic-zzzz".into();
+    assert!(help.topics().is_empty());
+    assert!(!help.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)));
+    assert!(!help.topics().is_empty());
+    let mut a = app();
+    let mut palette = squad_tui::palette::Palette::from_app(&a);
+    palette.query = "no-such-action-zzzz".into();
+    assert!(palette.matches().is_empty());
+    a.palette = Some(palette);
+    press(&mut a, KeyCode::Enter);
+    assert!(!a.palette.as_ref().unwrap().matches().is_empty());
+    a.palette = None;
+    a.session_picker = Some(Default::default());
+    press(&mut a, KeyCode::Enter);
+    assert!(a.session_picker.is_none());
+    assert_eq!(a.guided.screen, Some(squad_tui::guided::Screen::Start));
+}
+
+#[test]
+fn healthy_patch_has_running_help_until_its_reply_ends() {
+    use squad_protocol::*;
+    let mut a = app();
+    let source = SavedFollowup {
+        mode: FollowupMode::Patch,
+        question: EventId::new(),
+        plan: None,
+        final_entries: vec![],
+        findings: vec![],
+        participants: vec!["alpha".parse().unwrap()],
+        leader: Some("alpha".parse().unwrap()),
+        summary: false,
+    };
+    let trigger = help_event(
+        EnvelopePayload::UserMessage(UserMessage {
+            input: UserMessageInput {
+                message_id: MessageId::new(),
+                text: Text::new(format!(
+                    "{SAVED_FOLLOWUP_PREFIX}{}",
+                    serde_json::to_string(&source).unwrap()
+                ))
+                .unwrap(),
+                quote: None,
+                reply_to: None,
+                tournament_entry_tokens: None,
+            },
+            body: "Patch the saved plan".into(),
+            resolved_quotes: vec![],
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+        1,
+    );
+    let work = WorkStateEvent {
+        work_id: WorkId::new(),
+        trigger_event_id: trigger.base.id,
+        target: Target::Member("alpha".parse().unwrap()),
+        context_id: ContextId("member:alpha".into()),
+        attempt: 1,
+        status: WorkStatus::Running,
+        error: None,
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+    };
+    let mut snapshot = a.session.snapshot.clone();
+    snapshot.events = vec![
+        trigger,
+        help_event(EnvelopePayload::WorkState(work.clone()), 2),
+    ];
+    a.session.restore(snapshot.clone());
+    a.session.last_error = Some("An earlier stage failed".into());
+    assert_eq!(a.help_context(), HelpContext::PatchRunning);
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(
+        a.help.as_ref().unwrap().display_context(),
+        HelpContext::PatchRunning
+    );
+    let topic = help::topic(HelpContext::PatchRunning);
+    assert!(topic.summary.contains("seconds to a few minutes"));
+    assert!(topic.summary.contains("finding ledger"));
+    press(&mut a, KeyCode::Esc);
+    let mut done = work;
+    done.status = WorkStatus::Completed;
+    snapshot
+        .events
+        .push(help_event(EnvelopePayload::WorkState(done), 3));
+    a.session.restore(snapshot);
+    assert_ne!(a.help_context(), HelpContext::PatchRunning);
 }

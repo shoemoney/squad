@@ -191,6 +191,19 @@ pub struct SavedSetup {
 fn stopped(event: &Event) -> bool {
     matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (bindings::matches(key, Action::Escape) || bindings::matches(key, Action::Quit)))
 }
+fn append_key_text(text: &mut String, key: &crossterm::event::KeyEvent) -> bool {
+    if key.kind != KeyEventKind::Release
+        && !key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+        && let KeyCode::Char(c) = key.code
+    {
+        text.push(c);
+        return true;
+    }
+    false
+}
+
 fn setup_quit(event: &Event) -> bool {
     stopped(event)
         || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == bindings::QUIT_LETTER)
@@ -350,8 +363,24 @@ pub async fn run(
     existing: Option<&SquadConfig>,
     reuse_session: bool,
 ) -> Result<Option<SavedSetup>, String> {
+    run_with_min_context(options, environment, existing, reuse_session, None).await
+}
+pub async fn run_with_min_context(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+    reuse_session: bool,
+    minimum_context: Option<u64>,
+) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
-    let result = run_inner(options, environment, existing, reuse_session).await;
+    let result = run_inner(
+        options,
+        environment,
+        existing,
+        reuse_session,
+        minimum_context,
+    )
+    .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
         println!("No setup changes were saved. Run squad again when you are ready.");
     }
@@ -362,6 +391,7 @@ async fn run_inner(
     environment: &BTreeMap<String, String>,
     existing: Option<&SquadConfig>,
     reuse_session: bool,
+    minimum_context: Option<u64>,
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -519,8 +549,7 @@ async fn run_inner(
             match input {
                 Event::Paste(text) => key.extend(text.chars().filter(|c| !c.is_control())),
                 Event::Key(event) if event.kind != KeyEventKind::Release => match event.code {
-                    bindings::QUIT_LETTER if key.is_empty() => return Ok(None),
-                    bindings::OPEN_KEY_PAGE if key.is_empty() => {
+                    bindings::OPEN_KEY_PAGE if event.modifiers.contains(KeyModifiers::ALT) => {
                         status = open_key_page();
                         tone = Tone::Plain;
                     }
@@ -528,9 +557,7 @@ async fn run_inner(
                         status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc opens Quit setup; Enter keeps editing.".into();
                         tone = Tone::Plain;
                     }
-                    KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => {
-                        key.push(c)
-                    }
+                    KeyCode::Char(_) if append_key_text(&mut key, &event) => {}
                     bindings::BACKSPACE => {
                         key.pop();
                     }
@@ -940,6 +967,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let mut picker = Picker::new(candidates, report, free_only);
         restore_picker_selection(&mut picker, existing);
         picker.apply_proven(catalog.proven.clone());
+        if picker.nothing_works() {
+            picker.selected = 0;
+        }
         let prices = catalog_with_help(
             async {
                 tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
@@ -962,6 +992,14 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
             picker.message = "Reply-price lookup cancelled or unavailable. Choose models; normal cost approval still applies before paid work.".into();
         }
+        if let Some(minimum) = minimum_context {
+            apply_context_repair(
+                &mut picker,
+                prices.as_ref().unwrap_or(&Default::default()),
+                minimum,
+                include_paid,
+            );
+        }
         if let Some(prices) = prices {
             for c in &picker.candidates {
                 if c.free {
@@ -982,6 +1020,14 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
         }
 
+        if picker.nothing_works() && minimum_context.is_some() {
+            picker.selected = if include_paid { 2 } else { 3 };
+            picker.message = if include_paid {
+                "No checked replacement fits this step. Use free models ($0) is selected; the paid roster will be replaced only after confirmation.".into()
+            } else {
+                "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
+            };
+        }
         let mut picker_help: Option<squad_tui::widgets::help::HelpState> = None;
         loop {
             let theme = setup_theme(guard.capabilities().background);
@@ -1062,6 +1108,41 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             if let Event::Key(event) = input
                 && event.kind != KeyEventKind::Release
             {
+                if picker.nothing_works() {
+                    match event.code {
+                        KeyCode::Up => picker.selected = picker.selected.saturating_sub(1),
+                        KeyCode::Down => picker.selected = (picker.selected + 1).min(3),
+                        KeyCode::Enter
+                        | KeyCode::Char('r')
+                        | KeyCode::Char('k')
+                        | KeyCode::Char('f')
+                        | KeyCode::Char('b')
+                        | KeyCode::Char('q') => {
+                            let action = match event.code {
+                                KeyCode::Char('r') => 0,
+                                KeyCode::Char('k') => 1,
+                                KeyCode::Char('f') => 2,
+                                KeyCode::Char('b') | KeyCode::Char('q') => 3,
+                                _ => picker.selected,
+                            };
+                            if action == 0 || action == 2 {
+                                if action == 2 {
+                                    free_only = true;
+                                }
+                                force_scan = true;
+                                continue 'setup;
+                            }
+                            if reuse_session && action == 3 {
+                                return Ok(None);
+                            }
+                            validated = false;
+                            key.clear();
+                            continue 'setup;
+                        }
+                        _ => {}
+                    }
+                    continue;
+                }
                 if picker.low_ready() {
                     let choice = match event.code {
                         bindings::EXPERT => {
@@ -1246,6 +1327,85 @@ fn recovery_candidates(
         }
     }
     candidates
+}
+
+fn apply_context_repair(
+    picker: &mut Picker,
+    models: &std::collections::BTreeMap<String, squad_agents::resolver::Model>,
+    minimum: u64,
+    paid: bool,
+) {
+    for (index, result) in picker.results.iter_mut().enumerate() {
+        let fits = models
+            .get(&result.model)
+            .is_some_and(|model| u64::from(model.context_length) >= minimum);
+        if !fits
+            || !picker.proven.contains(&result.model)
+            || result.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady
+        {
+            result.ok = false;
+            result.detail = format!(
+                "No proven context fit: this step needs at least {minimum} tokens. Original material is kept."
+            );
+            picker.checked[index] = false;
+        }
+    }
+    let same_class = picker
+        .results
+        .iter()
+        .filter(|r| r.ok && r.price_known && r.free != paid)
+        .count()
+        >= 3;
+    picker.checked.fill(false);
+    let mut count = 0;
+    for (index, result) in picker.results.iter().enumerate() {
+        if result.ok
+            && result.price_known
+            && count < squad_tui::wizard::DEFAULT_ROSTER_SIZE
+            && (if same_class {
+                result.free != paid
+            } else {
+                result.free
+            })
+        {
+            picker.checked[index] = true;
+            count += 1;
+        }
+    }
+    if let Some(judge) = &mut picker.judge
+        && (!models
+            .get(&judge.model)
+            .is_some_and(|model| u64::from(model.context_length) >= minimum)
+            || !picker.proven.contains(&judge.model))
+    {
+        judge.ok = false;
+    }
+    if same_class && paid {
+        picker.judge = picker
+            .results
+            .iter()
+            .find(|result| result.ok && result.price_known && !result.free)
+            .cloned();
+    }
+    if count < 3 {
+        for result in &mut picker.results {
+            result.ok = false;
+        }
+        picker.checked.fill(false);
+    }
+    picker.low_ready_ack = false;
+    picker.selected = picker
+        .checked
+        .iter()
+        .position(|checked| *checked)
+        .unwrap_or(0);
+    picker.message = if paid && !same_class && count > 0 {
+        "Use the proven free roster ($0 per model reply), replacing the paid roster. Enter saves this price change; Esc goes back.".into()
+    } else {
+        format!(
+            "Proven replacements need at least {minimum} context tokens; Enter saves the selected roster in the same price class."
+        )
+    };
 }
 
 fn restore_picker_selection(picker: &mut Picker, existing: Option<&SquadConfig>) {
@@ -2103,6 +2263,101 @@ mod stale_scan_tests {
                 .expect("recovery returns a picker report instead of a fatal unknown-model error");
             assert!(report.models.iter().any(|m| m.nick == "stale" && !m.ok));
             assert!(report.models.iter().any(|m| m.nick == "healthy" && m.ok));
+        }
+    }
+}
+
+#[cfg(test)]
+mod printable_key_tests {
+    use super::*;
+    #[test]
+    fn every_printable_ascii_character_is_key_text() {
+        for byte in b' '..=b'~' {
+            let key =
+                crossterm::event::KeyEvent::new(KeyCode::Char(byte as char), KeyModifiers::NONE);
+            let mut text = String::new();
+            assert!(!stopped(&Event::Key(key)));
+            assert!(append_key_text(&mut text, &key));
+            assert_eq!(text, (byte as char).to_string());
+        }
+    }
+}
+
+#[cfg(test)]
+mod context_repair_tests {
+    use super::*;
+    #[test]
+    fn small_paid_roster_prefers_larger_proven_paid_then_disclosed_free_then_back() {
+        for paid_available in [true, false] {
+            let mut models = BTreeMap::new();
+            let mut candidates = Vec::new();
+            let mut results = Vec::new();
+            for (prefix, free, context) in [
+                ("small", false, 8192),
+                ("paid", false, if paid_available { 1_000_000 } else { 8192 }),
+                ("free", true, 1_000_000),
+            ] {
+                for index in 0..3 {
+                    let nick = format!("{prefix}{index}");
+                    let id = format!("fixture/{nick}");
+                    models.insert(id.clone(), squad_agents::resolver::Model {
+                        id: id.clone(), context_length: context, output_limit: 65536,
+                        supported_parameters: vec![], reasoning_efforts: vec![],
+                        pricing: serde_json::json!({"prompt":if free {"0"} else {"0.000001"},"completion":if free {"0"} else {"0.000002"}}),
+                    });
+                    candidates.push(PickerCandidate {
+                        id: id.clone(),
+                        nick: nick.clone(),
+                        free,
+                        note: None,
+                        order: candidates.len() as u32,
+                        hidden: false,
+                    });
+                    results.push(PingResult {
+                        nick,
+                        model: id,
+                        free,
+                        price_known: true,
+                        ok: true,
+                        detail: "ready".into(),
+                        response: None,
+                        latency_ms: 0,
+                        cached_age_seconds: None,
+                        readiness: None,
+                    });
+                }
+            }
+            let proven = models.keys().cloned().collect();
+            let mut picker = Picker::new(
+                candidates,
+                squad_core::ping::PingReport {
+                    models: results,
+                    notice: None,
+                },
+                false,
+            );
+            picker.apply_proven(proven);
+            apply_context_repair(&mut picker, &models, 200_000, true);
+            assert!(picker.valid());
+            let selected: Vec<_> = picker
+                .results
+                .iter()
+                .zip(&picker.checked)
+                .filter_map(|(r, checked)| checked.then_some(r))
+                .collect();
+            assert_eq!(selected.len(), 3);
+            assert!(selected.iter().all(|r| r.free != paid_available && models[&r.model].context_length >= 200_000));
+            if paid_available {
+                assert!(picker.judge.as_ref().is_some_and(
+                    |judge| !judge.free && models[&judge.model].context_length >= 200_000
+                ));
+            }
+            if !paid_available {
+                assert!(picker.message.contains("$0") && picker.message.contains("paid roster"));
+            }
+            apply_context_repair(&mut picker, &models, 2_000_000, true);
+            assert!(picker.nothing_works());
+            assert_eq!(picker.count(), 0);
         }
     }
 }

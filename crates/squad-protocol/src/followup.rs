@@ -15,6 +15,21 @@ pub enum FollowupMode {
     DebateRematch,
     RepeatOriginal,
 }
+impl FollowupMode {
+    /// An editable fresh brief when saved references cannot be used again.
+    pub fn editor_prefix(self) -> &'static str {
+        match self {
+            Self::BlowItUp => "@all $blow_it_up ",
+            Self::NegativeNancy => "@all $negative_nancy ",
+            Self::Grill => "@all $grill ",
+            Self::Forge => "@all $forge ",
+            Self::Prd => "@all $bass_ackwards_prd ",
+            Self::TournamentRematch => "@all $tournament ",
+            Self::DebateRematch => "@all $debate ",
+            Self::Patch | Self::Ask | Self::RepeatOriginal => "@all ",
+        }
+    }
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SavedFollowup {
@@ -50,10 +65,19 @@ impl FollowupContent {
             }
             text[..end].to_owned()
         }
-        let budget = byte_budget.saturating_sub(1024);
-        let plan = clip(&extractive_summary(&self.plan), budget / 3);
+        fn excerpt(text: &str, limit: usize) -> String {
+            let summary = extractive_summary(text);
+            // The enclosing context summary already discloses partial coverage.
+            // Spend the small per-section allowance on material, not a second header.
+            let body = summary
+                .split_once('\n')
+                .map_or(summary.as_str(), |(_, body)| body);
+            clip(body, limit)
+        }
+        let budget = byte_budget.saturating_sub(1024.min(byte_budget / 2));
+        let plan = excerpt(&self.plan, budget / 3);
         let question = clip(&self.question, budget / 8);
-        let mut remaining = budget / 2;
+        let mut remaining = if byte_budget >= 1024 { budget / 2 } else { 0 };
         let findings = self.findings.iter().filter_map(|text| {
             // Keep each retained ledger row valid JSON for deterministic exports.
             let compact = serde_json::from_str::<serde_json::Value>(text).ok().map(|v| {
@@ -62,7 +86,7 @@ impl FollowupContent {
                     "detail": {"title": clip(v["detail"]["title"].as_str().unwrap_or("Saved risk"), 64)},
                     "handling": clip(v["handling"].as_str().unwrap_or("Verify the complete saved evidence"), 96)
                 }).to_string()
-            }).unwrap_or_else(|| clip(&extractive_summary(text), 192));
+            }).unwrap_or_else(|| excerpt(text, 192));
             let cost = compact.len() + 40;
             if cost > remaining { return None; }
             remaining -= cost;
@@ -75,10 +99,14 @@ impl FollowupContent {
             final_entries: vec![],
         };
         let material = bounded.material(mode, false);
-        format!(
-            "[Context-sized extractive summary: partial coverage of question, plan and finding ledger. Complete originals remain stored. Verify omitted evidence before implementation.]\n{}",
-            clip(&material, byte_budget.saturating_sub(200))
-        )
+        let heading = if byte_budget < 1024 {
+            "[Context-sized extractive summary: partial coverage; originals remain stored.]\n"
+        } else {
+            "[Context-sized extractive summary: partial coverage of question, plan and finding ledger. Complete originals remain stored. Verify omitted evidence before implementation.]\n"
+        };
+        let heading = clip(heading, byte_budget);
+        let body = clip(&material, byte_budget.saturating_sub(heading.len()));
+        format!("{heading}{body}")
     }
     pub fn material(&self, mode: FollowupMode, summary: bool) -> String {
         let plan = if summary {

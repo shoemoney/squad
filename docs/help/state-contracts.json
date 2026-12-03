@@ -2875,7 +2875,7 @@
   },
   {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/1022/Cannot draw model picker.",
+    "state": "setup/wizard/1068/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
@@ -2899,19 +2899,19 @@
   },
   {
     "key": "setup/wizard/2ca9522a04820dd3",
-    "state": "setup/wizard/959/Cannot read price-check input.",
+    "state": "setup/wizard/989/Cannot read price-check input.",
     "cause": "Cannot read price-check input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/697/Cannot draw setup.",
+    "state": "setup/wizard/724/Cannot draw setup.",
     "cause": "Cannot draw setup.",
     "sites": 5
   },
   {
     "key": "setup/wizard/2f8a22d85bc1667c",
-    "state": "setup/wizard/802/No free models available; retr",
+    "state": "setup/wizard/829/No free models available; retr",
     "cause": "No free models available; retry catalog update.",
     "sites": 1
   },
@@ -2935,13 +2935,13 @@
   },
   {
     "key": "setup/wizard/45adf09cfab35da7",
-    "state": "setup/wizard/233/Cannot draw setup choices.",
+    "state": "setup/wizard/246/Cannot draw setup choices.",
     "cause": "Cannot draw setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/700/Cannot read setup input.",
+    "state": "setup/wizard/727/Cannot read setup input.",
     "cause": "Cannot read setup input.",
     "sites": 4
   },
@@ -2965,37 +2965,37 @@
   },
   {
     "key": "setup/wizard/6555307454610583",
-    "state": "setup/wizard/1496/Existing settings need repair.",
+    "state": "setup/wizard/1656/Existing settings need repair.",
     "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/668c1c0fa82f4509",
-    "state": "setup/wizard/236/Cannot read setup choices.",
+    "state": "setup/wizard/249/Cannot read setup choices.",
     "cause": "Cannot read setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/1025/Cannot read picker input.",
+    "state": "setup/wizard/1071/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/798e2d29ceb3a2da",
-    "state": "setup/wizard/1467/Cannot read existing settings;",
+    "state": "setup/wizard/1627/Cannot read existing settings;",
     "cause": "Cannot read existing settings; choose a new --env-file for setup.",
     "sites": 1
   },
   {
     "key": "setup/wizard/7d490bafb69a4ffa",
-    "state": "setup/wizard/771/Cannot draw catalog update.",
+    "state": "setup/wizard/798/Cannot draw catalog update.",
     "cause": "Cannot draw catalog update.",
     "sites": 1
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/889/Cannot read scan input.",
+    "state": "setup/wizard/916/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
@@ -3013,7 +3013,7 @@
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/812/Invalid candidate nick.",
+    "state": "setup/wizard/839/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
@@ -3031,7 +3031,7 @@
   },
   {
     "key": "setup/wizard/bdc9f43a66eb0ec1",
-    "state": "setup/wizard/371/Cannot start setup terminal.",
+    "state": "setup/wizard/401/Cannot start setup terminal.",
     "cause": "Cannot start setup terminal.",
     "sites": 1
   },
@@ -3043,13 +3043,13 @@
   },
   {
     "key": "setup/wizard/d1f583c202b3d906",
-    "state": "setup/wizard/375/Cannot start setup screen.",
+    "state": "setup/wizard/405/Cannot start setup screen.",
     "cause": "Cannot start setup screen.",
     "sites": 1
   },
   {
     "key": "setup/wizard/e66af207b24a6737",
-    "state": "setup/wizard/1494/Cannot prepare existing settin",
+    "state": "setup/wizard/1654/Cannot prepare existing settin",
     "cause": "Cannot prepare existing settings privately.",
     "sites": 1
   },
@@ -3061,7 +3061,7 @@
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/878/Cannot draw setup scan.",
+    "state": "setup/wizard/905/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },
@@ -3073,7 +3073,7 @@
   },
   {
     "key": "setup/wizard/ff6b4ac4daedbdab",
-    "state": "setup/wizard/782/Cannot read catalog input.",
+    "state": "setup/wizard/809/Cannot read catalog input.",
     "cause": "Cannot read catalog input.",
     "sites": 1
   },
@@ -3334,6 +3334,12 @@
     "state": "surface/Participants",
     "cause": "",
     "sites": 2
+  },
+  {
+    "key": "surface/PatchRunning",
+    "state": "surface/PatchRunning",
+    "cause": "",
+    "sites": 1
   },
   {
     "key": "surface/Pick",
@@ -3727,25 +3733,25 @@
   },
   {
     "key": "terminal-call/tune/daily_max_reached",
-    "state": "terminal-call/tune/737/daily_max_reached",
+    "state": "terminal-call/tune/735/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/tune/holdout_unavailable",
-    "state": "terminal-call/tune/1498/holdout_unavailable",
+    "state": "terminal-call/tune/1496/holdout_unavailable",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/tune/insufficient_cases",
-    "state": "terminal-call/tune/1498/insufficient_cases",
+    "state": "terminal-call/tune/1496/insufficient_cases",
     "cause": "",
     "sites": 3
   },
   {
     "key": "terminal-call/tune/judge_failed",
-    "state": "terminal-call/tune/956/judge_failed",
+    "state": "terminal-call/tune/954/judge_failed",
     "cause": "",
     "sites": 2
   },
@@ -3823,7 +3829,7 @@
   },
   {
     "key": "terminal/census/failed",
-    "state": "terminal/census/1434/failed",
+    "state": "terminal/census/1432/failed",
     "cause": "",
     "sites": 1
   },
@@ -3841,13 +3847,13 @@
   },
   {
     "key": "terminal/census/no_ratings",
-    "state": "terminal/census/974/no_ratings",
+    "state": "terminal/census/972/no_ratings",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/stopped",
-    "state": "terminal/census/1434/stopped",
+    "state": "terminal/census/1432/stopped",
     "cause": "",
     "sites": 1
   },
@@ -4099,7 +4105,7 @@
   },
   {
     "key": "terminal/tournament_jury/dynamic reason (inspect assignment)",
-    "state": "terminal/tournament_jury/500/dynamic reason (inspect assignment)",
+    "state": "terminal/tournament_jury/507/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
@@ -4135,13 +4141,13 @@
   },
   {
     "key": "terminal/tune/dynamic reason (inspect assignment)",
-    "state": "terminal/tune/1636/dynamic reason (inspect assignment)",
+    "state": "terminal/tune/1634/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/tune/judge_failed",
-    "state": "terminal/tune/569/judge_failed",
+    "state": "terminal/tune/567/judge_failed",
     "cause": "",
     "sites": 1
   },
@@ -4153,7 +4159,7 @@
   },
   {
     "key": "terminal/tune/stopped",
-    "state": "terminal/tune/548/stopped",
+    "state": "terminal/tune/546/stopped",
     "cause": "",
     "sites": 2
   }

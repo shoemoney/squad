@@ -371,6 +371,12 @@ impl HelpState {
         if routed == HelpContext::AdmissionWaiting {
             help.notice = None;
         }
+        if context == HelpContext::Confirm
+            && app.recovery_review
+            && let Some(notice) = &mut help.notice
+        {
+            *notice = notice.replace("Cancel is preselected: Enter / Esc / n / q cancels; y approves.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
+        }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
         }
@@ -766,6 +772,12 @@ impl HelpState {
                 self.filtering = false;
             }
             _ if bindings::matches(key, Action::Enter) && (self.index_open || self.filtering) => {
+                if self.topics().is_empty() {
+                    self.filter.clear();
+                    self.selected = 0;
+                    self.scroll = 0;
+                    return false;
+                }
                 if let Some(ctx) = self.topics().get(self.selected).copied() {
                     if self.context != ctx {
                         let mut previous = self
@@ -1056,7 +1068,7 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         )));
     }
     if topics.is_empty() {
-        index.push(Line::raw("no matches · Backspace to edit"));
+        index.push(Line::raw("> [Enter] Clear search · Backspace to edit"));
     }
     Paragraph::new(index).render(index_area, buf);
 }

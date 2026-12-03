@@ -1682,6 +1682,7 @@ impl App {
             return;
         }
         if action == Action::Models {
+            self.recovery_review = true;
             self.picker_requested = true;
             self.quit = true;
             return;

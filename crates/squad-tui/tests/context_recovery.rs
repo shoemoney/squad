@@ -98,6 +98,13 @@ fn every_prestart_refusal_has_contextual_recovery_and_a_selected_way_forward() {
             choices
                 .options
                 .iter()
+                .any(|o| o.selected && o.action != RecoveryAction::Cancel),
+            "{code:?}: {choices:?}"
+        );
+        assert!(
+            choices
+                .options
+                .iter()
                 .any(|o| o.action == RecoveryAction::Cancel)
         );
         assert!(
@@ -532,4 +539,168 @@ fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
         preconfirmed,
         "the priced recovery choice must not open another cancellation default"
     );
+}
+
+#[test]
+fn every_unscoped_refusal_has_an_enabled_preselected_forward_action() {
+    for code in squad_tui::help::recovery::ERRORS {
+        let mut a = app();
+        a.session.error_payload = Some(squad_core::router::error(*code, "Fixture refusal"));
+        recovery::ensure_decision(&mut a);
+        let decision = recovery::decision(&a).unwrap();
+        let selected: Vec<_> = decision
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, option)| option.selected)
+            .collect();
+        assert_eq!(selected.len(), 1, "{code:?}");
+        let (index, option) = selected[0];
+        assert_ne!(
+            option.action,
+            RecoveryAction::Cancel,
+            "{code:?}: {decision:?}"
+        );
+        assert!(
+            decision.details["disabled"]
+                .get(index.to_string())
+                .is_none(),
+            "{code:?}: {decision:?}"
+        );
+    }
+}
+
+#[test]
+fn model_repair_carries_the_refused_context_requirement_across_restart() {
+    let mut a = app();
+    let mut error =
+        squad_core::router::error(ErrorCode::CONTEXT_TOO_LARGE, "Material does not fit");
+    error.recovery.as_mut().unwrap().details["contextFailures"] = serde_json::json!([
+        {"requiredUpperBound":200000}, {"requiredUpperBound":250000}
+    ]);
+    a.session.error_payload = Some(error);
+    recovery::key(&mut a, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert!(a.picker_requested);
+    let draft = squad_tui::room_adapter::RoomDraft::capture(&a);
+    assert_eq!(draft.minimum_model_context, Some(250000));
+}
+
+#[test]
+fn repaired_roster_review_preselects_confirm_and_enter_submits_the_displayed_plan() {
+    let mut a = app();
+    a.session.dismiss_error();
+    a.recovery_min_context = Some(200000);
+    a.recovery_review = true;
+    let plan_id = PlanId::new();
+    a.session
+        .snapshot
+        .preflights
+        .push(PendingPreflight::Debate(DebatePreflight {
+            judge_only: false,
+            debate_id: ContestId::new(),
+            plan_id,
+            expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
+            estimate: DebateEstimate {
+                estimated_usd: 1.,
+                reserved_usd: 2.,
+                remaining_usd: 10.,
+                model_calls: 2,
+            },
+            judge_model: None,
+            warning: None,
+            confirmation_required: true,
+            debaters: [Nick::new("alice").unwrap(), Nick::new("bob").unwrap()],
+            rounds: 1,
+            judge_requested: false,
+            opening_round_required: false,
+        }));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(
+        text.contains("▶ [Enter/Y Confirm]") && text.contains("reserve $2.0000"),
+        "{text}"
+    );
+    a.handle(
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(matches!(a.pending, Some(Request::DebateConfirm { plan_id: id, .. }) if id == plan_id));
+    assert!(a.recovery_min_context.is_none());
+    assert!(!a.recovery_review);
+}
+
+#[test]
+fn missing_source_edit_opens_a_fresh_mode_brief_without_submitting_work() {
+    let mut a = app();
+    let mut error =
+        squad_core::router::error(ErrorCode::INVALID_REFERENCE, "Saved plan is unavailable");
+    error.recovery = Some(RecoveryDecision {
+        options: vec![RecoveryOption {
+            entry_tokens: None,
+            key: "e".into(),
+            label: "Edit a fresh brief".into(),
+            selected: true,
+            action: RecoveryAction::Edit,
+            draft: Some(FollowupMode::Prd.editor_prefix().into()),
+        }],
+        details: serde_json::json!({"savedFollowup":true}),
+    });
+    a.session.error_payload = Some(error);
+    a.quotes.ids.push(EventId::new());
+    assert!(recovery::key(
+        &mut a,
+        &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+    ));
+    assert_eq!(a.input.text(), "@all $bass_ackwards_prd ");
+    assert!(a.quotes.ids.is_empty());
+    assert!(a.focus_input && a.pending.is_none());
+    assert!(a.session.error_payload.is_none() && a.now_what.menu.is_none());
+}
+
+#[test]
+fn exhausted_model_scan_can_return_to_an_editable_retained_brief() {
+    use squad_tui::{now_what::ResultPlan, room_adapter::RoomDraft, session::LifecycleStatus};
+    let mut before = app();
+    before.recovery_review = true;
+    before.now_what.blocked_action = Some(squad_tui::now_what::Action::Prd);
+    before.now_what.result = Some(ResultPlan {
+        chain: None,
+        repeat: None,
+        id: ContestId::new(),
+        kind: ContestKind::Tournament,
+        question: "Build a bounded queue".into(),
+        rematch_prompt: String::new(),
+        rematch_command: None,
+        plan: Some("Authenticate every submission".into()),
+        action: None,
+        champion: None,
+        members: vec![],
+        saved: None,
+        root: None,
+        findings: Some("Reject overload".into()),
+        status: LifecycleStatus::Complete,
+        error: None,
+        can_save: false,
+    });
+    let mut draft = RoomDraft::capture(&before);
+    draft.edit_after_cancelled_model_repair();
+    let mut after = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    draft.restore(&mut after);
+    for text in [
+        "@all Build a bounded queue",
+        "Authenticate every submission",
+        "Reject overload",
+    ] {
+        assert!(after.input.text().contains(text));
+    }
+    assert!(after.focus_input && !after.recovery_review && after.pending.is_none());
 }

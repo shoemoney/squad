@@ -144,6 +144,11 @@ impl Router {
         mut failure: ErrorPayload,
     ) -> Result<ErrorPayload> {
         let contextual = failure.code == ErrorCode::CONTEXT_TOO_LARGE;
+        let context_failures = failure
+            .recovery
+            .as_ref()
+            .map(|r| r.details["contextFailures"].clone())
+            .unwrap_or_default();
         let mut options = Vec::new();
         let mut disabled = serde_json::Map::new();
         if contextual {
@@ -181,15 +186,14 @@ impl Router {
                 candidates.insert(
                     0,
                     (
-                        "Use an extractive summary (partial coverage; context-sized PRD stages)"
-                            .into(),
+                        "Use an extractive summary (partial coverage; context-sized stages)".into(),
                         summary,
                     ),
                 );
             }
             // Replace undersized seats with larger-context members already in this
             // room and the same free/paid class. Every resulting roster is quoted.
-            if source.mode == FollowupMode::Prd {
+            {
                 let bindings = self.bindings.clone();
                 let roster = self.roster.clone();
                 let mut seats =
@@ -287,7 +291,15 @@ impl Router {
             }
             failure.text = Text::new("The saved material does not fit every model for this step. Choose a checked alternative below; the full material remains stored.").map_err(|_| StoreError::Unavailable)?;
         }
-        let forward_selected = contextual && !options.iter().any(|o| o.selected);
+        let needs_models = matches!(
+            failure.code,
+            ErrorCode::CONTEXT_TOO_LARGE
+                | ErrorCode::MODEL_UNAVAILABLE
+                | ErrorCode::MODEL_PARAMETER_UNSUPPORTED
+                | ErrorCode::MODEL_CATALOG_UNAVAILABLE
+                | ErrorCode::COST_UNKNOWN
+        );
+        let forward_selected = needs_models && !options.iter().any(|o| o.selected);
         options.push(RecoveryOption {
             entry_tokens: None,
             key: "m".into(),
@@ -296,20 +308,25 @@ impl Router {
             action: RecoveryAction::Models,
             draft: None,
         });
-        // Missing references return to the saved result; context refusals select
-        // a checked submission or the model picker as their forward action.
-        let selected = !options.iter().any(|o| o.selected);
+        options.push(RecoveryOption {
+            entry_tokens: None,
+            key: "e".into(),
+            label: "Edit a fresh brief; keep the saved result".into(),
+            selected: !options.iter().any(|o| o.selected),
+            action: RecoveryAction::Edit,
+            draft: Some(source.mode.editor_prefix().into()),
+        });
         options.push(RecoveryOption {
             entry_tokens: None,
             key: "q".into(),
             label: "Back to the saved result".into(),
-            selected,
+            selected: false,
             action: RecoveryAction::Cancel,
             draft: None,
         });
         failure.recovery = Some(RecoveryDecision {
             options,
-            details: serde_json::json!({"preStart":true,"savedFollowup":true,"disabled":disabled}),
+            details: serde_json::json!({"preStart":true,"savedFollowup":true,"disabled":disabled,"contextFailures":context_failures}),
         });
         Ok(failure)
     }
