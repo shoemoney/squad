@@ -113,6 +113,23 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             message: "--json is for headless commands; MCP uses its own JSON-RPC protocol".into(),
         });
     }
+    if let Some(Command::Completions { shell }) = &cli.command {
+        use clap::CommandFactory;
+        let shell = match shell {
+            cli::CompletionShell::Bash => clap_complete::Shell::Bash,
+            cli::CompletionShell::Zsh => clap_complete::Shell::Zsh,
+            cli::CompletionShell::Fish => clap_complete::Shell::Fish,
+        };
+        clap_complete::generate(shell, &mut Cli::command(), "squad", &mut std::io::stdout());
+        return Ok(0);
+    }
+    if matches!(cli.command, Some(Command::Man)) {
+        use clap::CommandFactory;
+        clap_mangen::Man::new(Cli::command())
+            .render(&mut std::io::stdout())
+            .map_err(|_| "Cannot write manual page.")?;
+        return Ok(0);
+    }
     // Refuse fullscreen before configuration, setup, session allocation or probes.
     let presentation = squad_tui::accessibility::Presentation::detect();
     if cli.mcp_http.is_none()

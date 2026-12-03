@@ -4,6 +4,11 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Add shell completions and a manual page, build metadata in version output, explicit doctor check labels and database versions, and a generated CLI reference with help snapshots.
+- Explain headless commands in plain language, expose compatibility flag aliases, and accept --output consistently for exports and planning.
+
 ## [0.9.0-beta.1] - Unreleased
 
 - Guard all 19 result writers with healthy and failed-member offline runs, keep saved Run details short, and round displayed scores with explicit units.

@@ -6,8 +6,8 @@ use squad_protocol::{ContestId, ExportScope};
 #[derive(Debug, Args)]
 #[command(
     name = "squad",
-    version,
-    about = "Start a new session and run the TUI",
+    version = concat!(env!("CARGO_PKG_VERSION"), " (commit ", env!("SQUAD_BUILD_COMMIT"), "; built ", env!("SQUAD_BUILD_DATE"), "; target ", env!("SQUAD_BUILD_TARGET"), ")"),
+    about = "Chat with a team of models, or manage saved sessions",
     after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted",
     propagate_version = true
 )]
@@ -21,7 +21,7 @@ pub struct Cli {
     /// Suppress human command output and progress (JSON results remain available)
     #[arg(long, global = true)]
     pub quiet: bool,
-    /// Colour theme (squad theme list shows available names)
+    /// Colour theme (default: configured theme or dark; see squad theme list)
     #[arg(long, global = true)]
     pub theme: Option<String>,
     /// Use compact decision menus (preference persists when toggled in the room)
@@ -33,7 +33,7 @@ pub struct Cli {
     /// Skip startup reachability requests
     #[arg(
         long = "no-ping",
-        alias = "skip-ping",
+        visible_alias = "skip-ping",
         global = true,
         conflicts_with = "force_ping"
     )]
@@ -41,7 +41,7 @@ pub struct Cli {
     /// Check every model even if it passed recently
     #[arg(
         long = "ping",
-        alias = "force-ping",
+        visible_alias = "force-ping",
         global = true,
         conflicts_with = "skip_ping"
     )]
@@ -49,10 +49,10 @@ pub struct Cli {
     /// Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
     #[arg(short = 'r', long, global = true, num_args = 0..=1, default_missing_value = "", value_name = "session-id")]
     pub resume: Option<String>,
-    /// Select the environment file explicitly
+    /// Load this environment file (default: project .env, then user config)
     #[arg(long, global = true, value_name = "path")]
     pub env_file: Option<PathBuf>,
-    /// Override the effective data directory
+    /// Use this data directory (default: platform data directory)
     #[arg(long, global = true, value_name = "path")]
     pub data_dir: Option<PathBuf>,
     /// Write request, commit, and mailbox wake-up diagnostics as JSON lines
@@ -223,8 +223,26 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
     false
 }
 
+#[derive(Debug, Clone, Copy, clap::ValueEnum)]
+pub enum CompletionShell {
+    Bash,
+    Zsh,
+    Fish,
+}
+
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Print a shell completion script without loading configuration
+    #[command(after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad\n  squad completions fish > squad.fish")]
+    Completions {
+        /// Shell to generate completions for
+        #[arg(value_enum)]
+        shell: CompletionShell,
+    },
+    /// Print the squad manual page in roff format
+    #[command(after_help = "Examples:\n  squad man > squad.1")]
+    Man,
+
     /// List available modes without configuration or provider calls
     #[command(after_help = "Examples:\n  squad modes\n  squad modes --json")]
     Modes,
@@ -252,7 +270,7 @@ pub enum Command {
         after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp\n  squad mcp --http 127.0.0.1:8790 --token-file /private/token\n  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner"
     )]
     Mcp(Box<Mcp>),
-    /// Open the room headless and submit one message through RoomHandle
+    /// Send one message to a saved session without opening the screen
     #[command(
         after_help = "Examples:\n  squad send '@all hello'\n  squad -r <session-id> send '@all hello' --json"
     )]
@@ -273,7 +291,7 @@ pub enum Command {
         #[command(subcommand)]
         command: Option<CatalogCommand>,
     },
-    /// Print the resolved roster in roster order
+    /// List the configured models in team order
     #[command(
         after_help = "Examples:\n  squad models\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
     )]
@@ -310,7 +328,7 @@ pub struct Mcp {
     #[arg(long)]
     pub allow_self_confirm: bool,
     /// Listen on a loopback address for Streamable HTTP; otherwise use stdio
-    #[arg(long, alias = "mcp-http", value_name = "ADDR")]
+    #[arg(long, visible_alias = "mcp-http", value_name = "ADDR")]
     pub http: Option<std::net::SocketAddr>,
     /// Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host.
     #[arg(long, requires = "http")]
@@ -337,7 +355,7 @@ pub struct Mcp {
 
 #[derive(Debug, Default, Args)]
 pub struct Send {
-    /// Smaller tournament entry ceiling; admission reprices it before any work
+    /// Limit tokens per tournament entry (default: configured limit; range: 256..8192)
     #[arg(long, value_parser = clap::value_parser!(u32).range(256..=8192))]
     pub tournament_entry_tokens: Option<u32>,
     /// Message with recipients, for example @all hello
@@ -346,10 +364,10 @@ pub struct Send {
     /// Read the complete message from a UTF-8 file; use - for stdin
     #[arg(long, value_name = "path")]
     pub file: Option<PathBuf>,
-    /// Resolve committed event sequences to quote references; accept at most 12
+    /// Quote up to 12 saved messages by sequence number
     #[arg(long, value_name = "seq", num_args = 1, value_delimiter = ',', value_parser = clap::value_parser!(u64).range(1..))]
     pub quote: Vec<u64>,
-    /// Preconfirm the contest plan derived from this submission
+    /// Approve the proposed run without prompting
     #[arg(long)]
     pub yes: bool,
     /// Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
@@ -358,7 +376,7 @@ pub struct Send {
     /// Print raw accounting updates instead of coalesced call summaries
     #[arg(long)]
     pub verbose: bool,
-    /// Exit after durable commit, print the accepted cursor, and leave accepted work for the next interactive open
+    /// Save the message and exit before replies finish (default: wait for replies)
     #[arg(long)]
     pub no_wait: bool,
 }
@@ -413,6 +431,7 @@ impl Args for Export {
         let mut command = command.subcommand_required(true).arg(
             clap::Arg::new("output")
                 .short('o')
+                .long("output")
                 .global(true)
                 .value_name("file")
                 .help("Write UTF-8 markdown to that path and print the resulting path")
@@ -501,7 +520,7 @@ impl Cli {
             .error(
                 None,
                 squad_protocol::ErrorCode::INVALID_COMMAND,
-                "Invalid command arguments. Fix: run squad <command> --help.",
+                &format!("{}\nFix: run squad <command> --help.", error.to_string().trim()),
                 false,
             );
         } else {
@@ -833,7 +852,7 @@ pub enum ThemeCommand {
 /// Explicit proof uses model generations; catalog discovery alone never does.
 #[derive(clap::Subcommand, Debug, Clone)]
 pub enum CatalogCommand {
-    /// Validate ballot, attack, ruling and revise contracts; emit a catalog JSON patch
+    /// Test model responses and print a proposed catalog update
     #[command(
         after_help = "Examples:\n  squad catalog prove --free\n  squad catalog prove --cheap --max-usd 0.25\n  squad catalog prove vendor/model --max-usd 0.05\nCheap means input + output prices total at most $2 per million tokens. Paid proof requires --max-usd. No catalog file is changed."
     )]
@@ -854,7 +873,7 @@ pub enum CatalogCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum RunCommand {
-    /// Tournament, attack, patch, Nancy, then save a PRD; no human picks are guessed
+    /// Draft, critique and revise a plan, then save a product requirements document
     #[command(
         after_help = "Examples:\n  squad run plan 'Build a task service' -o service-prd.md\n  squad run plan --file goal.txt --json"
     )]
@@ -868,7 +887,7 @@ pub struct Plan {
     /// Read the goal from a UTF-8 file
     #[arg(long)]
     pub file: Option<PathBuf>,
-    /// Destination must end in -prd.md (otherwise use the core's saved path)
+    /// Output file ending in -prd.md (default: saved result path)
     #[arg(short = 'o', long)]
     pub output: Option<PathBuf>,
     /// Emit schemaVersion 1 JSON lines

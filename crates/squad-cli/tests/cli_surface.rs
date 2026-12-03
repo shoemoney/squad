@@ -1,0 +1,80 @@
+use clap::CommandFactory;
+use std::process::Command;
+
+fn paths(mut command: clap::Command, path: Vec<String>, result: &mut Vec<Vec<String>>) {
+    command.build();
+    result.push(path.clone());
+    for child in command.get_subcommands() {
+        let mut next = path.clone();
+        next.push(child.get_name().into());
+        if child.get_name() == "help" {
+            result.push(next);
+        } else {
+            paths(child.clone(), next, result);
+        }
+    }
+}
+
+#[test]
+fn every_help_output_is_snapshotted() {
+    let mut all = Vec::new();
+    paths(squad_cli::args::Cli::command(), Vec::new(), &mut all);
+    let home = tempfile::tempdir().unwrap();
+    for path in all {
+        let output = Command::new(env!("CARGO_BIN_EXE_squad"))
+            .env_clear().env("HOME", home.path()).env("TERM", "dumb")
+            .current_dir(home.path()).args(&path).arg("--help").output().unwrap();
+        assert!(output.status.success(), "{path:?}: {output:?}");
+        assert!(output.stderr.is_empty(), "{path:?}: {output:?}");
+        let name = if path.is_empty() { "root".into() } else { path.join("__") };
+        insta::assert_snapshot!(name, String::from_utf8(output.stdout).unwrap());
+    }
+}
+
+#[test]
+fn generated_reference_is_current() {
+    let output = Command::new("python3")
+        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/generate-cli-reference.py"))
+        .args(["--check", "--binary", env!("CARGO_BIN_EXE_squad")]).output().unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+}
+
+#[test]
+fn completions_parse_in_installed_shells_and_manual_is_roff() {
+    let root = tempfile::tempdir().unwrap();
+    for shell in ["bash", "zsh", "fish"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_squad"))
+            .args(["completions", shell]).current_dir(root.path()).env_clear().output().unwrap();
+        assert!(output.status.success());
+        assert!(!output.stdout.is_empty());
+        let script = root.path().join(format!("squad.{shell}"));
+        std::fs::write(&script, output.stdout).unwrap();
+        match Command::new(shell).arg("-n").arg(script).output() {
+            Ok(parsed) => assert!(parsed.status.success(), "{shell}: {}", String::from_utf8_lossy(&parsed.stderr)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+            Err(error) => panic!("{shell}: {error}"),
+        }
+    }
+    let output = Command::new(env!("CARGO_BIN_EXE_squad")).arg("man").env_clear().output().unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains(".TH squad 1"), "{text}");
+    assert!(text.contains("completions"));
+}
+
+#[test]
+fn version_includes_build_identity_and_usage_errors_keep_suggestions() {
+    let output = Command::new(env!("CARGO_BIN_EXE_squad")).arg("--version").output().unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    for expected in [env!("CARGO_PKG_VERSION"), "commit ", "built ", "target "] {
+        assert!(text.contains(expected), "{text}");
+    }
+    for args in [vec!["sesions"], vec!["doctor", "--onlin"], vec!["--json", "sesions"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_squad")).args(args).output().unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        let text = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+        assert!(text.contains("similar") || text.contains("did you mean"), "{text}");
+        assert!(text.contains("--help"), "{text}");
+    }
+}
