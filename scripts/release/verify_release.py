@@ -235,6 +235,9 @@ class Verification:
         if self.run(['git', '-C', ROOT, 'fetch', 'origin', *refs], 'sources.log',
                     env={'PATH': os.environ['PATH'], 'HOME': os.environ['HOME']}, timeout=180):
             raise RuntimeError('could not fetch suite sources')
+        self.data['release_tag_commit'] = sp.check_output(
+            ['git', '-C', ROOT, 'rev-parse', self.args.tag + '^{commit}'], text=True).strip()
+        self.data['release_source_evidence'] = 'Git release tag association; not a claim of embedded build provenance'
         for name, (branch, _, _) in SUITES.items():
             ref = 'origin/' + branch if rehearsal else self.args.tag
             tree = self.work / ('source-' + name)
@@ -387,6 +390,10 @@ class Verification:
         env = dict(self.env, PATH=str(toolbin) + ':' + FACTORY, SQUAD_BIN=str(self.bin),
                    SQUAD_E2E_EXPECT_BINARY_SHA256=self.data['binary_sha256'],
                    PYTHONDONTWRITEBYTECODE='1')
+        if self.data.get('release_tag_commit'):
+            env.update(SQUAD_SOURCE_COMMIT=self.data['release_tag_commit'],
+                       SQUAD_E2E_EXPECT_BINARY_SOURCE_COMMIT=self.data['release_tag_commit'],
+                       SQUAD_E2E_EXPECT_BINARY_VERSION=self.args.tag[1:])
         supplied = os.environ.get('SQUAD_VERIFY_FIXTURE')
         if supplied:
             fixture = self.work / 'fixture/mock_openrouter'
@@ -421,6 +428,8 @@ class Verification:
                     cmd += ['--areas', 'cli']
             if name == 'tui':
                 cmd += ['--output', self.report / 'tui', '--workers', '2']
+                if self.data.get('release_tag_commit'):
+                    cmd += ['--source-commit', self.data['release_tag_commit']]
                 dest = self.report / 'tui/results.json'
             old = self.data['suites'][name]
             started = time.monotonic()
