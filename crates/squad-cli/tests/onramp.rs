@@ -814,7 +814,10 @@ async fn review_cancelled_paid_scan_releases_inflight_holds() {
     let root = tempfile::tempdir().unwrap();
     let mut cfg = config(root.path(), &server);
     cfg.ping.force = true;
-    let task = tokio::spawn(async move { diagnose(&cfg).await });
+    // Prepare the database before timing an in-flight provider cancellation.
+    // Concurrent cold schema migrations are setup, not evidence of dispatch.
+    let store = squad_store::Store::open(root.path().join("squad.db")).unwrap();
+    let mut task = tokio::spawn(async move { diagnose(&cfg).await });
     squad_test_support::timeout(
         std::time::Duration::from_secs(5),
         "onramp.rs::review_cancelled_paid_scan_releases_inflight_holds",
@@ -824,6 +827,13 @@ async fn review_cancelled_paid_scan_releases_inflight_holds() {
                 .iter()
                 .any(|m| m == "fixture/member0")
             {
+                if task.is_finished() {
+                    panic!(
+                        "diagnose ended before the paid request: {:?}; observed pings: {:?}",
+                        (&mut task).await,
+                        server.ping_requests()
+                    );
+                }
                 // Let the current-thread runtime poll the fixture's HTTP socket,
                 // rather than continuously rescheduling this observation loop.
                 tokio::time::sleep(std::time::Duration::from_millis(10)).await;
@@ -832,7 +842,6 @@ async fn review_cancelled_paid_scan_releases_inflight_holds() {
     )
     .await
     .unwrap();
-    let store = squad_store::Store::open(root.path().join("squad.db")).unwrap();
     let before = store
         .call(|db| {
             Ok(
