@@ -36,7 +36,7 @@ The README reuses the existing v0.8.0 hero, chain and guided-start recordings. C
 
 ## 🧩 Diagram
 
-The sole Mermaid block in README and docs was rendered with mermaid-cli 11.15.0, using the installed Chrome headless shell with a Puppeteer `executablePath` and `headless: true`. Rendering succeeded; the output was visually inspected. [Source](diagram-1.mmd) · [Rendered diagram](diagram-1.png).
+The first-pass Mermaid block in README and docs was rendered with mermaid-cli 11.15.0, using the installed Chrome headless shell with a Puppeteer `executablePath` and `headless: true`. Rendering succeeded; the output was visually inspected. [Source](diagram-1.mmd) · [Rendered diagram](diagram-1.png).
 
 ## 🧪 Offline branch checks
 
@@ -59,3 +59,9 @@ The dedicated `~/squad-targets/readme` build directory and the fresh source clon
 ## 🔄 Second-pass provenance
 
 The earlier transcripts are historical first-pass evidence. The updated branch merges current integration with both documentation branches. Fresh second-pass results are stored with the `refresh-` prefix; a historical pass is not represented as a fresh run.
+
+### 🎬 Second-pass layout and recordings
+
+All four current README Mermaid blocks rendered successfully with mermaid-cli and the installed Chrome headless shell. The mindmap PNG was inspected. Light and dark local Markdown simulations were inspected at phone width; their page scroll widths equal the viewport. This is a simulation, not proof of the GitHub renderer: independent rendered-page review is still pending. Tables live inside details wrappers. The new media paths and alt text were checked; [recording provenance](../media/v0.9.0/index.md) distinguishes fixture footage from the separate [real-run ledger figures](../live-run-costs.md).
+
+Fresh published macOS installer and archive runs passed. The isolated Homebrew attempt again hit its inherited sandbox restriction. Linux execution remains unavailable on this host, so Linux and successful Homebrew execution remain unverified. The `refresh-` transcripts preserve these attempts.

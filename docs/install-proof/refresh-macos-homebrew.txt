@@ -1,0 +1,71 @@
+Fresh HOME: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g
+Working directory: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-download-h_nr_tsc
++ git clone --depth 1 https://github.com/Homebrew/brew /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/homebrew
+Cloning into '/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/homebrew'...
+Updating files:  75% (2684/3548)
+Updating files:  76% (2697/3548)
+Updating files:  77% (2732/3548)
+Updating files:  78% (2768/3548)
+Updating files:  79% (2803/3548)
+Updating files:  80% (2839/3548)
+Updating files:  81% (2874/3548)
+Updating files:  82% (2910/3548)
+Updating files:  83% (2945/3548)
+Updating files:  84% (2981/3548)
+Updating files:  85% (3016/3548)
+Updating files:  86% (3052/3548)
+Updating files:  87% (3087/3548)
+Updating files:  88% (3123/3548)
+Updating files:  89% (3158/3548)
+Updating files:  90% (3194/3548)
+Updating files:  91% (3229/3548)
+Updating files:  92% (3265/3548)
+Updating files:  93% (3300/3548)
+Updating files:  94% (3336/3548)
+Updating files:  95% (3371/3548)
+Updating files:  96% (3407/3548)
+Updating files:  97% (3442/3548)
+Updating files:  98% (3478/3548)
+Updating files:  99% (3513/3548)
+Updating files: 100% (3548/3548)
+Updating files: 100% (3548/3548), done.
++ export HOMEBREW_CACHE=/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/cache HOMEBREW_LOGS=/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/logs HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_INSTALL_CLEANUP=1
++ HOMEBREW_CACHE=/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/cache
++ HOMEBREW_LOGS=/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/logs
++ HOMEBREW_NO_AUTO_UPDATE=1
++ HOMEBREW_NO_ANALYTICS=1
++ HOMEBREW_NO_INSTALL_CLEANUP=1
++ /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/homebrew/bin/brew install shoemoney/tap/squad
+==> Downloading https://ghcr.io/v2/homebrew/core/portable-ruby/blobs/sha256:832729e175b3c0864c8417ebc2bdcf1509e3856a08bd866c8bb0de806da6964e
+#=#=#                                                                          
+##O#-#                                                                         
+
+####                                                                       6.3%
+##################################                                        47.4%
+######################################################################## 100.0%
+==> Pouring portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz
+==> Downloading Homebrew API data
+✔︎ JSON API packages.arm64_golden_gate.jws.json
+==> Tapping shoemoney/tap
+Cloning into '/private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/homebrew/Library/Taps/shoemoney/homebrew-tap'...
+Tapped 1 formula (16 files, 25KB).
+==> Trusted formula shoemoney/tap/squad
+Warning: Your Homebrew's prefix is not /opt/homebrew.
+
+Some of Homebrew's bottles (binary packages) cannot be used with this prefix.
+
+Consider uninstalling Homebrew and reinstalling into the default prefix.
+
+==> Fetching downloads for: squad
+✔︎ Formula squad (0.8.0)
+==> Installing squad from shoemoney/tap
+Error: shoemoney/tap/squad: An exception occurred within a child process:
+  RuntimeError: Inherited sandbox permits writes to /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-ul8d6h4g/homebrew/bin/brew
+
+This is a Tier 3 configuration:
+  https://docs.brew.sh/Support-Tiers#tier-3
+Please do not file Homebrew issues for problems specific to Tier 3.
+Ask the community on Homebrew Discussions:
+  https://github.com/orgs/Homebrew/discussions
+
+Exit: 1

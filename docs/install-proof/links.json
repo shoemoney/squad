@@ -2,6 +2,7 @@
   "scope": [
     "README.md",
     "CHANGELOG.md",
+    "docs/live-run-costs.md",
     "docs/install.md",
     "docs/onboarding-checklist.md",
     "docs/getting-started.md",
@@ -33,12 +34,12 @@
   "local": [
     {
       "file": "README.md",
-      "target": "docs/costs.md",
+      "target": "docs/live-run-costs.md",
       "exists": true
     },
     {
       "file": "README.md",
-      "target": "docs/media/v0.8.0/hero.gif",
+      "target": "docs/media/v0.9.0/hero.gif",
       "exists": true
     },
     {
@@ -48,7 +49,7 @@
     },
     {
       "file": "README.md",
-      "target": "docs/reports/recordings-evidence/round-7/index.md",
+      "target": "docs/media/v0.9.0/index.md",
       "exists": true
     },
     {
@@ -63,12 +64,27 @@
     },
     {
       "file": "README.md",
-      "target": "docs/media/v0.8.0/chain.gif",
+      "target": "docs/media/v0.9.0/start-menu.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/chain.gif",
       "exists": true
     },
     {
       "file": "README.md",
       "target": "docs/modes/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/result-reader.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/getting-started.md",
       "exists": true
     },
     {
@@ -79,6 +95,11 @@
     {
       "file": "README.md",
       "target": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/member-failover.gif",
       "exists": true
     },
     {
@@ -103,32 +124,37 @@
     },
     {
       "file": "README.md",
-      "target": "docs/install.md",
-      "exists": true
-    },
-    {
-      "file": "README.md",
-      "target": "docs/install.md",
-      "exists": true
-    },
-    {
-      "file": "README.md",
-      "target": "docs/install.md",
-      "exists": true
-    },
-    {
-      "file": "README.md",
-      "target": "docs/install.md",
-      "exists": true
-    },
-    {
-      "file": "README.md",
-      "target": "docs/media/v0.8.0/guided-start.gif",
+      "target": "docs/media/v0.9.0/setup.gif",
       "exists": true
     },
     {
       "file": "README.md",
       "target": "docs/getting-started.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install-proof/branch-offline.txt",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install.md",
       "exists": true
     },
     {
@@ -148,6 +174,16 @@
     },
     {
       "file": "README.md",
+      "target": "docs/install-proof/offline-journeys.json",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/reports/v0.9.0-beta.1/report.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
       "target": "docs/release/notes-v0.9.0-beta.1.md",
       "exists": true
     },
@@ -163,6 +199,31 @@
     },
     {
       "file": "README.md",
+      "target": "docs/review-kit/v2/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/reports/v0.9.0-beta.1/report.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/reports/m6-ops-security.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/live-run-costs.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/install-proof/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
       "target": "LICENSE",
       "exists": true
     },
@@ -174,16 +235,6 @@
     {
       "file": "README.md",
       "target": "docs/media/banner.svg",
-      "exists": true
-    },
-    {
-      "file": "CHANGELOG.md",
-      "target": "docs/release/notes-v0.9.0-beta.1.md",
-      "exists": true
-    },
-    {
-      "file": "CHANGELOG.md",
-      "target": "docs/release/notes-v1.0.0.md",
       "exists": true
     },
     {
@@ -278,7 +329,7 @@
     },
     {
       "file": "docs/getting-started.md",
-      "target": "media/v0.8.0/guided-start.gif",
+      "target": "media/v0.9.0/setup.gif",
       "exists": true
     },
     {
@@ -775,22 +826,57 @@
   "images": [
     {
       "file": "README.md",
-      "target": "docs/media/v0.8.0/hero.gif",
+      "target": "https://img.shields.io/badge/status-prerelease-orange",
       "alt_present": true
     },
     {
       "file": "README.md",
-      "target": "docs/media/v0.8.0/chain.gif",
+      "target": "https://img.shields.io/badge/version-0.9.0--beta.1-blue",
       "alt_present": true
     },
     {
       "file": "README.md",
-      "target": "docs/media/v0.8.0/guided-start.gif",
+      "target": "https://img.shields.io/badge/language-Rust-orange",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/hero.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/start-menu.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/chain.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/result-reader.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/member-failover.gif",
+      "alt_present": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/setup.gif",
       "alt_present": true
     },
     {
       "file": "docs/getting-started.md",
-      "target": "media/v0.8.0/guided-start.gif",
+      "target": "media/v0.9.0/setup.gif",
       "alt_present": true
     }
   ],
@@ -851,9 +937,9 @@
       "final_url": "https://github.com/shoemoney/squad/releases"
     },
     {
-      "url": "https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-purple",
+      "url": "https://img.shields.io/badge/language-Rust-orange",
       "status": 200,
-      "final_url": "https://img.shields.io/badge/MCP-stdio%20%2B%20HTTP-purple"
+      "final_url": "https://img.shields.io/badge/language-Rust-orange"
     },
     {
       "url": "https://img.shields.io/badge/license-Apache--2.0-blue",
@@ -861,14 +947,19 @@
       "final_url": "https://img.shields.io/badge/license-Apache--2.0-blue"
     },
     {
-      "url": "https://img.shields.io/badge/modes-19-green",
+      "url": "https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple",
       "status": 200,
-      "final_url": "https://img.shields.io/badge/modes-19-green"
+      "final_url": "https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple"
     },
     {
-      "url": "https://img.shields.io/github/v/release/shoemoney/squad",
+      "url": "https://img.shields.io/badge/status-prerelease-orange",
       "status": 200,
-      "final_url": "https://img.shields.io/github/v/release/shoemoney/squad"
+      "final_url": "https://img.shields.io/badge/status-prerelease-orange"
+    },
+    {
+      "url": "https://img.shields.io/badge/version-0.9.0--beta.1-blue",
+      "status": 200,
+      "final_url": "https://img.shields.io/badge/version-0.9.0--beta.1-blue"
     },
     {
       "url": "https://keepachangelog.com/en/1.1.0/",
