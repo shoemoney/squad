@@ -161,7 +161,7 @@ jobs:
       - name: Check shell scripts
         run: |
           shellcheck_bin=$(./scripts/ci-ensure-shellcheck.sh)
-          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh
+          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh scripts/ops/*.sh
       - name: Check fixture scratch cleanup boundaries
         run: ./scripts/test-ci-nextest-scratch.sh
       - name: Check offline demo script contracts
@@ -187,7 +187,7 @@ jobs:
       - name: Check installer shell on both platforms
         run: |
           shellcheck_bin=$(./scripts/ci-ensure-shellcheck.sh)
-          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh
+          "$shellcheck_bin" install.sh setup.sh scripts/*.sh scripts/demo/*.sh scripts/ops/*.sh
       - name: Test Homebrew updater without network access
         run: ./scripts/test-update-homebrew-tap.sh
       - name: Run full setup with fixture credential
