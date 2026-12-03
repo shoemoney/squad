@@ -3294,3 +3294,21 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
         }
     }
 }
+
+#[test]
+fn fresh_grill_debate_and_forge_trails_name_the_completed_mode() {
+    for kind in [ContestKind::Grill, ContestKind::Debate, ContestKind::Forge] {
+        let mut app = app();
+        app.now_what.result = Some(plan(kind, LifecycleStatus::Complete));
+        app.rebuild_now_what();
+        let trail = app.now_what.menu.as_ref().unwrap().trail.as_ref().unwrap();
+        assert_eq!(
+            trail,
+            &format!(
+                "[{}]",
+                squad_tui::help::topic(squad_tui::help::kind_context(kind)).title
+            )
+        );
+        assert!(!trail.contains("Tournament"));
+    }
+}

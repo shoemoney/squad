@@ -1529,6 +1529,17 @@ impl App {
             .iter()
             .map(|row| (row.key, row.action.icon().to_owned()))
             .collect();
+        let tournament_chain = (result.kind == ContestKind::Tournament && result.action.is_none())
+            || result
+                .chain
+                .as_ref()
+                .and_then(|chain| chain.references.as_ref())
+                .is_some_and(|refs| {
+                    self.session.snapshot.events.iter().any(|event| {
+                        event.base.id == refs.question
+                            && matches!(event.content, EnvelopePayload::TournamentSetup(_))
+                    })
+                });
         menu.trail = Some(
             ["Tournament", "Blow it up", "Patch", "Negative Nancy", "PRD"]
                 .iter()
@@ -1543,6 +1554,15 @@ impl App {
                 .collect::<Vec<_>>()
                 .join(" → "),
         );
+        if !tournament_chain {
+            let completed = match result.action {
+                Some(Action::Patch) => "Patch".into(),
+                _ => crate::help::topic(crate::help::kind_context(result.kind))
+                    .title
+                    .to_owned(),
+            };
+            menu.trail = Some(format!("[{completed}]"));
+        }
         if !good {
             menu.trail = Some("Suggested path: Recover → Review result → Write the PRD".into());
         } else if review_first_result(result) {

@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Show the completed mode in result breadcrumbs and reserve the Tournament trail for its actual chain.
+
 - Route reader, details, model and diagnostic help to the active view and preserve that view on close.
 
 - Match human-pause help to the shared Enter action, including accepting the Census plan.
