@@ -96,6 +96,34 @@ def inventory():
         full_path='crates/squad-tui/src/'+path
         anchor={'session_picker.rs':'pub fn open_sessions','layout.rs':'pub const MIN_WIDTH','fx/caps.rs':'let no_color','guided.rs':'pub fn toggle_guidance','plan_chain.rs':'pub struct PlanChain','followup_recovery.rs':'pub fn show_followup_recovery','now_what.rs':'pub enum Action'}[path]
         add(identifier,description,full_path,source(full_path).index(anchor),test)
+    picker_path='crates/squad-tui/src/session_picker.rs'
+    picker_text=source(picker_path)
+    picker_proof='pty:session_picker_rename_delete_at_both_terminal_sizes'
+    for identifier,description,anchor in [
+        ('r','r opens a prefilled rename field',"KeyCode::Char('r')"),
+        ('d','d opens deletion confirmation with Keep selected',"KeyCode::Char('d')"),
+        ('delete','Delete opens deletion confirmation',"KeyCode::Char('d')"),
+        ('rename-enter','Enter saves a nonempty name and refuses an empty name','PickerEdit::Rename'),
+        ('rename-esc','Esc cancels rename and keeps the original name','PickerEdit::Rename'),
+        ('rename-ctrl-u','Ctrl+U clears the rename field',"KeyCode::Char('u')"),
+        ('rename-left','Left moves the rename cursor','KeyCode::Left =>'),
+        ('rename-right','Right moves the rename cursor','KeyCode::Right =>'),
+        ('rename-home','Home moves to the start of the name','KeyCode::Home =>'),
+        ('rename-end','End moves to the end of the name','KeyCode::End =>'),
+        ('rename-backspace','Backspace removes text before the cursor','KeyCode::Backspace =>'),
+        ('rename-delete','Delete removes text after the cursor','KeyCode::Delete =>'),
+        ('rename-paste','Bracketed paste preserves Unicode in a name','Event::Paste'),
+        ('rename-printable','Printable input including q edits the name',"KeyCode::Char(c)"),
+        ('rename-f1','F1 help returns to the unchanged rename field','KeyCode::F(1)'),
+        ('delete-enter','Enter keeps by default or confirms the chosen deletion','PickerEdit::Delete'),
+        ('delete-esc','Esc cancels deletion','PickerEdit::Delete'),
+        ('delete-up','Up selects the preceding confirmation option','PickerEdit::Delete'),
+        ('delete-down','Down selects the following confirmation option','PickerEdit::Delete'),
+        ('delete-left','Left selects the preceding confirmation option','PickerEdit::Delete'),
+        ('delete-right','Right selects the following confirmation option','PickerEdit::Delete'),
+        ('delete-tab','Tab cycles confirmation options including explicit file removal','PickerEdit::Delete'),
+    ]:
+        add('session-key-'+identifier,description,picker_path,picker_text.index(anchor),picker_proof)
     path='scripts/review-kit/v2/journeys.py'; text=source(path)
     for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
         add('journey-'+name,'Offline recovery/setup journey '+name,path,text.index(" '"+name+"':"),'kit:'+name)

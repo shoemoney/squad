@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 374 mapped to candidate journeys; 303 GAP rows.
+699 feature rows; 396 mapped to candidate journeys; 303 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -631,6 +631,28 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-result-action-usesummary | Result/recovery action UseSummary | crates/squad-tui/src/now_what.rs:37 | GAP |
 | tui-result-action-withoutsmallest | Result/recovery action WithoutSmallest | crates/squad-tui/src/now_what.rs:36 | GAP |
 | tui-session-delete | Confirm deletion with Keep preselected and preserve saved files | crates/squad-tui/src/session_picker.rs:64 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-d | d opens deletion confirmation with Keep selected | crates/squad-tui/src/session_picker.rs:265 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete | Delete opens deletion confirmation | crates/squad-tui/src/session_picker.rs:265 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-down | Down selects the following confirmation option | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-enter | Enter keeps by default or confirms the chosen deletion | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-esc | Esc cancels deletion | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-left | Left selects the preceding confirmation option | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-right | Right selects the following confirmation option | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-tab | Tab cycles confirmation options including explicit file removal | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-up | Up selects the preceding confirmation option | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-r | r opens a prefilled rename field | crates/squad-tui/src/session_picker.rs:253 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-backspace | Backspace removes text before the cursor | crates/squad-tui/src/session_picker.rs:172 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-ctrl-u | Ctrl+U clears the rename field | crates/squad-tui/src/session_picker.rs:187 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-delete | Delete removes text after the cursor | crates/squad-tui/src/session_picker.rs:182 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-end | End moves to the end of the name | crates/squad-tui/src/session_picker.rs:160 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-enter | Enter saves a nonempty name and refuses an empty name | crates/squad-tui/src/session_picker.rs:92 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-esc | Esc cancels rename and keeps the original name | crates/squad-tui/src/session_picker.rs:92 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-f1 | F1 help returns to the unchanged rename field | crates/squad-tui/src/session_picker.rs:117 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-home | Home moves to the start of the name | crates/squad-tui/src/session_picker.rs:159 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-left | Left moves the rename cursor | crates/squad-tui/src/session_picker.rs:161 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-paste | Bracketed paste preserves Unicode in a name | crates/squad-tui/src/session_picker.rs:89 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-printable | Printable input including q edits the name | crates/squad-tui/src/session_picker.rs:191 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-right | Right moves the rename cursor | crates/squad-tui/src/session_picker.rs:167 | pty:session_picker_rename_delete_at_both_terminal_sizes |
 | tui-session-list | List saved sessions | crates/squad-tui/src/session_picker.rs:64 | navigation |
 | tui-session-rename | Rename session in place, refusing empty names | crates/squad-tui/src/session_picker.rs:64 | pty:session_picker_rename_delete_at_both_terminal_sizes |
 | tui-session-switch | Switch sessions preserving draft | crates/squad-tui/src/session_picker.rs:64 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
