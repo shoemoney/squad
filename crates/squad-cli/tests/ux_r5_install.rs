@@ -21,6 +21,7 @@ fn latest_installer_and_readme_explain_published_version_independently_of_candid
         .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../../install.sh"))
         .arg("--dry-run")
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root.path())
         .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
         .output()

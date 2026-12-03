@@ -310,7 +310,7 @@ fn input_file_and_invalid_path_recovery_and_participant_selection() {
     key(&mut a, KeyCode::Enter);
     assert!(a.pending.is_some());
     assert!(
-        matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().starts_with("@alpha @beta @gamma $blow_it_up\n```\n"))
+        matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().starts_with("@alpha @beta @gamma $blow_it_up\nAll requests"))
     );
 }
 #[test]
@@ -1085,4 +1085,128 @@ fn discard_dialog_owns_paste_and_requires_a_fresh_confirmation_press() {
     key(&mut a, KeyCode::Esc);
     assert!(!a.quit_confirmation && !a.quit);
     assert_eq!(a.input.text(), "Retained draft");
+}
+
+#[test]
+fn three_member_modes_offer_the_roster_picker_and_keep_material() {
+    for mode in ["$probe", "$negotiate"] {
+        let mut a = app();
+        a.session.snapshot.context.roster.truncate(3);
+        a.guided.screen = Some(Screen::Participants(
+            Door::Break,
+            mode.into(),
+            "Keep this brief".into(),
+        ));
+        let shown = frame(&mut a, 100, 30);
+        assert!(shown.contains("four participating models"), "{shown}");
+        assert!(shown.contains("> Enter: choose a roster"), "{shown}");
+        key(&mut a, KeyCode::Enter);
+        assert!(a.picker_requested && a.quit);
+        assert!(a.input.text().contains("Keep this brief"));
+        assert!(a.pending.is_none());
+    }
+}
+#[test]
+fn guided_documented_separator_forms_use_the_ordinary_parser() {
+    for (mode, material) in [
+        ("blow_it_up", "All requests are accepted.\n--\nAccess abuse"),
+        (
+            "blow_it_up",
+            "```\nAll requests are accepted.\n--\nLiteral target line\n```\n--\nAccess abuse",
+        ),
+        (
+            "trace",
+            "When is support available?\n--\nSupport is available Monday through Friday.",
+        ),
+        ("trace", "When?\n--\nFirst source.\n--\nSecond source."),
+        (
+            "tune",
+            "Answer in one concise sentence\n--\nSummarize a support ticket",
+        ),
+        (
+            "crosscheck",
+            "Launch one region first\n--\nRecover safely from outages",
+        ),
+        (
+            "rank",
+            "impact for effort\n--\nfeature A\nfeature B\nfeature C",
+        ),
+        ("decide", "Choose storage\n--\nSQLite\nPostgres"),
+        ("negotiate", "Our side\n--\nCounterpart"),
+        (
+            "debug",
+            "Requests stall after deployment\n--\nInspect local logs only",
+        ),
+        ("forge", "Write release copy\n--\nUse only supplied facts"),
+        ("forecast", "Ship by 2027-01-31?\n--\nOtherwise NO"),
+        ("bass_ackwards_prd", "Ship one region\n--\nPrototype only"),
+        ("negative_nancy", "Ship the plan\n--\nFocus on recovery"),
+    ] {
+        let mut a = app();
+        a.guided.screen = Some(Screen::Participants(
+            Door::Break,
+            format!("${mode}"),
+            material.into(),
+        ));
+        key(&mut a, KeyCode::Enter);
+        let Some(Request::UserMessage { input, .. }) = &a.pending else {
+            panic!("{mode}: {:?}", a.notice);
+        };
+        let expected = format!("@all ${mode}\n{material}");
+        assert_eq!(input.text.as_str(), expected, "{mode}");
+        let meta = parser::SubmissionMeta::default();
+        let parsed = parse(&expected, &meta, &a.session.snapshot.context).unwrap();
+        match parsed {
+            ParsedInput::BlowItUp {
+                source: parser::PlanSource::Pasted { text },
+                scope,
+                ..
+            } => {
+                assert_eq!(scope.as_deref(), Some("Access abuse"));
+                assert!(!text.contains("Access abuse"));
+                assert!(text.contains("All requests are accepted."));
+            }
+            ParsedInput::Trace {
+                question, sources, ..
+            } => {
+                assert!(!question.contains("Support is available"));
+                assert_eq!(
+                    sources.len(),
+                    if material.contains("Second source") {
+                        2
+                    } else {
+                        1
+                    }
+                );
+            }
+            ParsedInput::Tune { task, .. } => assert_eq!(task, "Summarize a support ticket"),
+            ParsedInput::Crosscheck {
+                goal_constraints, ..
+            } => assert_eq!(
+                goal_constraints.as_deref(),
+                Some("Recover safely from outages")
+            ),
+            ParsedInput::Rank { items, .. } => assert_eq!(items.len(), 3),
+            ParsedInput::Decide { options, .. } => assert_eq!(options, ["SQLite", "Postgres"]),
+            ParsedInput::Negotiate { counterpart, .. } => {
+                assert_eq!(counterpart.as_deref(), Some("Counterpart"))
+            }
+            ParsedInput::NegativeNancy { scope, .. } => {
+                assert_eq!(scope.as_deref(), Some("Focus on recovery"))
+            }
+            ParsedInput::Debugging { limits, .. } => {
+                assert_eq!(limits.as_deref(), Some("Inspect local logs only"))
+            }
+            ParsedInput::Forge { constraints, .. } => {
+                assert_eq!(constraints.as_deref(), Some("Use only supplied facts"))
+            }
+            ParsedInput::Forecast { background, .. } => {
+                assert_eq!(background.as_deref(), Some("Otherwise NO"))
+            }
+            ParsedInput::BassAckwardsPrd { today, .. } => {
+                assert_eq!(today.as_deref(), Some("Prototype only"))
+            }
+            other => panic!("unexpected parsed form: {other:?}"),
+        }
+    }
 }

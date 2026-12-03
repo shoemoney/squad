@@ -1,0 +1,1027 @@
+[
+  {
+    "kind": "survey.state",
+    "payload": {
+      "artifactEventIds": [
+        "01a23bee-a4e7-75cb-9b7e-8236320ea924",
+        "01a23bf1-bed7-70cb-9e13-d9ff016a26bc",
+        "01a23bf1-bed7-70cb-9e13-da03f83b7082",
+        "01a23bf1-bed7-70cb-9e13-da0149f30fdc",
+        "01a23bf2-a3c1-7481-bed4-dadaa06ee733",
+        "01a23bf2-a3c1-7481-bed4-dad841ae6d70",
+        "01a23bf2-a3c1-7481-bed4-dad66c0c0880",
+        "01a23bf3-33ed-7275-bbcc-b0877a03692a"
+      ],
+      "completeness": {
+        "complete": true,
+        "missingAnswers": [],
+        "missingRevotes": [],
+        "missingVotes": []
+      },
+      "contestId": "01a23bed-5426-7159-a6cb-e6c3165e279d",
+      "state": "COMPLETE",
+      "stateVersion": 21,
+      "stepId": null,
+      "terminalReason": null
+    }
+  },
+  {
+    "kind": "survey.claims",
+    "payload": {
+      "completed": {
+        "attempt": 3,
+        "finishReason": "stop",
+        "messageId": "01a23bee-a4e7-75cb-9b7e-8237d1cddc21",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "triggerEventId": "01a23bed-5428-77e4-8330-6aab1d397328",
+        "usage": {
+          "costUsd": 0.0,
+          "inputTokens": 5460,
+          "outputTokens": 6099
+        },
+        "workId": "01a23bee-a4e7-75cb-9b7e-8236320ea924"
+      },
+      "contestId": "01a23bed-5426-7159-a6cb-e6c3165e279d",
+      "extraction": {
+        "claims": [
+          {
+            "claim": "The tool is a command\u2011line interface that runs offline on a single device.",
+            "id": "c59ce7ee-0263-4def-9a9e-7dd84b4f8443",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "It serves five distinct users who each maintain their own copy of the grocery list.",
+            "id": "8c7a4e6f-c49e-42a8-8d3c-9e9cf7373cd5",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Usability concerns focus on how easily users can perform the core actions: add, view, edit, and remove items.",
+            "id": "b1a306aa-28ec-4332-8a1f-71acd2c39210",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Users are comfortable with a terminal but prefer minimal typing and clear prompts.",
+            "id": "2c4b77ca-498d-4fb4-bbbb-e4214d5f199c",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Conflicts may arise when two users edit the list at different times and later synchronize, requiring design to anticipate merging.",
+            "id": "878a3085-7f1a-4e6b-836f-ac6caf248ebb",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "The list may grow to dozens of items, so navigation should remain efficient.",
+            "id": "67d11527-fcdc-4ef8-912d-5b0f8a6a1b96",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "A small set of verbs (add, list, edit, remove) with consistent flags or positional arguments, plus auto\u2011generated help (--help), is required for intuitive discoverable command syntax.",
+            "id": "2740592b-884f-40e9-b998-deed3a0aeb72",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Adding many sub\u2011commands or options increases power but raises the learning curve and can clutter; keeping the verb set tiny preserves simplicity at the cost of limited flexibility.",
+            "id": "ebe56c68-69e4-469a-a9c9-718ba5336261",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Every action must produce a clear textual response (e.g., \u201cItem \u2018milk\u2019 added\u201d, \u201cError: item not found\u201d) and errors should indicate the exact cause and suggest a correction when possible.",
+            "id": "382efd62-9935-4e85-8674-5abbed6a3306",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Verbose confirmation steps improve safety but slow workflow; concise feedback speeds interaction but may hide mistakes.",
+            "id": "c193015e-49dd-4201-954a-0ccb9006940b",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "CLI should detect conflicts when multiple users edit the list (e.g., same line) and either merge intelligently or prompt for resolution before writing the final file.",
+            "id": "b3ca52ef-43a4-463c-96c3-cba9d3a27c1b",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Implementing conflict detection adds complexity (file locking, version hashes, merge logic) that can introduce bugs or performance overhead.",
+            "id": "2ed2c420-2535-4039-a281-84d15fadaf54",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Simpler designs that overwrite without warning risk data loss, harming usability despite a cleaner command set.",
+            "id": "6b040ed5-21d2-44d4-a425-d078eefa6110",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed41c0d4f997"
+            ]
+          },
+          {
+            "claim": "Five people share one local list file (synced by LAN, USB, git, etc.) and there is no central server.",
+            "id": "fadca9d4-ad6e-4906-9e58-f9dce2383c18",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed430be9e0c6"
+            ]
+          },
+          {
+            "claim": "CLI should use append\u2011only or line\u2011based merging so edits don\u2019t silently clobber one another.",
+            "id": "9945b91c-1685-4194-9e21-bc25cf2ba33a",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed430be9e0c6"
+            ]
+          },
+          {
+            "claim": "File locking prevents conflicts but serializes use and can strand edits if someone goes offline mid\u2011session.",
+            "id": "3c71dc74-7ec3-4f76-bcff-6507bcd15ed9",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed430be9e0c6"
+            ]
+          },
+          {
+            "claim": "Automatic merging keeps everyone unblocked but can create duplicates or ambiguous states (e.g., two people cross off \u201ceggs\u201d).",
+            "id": "48ffe19c-8c6c-493c-a120-55fbe54a25e5",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed430be9e0c6"
+            ]
+          },
+          {
+            "claim": "Commands like add, list, check, rm must be easy to remember for occasional users.",
+            "id": "02081378-7d54-4373-bb42-e4cf8d77fcd0",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed430be9e0c6"
+            ]
+          },
+          {
+            "claim": "Short commands speed up expert entry but are opaque to newcomers; verbose, self\u2011documenting commands are easier to learn but slower to type repeatedly during a shopping trip.",
+            "id": "0121a381-633f-48fd-b5c3-094669408bf7",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed430be9e0c6"
+            ]
+          },
+          {
+            "claim": "Plain text is durable, editable by any editor, and sync\u2011friendly, but enforces no schema.",
+            "id": "9085d727-36fb-4537-8905-1a44bf71c5d4",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed430be9e0c6"
+            ]
+          },
+          {
+            "claim": "Structured or binary format can validate data but is harder to repair by hand and less transparent across five users.",
+            "id": "8f69ec39-1636-428a-adc3-63350fd242bd",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed430be9e0c6"
+            ]
+          },
+          {
+            "claim": "Conflict\u2011free concurrent editing requires a merge strategy (CRDT, operational transform, or \"last-writer-wins per line\").",
+            "id": "4b3fefbe-65d0-419b-9826-fdd926a8292d",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed459db5a314"
+            ]
+          },
+          {
+            "claim": "Simpler merge strategies may lose intent (e.g., two people decrementing quantity \u2192 one change lost).",
+            "id": "57370bf9-1ae8-4545-8a16-da82aa4e61b8",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed459db5a314"
+            ]
+          },
+          {
+            "claim": "Richer CRDTs increase binary size and cognitive load.",
+            "id": "80fddf5a-9262-45a6-83d8-2b2d4218e55f",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed459db5a314"
+            ]
+          },
+          {
+            "claim": "Sync that \u201cjust works\u201d on next contact expects reconciliation when devices next meet (AirDrop, USB, local Wi\u2011Fi, QR code).",
+            "id": "e458468a-855f-459b-85a5-3a77ae93c388",
+            "sourceAnswerIds": [
+              "01a23bed-542b-7222-bc74-ed459db5a314"
+            ]
+          }
+        ]
+      },
+      "stepId": "01a23bed-9471-734d-80fa-c81a2e1ffdee"
+    }
+  },
+  {
+    "kind": "survey.report",
+    "payload": {
+      "completed": {
+        "attempt": 2,
+        "finishReason": "stop",
+        "messageId": "01a23bf3-33ed-7275-bbcc-b088f4dc17f5",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "triggerEventId": "01a23bed-5428-77e4-8330-6aab1d397328",
+        "usage": {
+          "costUsd": 0.0,
+          "inputTokens": 15840,
+          "outputTokens": 5779
+        },
+        "workId": "01a23bf3-33ed-7275-bbcc-b0877a03692a"
+      },
+      "completeness": {
+        "complete": true,
+        "missingAnswers": [],
+        "missingRevotes": [],
+        "missingVotes": []
+      },
+      "contestId": "01a23bed-5426-7159-a6cb-e6c3165e279d",
+      "map": [
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "0121a381-633f-48fd-b5c3-094669408bf7",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "02081378-7d54-4373-bb42-e4cf8d77fcd0",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "2740592b-884f-40e9-b998-deed3a0aeb72",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "2c4b77ca-498d-4fb4-bbbb-e4214d5f199c",
+          "finalTally": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "first": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "2ed2c420-2535-4039-a281-84d15fadaf54",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "382efd62-9935-4e85-8674-5abbed6a3306",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "3c71dc74-7ec3-4f76-bcff-6507bcd15ed9",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "48ffe19c-8c6c-493c-a120-55fbe54a25e5",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "4b3fefbe-65d0-419b-9826-fdd926a8292d",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "57370bf9-1ae8-4545-8a16-da82aa4e61b8",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "67d11527-fcdc-4ef8-912d-5b0f8a6a1b96",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "6b040ed5-21d2-44d4-a425-d078eefa6110",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "80fddf5a-9262-45a6-83d8-2b2d4218e55f",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "878a3085-7f1a-4e6b-836f-ac6caf248ebb",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "8c7a4e6f-c49e-42a8-8d3c-9e9cf7373cd5",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "8f69ec39-1636-428a-adc3-63350fd242bd",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "9085d727-36fb-4537-8905-1a44bf71c5d4",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "9945b91c-1685-4194-9e21-bc25cf2ba33a",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "b1a306aa-28ec-4332-8a1f-71acd2c39210",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "b3ca52ef-43a4-463c-96c3-cba9d3a27c1b",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "c193015e-49dd-4201-954a-0ccb9006940b",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "c59ce7ee-0263-4def-9a9e-7dd84b4f8443",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "e458468a-855f-459b-85a5-3a77ae93c388",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "ebe56c68-69e4-469a-a9c9-718ba5336261",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "fadca9d4-ad6e-4906-9e58-f9dce2383c18",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        }
+      ],
+      "report": {
+        "consensus": [
+          {
+            "claimId": "0121a381-633f-48fd-b5c3-094669408bf7",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "02081378-7d54-4373-bb42-e4cf8d77fcd0",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "2740592b-884f-40e9-b998-deed3a0aeb72",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "2ed2c420-2535-4039-a281-84d15fadaf54",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "382efd62-9935-4e85-8674-5abbed6a3306",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "3c71dc74-7ec3-4f76-bcff-6507bcd15ed9",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "48ffe19c-8c6c-493c-a120-55fbe54a25e5",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "4b3fefbe-65d0-419b-9826-fdd926a8292d",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "57370bf9-1ae8-4545-8a16-da82aa4e61b8",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "67d11527-fcdc-4ef8-912d-5b0f8a6a1b96",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "6b040ed5-21d2-44d4-a425-d078eefa6110",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "80fddf5a-9262-45a6-83d8-2b2d4218e55f",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "878a3085-7f1a-4e6b-836f-ac6caf248ebb",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "8c7a4e6f-c49e-42a8-8d3c-9e9cf7373cd5",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "8f69ec39-1636-428a-adc3-63350fd242bd",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "9085d727-36fb-4537-8905-1a44bf71c5d4",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "9945b91c-1685-4194-9e21-bc25cf2ba33a",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "b1a306aa-28ec-4332-8a1f-71acd2c39210",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "b3ca52ef-43a4-463c-96c3-cba9d3a27c1b",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "c193015e-49dd-4201-954a-0ccb9006940b",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "c59ce7ee-0263-4def-9a9e-7dd84b4f8443",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "e458468a-855f-459b-85a5-3a77ae93c388",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "ebe56c68-69e4-469a-a9c9-718ba5336261",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "fadca9d4-ad6e-4906-9e58-f9dce2383c18",
+            "explanation": "All three voters agree (3-0).",
+            "settlingQuestion": ""
+          }
+        ],
+        "contested": [],
+        "limitations": "All voters are models, so shared blind spots remain and no external verification is supplied. First-round ballots are complete; revotes cover only five claims and no switches are recorded. Claim 2c4b77ca-498d-4fb4-bbbb-e4214d5f199c has no assigned band: final tally is 2 agree and 1 UNSURE from super, so it remains uncertain rather than consensus, dissent, insight, or outlier.",
+        "loneDissents": [],
+        "loneInsights": [
+          {
+            "claimId": "0121a381-633f-48fd-b5c3-094669408bf7",
+            "explanation": "Raised by super and endorsed by nano and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "02081378-7d54-4373-bb42-e4cf8d77fcd0",
+            "explanation": "Raised by super and endorsed by nano and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "2740592b-884f-40e9-b998-deed3a0aeb72",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "2ed2c420-2535-4039-a281-84d15fadaf54",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "382efd62-9935-4e85-8674-5abbed6a3306",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "3c71dc74-7ec3-4f76-bcff-6507bcd15ed9",
+            "explanation": "Raised by super and endorsed by nano and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "48ffe19c-8c6c-493c-a120-55fbe54a25e5",
+            "explanation": "Raised by super and endorsed by nano and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "4b3fefbe-65d0-419b-9826-fdd926a8292d",
+            "explanation": "Raised by ultra and endorsed by nano and super.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "57370bf9-1ae8-4545-8a16-da82aa4e61b8",
+            "explanation": "Raised by ultra and endorsed by nano and super.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "67d11527-fcdc-4ef8-912d-5b0f8a6a1b96",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "6b040ed5-21d2-44d4-a425-d078eefa6110",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "80fddf5a-9262-45a6-83d8-2b2d4218e55f",
+            "explanation": "Raised by ultra and endorsed by nano and super.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "878a3085-7f1a-4e6b-836f-ac6caf248ebb",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "8c7a4e6f-c49e-42a8-8d3c-9e9cf7373cd5",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "8f69ec39-1636-428a-adc3-63350fd242bd",
+            "explanation": "Raised by super and endorsed by nano and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "9085d727-36fb-4537-8905-1a44bf71c5d4",
+            "explanation": "Raised by super and endorsed by nano and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "9945b91c-1685-4194-9e21-bc25cf2ba33a",
+            "explanation": "Raised by super and endorsed by nano and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "b1a306aa-28ec-4332-8a1f-71acd2c39210",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "b3ca52ef-43a4-463c-96c3-cba9d3a27c1b",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "c193015e-49dd-4201-954a-0ccb9006940b",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "c59ce7ee-0263-4def-9a9e-7dd84b4f8443",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "e458468a-855f-459b-85a5-3a77ae93c388",
+            "explanation": "Raised by ultra and endorsed by nano and super.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "ebe56c68-69e4-469a-a9c9-718ba5336261",
+            "explanation": "Raised by nano and endorsed by super and ultra.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "fadca9d4-ad6e-4906-9e58-f9dce2383c18",
+            "explanation": "Raised by super and endorsed by nano and ultra.",
+            "settlingQuestion": ""
+          }
+        ],
+        "rejectedOutliers": []
+      },
+      "stepId": "01a23bf3-33ed-7275-bbcc-b08462b285f6"
+    }
+  }
+]

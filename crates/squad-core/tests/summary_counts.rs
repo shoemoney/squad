@@ -1,4 +1,6 @@
 //! Independent headline/body checks over the committed offline runs.
+#[path = "support/result_readability.rs"]
+mod readability;
 use regex::Regex;
 use squad_core::export::result::{self, ResultMeta};
 use squad_protocol::ContestKind;
@@ -62,6 +64,11 @@ fn check(name: &str, kind: ContestKind) {
             )
             .unwrap();
         }
+        assert!(
+            readability::violations(&saved).is_empty(),
+            "{name}/{state}: {:?}\n{saved}",
+            readability::violations(&saved)
+        );
         let summary = result::outcome_summary(&saved).unwrap();
         let body = saved
             .split("\n## Run details\n")
@@ -72,15 +79,15 @@ fn check(name: &str, kind: ContestKind) {
             .unwrap();
         let (n, pattern) = match kind {
             ContestKind::Survey => (
-                section(body, "Consensus")
+                section(body, "Accepted claims")
                     .lines()
                     .filter(|line| line.starts_with("- "))
                     .count(),
-                r"(\d+) consensus",
+                r"(\d+) unique claims",
             ),
             ContestKind::Debate => (
                 rows(section(body, "Scores")).len(),
-                r"(\d+) contributions? assessed",
+                r"(\d+) criterion scores? assessed",
             ),
             ContestKind::Tournament => (
                 ranking_rounds
@@ -104,7 +111,7 @@ fn check(name: &str, kind: ContestKind) {
                 r"Found (\d+) (?:confirmed )?gaps?",
             ),
             ContestKind::Crosscheck => {
-                let ruling = section(body, "Ruling");
+                let ruling = section(body, "Final coverage findings");
                 let n = rows(ruling)
                     .iter()
                     .filter(|row| row.first().is_some_and(|label| label.starts_with("gap:")))
@@ -142,7 +149,7 @@ fn check(name: &str, kind: ContestKind) {
                 body.lines()
                     .filter(|line| line.starts_with('#') && line.contains("risk score"))
                     .count(),
-                r"(\d+) vectors? survived",
+                r"(\d+) retained consolidated findings?",
             ),
             ContestKind::NegativeNancy => (
                 section(body, "Risks still open")
@@ -232,7 +239,7 @@ mode!(bass_ackwards_prd, BassAckwardsPrd);
 
 #[test]
 fn closed_checks_and_residual_notes_are_not_counted_as_crosscheck_gaps() {
-    let full = "# CROSSCHECK\n\n### Ruling\n\n- Check one · gap: Missing recovery\n  Proposed fix: Add recovery\n- Check two · closed: Covered by the plan\n- Residual risk: Staffing remains uncertain\n\n### Coverage ledger\n\nClean audit: true\n";
+    let full = "# CROSSCHECK\n\n### Ruling\n\n- Check one · gap: Missing recovery\n  Proposed fix: Add recovery\n- Check two · closed: Covered by the plan\n- Residual risk: Staffing remains uncertain\n\n### Coverage ledger\n\n- Check one · gap: Missing recovery\n  Proposed fix: Add recovery\n- Check two · covered: Covered by the plan\n\nClean audit: true\n";
     let saved = result::render(full, ContestKind::Crosscheck, &ResultMeta::default());
     assert!(
         result::outcome_summary(&saved)
@@ -308,4 +315,17 @@ fn an_option_named_option_is_data_rather_than_another_table_header() {
             .contains("2 options ranked"),
         "{saved}"
     );
+}
+
+#[test]
+fn crosscheck_summary_audit_and_body_use_the_same_latest_ledger() {
+    let full = "# CROSSCHECK\n\n## Coverage ledger\n\n- C0 · covered: Superseded old coverage\n\nClean audit: true\n\n## Ruling\n\n- C1 · gap: Sparse change\n\n## Coverage ledger\n\n- C1 · gap: Current recovery gap\n  Proposed fix: Add restore test\n- C2 · gap: Current added gap\n  Proposed fix: Copy off VM\n\nClean audit: false\n";
+    let saved = result::render(full, ContestKind::Crosscheck, &ResultMeta::default());
+    let summary = result::outcome_summary(&saved).unwrap();
+    assert!(
+        summary.contains("2 gaps found") && summary.contains("needs review"),
+        "{saved}"
+    );
+    assert!(saved.contains("Current added gap"));
+    assert!(!saved.contains("Superseded old coverage"));
 }

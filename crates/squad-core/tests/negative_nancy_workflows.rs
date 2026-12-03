@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -224,14 +226,14 @@ impl Fixture {
             .map(|s| serde_json::from_str(&s).unwrap())
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        squad_test_support::timeout(
+        let db = self.db();
+        committed_progress::wait(
+            &db,
             Duration::from_secs(25),
-            "negative_nancy_workflows.rs::wait",
-            async {
-                while !check() {
-                    tokio::time::sleep(Duration::from_millis(25)).await;
-                }
-            },
+            "negative_nancy_workflows.rs::wait committed progress",
+            check,
+            || {},
+            Duration::from_millis(25),
         )
         .await
         .unwrap_or_else(|timeout| {

@@ -17,6 +17,7 @@
 )]
 pub mod banner;
 pub mod bus;
+pub mod constraints;
 pub mod contest_failure;
 pub mod export;
 pub mod orchestrator;

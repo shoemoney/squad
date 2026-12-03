@@ -1,0 +1,10 @@
+{
+  "count_as_complete": false,
+  "reason": "Operator interruption to strengthen inactivity guards: lease writes are not workflow progress",
+  "interrupted_tests": [
+    "squad-cli::ux_r4_recovery$resume_keeps_a_failed_reply_retryable_and_a_retried_one_retired",
+    "squad-core::debugging_workflows$repairs_skips_quorum_and_loop_endings",
+    "squad-core::followup_recovery_property$every_fixture_failure_menu_enter_admits_or_changes_state_never_repeats_the_refusal",
+    "squad-tui::squad_tui$followup_prices::tests::every_followup_ceiling_covers_engine_reservation_with_repairs_and_fallbacks"
+  ]
+}

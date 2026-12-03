@@ -379,6 +379,7 @@ async fn every_round_replay_with_maximum_entries_stays_within_bounds_and_shares(
         .mount(&f.fake.server)
         .await;
     let room = f.open(OpenMode::Interactive).await;
+    let mut feed = room.subscribe();
     let raw = format!(
         "@member0 @member1 @member2 @member3 @member4 $tournament {}",
         "x".repeat(744)
@@ -387,7 +388,27 @@ async fn every_round_replay_with_maximum_entries_stays_within_bounds_and_shares(
         room.submit(request(&f.config, &raw)).await,
         RequestResult::Accepted { .. }
     ));
-    f.wait(|| f.terminal("COMPLETE")).await;
+    // This deliberately exhausts every judge before each of four replays.
+    // Synchronize on committed feed progress and the terminal barrier rather
+    // than treating the whole maximum-size workflow as a 15-second operation.
+    // Preserve ledger checks and the existing 15-second guard between progress
+    // events, rather than applying it to all rounds and replays together.
+    let ledger = f.db();
+    while !f.terminal("COMPLETE") {
+        assert!(!f.terminal("FAILED"), "maximum replay tournament failed");
+        Fixture::assert_ledger_on(&ledger);
+        match squad_test_support::timeout(
+            Duration::from_secs(15),
+            "maximum replay committed feed progress",
+            feed.recv(),
+        )
+        .await
+        .expect("maximum replay stopped making progress")
+        {
+            Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+            Err(error) => panic!("tournament feed closed before completion: {error}"),
+        }
+    }
     let raw: String = f
         .db()
         .query_row(

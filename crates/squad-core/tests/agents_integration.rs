@@ -70,7 +70,9 @@ async fn six_and_twelve_members_stream_independently_without_foreign_history() {
 
 #[tokio::test]
 async fn actual_inflight_stream_finishes_after_other_call_reaches_daily_max() {
-    let f = Fixture::new(2, 45).await;
+    // This exercises one accounting day, independently of the wall clock.
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let f = Fixture::with_accounting_day(2, 45, day).await;
     f.use_paid_prices();
     f.fake
         .completions(vec![

@@ -1,0 +1,57 @@
+[
+  {
+    "kind": "forecast.state",
+    "payload": {
+      "artifactEventIds": [
+        "01a23bda-904f-745f-965e-f2543d5f8f98",
+        "01a23bda-f521-722c-addf-1698a2860f7e",
+        "01a23bda-f522-749b-a44e-9b8b36a8edb4",
+        "01a23bda-f523-7790-8253-b8fb444ee3b3",
+        "01a23bdb-5ca6-7719-a64c-7704f2ecfc5f",
+        "01a23bdb-5ca8-72b5-b2d7-5e66fa9c85e9",
+        "01a23bdb-5caa-7227-9fa4-17749a71b370",
+        "01a23bdb-e833-77f2-a59e-8152fcf71ef5"
+      ],
+      "contestId": "01a23bda-9049-7363-b24c-a31a57ba9d63",
+      "round": 0,
+      "state": "COMPLETE",
+      "stateVersion": 13,
+      "stepId": "01a23bdb-e831-70fe-a525-75b582795e8f",
+      "terminalReason": "complete"
+    }
+  },
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "judge",
+      "artifactKind": "forecast.frame",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "forecastable": true,
+        "question": "Will the PocketNotes team publish a downloadable beta by 2027-01-31 23:59 UTC?",
+        "reason": "The question has an explicit deadline and a binary observable outcome: whether an installable beta is publicly downloadable by that deadline. It can be resolved as YES or NO from the specified official release page, so it is forecastable. No probability or forecast is provided.",
+        "resolutionCriteria": "Resolve YES if, by 2027-01-31 23:59 UTC, the official PocketNotes public release/download page offers an installable beta download. Resolve NO if no such installable beta download is offered by that deadline.",
+        "resolutionDate": "2027-01-31",
+        "resolutionSource": "PocketNotes official public release/download page",
+        "voidRule": "Void if no official PocketNotes public release/download page can be identified or if official evidence at that source is unavailable and no archived official evidence exists."
+      },
+      "contestId": "01a23bda-9049-7363-b24c-a31a57ba9d63",
+      "data": {
+        "forecastable": true,
+        "question": "Will the PocketNotes team publish a downloadable beta by 2027-01-31 23:59 UTC?",
+        "reason": "The question has an explicit deadline and a binary observable outcome: whether an installable beta is publicly downloadable by that deadline. It can be resolved as YES or NO from the specified official release page, so it is forecastable. No probability or forecast is provided.",
+        "resolutionCriteria": "Resolve YES if, by 2027-01-31 23:59 UTC, the official PocketNotes public release/download page offers an installable beta download. Resolve NO if no such installable beta download is offered by that deadline.",
+        "resolutionDate": "2027-01-31",
+        "resolutionSource": "PocketNotes official public release/download page",
+        "voidRule": "Void if no official PocketNotes public release/download page can be identified or if official evidence at that source is unavailable and no archived official evidence exists."
+      },
+      "kind": "forecast",
+      "round": 0,
+      "sourceRefs": [],
+      "stepId": "01a23bda-904d-7137-842b-5de4b5bd0b8a",
+      "workId": "01a23bda-904f-745f-965e-f2543d5f8f98"
+    }
+  }
+]

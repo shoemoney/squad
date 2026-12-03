@@ -1,0 +1,11 @@
+info: using target runner `/usr/bin/python3 scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+error: creating test list failed
+
+Caused by:
+  for `squad-core::lease_renewal`, command `/usr/bin/python3 scripts/flake-hunt/clock-runner.py /home/shoemoney/squad-targets/flakes/debug/deps/lease_renewal-85b159e5c7e60b62 --list --format terse` exited with exit code 2
+  --- stdout:
+
+  --- stderr:
+  /usr/bin/python3: can't open file '/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-core/scripts/flake-hunt/clock-runner.py': [Errno 2] No such file or directory
+
+  ---

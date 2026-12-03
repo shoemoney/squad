@@ -95,6 +95,7 @@ fn doctor_exit(root: &std::path::Path, extra: &[(&str, &str)], args: &[&str]) ->
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)

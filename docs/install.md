@@ -17,7 +17,7 @@ Homebrew has no beta formula. A branch version is not evidence that a release ex
 
 | Platform | Release support | Required tools |
 |:--|:--|:--|
-| macOS Apple silicon | Native arm64 archive | Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route |
+| macOS Apple silicon | Native arm64 archive | Bash, curl, CA certificates and system tar (built-in xz support); install Homebrew separately for the brew route |
 | Linux x64 | GNU archive, glibc **2.35+** | Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route |
 | Intel Mac, Windows, Linux arm64, Alpine/musl | No prebuilt release | No verified install route in this guide |
 
@@ -33,6 +33,8 @@ sudo apt-get install -y ca-certificates curl tar xz-utils
 # Fedora
 sudo dnf install -y ca-certificates curl tar xz
 ```
+
+The installer also checks standard utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux: `coreutils`), plus `sha256sum` or macOS `shasum`. Linux requires `ldd` from glibc; macOS uses system `sysctl` for Rosetta detection. Optional `xattr` removes quarantine. No awk or external text parser is needed. Missing commands are diagnosed before downloads with package-manager instructions.
 
 ## 🚀 Installer — macOS arm64 and Linux x64
 
@@ -70,6 +72,8 @@ bash install.sh --version "$SQUAD_VERSION"
 
 ```bash
 bash install.sh --uninstall
+# For the separate beta location, retain its directory:
+bash install.sh --uninstall --dir "$HOME/.local/bin/squad-beta"
 ```
 
 Uninstall removes the binary and retains configuration and sessions.
@@ -97,7 +101,7 @@ brew upgrade squad
 
 ## 📥 Manual archive
 
-Requires curl, tar, xz and a checksum utility. Run in an empty download directory.
+Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory.
 
 **macOS arm64:**
 

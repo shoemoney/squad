@@ -1,0 +1,875 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "bass_ackwards_prd.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "checks": {
+          "acyclic": true,
+          "covered": true,
+          "criticalPath": [
+            "K3",
+            "K6",
+            "K9",
+            "K10",
+            "K12",
+            "K15",
+            "K16",
+            "K21",
+            "K26"
+          ],
+          "dependencies": true,
+          "levels": [
+            [
+              "K3"
+            ],
+            [
+              "K4",
+              "K17",
+              "K18",
+              "K22",
+              "K6"
+            ],
+            [
+              "K19",
+              "K23",
+              "K9"
+            ],
+            [
+              "K10",
+              "K25"
+            ],
+            [
+              "K12"
+            ],
+            [
+              "K24",
+              "K15"
+            ],
+            [
+              "K16",
+              "K20"
+            ],
+            [
+              "K21",
+              "K27"
+            ],
+            [
+              "K26"
+            ]
+          ],
+          "mapped": true,
+          "uncovered": []
+        },
+        "decisions": [
+          {
+            "decisions": [
+              {
+                "appliedTo": [
+                  "L9"
+                ],
+                "reason": "Adds restart-safety hardening for disk store.",
+                "ref": "R1:RiskConcurrentWrite",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L10"
+                ],
+                "reason": "Adds explicit build-system and packaging selection.",
+                "ref": "R2:c2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L11"
+                ],
+                "reason": "Defines archive format and required contents.",
+                "ref": "R2:c3",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L12"
+                ],
+                "reason": "Defines five-minute install acceptance steps.",
+                "ref": "R2:c4",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Requires editing existing dependsOn; final assembly allows only additions.",
+                "ref": "R3:GAP-1",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Requires editing existing dependsOn; final assembly allows only additions.",
+                "ref": "R3:GAP-2",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [
+                  "L14"
+                ],
+                "reason": "Adds explicit storage-format selection before persistence.",
+                "ref": "R3:GAP-3",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Requires editing existing serves mapping; final assembly allows only additions.",
+                "ref": "R3:GAP-4",
+                "removes": [],
+                "verdict": "reject"
+              }
+            ],
+            "stage": "Revising"
+          },
+          {
+            "decisions": [
+              {
+                "appliedTo": [
+                  "INT-TEST"
+                ],
+                "reason": "Adds end-to-end verification after core commands and error handling.",
+                "ref": "H1:INT-TEST",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "CROSS-PLAT"
+                ],
+                "reason": "Adds cross-platform archive verification for release acceptance.",
+                "ref": "H1:CROSS-PLAT",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "README-DOC"
+                ],
+                "reason": "Adds user documentation supporting five-minute install.",
+                "ref": "H1:README-DOC",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L1-H2"
+                ],
+                "reason": "Adds repository hygiene supporting clean builds and install.",
+                "ref": "H2:L1",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L2-H2"
+                ],
+                "reason": "Strengthens persistence with file creation and atomic writes.",
+                "ref": "H2:L2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L3-H2"
+                ],
+                "reason": "Adds explicit invalid-command exit and usage behavior.",
+                "ref": "H2:L3",
+                "removes": [],
+                "verdict": "accept"
+              }
+            ],
+            "stage": "Finalizing"
+          }
+        ],
+        "droppedQuotes": 1,
+        "humanApplication": [],
+        "humanNotes": [],
+        "markdown": "# Local Grocery-List CLI Beta Prototype PRD\n\nA PRD with 3 milestones and 5 acceptance checks.\nPRD structure checks passed: 4/4.\n\n## Overview\nDeliver a one-week local grocery-list CLI prototype for a five-person beta. The PRD sequences repository and storage foundations, core add/list/complete commands with disk persistence and invalid-command handling, then a release archive that a new user can install and run within five minutes. Scope excludes server, accounts, and network sync.\n\n## Requirements\n- Adding an item saves it to disk; after restart, list shows the item.\n- List command prints every item with identifier, name, and pending or complete status.\n- Marking an item complete moves it from pending list to completed list.\n- New user extracts release archive and runs the CLI within five minutes.\n- Unknown command returns a non-zero exit code and usage message.\n\n## Definition of done\n- Done item 1 \u2014 Adding an item saves it to disk; after restart, list shows the item. (verified by: Install archive, add item, restart, run list; support: 3 members)\n- Done item 2 \u2014 List command prints every item with identifier, name, and pending or complete status. (verified by: Run list after adding two items; support: 3 members)\n- Done item 3 \u2014 Marking an item complete moves it from pending list to completed list. (verified by: Complete item ID 1, then list pending and completed; support: 3 members)\n- Done item 4 \u2014 New user extracts release archive and runs the CLI within five minutes. (verified by: Time a new user installing from archive; support: 3 members)\n- Done item 5 \u2014 Unknown command returns a non-zero exit code and usage message. (verified by: Run invalid command and check exit code and output; support: 2 members)\n\n## Dependency order\n**Critical path:** Task 1 \u2192 Task 6 \u2192 Task 9 \u2192 Task 10 \u2192 Task 11 \u2192 Task 14 \u2192 Task 15 \u2192 Task 17 \u2192 Task 18\n\n**Can run in parallel:**\n- Level 1: Task 1\n- Level 2: Task 2, Task 3, Task 4, Task 5, Task 6\n- Level 3: Task 7, Task 8, Task 9\n- Level 4: Task 10, Task 13\n- Level 5: Task 11\n- Level 6: Task 12, Task 14\n- Level 7: Task 15, Task 16\n- Level 8: Task 17, Task 19\n- Level 9: Task 18\n\n## Milestones\n\n### Milestone 1 \u2014 Foundations and local persistence\n**Goal:** Establish repository, build scaffold, and disk-backed item persistence.\n**Serves:** Done item 1, Done item 4\n\n#### Phase 1 of milestone 1 \u2014 Repository and build foundations\n- [ ] Task 1 \u2014 Initialized Git repository with chosen local storage design. (owner: Dev; needs: Empty repository exists; one developer is available to start.; after: No prerequisites; done: Done item 1; risk: No prior code means all foundations must be built in week one.)\n- [ ] Task 2 \u2014 Project scaffold, build system, and packaging configured. (owner: Dev; needs: Empty repository and developer available; after: Task 1; done: Done item 4; risk: Build config errors)\n- [ ] Task 3 \u2014 Select Go+GoReleaser or Rust+Cargo and document reproducible single-binary packaging. (owner: Dev; needs: Empty repository exists.; after: Task 1; done: Done item 4; risk: Build system and packaging choices affect five-minute install.)\n- [ ] Task 4 \u2014 Choose and document local storage format before item persistence. (owner: Dev; needs: Repository initialized.; after: Task 1; done: Done item 1; risk: Storage format decision remains implicit.)\n- [ ] Task 5 \u2014 Repository initialization must include a .gitignore to exclude build artifacts and temporary files. (owner: Dev; needs: Not specified; after: Task 1; done: Done item 1; risk: Missing .gitignore could cause build artifacts to be committed, breaking reproducibility and the five\u2011minute install.)\n\n#### Phase 2 of milestone 1 \u2014 Disk-backed item storage\n- [ ] Task 6 \u2014 Save new item to disk and reload it after process restart. (owner: Dev; needs: Repository initialized; local storage format chosen (e.g., JSON).; after: Task 1; done: Done item 1; risk: Concurrent writes or missing file cause data loss on restart.)\n- [ ] Task 7 \u2014 Harden disk store against concurrent writes and missing files; verify item survives restart. (owner: Dev; needs: Disk-backed item store exists.; after: Task 6; done: Done item 1; risk: Concurrent writes or missing file cause data loss on restart.)\n- [ ] Task 8 \u2014 Disk store must create the data file if it does not exist and ensure atomic writes to prevent corruption on restart. (owner: Dev; needs: Not specified; after: Task 6; done: Done item 1; risk: If the data file is missing or writes are not atomic, the item may be lost after restart, violating persistence.)\n\n### Milestone 2 \u2014 Core CLI commands and error handling\n**Goal:** Implement add, list, complete, and invalid-command behavior.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 5\n\n#### Phase 1 of milestone 2 \u2014 Command scaffold and core commands\n- [ ] Task 9 \u2014 CLI scaffold with add command saving an item. (owner: Dev; needs: Repository initialized; developer can run a CLI build locally.; after: Task 1, Task 6; done: Done item 2; risk: Build toolchain setup consumes prototype week time.)\n- [ ] Task 10 \u2014 Add, list, and mark-complete commands with pending/complete status. (owner: Dev; needs: CLI skeleton accepts subcommands and prints item list.; after: Task 9; done: Done item 2, Done item 3; risk: Status transitions are inconsistent between pending and completed lists.)\n\n#### Phase 2 of milestone 2 \u2014 Error handling\n- [ ] Task 11 \u2014 Invalid command returns non-zero exit code and usage text. (owner: Dev; needs: Command router recognizes the supported command set.; after: Task 10; done: Done item 5; risk: Wrong exit code or missing usage fails automated checks.)\n- [ ] Task 12 \u2014 Integration test covering add, list, complete flow with disk persistence. (owner: Dev; needs: Not specified; after: Task 10, Task 11; done: Done item 1, Done item 2, Done item 3; risk: Skipping integration test misses cross-command bugs.)\n- [ ] Task 13 \u2014 Invalid command must return a non-zero exit code and display a concise usage message. (owner: Dev; needs: Not specified; after: Task 9; done: Done item 5; risk: Incorrect exit code or missing usage text will cause automated verification failures.)\n\n### Milestone 3 \u2014 Release archive and beta validation\n**Goal:** Package release archive and verify five-minute install.\n**Serves:** Done item 4\n\n#### Phase 1 of milestone 3 \u2014 Release archive and install verification\n- [ ] Task 14 \u2014 Packaged release archive with extraction and run instructions. (owner: Dev; needs: CLI builds into a distributable archive without external install steps.; after: Task 10, Task 11; done: Done item 4; risk: Archive lacks executable bit or runtime, blocking new users.)\n- [ ] Task 15 \u2014 Release archive that a new user extracts and runs within five minutes. (owner: Dev; needs: Functional CLI binary exists and runs from extracted archive.; after: Task 14; done: Done item 4; risk: Missing dependencies or unclear steps break the five-minute install.)\n- [ ] Task 16 \u2014 Require tar.gz archive with executable binary and README for Linux/macOS/Windows. (owner: Dev; needs: CLI builds into a distributable archive.; after: Task 14; done: Done item 4; risk: Missing executable bit or runtime breaks five-minute test.)\n- [ ] Task 17 \u2014 Define install as download, extract, run ./grocery list within 300 seconds. (owner: Dev; needs: Release archive exists.; after: Task 15; done: Done item 4; risk: Vague install criteria block five-minute verification.)\n- [ ] Task 18 \u2014 Verify release archive extracts and runs on Linux, macOS, and Windows. (owner: Dev; needs: Not specified; after: Task 17; done: Done item 4; risk: Single-platform test misses OS-specific archive issues.)\n- [ ] Task 19 \u2014 Write README with install steps, usage examples, and troubleshooting. (owner: Dev; needs: Not specified; after: Task 16; done: Done item 4; risk: Missing docs cause user confusion during beta.)\n\n## Open questions\n\n## Appendix\n\n### Single-source done items\n- Five distinct users each run install-to-first-list sequence successfully on separate machines.\n- Running `grocery add milk` adds the item to the local list.\n\n### Checks\n- Every line maps to DoD: true\n- Every DoD item served: true\n- No missing dependency: true\n- No dependency cycle: true\n- Uncovered DoD: None\n\n### Provenance\n\n- Foundations and local persistence: super, ultra, nano \u2014 Merged T1/T2/T3 foundation and persistence nodes.\n- Core CLI commands and error handling: super, nano \u2014 Merged T1/T3 command and error nodes.\n- Release archive and beta validation: super, ultra \u2014 Merged T1/T2 release archive nodes.\n\n### Changes after review\n\n- R1:RiskConcurrentWrite (nano): Adds restart-safety hardening for disk store.\n- R2:c2 (ultra): Adds explicit build-system and packaging selection.\n- R2:c3 (ultra): Defines archive format and required contents.\n- R2:c4 (ultra): Defines five-minute install acceptance steps.\n- R3:GAP-3 (super): Adds explicit storage-format selection before persistence.\n\n### Last must-haves\n\n- H1:INT-TEST (ultra): Adds end-to-end verification after core commands and error handling.\n- H1:CROSS-PLAT (ultra): Adds cross-platform archive verification for release acceptance.\n- H1:README-DOC (ultra): Adds user documentation supporting five-minute install.\n- H2:L1 (nano): Adds repository hygiene supporting clean builds and install.\n- H2:L2 (nano): Strengthens persistence with file creation and atomic writes.\n- H2:L3 (nano): Adds explicit invalid-command exit and usage behavior.\n",
+        "mustHaveLog": [
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K10",
+                "K12"
+              ],
+              "localId": "INT-TEST",
+              "ownerRole": "Dev",
+              "ref": "H1:INT-TEST",
+              "risk": "Skipping integration test misses cross-command bugs.",
+              "serves": [
+                "D1",
+                "D2",
+                "D3"
+              ],
+              "text": "Integration test covering add, list, complete flow with disk persistence.",
+              "under": "K7",
+              "why": "Verifies commands work together end-to-end before release packaging."
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K21"
+              ],
+              "localId": "CROSS-PLAT",
+              "ownerRole": "Dev",
+              "ref": "H1:CROSS-PLAT",
+              "risk": "Single-platform test misses OS-specific archive issues.",
+              "serves": [
+                "D4"
+              ],
+              "text": "Verify release archive extracts and runs on Linux, macOS, and Windows.",
+              "under": "K13",
+              "why": "Confirms five-minute install works across target platforms."
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K20"
+              ],
+              "localId": "README-DOC",
+              "ownerRole": "Dev",
+              "ref": "H1:README-DOC",
+              "risk": "Missing docs cause user confusion during beta.",
+              "serves": [
+                "D4"
+              ],
+              "text": "Write README with install steps, usage examples, and troubleshooting.",
+              "under": "K13",
+              "why": "Provides clear instructions for new users to achieve five-minute install."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K3"
+              ],
+              "localId": "L1",
+              "ownerRole": "Dev",
+              "ref": "H2:L1",
+              "risk": "Missing .gitignore could cause build artifacts to be committed, breaking reproducibility and the five\u2011minute install.",
+              "serves": [
+                "D1"
+              ],
+              "text": "Repository initialization must include a .gitignore to exclude build artifacts and temporary files.",
+              "under": "K1",
+              "why": "Ensures a clean repo from start, supporting reliable persistence and quick installation for new users."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K6"
+              ],
+              "localId": "L2",
+              "ownerRole": "Dev",
+              "ref": "H2:L2",
+              "risk": "If the data file is missing or writes are not atomic, the item may be lost after restart, violating persistence.",
+              "serves": [
+                "D1"
+              ],
+              "text": "Disk store must create the data file if it does not exist and ensure atomic writes to prevent corruption on restart.",
+              "under": "K1",
+              "why": "Guarantees reliable persistence across restarts, a core acceptance criterion for adding items."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K9"
+              ],
+              "localId": "L3",
+              "ownerRole": "Dev",
+              "ref": "H2:L3",
+              "risk": "Incorrect exit code or missing usage text will cause automated verification failures.",
+              "serves": [
+                "D5"
+              ],
+              "text": "Invalid command must return a non-zero exit code and display a concise usage message.",
+              "under": "K7",
+              "why": "Provides clear feedback to users and meets the acceptance test for unknown commands."
+            }
+          }
+        ],
+        "path": "/data/Projects/Squad-test-runs/live-modes/2026-12-03-50f98d5e/bass_ackwards_prd/headless/data/sessions/01a23be2-a50a-77d3-8870-bdfe60d5af8b/exports/local-grocery-list-cli-beta-prototype-prd-01a23be2-a5d8-7763-8d7a-59e045ab89dc-prd.md",
+        "provenance": {
+          "A1": "super",
+          "A2": "ultra",
+          "A3": "nano",
+          "T1": "super",
+          "T2": "ultra",
+          "T3": "nano"
+        },
+        "reviewLog": [
+          {
+            "author": "nano",
+            "entry": {
+              "build": null,
+              "comment": "Ignoring the risk of concurrent writes or missing files means the saved item may not survive a restart, violating Done item 1 and preventing the prototype from meeting its persistence requirement.",
+              "lens": "ATTACK",
+              "proposed": null,
+              "quote": "Concurrent writes or missing file cause data loss on restart.",
+              "ref": "R1:RiskConcurrentWrite"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": "From Milestone 1 I would build a Git repository with a decided local storage format (e.g., JSON file), a project scaffold including a build system (e.g., Go modules + Cobra, or Cargo for Rust) and packaging configuration that produces a standalone archive, and a disk-backed item store that can save a new grocery item and reload it after process restart. The scaffold must compile to a single binary so the later release archive can be extracted and run without external dependencies.",
+              "comment": "Storage design is left open; JSON is only an example. Team could pick SQLite, plain text, or another format, changing persistence behavior.",
+              "lens": "READBACK",
+              "proposed": "Mandate JSON file storage for this prototype to remove ambiguity.",
+              "quote": "chosen local storage design (e.g., JSON)",
+              "ref": "R2:c1"
+            },
+            "quoteValid": false
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": "From Milestone 1 I would build a Git repository with a decided local storage format (e.g., JSON file), a project scaffold including a build system (e.g., Go modules + Cobra, or Cargo for Rust) and packaging configuration that produces a standalone archive, and a disk-backed item store that can save a new grocery item and reload it after process restart. The scaffold must compile to a single binary so the later release archive can be extracted and run without external dependencies.",
+              "comment": "Build system and packaging are unspecified. Different choices (Make, GoReleaser, Cargo) affect the five-minute install goal.",
+              "lens": "READBACK",
+              "proposed": "Specify Go + GoReleaser or Rust + Cargo for reproducible single-binary archives.",
+              "quote": "build system, and packaging configured",
+              "ref": "R2:c2"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": "From Milestone 1 I would build a Git repository with a decided local storage format (e.g., JSON file), a project scaffold including a build system (e.g., Go modules + Cobra, or Cargo for Rust) and packaging configuration that produces a standalone archive, and a disk-backed item store that can save a new grocery item and reload it after process restart. The scaffold must compile to a single binary so the later release archive can be extracted and run without external dependencies.",
+              "comment": "Distributable archive format and contents are not defined; missing executable bit or runtime would break the five-minute test.",
+              "lens": "READBACK",
+              "proposed": "Require tar.gz with executable binary and README for Linux/macOS/Windows.",
+              "quote": "CLI builds into a distributable archive without external install steps",
+              "ref": "R2:c3"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": "From Milestone 1 I would build a Git repository with a decided local storage format (e.g., JSON file), a project scaffold including a build system (e.g., Go modules + Cobra, or Cargo for Rust) and packaging configuration that produces a standalone archive, and a disk-backed item store that can save a new grocery item and reload it after process restart. The scaffold must compile to a single binary so the later release archive can be extracted and run without external dependencies.",
+              "comment": "Five-minute install criteria are vague: does it include download time, first-run setup, or only extract-and-run?",
+              "lens": "READBACK",
+              "proposed": "Define install as: download archive, extract, run `./grocery list` successfully within 300 seconds.",
+              "quote": "extracts release archive and runs the CLI within five minutes",
+              "ref": "R2:c4"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": null,
+              "comment": "Task 4 needs a local CLI build (from Task 2) but its after-field lists only Task 1 and Task 3. This omits the build-system precondition before CLI scaffolding.",
+              "lens": "GAPS",
+              "proposed": "Add Task 2 to Task 4's after-dependencies so the build system exists before CLI scaffolding.",
+              "quote": "Task 4 \u2014 CLI scaffold with add command saving an item. (owner: Dev; needs: Repository initialized; developer can run a CLI build locally.; after: Task 1, Task 3",
+              "ref": "R3:GAP-1"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": null,
+              "comment": "Task 7 needs a distributable archive build (from Task 2) but lists only Task 5 and Task 6 as predecessors. The packaging precondition is omitted from the dependency chain.",
+              "lens": "GAPS",
+              "proposed": "Add Task 2 to Task 7's after-dependencies to ensure packaging exists before archive creation.",
+              "quote": "Task 7 \u2014 Packaged release archive with extraction and run instructions. (owner: Dev; needs: CLI builds into a distributable archive without external install steps.; after: Task 5, Task 6",
+              "ref": "R3:GAP-2"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": null,
+              "comment": "Task 3 requires a chosen local storage format, but no dedicated task explicitly selects or documents it. It is only implied inside Task 1, leaving the format decision uncovered as a discrete step.",
+              "lens": "GAPS",
+              "proposed": "Add a task to choose and document the local storage format before Task 3.",
+              "quote": "Task 3 \u2014 Save new item to disk and reload it after process restart. (owner: Dev; needs: Repository initialized; local storage format chosen (e.g., JSON).",
+              "ref": "R3:GAP-3"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": null,
+              "comment": "The appendix claims \"Uncovered DoD: None,\" yet Task 2 is mapped to Done item 4 (five-minute install) while only configuring packaging. End-user install verification is not explicitly covered by Task 2 alone.",
+              "lens": "GAPS",
+              "proposed": "Remove Done item 4 from Task 2's done list or add install-validation acceptance criteria to Task 2.",
+              "quote": "Uncovered DoD: None",
+              "ref": "R3:GAP-4"
+            },
+            "quoteValid": true
+          }
+        ],
+        "saveError": null,
+        "skippedMembers": []
+      },
+      "contestId": "01a23be2-a5d8-7763-8d7a-59e045ab89dc",
+      "data": {
+        "checks": {
+          "acyclic": true,
+          "covered": true,
+          "criticalPath": [
+            "K3",
+            "K6",
+            "K9",
+            "K10",
+            "K12",
+            "K15",
+            "K16",
+            "K21",
+            "K26"
+          ],
+          "dependencies": true,
+          "levels": [
+            [
+              "K3"
+            ],
+            [
+              "K4",
+              "K17",
+              "K18",
+              "K22",
+              "K6"
+            ],
+            [
+              "K19",
+              "K23",
+              "K9"
+            ],
+            [
+              "K10",
+              "K25"
+            ],
+            [
+              "K12"
+            ],
+            [
+              "K24",
+              "K15"
+            ],
+            [
+              "K16",
+              "K20"
+            ],
+            [
+              "K21",
+              "K27"
+            ],
+            [
+              "K26"
+            ]
+          ],
+          "mapped": true,
+          "uncovered": []
+        },
+        "decisions": [
+          {
+            "decisions": [
+              {
+                "appliedTo": [
+                  "L9"
+                ],
+                "reason": "Adds restart-safety hardening for disk store.",
+                "ref": "R1:RiskConcurrentWrite",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L10"
+                ],
+                "reason": "Adds explicit build-system and packaging selection.",
+                "ref": "R2:c2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L11"
+                ],
+                "reason": "Defines archive format and required contents.",
+                "ref": "R2:c3",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L12"
+                ],
+                "reason": "Defines five-minute install acceptance steps.",
+                "ref": "R2:c4",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Requires editing existing dependsOn; final assembly allows only additions.",
+                "ref": "R3:GAP-1",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Requires editing existing dependsOn; final assembly allows only additions.",
+                "ref": "R3:GAP-2",
+                "removes": [],
+                "verdict": "reject"
+              },
+              {
+                "appliedTo": [
+                  "L14"
+                ],
+                "reason": "Adds explicit storage-format selection before persistence.",
+                "ref": "R3:GAP-3",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [],
+                "reason": "Requires editing existing serves mapping; final assembly allows only additions.",
+                "ref": "R3:GAP-4",
+                "removes": [],
+                "verdict": "reject"
+              }
+            ],
+            "stage": "Revising"
+          },
+          {
+            "decisions": [
+              {
+                "appliedTo": [
+                  "INT-TEST"
+                ],
+                "reason": "Adds end-to-end verification after core commands and error handling.",
+                "ref": "H1:INT-TEST",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "CROSS-PLAT"
+                ],
+                "reason": "Adds cross-platform archive verification for release acceptance.",
+                "ref": "H1:CROSS-PLAT",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "README-DOC"
+                ],
+                "reason": "Adds user documentation supporting five-minute install.",
+                "ref": "H1:README-DOC",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L1-H2"
+                ],
+                "reason": "Adds repository hygiene supporting clean builds and install.",
+                "ref": "H2:L1",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L2-H2"
+                ],
+                "reason": "Strengthens persistence with file creation and atomic writes.",
+                "ref": "H2:L2",
+                "removes": [],
+                "verdict": "accept"
+              },
+              {
+                "appliedTo": [
+                  "L3-H2"
+                ],
+                "reason": "Adds explicit invalid-command exit and usage behavior.",
+                "ref": "H2:L3",
+                "removes": [],
+                "verdict": "accept"
+              }
+            ],
+            "stage": "Finalizing"
+          }
+        ],
+        "droppedQuotes": 1,
+        "humanApplication": [],
+        "humanNotes": [],
+        "markdown": "# Local Grocery-List CLI Beta Prototype PRD\n\nA PRD with 3 milestones and 5 acceptance checks.\nPRD structure checks passed: 4/4.\n\n## Overview\nDeliver a one-week local grocery-list CLI prototype for a five-person beta. The PRD sequences repository and storage foundations, core add/list/complete commands with disk persistence and invalid-command handling, then a release archive that a new user can install and run within five minutes. Scope excludes server, accounts, and network sync.\n\n## Requirements\n- Adding an item saves it to disk; after restart, list shows the item.\n- List command prints every item with identifier, name, and pending or complete status.\n- Marking an item complete moves it from pending list to completed list.\n- New user extracts release archive and runs the CLI within five minutes.\n- Unknown command returns a non-zero exit code and usage message.\n\n## Definition of done\n- Done item 1 \u2014 Adding an item saves it to disk; after restart, list shows the item. (verified by: Install archive, add item, restart, run list; support: 3 members)\n- Done item 2 \u2014 List command prints every item with identifier, name, and pending or complete status. (verified by: Run list after adding two items; support: 3 members)\n- Done item 3 \u2014 Marking an item complete moves it from pending list to completed list. (verified by: Complete item ID 1, then list pending and completed; support: 3 members)\n- Done item 4 \u2014 New user extracts release archive and runs the CLI within five minutes. (verified by: Time a new user installing from archive; support: 3 members)\n- Done item 5 \u2014 Unknown command returns a non-zero exit code and usage message. (verified by: Run invalid command and check exit code and output; support: 2 members)\n\n## Dependency order\n**Critical path:** Task 1 \u2192 Task 6 \u2192 Task 9 \u2192 Task 10 \u2192 Task 11 \u2192 Task 14 \u2192 Task 15 \u2192 Task 17 \u2192 Task 18\n\n**Can run in parallel:**\n- Level 1: Task 1\n- Level 2: Task 2, Task 3, Task 4, Task 5, Task 6\n- Level 3: Task 7, Task 8, Task 9\n- Level 4: Task 10, Task 13\n- Level 5: Task 11\n- Level 6: Task 12, Task 14\n- Level 7: Task 15, Task 16\n- Level 8: Task 17, Task 19\n- Level 9: Task 18\n\n## Milestones\n\n### Milestone 1 \u2014 Foundations and local persistence\n**Goal:** Establish repository, build scaffold, and disk-backed item persistence.\n**Serves:** Done item 1, Done item 4\n\n#### Phase 1 of milestone 1 \u2014 Repository and build foundations\n- [ ] Task 1 \u2014 Initialized Git repository with chosen local storage design. (owner: Dev; needs: Empty repository exists; one developer is available to start.; after: No prerequisites; done: Done item 1; risk: No prior code means all foundations must be built in week one.)\n- [ ] Task 2 \u2014 Project scaffold, build system, and packaging configured. (owner: Dev; needs: Empty repository and developer available; after: Task 1; done: Done item 4; risk: Build config errors)\n- [ ] Task 3 \u2014 Select Go+GoReleaser or Rust+Cargo and document reproducible single-binary packaging. (owner: Dev; needs: Empty repository exists.; after: Task 1; done: Done item 4; risk: Build system and packaging choices affect five-minute install.)\n- [ ] Task 4 \u2014 Choose and document local storage format before item persistence. (owner: Dev; needs: Repository initialized.; after: Task 1; done: Done item 1; risk: Storage format decision remains implicit.)\n- [ ] Task 5 \u2014 Repository initialization must include a .gitignore to exclude build artifacts and temporary files. (owner: Dev; needs: Not specified; after: Task 1; done: Done item 1; risk: Missing .gitignore could cause build artifacts to be committed, breaking reproducibility and the five\u2011minute install.)\n\n#### Phase 2 of milestone 1 \u2014 Disk-backed item storage\n- [ ] Task 6 \u2014 Save new item to disk and reload it after process restart. (owner: Dev; needs: Repository initialized; local storage format chosen (e.g., JSON).; after: Task 1; done: Done item 1; risk: Concurrent writes or missing file cause data loss on restart.)\n- [ ] Task 7 \u2014 Harden disk store against concurrent writes and missing files; verify item survives restart. (owner: Dev; needs: Disk-backed item store exists.; after: Task 6; done: Done item 1; risk: Concurrent writes or missing file cause data loss on restart.)\n- [ ] Task 8 \u2014 Disk store must create the data file if it does not exist and ensure atomic writes to prevent corruption on restart. (owner: Dev; needs: Not specified; after: Task 6; done: Done item 1; risk: If the data file is missing or writes are not atomic, the item may be lost after restart, violating persistence.)\n\n### Milestone 2 \u2014 Core CLI commands and error handling\n**Goal:** Implement add, list, complete, and invalid-command behavior.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 5\n\n#### Phase 1 of milestone 2 \u2014 Command scaffold and core commands\n- [ ] Task 9 \u2014 CLI scaffold with add command saving an item. (owner: Dev; needs: Repository initialized; developer can run a CLI build locally.; after: Task 1, Task 6; done: Done item 2; risk: Build toolchain setup consumes prototype week time.)\n- [ ] Task 10 \u2014 Add, list, and mark-complete commands with pending/complete status. (owner: Dev; needs: CLI skeleton accepts subcommands and prints item list.; after: Task 9; done: Done item 2, Done item 3; risk: Status transitions are inconsistent between pending and completed lists.)\n\n#### Phase 2 of milestone 2 \u2014 Error handling\n- [ ] Task 11 \u2014 Invalid command returns non-zero exit code and usage text. (owner: Dev; needs: Command router recognizes the supported command set.; after: Task 10; done: Done item 5; risk: Wrong exit code or missing usage fails automated checks.)\n- [ ] Task 12 \u2014 Integration test covering add, list, complete flow with disk persistence. (owner: Dev; needs: Not specified; after: Task 10, Task 11; done: Done item 1, Done item 2, Done item 3; risk: Skipping integration test misses cross-command bugs.)\n- [ ] Task 13 \u2014 Invalid command must return a non-zero exit code and display a concise usage message. (owner: Dev; needs: Not specified; after: Task 9; done: Done item 5; risk: Incorrect exit code or missing usage text will cause automated verification failures.)\n\n### Milestone 3 \u2014 Release archive and beta validation\n**Goal:** Package release archive and verify five-minute install.\n**Serves:** Done item 4\n\n#### Phase 1 of milestone 3 \u2014 Release archive and install verification\n- [ ] Task 14 \u2014 Packaged release archive with extraction and run instructions. (owner: Dev; needs: CLI builds into a distributable archive without external install steps.; after: Task 10, Task 11; done: Done item 4; risk: Archive lacks executable bit or runtime, blocking new users.)\n- [ ] Task 15 \u2014 Release archive that a new user extracts and runs within five minutes. (owner: Dev; needs: Functional CLI binary exists and runs from extracted archive.; after: Task 14; done: Done item 4; risk: Missing dependencies or unclear steps break the five-minute install.)\n- [ ] Task 16 \u2014 Require tar.gz archive with executable binary and README for Linux/macOS/Windows. (owner: Dev; needs: CLI builds into a distributable archive.; after: Task 14; done: Done item 4; risk: Missing executable bit or runtime breaks five-minute test.)\n- [ ] Task 17 \u2014 Define install as download, extract, run ./grocery list within 300 seconds. (owner: Dev; needs: Release archive exists.; after: Task 15; done: Done item 4; risk: Vague install criteria block five-minute verification.)\n- [ ] Task 18 \u2014 Verify release archive extracts and runs on Linux, macOS, and Windows. (owner: Dev; needs: Not specified; after: Task 17; done: Done item 4; risk: Single-platform test misses OS-specific archive issues.)\n- [ ] Task 19 \u2014 Write README with install steps, usage examples, and troubleshooting. (owner: Dev; needs: Not specified; after: Task 16; done: Done item 4; risk: Missing docs cause user confusion during beta.)\n\n## Open questions\n\n## Appendix\n\n### Single-source done items\n- Five distinct users each run install-to-first-list sequence successfully on separate machines.\n- Running `grocery add milk` adds the item to the local list.\n\n### Checks\n- Every line maps to DoD: true\n- Every DoD item served: true\n- No missing dependency: true\n- No dependency cycle: true\n- Uncovered DoD: None\n\n### Provenance\n\n- Foundations and local persistence: super, ultra, nano \u2014 Merged T1/T2/T3 foundation and persistence nodes.\n- Core CLI commands and error handling: super, nano \u2014 Merged T1/T3 command and error nodes.\n- Release archive and beta validation: super, ultra \u2014 Merged T1/T2 release archive nodes.\n\n### Changes after review\n\n- R1:RiskConcurrentWrite (nano): Adds restart-safety hardening for disk store.\n- R2:c2 (ultra): Adds explicit build-system and packaging selection.\n- R2:c3 (ultra): Defines archive format and required contents.\n- R2:c4 (ultra): Defines five-minute install acceptance steps.\n- R3:GAP-3 (super): Adds explicit storage-format selection before persistence.\n\n### Last must-haves\n\n- H1:INT-TEST (ultra): Adds end-to-end verification after core commands and error handling.\n- H1:CROSS-PLAT (ultra): Adds cross-platform archive verification for release acceptance.\n- H1:README-DOC (ultra): Adds user documentation supporting five-minute install.\n- H2:L1 (nano): Adds repository hygiene supporting clean builds and install.\n- H2:L2 (nano): Strengthens persistence with file creation and atomic writes.\n- H2:L3 (nano): Adds explicit invalid-command exit and usage behavior.\n",
+        "mustHaveLog": [
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K10",
+                "K12"
+              ],
+              "localId": "INT-TEST",
+              "ownerRole": "Dev",
+              "ref": "H1:INT-TEST",
+              "risk": "Skipping integration test misses cross-command bugs.",
+              "serves": [
+                "D1",
+                "D2",
+                "D3"
+              ],
+              "text": "Integration test covering add, list, complete flow with disk persistence.",
+              "under": "K7",
+              "why": "Verifies commands work together end-to-end before release packaging."
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K21"
+              ],
+              "localId": "CROSS-PLAT",
+              "ownerRole": "Dev",
+              "ref": "H1:CROSS-PLAT",
+              "risk": "Single-platform test misses OS-specific archive issues.",
+              "serves": [
+                "D4"
+              ],
+              "text": "Verify release archive extracts and runs on Linux, macOS, and Windows.",
+              "under": "K13",
+              "why": "Confirms five-minute install works across target platforms."
+            }
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "dependsOn": [
+                "K20"
+              ],
+              "localId": "README-DOC",
+              "ownerRole": "Dev",
+              "ref": "H1:README-DOC",
+              "risk": "Missing docs cause user confusion during beta.",
+              "serves": [
+                "D4"
+              ],
+              "text": "Write README with install steps, usage examples, and troubleshooting.",
+              "under": "K13",
+              "why": "Provides clear instructions for new users to achieve five-minute install."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K3"
+              ],
+              "localId": "L1",
+              "ownerRole": "Dev",
+              "ref": "H2:L1",
+              "risk": "Missing .gitignore could cause build artifacts to be committed, breaking reproducibility and the five\u2011minute install.",
+              "serves": [
+                "D1"
+              ],
+              "text": "Repository initialization must include a .gitignore to exclude build artifacts and temporary files.",
+              "under": "K1",
+              "why": "Ensures a clean repo from start, supporting reliable persistence and quick installation for new users."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K6"
+              ],
+              "localId": "L2",
+              "ownerRole": "Dev",
+              "ref": "H2:L2",
+              "risk": "If the data file is missing or writes are not atomic, the item may be lost after restart, violating persistence.",
+              "serves": [
+                "D1"
+              ],
+              "text": "Disk store must create the data file if it does not exist and ensure atomic writes to prevent corruption on restart.",
+              "under": "K1",
+              "why": "Guarantees reliable persistence across restarts, a core acceptance criterion for adding items."
+            }
+          },
+          {
+            "author": "nano",
+            "entry": {
+              "dependsOn": [
+                "K9"
+              ],
+              "localId": "L3",
+              "ownerRole": "Dev",
+              "ref": "H2:L3",
+              "risk": "Incorrect exit code or missing usage text will cause automated verification failures.",
+              "serves": [
+                "D5"
+              ],
+              "text": "Invalid command must return a non-zero exit code and display a concise usage message.",
+              "under": "K7",
+              "why": "Provides clear feedback to users and meets the acceptance test for unknown commands."
+            }
+          }
+        ],
+        "path": "/data/Projects/Squad-test-runs/live-modes/2026-12-03-50f98d5e/bass_ackwards_prd/headless/data/sessions/01a23be2-a50a-77d3-8870-bdfe60d5af8b/exports/local-grocery-list-cli-beta-prototype-prd-01a23be2-a5d8-7763-8d7a-59e045ab89dc-prd.md",
+        "provenance": {
+          "A1": "super",
+          "A2": "ultra",
+          "A3": "nano",
+          "T1": "super",
+          "T2": "ultra",
+          "T3": "nano"
+        },
+        "reviewLog": [
+          {
+            "author": "nano",
+            "entry": {
+              "build": null,
+              "comment": "Ignoring the risk of concurrent writes or missing files means the saved item may not survive a restart, violating Done item 1 and preventing the prototype from meeting its persistence requirement.",
+              "lens": "ATTACK",
+              "proposed": null,
+              "quote": "Concurrent writes or missing file cause data loss on restart.",
+              "ref": "R1:RiskConcurrentWrite"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": "From Milestone 1 I would build a Git repository with a decided local storage format (e.g., JSON file), a project scaffold including a build system (e.g., Go modules + Cobra, or Cargo for Rust) and packaging configuration that produces a standalone archive, and a disk-backed item store that can save a new grocery item and reload it after process restart. The scaffold must compile to a single binary so the later release archive can be extracted and run without external dependencies.",
+              "comment": "Storage design is left open; JSON is only an example. Team could pick SQLite, plain text, or another format, changing persistence behavior.",
+              "lens": "READBACK",
+              "proposed": "Mandate JSON file storage for this prototype to remove ambiguity.",
+              "quote": "chosen local storage design (e.g., JSON)",
+              "ref": "R2:c1"
+            },
+            "quoteValid": false
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": "From Milestone 1 I would build a Git repository with a decided local storage format (e.g., JSON file), a project scaffold including a build system (e.g., Go modules + Cobra, or Cargo for Rust) and packaging configuration that produces a standalone archive, and a disk-backed item store that can save a new grocery item and reload it after process restart. The scaffold must compile to a single binary so the later release archive can be extracted and run without external dependencies.",
+              "comment": "Build system and packaging are unspecified. Different choices (Make, GoReleaser, Cargo) affect the five-minute install goal.",
+              "lens": "READBACK",
+              "proposed": "Specify Go + GoReleaser or Rust + Cargo for reproducible single-binary archives.",
+              "quote": "build system, and packaging configured",
+              "ref": "R2:c2"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": "From Milestone 1 I would build a Git repository with a decided local storage format (e.g., JSON file), a project scaffold including a build system (e.g., Go modules + Cobra, or Cargo for Rust) and packaging configuration that produces a standalone archive, and a disk-backed item store that can save a new grocery item and reload it after process restart. The scaffold must compile to a single binary so the later release archive can be extracted and run without external dependencies.",
+              "comment": "Distributable archive format and contents are not defined; missing executable bit or runtime would break the five-minute test.",
+              "lens": "READBACK",
+              "proposed": "Require tar.gz with executable binary and README for Linux/macOS/Windows.",
+              "quote": "CLI builds into a distributable archive without external install steps",
+              "ref": "R2:c3"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "ultra",
+            "entry": {
+              "build": "From Milestone 1 I would build a Git repository with a decided local storage format (e.g., JSON file), a project scaffold including a build system (e.g., Go modules + Cobra, or Cargo for Rust) and packaging configuration that produces a standalone archive, and a disk-backed item store that can save a new grocery item and reload it after process restart. The scaffold must compile to a single binary so the later release archive can be extracted and run without external dependencies.",
+              "comment": "Five-minute install criteria are vague: does it include download time, first-run setup, or only extract-and-run?",
+              "lens": "READBACK",
+              "proposed": "Define install as: download archive, extract, run `./grocery list` successfully within 300 seconds.",
+              "quote": "extracts release archive and runs the CLI within five minutes",
+              "ref": "R2:c4"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": null,
+              "comment": "Task 4 needs a local CLI build (from Task 2) but its after-field lists only Task 1 and Task 3. This omits the build-system precondition before CLI scaffolding.",
+              "lens": "GAPS",
+              "proposed": "Add Task 2 to Task 4's after-dependencies so the build system exists before CLI scaffolding.",
+              "quote": "Task 4 \u2014 CLI scaffold with add command saving an item. (owner: Dev; needs: Repository initialized; developer can run a CLI build locally.; after: Task 1, Task 3",
+              "ref": "R3:GAP-1"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": null,
+              "comment": "Task 7 needs a distributable archive build (from Task 2) but lists only Task 5 and Task 6 as predecessors. The packaging precondition is omitted from the dependency chain.",
+              "lens": "GAPS",
+              "proposed": "Add Task 2 to Task 7's after-dependencies to ensure packaging exists before archive creation.",
+              "quote": "Task 7 \u2014 Packaged release archive with extraction and run instructions. (owner: Dev; needs: CLI builds into a distributable archive without external install steps.; after: Task 5, Task 6",
+              "ref": "R3:GAP-2"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": null,
+              "comment": "Task 3 requires a chosen local storage format, but no dedicated task explicitly selects or documents it. It is only implied inside Task 1, leaving the format decision uncovered as a discrete step.",
+              "lens": "GAPS",
+              "proposed": "Add a task to choose and document the local storage format before Task 3.",
+              "quote": "Task 3 \u2014 Save new item to disk and reload it after process restart. (owner: Dev; needs: Repository initialized; local storage format chosen (e.g., JSON).",
+              "ref": "R3:GAP-3"
+            },
+            "quoteValid": true
+          },
+          {
+            "author": "super",
+            "entry": {
+              "build": null,
+              "comment": "The appendix claims \"Uncovered DoD: None,\" yet Task 2 is mapped to Done item 4 (five-minute install) while only configuring packaging. End-user install verification is not explicitly covered by Task 2 alone.",
+              "lens": "GAPS",
+              "proposed": "Remove Done item 4 from Task 2's done list or add install-validation acceptance criteria to Task 2.",
+              "quote": "Uncovered DoD: None",
+              "ref": "R3:GAP-4"
+            },
+            "quoteValid": true
+          }
+        ],
+        "saveError": null,
+        "skippedMembers": []
+      },
+      "kind": "bass_ackwards_prd",
+      "round": 0,
+      "sourceRefs": [],
+      "stepId": "01a23be7-4357-709a-b267-e743c0885a9d"
+    }
+  }
+]
