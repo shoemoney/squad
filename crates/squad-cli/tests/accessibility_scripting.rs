@@ -962,14 +962,14 @@ async fn successful_catalog_proof_contract() {
         if json {
             cmd.arg("--json");
         }
-        let before = server.chat_bodies().len();
+        let before = server.probe_requests().len();
         let result = cmd.output().unwrap();
         assert!(
             result.status.success(),
             "{}",
             String::from_utf8_lossy(&result.stderr)
         );
-        let calls = server.chat_bodies().len() - before;
+        let calls = server.probe_requests().len() - before;
         assert!(calls > 0, "proof must exercise the loopback provider");
         if json {
             assert_machine_contract(&result.stdout);
