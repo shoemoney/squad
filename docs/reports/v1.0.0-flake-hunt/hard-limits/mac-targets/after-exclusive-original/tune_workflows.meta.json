@@ -1,0 +1,25 @@
+{
+  "phase": "after-exclusive-original",
+  "target": "tune_workflows",
+  "filter": null,
+  "command": [
+    "/home/shoemoney/squad-targets/flakes/debug/deps/tune_workflows-d830f609d09ba5d4",
+    "--test-threads",
+    "20",
+    "-Z",
+    "unstable-options",
+    "--format",
+    "json",
+    "--report-time"
+  ],
+  "head": "5195eddb56ee353f6bd219a631975c86f79b56c6",
+  "build_revision": "5195eddb56ee353f6bd219a631975c86f79b56c6",
+  "threads": 20,
+  "stress": true,
+  "slow_sync_ms": 2,
+  "realtime_fixture_root": "/home/shoemoney/squad-targets/flakes-tools/mac-target-disk-after-exclusive-original",
+  "reporter_only_runtime_bootstrap": true,
+  "started_epoch": 1796335570.3338995,
+  "duration_s": 152.25862550735474,
+  "exit_code": 0
+}

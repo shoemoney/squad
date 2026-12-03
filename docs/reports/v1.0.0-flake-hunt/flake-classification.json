@@ -42,7 +42,7 @@
     },
     "large_snapshot": {
       "cause": "The fixture repeatedly restored large event histories while workflows streamed, causing unnecessary snapshot replay work and real CPU/memory contention inside the original 45-second total settle cap.",
-      "fix": "Keep subscription-before-inspection and snapshot coalescing, restore the original 45-second total settle cap, and isolate fixture storage. The all-menu-options case passed concurrently; the five-large-plan case alone still requires exclusive CPU scheduling and is explicitly serialized rather than claimed fixed.",
+      "fix": "Keep subscription-before-inspection and snapshot coalescing, restore the original 45-second total settle cap, and isolate fixture storage. Both the all-menu-options and five-large-plan cases require exclusive nextest CPU scheduling under full-suite load; explicitly serialized, not claimed fixed.",
       "product_bug": false
     },
     "provider_chunks": {
@@ -112,7 +112,7 @@
     },
     "cargo_fixture_capacity": {
       "cause": "Cargo can run many complete multi-seat room fixtures in one process. The existing twelve-listener descriptor budget did not bound the CPU and SQLite fsync work of those rooms; target-level 20-thread load reproduced the coordinator\u2019s Tournament/Tune timeouts with active work still processing.",
-      "fix": "Acquire one of two complete-workflow fixture permits before opening resources and hold it through teardown. This is portable to macOS and retains concurrency between two fixtures, per-room product concurrency, the original 15-second total completion waits and every result/ledger assertion. After-load validation pending.",
+      "fix": "Bound complete Tournament fixtures to one per native test process and Tune to two, before opening resources through teardown. Three exhaustive Tournament fallback/replay cases also reserve all nextest slots in wall-clock-completion; Tournament timing sensitivity is explicitly serialized. Tune retains concurrent fixtures. Per-room product concurrency, original 15-second total completion waits, original mock responses and every result/ledger assertion remain. Controlled original-response after-load validation pending.",
       "product_bug": false
     }
   },
