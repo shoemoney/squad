@@ -295,6 +295,9 @@ impl SessionLease {
     fn acquire(path: &Path) -> std::io::Result<Self> {
         RoomLock::acquire(path).map(Self)
     }
+    fn acquire_blocking(path: &Path) -> std::io::Result<Self> {
+        RoomLock::acquire_blocking(path).map(Self)
+    }
 }
 impl Drop for SessionLease {
     fn drop(&mut self) {
@@ -319,22 +322,11 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     }
     squad_core::room::check_data_dir(root)?;
     private_dir(root)?;
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    let _index_lock = loop {
-        match SessionLease::acquire(&root.join("sessions.lock")) {
-            Ok(lock) => break lock,
-            Err(error)
-                if error.kind() == std::io::ErrorKind::WouldBlock
-                    && std::time::Instant::now() < deadline =>
-            {
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                return Err(unavailable("session index is busy; retry shortly"));
-            }
-            Err(error) => return Err(data_error(root, error)),
-        }
-    };
+    // This index lease covers selection/migration only. Queue valid launches
+    // on the OS lock; an arbitrary polling deadline can reject a launch while
+    // earlier owners are still making durable progress on a slow filesystem.
+    let _index_lock = SessionLease::acquire_blocking(&root.join("sessions.lock"))
+        .map_err(|error| data_error(root, error))?;
     // Retry abandoned starts, including a discard interrupted between folder
     // removal and index removal. The receipt lives outside the removed folder.
     let mut abandoned = std::collections::BTreeSet::new();
