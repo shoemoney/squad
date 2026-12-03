@@ -91,12 +91,20 @@ pub fn paid(
             .with_timezone(&chrono::Local)
             .format("%Y-%m-%d")
             .to_string();
-        let pool: Option<(String, i64)> = tx.query_row("SELECT reservation_id,amount_micros FROM reservations WHERE contest_id=? AND plan_id IS NOT NULL AND work_id IS NULL AND attempt IS NULL AND day=?", params![contest,day], |r| Ok((r.get(0)?,r.get(1)?))).optional()?;
-        let (pool, remaining) = pool.ok_or_else(unavailable)?;
-        let extra = quote.saturating_sub(remaining).max(0);
+        let pool: Option<(String, i64, String)> = tx.query_row("SELECT reservation_id,amount_micros,day FROM reservations WHERE contest_id=? AND plan_id IS NOT NULL AND work_id IS NULL AND attempt IS NULL", [&contest], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
+        let (pool, remaining, old_day) = pool.ok_or_else(unavailable)?;
         let temporary = format!("quota-paid:{id}");
-        squad_store::accounting::reserve(tx, &temporary, None, &day, extra, max)?;
-        tx.execute("UPDATE reservations SET amount_micros=amount_micros+?,amount_usd=(amount_micros+?)/1000000.0 WHERE reservation_id=?", params![extra,extra,pool])?;
+        let total = quote.max(remaining);
+        let additional = if old_day == day {
+            total - remaining
+        } else {
+            total
+        };
+        squad_store::accounting::reserve(tx, &temporary, None, &day, additional, max)?;
+        if old_day != day {
+            squad_store::accounting::release_daily(tx, &old_day, remaining)?;
+        }
+        tx.execute("UPDATE reservations SET amount_micros=?,amount_usd=?/1000000.0,day=? WHERE reservation_id=?", params![total,total,day,pool])?;
         tx.execute(
             "DELETE FROM reservations WHERE reservation_id=?",
             [&temporary],
