@@ -11,10 +11,11 @@ retries = 0
 slow-timeout = { period = "60s", terminate-after = 20 }
 
 # PTY fixtures have strict process/terminal timing, and release checks invoke
-# nested Cargo builds. Keep each class serial within a partition.
+# nested Cargo builds. Reserve the runner during these lifecycle checks.
 [test-groups.cli-lifecycle]
 max-threads = 1
 
 [[profile.ci.overrides]]
 filter = 'binary(pty) | binary(release) | binary(onramp)'
 test-group = 'cli-lifecycle'
+threads-required = 'num-test-threads'
