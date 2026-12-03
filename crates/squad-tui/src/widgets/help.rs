@@ -525,6 +525,7 @@ impl HelpState {
             _ => "Keep the existing constraints".into(),
         };
         lines.push(format!("/answer {answer}"));
+        lines.push("> [Enter] Continue with /continue; read its effect below.".into());
         lines.push("Example above: replace the text with your own observation or decision.".into());
         lines.push(match p.kind {
             K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",

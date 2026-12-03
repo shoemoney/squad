@@ -428,10 +428,7 @@ impl App {
                     Ok(raw)
                 };
                 match material {
-                    Ok(mut input) if !input.is_empty() => {
-                        if m == "$blow_it_up" && !input.contains("```") {
-                            input = format!("```{input}```");
-                        }
+                    Ok(input) if !input.is_empty() => {
                         self.input.save_for_replacement();
                         self.notice = None;
                         self.menu_screen(Some(Screen::Participants(d, m, input)));
@@ -481,7 +478,19 @@ impl App {
                     return true;
                 }
                 self.input.save_for_replacement();
-                let command = format!("{recipients} {m} {input}");
+                // Protect attack material only in the outgoing command. Back keeps
+                // the user's original editable material, without synthetic fences.
+                let material = if m == "$blow_it_up" && !input.contains("```") {
+                    format!("```\n{input}\n```")
+                } else {
+                    input.clone()
+                };
+                let separator = if material.trim_start().starts_with("```") {
+                    "\n"
+                } else {
+                    " "
+                };
+                let command = format!("{recipients} {m}{separator}{material}");
                 let _ = self.input.apply(EditorAction::Insert(command));
                 self.refresh_preview();
                 if let Err(error) = &self.preview {

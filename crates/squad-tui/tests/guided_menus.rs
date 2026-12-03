@@ -310,7 +310,7 @@ fn input_file_and_invalid_path_recovery_and_participant_selection() {
     key(&mut a, KeyCode::Enter);
     assert!(a.pending.is_some());
     assert!(
-        matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().starts_with("@alpha @beta @gamma $blow_it_up ```"))
+        matches!(&a.pending,Some(Request::UserMessage{input,..}) if input.text.as_str().starts_with("@alpha @beta @gamma $blow_it_up\n```\n"))
     );
 }
 #[test]

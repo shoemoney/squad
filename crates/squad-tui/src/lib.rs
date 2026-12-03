@@ -55,3 +55,5 @@ pub mod review_state;
 
 pub mod accessibility;
 pub mod plain;
+
+pub mod pause;

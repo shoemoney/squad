@@ -1264,25 +1264,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         );
     }
     crate::widgets::help::HelpState::sync_prompt(app);
-    let origin = app.help.as_ref().map(|help| help.opened_from());
-    let theme_under_help = matches!(
-        origin,
-        Some(
-            crate::help::HelpContext::ThemePicker
-                | crate::help::HelpContext::Palette
-                | crate::help::HelpContext::QuitConfirm
-        )
-    );
-    if theme_under_help {
-        paint_theme_picker(app, area, outcome_area, frame, &theme);
-    }
-    let help_over_palette = matches!(
-        origin,
-        Some(crate::help::HelpContext::Palette | crate::help::HelpContext::QuitConfirm)
-    );
-    if !help_over_palette {
-        paint_help(app, area, frame, &theme);
-    }
     if let Some(palette) = &app.palette {
         clear_overlay_rows(
             crate::widgets::palette::modal_rect(area),
@@ -1296,12 +1277,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         );
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
-    if help_over_palette {
-        paint_help(app, area, frame, &theme);
-    }
-    if !theme_under_help {
-        paint_theme_picker(app, area, outcome_area, frame, &theme);
-    }
+    paint_theme_picker(app, area, outcome_area, frame, &theme);
     if app.quit_confirmation {
         let rect = Rect::new(
             area.x + area.width.saturating_sub(66) / 2,
@@ -1316,6 +1292,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .wrap(Wrap { trim: false })
             .render(rect, frame.buffer_mut());
     }
+    // Help owns input and the final visual layer above every room modal.
+    paint_help(app, area, frame, &theme);
     theme.palette.finish_buffer(frame.buffer_mut());
 }
 

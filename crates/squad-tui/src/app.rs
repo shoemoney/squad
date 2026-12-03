@@ -2420,7 +2420,7 @@ impl App {
             if action == EditorAction::Submit {
                 if self.input.text().trim().is_empty()
                     && ((self.session.execution_in_flight()
-                        && self.session.snapshot.context.pending_human.is_none())
+                        && crate::pause::continuation(&self.session.snapshot.context).is_none())
                         || self.open_followup_details())
                 {
                     return;

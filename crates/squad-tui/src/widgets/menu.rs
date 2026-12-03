@@ -317,7 +317,7 @@ impl<A: Clone> Menu<A> {
             .collect();
         if let Some(trail) = &self.trail {
             title.push(Line::styled(
-                compact_text(trail, width),
+                compact_prose(trail, width),
                 theme.role_style("trail"),
             ));
         }
@@ -475,7 +475,7 @@ impl<A: Clone> Menu<A> {
         Paragraph::new(
             self.hint
                 .lines()
-                .map(|s| Line::from(compact_text(s, width)))
+                .map(|s| Line::from(compact_prose(s, width)))
                 .collect::<Vec<_>>(),
         )
         .style(theme.body())
@@ -688,9 +688,26 @@ pub(crate) fn compact_text(text: &str, width: usize) -> String {
         cells += crate::text::grapheme_width(grapheme);
         out.push_str(grapheme);
     }
-    if width > 0 {
-        out.push('…');
+    out.push('…');
+    out
+}
+
+/// Shorten prose at a word boundary; identity and option cells keep full cell clipping.
+pub(crate) fn compact_prose(text: &str, width: usize) -> String {
+    let text = crate::text::single_line(text);
+    let mut out = compact_text(&text, width);
+    if crate::text::display_width(&text) <= width || width == 0 {
+        return out;
     }
+    out.pop();
+    if !text[out.len()..].starts_with(char::is_whitespace)
+        && !out.ends_with(char::is_whitespace)
+        && let Some(boundary) = out.rfind(char::is_whitespace)
+    {
+        out.truncate(boundary);
+    }
+    out.truncate(out.trim_end().len());
+    out.push('…');
     out
 }
 
@@ -804,5 +821,25 @@ mod layout_tests {
                 .contains(ratatui::style::Modifier::REVERSED)
         );
         assert!(rows.join("\n").contains("DETAIL_END"));
+    }
+}
+
+#[cfg(test)]
+mod summary_tests {
+    #[test]
+    fn prose_summary_ends_at_a_word_and_discloses_omission() {
+        assert_eq!(
+            super::compact_prose("A useful summary of the material", 18),
+            "A useful summary…"
+        );
+        assert_eq!(
+            super::compact_prose("A useful summary of the material", 16),
+            "A useful…"
+        );
+        assert_eq!(
+            super::compact_prose("A useful summary", 16),
+            "A useful summary"
+        );
+        assert_eq!(super::compact_prose("世界 example words", 9), "世界…");
     }
 }

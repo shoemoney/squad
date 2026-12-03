@@ -236,19 +236,39 @@ async fn confirm_quit_setup(
         ],
         0,
     );
-    menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup".into();
+    menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup · F1 help".into();
+    let mut help: Option<squad_tui::widgets::help::HelpState> = None;
     loop {
         #[cfg(feature = "review-state")]
         squad_tui::review_state::setup("setup.quit", menu.selected, false, false);
         let theme = setup_theme(guard.capabilities().background);
         terminal
-            .draw(|f| menu.render(f.area(), f.buffer_mut(), &theme, false))
+            .draw(|f| {
+                menu.render(f.area(), f.buffer_mut(), &theme, false);
+                if let Some(help) = &help {
+                    squad_tui::widgets::help::render_themed(help, f.area(), f.buffer_mut(), &theme);
+                }
+            })
             .map_err(|_| "Cannot draw setup choices.")?;
         if let Event::Key(key) = next_event(guard, pending)
             .await
             .map_err(|_| "Cannot read setup choices.")?
             && key.kind == KeyEventKind::Press
         {
+            if let Some(reader) = &mut help {
+                if reader.key(&key) {
+                    help = None;
+                }
+                continue;
+            }
+            if bindings::matches(&key, Action::Help) {
+                let mut reader = squad_tui::widgets::help::HelpState::read_only(
+                    squad_tui::help::HelpContext::QuitConfirm,
+                );
+                reader.set_origin_notice(format!("Selected: {}. Close help, then Enter chooses this row; Esc or n keeps editing. q discards unsaved setup. Help never chooses either option.", menu.options[menu.selected].label));
+                help = Some(reader);
+                continue;
+            }
             if bindings::matches(&key, Action::Quit) {
                 INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
                 return Ok(false);
