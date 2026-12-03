@@ -1,6 +1,6 @@
 //! Process-wide model pacing. Tokio time supports paused-clock tests.
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Mutex, OnceLock},
     time::Duration,
 };
@@ -11,6 +11,7 @@ type Key = (String, String);
 #[derive(Default)]
 struct State {
     cooldowns: HashMap<Key, Instant>,
+    blocked: HashSet<Key>,
     waiters: HashMap<u64, (Key, u32)>,
     next: u64,
 }
@@ -40,13 +41,13 @@ pub(super) fn cool_down(key: Key, delay: Duration) {
     state
         .cooldowns
         .retain(|(endpoint, _), until| endpoint != &key.0 || *until > now);
-    let until = state.cooldowns.entry(key).or_insert(now);
-    // Retain the server lower bound, even when it outlives a call deadline.
-    // Unrepresentable delays conservatively block for a century.
-    let target = now
-        .checked_add(delay)
-        .unwrap_or_else(|| now + Duration::from_secs(100 * 366 * 86_400));
-    *until = (*until).max(target);
+    if let Some(target) = now.checked_add(delay) {
+        let until = state.cooldowns.entry(key).or_insert(now);
+        *until = (*until).max(target);
+    } else {
+        // An unrepresentable server wait cannot safely be retried in this process.
+        state.blocked.insert(key);
+    }
 }
 struct Waiter(u64);
 impl Drop for Waiter {
@@ -89,6 +90,10 @@ async fn wait_inner(
             let mut state = state()
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if state.blocked.contains(key) {
+                return Err(super::TransportError::HttpMessage { status: 429,
+                    message: "The provider cooldown exceeds the supported clock range; this call cannot retry".into() });
+            }
             let Some(until) = state
                 .cooldowns
                 .get(key)

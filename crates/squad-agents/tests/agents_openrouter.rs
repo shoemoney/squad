@@ -99,7 +99,10 @@ async fn finish_reasons_terminal_usage_identity_and_reasoning_exclusion() {
         assert_eq!(bodies[0]["model"], fake::MODEL);
         assert_eq!(bodies[0]["max_tokens"], 6144);
         assert_eq!(bodies[0]["reasoning"], json!({"max_tokens": 4096}));
-        assert_eq!(bodies[0]["stream_options"]["include_usage"], true);
+        assert!(
+            bodies[0].get("stream_options").is_none(),
+            "usage is automatic; do not send deprecated usage switches"
+        );
     }
 }
 

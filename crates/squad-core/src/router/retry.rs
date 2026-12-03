@@ -21,12 +21,22 @@ pub fn apply(
         ));
     }
     if let Some(failure) = &record.error
-        && let Some(status @ (400 | 404 | 413 | 422)) = failure.provider_status
+        && let Some(status @ (400 | 401 | 402 | 403 | 404 | 410 | 412 | 413 | 422)) =
+            failure.provider_status
+        && (!failure.retryable || matches!(status, 400 | 404 | 410 | 412 | 413 | 422))
     {
+        let recovery = match status {
+            401 => "Replace the API key before sending another request",
+            402 => "Add credits or raise the key's spending limit before sending another request",
+            403 => "Review the request and account permissions or budget with your administrator",
+            _ => {
+                "Edit the draft and send a changed request, choose a different model with /models, or cancel"
+            }
+        };
         return Err(StoreError::DomainOwned(
             ErrorCode::INVALID_COMMAND,
             format!(
-                "This request was rejected by the provider (HTTP {}): {}. Edit the draft and send a changed request, choose a different model with /models, or cancel; retrying the same request cannot fix it.",
+                "This request was rejected by the provider (HTTP {}): {}. {recovery}; retrying the same request cannot fix it.",
                 status, failure.text
             ),
         ));

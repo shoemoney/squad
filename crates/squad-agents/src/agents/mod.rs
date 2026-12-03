@@ -449,7 +449,7 @@ pub async fn stream_attempt(
             StreamEvent::AttemptFailed { error: failure, .. } => {
                 if failure.provider_raw().is_some() || failure.http_status().is_some() {
                     account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
-                        "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(),
+                        "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(), "kind": format!("{:?}",failure.failure_kind()), "recovery": format!("{:?}",failure.recovery_class()),
                     }));
                 }
                 error = failure;
@@ -582,6 +582,11 @@ pub async fn failed_detail(
             ),
             _ => summary.to_owned(),
         }
+    };
+    let text = if let Some(kind) = transport.and_then(TransportError::failure_kind) {
+        format!("{text}. {}", kind.message())
+    } else {
+        text
     };
     acknowledged(
         context

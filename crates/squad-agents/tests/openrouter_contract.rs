@@ -1,0 +1,401 @@
+//! Recorded-shape fixtures transcribed from the provider docs; no live calls.
+use futures::StreamExt;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use squad_agents::openrouter::*;
+use std::{
+    io::Write,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+use tokio_util::sync::CancellationToken;
+use wiremock::{
+    Mock, MockServer, ResponseTemplate,
+    matchers::{method, path},
+};
+
+const KEY: &str = "planted-provider-key-789";
+fn request() -> ChatRequest {
+    ChatRequest {
+        model: "fixture/model".into(),
+        messages: vec![],
+        visible_ceiling: 16,
+        published_output_limit: 1024,
+        supports_reasoning: false,
+        supports_structured_output: false,
+        reasoning_effort: ReasoningEffort::Low,
+        reasoning_explicit: false,
+        response_format: None,
+        policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary),
+    }
+}
+#[derive(Deserialize)]
+struct Case {
+    status: u16,
+    kind: String,
+    recovery: String,
+    body: Value,
+    headers: std::collections::BTreeMap<String, String>,
+}
+#[derive(Clone)]
+struct Logs(Arc<Mutex<Vec<u8>>>);
+impl Write for Logs {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+fn inspect(error: &TransportError, case: &Case, in_flight: bool) {
+    let kind = if case.kind == "InFlightBudget" && !in_flight {
+        "NoCredits"
+    } else {
+        &case.kind
+    };
+    let recovery = if case.kind == "InFlightBudget" && !in_flight {
+        "AddCredits"
+    } else {
+        &case.recovery
+    };
+    assert_eq!(format!("{:?}", error.failure_kind().unwrap()), kind);
+    assert_eq!(format!("{:?}", error.recovery_class()), recovery);
+    assert_eq!(error.http_status(), Some(case.status));
+    assert_eq!(error.retryable(), recovery == "Retry");
+    // Grep every public diagnostic surface and the complete source chain.
+    let mut paths = format!(
+        "{error}\n{error:?}\n{:?}\n{:?}",
+        error.provider_reason(),
+        error.provider_raw()
+    );
+    let mut source = std::error::Error::source(error);
+    while let Some(next) = source {
+        paths.push_str(&format!("{next}\n{next:?}"));
+        source = next.source();
+    }
+    assert!(!paths.contains(KEY), "credential leaked: {kind}");
+    assert!(
+        error
+            .to_string()
+            .contains(error.failure_kind().unwrap().message())
+    );
+    assert!(error.to_string().len() < 1800);
+    tracing::error!(error = %error, diagnostic = ?error, "provider rejection");
+}
+#[tokio::test]
+async fn every_documented_error_is_typed_redacted_in_http_json_sse_and_logs() {
+    let cases: Vec<Case> =
+        serde_json::from_str(include_str!("fixtures/openrouter/errors.json")).unwrap();
+    let logs = Logs(Arc::new(Mutex::new(Vec::new())));
+    let writer = logs.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::TRACE)
+        .with_writer(move || writer.clone())
+        .finish();
+    let _guard = tracing::subscriber::set_default(subscriber);
+    let server = MockServer::start().await;
+    let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+    assert!(!format!("{client:?}").contains(KEY));
+    for (case_index, case) in cases.iter().enumerate() {
+        server.reset().await;
+        let mut response = ResponseTemplate::new(case.status).set_body_json(&case.body);
+        for (key, value) in &case.headers {
+            response = response.insert_header(key.as_str(), value.as_str());
+        }
+        Mock::given(method("GET"))
+            .respond_with(response)
+            .mount(&server)
+            .await;
+        inspect(&client.fetch_catalog().await.unwrap_err(), case, true);
+        // HTTP 200 can contain either a top-level or a choice-local error.
+        for choice_error in [false, true] {
+            let body = if choice_error {
+                json!({"choices":[{"index":0,"error":case.body["error"],"finish_reason":"error"}]})
+            } else {
+                case.body.clone()
+            };
+            server.reset().await;
+            Mock::given(method("POST"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(&body))
+                .mount(&server)
+                .await;
+            inspect(
+                &client
+                    .ping(
+                        &format!("fixture/ping-{case_index}-{choice_error}"),
+                        16,
+                        None,
+                        Duration::from_secs(5),
+                    )
+                    .await
+                    .unwrap_err(),
+                case,
+                false,
+            );
+            server.reset().await;
+            // Include billing and identity on the error frame: both must survive.
+            let mut frame = body;
+            frame["id"] = json!("gen-error");
+            frame["usage"] = json!({"prompt_tokens": 10,"completion_tokens": 1,"cost": 0.001});
+            Mock::given(method("POST"))
+                .respond_with(
+                    ResponseTemplate::new(200)
+                        .insert_header("content-type", "text/event-stream")
+                        .set_body_string(format!("data: {frame}\n\ndata: [DONE]\n\n")),
+                )
+                .mount(&server)
+                .await;
+            let mut req = request();
+            req.model = format!("fixture/stream-{case_index}-{choice_error}");
+            let events = client
+                .stream(req, CancellationToken::new())
+                .collect::<Vec<_>>()
+                .await;
+            let error = events
+                .iter()
+                .find_map(|event| match event {
+                    StreamEvent::AttemptFailed { error, .. } => Some(error),
+                    _ => None,
+                })
+                .unwrap();
+            inspect(error, case, false);
+            assert!(events.iter().any(
+                |event| matches!(event,StreamEvent::Usage {usage,..} if usage.cost==Some(0.001))
+            ));
+            assert!(events.iter().any(|event| matches!(event,StreamEvent::Metadata {generation_id:Some(id),..} if id=="gen-error")));
+            assert!(
+                !events
+                    .iter()
+                    .any(|event| matches!(event, StreamEvent::Complete { .. }))
+            );
+        }
+    }
+    let captured = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    assert!(captured.contains("provider rejection"));
+    assert!(!captured.contains(KEY), "key leaked in trace/error logs");
+}
+
+#[tokio::test]
+async fn attribution_is_sent_on_catalog_generation_probe_and_stream() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data":[]})))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!({"choices":[{"message":{"content":"OK"}}]})),
+        )
+        .mount(&server)
+        .await;
+    let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+    client.fetch_catalog().await.unwrap();
+    client.generation("gen-local").await.unwrap();
+    client.probe_alias("~fixture/latest", 16).await.unwrap();
+    client
+        .ping("fixture/model", 16, None, Duration::from_secs(5))
+        .await
+        .unwrap();
+    let _ = client
+        .stream(request(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 5);
+    for request in requests {
+        assert_eq!(
+            request.headers.get("http-referer").unwrap(),
+            env!("CARGO_PKG_REPOSITORY")
+        );
+        assert_eq!(request.headers.get("x-openrouter-title").unwrap(), "Squad");
+    }
+}
+
+#[test]
+fn structured_output_requires_catalog_capabilities_and_compatible_provider_routing() {
+    let mut model = squad_agents::resolver::Model {
+        id: "fixture/model".into(),
+        context_length: 8192,
+        output_limit: 1024,
+        supported_parameters: vec![],
+        reasoning_efforts: vec![],
+        pricing: json!({"prompt":"0","completion":"0"}),
+    };
+    let mut req = request();
+    req.response_format = Some(
+        json!({"type":"json_schema","json_schema":{"name":"answer","strict":true,"schema":{"type":"object","properties":{"answer":{"type":"string"}},"required":["answer"],"additionalProperties":false}}}),
+    );
+    for parameters in [
+        vec![],
+        vec!["response_format"],
+        vec!["structured_outputs"],
+        vec!["response_format", "structured_outputs"],
+    ] {
+        model.supported_parameters = parameters.into_iter().map(str::to_owned).collect();
+        req.supports_structured_output = model.supports_structured_output();
+        let body = req.body().unwrap();
+        assert_eq!(
+            body.get("response_format").is_some(),
+            model.supported_parameters.len() == 2
+        );
+        if model.supports_structured_output() {
+            assert_eq!(body["provider"]["require_parameters"], true);
+        }
+    }
+    assert!(model.is_free());
+    model.id = "fixture/paid:free".into();
+    model.pricing = json!({"prompt":"0.00001","completion":"0"});
+    assert!(
+        !model.is_free(),
+        "suffix must never override published prices"
+    );
+}
+
+#[tokio::test]
+async fn server_cooldowns_beyond_the_deadline_never_redispatch() {
+    for (index, headers) in [
+        vec![("retry-after", "600")],
+        vec![("x-ratelimit-reset", "4102444800000")],
+        vec![("retry-after", "18446744073709551615")],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let server = MockServer::start().await;
+        let mut response = ResponseTemplate::new(429)
+            .set_body_json(json!({"error":{"code":429,"message":"Rate limit exceeded"}}));
+        for (key, value) in headers {
+            response = response.insert_header(key, value);
+        }
+        Mock::given(method("POST"))
+            .respond_with(response)
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+        let mut req = request();
+        req.model = format!("fixture/long-wait-{index}");
+        let events = tokio::time::timeout(
+            Duration::from_secs(5),
+            client
+                .stream(req, CancellationToken::new())
+                .collect::<Vec<_>>(),
+        )
+        .await
+        .unwrap();
+        assert!(events.iter().any(
+            |event| matches!(event,StreamEvent::AttemptFailed {error,..} if error.rate_limited())
+        ));
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn cancellation_and_drop_close_the_http_stream_at_the_peer() {
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::TcpListener,
+    };
+    for cancel_token in [true, false] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}/", listener.local_addr().unwrap());
+        let peer = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut received = Vec::new();
+            loop {
+                let mut buffer = [0; 4096];
+                let n = socket.read(&mut buffer).await.unwrap();
+                assert_ne!(n, 0);
+                received.extend_from_slice(&buffer[..n]);
+                if let Some(end) = received.windows(4).position(|v| v == b"\r\n\r\n") {
+                    let text = String::from_utf8_lossy(&received[..end]).to_ascii_lowercase();
+                    let length = text
+                        .lines()
+                        .find_map(|line| {
+                            line.strip_prefix("content-length:")
+                                .and_then(|v| v.trim().parse::<usize>().ok())
+                        })
+                        .unwrap();
+                    if received.len() >= end + 4 + length {
+                        break;
+                    }
+                }
+            }
+            socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n").await.unwrap();
+            let frame =
+                "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"partial\"}}]}\n\n";
+            socket
+                .write_all(format!("{:x}\r\n{frame}\r\n", frame.len()).as_bytes())
+                .await
+                .unwrap();
+            let mut byte = [0];
+            // A body dropped without EOF must close/reset the connection.
+            match tokio::time::timeout(Duration::from_secs(5), socket.read(&mut byte))
+                .await
+                .expect("client left a billable stream open")
+            {
+                Ok(0) | Err(_) => {}
+                other => panic!("unexpected data after cancellation: {other:?}"),
+            }
+        });
+        let client = OpenRouterClient::new(&base, KEY).unwrap();
+        let cancel = CancellationToken::new();
+        let mut stream = client.stream(request(), cancel.clone());
+        while !matches!(stream.next().await, Some(StreamEvent::Delta { .. })) {}
+        if cancel_token {
+            cancel.cancel();
+            assert!(matches!(
+                stream.next().await,
+                Some(StreamEvent::AttemptFailed {
+                    error: TransportError::Cancelled,
+                    ..
+                })
+            ));
+        }
+        // In the token case, verify closure before dropping the outer stream:
+        // the transport must be gone before it yields the failure.
+        if cancel_token {
+            peer.await.unwrap();
+            drop(stream);
+        } else {
+            drop(stream);
+            peer.await.unwrap();
+        }
+    }
+}
+
+#[tokio::test]
+async fn in_flight_budget_retries_only_after_server_delay() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST")).respond_with(ResponseTemplate::new(402)
+        .insert_header("retry-after","2").set_body_json(json!({"error":{"code":402,"message":"In-flight spending budget exhausted","metadata":{"limit_source":"openrouter_in_flight_budget"}}})))
+        .up_to_n_times(1).mount(&server).await;
+    Mock::given(method("POST")).respond_with(ResponseTemplate::new(200).insert_header("content-type","text/event-stream")
+        .set_body_string("data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1,\"cost\":0.000001}}\n\ndata: [DONE]\n\n")).with_priority(10).mount(&server).await;
+    let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+    let mut req = request();
+    req.model = "fixture/in-flight-budget".into();
+    let mut events = client.stream(req, CancellationToken::new());
+    while !matches!(events.next().await,Some(StreamEvent::RetryAfter {delay}) if delay==Duration::from_secs(2))
+    {
+    }
+    tokio::time::pause();
+    let task = tokio::spawn(async move { events.collect::<Vec<_>>().await });
+    tokio::time::advance(Duration::from_millis(1999)).await;
+    for _ in 0..10 {
+        tokio::task::yield_now().await;
+    }
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    tokio::time::advance(Duration::from_millis(2)).await;
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !task.is_finished() {
+        assert!(std::time::Instant::now() < deadline);
+        tokio::task::yield_now().await;
+    }
+    let events = task.await.unwrap();
+    assert!(events.contains(&StreamEvent::Complete { attempt: 1 }));
+    assert_eq!(server.received_requests().await.unwrap().len(), 2);
+    tokio::time::resume();
+}

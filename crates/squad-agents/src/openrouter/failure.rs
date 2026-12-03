@@ -15,6 +15,23 @@ pub enum RecoveryClass {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProviderFailureKind {
     BadRequest,
+    InvalidPrompt,
+    MaxTokens,
+    TokenBudget,
+    StringTooLong,
+    PermissionDenied,
+    PreconditionFailed,
+    PayloadTooLarge,
+    Unprocessable,
+    Refusal,
+    InvalidImage,
+    ImageTooLarge,
+    ImageTooSmall,
+    UnsupportedImageFormat,
+    ImageNotFound,
+    ImageDownloadFailed,
+    Server,
+    Unmapped,
     BadKey,
     NoCredits,
     BudgetExceeded,
@@ -38,6 +55,58 @@ impl ProviderFailureKind {
         let limit = error
             .pointer("/metadata/limit_source")
             .and_then(Value::as_str);
+        if status == Some(403)
+            && matches!(
+                limit,
+                Some(
+                    "openrouter_guardrail_budget"
+                        | "openrouter_workspace_budget"
+                        | "openrouter_key_limit"
+                )
+            )
+        {
+            return Self::BudgetExceeded;
+        }
+        // Canonical metadata survives provider status-code normalization and
+        // takes precedence over heuristic matching of provider prose.
+        let error_type = error
+            .pointer("/metadata/error_type")
+            .or_else(|| error.get("error_type"))
+            .and_then(Value::as_str)
+            .unwrap_or(code);
+        let typed = match error_type {
+            "context_length_exceeded" => Some(Self::ContextLength),
+            "max_tokens_exceeded" => Some(Self::MaxTokens),
+            "token_limit_exceeded" => Some(Self::TokenBudget),
+            "string_too_long" => Some(Self::StringTooLong),
+            "authentication" => Some(Self::BadKey),
+            "permission_denied" => Some(Self::PermissionDenied),
+            "payment_required" => Some(Self::NoCredits),
+            "rate_limit_exceeded" => Some(Self::RateLimited),
+            "provider_overloaded" => Some(Self::Overloaded),
+            "provider_unavailable" => Some(Self::Upstream),
+            "invalid_request" => Some(Self::BadRequest),
+            "invalid_prompt" => Some(Self::InvalidPrompt),
+            "not_found" => Some(Self::ModelUnavailable),
+            "precondition_failed" => Some(Self::PreconditionFailed),
+            "payload_too_large" => Some(Self::PayloadTooLarge),
+            "unprocessable" => Some(Self::Unprocessable),
+            "content_policy_violation" => Some(Self::Moderation),
+            "refusal" => Some(Self::Refusal),
+            "invalid_image" => Some(Self::InvalidImage),
+            "image_too_large" => Some(Self::ImageTooLarge),
+            "image_too_small" => Some(Self::ImageTooSmall),
+            "unsupported_image_format" => Some(Self::UnsupportedImageFormat),
+            "image_not_found" => Some(Self::ImageNotFound),
+            "image_download_failed" => Some(Self::ImageDownloadFailed),
+            "server" => Some(Self::Server),
+            "timeout" => Some(Self::Timeout),
+            "unmapped" => Some(Self::Unmapped),
+            _ => None,
+        };
+        if let Some(kind) = typed {
+            return kind;
+        }
         match status {
             Some(401) => Self::BadKey,
             Some(402) => Self::NoCredits,
@@ -81,6 +150,7 @@ impl ProviderFailureKind {
             {
                 Self::ContextLength
             }
+            Some(412) => Self::PreconditionFailed,
             Some(400 | 422) => Self::BadRequest,
             _ => Self::Unknown,
         }
@@ -89,10 +159,28 @@ impl ProviderFailureKind {
         match self {
             Self::BadKey => RecoveryClass::FixKey,
             Self::NoCredits => RecoveryClass::AddCredits,
-            Self::BudgetExceeded => RecoveryClass::ContactAdmin,
+            Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,
             Self::ModelUnavailable => RecoveryClass::SwitchModel,
-            Self::BadRequest | Self::ContextLength | Self::Moderation => RecoveryClass::EditRequest,
-            Self::RateLimited
+            Self::InvalidPrompt
+            | Self::MaxTokens
+            | Self::TokenBudget
+            | Self::StringTooLong
+            | Self::PreconditionFailed
+            | Self::PayloadTooLarge
+            | Self::Unprocessable
+            | Self::Refusal
+            | Self::InvalidImage
+            | Self::ImageTooLarge
+            | Self::ImageTooSmall
+            | Self::UnsupportedImageFormat
+            | Self::ImageNotFound
+            | Self::ImageDownloadFailed
+            | Self::BadRequest
+            | Self::ContextLength
+            | Self::Moderation => RecoveryClass::EditRequest,
+            Self::Server
+            | Self::Unmapped
+            | Self::RateLimited
             | Self::Timeout
             | Self::Overloaded
             | Self::Upstream
@@ -102,6 +190,43 @@ impl ProviderFailureKind {
     }
     pub fn message(self) -> &'static str {
         match self {
+            Self::InvalidPrompt => {
+                "A message in the request is invalid. Edit the message or choose another model"
+            }
+            Self::MaxTokens => {
+                "The output token limit was reached. Increase the output allowance or request a shorter answer"
+            }
+            Self::TokenBudget => {
+                "The request exceeds a token budget. Reduce its size or review account limits"
+            }
+            Self::StringTooLong => "A message field is too long. Shorten that field",
+            Self::PermissionDenied => {
+                "The key lacks permission or a guardrail blocked this request. Review the account policy with your administrator"
+            }
+            Self::PreconditionFailed => {
+                "A request precondition failed. Refresh the request before trying again"
+            }
+            Self::PayloadTooLarge => {
+                "The request body is too large. Shorten it before trying again"
+            }
+            Self::Unprocessable => "The provider cannot process these parameters. Edit the request",
+            Self::Refusal => {
+                "The model declined the request. Review the request and the provider's usage policy"
+            }
+            Self::InvalidImage => "An image is unreadable. Replace it",
+            Self::ImageTooLarge => {
+                "An image exceeds the size limit. Reduce its dimensions or file size"
+            }
+            Self::ImageTooSmall => "An image is below the size limit. Use a larger image",
+            Self::UnsupportedImageFormat => "The image format is unsupported. Convert the image",
+            Self::ImageNotFound => "The referenced image could not be found. Replace its reference",
+            Self::ImageDownloadFailed => {
+                "The provider could not download an image. Check its address and access"
+            }
+            Self::Server => "The provider encountered an internal error. Retry later",
+            Self::Unmapped => {
+                "The upstream provider returned an unclassified error. Retry later or choose another model"
+            }
             Self::BadRequest => "The request was rejected. Edit it before trying again",
             Self::BadKey => "The API key is invalid or disabled. Replace the key",
             Self::NoCredits => {
@@ -154,6 +279,41 @@ impl TransportError {
                 RecoveryClass::SwitchModel
             }
             _ => RecoveryClass::EditRequest,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn canonical_metadata_overrides_lossy_status_and_provider_prose() {
+        for (error_type, kind, recovery) in [
+            (
+                "context_length_exceeded",
+                ProviderFailureKind::ContextLength,
+                RecoveryClass::EditRequest,
+            ),
+            (
+                "authentication",
+                ProviderFailureKind::BadKey,
+                RecoveryClass::FixKey,
+            ),
+            (
+                "payment_required",
+                ProviderFailureKind::NoCredits,
+                RecoveryClass::AddCredits,
+            ),
+            (
+                "refusal",
+                ProviderFailureKind::Refusal,
+                RecoveryClass::EditRequest,
+            ),
+        ] {
+            let error = serde_json::json!({"code":500,"metadata":{"error_type":error_type},"message":"unknown error"});
+            let actual = ProviderFailureKind::classify(Some(500), &error, "unknown error");
+            assert_eq!(actual, kind);
+            assert_eq!(actual.recovery(), recovery);
         }
     }
 }

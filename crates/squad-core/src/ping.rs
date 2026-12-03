@@ -259,7 +259,23 @@ pub fn failure_detail(status: Option<u16>, text: &str) -> String {
 }
 fn reason(error: &TransportError) -> String {
     match error {
-        TransportError::Failure { .. } => error.to_string(),
+        TransportError::Failure { kind, .. } => {
+            use squad_agents::openrouter::ProviderFailureKind as Kind;
+            let prefix = match kind {
+                Kind::BadKey => "no access",
+                Kind::NoCredits => "no access; needs credits",
+                Kind::BudgetExceeded => "no access; account budget reached",
+                Kind::PermissionDenied => "no access; permission denied",
+                Kind::ModelUnavailable => "not found",
+                Kind::RateLimited | Kind::InFlightBudget => "rate limited",
+                Kind::Timeout => "timed out",
+                Kind::Overloaded => "overloaded",
+                Kind::Upstream | Kind::Server | Kind::Unmapped => "temporarily unavailable",
+                Kind::Unknown => "bad response",
+                _ => "request rejected",
+            };
+            format!("{prefix}; {}", kind.message())
+        }
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
         TransportError::Provider(code) => failure_detail(*code, ""),
         TransportError::Network | TransportError::RequestNotSent | TransportError::Disconnected => {

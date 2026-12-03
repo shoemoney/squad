@@ -202,7 +202,7 @@ impl ChatRequest {
         // options, provider search settings or online suffix are admitted here.
         // https://openrouter.ai/docs/guides/features/plugins/overview
         let mut body = json!({"model": self.model, "messages": self.messages,
-            "stream": true, "stream_options": {"include_usage": true},
+            "stream": true,
             "max_tokens": visible + reservation,
             "plugins": [{"id": "web", "enabled": false}]});
         if self.supports_reasoning {
@@ -385,7 +385,10 @@ impl fmt::Display for TransportError {
             } else {
                 f.write_str("OpenRouter: ")?;
             }
-            return write!(f, "{message}; {}", kind.message());
+            if !message.is_empty() {
+                write!(f, "{message}; ")?;
+            }
+            return f.write_str(kind.message());
         }
         if let Self::FirstTokenTimeout { seconds } = self {
             return write!(
@@ -459,7 +462,7 @@ impl TransportError {
     }
 
     pub fn retryable(&self) -> bool {
-        if let Self::Failure { kind, .. } = self {
+        if let Some(kind) = self.failure_kind() {
             return kind.recovery() == RecoveryClass::Retry;
         }
         matches!(
@@ -570,11 +573,7 @@ impl OpenRouterClient {
 
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
-        let retry_after = response
-            .headers()
-            .get(RETRY_AFTER)
-            .and_then(|v| v.to_str().ok())
-            .and_then(parse_retry_after);
+        let retry_after = retry_delay(response.headers(), status);
         // Keep a bounded, credential-redacted provider diagnostic, never headers.
         let mut bytes = response.bytes_stream();
         let mut body = Vec::new();
@@ -772,24 +771,24 @@ impl OpenRouterClient {
                     TransportError::Network
                 }
             })?;
-        if response.status().as_u16() == 429
+        let header = retry_delay(response.headers(), response.status().as_u16());
+        let result = if !response.status().is_success() {
+            Err(self.http_error(response).await)
+        } else {
+            let value = bounded_json(response).await?;
+            if response_error(&value).is_some() {
+                Err(self.provider_error(&value, None, &value.to_string()))
+            } else {
+                Ok(value)
+            }
+        };
+        if let Err(error) = &result
+            && (error.rate_limited() || error.retryable() && header.is_some())
             && let Some(key) = &key
         {
-            let header = response
-                .headers()
-                .get(RETRY_AFTER)
-                .and_then(|v| v.to_str().ok())
-                .and_then(parse_retry_after);
             rate_limit::cool_down(key.clone(), rate_limit::delay(header, 1));
         }
-        if !response.status().is_success() {
-            return Err(self.http_error(response).await);
-        }
-        let value = bounded_json(response).await?;
-        if response_error(&value).is_some() {
-            return Err(self.provider_error(&value, None, &value.to_string()));
-        }
-        Ok(value)
+        result
     }
 
     /// Lazy stream: dropping it aborts HTTP reads and retry waiting. Cancellation
@@ -920,7 +919,8 @@ impl OpenRouterClient {
                     }
                 }
                 let limited = error.rate_limited();
-                if limited || matches!(error, TransportError::Failure { kind: ProviderFailureKind::InFlightBudget, .. }) {
+                let paced = limited || matches!(error, TransportError::Failure { kind: ProviderFailureKind::InFlightBudget, .. });
+                if paced || error.retryable() && retry_after.is_some() {
                     let delay = rate_limit::delay(retry_after, rate_retries + 1);
                     rate_limit::cool_down(key, delay);
                     retry_after = Some(delay);
@@ -928,15 +928,15 @@ impl OpenRouterClient {
                 if let Some(delay) = retry_after { yield StreamEvent::RetryAfter { delay }; }
                 // A rejected rate-limited request has no generation to replace.
                 // Keep its admitted attempt identity and retry only before output.
-                if (limited || matches!(error, TransportError::Failure { kind: ProviderFailureKind::InFlightBudget, .. })) && !generation_started && rate_retries < 3 {
+                if paced && !generation_started && rate_retries < 3 {
                     rate_retries += 1;
                     continue;
                 }
-                let error = if limited && !generation_started && rate_retries > 0 {
+                let error = if paced && !generation_started && rate_retries > 0 {
                     let status = error.http_status().unwrap_or(429);
-                    TransportError::Failure { kind: ProviderFailureKind::RateLimited, status: Some(status), message: format!("{error}; rate-limit retries exhausted: {rate_retries}"), raw: error.provider_raw().unwrap_or_default().to_owned() }
+                    TransportError::Failure { kind: error.failure_kind().unwrap_or(ProviderFailureKind::RateLimited), status: Some(status), message: format!("{error}; rate-limit retries exhausted: {rate_retries}"), raw: error.provider_raw().unwrap_or_default().to_owned() }
                 } else { error };
-                let retry = !limited && attempt < attempts && error.retryable();
+                let retry = !paced && attempt < attempts && error.retryable();
                 yield StreamEvent::AttemptFailed { attempt, error };
                 if !retry { return; }
                 // Full jitter over the exponential window; first retry is [0, 1s].
@@ -969,7 +969,7 @@ impl OpenRouterClient {
                 .json(body).send().await.map_err(|_| TransportError::Network)?;
             let status = response.status();
             if !status.is_success() {
-                *retry_after = response.headers().get(RETRY_AFTER).and_then(|v| v.to_str().ok()).and_then(parse_retry_after);
+                *retry_after = retry_delay(response.headers(), response.status().as_u16());
                 Err(self.http_error(response).await)?;
                 return;
             }
@@ -988,6 +988,10 @@ impl OpenRouterClient {
                     let payload = event.data;
                     if payload == "[DONE]" {
                         if !finished { Err(TransportError::Disconnected)?; }
+                        if visible && empty_kind == EmptyResponseKind::ProviderError {
+                            Err(TransportError::Failure { kind: ProviderFailureKind::Upstream, status: None,
+                                message: "The stream ended with a provider error".into(), raw: String::new() })?;
+                        }
                         if !visible {
                             let kind = if empty_kind == EmptyResponseKind::Truncated && reasoning {
                                 EmptyResponseKind::ReasoningTruncated
@@ -1008,8 +1012,10 @@ impl OpenRouterClient {
                         return;
                     }
                     let value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
-                    if event.is_error || response_error(&value).is_some() {
-                        Err(self.provider_error(&value, None, &payload))?;
+                    if let Some(usage) = value.get("usage").filter(|u| !u.is_null()) {
+                        reasoning |= usage.pointer("/completion_tokens_details/reasoning_tokens").and_then(Value::as_u64).is_some_and(|n| n > 0);
+                        let usage = serde_json::from_value(usage.clone()).map_err(|_| TransportError::MalformedEvent)?;
+                        yield StreamEvent::Usage { attempt, usage };
                     }
                     // Only product metadata belongs in durable accounting. Routing
                     // diagnostics repeat on every chunk and are not response sources.
@@ -1021,6 +1027,9 @@ impl OpenRouterClient {
                     let model = value.get("model").and_then(Value::as_str).map(str::to_owned);
                     if id.is_some() || model.is_some() {
                         yield StreamEvent::Metadata { attempt, generation_id: id, response_model: model };
+                    }
+                    if event.is_error || response_error(&value).is_some() {
+                        Err(self.provider_error(&value, None, &payload))?;
                     }
                     if let Some(choices) = value.get("choices").and_then(Value::as_array) {
                         for choice in choices {
@@ -1059,11 +1068,7 @@ impl OpenRouterClient {
                             }
                         }
                     }
-                    if let Some(usage) = value.get("usage").filter(|u| !u.is_null()) {
-                        reasoning |= usage.pointer("/completion_tokens_details/reasoning_tokens").and_then(Value::as_u64).is_some_and(|n| n > 0);
-                        let usage = serde_json::from_value(usage.clone()).map_err(|_| TransportError::MalformedEvent)?;
-                        yield StreamEvent::Usage { attempt, usage };
-                    }
+
                 }
             }
             // A clean EOF without DONE is still incomplete, even after finish_reason:
@@ -1109,6 +1114,34 @@ fn answer_text(content: &Value) -> String {
             _ => None,
         })
         .collect()
+}
+
+// Reset timestamps are Unix milliseconds, not seconds. Successful inference
+// responses intentionally have no quota headers.
+fn retry_delay(headers: &reqwest::header::HeaderMap, status: u16) -> Option<Duration> {
+    let retry = headers
+        .get(RETRY_AFTER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(parse_retry_after);
+    let reset = if status == 429 {
+        headers
+            .get("x-ratelimit-reset")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u64>().ok())
+            .map(|millis| {
+                Duration::from_millis(millis).saturating_sub(
+                    SystemTime::now()
+                        .duration_since(SystemTime::UNIX_EPOCH)
+                        .unwrap_or_default(),
+                )
+            })
+    } else {
+        None
+    };
+    match (retry, reset) {
+        (Some(a), Some(b)) => Some(a.max(b)),
+        (a, b) => a.or(b),
+    }
 }
 
 fn parse_retry_after(value: &str) -> Option<Duration> {
@@ -1338,6 +1371,38 @@ mod tests {
                 ..
             }
         )));
+    }
+
+    #[test]
+    fn documented_header_shapes_and_reset_precedence() {
+        let cases: Vec<Value> =
+            serde_json::from_str(include_str!("../tests/fixtures/openrouter/headers.json"))
+                .unwrap();
+        for case in cases {
+            let mut headers = reqwest::header::HeaderMap::new();
+            for (key, value) in case["headers"].as_object().unwrap() {
+                headers.insert(
+                    reqwest::header::HeaderName::from_bytes(key.as_bytes()).unwrap(),
+                    HeaderValue::from_str(value.as_str().unwrap()).unwrap(),
+                );
+            }
+            assert_eq!(
+                retry_delay(&headers, case["status"].as_u64().unwrap() as u16),
+                case["seconds"].as_u64().map(Duration::from_secs)
+            );
+        }
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert("retry-after", HeaderValue::from_static("1"));
+        let reset = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            + Duration::from_secs(120);
+        headers.insert(
+            "x-ratelimit-reset",
+            HeaderValue::from_str(&reset.as_millis().to_string()).unwrap(),
+        );
+        let delay = retry_delay(&headers, 429).unwrap();
+        assert!((Duration::from_secs(119)..=Duration::from_secs(120)).contains(&delay));
     }
 
     #[test]

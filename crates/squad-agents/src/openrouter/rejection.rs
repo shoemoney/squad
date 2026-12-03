@@ -6,9 +6,10 @@ impl TransportError {
     }
     pub fn provider_reason(&self) -> Option<&str> {
         match self {
-            Self::Failure { message, .. }
-            | Self::HttpMessage { message, .. }
-            | Self::ProviderResponse { message, .. } => Some(message),
+            Self::Failure { message, .. } => (!message.is_empty()).then_some(message),
+            Self::HttpMessage { message, .. } | Self::ProviderResponse { message, .. } => {
+                Some(message)
+            }
             _ => None,
         }
     }
@@ -51,8 +52,14 @@ impl TransportError {
         .any(|phrase| reason.contains(phrase))
     }
     pub(super) fn missing_model(&self) -> bool {
-        matches!(self, Self::ModelNotFound)
-            || self.http_status() == Some(404)
+        matches!(
+            self,
+            Self::ModelNotFound
+                | Self::Failure {
+                    kind: ProviderFailureKind::ModelUnavailable,
+                    ..
+                }
+        ) || self.http_status() == Some(404)
             || model_not_found(&json!({"message": self.provider_reason().unwrap_or_default()}))
     }
 }
@@ -64,6 +71,13 @@ impl OpenRouterClient {
         for secret in [credential, key] {
             if !secret.is_empty() {
                 text = text.replace(secret, "[REDACTED]");
+                // Rich metadata can quote/escape the credential inside nested JSON.
+                if let Ok(encoded) = serde_json::to_string(secret) {
+                    let encoded = &encoded[1..encoded.len() - 1];
+                    if !encoded.is_empty() {
+                        text = text.replace(encoded, "[REDACTED]");
+                    }
+                }
             }
         }
         let text: String = text
@@ -130,7 +144,7 @@ impl OpenRouterClient {
             kind,
             status,
             // A simple error's metadata/headers have no diagnostic value.
-            raw: if nested.is_some() {
+            raw: if nested.is_some() || error.get("metadata").is_some() {
                 self.sanitize_error(raw, true)
             } else {
                 message.clone()
