@@ -1,5 +1,3 @@
-#[path = "support/committed_progress.rs"]
-mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -610,28 +608,29 @@ async fn public_run(f: &Fixture, expected_calls: usize) {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    let progress_db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
-    let load = || -> RankState {
-        let raw: String = progress_db
-            .query_row(
-                "SELECT state_json FROM contests WHERE kind='rank'",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        serde_json::from_str(&raw).unwrap()
-    };
-    committed_progress::wait(
-        &progress_db,
+    let state = squad_test_support::timeout(
         std::time::Duration::from_secs(30),
-        "Rank completion committed progress",
-        || load().state.is_terminal(),
-        || {},
-        std::time::Duration::from_millis(20),
+        "rank_workflows.rs::public_run",
+        async {
+            loop {
+                let db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
+                let raw: String = db
+                    .query_row(
+                        "SELECT state_json FROM contests WHERE kind='rank'",
+                        [],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                let state: RankState = serde_json::from_str(&raw).unwrap();
+                if state.state.is_terminal() {
+                    break state;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        },
     )
     .await
     .expect("public Rank workflow stalled");
-    let state = load();
     assert_eq!(state.state, RankStatus::Complete, "{state:?}");
     let exported = room
         .export(ExportScope::Rank, Some(state.contest_id))

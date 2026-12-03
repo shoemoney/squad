@@ -249,7 +249,6 @@ impl Pty {
         loop {
             let contents = self.contents();
             if ready(&contents) {
-                squad_test_support::pty_progress();
                 return;
             }
             if deadline.expired() {

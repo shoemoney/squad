@@ -1,4 +1,4 @@
-//! Test-only waits and process controls. Product deadlines must not use this crate.
+//! Bounded test waits. Product deadlines and simulated time must not use this crate.
 use std::{
     fmt,
     future::Future,
@@ -130,11 +130,4 @@ pub fn isolated_process_environment() -> Vec<(&'static str, std::ffi::OsString)>
         .filter_map(|name| std::env::var_os(name).map(|value| (name, value))),
     );
     controls
-}
-
-/// Mark an accepted PTY checkpoint for the supervising inactivity watchdog.
-pub fn pty_progress() {
-    if let Some(path) = std::env::var_os("SQUAD_PTY_PROGRESS_FILE") {
-        std::fs::write(path, b"progress").expect("record accepted PTY checkpoint");
-    }
 }

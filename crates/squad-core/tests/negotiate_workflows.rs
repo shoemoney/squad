@@ -1,5 +1,3 @@
-#[path = "support/committed_progress.rs"]
-mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -861,14 +859,14 @@ async fn public_one_shot_dispatch_completes_and_exports_negotiate() {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    let progress_db = f.db();
-    committed_progress::wait(
-        &progress_db,
+    squad_test_support::timeout(
         std::time::Duration::from_secs(30),
-        "Negotiate completion committed progress",
-        || terminal(&f),
-        || {},
-        std::time::Duration::from_millis(20),
+        "negotiate_workflows.rs::public_one_shot_dispatch_completes_and_exports_negotiate",
+        async {
+            while !terminal(&f) {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        },
     )
     .await
     .expect("public Negotiate workflow stalled");

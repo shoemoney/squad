@@ -1,5 +1,3 @@
-#[path = "support/committed_progress.rs"]
-mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -136,15 +134,12 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        let db = self.db();
-        committed_progress::wait(
-            &db,
-            Duration::from_secs(15),
-            "tune_workflows.rs::wait committed progress",
-            check,
-            || self.assert_ledger(),
-            Duration::from_millis(20),
-        )
+        squad_test_support::timeout(Duration::from_secs(15), "tune_workflows.rs::wait", async {
+            while !check() {
+                self.assert_ledger();
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
         .await
         .unwrap_or_else(|timeout| {
             let db = self.db();

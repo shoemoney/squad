@@ -88,12 +88,7 @@ async fn settle(app: &mut App, room: &RoomHandle) {
     // committed change. Large saved plans make repeated full snapshot copies
     // expensive; delta chunks do not require a snapshot refresh.
     let mut feed = room.subscribe();
-    let guard = squad_test_support::Deadline::new(
-        Duration::from_secs(45),
-        "menu follow-up committed progress",
-    );
-    let budget = guard.error().budget;
-    let mut idle_until = tokio::time::Instant::now() + budget;
+    squad_test_support::timeout(Duration::from_secs(45), "menu follow-up terminal", async {
     loop {
         refresh(app, room).await;
         if let Some(pick) = app.session.pick.as_ref() {
@@ -162,37 +157,18 @@ async fn settle(app: &mut App, room: &RoomHandle) {
         {
             return;
         }
-        let committed = tokio::time::timeout_at(idle_until, async {
-            let mut committed = loop {
-                match feed.recv().await {
-                    Ok(FeedItem::Committed(_)) => break true,
-                    Ok(FeedItem::Presence(_)) => break false,
-                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => break true,
-                    Ok(_) => {}
-                    Err(error) => panic!("menu follow-up feed closed: {error}"),
-                }
-            };
-            // Presence can make the room idle, but heartbeat timestamps cannot
-            // extend the guard. Only durable commits renew its existing budget.
-            while let Ok(item) = feed.try_recv() {
-                committed |= matches!(item, FeedItem::Committed(_));
+        loop {
+            match feed.recv().await {
+                Ok(FeedItem::Committed(_) | FeedItem::Presence(_))
+                | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => break,
+                Ok(_) => {}
+                Err(error) => panic!("menu follow-up feed closed: {error}"),
             }
-            committed
-        })
-        .await
-        .unwrap_or_else(|_| {
-            panic!(
-                "{}; lifecycle={:?}; pending human={:?}; pick={:?}",
-                guard.error(),
-                app.session.latest_lifecycle(),
-                app.session.snapshot.context.pending_human,
-                app.session.snapshot.context.pending_pick
-            )
-        });
-        if committed {
-            idle_until = tokio::time::Instant::now() + budget;
         }
+        // Coalesce queued changes before copying the next snapshot.
+        while feed.try_recv().is_ok() {}
     }
+    }).await.expect("menu follow-up exceeded its total completion limit");
 }
 
 async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
