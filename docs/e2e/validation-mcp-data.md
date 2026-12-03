@@ -1,3 +1,5 @@
+Source-binding follow-up is in progress: the completed functional JSON below used the earlier Rust/TOML fingerprint. A whole-tracked-tree fingerprint and migration/prompt mutation proofs now replace it; fresh artifact preparation, complete suite reruns and the final workspace gate are pending. The earlier source-bound verdict is not a final green.
+
 The round-three candidate has **472 feature rows: 469 PASS, 1 XFAIL, 2 NOT_APPLICABLE, zero FAIL, zero GAP and zero NEEDS_DEV_BUILD**. The [feature table](features-mcp-data.md) and [full JSON](results-mcp-data.json) contain exactly the same 472 IDs. The [console table](results-mcp-data.table.txt) prints every ID once. The exact workspace gate is still running; no final green is claimed.
 
 The 22 original expected failures, defect IDs and owner areas are listed individually at the top of the feature table. E2E-DATA-001 and 003 now pass; E2E-DATA-002 is immutable released-binary behavior and is N/A, with the current diagnostic tested. E2E-DATA-004 is the single remaining XFAIL, precisely pending owner-branch integration into origin/release-1.0.0.

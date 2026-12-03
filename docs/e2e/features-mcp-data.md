@@ -1,3 +1,5 @@
+Source-binding follow-up is in progress: the completed functional JSON below used the earlier Rust/TOML fingerprint. A whole-tracked-tree fingerprint and migration/prompt mutation proofs now replace it; fresh artifact preparation, complete suite reruns and the final workspace gate are pending. The earlier source-bound verdict is not a final green.
+
 # MCP and data release coverage
 
 | Feature / expected failure | Defect | Owner area | Round-two disposition |
