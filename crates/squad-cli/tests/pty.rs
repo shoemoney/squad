@@ -2707,13 +2707,22 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
 }
 
 #[test]
-fn dumb_terminal_refuses_fullscreen_before_configuration() {
+fn dumb_terminal_offers_plain_setup_without_fullscreen() {
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[("TERM", "dumb")]);
+    pty.wait_for("plain key prompt", |s| s.contains("Key:"));
+    pty.send(b"?\n");
+    pty.wait_for("plain help", |s| s.contains("Headless commands:"));
+    pty.send(b"\n");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     let raw = pty.raw();
     let text = String::from_utf8_lossy(&raw);
-    assert!(text.contains("Plain mode has no interactive menus yet"));
+    assert!(text.contains("Squad plain mode."));
+    assert!(text.contains("The key will not be echoed."));
+    assert!(
+        !raw.contains(&0x1b),
+        "plain setup emitted an escape sequence"
+    );
     assert!(!text.contains("open a terminal"));
     assert!(text.contains("squad modes"));
     assert!(text.contains("squad run plan"));

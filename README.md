@@ -307,9 +307,19 @@ No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. 
 | Room already open | Close the process using that session, or start a separate session |
 | Context too large | Choose an offered summary/staged recovery or reduce supplied material |
 | `Terminal too small` | Resize to at least **80×24** |
-| Plain mode explains headless alternatives | Use `squad modes`, `squad send` or MCP; plain mode is not the full interactive wizard |
+| Plain mode uses numbered menus in a terminal | Use `squad --plain`; pipes retain the headless command behavior |
 
 </details>
+
+### Plain mode
+
+Run `squad --plain` for numbered menus and line input in a terminal, including
+`TERM=dumb`. Press Enter for the marked default, `?` for help, `back` to return,
+or `quit` to leave. Setup hides the key. Model progress is appended without
+colour, cursor movement, redraws, or a terminal-size requirement. Results are
+saved with the same writers as the full-screen app and can be read a page or
+section at a time. Use `squad --plain -r` to resume after leaving or Ctrl+C.
+Piped input keeps the existing non-interactive behavior.
 
 [Real error messages and recovery commands](docs/troubleshooting.md) · [Terminal support](docs/terminal-support.md) · [Accessibility and scripting](docs/accessibility-and-scripting.md).
 

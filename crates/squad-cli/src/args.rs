@@ -15,7 +15,7 @@ pub struct Cli {
     /// Emit versioned JSON for programs; never prompt
     #[arg(long, global = true)]
     pub json: bool,
-    /// Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+    /// Use line-oriented menus (also SQUAD_PLAIN=1)
     #[arg(long, global = true)]
     pub plain: bool,
     /// Suppress human command output and progress (JSON results remain available)
@@ -640,6 +640,11 @@ impl Cli {
                     "type": if error.kind() == clap::error::ErrorKind::DisplayVersion { "version" } else { "help" },
                     "text": error.to_string()
                 }));
+            } else if error.kind() == clap::error::ErrorKind::DisplayHelp
+                && std::env::args_os().any(|arg| arg == "--plain")
+            {
+                print!("{error}");
+                println!("\n{}", crate::plain::HELP);
             } else {
                 let _ = error.print();
             }

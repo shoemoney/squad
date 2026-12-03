@@ -31,7 +31,7 @@ complete -c squad -n "__fish_squad_needs_command" -l data-dir -d 'Use this data 
 complete -c squad -n "__fish_squad_needs_command" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_needs_command" -l mcp-http -d 'Serve MCP over authenticated HTTP (shortcut for mcp --http ADDR)' -r
 complete -c squad -n "__fish_squad_needs_command" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_needs_command" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_needs_command" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_needs_command" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_needs_command" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_needs_command" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -61,7 +61,7 @@ complete -c squad -n "__fish_squad_using_subcommand completions" -l env-file -d 
 complete -c squad -n "__fish_squad_using_subcommand completions" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand completions" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand completions" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand completions" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand completions" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand completions" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand completions" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand completions" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -77,7 +77,7 @@ complete -c squad -n "__fish_squad_using_subcommand man" -l env-file -d 'Load th
 complete -c squad -n "__fish_squad_using_subcommand man" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand man" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand man" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand man" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand man" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand man" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand man" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand man" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -93,7 +93,7 @@ complete -c squad -n "__fish_squad_using_subcommand modes" -l env-file -d 'Load 
 complete -c squad -n "__fish_squad_using_subcommand modes" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand modes" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand modes" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand modes" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand modes" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand modes" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand modes" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand modes" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -109,7 +109,7 @@ complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_sub
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand run; and not __fish_seen_subcommand_from plan help" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -129,7 +129,7 @@ complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcomm
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand run; and __fish_seen_subcommand_from plan" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -147,7 +147,7 @@ complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_s
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and not __fish_seen_subcommand_from list new help" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -166,7 +166,7 @@ complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subco
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from list" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -183,7 +183,7 @@ complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subco
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand theme; and __fish_seen_subcommand_from new" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -202,7 +202,7 @@ complete -c squad -n "__fish_squad_using_subcommand setup" -l env-file -d 'Load 
 complete -c squad -n "__fish_squad_using_subcommand setup" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand setup" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand setup" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand setup" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand setup" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand setup" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand setup" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand setup" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -227,7 +227,7 @@ complete -c squad -n "__fish_squad_using_subcommand mcp" -l bus-log -d 'Write me
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l allow-self-confirm -d 'Allow MCP clients to approve paid runs without human confirmation in the TUI'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l allow-remote -d 'Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand mcp" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand mcp" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -249,7 +249,7 @@ complete -c squad -n "__fish_squad_using_subcommand send" -l yes -d 'Approve the
 complete -c squad -n "__fish_squad_using_subcommand send" -l verbose -d 'Include additional progress; internal event payloads require --json'
 complete -c squad -n "__fish_squad_using_subcommand send" -l no-wait -d 'Save the message and exit before replies finish (default: wait for replies)'
 complete -c squad -n "__fish_squad_using_subcommand send" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand send" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand send" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand send" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand send" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand send" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -266,7 +266,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and not __fish_seen_subcommand_from room debate grill tournament census crosscheck survey probe forge tune bass_ackwards_prd forecast decide negotiate blow_it_up negative_nancy readback debug trace rank help" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -304,7 +304,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from room" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -321,7 +321,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debate" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -338,7 +338,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from grill" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -355,7 +355,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tournament" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -372,7 +372,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from census" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -389,7 +389,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from crosscheck" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -406,7 +406,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from survey" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -423,7 +423,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from probe" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -440,7 +440,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forge" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -457,7 +457,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from tune" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -474,7 +474,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from bass_ackwards_prd" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -491,7 +491,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from forecast" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -508,7 +508,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from decide" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -525,7 +525,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negotiate" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -542,7 +542,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from blow_it_up" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -559,7 +559,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from negative_nancy" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -576,7 +576,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from readback" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -593,7 +593,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from debug" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -610,7 +610,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from trace" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -627,7 +627,7 @@ complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subc
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand export; and __fish_seen_subcommand_from rank" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -665,7 +665,7 @@ complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l refresh -d 'Ignore both one-day caches (the off switch still wins)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -686,7 +686,7 @@ complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_sub
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l free -d 'Test current free models without paid generations'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l cheap -d 'Include models with combined input/output text cost at most $2 per million tokens'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -704,7 +704,7 @@ complete -c squad -n "__fish_squad_using_subcommand models" -l env-file -d 'Load
 complete -c squad -n "__fish_squad_using_subcommand models" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand models" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand models" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand models" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand models" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand models" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand models" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand models" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -720,7 +720,7 @@ complete -c squad -n "__fish_squad_using_subcommand sessions" -l env-file -d 'Lo
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand sessions" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand sessions" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand sessions" -l guided -d 'Show guided decision menus (default: saved preference)'
@@ -739,7 +739,7 @@ complete -c squad -n "__fish_squad_using_subcommand doctor" -l env -d 'Additiona
 complete -c squad -n "__fish_squad_using_subcommand doctor" -l online -d 'Check free OpenRouter catalog and key endpoints (never generate)'
 complete -c squad -n "__fish_squad_using_subcommand doctor" -l setup-status -d 'Append a stable SQUAD_DOCTOR_STATUS=ready|missing_api_key|failed line for installers'
 complete -c squad -n "__fish_squad_using_subcommand doctor" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand doctor" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand doctor" -l plain -d 'Use line-oriented menus (also SQUAD_PLAIN=1)'
 complete -c squad -n "__fish_squad_using_subcommand doctor" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
 complete -c squad -n "__fish_squad_using_subcommand doctor" -l expert -d 'Use compact decision menus (default: saved preference)'
 complete -c squad -n "__fish_squad_using_subcommand doctor" -l guided -d 'Show guided decision menus (default: saved preference)'

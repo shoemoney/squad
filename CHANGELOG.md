@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+### Added
+
+- Interactive plain mode with numbered line-input menus, hidden key setup, engine cost approvals, saved results and guided follow-ons, session resume, and append-only model progress.
+
 ### Fixed
 
 - Accept stock macOS tar with built-in xz support; require an external xz command only when the tar implementation needs it.

@@ -23,7 +23,7 @@ _squad() {
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--mcp-http=[Serve MCP over authenticated HTTP (shortcut for mcp --http ADDR)]:ADDR:_default' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -55,7 +55,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -81,7 +81,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -106,7 +106,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -131,7 +131,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -167,7 +167,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -221,7 +221,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -254,7 +254,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -280,7 +280,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -338,7 +338,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -373,7 +373,7 @@ _arguments "${_arguments_options[@]}" : \
 '--allow-self-confirm[Allow MCP clients to approve paid runs without human confirmation in the TUI]' \
 '--allow-remote[Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -404,7 +404,7 @@ _arguments "${_arguments_options[@]}" : \
 '--verbose[Include additional progress; internal event payloads require --json]' \
 '--no-wait[Save the message and exit before replies finish (default\: wait for replies)]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -432,7 +432,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -467,7 +467,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -494,7 +494,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -522,7 +522,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -550,7 +550,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -578,7 +578,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -606,7 +606,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -634,7 +634,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -662,7 +662,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -690,7 +690,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -718,7 +718,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -746,7 +746,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -774,7 +774,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -802,7 +802,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -830,7 +830,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -858,7 +858,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -886,7 +886,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -914,7 +914,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -942,7 +942,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -970,7 +970,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -998,7 +998,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -1129,7 +1129,7 @@ _arguments "${_arguments_options[@]}" : \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--refresh[Ignore both one-day caches (the off switch still wins)]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -1165,7 +1165,7 @@ _arguments "${_arguments_options[@]}" : \
 '(--cheap)--free[Test current free models without paid generations]' \
 '--cheap[Include models with combined input/output text cost at most \$2 per million tokens]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -1219,7 +1219,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -1244,7 +1244,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
@@ -1272,7 +1272,7 @@ _arguments "${_arguments_options[@]}" : \
 '--online[Check free OpenRouter catalog and key endpoints (never generate)]' \
 '(--online)--setup-status[Append a stable SQUAD_DOCTOR_STATUS=ready|missing_api_key|failed line for installers]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
-'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
 '--quiet[Suppress human command output and progress (JSON results remain available)]' \
 '(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
 '(--expert)--guided[Show guided decision menus (default\: saved preference)]' \

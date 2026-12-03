@@ -14,7 +14,7 @@ Options:
       --http <ADDR>
           Listen on this loopback HTTP address (default: standard input/output) [alias: --mcp-http]
       --plain
-          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+          Use line-oriented menus (also SQUAD_PLAIN=1)
       --allow-remote
           Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host
       --quiet

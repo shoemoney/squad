@@ -33,7 +33,7 @@ Commands:
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -73,7 +73,7 @@ Arguments:
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -104,7 +104,7 @@ Usage: squad man [OPTIONS]
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -133,7 +133,7 @@ Usage: squad modes [OPTIONS]
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -167,7 +167,7 @@ Commands:
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -201,7 +201,7 @@ Options:
       --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -235,7 +235,7 @@ Commands:
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -269,7 +269,7 @@ Commands:
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -299,7 +299,7 @@ Usage: squad theme list [OPTIONS]
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -332,7 +332,7 @@ Arguments:
 Options:
       --from <FROM>            Built-in palette to inherit and copy into the starter [default: dracula]
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -367,7 +367,7 @@ Commands:
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -397,7 +397,7 @@ Usage: squad setup [OPTIONS]
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -433,7 +433,7 @@ Options:
       --http <ADDR>
           Listen on this loopback HTTP address (default: standard input/output) [alias: --mcp-http]
       --plain
-          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+          Use line-oriented menus (also SQUAD_PLAIN=1)
       --allow-remote
           Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host
       --quiet
@@ -502,7 +502,7 @@ Options:
       --file <path>
           Read the message from a UTF-8 file; - reads stdin (default: message argument)
       --plain
-          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+          Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet
           Suppress human command output and progress (JSON results remain available)
       --quote <seq>
@@ -578,7 +578,7 @@ Commands:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -609,7 +609,7 @@ Usage: squad export room [OPTIONS]
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -642,7 +642,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -675,7 +675,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -708,7 +708,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -741,7 +741,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -774,7 +774,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -807,7 +807,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -840,7 +840,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -873,7 +873,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -906,7 +906,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -939,7 +939,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -972,7 +972,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1005,7 +1005,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1038,7 +1038,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1071,7 +1071,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1104,7 +1104,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1137,7 +1137,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1170,7 +1170,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1203,7 +1203,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1236,7 +1236,7 @@ Arguments:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1289,7 +1289,7 @@ Commands:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
   -o, --output <file>          Write UTF-8 markdown to that path and print the resulting path
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1324,7 +1324,7 @@ Commands:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
       --refresh                Ignore both one-day caches (the off switch still wins)
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1362,7 +1362,7 @@ Options:
       --free                   Test current free models without paid generations
       --json                   Emit versioned JSON for programs; never prompt
       --cheap                  Include models with combined input/output text cost at most $2 per million tokens
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --max-usd <MAX_USD>      Maximum proof spend in USD (default: 0 for free models; required for paid models)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
@@ -1400,7 +1400,7 @@ Commands:
 Options:
       --json                   Emit versioned JSON for programs; never prompt
       --refresh                Ignore both one-day caches (the off switch still wins)
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1433,7 +1433,7 @@ Usage: squad models [OPTIONS]
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1463,7 +1463,7 @@ Usage: squad sessions [OPTIONS]
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
@@ -1496,7 +1496,7 @@ Options:
       --env                    Additionally print every supported variable, its default, effective nonsecret value, and source
       --json                   Emit versioned JSON for programs; never prompt
       --online                 Check free OpenRouter catalog and key endpoints (never generate)
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --setup-status           Append a stable SQUAD_DOCTOR_STATUS=ready|missing_api_key|failed line for installers
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
@@ -1544,7 +1544,7 @@ Commands:
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)

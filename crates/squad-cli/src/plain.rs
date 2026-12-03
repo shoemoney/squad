@@ -13,7 +13,7 @@ use std::{
 pub const HELP: &str = "Plain mode uses numbered choices and one line of input at a time.
 Press Enter for the option marked default.
 Type a number or the option name, then Enter.
-Type back to return to the start menu.
+Type back to return to the previous step.
 Type quit to save the session and leave.
 Type ? or help at any prompt to read these commands.
 Press Ctrl+C to leave; resume with squad --plain -r.
@@ -44,6 +44,36 @@ fn say(text: &str) -> Result<(), RoomError> {
     out.flush().map_err(io_error)
 }
 
+fn narration(text: &str) -> String {
+    let text = text
+        .replace('·', ".")
+        .replace('→', " to ")
+        .replace('←', " back ");
+    let mut output = String::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '$' && chars.peek().is_some_and(char::is_ascii_digit) {
+            let mut amount = String::new();
+            while chars
+                .peek()
+                .is_some_and(|c| c.is_ascii_digit() || *c == '.')
+            {
+                amount.push(chars.next().unwrap_or_default());
+            }
+            let sentence_end = amount.ends_with('.');
+            output.push_str(amount.trim_end_matches('.'));
+            output.push_str(" dollars");
+            if sentence_end {
+                output.push('.');
+            }
+        } else if !(('\u{1f000}'..='\u{1ffff}').contains(&c) || c == '\u{fe0f}' || c == '\u{200d}')
+        {
+            output.push(c);
+        }
+    }
+    output.trim().replace(". ", ".\n").replace("; ", ".\n")
+}
+
 #[derive(Debug, PartialEq)]
 enum Answer {
     Text(String),
@@ -54,6 +84,7 @@ enum Answer {
 struct Input {
     quitting: bool,
     returning: bool,
+    models: bool,
 }
 impl Input {
     async fn line(
@@ -104,6 +135,28 @@ impl Input {
             }
         }
     }
+    async fn text(
+        &mut self,
+        label: &str,
+        default: &str,
+        secret: bool,
+    ) -> Result<Answer, RoomError> {
+        say(if secret {
+            "1. Leave setup (default)"
+        } else {
+            "1. Use the displayed default (default)"
+        })?;
+        say("2. Back\n3. Quit")?;
+        match self.line(label, default, secret).await? {
+            Answer::Text(s) if s == "1" => Ok(Answer::Text(default.into())),
+            Answer::Text(s) if s == "2" => Ok(Answer::Back),
+            Answer::Text(s) if s == "3" => {
+                self.quitting = true;
+                Ok(Answer::Quit)
+            }
+            other => Ok(other),
+        }
+    }
     async fn menu(
         &mut self,
         title: &str,
@@ -111,12 +164,12 @@ impl Input {
         default: usize,
     ) -> Result<Answer, RoomError> {
         loop {
-            say(title)?;
+            say(&narration(title))?;
             for (index, option) in options.iter().enumerate() {
                 say(&format!(
                     "{}. {}{}",
                     index + 1,
-                    option,
+                    narration(option),
                     if index == default { " (default)" } else { "" }
                 ))?;
             }
@@ -140,9 +193,13 @@ impl Input {
                         .filter(|i| *i > 0 && *i <= options.len())
                         .map(|i| i - 1)
                         .or_else(|| {
-                            options
-                                .iter()
-                                .position(|option| option.eq_ignore_ascii_case(&text))
+                            options.iter().position(|option| {
+                                option.eq_ignore_ascii_case(&text)
+                                    || option
+                                        .split(". ")
+                                        .next()
+                                        .is_some_and(|name| name.eq_ignore_ascii_case(&text))
+                            })
                         })
                     {
                         return Ok(Answer::Text(index.to_string()));
@@ -228,22 +285,24 @@ async fn launch(
     say("Squad plain mode.\nType ? for help at any prompt.")?;
     let effective = EffectiveEnvironment::load(options, environment);
     let config = effective.validate(options);
-    if setup
+    let needs_setup = setup
         || config.as_ref().err().is_some_and(|errors| {
             errors
                 .iter()
                 .any(|e| matches!(e, ConfigError::MissingApiKey | ConfigError::InvalidApiKey))
-        })
-    {
-        if !setup_plain(input, options, environment).await? {
-            return Ok(0);
-        }
+        });
+    if needs_setup && !setup_plain(input, options, environment).await? {
+        return Ok(0);
     }
     let mut config = SquadConfig::load_with_env(options, environment)
         .map_err(|errors| error(errors.to_string()))?;
+    // A plain session requests confirmation for every paid engine admission.
+    // The daily cap is unchanged and remains authoritative in the engine.
+    config.budget.debate_confirm_usd = 0.0;
     let root = config.data_dir.clone();
     let mut selected = resume;
-    loop {
+    let mut changed_models = false;
+    'sessions: loop {
         if selected.is_none() {
             match input
                 .menu("Start", &choices(&["New session", "Sessions"]), 0)
@@ -257,7 +316,13 @@ async fn launch(
                     }
                     let labels = all
                         .iter()
-                        .map(|s| format!("{}", s.first_prompt))
+                        .map(|s| {
+                            format!(
+                                "{} opened {}",
+                                squad_protocol::room_title(None, Some(&s.first_prompt)),
+                                s.last_opened
+                            )
+                        })
                         .collect::<Vec<_>>();
                     match input.menu("Sessions", &labels, 0).await? {
                         Answer::Text(n) => {
@@ -280,7 +345,7 @@ async fn launch(
         let session = crate::sessions::select(&root, selected.as_deref(), selected.is_none())
             .map_err(crate::adapter::error)?;
         config.data_dir = session.data_dir;
-        if selected.is_some() {
+        if selected.is_some() && !changed_models {
             crate::sessions::restore_config(&mut config).map_err(crate::adapter::error)?;
         }
         crate::writer_version::observe(&root, env!("CARGO_PKG_VERSION"), true).map_err(io_error)?;
@@ -288,12 +353,45 @@ async fn launch(
             "Session saved.\nResume with squad --plain -r {}.",
             session.id
         ))?;
+        if changed_models {
+            crate::sessions::remember_config(&config).map_err(crate::adapter::error)?;
+            changed_models = false;
+        }
         say("Opening models.")?;
-        let room = std::sync::Arc::new(
-            RoomHandle::open(config.clone(), "main", OpenMode::Interactive)
-                .await
-                .map_err(crate::adapter::error)?,
-        );
+        let room = loop {
+            match RoomHandle::open(config.clone(), "main", OpenMode::Interactive).await {
+                Ok(room) => break std::sync::Arc::new(room),
+                Err(failure) => {
+                    say(&failure.message)?;
+                    match input
+                        .menu(
+                            "Opening models failed",
+                            &choices(&["Retry opening models", "Change models"]),
+                            0,
+                        )
+                        .await?
+                    {
+                        Answer::Text(n) if n == "0" => continue,
+                        Answer::Text(_) => {
+                            if !setup_plain(input, options, environment).await? {
+                                return Ok(0);
+                            }
+                            config = SquadConfig::load_with_env(options, environment)
+                                .map_err(|e| error(e.to_string()))?;
+                            config.budget.debate_confirm_usd = 0.0;
+                            selected = Some(session.id.clone());
+                            changed_models = true;
+                            continue 'sessions;
+                        }
+                        Answer::Back => {
+                            selected = None;
+                            continue 'sessions;
+                        }
+                        Answer::Quit => return Ok(0),
+                    }
+                }
+            }
+        };
         *current = Some(room.clone());
         let code = session_loop(input, room.as_ref(), &config, &session.id).await?;
         RoomApi::shutdown(room.as_ref()).await?;
@@ -302,7 +400,19 @@ async fn launch(
             say("Session saved.\nResume with squad --plain -r.")?;
             return Ok(0);
         }
-        selected = None;
+        if code == 2 {
+            input.models = false;
+            if !setup_plain(input, options, environment).await? {
+                return Ok(0);
+            }
+            config = SquadConfig::load_with_env(options, environment)
+                .map_err(|e| error(e.to_string()))?;
+            config.budget.debate_confirm_usd = 0.0;
+            selected = Some(session.id);
+            changed_models = true;
+        } else {
+            selected = None;
+        }
     }
 }
 async fn setup_plain(
@@ -314,7 +424,7 @@ async fn setup_plain(
         "Setup.\nGet an OpenRouter key at https://openrouter.ai/keys.\nThe key will not be echoed.\nEnter without a key leaves setup.",
     )?;
     let key = loop {
-        let key = match input.line("Key:", "", true).await? {
+        let key = match input.text("Key:", "", true).await? {
             Answer::Text(s) if !s.is_empty() => s,
             _ => return Ok(false),
         };
@@ -338,34 +448,66 @@ async fn setup_plain(
         Answer::Text(n) => n == "0",
         _ => return Ok(false),
     };
-    let candidates = squad_protocol::roster::picker_candidates()
+    let base = environment
+        .get("OPENROUTER_BASE_URL")
+        .map(String::as_str)
+        .unwrap_or("https://openrouter.ai/api/v1");
+    let catalog = crate::catalog::for_setup(options, environment, base).await;
+    let candidates = crate::catalog::picker_candidates(&catalog)
         .into_iter()
         .filter(|c| c.free == free)
         .collect::<Vec<_>>();
-    say("Roster.\nEnter uses all listed models.\nOr type model numbers separated by spaces.")?;
+    if candidates.is_empty() {
+        say("No models are available.\nSetup was not saved.")?;
+        return Ok(false);
+    }
+    let default = if candidates.len() <= constants::MAX_MEMBERS {
+        "all".into()
+    } else {
+        (1..=constants::MAX_MEMBERS)
+            .map(|n| n.to_string())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    say("Roster.\nEnter uses the listed default.\nOr type model numbers separated by spaces.")?;
     for (i, c) in candidates.iter().enumerate() {
         say(&format!("{}. {}", i + 1, c.nick))?;
     }
-    let chosen = match input.line("Models (default all):", "all", false).await? {
-        Answer::Text(s) => s,
-        _ => return Ok(false),
+    say(&format!("Default models: {default}."))?;
+    let checked = loop {
+        let chosen = match input.text("Models (default all):", &default, false).await? {
+            Answer::Text(s) => s,
+            _ => return Ok(false),
+        };
+        let checked = candidates
+            .iter()
+            .enumerate()
+            .map(|(i, _)| {
+                chosen == "all"
+                    || chosen
+                        .split_whitespace()
+                        .any(|n| n.parse::<usize>().ok() == Some(i + 1))
+            })
+            .collect::<Vec<_>>();
+        if (constants::MIN_MEMBERS..=constants::MAX_MEMBERS)
+            .contains(&checked.iter().filter(|c| **c).count())
+        {
+            break checked;
+        }
+        say(&format!(
+            "Choose {} to {} models.",
+            constants::MIN_MEMBERS,
+            constants::MAX_MEMBERS
+        ))?;
     };
-    let checked = candidates
-        .iter()
-        .enumerate()
-        .map(|(i, _)| {
-            chosen == "all"
-                || chosen
-                    .split_whitespace()
-                    .any(|n| n.parse::<usize>().ok() == Some(i + 1))
-        })
-        .collect::<Vec<_>>();
-    if checked.iter().filter(|c| **c).count() < 2 {
-        say("Choose at least two models.\nSetup was not saved.")?;
-        return Ok(false);
-    }
     let judge = if free {
-        squad_protocol::roster::DEFAULT_FREE_JUDGE
+        catalog
+            .candidates
+            .iter()
+            .find(|c| c.recommended_judge && c.free)
+            .or_else(|| catalog.candidates.iter().find(|c| c.free))
+            .map(|c| c.model_id.as_str())
+            .ok_or_else(|| error("No free judge is available."))?
     } else {
         squad_protocol::config::DEFAULT_MODELS[0].1
     };
@@ -454,7 +596,9 @@ async fn session_loop(
         if let Some(request) = next.take() {
             let mut request = request;
             loop {
-                match room.submit(request).await {
+                let result = room.submit(request).await;
+                app.acknowledge(result.clone());
+                match result {
                     RequestResult::Accepted { request_id, .. } => {
                         wait(input, room, request_id).await?;
                         break;
@@ -467,6 +611,13 @@ async fn session_loop(
                     }
                     RequestResult::Rejected { error: refusal, .. } => {
                         say(&format!("Work was not started.\n{}", refusal.text))?;
+                        if let Some(recovery) = recover(input, &mut app, refusal).await? {
+                            request = recovery;
+                            continue;
+                        }
+                        if input.quitting {
+                            return Ok(0);
+                        }
                         break;
                     }
                     RequestResult::Internal(InternalResult::Text { text }) => {
@@ -479,6 +630,9 @@ async fn session_loop(
         }
         if input.quitting {
             return Ok(0);
+        }
+        if input.models {
+            return Ok(2);
         }
         if input.returning {
             input.returning = false;
@@ -504,6 +658,9 @@ async fn session_loop(
         }
         if let Some(menu) = &app.now_what.menu {
             // Render the existing controller's decisions in their existing order.
+            for line in &menu.title {
+                say(&narration(line))?;
+            }
             let rows = menu.options.clone();
             let labels = rows
                 .iter()
@@ -514,7 +671,16 @@ async fn session_loop(
                         .get(&i)
                         .map(|s| format!(". Unavailable: {s}"))
                         .unwrap_or_default();
-                    format!("{}{}", row.label, reason)
+                    format!(
+                        "{}. {}{}{}",
+                        row.label,
+                        row.description,
+                        row.price
+                            .as_ref()
+                            .map(|p| format!(". {p}"))
+                            .unwrap_or_default(),
+                        reason
+                    )
                 })
                 .collect::<Vec<_>>();
             let default = menu
@@ -545,44 +711,40 @@ async fn session_loop(
                             }
                             continue;
                         }
+                        Action::Models | Action::CheckKey => {
+                            input.models = true;
+                            return Ok(2);
+                        }
                         Action::Leave | Action::Back | Action::FreshChain => {
                             app.now_what.menu = None;
                         }
-                        _ => {
-                            if let Some(result) = &app.now_what.result {
-                                match squad_tui::now_what::followup_request(
-                                    result,
-                                    action,
-                                    &RoomHandle::parse_context(&state),
-                                ) {
-                                    Ok(request) => {
-                                        if let Request::FollowupStart { request_id, source } =
-                                            &request
-                                            && matches!(
-                                                source.mode,
-                                                FollowupMode::Patch | FollowupMode::Ask
-                                            )
-                                        {
-                                            app.now_what.pending_reply = Some((
-                                                request_id.to_string().parse().map_err(|_| {
-                                                    error("Invalid reply identity.")
-                                                })?,
-                                                *request_id,
-                                            ));
-                                        }
-                                        app.now_what.lineage = Some((result.clone(), action));
-                                        app.now_what.pending_request = Some(request.clone());
-                                        app.persist_plan_chains().map_err(error)?;
-                                        next = Some(request);
-                                        app.now_what.menu = None;
-                                        continue;
-                                    }
-                                    Err(message) => {
-                                        say(&message)?;
-                                        continue;
-                                    }
-                                }
+                        Action::ErrorDetails => {
+                            if let Some(message) = app
+                                .now_what
+                                .result
+                                .as_ref()
+                                .and_then(|r| r.error.as_deref())
+                            {
+                                say(message)?;
                             }
+                            continue;
+                        }
+                        _ => {
+                            if let Some(menu) = &mut app.now_what.menu {
+                                menu.full_list = true;
+                                menu.selected = index;
+                            }
+                            app.now_what_event(&crossterm::event::Event::Key(
+                                crossterm::event::KeyEvent::new(
+                                    crossterm::event::KeyCode::Enter,
+                                    crossterm::event::KeyModifiers::NONE,
+                                ),
+                            ));
+                            next = app.pending.take();
+                            if let Some(message) = app.notice.take() {
+                                say(&message)?;
+                            }
+                            continue;
                         }
                     }
                 }
@@ -611,14 +773,37 @@ async fn session_loop(
         say(
             "Type the task on one line.\nEnter uses Build a task service.\nType back to choose a mode, or quit to leave.",
         )?;
-        let task = match input.line("Task:", "Build a task service", false).await? {
+        let task = match input.text("Task:", "Build a task service", false).await? {
             Answer::Text(s) => s,
             Answer::Back => continue,
             Answer::Quit => return Ok(0),
         };
         let state = RoomApi::state(room).await;
-        let message = if mode == "crosscheck" {
-            format!("@all $crosscheck {task}\n--\n{task}")
+        let message = if matches!(mode.as_str(), "crosscheck" | "rank" | "trace" | "tune") {
+            let default = if mode == "rank" {
+                "Repair data loss; Improve search; Refresh icons"
+            } else {
+                "Keep the service reliable."
+            };
+            say(
+                "Provide source material on one line.\nFor rank, separate items with semicolons.\nEnter uses the example material.",
+            )?;
+            let material = match input.text("Material:", default, false).await? {
+                Answer::Text(s) => s,
+                Answer::Back => continue,
+                Answer::Quit => return Ok(0),
+            };
+            let material = if mode == "rank" {
+                material.replace(';', "\n")
+            } else {
+                material
+            };
+            let task = if mode == "tune" {
+                format!("PROMPT {task}")
+            } else {
+                task
+            };
+            format!("@all ${mode} {task}\n--\n{material}")
         } else {
             format!("@all ${mode} {task}")
         };
@@ -697,10 +882,17 @@ async fn human(
             )
             .await?
         {
-            Answer::Text(n) if n == "0" => return parse_request(state, "/continue").map(Some),
+            Answer::Text(n) if n == "0" => {
+                return Ok(Some(Request::HumanAnswer {
+                    request_id: EventId::new(),
+                    contest_id: pending.contest_id,
+                    expected_state_version: pending.state_version,
+                    text: None,
+                }));
+            }
             Answer::Text(_) => {
                 return match input
-                    .line("Answer (Enter continues with defaults):", "", false)
+                    .text("Answer (Enter continues with defaults):", "", false)
                     .await?
                 {
                     Answer::Text(s) => parse_request(
@@ -719,21 +911,80 @@ async fn human(
         }
     }
     if let Some(pick) = &context.pending_pick {
-        let options = pick
-            .eligible
+        let required = match &context.active_contest {
+            Some(ContestState::Selection(s)) => usize::from(s.required_picks),
+            _ => 1,
+        };
+        let groups = if required == 2 {
+            pick.eligible
+                .iter()
+                .enumerate()
+                .flat_map(|(i, a)| {
+                    pick.eligible
+                        .iter()
+                        .skip(i + 1)
+                        .map(move |b| vec![a.clone(), b.clone()])
+                })
+                .collect::<Vec<_>>()
+        } else {
+            pick.eligible.iter().map(|n| vec![n.clone()]).collect()
+        };
+        let options = groups
             .iter()
-            .map(ToString::to_string)
+            .map(|group| {
+                group
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            })
             .collect::<Vec<_>>();
-        match input.menu("Choose an answer", &options, 0).await? {
+        match input.menu("Choose answers", &options, 0).await? {
             Answer::Text(n) => {
                 let index = n
                     .parse::<usize>()
                     .map_err(|_| error("Invalid answer choice."))?;
-                // The parser enforces the number of picks required by the mode.
-                return parse_request(state, &format!("/pick @{}", options[index])).map(Some);
+                return Ok(Some(Request::ContestPick {
+                    request_id: EventId::new(),
+                    contest_id: pick.contest_id,
+                    nicks: groups[index].clone(),
+                }));
             }
             _ => return Ok(None),
         }
+    }
+    if matches!(&context.active_contest, Some(ContestState::Census(s)) if s.status == CensusStatus::WaitingForPlan)
+    {
+        return match input
+            .menu(
+                "Census pause",
+                &choices(&["Continue with saved plan", "Provide a plan"]),
+                0,
+            )
+            .await?
+        {
+            Answer::Text(n) if n == "0" => parse_request(state, "/continue").map(Some),
+            Answer::Text(_) => match input
+                .text("Plan (Enter keeps the saved plan):", "", false)
+                .await?
+            {
+                Answer::Text(plan) => parse_request(
+                    state,
+                    &if plan.is_empty() {
+                        "/continue".into()
+                    } else {
+                        format!(
+                            "/continue {}",
+                            serde_json::to_string(&plan)
+                                .map_err(|_| error("Cannot encode plan."))?
+                        )
+                    },
+                )
+                .map(Some),
+                _ => Ok(None),
+            },
+            _ => Ok(None),
+        };
     }
     Ok(None)
 }
@@ -747,10 +998,10 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                 continue;
             }
             if let EnvelopePayload::WorkState(work) = &event.content {
-                let who = serde_json::to_value(&work.target)
-                    .ok()
-                    .and_then(|v| v.as_str().map(str::to_owned))
-                    .unwrap_or_else(|| "Model".into());
+                let who = match &work.target {
+                    Target::Member(nick) => nick.to_string(),
+                    Target::Judge => "Judge".into(),
+                };
                 let status = match work.status {
                     WorkStatus::Running => "is working",
                     WorkStatus::Completed => "answered",
@@ -764,6 +1015,36 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
         // One appended batch per second, independent of token arrival rate.
         if !updates.is_empty() {
             say(&updates.join("\n"))?;
+        }
+        let context = RoomHandle::parse_context(&state);
+        if context.pending_human.is_some()
+            || context.pending_pick.is_some()
+            || matches!(&context.active_contest, Some(ContestState::Census(s)) if s.status == CensusStatus::WaitingForPlan)
+        {
+            let Some(mut request) = human(input, &state).await? else {
+                input.returning = !input.quitting;
+                return Ok(());
+            };
+            loop {
+                match room.submit(request).await {
+                    RequestResult::Accepted { request_id, .. } => {
+                        id = request_id;
+                        break;
+                    }
+                    RequestResult::PendingConfirmation { preflight, .. } => {
+                        let Some(confirmed) = approve(input, &preflight).await? else {
+                            return Ok(());
+                        };
+                        request = confirmed;
+                    }
+                    RequestResult::Rejected { error: refusal, .. } => {
+                        say(refusal.text.as_str())?;
+                        break;
+                    }
+                    _ => break,
+                }
+            }
+            continue;
         }
         match RoomHandle::progress(&state, id) {
             Progress::Running => {}
@@ -791,6 +1072,38 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                     if let EnvelopePayload::Error(refusal) = &event.content {
                         say(refusal.text.as_str())?;
                         break;
+                    }
+                }
+                if let Some(refusal) = state
+                    .events
+                    .iter()
+                    .rev()
+                    .filter(|e| RoomHandle::relevant(&state, id, e))
+                    .find_map(|e| match &e.content {
+                        EnvelopePayload::WorkState(w) => w.error.as_ref(),
+                        EnvelopePayload::Error(e) => Some(e),
+                        _ => None,
+                    })
+                    && let Some(retry) = squad_tui::actions::retry_for(refusal)
+                {
+                    match input
+                        .menu(
+                            "Recovery",
+                            &choices(&["Keep saved results", "Retry failed work"]),
+                            0,
+                        )
+                        .await?
+                    {
+                        Answer::Text(n) if n == "1" => {
+                            if let RequestResult::Accepted { request_id, .. } =
+                                room.submit(retry).await
+                            {
+                                id = request_id;
+                                continue;
+                            }
+                        }
+                        Answer::Back => input.returning = true,
+                        _ => {}
                     }
                 }
                 return Ok(());
@@ -853,5 +1166,65 @@ async fn document(input: &mut Input, markdown: &str) -> Result<bool, RoomError> 
             }
             _ => {}
         }
+    }
+}
+
+async fn recover(
+    input: &mut Input,
+    app: &mut App,
+    refusal: ErrorPayload,
+) -> Result<Option<Request>, RoomError> {
+    app.session.error_payload = Some(refusal);
+    squad_tui::recovery::ensure_decision(app);
+    let Some(decision) = squad_tui::recovery::decision(app).cloned() else {
+        return Ok(None);
+    };
+    let labels = decision
+        .options
+        .iter()
+        .map(|o| o.label.clone())
+        .collect::<Vec<_>>();
+    let default = decision
+        .options
+        .iter()
+        .position(|o| o.selected && o.action != RecoveryAction::RaiseLimit)
+        .or_else(|| {
+            decision
+                .options
+                .iter()
+                .position(|o| o.action == RecoveryAction::Cancel)
+        })
+        .unwrap_or(0);
+    let index = match input.menu("Recovery", &labels, default).await? {
+        Answer::Text(n) => n
+            .parse::<usize>()
+            .map_err(|_| error("Invalid recovery choice."))?,
+        _ => return Ok(None),
+    };
+    let option = &decision.options[index];
+    if option.action == RecoveryAction::Models {
+        input.models = true;
+        return Ok(None);
+    }
+    let code = match option.key.as_str() {
+        "enter" => crossterm::event::KeyCode::Enter,
+        "esc" | "escape" => crossterm::event::KeyCode::Esc,
+        _ => crossterm::event::KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+    };
+    squad_tui::recovery::key(
+        app,
+        &crossterm::event::KeyEvent::new(code, crossterm::event::KeyModifiers::NONE),
+    );
+    Ok(app.pending.take())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn cost_quotes_keep_sentence_punctuation_after_the_currency() {
+        assert_eq!(
+            super::narration("Likely $0.67; at most $1.91. Remaining today: $200.00."),
+            "Likely 0.67 dollars.\nat most 1.91 dollars.\nRemaining today: 200.00 dollars."
+        );
     }
 }

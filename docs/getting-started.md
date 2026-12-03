@@ -41,7 +41,7 @@ Once credentials and a roster are configured:
 squad send '@all What should this release include?' --yes --json
 ```
 
-`--yes` approves the cost confirmation, not unlimited spending. The daily cap still applies. `--plain` explains headless alternatives; it does not provide a line-oriented version of the interactive wizard. [Scripting details](accessibility-and-scripting.md).
+`--yes` approves the cost confirmation, not unlimited spending. The daily cap still applies. `--plain` provides numbered menus and line input when stdin and stdout are terminals. Pipes retain the non-interactive behavior. [Scripting details](accessibility-and-scripting.md).
 
 </details>
 

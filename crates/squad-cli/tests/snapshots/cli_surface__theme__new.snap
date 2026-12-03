@@ -12,7 +12,7 @@ Arguments:
 Options:
       --from <FROM>            Built-in palette to inherit and copy into the starter [default: dracula]
       --json                   Emit versioned JSON for programs; never prompt
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)

@@ -12,11 +12,11 @@ Squad can run without the full-screen terminal UI. The headless commands are
 | `NO_COLOR` | Any non-empty value disables all colour SGR sequences, including default colour resets. Empty has no effect. Bold, underline and reverse remain available, preserving selection and emphasis. Names, status labels and symbols remain visible. |
 | `CLICOLOR_FORCE` / `FORCE_COLOR` | Non-empty values other than `0` force colour capability. `FORCE_COLOR=1`, `2`, `3` select ANSI-16, 256 colours, and true colour respectively; `CLICOLOR_FORCE` enables the detected tier. `FORCE_COLOR=0` disables colour even on a TTY. `NO_COLOR` wins. Forcing colour never forces fullscreen startup. |
 | `CLICOLOR=0` | Disable automatic colour unless forced. |
-| `TERM=dumb` or redirected stdin/stdout | Never enter raw mode, probe the terminal, create a session or open the full-screen UI for a bare launch/resume. Print headless alternatives and exit 2 because the requested UI cannot be served. Explicit headless commands continue normally. |
+| `TERM=dumb` or redirected stdin/stdout | A dumb terminal uses interactive plain mode when both streams are terminals. Redirected streams keep the existing non-interactive behavior and never prompt or open the full-screen UI. Explicit headless commands continue normally. |
 | `SQUAD_FX=off` | Disable animation; render settled state. |
 | `SQUAD_REDUCED_MOTION=1` | Disable animation, overriding even `SQUAD_FX=full`. Empty or `0` has no effect. On macOS, the local `com.apple.universalaccess reduceMotion` preference is read once with `defaults`; an unavailable preference falls back to the environment setting. |
 | `LC_ALL`, then `LC_CTYPE`, then `LANG` | A non-UTF-8 locale such as `LC_ALL=C` selects ASCII for every TUI cell and human headless output, including borders and future/provider glyphs. Known symbols have readable equivalents; other characters become `?`, preserving cell width. With no locale override, assume UTF-8. JSON and saved documents preserve Unicode. |
-| `--plain` / `SQUAD_PLAIN=1` | Opt out of fullscreen. The current entry point prints headless alternatives without redraws. A separate linear menu/result renderer is available; interactive controller wiring is still pending (see below). |
+| `--plain` / `SQUAD_PLAIN=1` | Use append-only, numbered menus when stdin and stdout are terminals. With redirected streams, print the existing headless alternatives without prompting. |
 
 Thinking indicators include the text `Thinking`; with motion off the text remains
 without a moving glyph. Colour does not identify members: names and status text
@@ -109,19 +109,31 @@ SIGINT is handled during model startup as well as generation and shuts down the
 room before exiting. Real-binary fixture tests verify exit 130, reacquisition of `main.lock`, and no work left `running`. Partial
 committed results remain exportable; the CLI does not launch detached workers.
 
-## Integration handoff for the menu/layout worker
+## Plain mode
 
-`crates/squad-tui/src/plain.rs::Renderer` provides append-only `menu` and `result`
-methods, labels such as `Selected: Blow it up (b)`, control-sequence sanitization
-and duplicate snapshot suppression. It emits no boxes, side panels, cursor
-movement or screen clears. The CLI flag and environment detection are complete.
+`squad --plain` runs a line-oriented session, including first-run setup, mode
+selection, cost approvals, human pauses, saved results, follow-on choices and
+sessions. It uses canonical terminal input. Key entry disables echo and restores
+it on completion, cancellation or Ctrl+C. It never enters an alternate screen or
+uses cursor movement, colour, box drawing, terminal probes or a pager.
 
-To enable interactive plain menus, replace the early plain-mode alternative-message
-return in `main.rs::run` with a non-raw, line-input controller branch before
-`startup::StartupSession::begin_with_notice` in the CLI, feed guided and
-Now What option snapshots from `ui.rs` / their controllers into this renderer,
-and send completed results through `Renderer::result`. Include prices and
-unavailable reasons as explicit option text. Reuse the action model for choices. This wiring touches menu/key handling territory and is
-intentionally left to its owner. Until then, `--plain` gives headless alternatives.
-Also check narrow status slots in `ui.rs` when integrating the expanded
-`Thinking` label; the effects module now supplies explicit text.
+Each menu prints numbered options and marks its Enter default. Type a number or
+an option name, `back`, `quit`, or `?` followed by Enter. Task and answer prompts
+accept text. Blank task input uses the displayed example. `squad --plain --help`
+explains the commands. Cost previews state estimated cost, reserved cost and the
+remaining daily limit in dollars. The engine still enforces the daily limit.
+Raising a limit is never the default recovery choice.
+
+Progress is emitted in appended batches at most once per second, with member
+names and work status. Saved documents use the existing result writers. The
+reader offers More, Skip to section and Done without launching a pager. The
+existing result controller supplies follow-on choices and guided-chain lineage.
+
+Use `squad --plain -r` to resume the newest session, or
+`squad --plain -r <session-id>` for a selected session. The start menu also lists
+saved sessions. Ctrl+C prints the resume command and closes the room. Pending
+human input and cost approvals are restored from durable events.
+
+Pipes and scripts retain their existing command behavior and do not prompt.
+The PTY tests use an offline provider and check raw bytes for escape sequences;
+they do not substitute for manual testing with a screen reader or braille display.

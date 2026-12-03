@@ -13,7 +13,7 @@ Options:
       --free                   Test current free models without paid generations
       --json                   Emit versioned JSON for programs; never prompt
       --cheap                  Include models with combined input/output text cost at most $2 per million tokens
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --max-usd <MAX_USD>      Maximum proof spend in USD (default: 0 for free models; required for paid models)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)

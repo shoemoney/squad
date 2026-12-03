@@ -17,7 +17,7 @@ Options:
       --file <path>
           Read the message from a UTF-8 file; - reads stdin (default: message argument)
       --plain
-          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+          Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet
           Suppress human command output and progress (JSON results remain available)
       --quote <seq>

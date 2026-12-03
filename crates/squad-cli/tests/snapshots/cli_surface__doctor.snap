@@ -10,7 +10,7 @@ Options:
       --env                    Additionally print every supported variable, its default, effective nonsecret value, and source
       --json                   Emit versioned JSON for programs; never prompt
       --online                 Check free OpenRouter catalog and key endpoints (never generate)
-      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --plain                  Use line-oriented menus (also SQUAD_PLAIN=1)
       --quiet                  Suppress human command output and progress (JSON results remain available)
       --setup-status           Append a stable SQUAD_DOCTOR_STATUS=ready|missing_api_key|failed line for installers
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
