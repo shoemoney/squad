@@ -455,6 +455,15 @@ pub struct SavedResult {
     pub acknowledgement: String,
 }
 impl SavedResult {
+    /// Split only at directory boundaries so menu wrapping retains the filename.
+    pub fn menu_location(&self) -> String {
+        let path = crate::startup::wrap_path(&crate::startup::tidy_path(&self.path), 60);
+        if self.path.is_file() {
+            path
+        } else {
+            format!("{path}\n(file missing; use /save to save a fresh copy here)")
+        }
+    }
     pub fn location(&self) -> String {
         let path = crate::startup::tidy_path(&self.path);
         if self.path.is_file() {
@@ -547,13 +556,10 @@ pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedRes
                     Some(_) => format!("{} result", meta.label),
                 }
             );
-            let width = 80usize
-                .saturating_sub(unicode_width::UnicodeWidthStr::width(prefix.as_str()))
-                .min(48);
             Ok(SavedResult {
                 path: path.clone(),
                 markdown: saved_markdown,
-                acknowledgement: format!("{prefix}{}", crate::startup::path_line(&path, width)),
+                acknowledgement: format!("{prefix}{}", crate::startup::tidy_path(&path)),
             })
         }
         Ok(Err(e)) => Err(write_error(&destination, &e)),
@@ -618,7 +624,7 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
         paths.into_iter().find_map(|path| {
             let markdown = std::fs::read_to_string(&path).ok()?;
             markdown.lines().any(|l| l == marker).then(|| SavedResult {
-                acknowledgement: format!("Saved to {}", crate::startup::path_line(&path, 60)),
+                acknowledgement: format!("Saved to {}", crate::startup::tidy_path(&path)),
                 path,
                 markdown,
             })

@@ -1119,7 +1119,7 @@ impl App {
                 result
                     .saved
                     .as_ref()
-                    .map(|s| s.location())
+                    .map(|s| s.menu_location())
                     .unwrap_or_default()
             )
         } else if good && result.action == Some(Action::Patch) {
@@ -1165,7 +1165,7 @@ impl App {
         let save_line = if saving {
             "Saving result".into()
         } else if let Some(saved) = &result.saved {
-            format!("Saved to {}", saved.location())
+            format!("Saved to {}", saved.menu_location())
         } else if save_failed {
             "Save failed. Choose Save what exists to retry.".into()
         } else if result.can_save {

@@ -1033,3 +1033,84 @@ async fn patch_result_waits_for_complete_failover_commit() {
         LifecycleStatus::Complete
     );
 }
+
+#[test]
+fn saved_location_resumes_from_directory_b_with_directory_a_and_missing_file_recovery() {
+    const ROOT_ENV: &str = "SQUAD_SAVED_LOCATION_TEST_ROOT";
+    const MISSING_ENV: &str = "SQUAD_SAVED_LOCATION_TEST_MISSING";
+    if let Some(root) = std::env::var_os(ROOT_ENV) {
+        let root = std::path::PathBuf::from(root);
+        assert_eq!(
+            std::env::current_dir().unwrap().canonicalize().unwrap(),
+            root.join("B").canonicalize().unwrap()
+        );
+        let mut resumed = app();
+        resumed.configure_guidance(&root.join("data"), None);
+        resumed.rebuild_now_what();
+        let saved = resumed
+            .now_what
+            .result
+            .as_ref()
+            .unwrap()
+            .saved
+            .as_ref()
+            .unwrap();
+        assert_eq!(saved.path, root.join("A/plan-1.md"));
+        assert!(
+            saved
+                .location()
+                .contains(&squad_tui::startup::tidy_path(&root.join("A/plan-1.md")))
+        );
+        let screen = rendered(&resumed, 24);
+        assert!(screen.contains("plan-1.md"), "{screen}");
+        let joined = screen.split_whitespace().collect::<String>();
+        assert!(
+            joined.contains(&squad_tui::startup::tidy_path(&root.join("A/plan-1.md"))),
+            "{screen}"
+        );
+        if std::env::var_os(MISSING_ENV).is_some() {
+            assert!(
+                saved
+                    .location()
+                    .contains("file missing; use /save to save a fresh copy here")
+            );
+        } else {
+            assert!(!saved.location().contains("file missing"));
+        }
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    for directory in ["A", "B", "data"] {
+        std::fs::create_dir(root.path().join(directory)).unwrap();
+    }
+    let path = squad_tui::save::write_numbered(
+        &root.path().join("A"),
+        "plan",
+        "# Plan\n\nAccepted answer.\n",
+    )
+    .unwrap();
+    let mut original = app();
+    original.configure_guidance(&root.path().join("data"), None);
+    original.now_what.result = Some(result(&path));
+    original.persist_plan_chains().unwrap();
+    for missing in [false, true] {
+        if missing {
+            std::fs::remove_file(&path).unwrap();
+        }
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        child.args(["--exact", "saved_location_resumes_from_directory_b_with_directory_a_and_missing_file_recovery"])
+            .current_dir(root.path().join("B")).env(ROOT_ENV, root.path());
+        if missing {
+            child.env(MISSING_ENV, "1");
+        } else {
+            child.env_remove(MISSING_ENV);
+        }
+        let output = child.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
