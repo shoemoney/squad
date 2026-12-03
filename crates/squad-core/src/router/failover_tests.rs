@@ -168,7 +168,10 @@ fn review_work(
         format!("contest:{contest}:{step}:alice")
     });
     tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'rank',1,1,'{}',0)",[contest.to_string()])?;
-    tx.execute("INSERT INTO history(pos,context_id,event_seq,origin_event_id,projection_key,role,content,meta) VALUES (1,?,?,?,'fixture','user','EXACT_ADMITTED_PLAN_AND_FINDINGS','{}')",params![context.0,seq.get(),trigger.to_string()])?;
+    let position: i64 = tx.query_row("SELECT COALESCE(MAX(pos),0)+1 FROM history", [], |r| {
+        r.get(0)
+    })?;
+    tx.execute("INSERT INTO history(pos,context_id,event_seq,origin_event_id,projection_key,role,content,meta) VALUES (?,?,?,?,'fixture','user','EXACT_ADMITTED_PLAN_AND_FINDINGS','{}')",params![position,context.0,seq.get(),trigger.to_string()])?;
     let composition = kind
         .new_mode_composition()
         .or_else(|| kind.grill_composition())
@@ -182,7 +185,7 @@ fn review_work(
         target: target.clone(),
         context_id: context.clone(),
         trigger_event_id: trigger,
-        history_through: HistoryPosition::new(1).unwrap(),
+        history_through: HistoryPosition::new(position).unwrap(),
         attempt: 1,
         debate_id: None,
         round: kind.grill_composition().is_some().then_some(1),
@@ -606,7 +609,7 @@ fn quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role() {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
         }
         let plan = serde_json::json!({"planId":plan_id,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}});
-        tx.execute("UPDATE contests SET plan_json=? WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET plan_json=?,active=1 WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
         let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
         let pool = format!("plan:{plan_id}");
         squad_store::accounting::reserve(&tx,&pool,None,&day,0,1_000_000)?;
@@ -615,10 +618,11 @@ fn quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role() {
         assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,0);
         let code: String = tx.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' ORDER BY seq DESC LIMIT 1",[],|r| r.get(0))?;
-        let quote: i64 = code.strip_prefix("FREE_QUOTA_PAID_QUOTE:").unwrap().parse().unwrap();
+        let quote_id: EventId = code.strip_prefix("FREE_QUOTA_PAID_QUOTE:").unwrap().parse().unwrap();
+        let quote: i64 = tx.query_row("SELECT json_extract(map_json,'$.amountMicros') FROM contest_private_maps WHERE scope_key=?",[format!("quota.paid.quote:{quote_id}")],|r|r.get(0))?;
         assert!(quote > 0);
-        assert!(super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote+1),1_000_000).is_err());
-        super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote),1_000_000)?;
+        assert!(super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(EventId::new()),1_000_000).is_err());
+        super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote_id),1_000_000)?;
         assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,quote);
         let owner = squad_store::work::owner(&work)?;
         let grant = squad_store::leases::claim(&tx,work.work_id,&owner,now,None)?.unwrap();
@@ -721,21 +725,27 @@ fn quota_paid_switch_after_local_midnight_transfers_the_reservation_day() {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
         }
         let plan = serde_json::json!({"planId":plan_id,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}});
-        tx.execute("UPDATE contests SET plan_json=? WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET plan_json=?,active=1 WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
         let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
         let pool = format!("plan:{plan_id}");
         let old_day = (now - chrono::Duration::days(1)).with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
-        squad_store::accounting::reserve(&tx,&pool,None,&old_day,0,1_000_000)?;
+        let old_hold = 80_000;
+        squad_store::accounting::reserve(&tx,&pool,None,&old_day,old_hold,1_000_000)?;
+        assert_eq!(squad_store::accounting::daily(&tx,&old_day)?.reserved_micros,old_hold);
         tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
         super::super::free_quota::paid(&tx,&mut group,id,None,1_000_000)?;
         assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
         assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,0);
         let code: String = tx.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' ORDER BY seq DESC LIMIT 1",[],|r| r.get(0))?;
-        let quote: i64 = code.strip_prefix("FREE_QUOTA_PAID_QUOTE:").unwrap().parse().unwrap();
+        let quote_id: EventId = code.strip_prefix("FREE_QUOTA_PAID_QUOTE:").unwrap().parse().unwrap();
+        let quote: i64 = tx.query_row("SELECT json_extract(map_json,'$.amountMicros') FROM contest_private_maps WHERE scope_key=?",[format!("quota.paid.quote:{quote_id}")],|r|r.get(0))?;
         assert!(quote > 0);
-        assert!(super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote+1),1_000_000).is_err());
-        super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote),1_000_000)?;
-        assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,quote);
+        assert!(super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(EventId::new()),1_000_000).is_err());
+        super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote_id),1_000_000)?;
+        assert_eq!(old_hold, quote);
+        assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,old_hold);
+        assert!(super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote_id),1_000_000).is_err());
+        assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,old_hold);
         assert_eq!(squad_store::accounting::daily(&tx,&old_day)?.reserved_micros,0);
         assert_eq!(tx.query_row("SELECT day FROM reservations WHERE reservation_id=?",[&pool],|r|r.get::<_,String>(0))?,day);
         let owner = squad_store::work::owner(&work)?;
@@ -790,4 +800,196 @@ fn approved_paid_variants_remain_eligible_for_parameter_failover() {
         assert_eq!(replacement.history_through,work.history_through);
         Ok(())
     }).unwrap();
+}
+
+fn paid_review_fixture(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+) -> Result<Work> {
+    let (_, work) = review_work(tx, group, WorkKind::ForgeRank)?;
+    let contest = work.contest_id.unwrap();
+    let plan = PlanId::new();
+    let mut error = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+    error.provider_status = Some(429);
+    error.work_id = Some(work.work_id);
+    error.contest_id = Some(contest);
+    error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+    tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?",params![serde_json::to_string(&error)?,plan.to_string(),work.work_id.to_string()])?;
+    for (model, pricing) in [
+        (
+            "fixture/model:free",
+            serde_json::json!({"prompt":"0","completion":"0"}),
+        ),
+        (
+            "fixture/model",
+            serde_json::json!({"prompt":"0.000001","completion":"0.000001"}),
+        ),
+    ] {
+        tx.execute(
+            "INSERT OR IGNORE INTO catalog VALUES (?,10000,4096,?,'[]',?)",
+            params![model, pricing.to_string(), group.accepted_at.to_rfc3339()],
+        )?;
+    }
+    tx.execute("UPDATE contests SET active=1,plan_json=? WHERE contest_id=?",params![serde_json::json!({"planId":plan,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}}).to_string(),contest.to_string()])?;
+    let day = group
+        .accepted_at
+        .with_timezone(&chrono::Local)
+        .format("%Y-%m-%d")
+        .to_string();
+    let pool = format!("plan:{plan}");
+    squad_store::accounting::reserve(tx, &pool, None, &day, 0, 1_000_000)?;
+    tx.execute(
+        "UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",
+        params![contest.to_string(), plan.to_string(), pool],
+    )?;
+    Ok(work)
+}
+fn paid_review(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+) -> Result<(EventId, i64, String)> {
+    super::super::free_quota::paid(tx, group, EventId::new(), None, 1_000_000)?;
+    let code: String = tx.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' ORDER BY seq DESC LIMIT 1",[],|r|r.get(0))?;
+    let id: EventId = code
+        .strip_prefix("FREE_QUOTA_PAID_QUOTE:")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let (amount,mapping) = tx.query_row("SELECT json_extract(map_json,'$.amountMicros'),json_extract(map_json,'$.mapping') FROM contest_private_maps WHERE scope_key=?",[format!("quota.paid.quote:{id}")],|r|Ok((r.get(0)?,r.get(1)?)))?;
+    Ok((id, amount, mapping))
+}
+#[test]
+fn paid_quote_for_stopped_a_cannot_switch_unreviewed_b_with_identical_price_and_members() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store
+        .call(|db| {
+            let tx = db.transaction()?;
+            let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+            let a = paid_review_fixture(&tx, &mut group)?;
+            let (quote_a, amount_a, mapping_a) = paid_review(&tx, &mut group)?;
+            tx.execute(
+                "UPDATE contests SET active=0,state_version=state_version+1 WHERE contest_id=?",
+                [a.contest_id.unwrap().to_string()],
+            )?;
+            tx.execute(
+                "UPDATE work SET status='cancelled',runnable=0 WHERE contest_id=?",
+                [a.contest_id.unwrap().to_string()],
+            )?;
+            let b = paid_review_fixture(&tx, &mut group)?;
+            let before: String = tx.query_row(
+                "SELECT scheduling_meta FROM work WHERE work_id=?",
+                [b.work_id.to_string()],
+                |r| r.get(0),
+            )?;
+            assert!(
+                super::super::free_quota::paid(
+                    &tx,
+                    &mut group,
+                    EventId::new(),
+                    Some(quote_a),
+                    1_000_000
+                )
+                .is_err()
+            );
+            assert_eq!(
+                tx.query_row(
+                    "SELECT scheduling_meta FROM work WHERE work_id=?",
+                    [b.work_id.to_string()],
+                    |r| r.get::<_, String>(0)
+                )?,
+                before
+            );
+            assert!(
+                squad_store::free_quota::paid_binding(&tx, b.contest_id, "fixture/model:free")?
+                    .is_none()
+            );
+            assert_eq!(
+                tx.query_row(
+                    "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            assert_eq!(
+                tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+                0
+            );
+            let day = group
+                .accepted_at
+                .with_timezone(&chrono::Local)
+                .format("%Y-%m-%d")
+                .to_string();
+            assert_eq!(squad_store::accounting::daily(&tx, &day)?.spent_micros, 0);
+            let (quote_b, amount_b, mapping_b) = paid_review(&tx, &mut group)?;
+            assert_ne!(quote_a, quote_b);
+            assert_eq!(amount_a, amount_b);
+            assert_eq!(mapping_a, mapping_b);
+            super::super::free_quota::paid(
+                &tx,
+                &mut group,
+                EventId::new(),
+                Some(quote_b),
+                1_000_000,
+            )?;
+            assert!(
+                squad_store::free_quota::paid_binding(&tx, a.contest_id, "fixture/model:free")?
+                    .is_none()
+            );
+            assert_eq!(
+                squad_store::free_quota::paid_binding(&tx, b.contest_id, "fixture/model:free")?
+                    .as_deref(),
+                Some("fixture/model")
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+#[test]
+fn paid_quote_is_consumed_once_without_a_second_reservation_or_dispatch() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store.call(|db| {
+        let tx = db.transaction()?;
+        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+        paid_review_fixture(&tx,&mut group)?;
+        let (quote,amount,_) = paid_review(&tx,&mut group)?;
+        super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote),1_000_000)?;
+        let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+        assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,amount);
+        assert!(super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote),1_000_000).is_err());
+        assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,amount);
+        assert_eq!(tx.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations",[],|r|r.get::<_,i64>(0))?,amount);
+        assert_eq!(tx.query_row("SELECT json_extract(map_json,'$.used') FROM contest_private_maps WHERE scope_key=?",[format!("quota.paid.quote:{quote}")],|r|r.get::<_,i64>(0))?,1);
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,0);
+        Ok(())
+    }).unwrap();
+}
+#[test]
+fn paid_quote_refuses_changed_plan_material_mapping_or_price_before_spending() {
+    for change in ["plan", "material", "mapping", "price"] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store.call(move |db| {
+            let tx = db.transaction()?;
+            let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+            let work = paid_review_fixture(&tx,&mut group)?;
+            let (quote,amount,_) = paid_review(&tx,&mut group)?;
+            match change {
+                "plan" => {tx.execute("UPDATE contests SET plan_json=json_set(plan_json,'$.reviewedBrief','A revised plan') WHERE contest_id=?",[work.contest_id.unwrap().to_string()])?;},
+                "material" => {tx.execute("UPDATE history SET content='Revised authorized material' WHERE context_id=?",[&work.context_id.0])?;},
+                "mapping" => {
+                    review_candidate(&tx,"bob",0,"fixture/other:free")?;
+                    tx.execute("INSERT INTO catalog VALUES ('fixture/other',10000,4096,'{\"prompt\":\"0.000001\",\"completion\":\"0.000001\"}','[]',?)",[group.accepted_at.to_rfc3339()])?;
+                },
+                _ => {tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000002\",\"completion\":\"0.000002\"}' WHERE slug='fixture/model'",[])?;},
+            }
+            assert!(super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote),1_000_000).is_err(),"{change}");
+            assert!(squad_store::free_quota::paid_binding(&tx,work.contest_id,"fixture/model:free")?.is_none());
+            assert_eq!(tx.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations",[],|r|r.get::<_,i64>(0))?,0);
+            let (fresh,fresh_amount,_) = paid_review(&tx,&mut group)?;
+            assert_ne!(quote,fresh);
+            if change != "price" { assert_eq!(amount,fresh_amount); }
+            super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(fresh),1_000_000)?;
+            Ok(())
+        }).unwrap();
+    }
 }

@@ -40,28 +40,15 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
         KeyCode::Char('p') => {
             app.queue(Request::FreeQuotaPaid {
                 request_id: EventId::new(),
-                confirm_micros: None,
+                quote_id: None,
             });
         }
         KeyCode::Char('c') => {
-            let quote =
-                app.session
-                    .snapshot
-                    .events
-                    .iter()
-                    .rev()
-                    .find_map(|event| match &event.content {
-                        EnvelopePayload::SystemNotice(n) => n
-                            .code
-                            .as_str()
-                            .strip_prefix("FREE_QUOTA_PAID_QUOTE:")
-                            .and_then(|v| v.parse().ok()),
-                        _ => None,
-                    });
+            let quote = latest_quote(app).map(|(quote_id, _)| quote_id);
             if let Some(quote) = quote {
                 app.queue(Request::FreeQuotaPaid {
                     request_id: EventId::new(),
-                    confirm_micros: Some(quote),
+                    quote_id: Some(quote),
                 });
             }
         }
@@ -76,22 +63,26 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
     };
     let area = frame.area();
     Clear.render(area, frame.buffer_mut());
-    let quote = app
-        .session
+    let quote = latest_quote(app).map(|(_, text)| text);
+    Paragraph::new(format!("{}\n\n> Enter: wait and resume this saved session later\n[p] Review paid switching\n[q] Quit; keep the saved session\n\n{}\n{}", squad_protocol::free_quota::line(reset), quote.unwrap_or(""), app.session.last_error.as_deref().or(app.transient.as_deref()).unwrap_or("")))
+        .block(app.theme.panel_focused("Account free quota exhausted"))
+        .wrap(Wrap { trim: false }).render(area, frame.buffer_mut());
+    true
+}
+
+fn latest_quote(app: &App) -> Option<(EventId, &str)> {
+    app.session
         .snapshot
         .events
         .iter()
         .rev()
         .find_map(|event| match &event.content {
-            EnvelopePayload::SystemNotice(n)
-                if n.code.as_str().starts_with("FREE_QUOTA_PAID_QUOTE:") =>
-            {
-                Some(n.text.as_str())
-            }
+            EnvelopePayload::SystemNotice(n) => n
+                .code
+                .as_str()
+                .strip_prefix("FREE_QUOTA_PAID_QUOTE:")
+                .and_then(|id| id.parse::<EventId>().ok())
+                .map(|id| (id, n.text.as_str())),
             _ => None,
-        });
-    Paragraph::new(format!("{}\n\n> Enter: wait and resume this saved session later\n[p] Review paid switching\n[q] Quit; keep the saved session\n\n{}\n{}", squad_protocol::free_quota::line(reset), quote.unwrap_or(""), app.session.last_error.as_deref().or(app.transient.as_deref()).unwrap_or("")))
-        .block(app.theme.panel_focused("Account free quota exhausted"))
-        .wrap(Wrap { trim: false }).render(area, frame.buffer_mut());
-    true
+        })
 }

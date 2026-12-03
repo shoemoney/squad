@@ -16,8 +16,8 @@ pub enum OpenMode {
 pub enum Request {
     FreeQuotaPaid {
         request_id: EventId,
-        /// Exact conservative quote shown before paid work may resume.
-        confirm_micros: Option<i64>,
+        /// One-use opaque identity of the exact contest/material/mapping/amount reviewed.
+        quote_id: Option<EventId>,
     },
     /// Engine-loaded canonical result parts. Human command byte limits are unchanged.
     RaiseDailyLimit {

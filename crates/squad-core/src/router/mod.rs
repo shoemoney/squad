@@ -876,7 +876,7 @@ impl Router {
                         result => result?,
                     }
                 },
-                Request::FreeQuotaPaid {confirm_micros,..}=>free_quota::paid(tx, group, id, confirm_micros, max)?,
+                Request::FreeQuotaPaid {quote_id,..}=>free_quota::paid(tx, group, id, quote_id, max)?,
                 Request::Retry {work_id,..}=>retry::apply(tx,group,id,work_id)?,
                 Request::Regen {message_id,..}=>regen::apply(tx,group,id,message_id)?,
                 Request::Clear {..}=>clear::apply(tx,group,id,defaults)?,

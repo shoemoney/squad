@@ -36,10 +36,7 @@ fn quota_screen_defaults_to_durable_wait_and_paid_starts_with_a_quote() {
     key(&mut a, KeyCode::Char('p'));
     assert!(matches!(
         a.pending,
-        Some(Request::FreeQuotaPaid {
-            confirm_micros: None,
-            ..
-        })
+        Some(Request::FreeQuotaPaid { quote_id: None, .. })
     ));
     assert!(!a.quit);
     let mut waiting = app(4102444800000);
@@ -57,8 +54,9 @@ fn paid_quote_and_a_spending_refusal_are_both_visible() {
     let mut quoted = a.session.snapshot.events[0].clone();
     quoted.base.id = EventId::new();
     quoted.commit.seq = Cursor::new(2).unwrap();
+    let quote_id = EventId::new();
     quoted.content = EnvelopePayload::SystemNotice(SystemNotice {
-        code: Text::diagnostic("FREE_QUOTA_PAID_QUOTE:1000"),
+        code: Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{quote_id}")),
         text: Text::diagnostic("Paid continuation quote: up to $0.001000. Press c to accept."),
         work_id: None,
         debate_id: None,
@@ -82,4 +80,8 @@ fn paid_quote_and_a_spending_refusal_are_both_visible() {
     assert!(text.contains("$0.001000"), "{text}");
     assert!(text.contains("exceeds today's spending cap"), "{text}");
     assert!(text.contains("[q] Quit"), "{text}");
+    key(&mut a, KeyCode::Char('c'));
+    assert!(
+        matches!(a.pending,Some(Request::FreeQuotaPaid { quote_id:Some(id),.. }) if id == quote_id)
+    );
 }
