@@ -2,6 +2,9 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd -- "$root"
+# Run the release installer's restricted-PATH fixtures in the existing
+# setup CI job. These use shell stubs, not Cargo or published executables.
+"$BASH" ./scripts/test-installer-unit.sh
 "$BASH" ./setup.sh --help >/dev/null
 # Keep forbidden banner programs out of both installation and invocation paths.
 if grep -Ei "(^|[^[:alnum:]_])(toilet|figlet)([^[:alnum:]_]|$)" setup.sh; then

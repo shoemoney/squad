@@ -105,7 +105,9 @@ for target in aarch64-unknown-linux-gnu aarch64-unknown-linux-musl x86_64-unknow
  # A broken checksum sidecar and a missing asset also leave the old binary intact.
  printf '' > "$WORK/assets/$package.tar.xz.sha256"
  if out=$(bash "$ROOT/install.sh" --dir "$dir" 2>&1); then exit 1; fi
- grep -q 'checksum mismatch' <<< "$out"
+ grep -q 'no SHA-256 checksum in the release sidecar' <<< "$out"
+ [ "$("$dir/squad" --version)" = 'squad test-fixture' ]
+ [ "$(ls -A "$dir")" = squad ]
  rm "$WORK/assets/$package.tar.xz"
  if out=$(bash "$ROOT/install.sh" --dir "$dir" 2>&1); then exit 1; fi
  grep -q 'This tag may not provide' <<< "$out"

@@ -4,9 +4,15 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [Unreleased]
+
+### Added
+
+- Add ARM64 GNU and ARM64/x86-64 static musl archives for the first release after 1.0.0, with architecture/libc-aware installation and pre-publication ELF ABI checks.
 
 ### Fixed
+
+- Require xz only when tar cannot read the downloaded .tar.xz archive itself; preserve native macOS tar support and verify staged binaries before replacing a working installation.
 
 - Attribute OpenRouter calls, classify provider failures and recovery, honor server cooldowns for streams and metadata lookups, and check structured-output capabilities before routing.
 - Redact credentials echoed in failed-response metadata before emitting stream events or diagnostics.
