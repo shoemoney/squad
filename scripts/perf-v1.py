@@ -64,7 +64,7 @@ class MeasuredRun(Run):
         if text is None:self.tm('send-keys','-t','review',key)
         else:self.tm('send-keys','-t','review','-l',text)
         deadline=time.monotonic()+5
-        transition=key=='Enter' and before.get('id') in ('wizard.start','wizard.modes','wizard.input','wizard.participants','decision.ready','decision.admission','reader.ready')
+        transition=key=='Enter' and before.get('id') in ('wizard.start','wizard.modes','wizard.input','wizard.participants','decision.ready','decision.admission','cost.confirmation','reader.ready','wizard.expert_offer')
         while True:
             rows=frames(self)
             last=json.loads(rows[-1]) if rows else {}
@@ -144,7 +144,7 @@ def chain():
             else:raise TimeoutError('chain step '+json.dumps(s))
         assert r.state().get('id')=='reader.ready',r.state()
         idle(r,'reader.ready'); emit(metric='chain_memory',rss_kib=int(ps(r,'rss')))
-        r.send('Enter',label='leave-reader'); idle(r,'wizard.expert_offer'); r.send('c',label='chat')
+        r.send('Enter',label='leave-reader'); idle(r,'wizard.expert_offer'); r.send('Enter',label='accept-expert')
         idle(r,'room.ready')
     finally:r.close()
 for name in ([] if os.environ.get('PERF_SKIP_STARTUP') or os.environ.get('PERF_ONLY_STREAMS') else ['first-process-filesystem-cold-uncontrolled','warm-1','warm-2','warm-3']):
