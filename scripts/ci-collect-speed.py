@@ -91,9 +91,15 @@ def collect(run_id, output):
     output.mkdir(parents=True, exist_ok=True)
     errors = []
     run = json.loads(gh("api", f"repos/{REPOSITORY}/actions/runs/{run_id}"))
-    pages = json.loads(gh("api", "--paginate", "--slurp",
-                         f"repos/{REPOSITORY}/actions/runs/{run_id}/jobs?per_page=100"))
-    jobs = [job for page in pages for job in page["jobs"]]
+    jobs = []
+    page_number = 1
+    while True:
+        page = json.loads(gh("api", f"repos/{REPOSITORY}/actions/runs/{run_id}/jobs"
+                            f"?per_page=100&page={page_number}"))
+        jobs.extend(page["jobs"])
+        if len(page["jobs"]) < 100:
+            break
+        page_number += 1
     end_times = [job["completed_at"] for job in jobs if timestamp(job.get("completed_at"))]
     ended = max(end_times) if end_times and run["status"] == "completed" else None
     timings = {"run_id": run_id, "run_attempt": run.get("run_attempt"),
