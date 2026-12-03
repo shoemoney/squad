@@ -1,0 +1,37 @@
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.20/main/x86_64/APKINDEX.tar.gz
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.20/community/x86_64/APKINDEX.tar.gz
+(1/31) Installing ncurses-terminfo-base (6.4_p20240420-r2)
+(2/31) Installing libncursesw (6.4_p20240420-r2)
+(3/31) Installing readline (8.2.10-r0)
+(4/31) Installing bash (5.2.26-r0)
+Executing bash-5.2.26-r0.post-install
+(5/31) Installing ca-certificates (20261020-r0)
+(6/31) Installing brotli-libs (1.1.0-r2)
+(7/31) Installing c-ares (1.33.1-r0)
+(8/31) Installing libunistring (1.2-r0)
+(9/31) Installing libidn2 (2.3.7-r0)
+(10/31) Installing nghttp2-libs (1.62.1-r0)
+(11/31) Installing libpsl (0.21.5-r1)
+(12/31) Installing zstd-libs (1.5.6-r0)
+(13/31) Installing libcurl (8.14.1-r2)
+(14/31) Installing curl (8.14.1-r2)
+(15/31) Installing libbz2 (1.0.8-r6)
+(16/31) Installing libexpat (2.8.1-r0)
+(17/31) Installing libffi (3.4.6-r0)
+(18/31) Installing gdbm (1.23-r1)
+(19/31) Installing xz-libs (5.8.3-r0)
+(20/31) Installing libgcc (13.2.1_git20240309-r1)
+(21/31) Installing libstdc++ (13.2.1_git20240309-r1)
+(22/31) Installing mpdecimal (4.0.0-r0)
+(23/31) Installing libpanelw (6.4_p20240420-r2)
+(24/31) Installing sqlite-libs (3.45.3-r3)
+(25/31) Installing python3 (3.12.13-r0)
+(26/31) Installing python3-pycache-pyc0 (3.12.13-r0)
+(27/31) Installing pyc (3.12.13-r0)
+(28/31) Installing python3-pyc (3.12.13-r0)
+(29/31) Installing libacl (2.3.2-r0)
+(30/31) Installing tar (1.35-r2)
+(31/31) Installing xz (5.8.3-r0)
+Executing busybox-1.36.1-r31.trigger
+Executing ca-certificates-20261020-r0.trigger
+OK: 57 MiB in 45 packages

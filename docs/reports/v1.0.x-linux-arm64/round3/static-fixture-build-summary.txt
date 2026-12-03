@@ -1,0 +1,8 @@
+   Compiling insta v1.49.0
+   Compiling vt100 v0.18.1
+   Compiling squad-test-support v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-test-support)
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-agents)
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-store)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-tui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 53.41s

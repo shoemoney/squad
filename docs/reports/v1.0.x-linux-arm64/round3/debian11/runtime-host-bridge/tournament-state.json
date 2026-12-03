@@ -1,0 +1,15 @@
+{
+  "contestId": "01a23d9e-5d56-7568-8217-9d22bae7d46c",
+  "state": "COMPLETE",
+  "stateVersion": 8,
+  "round": 2,
+  "replay": 0,
+  "survivors": [
+    "member1"
+  ],
+  "eliminated": [
+    "member0",
+    "member2"
+  ],
+  "terminalReason": null
+}

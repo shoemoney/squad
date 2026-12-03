@@ -1,0 +1,5 @@
+PASS version
+PASS help
+PASS installed-binary-uninstall
+Evidence: /proof/evidence/alpine320/uninstall-host-bridge/checks.json
+Next: retain the proof; optionally run separate --uninstall proof on a disposable install; or stop.

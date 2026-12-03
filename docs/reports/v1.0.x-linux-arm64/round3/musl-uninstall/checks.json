@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "binary": "/home/shoemoney/squad-arm64-round3/musl-bin/squad",
+  "checks": [
+    {
+      "check": "version",
+      "status": "pass",
+      "evidence": {
+        "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:30:32Z; target aarch64-unknown-linux-musl)",
+        "sha256": "ce923b90acbe175ac1cc1d09f0880684fa0dca49ba56afe7bb735fb990b1dabd"
+      },
+      "seconds": 0.074
+    },
+    {
+      "check": "help",
+      "status": "pass",
+      "evidence": {
+        "log": "help.stdout"
+      },
+      "seconds": 0.004
+    },
+    {
+      "check": "installed-binary-uninstall",
+      "status": "pass",
+      "evidence": {
+        "removed": "/home/shoemoney/squad-arm64-round3/musl-bin/squad",
+        "installer": "/home/shoemoney/squad-arm64-round3/install.sh"
+      },
+      "seconds": 0.064
+    }
+  ],
+  "fixture": null,
+  "members": 3,
+  "next": "Inspect failed check logs; rerun into a NEW root after correcting the cause."
+}

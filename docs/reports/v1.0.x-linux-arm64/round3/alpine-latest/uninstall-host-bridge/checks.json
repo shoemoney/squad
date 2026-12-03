@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "binary": "/proof/evidence/alpine-latest/bin/squad",
+  "checks": [
+    {
+      "check": "version",
+      "status": "pass",
+      "evidence": {
+        "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:26:37Z; target x86_64-unknown-linux-musl)",
+        "sha256": "fbdab3614ee52173fe84bbc93deee8362aa1639b09b87964ff1bb67374a55c3f"
+      },
+      "seconds": 0.119
+    },
+    {
+      "check": "help",
+      "status": "pass",
+      "evidence": {
+        "log": "help.stdout"
+      },
+      "seconds": 0.004
+    },
+    {
+      "check": "installed-binary-uninstall",
+      "status": "pass",
+      "evidence": {
+        "removed": "/proof/evidence/alpine-latest/bin/squad",
+        "installer": "/repo/install.sh"
+      },
+      "seconds": 0.032
+    }
+  ],
+  "fixture": null,
+  "members": 3,
+  "next": "Inspect failed check logs; rerun into a NEW root after correcting the cause."
+}

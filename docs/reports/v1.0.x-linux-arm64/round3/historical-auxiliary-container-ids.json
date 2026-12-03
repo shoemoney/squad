@@ -1,0 +1,34 @@
+{
+  "squad-arm64-r2": {
+    "ids_from_recorded_delete_events": [
+      "21ea773588d4225e000dc71959b4d4a908858eb945907c3d8ab1590019a8be82",
+      "58f37a3b2d9edb920a28d1af67acd2b20257142908b5ee42e667cf5e551b4f83",
+      "2b96efd43ab6fbebd332fd2887d2777da2d89cc285c8cca47e1678cf717d3b15",
+      "a682a709e7f54196ff65c6a732412eed33b83cfb66e6e59d1b5b67409d728fc4",
+      "328cc6a8dd4325e061ab84db5181caf22f07c45022efaf9ea4099051ebf15947",
+      "2d302b364aa1a2f986d9a1ebe3ef5373ff15e4a05ebcfde2e44d265302e600bb",
+      "2a27c8797ee3fa291e077056ea5bdd5ff5a2b2cb0d2de759513131cbf14f6723",
+      "7a29ed30f8f24e91faa7348a10b5de0bc831b4dd8ba3c50af429f410f66c7d01",
+      "c8e77ed74087e3fb557242a505ec6b7acdb0bcd0bf864a59f2358d5592f91707",
+      "ca802f65528b583cb7e441fc6599f3e8b121f7352a28e6a7a9c1ada2908c8024",
+      "e0c52d74110cf2a59bfd155787d59e9a71ea0adb44a1b172dbc9672ba128c36e",
+      "78ee0ab0afeb40f17e3136e0efe66645e6680debdf677096e1e2448d173dc829",
+      "1fed94fda57e43575320169c5acd9b9d9de09d7c5a8e8d9295a653eac716eba5",
+      "02e13334beeadd399f245db8f9b59b1e29992db4b262b92ccf8bd35102c16abe",
+      "862e36162ef25d47755b4d9136cdffc8f08e76c2dbaabf54a3a594f827a0e8b1"
+    ],
+    "count": 15,
+    "state": "removed before STOP; no auxiliary API used afterward"
+  },
+  "squad-arm64-r3": {
+    "ids_from_recorded_delete_events": [
+      "ee302c2a5bfbca5cc0ebad62043855c5392df9f21c89cc8a54a173c1254ce12f",
+      "ecfddb83332234bc7b35484bbdc38420eb64726e85507f56e88c8e196d084a9f",
+      "56fb28aa5673cd50f082437af8027e1e043a5c62da4ed69efa508f7c4ba4a4a7",
+      "75a496308c1a344a384545d383cddd698ee283e763ee5d22d037485a4ffe50c9",
+      "7e0c69d531efaa32f8446c26eee2dc7342a578d3f439da36cedf01bcdfaba521"
+    ],
+    "count": 5,
+    "state": "removed before STOP; no auxiliary API used afterward"
+  }
+}

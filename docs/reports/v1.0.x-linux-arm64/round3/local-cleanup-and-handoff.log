@@ -1,0 +1,7 @@
+mirror: task-owned process terminated
+fixture: task-owned process terminated
+auxiliary dockerd PID 535494: deliberately untouched after coordinator STOP; CI worker owns removal
+no auxiliary Docker API used after STOP
+all task Cargo target directories absent
+ 535494 dockerd         Sl
+auxiliary data/exec roots retained untouched for CI worker

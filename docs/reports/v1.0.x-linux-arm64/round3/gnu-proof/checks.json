@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "binary": "/home/shoemoney/squad-arm64-round3/gnu-bin/squad",
+  "checks": [
+    {
+      "check": "version",
+      "status": "pass",
+      "evidence": {
+        "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:28:01Z; target aarch64-unknown-linux-gnu)",
+        "sha256": "9a35b68c51f27d8830c1b427831c2eec5f32b1f2113a90a7f6eabf0f0dfbb0f7"
+      },
+      "seconds": 0.082
+    },
+    {
+      "check": "help",
+      "status": "pass",
+      "evidence": {
+        "log": "help.stdout"
+      },
+      "seconds": 0.008
+    },
+    {
+      "check": "doctor-missing-key",
+      "status": "pass",
+      "evidence": {
+        "status": "missing_api_key",
+        "log": "doctor-missing-key.stdout"
+      },
+      "seconds": 0.016
+    },
+    {
+      "check": "doctor-configured",
+      "status": "pass",
+      "evidence": {
+        "status": "ready",
+        "log": "doctor-configured.stdout"
+      },
+      "seconds": 0.017
+    },
+    {
+      "check": "pty-tournament",
+      "status": "pass",
+      "evidence": {
+        "session": "01a23d99-2438-71ec-b98e-977579e704a7",
+        "contest": "01a23d99-2847-7444-b81f-656c00caa5e1",
+        "work": [
+          [
+            "completed",
+            7
+          ]
+        ],
+        "reports": [
+          "working/propose-a-service-1.md"
+        ],
+        "database": "/home/shoemoney/squad-arm64-round3/gnu-proof/data/sessions/01a23d99-2438-71ec-b98e-977579e704a7/squad.db",
+        "terminal": "stdlib pty; controlling terminal; 140x42"
+      },
+      "seconds": 2.007
+    },
+    {
+      "check": "export",
+      "status": "pass",
+      "evidence": {
+        "path": "/home/shoemoney/squad-arm64-round3/gnu-proof/exported-tournament.md",
+        "bytes": 5888
+      },
+      "seconds": 0.065
+    },
+    {
+      "check": "headless-send",
+      "status": "pass",
+      "evidence": {
+        "jsonLines": 8,
+        "log": "headless-send.stdout",
+        "session": "01a23d99-2438-71ec-b98e-977579e704a7"
+      },
+      "seconds": 0.223
+    },
+    {
+      "check": "session-resume",
+      "status": "pass",
+      "evidence": {
+        "session": "01a23d99-2438-71ec-b98e-977579e704a7",
+        "capture": "resume-loaded.txt"
+      },
+      "seconds": 1.138
+    },
+    {
+      "check": "mcp-stdio",
+      "status": "pass",
+      "evidence": {
+        "protocolVersion": "2025-11-25",
+        "tools": 13,
+        "safeCall": "squad_roster"
+      },
+      "seconds": 0.076
+    },
+    {
+      "check": "keyless-https-catalog",
+      "status": "pass",
+      "evidence": {
+        "keyPresent": false,
+        "freshHome": "/home/shoemoney/squad-arm64-round3/gnu-proof/keyless-catalog-home",
+        "downloads": [
+          {
+            "cache": "/home/shoemoney/squad-arm64-round3/gnu-proof/catalog-data/catalog/models.json",
+            "bytes": 1024299
+          },
+          {
+            "cache": "/home/shoemoney/squad-arm64-round3/gnu-proof/catalog-data/catalog/hints.json",
+            "bytes": 9491
+          }
+        ]
+      },
+      "seconds": 0.197
+    },
+    {
+      "check": "installed-binary-uninstall",
+      "status": "not_run",
+      "reason": "Separate destructive mode: --uninstall --installer PATH with a disposable installed --binary"
+    }
+  ],
+  "fixture": "http://127.0.0.1:38462/api/v1/",
+  "members": 3,
+  "next": "Inspect failed check logs; rerun into a NEW root after correcting the cause."
+}

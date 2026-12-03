@@ -1,0 +1,17 @@
+{
+  "source_checkpoint": "5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850",
+  "installer_unit": "46 passed",
+  "installer_targets": "45 passed",
+  "shellcheck": "0.12.0 passed",
+  "actionlint": "1.7.12 passed",
+  "python_syntax": "passed",
+  "runtime_rows": 7,
+  "uninstall_rows": 7,
+  "container_mode": "existing daemon sudo -n docker; default bridge; fixture inside each container",
+  "network_and_runner_gates": "passed before every Docker step",
+  "owned_host_containers": "none left",
+  "cargo_target_directories": "removed",
+  "Pi_directories_and_forwards": "removed",
+  "auxiliary_daemon": "PID 535494 deliberately left untouched for CI worker",
+  "CI_incident": "two docker0 deletions; CI worker restored bridge; affected CI reruns unverified"
+}

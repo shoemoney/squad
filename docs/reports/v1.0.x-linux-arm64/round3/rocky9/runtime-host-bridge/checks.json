@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "binary": "/proof/evidence/rocky9/bin/squad",
+  "checks": [
+    {
+      "check": "version",
+      "status": "pass",
+      "evidence": {
+        "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:26:37Z; target x86_64-unknown-linux-musl)",
+        "sha256": "fbdab3614ee52173fe84bbc93deee8362aa1639b09b87964ff1bb67374a55c3f"
+      },
+      "seconds": 0.058
+    },
+    {
+      "check": "help",
+      "status": "pass",
+      "evidence": {
+        "log": "help.stdout"
+      },
+      "seconds": 0.003
+    },
+    {
+      "check": "doctor-missing-key",
+      "status": "pass",
+      "evidence": {
+        "status": "missing_api_key",
+        "log": "doctor-missing-key.stdout"
+      },
+      "seconds": 0.008
+    },
+    {
+      "check": "doctor-configured",
+      "status": "pass",
+      "evidence": {
+        "status": "ready",
+        "log": "doctor-configured.stdout"
+      },
+      "seconds": 0.007
+    },
+    {
+      "check": "pty-tournament",
+      "status": "pass",
+      "evidence": {
+        "session": "01a23d9e-0df4-7761-8b1e-0f3008bfd9ba",
+        "contest": "01a23d9e-1154-7297-80eb-7d7049d74264",
+        "work": [
+          [
+            "completed",
+            7
+          ]
+        ],
+        "reports": [
+          "working/propose-a-service-1.md"
+        ],
+        "database": "/proof/evidence/rocky9/runtime-host-bridge/data/sessions/01a23d9e-0df4-7761-8b1e-0f3008bfd9ba/squad.db",
+        "terminal": "stdlib pty; controlling terminal; 140x42"
+      },
+      "seconds": 1.552
+    },
+    {
+      "check": "export",
+      "status": "pass",
+      "evidence": {
+        "path": "/proof/evidence/rocky9/runtime-host-bridge/exported-tournament.md",
+        "bytes": 5888
+      },
+      "seconds": 0.032
+    },
+    {
+      "check": "headless-send",
+      "status": "pass",
+      "evidence": {
+        "jsonLines": 8,
+        "log": "headless-send.stdout",
+        "session": "01a23d9e-0df4-7761-8b1e-0f3008bfd9ba"
+      },
+      "seconds": 0.166
+    },
+    {
+      "check": "session-resume",
+      "status": "pass",
+      "evidence": {
+        "session": "01a23d9e-0df4-7761-8b1e-0f3008bfd9ba",
+        "capture": "resume-loaded.txt"
+      },
+      "seconds": 1.051
+    },
+    {
+      "check": "mcp-stdio",
+      "status": "pass",
+      "evidence": {
+        "protocolVersion": "2025-11-25",
+        "tools": 13,
+        "safeCall": "squad_roster"
+      },
+      "seconds": 0.03
+    },
+    {
+      "check": "keyless-https-catalog",
+      "status": "pass",
+      "evidence": {
+        "keyPresent": false,
+        "freshHome": "/proof/evidence/rocky9/runtime-host-bridge/keyless-catalog-home",
+        "downloads": [
+          {
+            "cache": "/proof/evidence/rocky9/runtime-host-bridge/catalog-data/catalog/models.json",
+            "bytes": 1024296
+          },
+          {
+            "cache": "/proof/evidence/rocky9/runtime-host-bridge/catalog-data/catalog/hints.json",
+            "bytes": 9491
+          }
+        ]
+      },
+      "seconds": 0.128
+    },
+    {
+      "check": "installed-binary-uninstall",
+      "status": "not_run",
+      "reason": "Separate destructive mode: --uninstall --installer PATH with a disposable installed --binary"
+    }
+  ],
+  "fixture": "http://127.0.0.1:38462/api/v1/",
+  "members": 3,
+  "next": "Inspect failed check logs; rerun into a NEW root after correcting the cause."
+}

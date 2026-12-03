@@ -1,0 +1,170 @@
+[
+  {
+    "platform": "Alpine 3.24.4",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:26:37Z; target x86_64-unknown-linux-musl)",
+      "sha256": "fbdab3614ee52173fe84bbc93deee8362aa1639b09b87964ff1bb67374a55c3f"
+    },
+    "runtime_evidence": "alpine-latest/runtime-host-bridge/checks.json",
+    "uninstall_evidence": "alpine-latest/uninstall-host-bridge/checks.json",
+    "container_network": "existing host daemon default bridge"
+  },
+  {
+    "platform": "Alpine 3.20.10",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:26:37Z; target x86_64-unknown-linux-musl)",
+      "sha256": "fbdab3614ee52173fe84bbc93deee8362aa1639b09b87964ff1bb67374a55c3f"
+    },
+    "runtime_evidence": "alpine320/runtime-host-bridge/checks.json",
+    "uninstall_evidence": "alpine320/uninstall-host-bridge/checks.json",
+    "container_network": "existing host daemon default bridge"
+  },
+  {
+    "platform": "Rocky Linux 9",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:26:37Z; target x86_64-unknown-linux-musl)",
+      "sha256": "fbdab3614ee52173fe84bbc93deee8362aa1639b09b87964ff1bb67374a55c3f"
+    },
+    "runtime_evidence": "rocky9/runtime-host-bridge/checks.json",
+    "uninstall_evidence": "rocky9/uninstall-host-bridge/checks.json",
+    "container_network": "existing host daemon default bridge"
+  },
+  {
+    "platform": "Debian 11",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:26:37Z; target x86_64-unknown-linux-musl)",
+      "sha256": "fbdab3614ee52173fe84bbc93deee8362aa1639b09b87964ff1bb67374a55c3f"
+    },
+    "runtime_evidence": "debian11/runtime-host-bridge/checks.json",
+    "uninstall_evidence": "debian11/uninstall-host-bridge/checks.json",
+    "container_network": "existing host daemon default bridge"
+  },
+  {
+    "platform": "Amazon Linux 2023",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:26:37Z; target x86_64-unknown-linux-musl)",
+      "sha256": "fbdab3614ee52173fe84bbc93deee8362aa1639b09b87964ff1bb67374a55c3f"
+    },
+    "runtime_evidence": "amazon2023/runtime-host-bridge/checks.json",
+    "uninstall_evidence": "amazon2023/uninstall-host-bridge/checks.json",
+    "container_network": "existing host daemon default bridge"
+  },
+  {
+    "platform": "Pi 5 Ubuntu 24.04.5 GNU",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:28:01Z; target aarch64-unknown-linux-gnu)",
+      "sha256": "9a35b68c51f27d8830c1b427831c2eec5f32b1f2113a90a7f6eabf0f0dfbb0f7"
+    },
+    "runtime_evidence": "gnu-proof/checks.json",
+    "uninstall_evidence": "gnu-uninstall/checks.json",
+    "container_network": "real Pi; temporary SSH loopback forward"
+  },
+  {
+    "platform": "Pi 5 Ubuntu 24.04.5 musl",
+    "install": "pass; --musl",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 5173c0b7be3b4d3d2c0a2a5fde13cd5296b0d850; built 2026-12-03T20:30:32Z; target aarch64-unknown-linux-musl)",
+      "sha256": "ce923b90acbe175ac1cc1d09f0880684fa0dca49ba56afe7bb735fb990b1dabd"
+    },
+    "runtime_evidence": "musl-proof/checks.json",
+    "uninstall_evidence": "musl-uninstall/checks.json",
+    "container_network": "real Pi; temporary SSH loopback forward"
+  }
+]
