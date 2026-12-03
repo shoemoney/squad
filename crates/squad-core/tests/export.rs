@@ -546,7 +546,12 @@ fn saved_debate_preserves_accepted_rebuttals_after_export_projection() {
             Ok(self.0.clone())
         }
     }
-    let full = export(&Fixture(debate()), ExportScope::Debate, Some(CONTEST.parse().unwrap())).unwrap();
+    let full = export(
+        &Fixture(debate()),
+        ExportScope::Debate,
+        Some(CONTEST.parse().unwrap()),
+    )
+    .unwrap();
     let saved = result::render(&full, ContestKind::Debate, &Default::default());
     assert!(saved.contains("Index the pages."), "{saved}");
     assert!(saved.contains("alpha · round 1"), "{saved}");

@@ -213,13 +213,25 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             let _ = writeln!(
                 out,
                 "Missing inventories: {}\n",
-                squad_protocol::human::list_label(&r.failed_inventories)
+                if r.failed_inventories.is_empty() {
+                    "None".into()
+                } else {
+                    squad_protocol::human::list_label(&r.failed_inventories)
+                }
             );
             let _ = writeln!(
                 out,
                 "\nFailed reviewers: {}\n\nFailed auditors: {}\n\nCap omissions: {}\n\nClean audit: {}\n\nBounded stop: {}. COMPLETE means script execution finished. This is not proof of completeness.\n",
-                squad_protocol::human::list_label(&r.failed_reviewers),
-                squad_protocol::human::list_label(&r.failed_auditors),
+                if r.failed_reviewers.is_empty() {
+                    "None".into()
+                } else {
+                    squad_protocol::human::list_label(&r.failed_reviewers)
+                },
+                if r.failed_auditors.is_empty() {
+                    "None".into()
+                } else {
+                    squad_protocol::human::list_label(&r.failed_auditors)
+                },
                 r.omitted.len(),
                 r.audit_clean,
                 r.bounded_stop

@@ -191,3 +191,128 @@ pub fn headline_violations(markdown: &str) -> Vec<String> {
     }
     errors
 }
+
+/// Fenced answer/source blocks and block quotes are authored material. Generated
+/// JSON archives are never exempt. Inline code remains checked: controls often
+/// use inline code. Only the final exact Reference command may contain an ID.
+#[allow(dead_code)]
+pub fn standalone_violations(markdown: &str) -> Vec<String> {
+    use pulldown_cmark::{Event, Tag, TagEnd};
+    let mut errors = Vec::new();
+    if markdown.contains("Saved follow-up: {") {
+        errors.push("machine follow-up admission in document".into());
+    }
+    let mut answer_depth = 0usize;
+    let mut generated = String::new();
+    let mut json = false;
+    for event in pulldown_cmark::Parser::new(markdown) {
+        match event {
+            Event::Start(Tag::CodeBlock(kind)) => {
+                json = matches!(kind, pulldown_cmark::CodeBlockKind::Fenced(ref language) if language.trim() == "json");
+                if json {
+                    errors.push("machine JSON archive in document".into());
+                }
+                answer_depth += 1;
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                answer_depth = answer_depth.saturating_sub(1);
+                json = false;
+            }
+            Event::Start(Tag::BlockQuote(_)) => answer_depth += 1,
+            Event::End(TagEnd::BlockQuote(_)) => answer_depth = answer_depth.saturating_sub(1),
+            Event::Text(text) | Event::Code(text) if answer_depth == 0 || json => {
+                generated.push_str(&text);
+                generated.push(' ');
+            }
+            _ => {}
+        }
+    }
+    // The final command is explicitly allowed; reject every other UUID/code.
+    if let Some(reference) = markdown
+        .lines()
+        .last()
+        .filter(|line| line.starts_with("Reference: `/export ") && line.ends_with('`'))
+    {
+        let command = reference
+            .trim_start_matches("Reference: `")
+            .trim_end_matches('`');
+        generated = generated.replace(command, "reopen reference");
+    }
+    for (pattern, message) in [
+        (
+            r"(?i)(?:\b(?:press|hit|tap)\s+(?:enter|esc(?:ape)?|f[1-9][0-9]?|ctrl)|\b(?:enter|esc(?:ape)?|f[1-9][0-9]?)\s*(?:or\s+f[1-9][0-9]?)?\s+(?:to |key)|\bto view\b|\bctrl\s*[+-]\s*[a-z])",
+            "running-app control hint",
+        ),
+        (
+            r"(?i)\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b",
+            "raw identifier",
+        ),
+        (
+            r"\b(?:PROVIDER_ERROR|WORK_CANCELLED|MODE_INVALID_OUTPUT|criterionId|optionId|localId|memberLabel|tieKey)\b",
+            "internal identifier",
+        ),
+        (r"\p{L}[…]|\p{L}\.\.\.(?:\s|$)", "cut-off word"),
+    ] {
+        if Regex::new(pattern).unwrap().is_match(&generated) {
+            errors.push(message.into());
+        }
+    }
+    let mut fence: Option<(char, usize)> = None;
+    let mut public = Vec::new();
+    for line in markdown.lines() {
+        let trimmed = line.trim_start();
+        let marker = trimmed.chars().next().unwrap_or(' ');
+        let count = trimmed.chars().take_while(|c| *c == marker).count();
+        if matches!(marker, '`' | '~') && count >= 3 {
+            match fence {
+                Some((c, n)) if c == marker && count >= n => fence = None,
+                None => fence = Some((marker, count)),
+                _ => {}
+            }
+            if fence.is_some() {
+                public.push("Authored answer block");
+            }
+            continue;
+        }
+        if fence.is_none() && !trimmed.starts_with('>') && !trimmed.is_empty() {
+            public.push(trimmed);
+        }
+    }
+    if public
+        .iter()
+        .filter(|line| **line == "### Verbatim source")
+        .count()
+        > 1
+    {
+        errors.push("duplicated Verbatim source section".into());
+    }
+    for line in &public {
+        if Regex::new(r"^[-*+]\s+[-*+]\s+").unwrap().is_match(line) {
+            errors.push(format!("doubled bullet prefix: {line}"));
+        }
+        if !line.contains("(source reference `")
+            && Regex::new(r"\b(?:F[0-9]+|R[12]:[cC][1-9][0-9]*|H1:T[0-9]+|K[0-9]+)\b")
+                .unwrap()
+                .is_match(line)
+        {
+            errors.push(format!("undefined internal reference: {line}"));
+        }
+    }
+    for (i, line) in public.iter().enumerate() {
+        let level = line.chars().take_while(|c| *c == '#').count();
+        if level > 0 && line.get(level..).is_some_and(|s| s.starts_with(' ')) {
+            let next = public.get(i + 1).copied().unwrap_or("");
+            let next_level = next.chars().take_while(|c| *c == '#').count();
+            if next.is_empty() || (next_level > 0 && next_level <= level) {
+                errors.push(format!("empty heading: {line}"));
+            }
+        }
+        if line.trim_end_matches('*').ends_with(':') {
+            let next = public.get(i + 1).copied().unwrap_or("");
+            if next.is_empty() || next.starts_with('#') {
+                errors.push(format!("empty label: {line}"));
+            }
+        }
+    }
+    errors
+}

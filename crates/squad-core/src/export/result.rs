@@ -10,10 +10,7 @@ use serde_json::Value;
 pub use squad_agents::agents::tournament::{
     is_acknowledgement as is_tournament_acknowledgement, is_non_answer as is_tournament_non_answer,
 };
-use squad_protocol::{
-    CommittedEnvelope, ContestId, ContestKind, DebateTurnOutcome, EnvelopePayload, Target,
-    WorkStatus,
-};
+use squad_protocol::*;
 use std::fmt::Write;
 
 /// Metadata prefix used only by the full-evidence `/export` file.
@@ -42,6 +39,92 @@ pub struct ResultMeta {
     pub date: Option<String>,
     pub session_id: Option<String>,
     pub contest_id: Option<String>,
+}
+
+/// Committed run facts shared by terminal saves and headless document writers.
+pub fn metadata(
+    events: &[CommittedEnvelope],
+    id: ContestId,
+    kind: ContestKind,
+    prompt: &str,
+    partial: bool,
+) -> ResultMeta {
+    let mut members = std::collections::BTreeSet::new();
+    let mut listed = std::collections::BTreeSet::new();
+    let mut rounds = None;
+    let mut judge = None;
+    let mut cost = None::<f64>;
+    let mut date = None;
+    for event in events {
+        match &event.content {
+            EnvelopePayload::ContestPreflight(p) if p.contest_id == id => {
+                listed.extend(p.participants.iter().map(ToString::to_string));
+                rounds = rounds.or(p.settings.get("rounds").and_then(|r| r.as_u64()));
+            }
+            EnvelopePayload::TournamentPreflight(t) if t.base.contest_id == id => {
+                listed.extend(t.base.participants.iter().map(ToString::to_string));
+                rounds = Some(u64::from(t.total_rounds));
+            }
+            EnvelopePayload::DebateSetup(d) if d.debate_id == id => {
+                listed.extend(d.solutions.iter().map(|s| s.nick.to_string()));
+            }
+            EnvelopePayload::CrosscheckSetup(c) if c.contest_id == id => {
+                listed.extend(c.participants.iter().map(ToString::to_string));
+            }
+            EnvelopePayload::DebateState(d)
+            | EnvelopePayload::ContestState(ContestState::Debate(d))
+                if d.debate_id == id =>
+            {
+                rounds = Some(u64::from(d.total_rounds));
+            }
+            _ => {}
+        }
+        let EnvelopePayload::UsageRecord(usage) = &event.content else {
+            continue;
+        };
+        if usage.contest_id != Some(id) {
+            continue;
+        }
+        match &event.base.sender {
+            Actor::Member(nick) => {
+                members.insert(nick.to_string());
+            }
+            Actor::Judge => judge = Some(usage.model.to_string()),
+            _ => {}
+        }
+        if let Some(c) = usage
+            .usage
+            .as_ref()
+            .and_then(|u| u.cost_usd)
+            .or(usage.estimated_cost_usd)
+        {
+            *cost.get_or_insert(0.0) += c;
+        }
+        date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
+    }
+    let label = {
+        let label = squad_protocol::human::label(&kind);
+        let mut chars = label.chars();
+        chars
+            .next()
+            .map(|c| c.to_uppercase().to_string() + chars.as_str())
+            .unwrap_or_default()
+    };
+    ResultMeta {
+        label,
+        scope: kind.as_str().into(),
+        topic: prompt.to_owned(),
+        partial,
+        members: if members.is_empty() { listed } else { members }
+            .into_iter()
+            .collect(),
+        judge,
+        rounds: rounds.and_then(|r| u32::try_from(r).ok()),
+        cost_usd: cost,
+        date,
+        session_id: None,
+        contest_id: Some(id.to_string()),
+    }
 }
 
 struct Sec {
@@ -640,14 +723,16 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         appendix.push_str(&sec_md(t, 0));
     }
     for s in doc.prefixed("Original solution") {
-        appendix.push_str(&sec_md(s, 0));
+        let _ = write!(appendix, "## {}\n\n", s.title);
+        super::readable::verbatim(&mut appendix, s.body.trim());
     }
     for s in doc
         .secs
         .iter()
         .filter(|s| s.title.contains("· round ") && !s.title.starts_with("Debate "))
     {
-        appendix.push_str(&sec_md(s, 0));
+        let _ = write!(appendix, "## {}\n\n", s.title);
+        super::readable::verbatim(&mut appendix, s.body.trim());
     }
     for s in doc
         .secs
@@ -1158,6 +1243,14 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .to_owned();
     let label = winner;
     let mut body = clean(&h1.body.replace("DECIDE\n", ""));
+    if h1.body.lines().any(|line| {
+        matches!(
+            line.trim(),
+            "Status: failed" | "Status: stopped" | "Status: cancelled"
+        )
+    }) {
+        body.insert_str(0, "Partial result: the accepted score matrix is saved below. The final judge explanation is missing.\n\n");
+    }
     for s in doc.secs.get(1..stop)? {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 1));
@@ -1925,7 +2018,7 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
             let message = raw.as_ref().and_then(|v| v.pointer("/error/message"))
                 .or_else(|| value.pointer("/error/message"))
                 .or_else(|| value.get("error"))?.as_str()?;
-            Some(format!("{member}'s provider {provider} rejected the request: {}; that reply did not contribute to the result.", message.chars().take(160).collect::<String>()))
+            Some(format!("{member}'s provider {provider} rejected the request: {}; that reply did not contribute to the result.", message))
         });
         members.insert(
             member.to_owned(),
@@ -2178,6 +2271,18 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                 .map(|(_, binding)| binding.to_owned())
         });
     }
+    if kind == ContestKind::Decide
+        && doc.secs.iter().any(|s| {
+            s.body.lines().any(|line| {
+                matches!(
+                    line.trim(),
+                    "Status: failed" | "Status: stopped" | "Status: cancelled"
+                )
+            })
+        })
+    {
+        display_meta.partial = true;
+    }
     let meta = &display_meta;
 
     doc.secs
@@ -2191,7 +2296,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                 .filter(|(_, section)| {
                     matches!(
                         section.title.as_str(),
-                        "Verbatim source" | "Original markers"
+                        "Verbatim source" | "Verbatim user input" | "Original markers"
                     )
                 })
                 .map(|(offset, section)| {
@@ -2203,12 +2308,14 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                     doc.secs[start..end]
                         .iter()
                         .map(|section| {
-                            format!(
-                                "{} {}\n\n{}",
-                                "#".repeat(section.level),
-                                section.title,
-                                section.body
-                            )
+                            let mut source =
+                                format!("{} {}\n\n", "#".repeat(section.level), section.title);
+                            if section.body.trim_start().starts_with(['`', '~']) {
+                                source.push_str(&section.body);
+                            } else {
+                                super::readable::verbatim(&mut source, section.body.trim());
+                            }
+                            source
                         })
                         .collect::<String>()
                 })
@@ -2356,9 +2463,18 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     } else {
         format!("{rendered}\n{verbatim}")
     };
-    super::readable::document(&squad_protocol::human::deduplicate_finding_descriptions(
-        &rendered,
-    ))
+    finish_saved(
+        &squad_protocol::human::deduplicate_finding_descriptions(&rendered),
+        meta,
+    )
+}
+
+fn finish_saved(markdown: &str, meta: &ResultMeta) -> String {
+    let mut document = super::readable::saved_document(markdown);
+    if let Some(id) = &meta.contest_id {
+        let _ = write!(document, "\nReference: `/export {} {id}`\n", meta.scope);
+    }
+    document
 }
 
 /// Answers collected from the room before a pick or a final result existed.
@@ -2371,14 +2487,17 @@ pub fn render_answers(answers: &str, meta: &ResultMeta) -> String {
         "The answers are below."
     };
     let body = doc.span(0, n);
-    super::readable::document(&compose(
-        Parts {
-            summary: format!("{} from the room. {note}", plural(n, "answer", "answers")),
-            body: squeeze(&body),
-            appendix: String::new(),
-        },
+    finish_saved(
+        &compose(
+            Parts {
+                summary: format!("{} from the room. {note}", plural(n, "answer", "answers")),
+                body: squeeze(&body),
+                appendix: String::new(),
+            },
+            meta,
+        ),
         meta,
-    ))
+    )
 }
 
 /// The same outcome shown at the start of the saved document and on its result menu.
@@ -2467,7 +2586,12 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .unwrap_or(&meta.topic);
     let topic = retain_identities(&topic.replace('\n', " "));
     let mut out = String::new();
-    let _ = write!(out, "# {}: {topic}\n\n", meta.label);
+    let prefix = if meta.partial && meta.scope == "decide" {
+        "Partial result — "
+    } else {
+        ""
+    };
+    let _ = write!(out, "# {prefix}{}: {topic}\n\n", meta.label);
     let _ = write!(out, "{}\n\n", summary_lines(&parts.summary));
     if meta.partial {
         let _ = write!(
@@ -2493,7 +2617,12 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .unwrap_or((parts.appendix.as_str(), ""));
     let appendix = appendix.trim();
     if !appendix.is_empty() && !appendix.contains("```json") {
-        let _ = write!(out, "## Supporting evidence\n\n{appendix}\n\n");
+        let nested = parse(appendix)
+            .secs
+            .iter()
+            .map(|section| sec_md(section, usize::from(section.level <= 2)))
+            .collect::<String>();
+        let _ = write!(out, "## Supporting evidence\n\n{nested}\n\n");
     }
     out.push_str("## Run details\n\n### How this was produced\n\n");
     let members = if meta.members.is_empty() {
@@ -2547,26 +2676,6 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         out,
         "- **Date:** {}",
         meta.date.as_deref().unwrap_or("not recorded")
-    );
-    let session = meta.session_id.as_deref().map(retain_identities);
-    let _ = writeln!(
-        out,
-        "- **Session:** {}",
-        session
-            .as_deref()
-            .unwrap_or("native session identifier not recorded")
-    );
-    out.push('\n');
-    if let Some(id) = &meta.contest_id {
-        let _ = writeln!(out, "- **Contest ID:** `{id}`");
-    }
-    let target = meta
-        .contest_id
-        .as_ref()
-        .map_or_else(|| meta.scope.clone(), |id| format!("{} {id}", meta.scope));
-    let _ = writeln!(
-        out,
-        "- **Complete transcript and evidence:** in the original room, run `/export {target}`.\n"
     );
     if !provenance.trim().is_empty() {
         let _ = write!(out, "### Source attribution\n\n{}\n", provenance.trim());

@@ -1,4 +1,6 @@
 //! `/save` result artifacts rendered from the real exporter over the offline fixture room.
+#[path = "support/chain_documents.rs"]
+mod chain;
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod offline;
 #[path = "../../squad-core/tests/support/result_readability.rs"]
@@ -350,7 +352,16 @@ macro_rules! golden {
                 std::fs::write(format!("{dir}/{name}.md"), &d.full).unwrap();
             }
             check_result(&d, &ack, &saved, topic_for(name));
-            assert!(saved.contains("- **Session:** 01a22887"), "{saved}");
+            assert!(
+                !saved.contains("01a22887"),
+                "generated session metadata must stay out of the document"
+            );
+            assert!(
+                saved
+                    .trim_end()
+                    .ends_with(&format!("Reference: `/export {} {}`", name, d.contest)),
+                "{saved}"
+            );
             d.room.shutdown().await.unwrap();
         }
     };
@@ -569,4 +580,75 @@ async fn every_mode_saves_with_one_member_unavailable() {
         }
         d.room.shutdown().await.unwrap();
     }
+}
+
+/// One offline acceptance gate for every saved-document kind and both writers.
+#[tokio::test]
+async fn every_saved_document_is_standalone_and_matches_headless_output() {
+    for &(name, command, scenario, kind) in COMMANDS {
+        let d = drive(command, scenario, kind).await;
+        let (_, terminal) = save(&d, None).await;
+        let output = d._root.path().join("headless-result.md");
+        squad_cli::export::run(
+            &d._root.path().join("data"),
+            &squad_cli::args::Export {
+                scope: squad_tui::actions::scope_for(kind),
+                id: Some(d.contest),
+                output: Some(output.clone()),
+            },
+            &mut Vec::new(),
+        )
+        .unwrap();
+        let headless = std::fs::read_to_string(output).unwrap();
+        assert_eq!(
+            terminal, headless,
+            "{name}: terminal and headless documents differ"
+        );
+        let violations = readability::standalone_violations(&terminal);
+        assert!(violations.is_empty(), "{name}: {violations:?}\n{terminal}");
+        if let Ok(dir) = std::env::var("SAVE_DUMP") {
+            std::fs::write(format!("{dir}/{name}.standalone.md"), &terminal).unwrap();
+        }
+        d.room.shutdown().await.unwrap();
+    }
+    for (name, document) in chain::standalone_chain_documents().await {
+        let violations = readability::standalone_violations(&document);
+        assert!(violations.is_empty(), "{name}: {violations:?}\n{document}");
+        if let Ok(dir) = std::env::var("SAVE_DUMP") {
+            std::fs::write(format!("{dir}/{name}.standalone.md"), document).unwrap();
+        }
+    }
+}
+
+#[test]
+fn standalone_gate_checks_generated_structure_and_preserves_authored_literals() {
+    for pattern in [
+        "F19",
+        "F22",
+        "F26",
+        "F27",
+        "R1:c1",
+        "R2:C1",
+        "H1:T14",
+        "K9",
+        "- - doubled bullet",
+    ] {
+        assert!(
+            !readability::standalone_violations(&format!("# Result\n\n{pattern}\n")).is_empty(),
+            "{pattern}"
+        );
+    }
+    assert!(
+        !readability::standalone_violations(
+            "# Result\n\nComplete.\n\n### Verbatim source\n\nOne.\n\n### Verbatim source\n\nTwo.\n"
+        )
+        .is_empty()
+    );
+
+    assert!(!readability::standalone_violations("# Result\n\nPress Enter to view.\n").is_empty());
+    assert!(!readability::standalone_violations("# Result\n\nDone.\n\n## Empty\n").is_empty());
+    assert!(!readability::standalone_violations("# Result\n\nScope:\n").is_empty());
+    assert!(!readability::standalone_violations("# Result\n\nA cut-off wor…\n").is_empty());
+    assert!(!readability::standalone_violations("# Result\n\nPROVIDER_ERROR\n").is_empty());
+    assert!(readability::standalone_violations("# Result\n\nEnter a competition.\n\n````markdown\nPress Enter to view.\nPROVIDER_ERROR\n## Empty\n````\n\n> Press Esc to view.\n").is_empty());
 }

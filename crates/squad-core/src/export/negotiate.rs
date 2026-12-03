@@ -6,6 +6,13 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
     let _ = writeln!(out, "\n## {title}\n");
     fn prose(out: &mut String, value: &serde_json::Value, depth: usize) {
         let pad = "  ".repeat(depth);
+        if value.is_null()
+            || value.as_array().is_some_and(Vec::is_empty)
+            || value.as_object().is_some_and(serde_json::Map::is_empty)
+        {
+            let _ = writeln!(out, "{pad}None.");
+            return;
+        }
         match value {
             serde_json::Value::Object(fields) => {
                 for (key, value) in fields {
@@ -31,6 +38,11 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                                 .as_str()
                                 .map(str::to_owned)
                                 .unwrap_or_else(|| squad_protocol::human::label(value))
+                        };
+                        let text = if text.trim().is_empty() {
+                            "None"
+                        } else {
+                            &text
                         };
                         let _ = writeln!(out, "{pad}- {label}: {text}");
                     }

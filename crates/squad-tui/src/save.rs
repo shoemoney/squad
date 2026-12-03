@@ -332,86 +332,12 @@ fn run_meta(
     prompt: &str,
     partial: bool,
 ) -> ResultMeta {
-    let mut members = std::collections::BTreeSet::new();
-    let mut listed = std::collections::BTreeSet::new();
-    let mut rounds = None;
-    let mut judge = None;
-    let mut cost = None::<f64>;
-    let mut date = None;
-    for event in &session.snapshot.events {
-        match &event.content {
-            EnvelopePayload::ContestPreflight(p) if p.contest_id == id => {
-                listed.extend(p.participants.iter().map(ToString::to_string));
-                rounds = rounds.or(p.settings.get("rounds").and_then(|r| r.as_u64()));
-            }
-            EnvelopePayload::TournamentPreflight(t) if t.base.contest_id == id => {
-                listed.extend(t.base.participants.iter().map(ToString::to_string));
-                rounds = Some(u64::from(t.total_rounds));
-            }
-            EnvelopePayload::DebateSetup(d) if d.debate_id == id => {
-                listed.extend(d.solutions.iter().map(|s| s.nick.to_string()));
-            }
-            EnvelopePayload::CrosscheckSetup(c) if c.contest_id == id => {
-                listed.extend(c.participants.iter().map(ToString::to_string));
-            }
-            EnvelopePayload::DebateState(d)
-            | EnvelopePayload::ContestState(ContestState::Debate(d))
-                if d.debate_id == id =>
-            {
-                rounds = Some(u64::from(d.total_rounds));
-            }
-            _ => {}
-        }
-        let EnvelopePayload::UsageRecord(usage) = &event.content else {
-            continue;
-        };
-        if usage.contest_id != Some(id) {
-            continue;
-        }
-        match &event.base.sender {
-            Actor::Member(nick) => {
-                members.insert(nick.to_string());
-            }
-            Actor::Judge => judge = Some(usage.model.to_string()),
-            _ => {}
-        }
-        if let Some(c) = usage
-            .usage
-            .as_ref()
-            .and_then(|u| u.cost_usd)
-            .or(usage.estimated_cost_usd)
-        {
-            *cost.get_or_insert(0.0) += c;
-        }
-        date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
+    let mut meta = result::metadata(&session.snapshot.events, id, kind, prompt, partial);
+    if session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::TournamentSetup(s) if s.contest_id == id && s.jury == TournamentJury::Peers)) {
+        meta.cost_usd = peer::cost(&session.snapshot.events, id);
+        meta.judge = Some("Entrants (peer voting)".into());
     }
-    if session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentSetup(s) if s.contest_id==id && s.jury==TournamentJury::Peers)) {
-        cost=peer::cost(&session.snapshot.events,id);
-        judge = Some("Entrants (peer voting)".into());
-    }
-    let label = {
-        let label = squad_protocol::human::label(&kind);
-        let mut chars = label.chars();
-        chars
-            .next()
-            .map(|c| c.to_uppercase().to_string() + chars.as_str())
-            .unwrap_or_default()
-    };
-    ResultMeta {
-        label,
-        scope: mode_name(kind),
-        topic: prompt.to_owned(),
-        partial,
-        members: if members.is_empty() { listed } else { members }
-            .into_iter()
-            .collect(),
-        judge,
-        rounds: rounds.and_then(|r| u32::try_from(r).ok()),
-        cost_usd: cost,
-        date,
-        session_id: None,
-        contest_id: Some(id.to_string()),
-    }
+    meta
 }
 
 pub(crate) fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
@@ -431,6 +357,8 @@ fn write_all(mut file: std::fs::File, markdown: &str) -> std::io::Result<()> {
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.
 pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result<PathBuf> {
+    let directory = std::path::absolute(dir)?;
+    let dir = directory.as_path();
     let mut n = next_number(dir, slug, "md");
     loop {
         let path = dir.join(format!("{slug}-{n}.md"));
@@ -447,6 +375,8 @@ pub fn write_numbered(dir: &Path, slug: &str, markdown: &str) -> std::io::Result
 /// An explicit destination is used as given; an existing file is refused with the
 /// next free numbered name as a suggestion.
 pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
+    let absolute = std::path::absolute(path)?;
+    let path = absolute.as_path();
     match create_new(path) {
         Ok(file) => {
             write_all(file, markdown)?;
@@ -523,6 +453,16 @@ pub struct SavedResult {
     pub path: PathBuf,
     pub markdown: String,
     pub acknowledgement: String,
+}
+impl SavedResult {
+    pub fn location(&self) -> String {
+        let path = crate::startup::tidy_path(&self.path);
+        if self.path.is_file() {
+            path
+        } else {
+            format!("{path} (file missing; use /save to save a fresh copy here)")
+        }
+    }
 }
 /// Structured save completion used by guided chaining; no parsing of UI notices.
 async fn prepare_artifact(
@@ -651,7 +591,7 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
     let lookup = job.clone();
     let existing = tokio::task::spawn_blocking(move || {
         let contest = lookup.meta.contest_id.as_ref()?;
-        let marker = format!("- **Contest ID:** `{contest}`");
+        let marker = format!("Reference: `/export {} {contest}`", lookup.meta.scope);
         let prefix = slug(&lookup.prompt);
         let suffix = match lookup.kind {
             Some(ContestKind::BlowItUp) => Some("-blown-up"),

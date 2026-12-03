@@ -18,6 +18,17 @@ pub fn run(
 ) -> Result<(), squad_core::room::RoomError> {
     let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
     if let Some(path) = &args.output {
+        let markdown = squad_core::export::saved_document(
+            &squad_core::export::StoreExportSource::new(data_dir.join("squad.db")),
+            args.scope.clone(),
+            args.id,
+        )
+        .map_err(|error| {
+            squad_core::room::RoomError::new(
+                squad_protocol::ErrorCode::INVALID_REFERENCE,
+                error.to_string(),
+            )
+        })?;
         write_private(path, markdown.as_bytes()).map_err(|_| {
             squad_core::room::RoomError::new(
                 squad_protocol::ErrorCode::DATA_DIR_NOT_WRITABLE,

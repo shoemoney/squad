@@ -386,6 +386,14 @@ fn escape_nonliteral_html(markdown: &str) -> String {
 /// Unknown references get stable generated labels; known titles are resolved by
 /// the typed mode projection before reaching this boundary.
 pub(super) fn document(markdown: &str) -> String {
+    document_with_references(markdown, true)
+}
+
+pub(super) fn saved_document(markdown: &str) -> String {
+    document_with_references(markdown, false)
+}
+
+fn document_with_references(markdown: &str, include_identity_map: bool) -> String {
     let markdown = markdown.replace("## Appendix: evidence and provenance", "## Run details");
     let (body, details) = partition_details(&markdown);
     let mut original_answers = Vec::new();
@@ -476,8 +484,10 @@ pub(super) fn document(markdown: &str) -> String {
         output.push_str("\n## Run details\n\n");
         output.push_str(narrow_tables(&escape_nonliteral_html(&details)).trim());
         output.push('\n');
-        for (id, label) in references {
-            let _ = writeln!(output, "- {label}: `{id}`");
+        if include_identity_map {
+            for (id, label) in references {
+                let _ = writeln!(output, "- {label}: `{id}`");
+            }
         }
         let plain: Vec<_> = quoted
             .iter()
@@ -499,7 +509,9 @@ pub(super) fn document(markdown: &str) -> String {
             })
             .collect();
         if !blocks.is_empty() || (!plain.is_empty() && plain.len() <= 8) {
-            output.push_str("\n### Verbatim source\n\n");
+            if !details.lines().any(|line| line == "### Verbatim source") {
+                output.push_str("\n### Verbatim source\n\n");
+            }
             for source in blocks {
                 let raw = source.lines().skip(1).collect::<Vec<_>>();
                 let raw = raw
@@ -530,8 +542,14 @@ pub(super) fn document(markdown: &str) -> String {
                         }
                         output.push_str("\nExact source (optional evidence):\n\n");
                         verbatim(&mut output, source);
+                    } else if include_identity_map {
+                        if source.trim_start().starts_with("- ") {
+                            let _ = writeln!(output, "{source}");
+                        } else {
+                            let _ = writeln!(output, "- {source}");
+                        }
                     } else {
-                        let _ = writeln!(output, "- {source}");
+                        verbatim(&mut output, source);
                     }
                 }
             }

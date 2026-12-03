@@ -105,3 +105,24 @@ fn terminal_report_names_options_and_criteria_in_every_comparison() {
     let legacy = squad_core::export::decide::report_text(&report);
     assert!(legacy.contains("Winner: Option 1") && !legacy.contains("internal-option-"));
 }
+
+#[test]
+fn failed_decide_states_partial_status_before_its_computed_winner() {
+    let full = "# Decide\n\nStatus: failed\n\nWinner: Markdown\nrobust · margin 2.00 points · 3 members rank the leader first.\n\n| Option | Total points |\n|---|---:|\n| Markdown | 8.00 |\n";
+    let document = squad_core::export::result::render(
+        full,
+        squad_protocol::ContestKind::Decide,
+        &squad_core::export::result::ResultMeta {
+            label: "Decide".into(),
+            scope: "decide".into(),
+            topic: "Choose storage".into(),
+            ..Default::default()
+        },
+    );
+    assert!(
+        document.starts_with("# Partial result — Decide: Choose storage\n"),
+        "{document}"
+    );
+    assert!(document.contains("The final judge explanation is missing."));
+    assert!(document.contains("Winner: Markdown"));
+}

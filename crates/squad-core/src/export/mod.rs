@@ -138,13 +138,15 @@ pub fn export(
             EnvelopePayload::UserMessage(message)
                 if scope == ExportScope::Room || message.contest_id.or(message.debate_id) == id =>
             {
-                Some(message.input.text.as_str())
+                saved_followup_source(message.input.text.as_str())
+                    .is_none()
+                    .then_some(message.input.text.as_str())
             }
             _ => None,
         })
         .collect::<BTreeSet<_>>();
     if !originals.is_empty() {
-        output.push_str("\n### Verbatim source\n\n");
+        output.push_str("\n### Verbatim user input\n\n");
         for source in originals {
             readable::verbatim(&mut output, source);
         }
@@ -160,6 +162,85 @@ pub fn export_offline(
 ) -> Result<String, ExportError> {
     export(source, scope, id)
 }
+/// Standalone document for file output. Both interfaces use the same result
+/// builder; the full event/archive export remains available to machine callers.
+pub fn saved_document(
+    source: &impl ExportSource,
+    scope: ExportScope,
+    id: Option<ContestId>,
+) -> Result<String, ExportError> {
+    let snapshot = source.snapshot()?;
+    struct Frozen(ExportSnapshot);
+    impl ExportSource for Frozen {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let full = export(&Frozen(snapshot.clone()), scope.clone(), id)?;
+    let Some(kind) = scope_kind(&scope) else {
+        return Ok(full);
+    };
+    let id = id.ok_or(ExportError::ContestIdRequired)?;
+    let key = match kind {
+        ContestKind::Rank => "criterion",
+        ContestKind::Forge | ContestKind::Debugging => "brief",
+        ContestKind::Decide => "decision",
+        ContestKind::Negotiate => "ourSide",
+        ContestKind::Readback => "spec",
+        ContestKind::BlowItUp | ContestKind::NegativeNancy => "target",
+        ContestKind::BassAckwardsPrd => "endResult",
+        ContestKind::Tune => "prompt",
+        _ => "question",
+    };
+    let mut topic = None;
+    let mut partial = false;
+    for event in &snapshot.events {
+        if contest_id(&event.content) != Some(id) {
+            continue;
+        }
+        let value = serde_json::to_value(event).map_err(|_| ExportError::InvalidSnapshot)?;
+        let payload = &value["payload"];
+        if value["kind"]
+            .as_str()
+            .is_some_and(|kind| kind.ends_with(".setup"))
+        {
+            topic = payload["settings"][key]
+                .as_str()
+                .or_else(|| payload["topicText"].as_str())
+                .or_else(|| payload["prompt"].as_str())
+                .or_else(|| payload["focus"].as_str())
+                .or_else(|| payload["initialPlan"].as_str())
+                .or_else(|| payload["plan"].as_str())
+                .or_else(|| payload["plan"]["text"].as_str())
+                .or_else(|| payload["brief"]["observation"].as_str())
+                .or_else(|| payload[key].as_str())
+                .map(str::to_owned)
+                .or(topic);
+        }
+        if value["kind"]
+            .as_str()
+            .is_some_and(|kind| kind.ends_with(".state"))
+        {
+            let state = payload["state"]
+                .as_str()
+                .or_else(|| payload["status"].as_str())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            partial = ["fail", "stop", "cancel", "expire", "reject"]
+                .iter()
+                .any(|part| state.contains(part));
+        }
+    }
+    let meta = result::metadata(
+        &snapshot.events,
+        id,
+        kind,
+        topic.as_deref().unwrap_or_else(|| kind.as_str()),
+        partial,
+    );
+    Ok(result::render(&full, kind, &meta))
+}
+
 fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
     Some(match scope {
         ExportScope::Debate => ContestKind::Debate,
@@ -202,7 +283,6 @@ fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportE
 
 /// Render only accepted human-visible fields. Input order is canonicalized by cursor.
 fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
-    use unicode_segmentation::UnicodeSegmentation;
     let first = text
         .lines()
         .find(|line| !line.trim().is_empty())
@@ -211,11 +291,65 @@ fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
     if first.is_empty() {
         return format!("{kind} {number}");
     }
-    let bounded = first.graphemes(true).take(64).collect::<String>();
-    if bounded == first && text.lines().count() == 1 {
+    if text.lines().count() == 1 {
         return first;
     }
-    format!("{kind} {number}: {bounded}…")
+    format!("{kind} {number}: {first}")
+}
+
+fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> Option<String> {
+    let source = saved_followup_source(input.text.as_str())?;
+    let display = followup_display(input, events)?;
+    let content = resolve_saved_followup(&source, |id| {
+        events
+            .iter()
+            .find(|event| event.base.id == id)
+            .map(|event| event.content.clone())
+    })
+    .ok()?;
+    let mut findings = BTreeMap::new();
+    for finding in &content.findings {
+        if let Ok(value) = serde_json::from_str::<serde_json::Value>(finding)
+            && let (Some(id), Some(title)) =
+                (value["id"].as_str(), value["detail"]["title"].as_str())
+        {
+            findings.insert(id.to_owned(), title.to_owned());
+        }
+    }
+    let plan = readable_material(&content.plan)
+        .lines()
+        .map(|line| {
+            if let Some((id, disposition)) = line
+                .trim()
+                .strip_prefix('[')
+                .and_then(|line| line.split_once(']'))
+                && let Some(title) = findings.get(id)
+            {
+                format!("{title}:{}", disposition)
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut rows = display
+        .rows
+        .into_iter()
+        .take(content.findings.len())
+        .collect::<Vec<_>>();
+    rows.push(format!(
+        "Original question: {}",
+        readable_material(&content.question)
+    ));
+    rows.push(format!("Saved plan:\n{plan}"));
+    for (i, entry) in content.final_entries.iter().enumerate() {
+        rows.push(format!(
+            "Final entry {}:\n{}",
+            i + 1,
+            readable_material(entry)
+        ));
+    }
+    Some(format!("{}\n\n{}", display.message, rows.join("\n")))
 }
 
 pub fn render(
@@ -231,7 +365,7 @@ pub fn render(
         let Some(display) = followup_display(&m.input, &snapshot.events) else {
             continue;
         };
-        let material = format!("{}\n\n{}", display.message, display.rows.join("\n"));
+        let material = followup_document(&m.input, &snapshot.events).unwrap_or(display.message);
         let contest = m
             .contest_id
             .or(m.debate_id)
@@ -1399,7 +1533,7 @@ pub mod bass_ackwards_prd;
 
 /// Durable destination, independent of the process working directory.
 pub fn export_dir(data_dir: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
-    let path = data_dir.join("exports");
+    let path = std::path::absolute(data_dir)?.join("exports");
     let mut builder = std::fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
