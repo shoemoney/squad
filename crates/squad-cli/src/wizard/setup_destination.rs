@@ -104,10 +104,8 @@ pub(super) async fn choose(
         if let Some(open) = &mut help {
             match event {
                 Event::Paste(text) => open.paste(&text),
-                Event::Key(key) => {
-                    if open.key(&key) {
-                        help = None;
-                    }
+                Event::Key(key) if open.key(&key) => {
+                    help = None;
                 }
                 _ => {}
             }

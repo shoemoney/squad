@@ -55,6 +55,7 @@ pub struct Guidance {
     pub selected: usize,
     selections: [usize; 3],
     explicit_start: bool,
+    initial_admission: Option<(squad_protocol::EventId, squad_protocol::ContestKind)>,
     pub enabled: bool,
     saved_enabled: bool,
     pub answered_offer: bool,
@@ -69,6 +70,7 @@ impl Default for Guidance {
             selected: 0,
             selections: [0; 3],
             explicit_start: false,
+            initial_admission: None,
             enabled: true,
             saved_enabled: true,
             answered_offer: false,
@@ -130,6 +132,80 @@ impl Guidance {
     }
 }
 impl App {
+    pub(crate) fn track_guided_initial_admission(&mut self, request: &squad_protocol::Request) {
+        use squad_protocol::{ContestKind, ParsedInput, Request};
+        self.guided.initial_admission = None;
+        let Some((_, mode, _, _)) = &self.guided.admission_origin else {
+            return;
+        };
+        let Ok(origin_kind) =
+            serde_json::from_value::<ContestKind>(serde_json::json!(mode.trim_start_matches('$')))
+        else {
+            return;
+        };
+        let (Request::UserMessage { parsed, .. }
+        | Request::FreshMessage { parsed, .. }
+        | Request::QuestionStart { parsed, .. }) = request
+        else {
+            return;
+        };
+        let kind = match parsed {
+            ParsedInput::Tune { .. } => ContestKind::Tune,
+            ParsedInput::BassAckwardsPrd { .. } => ContestKind::BassAckwardsPrd,
+            ParsedInput::Forge { .. } => ContestKind::Forge,
+            ParsedInput::Forecast { .. } => ContestKind::Forecast,
+            ParsedInput::Decide { .. } => ContestKind::Decide,
+            ParsedInput::Negotiate { .. } => ContestKind::Negotiate,
+            ParsedInput::BlowItUp { .. } => ContestKind::BlowItUp,
+            ParsedInput::NegativeNancy { .. } => ContestKind::NegativeNancy,
+            ParsedInput::Readback { .. } => ContestKind::Readback,
+            ParsedInput::Debugging { .. } => ContestKind::Debugging,
+            ParsedInput::Trace { .. } => ContestKind::Trace,
+            ParsedInput::Rank { .. } => ContestKind::Rank,
+            ParsedInput::Debate { .. } => ContestKind::Debate,
+            ParsedInput::QuestionFirst { mode, .. } => match mode {
+                squad_protocol::parser::QuestionFirstMode::Debate => ContestKind::Debate,
+                squad_protocol::parser::QuestionFirstMode::Grill => ContestKind::Grill,
+            },
+            ParsedInput::Tournament { .. } => ContestKind::Tournament,
+            ParsedInput::Grill { .. } => ContestKind::Grill,
+            ParsedInput::Census { .. } => ContestKind::Census,
+            ParsedInput::Crosscheck { .. } => ContestKind::Crosscheck,
+            ParsedInput::Survey { .. } => ContestKind::Survey,
+            ParsedInput::Probe { .. } => ContestKind::Probe,
+            _ => return,
+        };
+        if kind == origin_kind {
+            self.guided.initial_admission = Some((squad_core::router::request_id(request), kind));
+        }
+    }
+    pub(crate) fn acknowledge_guided_initial_admission(
+        &mut self,
+        result: &squad_protocol::RequestResult,
+    ) -> bool {
+        use squad_protocol::{ContestKind, PendingPreflight, RequestResult};
+        let (RequestResult::PendingConfirmation { request_id, .. }
+        | RequestResult::Accepted { request_id, .. }
+        | RequestResult::Rejected { request_id, .. }) = result
+        else {
+            return false;
+        };
+        let Some((expected_id, expected_kind)) = self.guided.initial_admission else {
+            return false;
+        };
+        if *request_id != expected_id {
+            return false;
+        }
+        self.guided.initial_admission = None;
+        let RequestResult::PendingConfirmation { preflight, .. } = result else {
+            return false;
+        };
+        let kind = match preflight {
+            PendingPreflight::Debate(_) => ContestKind::Debate,
+            PendingPreflight::Contest(plan) => plan.kind,
+        };
+        expected_kind == kind
+    }
     pub(crate) fn compact_start_menu(&self) -> bool {
         !self.guided.enabled
             || (!self.guided.explicit_start

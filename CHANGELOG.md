@@ -47,6 +47,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Keep exact guided admission reviews forward after model repair, including question-first modes, while unrelated native confirmations retain cancellation as the default.
+
 - Require free-first model setup for keyed first launches and key-only/null input files; offer session-only or an explicit writable destination before scanning.
 - Quote and dispatch the same frozen scan catalog, including each paid role, readiness repair and request fee; skip unavailable or unpriced bindings without generation calls.
 

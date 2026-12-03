@@ -526,6 +526,7 @@ impl App {
                     &self.session,
                 ));
             self.track_prd_admission(&request);
+            self.track_guided_initial_admission(&request);
             self.session.begin_request(&request);
             self.pending = Some(request);
             self.awaiting_ack = true;
@@ -710,6 +711,7 @@ impl App {
         } else {
             None
         };
+        let guided_initial_review = self.acknowledge_guided_initial_admission(&result);
         self.session.note_result(&result);
         if matches!(&result, RequestResult::Rejected { .. }) {
             self.observe_prd_refusal();
@@ -795,10 +797,13 @@ impl App {
             } => {
                 // A genuine second review stays forward only for the exact
                 // followup already approved. Native/unrelated plans keep No.
-                self.recovery_review = self.followup_review_matches(request_id, &preflight);
+                self.recovery_review =
+                    guided_initial_review || self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
-                self.notice = Some(if self.recovery_review {
+                self.notice = Some(if guided_initial_review {
+                    "Review this guided request and its frozen limits · Enter/y confirms (selected) · Esc/n cancels".into()
+                } else if self.recovery_review {
                     "Review the changed frozen stage plan · Enter/y confirms (selected) · Esc/n cancels".into()
                 } else {
                     bindings::admission_hint()

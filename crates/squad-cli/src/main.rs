@@ -401,13 +401,13 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         }
         // A credential-only file is not roster consent. Carry its accepted
         // credential in memory while starting the fresh model-choice flow.
-        if first_model_setup && let Ok(accepted) = &config {
-            if let Ok(header) = accepted.openrouter_api_key.authorization_header()
-                && let Ok(value) = header.to_str()
-                && let Some(key) = value.strip_prefix("Bearer ")
-            {
-                environment.insert("OPENROUTER_API_KEY".into(), key.to_owned());
-            }
+        if first_model_setup
+            && let Ok(accepted) = &config
+            && let Ok(header) = accepted.openrouter_api_key.authorization_header()
+            && let Ok(value) = header.to_str()
+            && let Some(key) = value.strip_prefix("Bearer ")
+        {
+            environment.insert("OPENROUTER_API_KEY".into(), key.to_owned());
         }
         let saved = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start setup runtime.")?
