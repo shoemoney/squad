@@ -20,22 +20,24 @@ env:
   CARGO_TERM_COLOR: always
   OPENROUTER_API_KEY: ''
   CARGO_BUILD_JOBS: '4'
-  # Each room fixture already runs multiple workers. Keep fixture fan-out
-  # within the quota-limited runner. Completion budgets are scaled below.
+  # Rust harnesses stay serial; Nextest has two process slots per runner.
+  # Each of the two OS partitions runs exactly once; no retries.
   RUST_TEST_THREADS: '1'
-  NEXTEST_TEST_THREADS: '1'
+  NEXTEST_TEST_THREADS: '2'
 
 jobs:
   rust:
     strategy:
       fail-fast: false
       matrix:
+        os: [macos-latest, ubuntu-latest]
+        partition: [1, 2]
         include:
           - os: macos-latest
             runner_variable: CI_MACOS_RUNNER
           - os: ubuntu-latest
             runner_variable: CI_LINUX_RUNNER
-    name: rust (${{ matrix.os }})
+    name: rust (${{ matrix.os }}, ${{ matrix.partition }}/2)
     # Public PR code stays on hosted machines, including same-repository PRs.
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
     env:
@@ -51,23 +53,37 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/squad-ci/data" "$RUNNER_TEMP/squad-ci/config"
           printf 'SQUAD_DATA_DIR=%s\nXDG_CONFIG_HOME=%s\n' "$RUNNER_TEMP/squad-ci/data" "$RUNNER_TEMP/squad-ci/config" >> "$GITHUB_ENV"
+      - name: Bound persistent build storage
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: ./scripts/ci-prune-target.sh
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Ensure cargo-nextest
         run: ./scripts/ci-ensure-nextest.sh
+      - name: Verify exact test partition coverage
+        run: |
+          mkdir -p ci-evidence
+          cargo nextest list --workspace --locked --profile ci --message-format json > ci-evidence/reference.json
+          for partition in 1 2; do
+            cargo nextest list --workspace --locked --profile ci --partition "count:$partition/2" --message-format json > "ci-evidence/partition-$partition.json"
+          done
+          python3 scripts/ci-test-inventory.py --reference ci-evidence/reference.json --partition ci-evidence/partition-1.json --partition ci-evidence/partition-2.json --output-dir ci-evidence
       - name: Nextest
-        run: cargo nextest run --workspace --locked --profile ci
+        run: cargo nextest run --workspace --locked --profile ci --partition count:${{ matrix.partition }}/2 2>&1 | tee ci-evidence/nextest.log
+      - name: Save test coverage evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-inventory-${{ matrix.os }}-${{ matrix.partition }}
+          path: ci-evidence
+          retention-days: 14
       - name: Documentation tests
         run: cargo test --workspace --doc --locked
       - name: Prune self-hosted build artifacts
         if: ${{ always() && runner.environment == 'self-hosted' }}
-        run: |
-          cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
-          if [[ -x "$cargo_bin" ]]; then
-            "$cargo_bin" clean --offline
-          fi
+        run: ./scripts/ci-prune-target.sh
 
   shellcheck:
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
@@ -110,11 +126,7 @@ jobs:
         run: ./scripts/test-setup-doctor.sh
       - name: Prune self-hosted build artifacts
         if: ${{ always() && runner.environment == 'self-hosted' }}
-        run: |
-          cargo_bin="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
-          if [[ -x "$cargo_bin" ]]; then
-            "$cargo_bin" clean --offline
-          fi
+        run: ./scripts/ci-prune-target.sh
 
   setup-containers:
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
