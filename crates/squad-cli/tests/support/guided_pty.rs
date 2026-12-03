@@ -1019,9 +1019,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         });
         if pty.contents().contains("Switch to expert mode?") {
             pty.send(b"\r");
-            pty.wait_for("normal start after guidance preference", |s| {
-                normal_idle_room(s)
-            });
+            pty.wait_for("normal start after guidance preference", normal_idle_room);
         }
         pty.send(b"\x03");
         assert_eq!(pty.wait_exit().exit_code(), 0);
@@ -1321,7 +1319,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
     });
     if resumed.contents().contains("Switch to expert mode?") {
         resumed.send(b"\r");
-        resumed.wait_for("normal start", |s| normal_idle_room(s));
+        resumed.wait_for("normal start", normal_idle_room);
     }
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);
