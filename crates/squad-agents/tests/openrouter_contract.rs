@@ -9,10 +9,7 @@ use std::{
     time::Duration,
 };
 use tokio_util::sync::CancellationToken;
-use wiremock::{
-    Mock, MockServer, ResponseTemplate,
-    matchers::{method, path},
-};
+use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
 
 const KEY: &str = "planted-provider-key-789";
 fn request() -> ChatRequest {

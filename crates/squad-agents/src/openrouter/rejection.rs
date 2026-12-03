@@ -65,7 +65,8 @@ impl TransportError {
 }
 impl OpenRouterClient {
     fn sanitize_error(&self, text: &str, multiline: bool) -> String {
-        let credential = self.authorization.to_str().unwrap_or_default();
+        let credential = String::from_utf8_lossy(self.authorization.as_bytes());
+        let credential = credential.as_ref();
         let key = credential.strip_prefix("Bearer ").unwrap_or(credential);
         let mut text = text.to_owned();
         for secret in [credential, key] {
@@ -103,6 +104,43 @@ impl OpenRouterClient {
                 .collect()
         }
     }
+    fn redact_diagnostic(&self, value: &Value, depth: u8) -> Value {
+        if depth >= 16 {
+            return Value::String("[diagnostic nesting limit]".into());
+        }
+        match value {
+            Value::Object(fields) => Value::Object(
+                fields
+                    .iter()
+                    .map(|(key, value)| {
+                        (
+                            self.sanitize_error(key, false),
+                            self.redact_diagnostic(value, depth + 1),
+                        )
+                    })
+                    .collect(),
+            ),
+            Value::Array(values) => Value::Array(
+                values
+                    .iter()
+                    .map(|v| self.redact_diagnostic(v, depth + 1))
+                    .collect(),
+            ),
+            Value::String(text) => {
+                // Decode nested provider JSON before redacting, including Unicode
+                // escapes and strings escaped more than once by error wrappers.
+                let parsed = serde_json::from_str::<Value>(text).ok();
+                if let Some(parsed) =
+                    parsed.filter(|v| v.is_object() || v.is_array() || v.is_string())
+                {
+                    Value::String(self.redact_diagnostic(&parsed, depth + 1).to_string())
+                } else {
+                    Value::String(self.sanitize_error(text, true))
+                }
+            }
+            other => other.clone(),
+        }
+    }
     pub(super) fn provider_error(
         &self,
         value: &Value,
@@ -138,18 +176,61 @@ impl OpenRouterClient {
             .or(nested_string.as_deref())
             .filter(|s| !s.trim().is_empty())
             .or(outer);
-        let message = self.sanitize_error(reason.unwrap_or(raw), false);
+        let redacted_reason =
+            self.redact_diagnostic(&Value::String(reason.unwrap_or(raw).to_owned()), 0);
+        let message = self.sanitize_error(redacted_reason.as_str().unwrap_or_default(), false);
         let kind = ProviderFailureKind::classify(status, error, &message);
         TransportError::Failure {
             kind,
             status,
             // A simple error's metadata/headers have no diagnostic value.
             raw: if nested.is_some() || error.get("metadata").is_some() {
-                self.sanitize_error(raw, true)
+                self.sanitize_error(&self.redact_diagnostic(value, 0).to_string(), true)
             } else {
                 message.clone()
             },
             message,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn unicode_and_json_escaped_credentials_are_redacted_without_header_to_str() {
+        for key in ["planted-key-é", "planted-key-\"quoted\\"] {
+            let client = OpenRouterClient::new("http://127.0.0.1:1/", key).unwrap();
+            let nested = json!({"error":{"message":format!("Provider echoed {key}")}}).to_string();
+            let value = json!({"error":{"code":502,"message":format!("Rejected {key}"),"metadata":{"raw":nested}}});
+            let error = client.provider_error(&value, None, &value.to_string());
+            for text in [
+                format!("{error}"),
+                format!("{error:?}"),
+                error.provider_raw().unwrap().into(),
+                error.provider_reason().unwrap().into(),
+            ] {
+                assert!(!text.contains(key));
+                let encoded = serde_json::to_string(key).unwrap();
+                assert!(!text.contains(&encoded[1..encoded.len() - 1]));
+            }
+            assert!(error.provider_reason().unwrap().contains("[REDACTED]"));
+            let raw: Value = serde_json::from_str(error.provider_raw().unwrap()).unwrap();
+            let nested: Value = serde_json::from_str(
+                raw.pointer("/error/metadata/raw")
+                    .unwrap()
+                    .as_str()
+                    .unwrap(),
+            )
+            .unwrap();
+            assert!(
+                !nested
+                    .pointer("/error/message")
+                    .unwrap()
+                    .as_str()
+                    .unwrap()
+                    .contains(key)
+            );
         }
     }
 }

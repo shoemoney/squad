@@ -1292,7 +1292,10 @@ fn allocate(
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
         let parameters: Vec<String> = serde_json::from_str(&params_json)?;
-        let frozen = json!({"singleAttempt":ordinal==4,"data":data,"prompt":p.settings["prompts"][name],"contextLength":length,"outputLimit":output.unwrap_or(65536),"visibleTokens":if ordinal==1{2048}else{4096},"supportsStructuredOutput":["response_format","structured_outputs"].iter().all(|key|parameters.iter().any(|p|p==key)),"supportsReasoning":parameters.iter().any(|p|p=="reasoning")});
+        let supports_structured_output = ["response_format", "structured_outputs"]
+            .iter()
+            .all(|key| parameters.iter().any(|p| p == key));
+        let frozen = json!({"singleAttempt":ordinal==4,"data":data,"prompt":p.settings["prompts"][name],"contextLength":length,"outputLimit":output.unwrap_or(65536),"visibleTokens":if ordinal==1{2048}else{4096},"supportsStructuredOutput":supports_structured_output,"supportsReasoning":parameters.iter().any(|p|p=="reasoning")});
         let boundary = squad_store::history::project(
             tx,
             &HistoryProjection {
