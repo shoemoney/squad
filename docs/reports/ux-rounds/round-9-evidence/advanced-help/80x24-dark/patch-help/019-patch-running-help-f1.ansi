@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mErrors and recovery[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m Call limits                                                                  [1m[38;2;255;210;63m┃
+┃[0m Model: each model has up to 5 min                                            [1m[38;2;255;210;63m┃
+┃[0m Each attempt: up to 300 s total; first visible output within 300 s. Before   [1m[38;2;255;210;63m┃
+┃[0m any response: stop after 90 s of silence. After a response: stop after 30 s  [1m[38;2;255;210;63m┃
+┃[0m without provider activity.                                                   [1m[38;2;255;210;63m┃
+┃[0m F7 opens call details; Esc closes help.                                      [1m[38;2;255;210;63m┃
+┃[0m Read the diagnostic before retrying. Only failed ordinary replies that have  [1m[38;2;255;210;63m┃
+┃[0m not been retried offer t; cancelled replies: send again (Up recalls it);     [1m[38;2;255;210;63m┃
+┃[0m contest work: wait while it runs, or rerun after it ends; /help lists        [1m[38;2;255;210;63m┃
+┃[0m recovery topics.                                                             [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m Esc: Back one step; press twice to stop a contest                            [1m[38;2;255;210;63m┃
+┃[0m F6: Focus                                                                    [1m[38;2;255;210;63m┃
+┃[0m /help: Open contextual help                                                  [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mIf this went wrong[0m                                                           [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Errors and recovery · / search · Tab index                          [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 32 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+[0m[38;2;145;149;157mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands
