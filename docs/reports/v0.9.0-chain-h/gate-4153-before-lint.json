@@ -1,0 +1,23 @@
+{
+  "branch": "fix/v0.9.0-chain-h",
+  "source": "4153420a83aa1aba0b51d508ff57b5a1eec84141",
+  "integration": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
+  "started_utc": "2026-12-03 14:07:08 UTC",
+  "ended_utc": "2026-12-03 14:07:23 UTC",
+  "exit_status": 101,
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "lock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "lock_option": "--close",
+  "cargo_target_dir": "/data/cache/targets/chain-h",
+  "cargo_build_jobs": 6,
+  "tests": {
+    "passed": 0,
+    "failed": 0,
+    "ignored": 0
+  },
+  "result_groups": 0,
+  "raw_log_sha256": "46e7464938983ca7082816af6244c7cbb7af0cddac233c12453320fcf4363f09",
+  "stored_log_sha256": "46e7464938983ca7082816af6244c7cbb7af0cddac233c12453320fcf4363f09",
+  "omitted_lines": 0,
+  "providers": "offline loopback fixtures only"
+}

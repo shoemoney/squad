@@ -126,7 +126,7 @@ squad --env-file /absolute/path/private/squad.conf \
   mcp --http 127.0.0.1:8790
 ```
 
-Squad generates a private bearer-token file, prints its token once on stderr and
+Squad generates a private bearer-token file, prints its path without the token and
 reuses the file on restart. Set `SQUAD_MCP_TOKEN` securely in the client environment.
 For automation, provision a private regular token file and add `--token-file FILE`.
 

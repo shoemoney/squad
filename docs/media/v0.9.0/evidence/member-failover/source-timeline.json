@@ -1,0 +1,92 @@
+{
+  "source_width": 1312,
+  "source_height": 900,
+  "raw_frame_count": 228,
+  "fps": 10,
+  "anchors": {
+    "cost": {
+      "raw_frame": 0,
+      "tape_line": 39,
+      "match_error": 0.1626984126984127,
+      "key_moment": false
+    },
+    "progress-01": {
+      "raw_frame": 60,
+      "tape_line": 44,
+      "match_error": 0.25117243867243866,
+      "key_moment": false
+    },
+    "progress-02": {
+      "raw_frame": 70,
+      "tape_line": 46,
+      "match_error": 0.30934343434343436,
+      "key_moment": false
+    },
+    "progress-03": {
+      "raw_frame": 80,
+      "tape_line": 48,
+      "match_error": 0.30952380952380953,
+      "key_moment": false
+    },
+    "progress-04": {
+      "raw_frame": 90,
+      "tape_line": 50,
+      "match_error": 0.3083513708513709,
+      "key_moment": false
+    },
+    "progress-05": {
+      "raw_frame": 100,
+      "tape_line": 52,
+      "match_error": 0.3079906204906205,
+      "key_moment": false
+    },
+    "progress-06": {
+      "raw_frame": 110,
+      "tape_line": 54,
+      "match_error": 0.3083513708513709,
+      "key_moment": false
+    },
+    "progress-07": {
+      "raw_frame": 120,
+      "tape_line": 56,
+      "match_error": 0.30844155844155846,
+      "key_moment": false
+    },
+    "progress-08": {
+      "raw_frame": 130,
+      "tape_line": 58,
+      "match_error": 0.3078102453102453,
+      "key_moment": false
+    },
+    "progress-09": {
+      "raw_frame": 140,
+      "tape_line": 60,
+      "match_error": 0.307449494949495,
+      "key_moment": false
+    },
+    "progress-10": {
+      "raw_frame": 150,
+      "tape_line": 62,
+      "match_error": 0.34613997113997114,
+      "key_moment": false
+    },
+    "progress-11": {
+      "raw_frame": 160,
+      "tape_line": 64,
+      "match_error": 0.2620851370851371,
+      "key_moment": false
+    },
+    "progress-12": {
+      "raw_frame": 170,
+      "tape_line": 66,
+      "match_error": 52.36525974025974,
+      "key_moment": false
+    },
+    "tail": {
+      "raw_frame": 190,
+      "tape_line": 69,
+      "match_error": 0.13158369408369408,
+      "key_moment": false
+    }
+  }
+}

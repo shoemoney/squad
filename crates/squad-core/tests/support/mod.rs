@@ -54,7 +54,11 @@ impl Fixture {
             id: MODEL.into(),
             context_length: 131072,
             output_limit: 65536,
-            supported_parameters: vec!["reasoning".into()],
+            supported_parameters: vec![
+                "reasoning".into(),
+                "response_format".into(),
+                "structured_outputs".into(),
+            ],
             reasoning_efforts: vec!["low".into(), "high".into()],
             pricing: serde_json::json!({"prompt":"0", "completion":"0"}),
         };

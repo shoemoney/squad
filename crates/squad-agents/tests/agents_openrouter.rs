@@ -11,6 +11,53 @@ use tokio_util::sync::CancellationToken;
 use wiremock::ResponseTemplate;
 
 #[tokio::test]
+async fn reflected_credentials_never_leave_successful_provider_boundaries() {
+    let fake = fake::FakeOpenRouter::start().await;
+    let key = "sentinel-key-never-log";
+    let mut body = String::new();
+    for part in ["prefix sentinel-", "key-never-", "log suffix"] {
+        body.push_str(&fake::event(
+            json!({"choices": [{"delta": {"content": part}}]}),
+        ));
+    }
+    body.push_str(&fake::event(json!({"id": key, "citations": [{(key): key}], "choices": [{"delta": {}, "finish_reason": "stop"}]})));
+    body.push_str("data: [DONE]\n\n");
+    fake.completions(vec![
+        ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string(body),
+    ])
+    .await;
+    let events = client(&fake)
+        .stream(request(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert_eq!(visible(&events, 1), "prefix [REDACTED] suffix");
+    assert!(complete(&events, 1));
+    assert!(!format!("{events:?}").contains(key));
+
+    use wiremock::{
+        Mock,
+        matchers::{method, path},
+    };
+    let server = wiremock::MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/models"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({"data": [{(key): {"id": key}}]})),
+        )
+        .mount(&server)
+        .await;
+    let catalog = OpenRouterClient::new(&format!("{}/", server.uri()), key)
+        .unwrap()
+        .fetch_catalog()
+        .await
+        .unwrap();
+    assert!(!catalog.to_string().contains(key));
+    assert_eq!(catalog["data"][0]["[REDACTED]"]["id"], "[REDACTED]");
+}
+
+#[tokio::test]
 async fn ping_deadline_expires_only_when_the_clock_reaches_its_budget() {
     let (peer, _fragments) = fake::FragmentedPeer::controlled().await;
     let client = OpenRouterClient::new(&peer.base_url, "fake").unwrap();
@@ -42,6 +89,7 @@ fn request() -> ChatRequest {
         visible_ceiling: 2048,
         published_output_limit: 16384,
         supports_reasoning: true,
+        supports_structured_output: true,
         reasoning_effort: ReasoningEffort::Medium,
         reasoning_explicit: false,
         response_format: None,
@@ -98,7 +146,10 @@ async fn finish_reasons_terminal_usage_identity_and_reasoning_exclusion() {
         assert_eq!(bodies[0]["model"], fake::MODEL);
         assert_eq!(bodies[0]["max_tokens"], 6144);
         assert_eq!(bodies[0]["reasoning"], json!({"max_tokens": 4096}));
-        assert_eq!(bodies[0]["stream_options"]["include_usage"], true);
+        assert!(
+            bodies[0].get("stream_options").is_none(),
+            "usage is automatic; do not send deprecated usage switches"
+        );
     }
 }
 
@@ -259,7 +310,7 @@ async fn spin_until(mut ready: impl FnMut() -> bool) {
 }
 
 #[tokio::test]
-async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
+async fn retry_after_seconds_and_date_are_honored_without_real_sleep() {
     for (header, expected) in [
         ("12".to_owned(), Duration::from_secs(12)),
         ("0".to_owned(), Duration::from_secs(1)),
@@ -271,7 +322,6 @@ async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
             httpdate::fmt_http_date(std::time::SystemTime::now() + Duration::from_secs(30)),
             Duration::from_secs(30),
         ),
-        ("600".to_owned(), Duration::from_secs(60)),
     ] {
         let fake = fake::FakeOpenRouter::start().await;
         fake.completions(vec![
@@ -1537,4 +1587,45 @@ async fn rejected_requests_keep_nested_provider_reason_and_never_replay_http_or_
             assert_eq!(fake.captured_bodies().await.len(), 1);
         }
     }
+}
+
+#[tokio::test]
+async fn non_ascii_configured_credentials_are_redacted_from_successful_streams_and_json() {
+    let fake = fake::FakeOpenRouter::start().await;
+    let key = "fixture-sésame-🔑";
+    let client = OpenRouterClient::new(&fake.base_url(), key).unwrap();
+    let (prefix, suffix) = key.split_once('-').unwrap();
+    let mut body =
+        fake::event(json!({"choices":[{"delta":{"content":format!("prefix {prefix}-")}}]}));
+    body.push_str(&fake::event(
+        json!({"choices":[{"delta":{"content":format!("{suffix} suffix")}}]}),
+    ));
+    body.push_str(&fake::event(
+        json!({"id":key,"citations":[{(key):key}],"choices":[{"delta":{},"finish_reason":"stop"}]}),
+    ));
+    body.push_str("data: [DONE]\n\n");
+    fake.completions(vec![
+        ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string(body),
+    ])
+    .await;
+    let events = client
+        .stream(request(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert!(complete(&events, 1));
+    assert_eq!(visible(&events, 1), "prefix [REDACTED] suffix");
+    assert!(!format!("{events:?}").contains(key));
+    let json_fake = fake::FakeOpenRouter::start().await;
+    json_fake
+        .completions(vec![ResponseTemplate::new(200).set_body_json(
+            json!({"id":key,"choices":[{"message":{"content":key}}]}),
+        )])
+        .await;
+    let json_client = OpenRouterClient::new(&json_fake.base_url(), key).unwrap();
+    let value = json_client.probe_alias("~fixture/alias", 16).await.unwrap();
+    assert!(!value.to_string().contains(key));
+    assert_eq!(value["id"], "[REDACTED]");
+    assert_eq!(value["choices"][0]["message"]["content"], "[REDACTED]");
 }

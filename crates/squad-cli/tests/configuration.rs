@@ -64,7 +64,7 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     );
     assert!(text.contains(&format!("Configuration: PASS - {}", env_file.display())));
     assert!(text.contains("rounds: 10; grill rounds: 2; daily max USD: 150; judge model: ~anthropic/claude-fable-latest"));
-    assert!(text.contains("Credential presence: present"));
+    assert!(text.contains("Credential presence: PASS - present"));
     for variable in [
         "SQUAD_PERSONA_<NICK>",
         "SQUAD_REASONING_EFFORT_<NICK>",
@@ -211,7 +211,7 @@ fn file_selection_environment_precedence_and_relative_paths_reach_binary() {
 
     let output = invoke(root, &args, &[("OPENROUTER_API_KEY", "")]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).contains("Credential presence: missing"));
+    assert!(stdout(&output).contains("Credential presence: FAIL - missing"));
     let output = invoke(root, &args, &[("SQUAD_LOG_LEVEL", "invalid")]);
     assert_eq!(output.status.code(), Some(1));
     assert!(stdout(&output).contains(

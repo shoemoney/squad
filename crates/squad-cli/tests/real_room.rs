@@ -314,7 +314,7 @@ fn doctor_without_a_credential_runs_independent_checks() {
         .output()
         .unwrap();
     let text = String::from_utf8(result.stdout).unwrap();
-    assert!(text.contains("Credential presence: missing"));
+    assert!(text.contains("Credential presence: FAIL - missing"));
     assert!(text.contains("Data directory:"));
     assert!(text.contains("Accounting:") || text.contains("Daily accounting:"));
     // A missing credential is diagnosed, while the remaining checks still run.

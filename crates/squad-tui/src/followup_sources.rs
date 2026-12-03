@@ -173,7 +173,7 @@ impl App {
     }
     /// Match durable failed work to the canonical retained material and historical
     /// physical model. A reused nick with a new model remains eligible.
-    pub fn rebind_patch_retry(&self, source: &mut SavedFollowup) -> Result<(), String> {
+    fn patch_failure_history(&self, source: &SavedFollowup) -> std::collections::BTreeSet<String> {
         let events = &self.session.snapshot.events;
         let mut states = BTreeMap::new();
         let mut sources = BTreeMap::new();
@@ -202,13 +202,92 @@ impl App {
             .values()
             .filter(|work| work.status == WorkStatus::Failed)
         {
-            if sources
+            if !sources
                 .get(&work.trigger_event_id)
                 .is_some_and(|previous| source.same_patch_material(previous))
             {
-                failed.extend(models.get(&work.work_id).into_iter().flatten().copied());
+                continue;
             }
+            if let Some(recovery) = work
+                .error
+                .as_ref()
+                .and_then(|error| error.recovery.as_ref())
+                && let Some(model) = recovery
+                    .details
+                    .get("patchFailedModel")
+                    .and_then(|value| value.as_str())
+            {
+                failed.insert(model);
+            }
+            failed.extend(models.get(&work.work_id).into_iter().flatten().copied());
         }
+        failed.into_iter().map(str::to_owned).collect()
+    }
+    pub(crate) fn patch_automatic_stop_reason(&self, source: &SavedFollowup) -> Option<String> {
+        let events = &self.session.snapshot.events;
+        let sources: BTreeMap<_, _> = events
+            .iter()
+            .filter_map(|event| {
+                let EnvelopePayload::UserMessage(message) = &event.content else {
+                    return None;
+                };
+                saved_followup_source(message.input.text.as_str())
+                    .map(|source| (event.base.id, source))
+            })
+            .collect();
+        events
+            .iter()
+            .rev()
+            .find_map(|event| {
+                let EnvelopePayload::WorkState(work) = &event.content else {
+                    return None;
+                };
+                (work.status == WorkStatus::Failed
+                    && sources
+                        .get(&work.trigger_event_id)
+                        .is_some_and(|previous| source.same_patch_material(previous)))
+                .then_some(work)
+            })
+            .and_then(|work| {
+                let details = &work.error.as_ref()?.recovery.as_ref()?.details;
+                if let Some(stopped) = details
+                    .get("patchAutomaticStopModels")
+                    .and_then(|value| value.as_array())
+                {
+                    let failed = self.patch_failure_history(source);
+                    let stopped = stopped
+                        .iter()
+                        .filter_map(serde_json::Value::as_str)
+                        .collect::<std::collections::BTreeSet<_>>();
+                    let current = self
+                        .session
+                        .snapshot
+                        .models
+                        .iter()
+                        .filter(|model| matches!(model.nick, Actor::Member(_)))
+                        .map(|model| model.resolved_slug.as_str())
+                        .collect::<std::collections::BTreeSet<_>>();
+                    // Checkbox repair may keep only already-seated untried models.
+                    // A changed physical roster retires the old recommendation;
+                    // failed bindings remain excluded by their material history.
+                    if current != stopped && current.iter().any(|model| !failed.contains(*model)) {
+                        return None;
+                    }
+                }
+                details
+                    .get("patchAutomaticStop")?
+                    .as_str()
+                    .map(str::to_owned)
+            })
+    }
+    pub(crate) fn failed_patch_bindings(
+        &self,
+        source: &SavedFollowup,
+    ) -> std::collections::BTreeSet<String> {
+        self.patch_failure_history(source)
+    }
+    pub fn rebind_patch_retry(&self, source: &mut SavedFollowup) -> Result<(), String> {
+        let failed = self.patch_failure_history(source);
         if failed.is_empty() {
             return Ok(());
         }
@@ -841,7 +920,7 @@ mod prd_repeat_tests {
                     .unwrap()
                     .title
                     .join("\n")
-                    .contains("original source 9 words")
+                    .contains("original source word count: 9")
             );
         }
     }

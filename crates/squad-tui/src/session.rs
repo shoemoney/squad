@@ -17,6 +17,9 @@ use std::{
 };
 use tokio::sync::{broadcast, watch};
 
+mod prd_retirement;
+pub(crate) use prd_retirement::PrdStageRetirement;
+
 pub type RoomFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 #[derive(Debug, Clone, PartialEq)]
 pub struct RoomError {
@@ -447,6 +450,7 @@ impl Session {
         self.snapshot.participants = authoritative.participants;
         self.snapshot.preflights = authoritative.preflights;
         self.snapshot.cancelled_admissions = authoritative.cancelled_admissions;
+        self.retire_prd_preflights();
         self.snapshot.daily_spend = authoritative.daily_spend;
         self.snapshot.trophies = authoritative.trophies;
         self.snapshot.scoreboard = authoritative.scoreboard;
@@ -661,8 +665,9 @@ impl Session {
         {
             self.phase_notice = None;
         }
-        if crate::widgets::contest_status::outcome(&state)
-            == crate::widgets::contest_status::RunOutcome::Complete
+        if !matches!(&state, ContestState::BassAckwardsPrd(_))
+            && crate::widgets::contest_status::outcome(&state)
+                == crate::widgets::contest_status::RunOutcome::Complete
             && self
                 .error_payload
                 .as_ref()
@@ -2628,6 +2633,11 @@ impl Session {
             let report =
                 report.map(|(id, scope, kind)| (id, scope, kind, e.base.clone(), e.commit.clone()));
             self.snapshot.events.push(e);
+            self.retire_prd_preflights();
+            let scope = self.prd_stage_retirement();
+            if self.prd_error_retired(&scope) {
+                self.dismiss_error();
+            }
 
             if let Some((id, scope, kind, base, commit)) = report {
                 let source = squad_core::export::ExportSnapshot {

@@ -122,7 +122,7 @@ impl Respond for Script {
 pub fn catalog() -> Value {
     json!({"data": [{"id": MODEL, "name": "Fixture reasoner", "context_length": 32768,
         "top_provider": {"max_completion_tokens": 16384},
-        "supported_parameters": ["reasoning", "response_format"],
+        "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
         "pricing": {"prompt": "0.000001", "completion": "0.000002"}},
         {"id": "fixture/plain-v1", "context_length": 8192,
          "top_provider": {"max_completion_tokens": 4096}, "supported_parameters": [],

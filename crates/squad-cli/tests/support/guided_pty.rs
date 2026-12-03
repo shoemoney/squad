@@ -28,6 +28,13 @@ pub(super) fn capture(pty: &Pty, name: &str) {
         std::fs::write(path.join(format!("{name}.ansi")), pty.raw()).unwrap();
     }
 }
+fn normal_idle_room(screen: &str) -> bool {
+    !screen.contains("Run this step")
+        && !screen.contains("Now what?")
+        && (screen.contains("What are you here to do?")
+            || (screen.contains("Input · To squad") && screen.contains("@all your question")))
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn guided_pty_each_door_starts_a_real_offline_contest() {
     if pty_deadline::run_test("guided_pty::guided_pty_each_door_starts_a_real_offline_contest") {
@@ -206,7 +213,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         }
         pty.send(b"b");
         pty.wait_for("follow-up estimate", |s| {
-            s.contains("Continue to admission") && s.contains("Likely $")
+            s.contains("Run this step") && s.contains("Likely $")
         });
         pty.send(b"y");
         pty.wait_for("saved attack decision", |s| {
@@ -228,13 +235,13 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         pty.send(b"n");
         pty.wait_for("Nancy admitted or estimated", |s| {
-            (s.contains("Continue to admission") && s.contains("Likely $"))
+            (s.contains("Run this step") && s.contains("Likely $"))
                 || s.lines().any(|line| {
                     line.to_lowercase()
                         .starts_with("negative nancy revised and tested")
                 })
         });
-        if pty.contents().contains("Continue to admission") {
+        if pty.contents().contains("Run this step") {
             pty.send(b"y");
         }
         pty.wait_for("saved Nancy decision", |s| {
@@ -262,9 +269,9 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         pty.send(b"p");
         pty.wait_for("patch admitted or estimated", |s| {
-            s.contains("Continue to admission") || s.contains("Champion patched the plan")
+            s.contains("Run this step") || s.contains("Champion patched the plan")
         });
-        if pty.contents().contains("Continue to admission") {
+        if pty.contents().contains("Run this step") {
             pty.send(b"y");
         }
         pty.wait_for("saved patch recommends PRD", |s| {
@@ -282,7 +289,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         pty.send(b"w");
         pty.wait_for("PRD source and estimate", |s| {
-            s.contains("Using:") && s.contains("Continue to admission") && s.contains("Likely $")
+            s.contains("Using:") && s.contains("Run this step") && s.contains("Likely $")
         });
         assert!(pty.contents().contains("patched plan"));
         pty.send(b"y");
@@ -371,7 +378,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {
-            s.contains("Using:") && s.contains("Continue to admission") && s.contains("Likely $")
+            s.contains("Using:") && s.contains("Run this step") && s.contains("Likely $")
         });
         pty.send(b"y");
         pty.wait_for("short path PRD saved", |s| {
@@ -479,7 +486,7 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
         }
         pty.send(b"\r");
         if name != "enter-06-prd" {
-            pty.wait_for("quoted next step", |s| s.contains("Continue to admission"));
+            pty.wait_for("quoted next step", |s| s.contains("Run this step"));
             capture(&pty, &format!("{name}-next"));
             pty.send(b"\r");
         }
@@ -560,9 +567,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         });
         if saved != "-nancy.md" {
             pty.send(b"\r");
-            pty.wait_for("next paid chain quote", |s| {
-                s.contains("Continue to admission")
-            });
+            pty.wait_for("next paid chain quote", |s| s.contains("Run this step"));
             pty.send(b"\r");
         }
     }
@@ -743,6 +748,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     );
     let setup: String = db.query_row("SELECT payload FROM events WHERE kind='bass_ackwards_prd.setup' ORDER BY seq DESC LIMIT 1", [], |r| r.get(0)).unwrap();
     let setup: serde_json::Value = serde_json::from_str(&setup).unwrap();
+    let refused_id = setup["contestId"].as_str().unwrap().to_owned();
     assert_eq!(
         setup["settings"]["endResult"].as_str().unwrap().len(),
         78_529
@@ -767,11 +773,11 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     capture(&repair, "run12-resumed-budget-refusal");
     repair.send(b"\r");
     repair.wait_for("retry quote or budget recovery", |s| {
-        s.contains("Continue to admission")
+        s.contains("Run this step")
             || s.contains("Choose different models")
             || s.contains("Scan for a cheaper proven free")
     });
-    if repair.contents().contains("Continue to admission") {
+    if repair.contents().contains("Run this step") {
         repair.send(b"\r");
     }
     repair.wait_for("paid budget model repair", |s| {
@@ -812,7 +818,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     repair.send(b"\r");
     repair.wait_for("native saved roster returns to PRD retry or quote", |s| {
         (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
-            || s.contains("Continue to admission")
+            || s.contains("Run this step")
     });
     let model_save_frame = repair
         .contents()
@@ -850,16 +856,16 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     let mut resumed = Pty::spawn_sized(root.path(), None, &free_env, 80, 24);
     resumed.wait_for("free roster resumed Retry or checked quote", |s| {
         (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
-            || s.contains("Continue to admission")
+            || s.contains("Run this step")
     });
-    if !resumed.contents().contains("Continue to admission") {
+    if !resumed.contents().contains("Run this step") {
         resumed.send(b"\r");
     }
     let mut seen_recovery = std::collections::BTreeSet::new();
     for step in 0..6 {
         resumed.wait_for("PRD recovery progress", |s| {
             s.contains("PRD saved:")
-                || s.contains("Continue to admission")
+                || s.contains("Run this step")
                 || s.contains("Use an extractive summary")
                 || s.contains("Use a context-sized extractive")
                 || s.contains("Choose different models")
@@ -872,7 +878,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
         saw_summary |= flat.contains("extractive summary");
         saw_staged |= flat.contains("smaller PRD stages") || flat.contains("smaller-stage");
-        let key = if screen.contains("Continue to admission") {
+        let key = if screen.contains("Run this step") {
             if flat.contains("extractive summary") {
                 "summary quote"
             } else {
@@ -898,7 +904,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         resumed.wait_for("next distinct recovery frame", |s| {
             s != screen
                 && (s.contains("PRD saved:")
-                    || s.contains("Continue to admission")
+                    || s.contains("Run this step")
                     || s.contains("Use an extractive summary")
                     || s.contains("Use a context-sized extractive")
                     || s.contains("Choose different models")
@@ -974,9 +980,543 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
             .iter()
             .any(|r| r["messages"].to_string().contains(&goal))
     );
+    let refused_id = refused_id.as_str();
+    let retired: (bool, bool, bool) = db.query_row(
+        "SELECT active=0,pending_request_json IS NULL,expires_at IS NULL FROM contests WHERE contest_id=? AND json_extract(state_json,'$.state')='FAILED'",
+        [refused_id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)),
+    ).unwrap();
+    assert_eq!(
+        retired,
+        (true, true, true),
+        "refused native preflight must retire after bounded completion"
+    );
+    let request_count = free.chat_log().len();
+    {
+        let name = "run13-live";
+        let pty = &mut resumed;
+        pty.send(b"\r");
+        pty.wait_for("saved PRD reader", |s| {
+            (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
+                && !s.contains("Now what?")
+        });
+        capture(pty, &format!("{name}-reader"));
+        pty.send(b"\x1b");
+        pty.wait_for("finished menu after reader Escape", |s| {
+            s.contains("PRD saved:") && s.contains("Now what?")
+        });
+        assert!(!pty.contents().contains("Run this step"));
+        capture(pty, &format!("{name}-finished"));
+        pty.send(b"\r");
+        pty.wait_for("reopened saved PRD reader", |s| {
+            (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
+                && !s.contains("Now what?")
+        });
+        pty.send(b"\r");
+        pty.wait_for("normal room after reader Enter", |s| {
+            normal_idle_room(s) || s.contains("Switch to expert mode?")
+        });
+        if pty.contents().contains("Switch to expert mode?") {
+            pty.send(b"\r");
+            pty.wait_for("normal start after guidance preference", normal_idle_room);
+        }
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(pty);
+    }
+    let mut historical = Pty::spawn_sized(root.path(), None, &free_env, 80, 24);
+    historical.wait_for("historical saved PRD replay", |s| {
+        s.contains("PRD saved:") && s.contains("Now what?")
+    });
+    assert!(!historical.contents().contains("Run this step"));
+    historical.send(b"\r");
+    historical.wait_for("historical PRD reader", |s| {
+        (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
+            && !s.contains("Now what?")
+    });
+    historical.send(b"\x1b");
+    historical.wait_for("historical finished menu", |s| {
+        s.contains("PRD saved:") && s.contains("Now what?")
+    });
+    capture(&historical, "run13-historical-finished");
+    historical.send(b"\x03");
+    assert_eq!(historical.wait_exit().exit_code(), 0);
+    assert_restored(&historical);
+    assert_eq!(
+        free.chat_log().len(),
+        request_count,
+        "reader, finished-menu and historical resume must never resubmit a refused PRD"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd() {
+    if pty_deadline::run_test(
+        "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+    ) {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start_sized("run13-patch-cycle", 0, 0, 8)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut env = environment(&server.base_url);
+    env.retain(|(key, _)| !key.starts_with("SQUAD_MODEL_"));
+    // Tournament needs three distinct entrants. Two aliases share Anthropic's
+    // physical model, so only the two failing physical authors are eligible
+    // for Patch. Recovery must exclude both aliases of the exhausted binding.
+    // The healthy catalog offers fresh paid and free model choices.
+    env.extend([
+        ("SQUAD_MODEL_DEEPSEEK", "fixture/member0"),
+        ("SQUAD_MODEL_ANTHROPIC", "fixture/member1"),
+        ("SQUAD_MODEL_ANTHROPIC_PEER", "fixture/member1"),
+    ]);
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\r");
+    pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+    pty.send(b"\r");
+    pty.wait_for("question", |s| s.contains("Type below"));
+    pty.send(b"Design a synthetic resilient queue\r");
+    pty.wait_for("participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    for saved in ["Congratulations!", "-blown-up.md"] {
+        pty.wait_for("saved chain stage", |s| {
+            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
+        });
+        pty.send(b"\r");
+        pty.wait_for("next stage quote", |s| s.contains("Run this step"));
+        pty.send(b"\r");
+    }
+    let session = super::session_dir(root.path());
+    let mut decisions = std::collections::BTreeSet::new();
+    let mut repaired = false;
+    for step in 0..6 {
+        pty.wait_for("Patch cutoff decision", |s| {
+            s.contains("Now what?")
+                && (s.contains("Retry")
+                    || s.contains("Change models")
+                    || s.contains("Champion patched the plan"))
+        });
+        let frame = pty.contents();
+        if frame.contains("Champion patched the plan") {
+            break;
+        }
+        let flat = frame.split_whitespace().collect::<Vec<_>>().join(" ");
+        let models_selected = frame.lines().any(|line| {
+            line.contains("Change models") && (line.contains("selected") || line.contains("> "))
+        }) || flat.contains("Currently selected: Change models");
+        let key = if models_selected {
+            "model repair".to_owned()
+        } else {
+            frame
+                .lines()
+                .find(|line| {
+                    line.contains("Retry")
+                        && (line.contains("selected")
+                            || line.contains("Currently")
+                            || line.contains("> "))
+                })
+                .map(str::to_owned)
+                .unwrap_or_else(|| flat.clone())
+        };
+        assert!(
+            decisions.insert(key.clone()),
+            "identical Patch recovery repeated: {key}: {frame}"
+        );
+        assert!(
+            !repaired,
+            "Patch must progress after Enter saves working models: {frame}"
+        );
+        capture(&pty, &format!("run13-patch-failed-{step}"));
+        pty.send(b"\r");
+        if models_selected {
+            pty.wait_for("model scan or picker", |s| {
+                s.contains("Choose models")
+                    || s.contains("Optional paid scan (billed)")
+                    || s.contains("Include paid models for this saved room (billed)")
+            });
+            if pty.contents().contains("Optional paid scan (billed)")
+                || pty
+                    .contents()
+                    .contains("Include paid models for this saved room (billed)")
+            {
+                pty.send(b"\r");
+            }
+            pty.wait_for("working model picker", |s| {
+                s.contains("Choose models") && s.contains("Save and open")
+            });
+            capture(&pty, "run13-patch-model-picker");
+            pty.send(b"\r");
+            repaired = true;
+            pty.wait_for("Patch retry rebound after model save", |s| {
+                s.contains("Run this step") || (s.contains("Now what?") && s.contains("Retry"))
+            });
+            if !pty.contents().contains("Run this step") {
+                pty.send(b"\r");
+            }
+        }
+        pty.wait_for("rebound Patch quote", |s| s.contains("Run this step"));
+        pty.send(b"\r");
+    }
+    assert!(
+        repaired,
+        "after one failed automatic alternate Enter must select model repair"
+    );
+    pty.wait_for("saved rebound Patch", |s| {
+        s.contains("Champion patched the plan") && s.contains("Saved to") && s.contains("Now what?")
+    });
+    let patch_requests = server
+        .chat_bodies()
+        .into_iter()
+        .filter(|r| {
+            r["messages"]
+                .to_string()
+                .contains("Rewrite the current best plan against every unresolved finding.")
+        })
+        .collect::<Vec<_>>();
+    let paid_failed = patch_requests
+        .iter()
+        .filter_map(|r| r["model"].as_str())
+        .filter(|model| matches!(*model, "fixture/member0" | "fixture/member1"))
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        paid_failed.len(),
+        2,
+        "both original Deepseek and Anthropic bindings must really fail"
+    );
+    for request in &patch_requests {
+        let task = request["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|m| m["content"].as_str())
+            .find(|s| {
+                s.starts_with("Rewrite the current best plan against every unresolved finding.")
+            })
+            .unwrap();
+        assert!(
+            task.contains("RUN13_PREFERRED_PLAN"),
+            "model repair must retain the exact saved plan"
+        );
+        assert_eq!(
+            task.matches("\nSaved evidence ").count(),
+            17,
+            "every paid attempt and rebound Patch must retain all 17 findings"
+        );
+    }
+    let fresh_patch = patch_requests.iter().any(|request| {
+        request["model"]
+            .as_str()
+            .is_some_and(|model| !matches!(model, "fixture/member0" | "fixture/member1"))
+    });
+    assert!(
+        fresh_patch,
+        "model repair must complete Patch on a fresh physical binding of either price class"
+    );
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    let failed_works: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind='reply' AND status='failed' AND context_id LIKE 'followup:%'", [], |r| r.get(0)).unwrap();
+    assert_eq!(
+        failed_works, 2,
+        "original author and one automatic alternate must fail once each; never recycle either binding"
+    );
+    pty.send(b"\r");
+    pty.wait_for("Nancy quote", |s| s.contains("Run this step"));
+    pty.send(b"\r");
+    pty.wait_for("saved Nancy before normal quit", |s| {
+        s.contains("-nancy.md") && s.contains("Saved to") && s.contains("Now what?")
+    });
+    capture(&pty, "run13-patch-nancy-before-quit");
+    let checkpoint: Vec<(i64, String)> = db
+        .prepare("SELECT seq,payload FROM events ORDER BY seq")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+    let mut resumed = Pty::spawn_sized(root.path(), None, &env, 80, 24);
+    resumed.wait_for("same saved Nancy on resume", |s| {
+        s.contains("-nancy.md") && s.contains("Now what?")
+    });
+    let retained: Vec<(i64, String)> = db
+        .prepare("SELECT seq,payload FROM events WHERE seq<=? ORDER BY seq")
+        .unwrap()
+        .query_map([checkpoint.last().unwrap().0], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(
+        retained, checkpoint,
+        "Nancy checkpoint events must survive resume byte-for-byte"
+    );
+    resumed.send(b"\r");
+    let mut prd_decisions = std::collections::BTreeSet::new();
+    for step in 0..4 {
+        resumed.wait_for("resumed PRD admission progress", |s| {
+            s.contains("Run this step")
+                || s.contains("Use a context-sized extractive")
+                || s.contains("PRD saved:")
+        });
+        let frame = resumed.contents();
+        if frame.contains("PRD saved:") {
+            break;
+        }
+        let key = if frame.contains("Run this step") {
+            "quote"
+        } else {
+            "summary"
+        };
+        assert!(
+            prd_decisions.insert(key),
+            "identical resumed PRD recovery repeated: {frame}"
+        );
+        capture(&resumed, &format!("run13-patch-resume-prd-{step}"));
+        resumed.send(b"\r");
+        resumed.wait_for("distinct resumed PRD state", |s| {
+            s != frame
+                && (s.contains("Run this step")
+                    || s.contains("Use a context-sized extractive")
+                    || s.contains("PRD saved:"))
+        });
+    }
+    resumed.wait_for("nonpartial saved PRD after Nancy resume", |s| {
+        s.contains("PRD saved:") && s.contains("Now what?")
+    });
+    let completed: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM contests WHERE kind='bass_ackwards_prd' AND active=0 AND json_extract(state_json,'$.state')='COMPLETE' AND pending_request_json IS NULL AND expires_at IS NULL)",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert!(
+        completed,
+        "resumed Patch/Nancy chain must end in a native COMPLETE PRD without pending admission"
+    );
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
+    let saved = manifest["result"]["saved"]["path"].as_str().unwrap();
+    assert!(saved.ends_with(".md") && !saved.contains("partial-prd"));
+    assert!(
+        std::fs::read_to_string(saved)
+            .unwrap()
+            .contains("## Requirements")
+    );
+    resumed.send(b"\r");
+    resumed.wait_for("resumed PRD reader", |s| {
+        (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
+            && !s.contains("Now what?")
+    });
+    resumed.send(b"\r");
+    resumed.wait_for("normal room after resumed PRD", |s| {
+        normal_idle_room(s) || s.contains("Switch to expert mode?")
+    });
+    if resumed.contents().contains("Switch to expert mode?") {
+        resumed.send(b"\r");
+        resumed.wait_for("normal start", normal_idle_room);
+    }
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);
     assert_restored(&resumed);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only() {
+    if pty_deadline::run_test(
+        "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+    ) {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start_sized("patch-five-failover", 0, 0, 5)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut env = environment(&server.base_url);
+    env.iter_mut()
+        .find(|(key, _)| *key == "SQUAD_DAILY_MAX_USD")
+        .unwrap()
+        .1 = "0";
+    env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
+    env.push(("SQUAD_MODEL_MEMBER4", "fixture/member4"));
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
+    pty.wait_for("five-member start", |s| {
+        s.contains("What are you here to do?")
+    });
+    pty.send(b"\r");
+    pty.wait_for("five-member build", |s| {
+        s.contains("Compete to choose the best plan")
+    });
+    pty.send(b"\r");
+    pty.wait_for("five-member question", |s| s.contains("Type below"));
+    pty.send(b"Design a queue with measurable automatic recovery\r");
+    pty.wait_for("five-member participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    let mut decisions = std::collections::BTreeSet::new();
+    for (stage, saved) in [
+        ("tournament", "Congratulations!"),
+        ("attack", "-blown-up.md"),
+        ("patch", "Champion patched the plan"),
+        ("nancy", "-nancy.md"),
+        ("prd", "PRD saved:"),
+    ] {
+        pty.wait_for("automatic failover chain result", |screen| {
+            if stage == "patch" && screen.contains("Now what?") && screen.contains("Retry with") {
+                let pending = work_statuses(root.path()).iter().any(|(_, status)| {
+                    matches!(status.as_str(), "queued" | "running")
+                });
+                if !pending {
+                    let db = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap();
+                    let diagnostic: Vec<(String, String, Option<String>, String)> = db.prepare(
+                        "SELECT status,json_extract(scheduling_meta,'$.binding.model'),json_extract(error_json,'$.code'),json_object('attemptReservationMicros',json_extract(scheduling_meta,'$.attemptReservationMicros'),'fallbackBudgetMicros',json_extract(scheduling_meta,'$.fallbackBudgetMicros'),'failedModels',json_extract(scheduling_meta,'$.failedModels'),'replacedBy',json_extract(scheduling_meta,'$.replacedBy')) FROM work WHERE kind='reply' AND context_id LIKE 'followup:%' ORDER BY rowid"
+                    ).unwrap().query_map([], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))
+                        .unwrap().collect::<Result<Vec<_>, _>>().unwrap();
+                    panic!("an eligible fifth free Patch author must be tried automatically before a terminal Retry; safe native binding/budget diagnostics: {diagnostic:?}; screen: {screen}");
+                }
+            }
+            screen.contains(saved)
+                && screen.contains("Now what?")
+                && (screen.contains("Saved to") || screen.contains("PRD saved:"))
+        });
+        let frame = pty.contents();
+        assert!(
+            decisions.insert((
+                stage,
+                frame.split_whitespace().collect::<Vec<_>>().join(" ")
+            )),
+            "identical chain decision repeated at {stage}"
+        );
+        capture(&pty, &format!("patch-five-{stage}"));
+        if stage != "prd" {
+            pty.send(b"\r");
+            pty.wait_for("automatic failover next-stage quote", |s| {
+                s.contains("Run this step")
+            });
+            pty.send(b"\r");
+        }
+    }
+    let session = super::session_dir(root.path());
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    let free_models: i64 = db.query_row(
+        "SELECT COUNT(*) FROM catalog WHERE slug LIKE 'fixture/%' AND CAST(json_extract(pricing_json,'$.prompt') AS REAL)=0 AND CAST(json_extract(pricing_json,'$.completion') AS REAL)=0",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(
+        free_models, 6,
+        "all five physical authors and the judge must actually be free"
+    );
+    let spend: (i64,i64) = db.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily", [], |row| Ok((row.get(0)?,row.get(1)?))).unwrap();
+    assert_eq!(
+        spend,
+        (0, 0),
+        "wire usage, catalog and settled native accounting must all remain free"
+    );
+    let patch_work: Vec<(String,String,String,Option<String>)> = db.prepare(
+        "SELECT status,json_extract(scheduling_meta,'$.binding.model'),trigger_event_id,json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE kind='reply' AND context_id LIKE 'followup:%' ORDER BY rowid"
+    ).unwrap().query_map([], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))
+        .unwrap().collect::<Result<Vec<_>, _>>().unwrap();
+    assert_eq!(
+        patch_work.len(),
+        5,
+        "all five eligible physical Patch bindings must be tried once"
+    );
+    for (i, (status, model, trigger, replacement)) in patch_work.iter().enumerate() {
+        assert_eq!(
+            model,
+            &format!("fixture/member{i}"),
+            "retain the existing ranked failover order"
+        );
+        assert_eq!(
+            trigger, &patch_work[0].2,
+            "automatic alternates must keep the same stage/request"
+        );
+        assert_eq!(status, if i < 4 { "failed" } else { "completed" });
+        assert_eq!(
+            replacement.is_some(),
+            i < 4,
+            "every failed binding must point to its automatic replacement"
+        );
+    }
+    let patch_requests: Vec<_> = server
+        .chat_bodies()
+        .into_iter()
+        .filter(|r| {
+            r["messages"]
+                .to_string()
+                .contains("Rewrite the current best plan against every unresolved finding.")
+        })
+        .collect();
+    let mut tried = Vec::new();
+    for request in &patch_requests {
+        let model = request["model"].as_str().unwrap();
+        if tried.last().is_none_or(|previous| previous != model) {
+            tried.push(model.to_owned());
+        }
+        let task = request["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|m| m["content"].as_str())
+            .find(|s| {
+                s.starts_with("Rewrite the current best plan against every unresolved finding.")
+            })
+            .unwrap();
+        assert!(
+            task.contains("PATCH_ORDER_0"),
+            "every replacement must retain the canonical champion plan"
+        );
+        assert_eq!(
+            task.matches("\nSaved evidence ").count(),
+            17,
+            "all seventeen findings must survive every automatic replacement"
+        );
+    }
+    assert_eq!(
+        tried,
+        (0..5)
+            .map(|i| format!("fixture/member{i}"))
+            .collect::<Vec<_>>(),
+        "format repairs may repeat an active binding, but a failed binding must never be offered again"
+    );
+    for kind in ["negative_nancy", "bass_ackwards_prd"] {
+        let completed: i64 = db.query_row(
+            "SELECT COUNT(*) FROM contests WHERE kind=? AND active=0 AND json_extract(state_json,'$.state')='COMPLETE'",
+            [kind], |row| row.get(0),
+        ).unwrap();
+        assert_eq!(
+            completed, 1,
+            "the Enter-only chain must complete {kind} on its first request"
+        );
+    }
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
+    let saved = manifest["result"]["saved"]["path"].as_str().unwrap();
+    assert!(
+        saved.ends_with(".md") && !saved.contains("partial-prd"),
+        "{saved}"
+    );
+    assert!(
+        std::fs::read_to_string(saved)
+            .unwrap()
+            .contains("## Requirements")
+    );
+    pty.send(b"\r");
+    pty.wait_for("five-member PRD reader", |s| {
+        s.contains("Enter/q: room") && !s.contains("Now what?")
+    });
+    pty.send(b"\r");
+    pty.wait_for("five-member chain finished", |s| {
+        s.contains("What are you here to do?") || s.contains("Switch to expert mode?")
+    });
+    if pty.contents().contains("Switch to expert mode?") {
+        pty.send(b"\r");
+        pty.wait_for("five-member normal start", |s| {
+            s.contains("What are you here to do?")
+        });
+    }
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
 }
 
 async fn run_enter_only_chaos_chain(paid_small_context: bool) {
@@ -1030,13 +1570,13 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
         if stage != "prd" {
             pty.send(b"\r");
             pty.wait_for("quoted next step or computed context recovery", |s| {
-                s.contains("Continue to admission")
+                s.contains("Run this step")
                     || (paid_small_context
                         && stage == "nancy"
                         && s.contains("Use an extractive summary")
                         && s.contains("selected"))
             });
-            if pty.contents().contains("Continue to admission") {
+            if pty.contents().contains("Run this step") {
                 pty.send(b"\r");
             }
             if paid_small_context && stage == "nancy" {
@@ -1297,7 +1837,7 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             || screen.contains("Type below")
             || screen.contains("Who takes part")
             || (screen.contains("Now what?") && screen.contains("Saved to"))
-            || screen.contains("Continue to admission")
+            || screen.contains("Run this step")
             || screen.contains("[Enter/Y Confirm]");
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
             pty.send(b"\r");
