@@ -64,5 +64,13 @@
     "docs/reports/ux-rounds/round-9-evidence/index.md",
     "docs/reports/ux-rounds/round-9-evidence/manifest.json",
     "docs/reports/ux-rounds/round-9-evidence/window-audit.json"
-  ]
+  ],
+  "csv_normalization": {
+    "files": [
+      "coverage.csv",
+      "frames.csv"
+    ],
+    "change": "CRLF to LF only; CSV values and full original archive remain unchanged."
+  },
+  "retained_worktree_bytes": 3492113
 }
