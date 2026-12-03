@@ -4,6 +4,7 @@ No account configuration is loaded. A failed assertion retains the PTY frames,
 state journal, fixture request metadata and private database for diagnosis.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -33,6 +34,9 @@ MATERIAL = {**dict.fromkeys(MODES, 'Keep jobs in a bounded queue. Authenticate r
 
 class ModeJourney(KitJourney):
     """Reuse kit PTY, fixture adapter, structural observations and cast recorder."""
+    def tm(self, *args):
+        return super().tm(*('sleep 86400' if arg == 'sleep infinity' else arg for arg in args))
+
     def help_roundtrip(self):
         before = self.observe().copy()
         self.send('F1', label='help-open')
@@ -54,6 +58,10 @@ class ModeJourney(KitJourney):
                 self.send('y', label='cost-approval')
             elif s.get('id') == 'decision.admission':
                 self.send('Enter', label='followup-admit')
+            elif self.mode=='debug' and '/answer O1' in text and time.monotonic()-last_continue>1:
+                self.command('/answer O1 resolver returned no address');last_continue=time.monotonic()
+            elif self.mode in ('readback','census') and '> [Enter]' in text and time.monotonic()-last_continue>1:
+                self.command('/continue');last_continue=time.monotonic()
             elif time.monotonic() - last_continue > 1 and '> [Enter]' in text:
                 self.send('Enter', label='human-default'); last_continue = time.monotonic()
             time.sleep(.08)
@@ -76,8 +84,21 @@ class ModeJourney(KitJourney):
             self.send('Enter', label='material-submit')
             self.wait(lambda s,t:s.get('id') == 'wizard.participants', 'participants', 5)
             self.help_roundtrip()
+            self.provider.mode={'rate':'429','network':'dropped','cancel':'cancelled'}.get(self.case,'happy')
             self.send('Enter', label='start')
+            if self.case=='cancel':
+                self.wait(lambda s,t:s.get('id')=='contest.running','running-before-cancel',10)
+                self.send('C-c',label='cancel-work')
+                if self.observe().get('surface')=='cancellation':self.send('Enter',label='confirm-cancel')
             s = self.finish()
+            if self.case!='happy':
+                assert s.get('error') or s.get('outcome','').startswith(('Failed','Stopped')), 'Fault did not produce a recoverable failure'
+                self.help_roundtrip()
+                self.provider.mode='happy'
+                self.send('r',label='retry-healthy-provider')
+                s=self.finish()
+            trail=[json.loads(line)['state'] for line in (self.out/'state.jsonl').read_text().splitlines()]
+            assert any(state.get('id')=='contest.running' for state in trail), 'No running screen was observed'
             assert s.get('outcome', '').startswith('Complete'), 'Expected completed result: '+json.dumps(s)
             self.help_roundtrip()
             files = [p for p in (self.out/'results').glob('*.md') if p.stat().st_size]
@@ -100,6 +121,11 @@ class ModeJourney(KitJourney):
             self.command('/save ' + str(self.out/'results/explicit-save.md'))
             self.wait(lambda s,t:(self.out/'results/explicit-save.md').exists(), 'explicit-save', 5)
             self.send('Escape', label='save-dismiss')
+            self.command('/export '+self.mode)
+            self.send('Enter', label='export-path')
+            self.wait(lambda s,t:(self.out/'results/squad-export.md').exists(), 'export-file', 5)
+            assert (self.out/'results/squad-export.md').stat().st_size > 0, 'Export is empty'
+            self.send('Escape', label='export-dismiss')
             self.send('C-c', label='quit')
             self.wait(lambda s,t:s.get('quit') is True, 'quit', 5)
             self.launch(True)
@@ -114,8 +140,67 @@ class ModeJourney(KitJourney):
             (self.out/'proof.json').write_text(json.dumps(proof,indent=2))
             return proof
         finally:
-            self.tm('kill-server'); self.provider.close(); self.journal.close()
+            with contextlib.suppress(subprocess.CalledProcessError):
+                self.tm('kill-server')
+            self.provider.close(); self.journal.close()
             (self.out/'provider.log').unlink(missing_ok=True)
+
+
+def help_return(r):
+    before=r.state().copy(); r.send('F1',label='help-open')
+    r.wait(lambda s:bool(s.get('help')) or s.get('help_open'))
+    r.send('Escape',label='help-close')
+    r.wait(lambda s:not s.get('help') and not s.get('help_open'))
+    for key in ('id','selected','cursor','input_length','theme_selected','palette_selected'):
+        assert r.state().get(key)==before.get(key), 'Help did not restore '+key
+
+def navigation(r):
+    journeys.ready(r); help_return(r)
+    r.send('C-g',label='expert'); r.send('Escape',label='room')
+    preferences=list(r.state_dir.rglob('menu-preferences.json'))
+    assert len(preferences)==1 and json.loads(preferences[0].read_text())['guided'] is False
+    r.send('C-g',label='guided')
+    assert json.loads(preferences[0].read_text())['guided'] is True
+    r.send('c',label='chat'); r.wait('room.ready')
+    r.command('/sessions'); assert 'Sessions' in r.tm('capture-pane','-p','-t','review')
+    help_return(r); r.send('Escape',label='sessions-close')
+    r.send('C-p',label='palette'); r.wait('palette'); help_return(r)
+    r.send(text='Themes',label='palette-filter'); r.send('Enter',label='palette-theme');r.wait('theme.picker')
+    help_return(r);r.send('Escape',label='theme-cancel');r.wait('room.ready')
+    r.tm('resize-window','-t','review','-x','79','-y','23');r.wait('terminal.small')
+    assert '80' in r.tm('capture-pane','-p','-t','review'), 'Size guard did not render minimum width'
+    r.tm('resize-window','-t','review','-x',str(r.w),'-y',str(r.h));r.wait('room.ready')
+    r.shot('size-recovered')
+
+def themes(r):
+    journeys.ready(r);r.send('c',label='chat');r.wait('room.ready')
+    import tui_inventory
+    names={row['id'][10:] for row in tui_inventory.inventory() if row['id'].startswith('tui-theme-')}
+    # Picker groups dark, light, mono and sorts alphabetically within each.
+    light={'light','gruvbox-light','solarized-light','github-light','catppuccin-latte'}
+    order=sorted(names-light-{'mono'})+sorted(light)+['mono']
+    for name in order:
+        r.command('/theme');r.wait('theme.picker')
+        selected=r.state()['theme_selected']; target=order.index(name)
+        attempts=0
+        while selected != target:
+            attempts+=1
+            assert attempts<=len(order), 'Theme selection did not move toward '+name
+            r.send('Down' if selected<target else 'Up',label='preview-'+name)
+            selected=r.state()['theme_selected']
+        help_return(r)
+        r.send('Enter',label='apply-'+name);r.wait('room.ready')
+        prefs=list(r.home.rglob('theme'))
+        assert any(p.is_file() and p.read_text().strip()==name for p in prefs), 'Theme preference not saved: '+name
+        text=r.tm('capture-pane','-p','-t','review')
+        assert 'SQUAD' in text, 'Theme produced blank screen: '+name
+        r.shot('render-'+name)
+
+def no_color(r):
+    journeys.ready(r);r.send('c',label='chat');r.wait('room.ready')
+    ansi=r.tm('capture-pane','-p','-e','-t','review')
+    assert not re.search(r'\x1b\[[0-9;]*(?:38;|48;|3[0-7]m|4[0-7]m)',ansi), 'NO_COLOR emitted colour SGR'
+    r.shot('monochrome')
 
 
 def main():
@@ -123,6 +208,7 @@ def main():
     parser.add_argument('binary', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--fast', action='store_true', help='Only tournament at 80x24 and navigation; omitted rows remain NOT_RUN')
+    parser.add_argument('--pty-harness', type=Path, help='Prebuilt squad-cli pty test executable; SQUAD_E2E_BINARY overrides its candidate')
     parser.add_argument('--modes', nargs='+', choices=MODES)
     args = parser.parse_args()
     binary = args.binary.resolve()
@@ -132,24 +218,66 @@ def main():
     subprocess.run([sys.executable, str(Path(__file__).with_name('tui_inventory.py')), '--check'], check=True)
     out = (args.output or Path('/tmp')/('squad-e2e-tui-'+time.strftime('%Y%m%d-%H%M%S'))).resolve()
     out.mkdir(parents=True, exist_ok=False)
-    manifest = dict(binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest(), source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
+    manifest = dict(binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest(), driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), inventory_sha256=hashlib.sha256((ROOT/'docs/e2e/features-tui.md').read_bytes()).hexdigest(), source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
     rows=[]; started=time.monotonic()
-    def execute(name, ids, fn):
+    def execute(name, ids, fn, defect=None):
         begin=time.monotonic()
         try:
             if begin-started > 19*60: raise TimeoutError('19 minute suite launch budget exhausted')
-            fn(); status='PASS'; error=None
+            fn(); status='XPASS' if defect else 'PASS'; error=None
         except Exception as exc:
-            status='FAIL'; error=str(exc)
-        rows.append(dict(journey=name, feature_ids=ids, status=status,error=error,seconds=round(time.monotonic()-begin,3)))
+            status='XFAIL' if defect and isinstance(exc,AssertionError) else 'FAIL'; error=str(exc)
+        rows.append(dict(journey=name, feature_ids=ids, status=status,error=error,defect=defect,seconds=round(time.monotonic()-begin,3)))
         print(status, name, error or '', flush=True)
         (out/'journeys.json').write_text(json.dumps(rows,indent=2))
     modes = args.modes or (['tournament'] if args.fast else MODES)
     for mode in modes:
         for size in (['80x24'] if args.fast else ['80x24','120x36']):
             kit_args=SimpleNamespace(binary=str(binary),provider=str(provider),output=str(out),wait_enter=False)
-            execute(mode+'-'+size, ['tui-mode-'+mode+'-'+phase for phase in ('input','result','reader','save','resume')], lambda m=mode,z=size:ModeJourney(kit_args,m,'happy',z).run_release())
+            execute(mode+'-'+size, ['tui-mode-'+mode+'-'+phase for phase in ('input','running','result','reader','save','resume')]+['tui-help-'+mode.replace('_','-'),'tui-help-guided-start','tui-help-guided-participants','tui-help-result-menu','tui-help-read-result','tui-slash-save','tui-slash-export']+(['tui-slash-answer'] if mode=='debug' else [])+(['tui-slash-continue'] if mode in ('census','readback') else []), lambda m=mode,z=size:ModeJourney(kit_args,m,'happy',z).run_release())
+    if not args.fast:
+        for case in ('rate','network','cancel'):
+            for size in ('80x24','120x36'):
+                kit_args=SimpleNamespace(binary=str(binary),provider=str(provider),output=str(out),wait_enter=False)
+                execute('failure-'+case+'-'+size,['tui-failure-'+case],lambda c=case,z=size:ModeJourney(kit_args,'tournament',c,z).run_release())
+    def kit_case(name,size,scenario,fn,extra=None,setup=False):
+        r=None
+        try:
+            r=Run(binary,out/(name+'-'+str(size[0])+'x'+str(size[1])),size,scenario,setup,extra)
+            fn(r)
+            r.restore()
+        finally:
+            if r is not None:r.close()
+    sizes=[(80,24)] if args.fast else [(80,24),(120,36)]
+    import tui_inventory
+    for size in sizes:
+        execute('navigation-'+str(size),['tui-guided-expert','tui-session-list','tui-size-guard','tui-palette-theme','tui-slash-sessions'],lambda z=size:kit_case('navigation',z,'happy',navigation))
+        execute('themes-'+str(size),[r['id'] for r in tui_inventory.inventory() if r['id'].startswith('tui-theme-')]+['tui-slash-theme'],lambda z=size:kit_case('themes',z,'happy',themes))
+        execute('no-color-'+str(size),['tui-no-color'],lambda z=size:kit_case('no-color',z,'happy',no_color,{'NO_COLOR':'1'}))
+        if not args.fast:
+            for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
+                scenario,fn,extra=journeys.SCENARIOS[name]
+                execute(name+'-'+str(size),['tui-journey-'+name],lambda n=name,z=size,s=scenario,f=fn,e=extra:kit_case(n,z,s,f,e,n.startswith('setup-') or n=='paid-scan'))
+    if not args.fast:
+        for action,defect in [('rename','TUI-001'),('delete','TUI-002')]:
+            def session_action(r,action=action):
+                journeys.ready(r);r.send('c',label='chat');r.command('/sessions')
+                text=r.tm('capture-pane','-p','-t','review')
+                assert action in text.lower(), 'Session picker has no '+action+' action'
+            execute('session-'+action,['tui-session-'+action],lambda a=action,f=session_action:kit_case('session-'+a,(80,24),'happy',f),defect)
+    if not args.fast and args.pty_harness:
+        contracts={}
+        for feature in tui_inventory.inventory():
+            if feature['test'].startswith('pty:'):
+                contracts.setdefault(feature['test'][4:],[]).append(feature['id'])
+        for name,ids in contracts.items():
+            def run_contract(n=name):
+                result=subprocess.run([str(args.pty_harness.resolve()),'--exact',n,'--nocapture'],env={**os.environ,'SQUAD_E2E_BINARY':str(binary),'SQUAD_M3_CAPTURE_DIR':str(out/'pty-frames'),'SQUAD_ONRAMP_EVIDENCE':str(out/'pty-frames')},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=100)
+                (out/('pty-'+n.replace('::','-')+'.log')).write_text(result.stdout)
+                assert result.returncode==0, 'Existing PTY contract failed: '+n
+                assert '1 passed' in result.stdout, 'PTY harness did not execute the named test: '+n
+            execute('pty:'+name,ids,run_contract)
     # Feature rows report missing executions as well as failures. No omitted row
     # becomes PASS just because its journey was not selected.
     import tui_inventory
@@ -157,14 +285,16 @@ def main():
     for feature in tui_inventory.inventory():
         evidence=[r for r in rows if feature['id'] in r['feature_ids']]
         status='GAP' if feature['test']=='GAP' else 'NOT_RUN'
-        if evidence: status='PASS' if all(r['status']=='PASS' for r in evidence) else 'FAIL'
+        if evidence:
+            statuses={r['status'] for r in evidence}
+            status='PASS' if statuses=={'PASS'} else ('XFAIL' if statuses=={'XFAIL'} else 'FAIL')
         features.append(dict(**feature,status=status,journeys=[r['journey'] for r in evidence]))
     result=dict(manifest=manifest,seconds=round(time.monotonic()-started,3),features=features,journeys=rows)
     (out/'results.json').write_text(json.dumps(result,indent=2))
     print('FEATURE ID | STATUS')
     for feature in features: print(feature['id']+' | '+feature['status'])
     print('JSON: '+str(out/'results.json'))
-    return int(any(r['status']=='FAIL' for r in rows) or (not args.fast and not args.modes and any(f['status'] in ('GAP','NOT_RUN') for f in features)))
+    return int(any(r['status'] in ('FAIL','XPASS','XFAIL') for r in rows) or (not args.fast and not args.modes and any(f['status'] in ('GAP','NOT_RUN') for f in features)))
 
 if __name__ == '__main__':
     sys.exit(main())

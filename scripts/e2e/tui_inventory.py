@@ -15,7 +15,9 @@ DOC=ROOT/'docs/e2e/features-tui.md'
 LOCK=ROOT/'docs/e2e/tui-source-lock.json'
 
 def source(path): return (ROOT/path).read_text()
-def slug(value): return re.sub(r'[^a-z0-9]+','-',value.lower()).strip('-')
+def slug(value):
+    result=re.sub(r'[^a-z0-9]+','-',value.lower()).strip('-')
+    return result or '-'.join(f'u{ord(char):04x}' for char in value)
 def inventory():
     rows={}
     def add(identifier, description, path, offset=0, test='GAP'):
@@ -29,8 +31,10 @@ def inventory():
         if mode=='why_it_fails':
             add('mode-alias-why-it-fails','Negative Nancy alias',path,match.start()); continue
         modes.append(mode)
-        for phase in ('input','running','pause','result','failure','reader','save','resume'):
-            test='mode:'+mode if phase in ('input','result','reader','save','resume') else 'GAP'
+        phases=['input','running','result','failure','reader','save','resume']
+        if mode in ('debate','grill','debug','readback','census','bass_ackwards_prd'): phases.append('pause')
+        for phase in phases:
+            test='mode:'+mode if phase in ('input','running','result','reader','save','resume') else 'GAP'
             add('mode-'+mode+'-'+phase, f'{mode}: {phase}',path,match.start(),test)
     # Canonical state telemetry plus all help contexts: both detect additions.
     path='crates/squad-tui/src/review_state.rs'; text=source(path)
@@ -43,11 +47,18 @@ def inventory():
         # Every explicitly documented key per topic, not only global bindings.
         for block in re.finditer(r'pub static (\w+): HelpTopic = HelpTopic \{(.*?)(?=\npub static|\Z)',text,re.S):
             body=block[2]; keys=body.split('keys:',1)[-1].split('commands:',1)[0]
+            for match in re.finditer(r'bindings::Action::(\w+)',keys):
+                add('hint-'+slug(block[1])+'-'+slug(match[1]),block[1]+': canonical '+match[1]+' binding',path,block.start())
             for index, key in enumerate(re.finditer(r'\(\s*"([^"]+)"\s*,\s*"([^"]+)"',keys)):
-                add('hint-'+slug(block[1])+'-'+str(index)+'-'+slug(key[1]),key[1]+': '+key[2],path,block.start())
+                add('hint-'+slug(block[1])+'-'+slug(key[1]),key[1]+': '+key[2],path,block.start())
     path='crates/squad-tui/src/help/bindings.rs'; text=source(path)
-    for index,match in enumerate(re.finditer(r'(?:b!\(\s*|key:\s*)"([^"]+)"',text)):
-        add('binding-'+str(index)+'-'+slug(match[1]),'Canonical binding '+match[1],path,match.start())
+    for match in re.finditer(r'b!\(\s*"([^"]+)".*?M::\w+,\s*(\w+),\s*"([^"]+)"',text,re.S):
+        add('binding-global-'+slug(match[1])+'-'+slug(match[2]),match[1]+': '+match[3],path,match.start())
+    for match in re.finditer(r'Binding \{(.*?)\n    \}',text,re.S):
+        key=re.search(r'key:\s*"([^"]+)"',match[1]); context=re.search(r'HelpContext::(\w+)',match[1])
+        action=re.search(r'action:\s*Action::(\w+)',match[1])
+        if key and context and action:
+            add('binding-'+slug(context[1])+'-'+slug(key[1])+'-'+slug(action[1]),context[1]+': '+key[1],path,match.start())
     for path,start,end in [('crates/squad-protocol/src/parser/parser.rs','pub const SLASH_COMMANDS','#[allow'),('crates/squad-tui/src/typeahead.rs','pub const LOCAL_COMMANDS','pub fn describe')]:
         text=source(path); offset=text.index(start); block=text[offset:].split(end)[0]
         for match in re.finditer(r'"(/\w+)"',block):
@@ -55,6 +66,11 @@ def inventory():
     path='crates/squad-tui/src/theme/builtins.rs'; text=source(path)
     for name in ['dark','light','mono']+re.findall(r'^\s*\(\s*"([a-z0-9-]+)"',text,re.M):
         add('theme-'+name,'Apply '+name+' and render screen',path,text.find('"'+name+'"'), 'themes')
+    for mode in modes:
+        key='tui-help-'+slug(mode)
+        if key in rows: rows[key]['test']='mode:'+mode
+    for key in ('guided-start','guided-participants','result-menu','read-result'):
+        rows['tui-help-'+key]['test']='mode:tournament'
     path='crates/squad-tui/src/now_what.rs'; text=source(path)
     block=text.split('pub enum Action {')[1].split('}')[0]
     for name in re.findall(r'^\s*(\w+),',block,re.M):
@@ -65,8 +81,8 @@ def inventory():
     for identifier,description,path,test in [
         ('session-list','List saved sessions','session_picker.rs','navigation'),
         ('session-switch','Switch sessions preserving draft','session_picker.rs','GAP'),
-        ('session-rename','MISSING PRODUCT FEATURE: no TUI rename control','session_picker.rs','GAP'),
-        ('session-delete','MISSING PRODUCT FEATURE: no TUI delete control','session_picker.rs','GAP'),
+        ('session-rename','TUI-001: no TUI rename control','session_picker.rs','expected:TUI-001'),
+        ('session-delete','TUI-002: no TUI delete control','session_picker.rs','expected:TUI-002'),
         ('size-guard','Resize below 80x24, recover to same state','layout.rs','navigation'),
         ('no-color','NO_COLOR renders without colour SGR','fx/caps.rs','no-color'),
         ('guided-expert','Ctrl+G persists expert/guided preference','guided.rs','navigation'),
@@ -75,6 +91,36 @@ def inventory():
         ('chain-prd-budget','Enter-only paid chain with insufficient PRD budget recovers','followup_recovery.rs','GAP'),
         ('cancel-mid-run','Cancel active work and complete retry','now_what.rs','GAP'),
     ]: add(identifier,description,'crates/squad-tui/src/'+path,0,test)
+    path='scripts/review-kit/v2/journeys.py'; text=source(path)
+    for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
+        add('journey-'+name,'Offline recovery/setup journey '+name,path,text.index(" '"+name+"':"),'kit:'+name)
+    for identifier,test in [('palette-theme','navigation'),('slash-sessions','navigation'),('slash-theme','themes')]:
+        rows['tui-'+identifier]['test']=test
+    for name in ('rate','network','cancel'):
+        add('failure-'+name,'Tournament '+name+' failure → healthy retry → saved result and reader','scripts/e2e/tui.py',source('scripts/e2e/tui.py').index("self.provider.mode={"),'failure:'+name)
+    existing={
+        'chain-free': ('guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves','crates/squad-cli/tests/support/guided_pty.rs'),
+        'chain-small-context': ('guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd','crates/squad-cli/tests/support/guided_pty.rs'),
+        'chain-prd-budget': ('guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop','crates/squad-cli/tests/support/guided_pty.rs'),
+        'session-switch': ('session_switch_then_models_keeps_destination_and_scan_ledger','crates/squad-cli/tests/pty.rs'),
+        'cancel-mid-run': ('keyboard_contract_interrupt_retains_completed_sibling_output','crates/squad-cli/tests/pty.rs'),
+    }
+    for identifier,(name,path) in existing.items():
+        row=rows['tui-'+identifier];row['test']='pty:'+name
+        row['source']=path+':'+str(source(path)[:source(path).index('async fn '+name.split('::')[-1])].count('\n')+1)
+    for name in ('help_coverage_live_topics_and_origin_roundtrip','help_coverage_live_setup_topics_and_origin_roundtrip','help_coverage_live_results_and_reader_roundtrip','startup_ping_recovery_cases_at_both_sizes','wizard_free_path_and_room_picker_work_at_both_sizes','help_setup_key_and_picker_restore_exact_input_and_selection','signals_during_stream_leave_work_resumable','hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers'):
+        path='crates/squad-cli/tests/pty.rs'; text=source(path)
+        add('pty-'+name.replace('_','-'),'Existing real-binary PTY contract: '+name,path,text.index('async fn '+name),'pty:'+name)
+    canonical='canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery'
+    path='crates/squad-cli/tests/support/canonical_pty_audit.rs'
+    add('canonical-transcript','Commands, quotes, recall, search, regeneration, export, stop and recovery',path,source(path).index('async fn canonical_flow'),'pty:'+canonical)
+    for identifier in ('slash-set','slash-stop'):
+        rows['tui-'+identifier]['test']='pty:'+canonical
+    for identifier,mode in [('slash-save','tournament'),('slash-export','tournament'),('slash-answer','debug'),('slash-continue','readback')]:
+        rows['tui-'+identifier]['test']='mode:'+mode
+    chain='pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves'
+    for identifier in ('result-action-blowup','result-action-patch','result-action-nancy','result-action-prd','result-action-read','state-decision-admission','state-decision-ready','state-reader-ready'):
+        rows['tui-'+identifier]['test']=chain
     return sorted(rows.values(),key=lambda r:r['id'])
 
 def lock():
@@ -86,12 +132,12 @@ def document(rows):
     gaps=sum(r['test']=='GAP' for r in rows)
     lines=['# Terminal UI end-to-end inventory','',
         '## Open release requirements','',
-        '- Session rename and delete have no interactive implementation in `session_picker.rs`.',
+        '- TUI-001 / TUI-002: session rename and delete have no interactive implementation in `session_picker.rs`. The runner retains failing assertions as XFAIL; these still fail the release run.',
         '- GAP means no asserted executable journey is currently mapped. It is a release failure, never a pass.',
         '- A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.',
         '- Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.',
         '',f'{len(rows)} feature rows; {len(rows)-gaps} mapped to candidate journeys; {gaps} GAP rows.','',
-        'Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, GAP or NOT_RUN in JSON. Full release mode exits nonzero with GAP/NOT_RUN.',
+        'Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.',
         '', 'Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table against code and the source lock. The lock deliberately also flags changed handlers, unregistered keys, and new Rust modules. Review changes, then run `python3 scripts/e2e/tui_inventory.py --write`.',
         '', '| Feature ID | Behavior | Code | Candidate journey |','|---|---|---|---|']
     for r in rows:

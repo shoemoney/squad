@@ -85,7 +85,10 @@ impl Pty {
                 pixel_height: 0,
             })
             .unwrap();
-        let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+        let binary = std::env::var_os("SQUAD_E2E_BINARY")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_BIN_EXE_squad")));
+        let mut command = CommandBuilder::new(binary);
         // portable-pty calls setsid before exec. Leave the slave connected to
         // stdin/stdout but do not acquire it as the controlling terminal, so
         // master loss exercises polling rather than a kernel-delivered SIGHUP.
