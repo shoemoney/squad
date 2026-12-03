@@ -995,6 +995,17 @@ pub fn files_location(root: &Path, id: &str) -> String {
         root.join("sessions").join(id).display()
     )
 }
+/// Management commands require an explicit id; an empty shell variable must
+/// never inherit the resume selector's intentional "newest session" shortcut.
+pub fn select_named(root: &Path, prefix: &str) -> Result<Session, RoomError> {
+    if prefix.is_empty() {
+        return Err(RoomError::new(
+            ErrorCode::SESSION_NOT_FOUND,
+            "No session id supplied. Run squad sessions list and choose a UUID or unique prefix of at least 8 characters.",
+        ));
+    }
+    select(root, Some(prefix), false)
+}
 pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
     if name.trim().is_empty()
         || name.chars().any(char::is_control)
@@ -1005,7 +1016,7 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
             "Session name must contain 1 to 256 characters and no control characters.",
         ));
     }
-    let session = select(root, Some(prefix), false)?;
+    let session = select_named(root, prefix)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     if is_deleted(&session.data_dir) || !session.data_dir.join("squad.db").exists() {
         return Err(RoomError::new(
@@ -1020,7 +1031,7 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
-    let session = select(root, Some(prefix), false)?;
+    let session = select_named(root, prefix)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     let _room_lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
         .map_err(|_| unavailable("Session is open in another room. Close it before deleting."))?;
