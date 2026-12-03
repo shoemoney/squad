@@ -235,11 +235,21 @@ async fn bound_commands_validate_before_provider_calls() {
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(
         entries,
-        ["logs", "sessions", "sessions.db", "sessions.lock"]
-            .into_iter()
-            .map(std::ffi::OsString::from)
-            .collect()
+        [
+            "logs",
+            "sessions",
+            "sessions.db",
+            "sessions.lock",
+            "writer-version.json",
+            "writer-version.lock",
+        ]
+        .into_iter()
+        .map(std::ffi::OsString::from)
+        .collect()
     );
+    let writer: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(data.join("writer-version.json")).unwrap()).unwrap();
+    assert_eq!(writer["version"], env!("CARGO_PKG_VERSION"));
     assert!(server.captured_bodies().await.is_empty());
     assert!(user_messages(&data).is_empty());
 }
@@ -825,7 +835,7 @@ fn help_help_flag_is_successful_without_configuration() {
 fn assert_only_progress(bytes: &[u8]) {
     let text = std::str::from_utf8(bytes).unwrap();
     assert_eq!(
-        text, "Collecting results. Press Ctrl+C to cancel.\n",
+        text, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
         "human progress must be present once, with no internal event objects or metadata"
     );
 }

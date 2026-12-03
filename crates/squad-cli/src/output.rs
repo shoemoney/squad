@@ -69,7 +69,10 @@ impl Output<'_> {
         if self.json {
             self.record(json!({"type":"contest.awaiting_human","contestId":pending.contest_id,"pending":pending}))
         } else {
-            writeln!(self.stdout, "{} · AWAITING_HUMAN", pending.kind.as_str())?;
+            self.human_line(&format!(
+                "{}: waiting for your answer.",
+                squad_protocol::human::label(&pending.kind)
+            ))?;
             for line in squad_tui::widgets::human_step::lines(pending) {
                 writeln!(self.stdout, "{}", sanitize(&line))?;
             }
@@ -116,7 +119,7 @@ impl Output<'_> {
             }
             self.record(value)
         } else {
-            writeln!(self.stderr, "{}", sanitize(&message))
+            writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }
     }
     pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, message: &str) -> io::Result<()> {
@@ -131,7 +134,7 @@ impl Output<'_> {
                         "{} {}. {}",
                         if option.selected { ">" } else { " " },
                         sanitize(&option.key),
-                        sanitize(&option.label)
+                        crate::presentation::text(&option.label)
                     )?;
                 }
                 writeln!(
@@ -154,8 +157,10 @@ impl Output<'_> {
                 value["cursor"] = json!(cursor);
             }
             self.record(value)
+        } else if !self.quiet {
+            writeln!(self.stderr, "Accepted.")
         } else {
-            writeln!(self.stdout, "Accepted.")
+            Ok(())
         }
     }
     pub fn preflight(
@@ -218,11 +223,25 @@ impl Output<'_> {
                             .collect::<Vec<_>>()
                             .join(", ")
                     )?;
-                    writeln!(
-                        self.stdout,
-                        "Settings: {}",
-                        terminal_json(serde_json::to_string_pretty(&public_settings(&p.settings))?)
-                    )?;
+                    if let Some(settings) = public_settings(&p.settings).as_object() {
+                        for (key, value) in settings {
+                            if value.is_boolean() || value.is_number() || value.is_string() {
+                                self.human_line(&format!(
+                                    "{}: {}",
+                                    human_key(key),
+                                    value
+                                        .as_str()
+                                        .map_or_else(|| value.to_string(), str::to_owned)
+                                ))?;
+                            } else if let Some(items) = value.as_array() {
+                                self.human_line(&format!(
+                                    "{}: {} saved inputs",
+                                    human_key(key),
+                                    items.len()
+                                ))?;
+                            }
+                        }
+                    }
                     if let Some(warning) = &p.warning {
                         writeln!(self.stdout, "Warning: {}", sanitize(warning.as_str()))?;
                     }
@@ -232,7 +251,7 @@ impl Output<'_> {
         }
     }
     /// Human send output deliberately has no catch-all event serialization.
-    /// Protocol receipts and provider diagnostics belong to --json/--verbose.
+    /// Protocol receipts and provider diagnostics belong only to --json.
     pub fn human_event(
         &mut self,
         event: &CommittedEnvelope,
@@ -296,6 +315,37 @@ impl Output<'_> {
         {
             return Ok(());
         }
+        if kind == "contest.pick_requested" {
+            if let Some(banner) = payload["banner"].as_str() {
+                self.human_line(banner)?;
+            }
+            let names = payload["eligible"]
+                .as_array()
+                .map(|names| {
+                    names
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                })
+                .unwrap_or_default();
+            return self.human_line(&format!(
+                "Choose {} members: {names}",
+                payload["requiredPicks"].as_u64().unwrap_or(1)
+            ));
+        }
+        if kind == "contest.picked"
+            && let Some(names) = payload["nicks"].as_array()
+        {
+            return self.human_line(&format!(
+                "Selected: {}",
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
+        }
         if let EnvelopePayload::TournamentChampion(champion) = &event.content {
             return self.human_line(&format!("Champion: {}", champion.champion));
         }
@@ -323,10 +373,13 @@ impl Output<'_> {
                 .as_ref()
                 .and_then(|body| body["path"].as_str())
         {
-            return self.human_line(&format!("PRD saved to {path}"));
+            return writeln!(self.stdout, "PRD saved to {}", sanitize(path));
         }
         if let EnvelopePayload::ContestArtifact(artifact) = &event.content {
             let value = artifact.body.as_ref().unwrap_or(&artifact.data);
+            if artifact.artifact_kind.as_str().starts_with("tune.") {
+                return self.human_tune_artifact(artifact.artifact_kind.as_str(), value);
+            }
             if let Some(report) = human_typed_report(artifact.artifact_kind.as_str(), value) {
                 return self.human_line(&report);
             }
@@ -493,13 +546,13 @@ impl Output<'_> {
                     .as_str()
                     .or_else(|| payload["body"].as_str());
                 if let Some(text) = text {
-                    self.human_line(&format!("{author}: {text}"))?;
+                    self.reply_line(&format!("{author}: {text}"))?;
                 }
                 Ok(())
             }
             "error" => {
                 let text = payload["text"].as_str().unwrap_or("A member failed.");
-                writeln!(self.stderr, "{}", sanitize(text))
+                writeln!(self.stderr, "{}", crate::presentation::text(text))
             }
             "tournament.entry" | "debate.turn" => {
                 let speaker = payload["entrant"]
@@ -511,7 +564,7 @@ impl Output<'_> {
                     .as_str()
                     .or_else(|| outcome["text"].as_str());
                 if let Some(text) = text {
-                    self.human_line(&format!("{speaker}: {text}"))?;
+                    self.reply_line(&format!("{speaker}: {text}"))?;
                 }
                 Ok(())
             }
@@ -523,7 +576,7 @@ impl Output<'_> {
                             .or_else(|| payload["state"].as_str())
                             .or_else(|| payload["question"].as_str())
                     {
-                        writeln!(self.stderr, "{}", sanitize(status))?;
+                        writeln!(self.stderr, "{}", human_key(status))?;
                     }
                     return Ok(());
                 }
@@ -537,6 +590,44 @@ impl Output<'_> {
         }
     }
 
+    fn human_tune_artifact(&mut self, kind: &str, value: &Value) -> io::Result<()> {
+        match kind {
+            "tune.candidate" => {
+                if let Ok(candidate) = serde_json::from_value::<tune::TuneCandidate>(value.clone())
+                {
+                    let author = candidate
+                        .author
+                        .map_or_else(|| "Original prompt".into(), |nick| nick.to_string());
+                    self.reply_line(&format!("{author}: {}", candidate.prompt))?;
+                    for change in candidate.changes {
+                        self.human_line(&format!("Change: {}. {}", change.what, change.why))?;
+                    }
+                    if candidate.incomplete {
+                        self.human_line("Evaluation is incomplete.")?;
+                    }
+                }
+            }
+            "tune.report" => {
+                if let Ok(report) = serde_json::from_value::<tune::TuneReport>(value.clone()) {
+                    self.human_line("Tune result")?;
+                    self.human_line(&report.result_line)?;
+                    self.human_line("Winning prompt:")?;
+                    self.reply_line(&report.prompt)?;
+                    if !report.diff.trim().is_empty() {
+                        self.human_line("Changes:")?;
+                        self.reply_line(&report.diff)?;
+                    }
+                } else {
+                    self.human_line(
+                        "Tune result is unavailable. Use --json to inspect the saved record.",
+                    )?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
     fn human_result(&mut self, value: &Value) -> io::Result<()> {
         if let Some(text) = value.as_str() {
             return self.human_line(text);
@@ -546,6 +637,9 @@ impl Output<'_> {
                 self.human_result(item)?;
             }
         } else if let Some(fields) = value.as_object() {
+            if let (Some(low), Some(high)) = (fields.get("low"), fields.get("high")) {
+                self.human_line(&format!("Estimate: {low} to {high}"))?;
+            }
             for key in [
                 "title",
                 "content",
@@ -572,6 +666,9 @@ impl Output<'_> {
                 "champion",
             ] {
                 if let Some(value) = fields.get(key) {
+                    if key == "skippedMembers" {
+                        self.human_line("Unavailable members:")?;
+                    }
                     self.human_result(value)?;
                 }
             }
@@ -579,9 +676,16 @@ impl Output<'_> {
         Ok(())
     }
 
-    pub fn human_line(&mut self, text: &str) -> io::Result<()> {
+    // Reply payloads may legitimately contain JSON or identifiers requested by
+    // the user. They are not application-generated protocol records.
+    fn reply_line(&mut self, text: &str) -> io::Result<()> {
         let width = crossterm::terminal::size().map_or(80, |(width, _)| usize::from(width.max(1)));
         self.human_line_at_width(text, width)
+    }
+
+    pub fn human_line(&mut self, text: &str) -> io::Result<()> {
+        let width = crossterm::terminal::size().map_or(80, |(width, _)| usize::from(width.max(1)));
+        self.human_line_at_width(&crate::presentation::document(text), width)
     }
 
     fn human_line_at_width(&mut self, text: &str, width: usize) -> io::Result<()> {
@@ -626,87 +730,7 @@ impl Output<'_> {
         if self.json {
             self.record(json!({"type":"event","cursor":event.commit.seq,"event":event}))
         } else {
-            let value = serde_json::to_value(event)?;
-            let author = value["sender"].as_str().unwrap_or("system");
-            let kind = value["kind"].as_str().unwrap_or("event");
-            let payload = &value["payload"];
-            let progress =
-                kind.ends_with(".state") || kind == "contest.collecting" || kind == "presence";
-            if self.quiet && progress {
-                return Ok(());
-            }
-            let destination: &mut dyn Write = if progress || kind == "error" {
-                self.stderr
-            } else {
-                self.stdout
-            };
-            if let EnvelopePayload::ContestArtifact(artifact) = &event.content
-                && artifact.artifact_kind.as_str().ends_with(".report")
-                && matches!(artifact.audience, Some(ArtifactAudience::Human))
-            {
-                return writeln!(
-                    destination,
-                    "{}",
-                    sanitize(&serde_json::to_string_pretty(&artifact.body)?)
-                );
-            }
-            if let EnvelopePayload::CensusReport(report) = &event.content {
-                return writeln!(
-                    destination,
-                    "{}",
-                    squad_core::export::census::report_text(report)
-                );
-            }
-            if let EnvelopePayload::CensusState(state) = &event.content {
-                return writeln!(
-                    destination,
-                    "CENSUS · pass {} · plan {} · {}",
-                    state.pass,
-                    state.plan_version,
-                    squad_protocol::human::label(&state.status)
-                );
-            }
-            if let EnvelopePayload::DebateRoundScore(score) = &event.content {
-                let late = if latest_round.is_some_and(|round| round > score.round) {
-                    " (late)"
-                } else {
-                    ""
-                };
-                let status = if score.scores.is_none() {
-                    "unscored"
-                } else {
-                    "score"
-                };
-                return writeln!(
-                    destination,
-                    "Round {} {status}{late}: {}",
-                    score.round,
-                    terminal_json(serde_json::to_string_pretty(payload)?)
-                );
-            }
-            if let Some(text) = squad_core::export::survey::render(&event.content) {
-                return writeln!(destination, "{text}");
-            }
-            if kind == "message.final" {
-                writeln!(
-                    destination,
-                    "{author}: {}",
-                    sanitize(
-                        payload["content"]
-                            .as_str()
-                            .or_else(|| payload["body"].as_str())
-                            .unwrap_or("")
-                    )
-                )
-            } else {
-                // Field labels retain the owning round/step and attribution even
-                // for late scores; committed values are never recomputed here.
-                writeln!(
-                    destination,
-                    "{author} [{kind}] {}",
-                    terminal_json(serde_json::to_string_pretty(payload)?)
-                )
-            }
+            self.human_event(event, latest_round)
         }
     }
 }
@@ -745,9 +769,64 @@ fn public_settings(settings: &serde_json::Value) -> serde_json::Value {
     settings
 }
 
+/// Public setting/status names, including camelCase fields, as readable words.
+fn human_key(key: &str) -> String {
+    if key == key.to_ascii_uppercase() {
+        return key.to_ascii_lowercase().replace(['_', '.'], " ");
+    }
+    let mut result = String::new();
+    for (i, ch) in key.chars().enumerate() {
+        if ch == '_' || ch == '.' {
+            result.push(' ');
+        } else {
+            if i > 0 && ch.is_uppercase() {
+                result.push(' ');
+            }
+            result.push(ch.to_ascii_lowercase());
+        }
+    }
+    result
+}
+
 #[cfg(test)]
 mod human_tests {
     use super::*;
+
+    #[test]
+    fn tune_keeps_named_proposals_and_winning_content_without_candidate_metadata() {
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let mut output = Output {
+            quiet: false,
+            json: false,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        };
+        output.human_tune_artifact("tune.candidate", &json!({"id":"candidate-private","parent":"private-parent","generation":1,"author":"alice","prompt":"{\"answer\":\"user data\"}","changes":[{"what":"Add precision","why":"Avoid incomplete answers","targets":["private-target"]}],"incomplete":false})).unwrap();
+        output
+            .human_tune_artifact(
+                "tune.holdout",
+                &json!({"winner":"private-holdout","scores":{"private-score":9}}),
+            )
+            .unwrap();
+        output.human_tune_artifact("tune.report", &json!({"reason":"private-reason","resultLine":"Improved on unseen cases.","winner":"candidate-private","prompt":"42","diff":"--- original\n+++ tuned\n-41\n+42"})).unwrap();
+        let text = String::from_utf8(stdout).unwrap();
+        assert!(text.contains("alice: {\"answer\":\"user data\"}"), "{text}");
+        assert!(text.contains("Avoid incomplete answers"), "{text}");
+        assert!(text.contains("Winning prompt:\n42\n"), "{text}");
+        assert!(text.contains("Changes:\n--- original"), "{text}");
+        for private in [
+            "candidate-private",
+            "private-parent",
+            "private-target",
+            "private-holdout",
+            "private-score",
+            "private-reason",
+        ] {
+            assert!(!text.contains(private), "{text}");
+        }
+        assert!(stderr.is_empty());
+    }
 
     #[test]
     fn human_wrap_preserves_graphemes_and_sanitizes_controls() {

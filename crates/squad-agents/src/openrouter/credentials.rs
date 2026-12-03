@@ -5,8 +5,7 @@ use super::*;
 
 impl OpenRouterClient {
     pub(super) fn credential(&self) -> &str {
-        self.authorization
-            .to_str()
+        std::str::from_utf8(self.authorization.as_bytes())
             .unwrap_or_default()
             .strip_prefix("Bearer ")
             .unwrap_or_default()

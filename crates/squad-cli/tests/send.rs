@@ -99,9 +99,8 @@ async fn human_labels_completed_replies() {
     room.emitted.borrow_mut().push(reply(2, "A useful answer."));
     let (code, output, errors) = send(&room, &args("@alpha hello", false, false), None).await;
     assert_eq!(code, 0);
-    assert!(errors.is_empty());
+    assert_eq!(errors, "Accepted.\n");
     insta::assert_snapshot!(output, @"
-    Accepted.
     alpha: A useful answer.
     Completed.
     ");
@@ -432,9 +431,7 @@ async fn late_and_unscored_round_scores_retain_tallies_in_human_diagnostics_and_
         } else {
             assert!(output.contains("Round 1 score (late):"), "{output}");
             assert!(output.contains("Round 2 unscored (late):"), "{output}");
-            if verbose {
-                assert!(output.contains("\"tally\""));
-            } else {
+            {
                 assert!(output.contains("Tally: alpha: 1, beta: 0"));
                 assert!(output.contains("alpha: 9"));
                 assert!(output.contains("Clear"));
@@ -485,11 +482,7 @@ async fn tournament_grill_committed_diagnostics_and_json_keep_full_payloads() {
                 assert_eq!(record["event"]["payload"], *payload);
             }
         } else {
-            for needle in [
-                "[tournament.state]",
-                "[contest.collecting]",
-                "Plan the launch?",
-            ] {
+            for needle in ["answering", "plan the launch?"] {
                 assert!(
                     progress.contains(needle),
                     "{needle} missing from stderr: {progress}"
@@ -499,11 +492,9 @@ async fn tournament_grill_committed_diagnostics_and_json_keep_full_payloads() {
                     "progress leaked to stdout: {output}"
                 );
             }
-            for needle in [
-                "[contest.pick_requested]",
-                "Pick the leader",
-                "[contest.picked]",
-            ] {
+            assert!(!output.contains(ID));
+            assert!(!output.contains("{\""));
+            for needle in ["Pick the leader", "Selected: alpha"] {
                 assert!(output.contains(needle), "{needle} missing: {output}");
             }
         }
@@ -541,7 +532,9 @@ async fn human_preflights_show_kind_specific_calls_costs_remaining_and_warnings(
         );
         assert!(output.contains("Participants: alpha, beta"));
         assert!(output.contains("Warning: beta sits out the final step"));
-        assert!(output.contains("\"reusedInputs\""));
+        assert!(output.contains("reused inputs: 1 saved inputs"));
+        assert!(!output.contains(ID));
+        assert!(!output.contains("{\""));
     }
 }
 
@@ -597,9 +590,12 @@ async fn four_mode_steps_reports_and_skipped_members_keep_unchanged_shared_paylo
             assert_eq!(records[1]["event"]["payload"], step);
             assert_eq!(records[2]["event"]["payload"], report);
         } else {
-            assert!(output.contains("[contest.step]") && output.contains("census-v1"));
+            assert!(!output.contains("[contest.step]") && !output.contains("census-v1"));
+            assert!(!output.contains(ID));
+            assert!(!output.contains("{\""));
             assert!(
-                output.contains("skippedMembers") && output.contains("Estimates are approximate")
+                output.contains("Unavailable members:")
+                    && output.contains("Estimates are approximate")
             );
         }
     }
@@ -800,7 +796,7 @@ async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_optio
 }
 
 #[tokio::test]
-async fn human_usage_hides_records_but_json_and_verbose_retain_them() {
+async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
     for (json_output, verbose) in [(false, false), (false, true), (true, false)] {
         let room = FakeRoom::default();
         room.emitted.borrow_mut().extend([
@@ -823,7 +819,11 @@ async fn human_usage_hides_records_but_json_and_verbose_retain_them() {
         options.verbose = verbose;
         let (code, stdout, stderr) = send(&room, &options, None).await;
         assert_eq!(code, 0);
-        assert!(stderr.is_empty());
+        if !json_output {
+            assert_eq!(stderr, "Accepted.\n");
+        } else {
+            assert!(stderr.is_empty());
+        }
         assert!(stdout.contains("A retained answer."));
         if json_output {
             let records = lines(&stdout);
@@ -843,7 +843,7 @@ async fn human_usage_hides_records_but_json_and_verbose_retain_them() {
                 "workId",
                 "usage.record",
             ] {
-                assert_eq!(stdout.contains(field), verbose, "{field}: {stdout}");
+                assert!(!stdout.contains(field), "{field}: {stdout}");
             }
         }
     }

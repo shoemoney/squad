@@ -1,0 +1,14 @@
+{
+  "reviewed": true,
+  "width": 800,
+  "six_evenly_spaced_frames": true,
+  "contact_sha256": "1dfadaa392bfbc765f147648598e7886f45c6d6cd765e7646837b8e292a8b450",
+  "media_sha256": {
+    ".tape": "9ca18f715bd5df11489bc99032156ba5d5d5da27c35da49762c43f8b6561a20a",
+    ".gif": "60b75db894d41bdfa4b75659b8fa3f814925d4a965e74358943da1737f751372",
+    ".mp4": "acf39cdce396b2b2f4b46d59d9c132aab68459bf6850a12317d35a549b248e10"
+  },
+  "findings": "Question, contrasting entries, blind scores and winner are readable. Model wait cuts explicitly labelled TIME CUT. No unexpected blank/error frames or flicker. All internal cuts labelled.",
+  "decoded_gif_reviewed": true,
+  "gif_800_sha256": "215d33f5a0a5c338ef5ca184023f8d7eb822ffbaa7bd0687150e96549b43a87e"
+}

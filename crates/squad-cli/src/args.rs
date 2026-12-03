@@ -393,7 +393,7 @@ pub struct Send {
     /// Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
     #[arg(skip)]
     pub json: bool,
-    /// Print diagnostic event payloads and raw accounting updates
+    /// Include additional progress; internal event payloads require --json
     #[arg(long)]
     pub verbose: bool,
     /// Save the message and exit before replies finish (default: wait for replies)
@@ -632,9 +632,19 @@ fn edit_distance(left: &str, right: &str) -> usize {
 impl Cli {
     fn exit_argument_error(error: clap::Error) -> ! {
         let usage = error.use_stderr();
-        let json = usage && std::env::args_os().any(|arg| arg == "--json");
+        let json = std::env::args_os().any(|arg| arg == "--json");
         if !usage {
-            let _ = error.print();
+            if json {
+                let _ = crate::output::Output {
+                    quiet: false, json: true,
+                    stdout: &mut std::io::stdout(), stderr: &mut std::io::stderr(),
+                }.record(serde_json::json!({
+                    "type": if error.kind() == clap::error::ErrorKind::DisplayVersion { "version" } else { "help" },
+                    "text": error.to_string()
+                }));
+            } else {
+                let _ = error.print();
+            }
             std::process::exit(error.exit_code());
         }
         let args = std::env::args_os()
@@ -980,7 +990,7 @@ pub enum ThemeCommand {
 /// Explicit proof uses model generations; catalog discovery alone never does.
 #[derive(clap::Subcommand, Debug, Clone)]
 pub enum CatalogCommand {
-    /// Test model responses and print a proposed catalog update
+    /// Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch
     #[command(
         group(clap::ArgGroup::new("models").args(["free", "cheap", "model_ids"]).required(true).multiple(true)),
         after_help = "Examples:\n  squad catalog prove --free\n  squad catalog prove --cheap --max-usd 0.25\n  squad catalog prove vendor/model --max-usd 0.05\nCheap means input + output prices total at most $2 per million tokens. Paid proof requires --max-usd. No catalog file is changed."

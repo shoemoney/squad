@@ -1,0 +1,909 @@
+{
+  "schema": 7,
+  "source_width": 1312,
+  "source_height": 1120,
+  "published_body_height": 480,
+  "fps": 10,
+  "raw_frame_count": 464,
+  "output_frame_count": 324,
+  "anchors": {
+    "guided": {
+      "raw_frame": 0,
+      "tape_line": 25,
+      "match_error": 0.20616883116883117,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "start",
+      "spotlight_box": [
+        65,
+        253,
+        1181,
+        102
+      ],
+      "render_cell_px": 15.349467966101694,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            265,
+            1157,
+            78
+          ],
+          "render_cell_px": 15.349467966101694
+        }
+      ]
+    },
+    "plan": {
+      "raw_frame": 71,
+      "tape_line": 36,
+      "match_error": 0.15404040404040403,
+      "key_moment": true,
+      "output_frame": 44,
+      "source_anchor": "plan",
+      "spotlight_box": [
+        65,
+        212,
+        1181,
+        184
+      ],
+      "render_cell_px": 14.968902644628098,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            224,
+            1157,
+            112
+          ],
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            77,
+            346,
+            1157,
+            38
+          ],
+          "render_cell_px": 15.093643499999999
+        }
+      ]
+    },
+    "attack": {
+      "raw_frame": 136,
+      "tape_line": 44,
+      "match_error": 0.1094877344877345,
+      "key_moment": true,
+      "output_frame": 90,
+      "source_anchor": "attack",
+      "spotlight_box": [
+        65,
+        212,
+        1181,
+        184
+      ],
+      "render_cell_px": 14.968902644628098,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            224,
+            1157,
+            112
+          ],
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            77,
+            346,
+            1157,
+            38
+          ],
+          "render_cell_px": 15.093643499999999
+        }
+      ]
+    },
+    "patch": {
+      "raw_frame": 196,
+      "tape_line": 52,
+      "match_error": 0.14962121212121213,
+      "key_moment": true,
+      "output_frame": 136,
+      "source_anchor": "patch",
+      "spotlight_box": [
+        65,
+        212,
+        1181,
+        184
+      ],
+      "render_cell_px": 14.968902644628098,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            224,
+            1157,
+            112
+          ],
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            77,
+            346,
+            1157,
+            38
+          ],
+          "render_cell_px": 15.093643499999999
+        }
+      ]
+    },
+    "nancy": {
+      "raw_frame": 269,
+      "tape_line": 60,
+      "match_error": 0.11922799422799422,
+      "key_moment": true,
+      "output_frame": 182,
+      "source_anchor": "nancy",
+      "spotlight_box": [
+        65,
+        212,
+        1181,
+        184
+      ],
+      "render_cell_px": 14.968902644628098,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            224,
+            1157,
+            112
+          ],
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            77,
+            346,
+            1157,
+            38
+          ],
+          "render_cell_px": 15.093643499999999
+        }
+      ]
+    },
+    "saved": {
+      "raw_frame": 344,
+      "tape_line": 69,
+      "match_error": 0.09316378066378067,
+      "key_moment": true,
+      "output_frame": 228,
+      "source_anchor": "saved",
+      "spotlight_box": [
+        65,
+        231,
+        1181,
+        146
+      ],
+      "render_cell_px": 14.968902644628098,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            243,
+            1157,
+            74
+          ],
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            77,
+            327,
+            1157,
+            38
+          ],
+          "render_cell_px": 15.093643499999999
+        }
+      ]
+    },
+    "prd": {
+      "raw_frame": 399,
+      "tape_line": 73,
+      "match_error": 0.20463564213564214,
+      "key_moment": true,
+      "output_frame": 274,
+      "source_anchor": "reader",
+      "spotlight_box": [
+        65,
+        159,
+        1181,
+        289
+      ],
+      "render_cell_px": 16.028647964601767,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            171,
+            1157,
+            38
+          ],
+          "render_cell_px": 16.028647964601767
+        },
+        {
+          "box": [
+            77,
+            219,
+            1157,
+            80
+          ],
+          "render_cell_px": 16.028647964601767
+        },
+        {
+          "box": [
+            77,
+            309,
+            1157,
+            127
+          ],
+          "render_cell_px": 16.028647964601767
+        }
+      ]
+    },
+    "start": {
+      "raw_frame": 0,
+      "tape_line": 25,
+      "match_error": 0.20616883116883117,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "reader": {
+      "raw_frame": 399,
+      "tape_line": 73,
+      "match_error": 0.20463564213564214,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 36,
+      "end_frame": 71,
+      "removed_seconds": 3.5,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 36
+    },
+    {
+      "start_frame": 117,
+      "end_frame": 136,
+      "removed_seconds": 1.9,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 82
+    },
+    {
+      "start_frame": 182,
+      "end_frame": 196,
+      "removed_seconds": 1.4,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 128
+    },
+    {
+      "start_frame": 242,
+      "end_frame": 269,
+      "removed_seconds": 2.7,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 174
+    },
+    {
+      "start_frame": 315,
+      "end_frame": 344,
+      "removed_seconds": 2.9,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 220
+    },
+    {
+      "start_frame": 390,
+      "end_frame": 399,
+      "removed_seconds": 0.9,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 266
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "guided",
+      "start": 0.0,
+      "end": 3.6,
+      "stable_start": 0.4,
+      "stable_end": 3.2,
+      "stable_seconds": 2.8,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 9,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            65,
+            275,
+            1180,
+            80
+          ],
+          "source_anchor": "start",
+          "source_frame": 0,
+          "ocr_text": "> 1. [p] Build a plan\n2. [b] Break something",
+          "words": 9,
+          "scale_width": 1180,
+          "dynamic": true,
+          "scale": 0.9805084745762712,
+          "top": 12,
+          "height": 78,
+          "render_cell_px": 15.349467966101694
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 15.349467966101694,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 102,
+      "card_box": [
+        65,
+        189,
+        1181,
+        102
+      ]
+    },
+    {
+      "moment": "plan",
+      "start": 3.6,
+      "end": 8.2,
+      "stable_start": 4.0,
+      "stable_end": 7.799999999999999,
+      "stable_seconds": 3.8,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 17,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            74,
+            1210,
+            117
+          ],
+          "source_anchor": "plan",
+          "source_frame": 71,
+          "ocr_text": "\u00ae Congratulations! Claude is your champion.\n\u00ae findings remain - 0 fixed\nSaved to design-a-job-queue-t-1.md",
+          "words": 12,
+          "scale_width": 1210,
+          "dynamic": true,
+          "scale": 0.956198347107438,
+          "top": 12,
+          "height": 112,
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            45,
+            312,
+            1200,
+            39
+          ],
+          "source_anchor": "plan",
+          "source_frame": 71,
+          "ocr_text": "> [b] < Blow it up - free",
+          "words": 5,
+          "scale_width": 1200,
+          "dynamic": true,
+          "scale": 0.9641666666666666,
+          "top": 134,
+          "height": 38,
+          "render_cell_px": 15.093643499999999
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 14.968902644628098,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 184,
+      "card_box": [
+        65,
+        148,
+        1181,
+        184
+      ]
+    },
+    {
+      "moment": "attack",
+      "start": 8.2,
+      "end": 12.8,
+      "stable_start": 8.6,
+      "stable_end": 12.4,
+      "stable_seconds": 3.8,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 24,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            74,
+            1210,
+            117
+          ],
+          "source_anchor": "attack",
+          "source_frame": 136,
+          "ocr_text": "Blow it up tested the plan\n3 findings remain - 0 fixed. Review before using the plan.\nSaved to design-a-job-queue-t-1-blown-up.md",
+          "words": 19,
+          "scale_width": 1210,
+          "dynamic": true,
+          "scale": 0.956198347107438,
+          "top": 12,
+          "height": 112,
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            45,
+            312,
+            1200,
+            39
+          ],
+          "source_anchor": "attack",
+          "source_frame": 136,
+          "ocr_text": "> [p] \u00ab Patch the holes - free",
+          "words": 5,
+          "scale_width": 1200,
+          "dynamic": true,
+          "scale": 0.9641666666666666,
+          "top": 134,
+          "height": 38,
+          "render_cell_px": 15.093643499999999
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 14.968902644628098,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 184,
+      "card_box": [
+        65,
+        148,
+        1181,
+        184
+      ]
+    },
+    {
+      "moment": "patch",
+      "start": 12.8,
+      "end": 17.4,
+      "stable_start": 13.200000000000001,
+      "stable_end": 17.0,
+      "stable_seconds": 3.8,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 21,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            74,
+            1210,
+            117
+          ],
+          "source_anchor": "patch",
+          "source_frame": 196,
+          "ocr_text": "Champion patched the plan\n1 finding remains - 2 fixed. Review before using the plan.\nSaved to design-a-job-queue-t-1-patched.md",
+          "words": 17,
+          "scale_width": 1210,
+          "dynamic": true,
+          "scale": 0.956198347107438,
+          "top": 12,
+          "height": 112,
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            45,
+            312,
+            1200,
+            39
+          ],
+          "source_anchor": "patch",
+          "source_frame": 196,
+          "ocr_text": "> [n] ! Negative Nancy - free",
+          "words": 4,
+          "scale_width": 1200,
+          "dynamic": true,
+          "scale": 0.9641666666666666,
+          "top": 134,
+          "height": 38,
+          "render_cell_px": 15.093643499999999
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 14.968902644628098,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 184,
+      "card_box": [
+        65,
+        148,
+        1181,
+        184
+      ]
+    },
+    {
+      "moment": "nancy",
+      "start": 17.4,
+      "end": 22.0,
+      "stable_start": 17.799999999999997,
+      "stable_end": 21.6,
+      "stable_seconds": 3.8,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 29,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 4,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            74,
+            1210,
+            117
+          ],
+          "source_anchor": "nancy",
+          "source_frame": 269,
+          "ocr_text": "Negative Nancy revised and tested the plan\n2 failure reasons remain. Review the findings before using the revised plan.\nSaved to design-a-job-queue-t-1-nancy.md",
+          "words": 22,
+          "scale_width": 1210,
+          "dynamic": true,
+          "scale": 0.956198347107438,
+          "top": 12,
+          "height": 112,
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            45,
+            312,
+            1200,
+            39
+          ],
+          "source_anchor": "nancy",
+          "source_frame": 269,
+          "ocr_text": "> [w] & Write the PRD (build spec) - free",
+          "words": 7,
+          "scale_width": 1200,
+          "dynamic": true,
+          "scale": 0.9641666666666666,
+          "top": 134,
+          "height": 38,
+          "render_cell_px": 15.093643499999999
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 14.968902644628098,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 184,
+      "card_box": [
+        65,
+        148,
+        1181,
+        184
+      ]
+    },
+    {
+      "moment": "saved",
+      "start": 22.0,
+      "end": 26.6,
+      "stable_start": 22.4,
+      "stable_end": 26.200000000000003,
+      "stable_seconds": 3.8,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 18,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 3,
+      "panel_layout": [
+        {
+          "box": [
+            45,
+            74,
+            1210,
+            77
+          ],
+          "source_anchor": "saved",
+          "source_frame": 344,
+          "ocr_text": "PRD saved: design-a-job-queue-t-1-prd.md\n3 findings remain - 2 fixed. Review before using the plan.",
+          "words": 13,
+          "scale_width": 1210,
+          "dynamic": true,
+          "scale": 0.956198347107438,
+          "top": 12,
+          "height": 74,
+          "render_cell_px": 14.968902644628098
+        },
+        {
+          "box": [
+            45,
+            272,
+            1200,
+            39
+          ],
+          "source_anchor": "saved",
+          "source_frame": 344,
+          "ocr_text": "> [v] & Read the PRD \u00ab free",
+          "words": 5,
+          "scale_width": 1200,
+          "dynamic": true,
+          "scale": 0.9641666666666666,
+          "top": 96,
+          "height": 38,
+          "render_cell_px": 15.093643499999999
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 14.968902644628098,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 146,
+      "card_box": [
+        65,
+        167,
+        1181,
+        146
+      ]
+    },
+    {
+      "moment": "prd",
+      "start": 26.6,
+      "end": 32.4,
+      "stable_start": 27.0,
+      "stable_end": 32.4,
+      "stable_seconds": 5.4,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 28,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 6,
+      "panel_layout": [
+        {
+          "box": [
+            75,
+            115,
+            1130,
+            37
+          ],
+          "source_anchor": "reader",
+          "source_frame": 399,
+          "ocr_text": "Crash-safe Job Queue",
+          "words": 3,
+          "scale_width": 1130,
+          "dynamic": true,
+          "scale": 1.0238938053097346,
+          "top": 12,
+          "height": 38,
+          "render_cell_px": 16.028647964601767
+        },
+        {
+          "box": [
+            75,
+            235,
+            1130,
+            78
+          ],
+          "source_anchor": "reader",
+          "source_frame": 399,
+          "ocr_text": "Overview\nSave jobs. Fence writes. Bound retries.",
+          "words": 7,
+          "scale_width": 1130,
+          "dynamic": true,
+          "scale": 1.0238938053097346,
+          "top": 60,
+          "height": 80,
+          "render_cell_px": 16.028647964601767
+        },
+        {
+          "box": [
+            75,
+            477,
+            1130,
+            124
+          ],
+          "source_anchor": "reader",
+          "source_frame": 399,
+          "ocr_text": "Definition of done\n\u00a2 Done item 1 \u2014 Accepted jobs survive a crash\n(verified by: crash worker; support: 3 members)",
+          "words": 18,
+          "scale_width": 1130,
+          "dynamic": true,
+          "scale": 1.0238938053097346,
+          "top": 150,
+          "height": 127,
+          "render_cell_px": 16.028647964601767
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 16.028647964601767,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 289,
+      "card_box": [
+        65,
+        95,
+        1181,
+        289
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 3.6,
+      "text": "Enter"
+    },
+    {
+      "start": 3.6,
+      "end": 8.2,
+      "text": "Enter \u00b7 Attack"
+    },
+    {
+      "start": 8.2,
+      "end": 12.8,
+      "text": "Enter \u00b7 Patch"
+    },
+    {
+      "start": 12.8,
+      "end": 17.4,
+      "text": "Enter \u00b7 Nancy"
+    },
+    {
+      "start": 17.4,
+      "end": 22.0,
+      "text": "Enter \u00b7 PRD"
+    },
+    {
+      "start": 22.0,
+      "end": 26.6,
+      "text": "Enter \u00b7 Read PRD"
+    },
+    {
+      "start": 26.6,
+      "end": 32.4,
+      "text": "Saved PRD"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "guided",
+      "source_anchor": "start",
+      "raw_start": 0,
+      "raw_end": 36,
+      "output_start": 0,
+      "output_end": 36,
+      "kind": "spotlight",
+      "words": 9,
+      "stable_seconds": 2.8,
+      "context_y": 0
+    },
+    {
+      "moment": "plan",
+      "source_anchor": "plan",
+      "raw_start": 71,
+      "raw_end": 117,
+      "output_start": 36,
+      "output_end": 82,
+      "kind": "spotlight",
+      "words": 17,
+      "stable_seconds": 3.8,
+      "context_y": 0
+    },
+    {
+      "moment": "attack",
+      "source_anchor": "attack",
+      "raw_start": 136,
+      "raw_end": 182,
+      "output_start": 82,
+      "output_end": 128,
+      "kind": "spotlight",
+      "words": 24,
+      "stable_seconds": 3.8,
+      "context_y": 0
+    },
+    {
+      "moment": "patch",
+      "source_anchor": "patch",
+      "raw_start": 196,
+      "raw_end": 242,
+      "output_start": 128,
+      "output_end": 174,
+      "kind": "spotlight",
+      "words": 21,
+      "stable_seconds": 3.8,
+      "context_y": 0
+    },
+    {
+      "moment": "nancy",
+      "source_anchor": "nancy",
+      "raw_start": 269,
+      "raw_end": 315,
+      "output_start": 174,
+      "output_end": 220,
+      "kind": "spotlight",
+      "words": 29,
+      "stable_seconds": 3.8,
+      "context_y": 0
+    },
+    {
+      "moment": "saved",
+      "source_anchor": "saved",
+      "raw_start": 344,
+      "raw_end": 390,
+      "output_start": 220,
+      "output_end": 266,
+      "kind": "spotlight",
+      "words": 18,
+      "stable_seconds": 3.8,
+      "context_y": 0
+    },
+    {
+      "moment": "prd",
+      "source_anchor": "reader",
+      "raw_start": 399,
+      "raw_end": 457,
+      "output_start": 266,
+      "output_end": 324,
+      "kind": "spotlight",
+      "words": 28,
+      "stable_seconds": 5.4,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "saved",
+    "description": "saved",
+    "begins": 22.4
+  },
+  "source_capture_sha256": "60dfd27737f14756105f2fdbf7f143305bcbbaf580927ebdba7314541e9181d4",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

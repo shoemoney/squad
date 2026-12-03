@@ -1996,27 +1996,30 @@ async fn modes_http_generates_private_token_once_and_reuses_it() {
             .spawn()
             .unwrap();
         let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
-        let (address, token_shown) = squad_test_support::timeout(
+        let (address, token_announced, startup) = squad_test_support::timeout(
             Duration::from_secs(10),
             "HTTP generated token startup",
             async {
-                let mut shown = false;
+                let mut announced = false;
+                let mut startup = String::new();
                 loop {
                     let line = lines
                         .next_line()
                         .await
                         .unwrap()
                         .expect("Server exited before listening");
-                    shown |= line.contains("bearer token (shown once)");
+                    announced |= line.contains("bearer token file created:");
+                    startup.push_str(&line);
+                    startup.push('\n');
                     if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
-                        break (address.to_owned(), shown);
+                        break (address.to_owned(), announced, startup);
                     }
                 }
             },
         )
         .await
         .unwrap();
-        assert_eq!(token_shown, attempt == 0);
+        assert_eq!(token_announced, attempt == 0);
         let session =
             squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
         let path = session.data_dir.join("mcp-http.token");
@@ -2025,6 +2028,14 @@ async fn modes_http_generates_private_token_once_and_reuses_it() {
             0o600
         );
         let token = std::fs::read_to_string(&path).unwrap();
+        assert!(
+            !startup.contains(&token),
+            "readiness must not reveal the bearer token"
+        );
+        if attempt == 0 {
+            assert!(startup.contains(&path.display().to_string()));
+            assert!(startup.contains("Configure the client Authorization header"));
+        }
         if let Some(previous) = &original {
             assert_eq!(&token, previous);
         } else {

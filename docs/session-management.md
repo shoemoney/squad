@@ -49,7 +49,9 @@ The unchanged `missing_session_lifecycle_case(delete)` on
 It expects success without confirmation. That contradicts the requested
 noninteractive refusal. Proposed change: append `--yes` only to the delete
 invocation, and retain every deletion/data assertion. The rename invocation and
-TUI-001/TUI-002 expectations need no changes. No upstream journey was edited.
+TUI-001/TUI-002 assertions need no changes. Original journey assertion bodies
+remain unchanged. The obsolete TUI expected-failure classifications were retired
+so those assertions now run as ordinary passing journeys.
 
 ## Proposed README lines (README owned by another worker)
 

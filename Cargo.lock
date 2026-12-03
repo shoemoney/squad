@@ -3787,6 +3787,7 @@ dependencies = [
  "rusqlite",
  "rustix",
  "schemars",
+ "semver",
  "serde",
  "serde_json",
  "squad-agents",
@@ -3865,6 +3866,7 @@ version = "0.9.0-beta.1"
 dependencies = [
  "chrono",
  "fs2",
+ "libc",
  "rusqlite",
  "serde",
  "serde_json",
