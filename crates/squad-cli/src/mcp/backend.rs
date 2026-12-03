@@ -520,16 +520,17 @@ impl Backend {
         // the room; otherwise a stdio EOF can leave durable contests active.
         self.stopping.cancel();
         self.mode_workers.close();
-        tokio::time::timeout(std::time::Duration::from_secs(5), self.mode_workers.wait())
-            .await
-            .map_err(|_| BackendError::new(ErrorCode::UNAVAILABLE, "MCP shutdown timed out"))?;
+        let drained =
+            tokio::time::timeout(std::time::Duration::from_secs(5), self.mode_workers.wait()).await;
+        // A stalled notification or cleanup must not keep provider workers alive.
+        // Close the room even when the graceful drain exceeded its deadline.
         let mut slot = self.room.lock().await;
         if let RoomSlot::Open(room) = std::mem::replace(&mut *slot, RoomSlot::Closed) {
             RoomApi::shutdown(room.as_ref())
                 .await
                 .map_err(|error| BackendError::new(error.code, "Could not shut down the room."))?;
         }
-        Ok(())
+        drained.map_err(|_| BackendError::new(ErrorCode::UNAVAILABLE, "MCP shutdown timed out"))
     }
 }
 
@@ -918,6 +919,20 @@ async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, Backe
 #[cfg(test)]
 mod command_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn stalled_mode_cleanup_still_closes_the_room_on_shutdown() {
+        let backend = Backend::new(Err("fixture configuration".into()), false);
+        let worker = backend.mode_workers.spawn(std::future::pending::<()>());
+        let error = backend.shutdown().await.unwrap_err();
+        worker.abort();
+        assert_eq!(error.code, ErrorCode::UNAVAILABLE);
+        assert!(error.message.contains("timed out"));
+        assert!(
+            matches!(*backend.room.lock().await, RoomSlot::Closed),
+            "a cleanup timeout must not leave the room open and its runtime billing"
+        );
+    }
 
     #[test]
     fn credentials_in_structured_result_property_names_are_redacted() {

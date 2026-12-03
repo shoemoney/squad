@@ -241,8 +241,8 @@ fn invalid_values_report_exact_diagnostics_and_independent_checks_continue() {
     assert!(text.contains("SQUAD_REASONING_EFFORT_A"), "{text}");
     // Independent checks still ran and the credential stayed hidden.
     for check in [
-        "Credential presence: present",
-        "Data directory: writable",
+        "Credential presence: PASS - present",
+        "Data directory: PASS - writable",
         "Storage:",
         "Daily accounting:",
         "CENSUS_PASSES:",
@@ -531,4 +531,23 @@ async fn review_online_doctor_is_read_only_even_with_a_room_running() {
             .iter()
             .all(|r| r.method == "GET")
     );
+}
+
+#[test]
+fn database_version_reads_the_saved_schema_without_changing_it() {
+    let root = tempfile::tempdir().unwrap();
+    let absent = squad_cli::diagnostics::database_version(root.path()).unwrap();
+    assert!(absent.contains("Database version: PASS - no database yet"));
+    assert!(!root.path().join("squad.db").exists());
+    let db = database(root.path(), vec![]);
+    let version: i64 = db
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .unwrap();
+    let before = db.total_changes();
+    let report = squad_cli::diagnostics::database_version(root.path()).unwrap();
+    assert!(report.contains(&format!("schema {version}; SQLite ")));
+    assert_eq!(db.total_changes(), before);
+    drop(db);
+    std::fs::write(root.path().join("squad.db"), "corrupt fixture").unwrap();
+    assert!(squad_cli::diagnostics::database_version(root.path()).is_err());
 }

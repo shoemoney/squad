@@ -563,3 +563,56 @@ async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records()
         }
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn automatic_send_resume_preserves_the_saved_roster_like_explicit_resume() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    for explicit in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let session = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
+        let members: Vec<_> = (0..3).map(|i| serde_json::json!({
+            "nick": format!("saved{i}"), "model": format!("fixture/member{i}"), "effort": null
+        })).collect();
+        std::fs::write(
+            session.data_dir.join("session-roster.json"),
+            serde_json::json!({
+                "members": members, "judge": "fixture/judge", "judge_effort": "medium", "paid": true
+            })
+            .to_string(),
+        )
+        .unwrap();
+        // Launch settings select six differently named members. Reusing a saved
+        // session must restore its three bindings before admitting queued work.
+        let mut cmd = command(root.path(), Some(&server));
+        if explicit {
+            cmd.args(["--resume", &session.id]);
+        }
+        let out = cmd
+            .args(["send", "@all hello", "--no-wait", "--json"])
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{} {}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+        let targets: Vec<String> = db
+            .prepare("SELECT target FROM work ORDER BY target")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            targets,
+            ["saved0", "saved1", "saved2"],
+            "explicit={explicit}"
+        );
+    }
+    assert!(
+        server.chat_bodies().is_empty(),
+        "no-wait must not generate replies"
+    );
+}

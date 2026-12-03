@@ -10,7 +10,7 @@ readme = "../../README.md"
 homepage = "https://github.com/shoemoney/squad"
 keywords = ["cli", "tui", "chat", "llm", "openrouter"]
 categories = ["command-line-utilities"]
-include = ["src/**", "tests/**", "Cargo.toml", "Cargo.lock"]
+include = ["src/**", "tests/**", "build.rs", "Cargo.toml", "Cargo.lock"]
 
 [[bin]]
 name = "squad"
@@ -25,6 +25,8 @@ review-state = ["squad-tui/review-state"]
 
 [dependencies]
 semver = "1"
+clap_complete = "4"
+clap_mangen = "0.3"
 squad-agents = { workspace = true }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 clap = { workspace = true, features = ["string"] }

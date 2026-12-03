@@ -310,26 +310,33 @@ fn corrupted_tune_saved_state_returns_a_recoverable_error_without_panicking() {
 #[test]
 fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_changes_price_class() {
     let store = squad_store::Store::open(":memory:").unwrap();
-    store.call(|db| {
-        let tx = db.transaction()?;
-        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
-        let question_message_id = MessageId::new();
+    let question_message_id = MessageId::new();
+    let question_id: EventId = question_message_id.to_string().parse().unwrap();
+    let plan_id = EventId::new();
+    let seed_id = EventId::new();
+    // Saved material belongs to an earlier, complete durable commit, as it does
+    // in a real follow-up. Keep replay's complete-group validation enabled.
+    store.commit(seed_id, "patch-fixture".into(), "canonical-plan".into(), move |tx, group| {
         let mut question = super::super::envelope(question_message_id.to_string().parse().unwrap(), Actor::Me, vec![Recipient::Me], EnvelopePayload::UserMessage(UserMessage {
             input: UserMessageInput { message_id: question_message_id, text: Text::new("Build an offline queue").unwrap(), quote: None, reply_to: None, tournament_entry_tokens: None },
             body: "Build an offline queue".into(), resolved_quotes: vec![], debate_id: None, case_id: None, contest_id: Some(ContestId::new()),
         }));
         question.base.id = question_message_id.to_string().parse().unwrap();
-        let question_id = question.base.id;
-        group.push(&tx, question).expect("valid canonical question envelope");
-        let plan = super::super::envelope(EventId::new(), Actor::System, vec![Recipient::Me], EnvelopePayload::ContestReport(ContestReport {
+        group.push(tx, question).expect("valid canonical question envelope");
+        let mut plan = super::super::envelope(plan_id, Actor::System, vec![Recipient::Me], EnvelopePayload::ContestReport(ContestReport {
             contest_id: ContestId::new(), step_id: StepId::new(), artifact_event_ids: vec![], skipped_work_ids: vec![], data: serde_json::json!({"body":"Retain the canonical queue plan.","findings":[{"title":"Bound queue admission","evidence":"Admission can exceed capacity","severity":"high"}]}),
         }));
-        let plan_id = plan.base.id;
-        group.push(&tx, plan).expect("valid canonical plan envelope");
+        plan.base.id = plan_id;
+        group.push(tx, plan).expect("valid canonical plan envelope");
         for (nick, order, model) in [("eve",0,"fixture/free"),("alice",1,"fixture/alice"),("bob",2,"fixture/bob")] {
-            review_candidate(&tx,nick,order,model)?;
+            review_candidate(tx,nick,order,model)?;
         }
         tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}' WHERE slug!='fixture/free'",[])?;
+        Ok(group.accepted(seed_id))
+    }).unwrap();
+    store.call(move |db| {
+        let tx = db.transaction()?;
+        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
         let roster: Vec<MemberNick> = ["alice","bob","eve"].into_iter().map(|n|n.parse().unwrap()).collect();
         let bindings: std::collections::BTreeMap<String,ExecutorBinding> = roster.iter().map(|nick|(nick.to_string(),ExecutorBinding {
             model: Text::new(format!("fixture/{}",if nick.as_str()=="eve" {"free"}else{nick.as_str()})).unwrap(), effort:ReasoningEffort::Low,
@@ -370,4 +377,29 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         assert!(failed.contains("fixture/alice"));
         Ok(())
     }).unwrap();
+}
+
+#[test]
+fn unpriceable_candidate_does_not_block_a_later_eligible_replacement() {
+    for has_eligible in [true, false] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store.call(move |db| {
+            let tx = db.transaction()?;
+            let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+            let (id, work) = review_work(&tx, &mut group, WorkKind::RankExplain)?;
+            review_candidate(&tx, "bob", 0, "fixture/unpriceable")?;
+            tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\"}' WHERE slug='fixture/unpriceable'", [])?;
+            tx.execute("INSERT INTO catalog VALUES ('fixture/failed',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)", [chrono::Utc::now().to_rfc3339()])?;
+            if has_eligible {
+                review_candidate(&tx, "carol", 1, "fixture/eligible")?;
+            }
+            let failure = super::super::error(ErrorCode::PROVIDER_TIMEOUT, "fixture timeout");
+            assert_eq!(try_next(&tx, &mut group, id, &work, &failure)?, has_eligible);
+            if has_eligible {
+                let model: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE work_id != ?", [work.work_id.to_string()], |r|r.get(0))?;
+                assert_eq!(model, "fixture/eligible");
+            }
+            Ok(())
+        }).unwrap();
+    }
 }

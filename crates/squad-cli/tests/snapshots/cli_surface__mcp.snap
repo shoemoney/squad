@@ -1,0 +1,65 @@
+---
+source: crates/squad-cli/tests/cli_surface.rs
+expression: "String::from_utf8(output.stdout).unwrap()"
+---
+Serve tools to MCP clients using standard input/output or authenticated HTTP
+
+Usage: squad mcp [OPTIONS]
+
+Options:
+      --allow-self-confirm
+          Allow MCP clients to approve paid runs without human confirmation in the TUI
+      --json
+          Emit versioned JSON for programs; never prompt
+      --http <ADDR>
+          Listen on this loopback HTTP address (default: standard input/output) [alias: --mcp-http]
+      --plain
+          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --allow-remote
+          Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host
+      --quiet
+          Suppress human command output and progress (JSON results remain available)
+      --allow-path <DIR>
+          Allow mode tools to read files under this directory (repeatable; default: working directory only)
+      --theme <THEME>
+          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert
+          Use compact decision menus (default: saved preference)
+      --token-file <TOKEN_FILE>
+          Private HTTP token file (default: generated in session data directory)
+      --guided
+          Show guided decision menus (default: saved preference)
+      --public-url <PUBLIC_URL>
+          Client-facing HTTPS /mcp URL behind a TLS proxy (required for OAuth)
+      --no-ping
+          Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --oauth-issuer <OAUTH_ISSUER>
+          External OAuth issuer that signs access tokens for this server
+      --oauth-audience <OAUTH_AUDIENCE>
+          Dedicated OAuth access-token audience for Squad
+      --ping
+          Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+      --oauth-subject <OAUTH_SUBJECT>
+          Exact owner subject authorized to use this single-owner room
+  -r, --resume [<session-id>]
+          Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>
+          Load this environment file (default: project .env, then user config)
+      --data-dir <path>
+          Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>
+          Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies
+          Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update
+          Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+
+Examples:
+  squad mcp
+  squad -r <session-id> mcp
+  squad mcp --http 127.0.0.1:8790 --token-file /private/token
+  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner

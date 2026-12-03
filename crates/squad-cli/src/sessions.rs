@@ -168,14 +168,17 @@ pub fn restore_config(config: &mut squad_protocol::SquadConfig) -> Result<(), Ro
             reasoning_effort: previous.and_then(|agent| agent.reasoning_effort),
         })
     }).collect::<Result<Vec<_>, RoomError>>()?;
-    if !agents.is_empty() {
-        config.agents = agents;
-        config.judge.model = snapshot.judge.configured;
-        config
-            .judge
-            .conflict_fallbacks
-            .retain(|nick| config.agents.iter().any(|agent| &agent.nick == nick));
+    if agents.is_empty() {
+        return Err(unavailable(
+            "Saved session has no members. Choose another session or run squad to start a new one.",
+        ));
     }
+    config.agents = agents;
+    config.judge.model = snapshot.judge.configured;
+    config
+        .judge
+        .conflict_fallbacks
+        .retain(|nick| config.agents.iter().any(|agent| &agent.nick == nick));
     Ok(())
 }
 
@@ -1164,6 +1167,51 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resume_rejects_empty_saved_resolution_without_substituting_launch_roster() {
+        let root = tempfile::tempdir().unwrap();
+        let options = squad_protocol::config::LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let mut config = squad_protocol::SquadConfig::load_with_env(
+            &options,
+            &std::collections::BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                ("SQUAD_MODEL_LAUNCH".into(), "fixture/launch".into()),
+                ("SQUAD_JUDGE_MODEL".into(), "fixture/judge".into()),
+            ]),
+        )
+        .unwrap();
+        let db = Connection::open(root.path().join("squad.db")).unwrap();
+        db.execute_batch(
+            "CREATE TABLE startup_resolution (id INTEGER PRIMARY KEY, snapshot_json TEXT NOT NULL)",
+        )
+        .unwrap();
+        let snapshot = serde_json::json!({
+            "catalog": {"fetched_at": 0, "models": {}},
+            "cached": false,
+            "members": [],
+            "judge": {"nick": "judge", "configured": "fixture/saved", "model": null, "error": null, "probes": [], "free": true},
+            "diagnostics": []
+        });
+        db.execute(
+            "INSERT INTO startup_resolution VALUES (1, ?1)",
+            [snapshot.to_string()],
+        )
+        .unwrap();
+        let error = restore_config(&mut config).unwrap_err();
+        assert_eq!(error.code, ErrorCode::UNAVAILABLE);
+        assert!(error.message.contains("Saved session has no members"));
+        assert!(error.message.contains("Choose another session"));
+        assert_eq!(config.agents.len(), 1);
+        assert_eq!(config.agents[0].model, "fixture/launch");
+        assert_eq!(config.judge.model, "fixture/judge");
+    }
     #[cfg(unix)]
     #[test]
     fn session_lease_unlocks_while_an_inherited_descriptor_is_still_open() {

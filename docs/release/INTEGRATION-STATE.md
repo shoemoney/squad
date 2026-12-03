@@ -4,8 +4,8 @@
 
 - Frozen beta branch `integration/v0.9.0-rc1`, pushed beta head `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.
 - Exact local gate: **3,734 passed, zero failed, 16 existing ignores**, formatting and strict workspace all-target Clippy passed. Setup, real doctor, Homebrew and ShellCheck 0.12 all exit zero. Matching beta dist plan selects one prerelease; no publication command ran.
-- Exact-head CI: https://github.com/shoemoney/squad/actions/runs/47113574690 . Six jobs are green, including macOS Rust (3,730 tests passed, zero failed, 14 existing skips and documentation tests green); Linux Rust Nextest alone is still running. Send the full green beta SHA immediately when all jobs pass. Do not move the beta ref for later features.
-- Stable preparation uses separate branch `release-1.0.0` from the same beta source while Linux CI completes; the beta ref is unchanged. Provider-fit is being reconciled first. Dev3 validation waits for the Chain H build slot.
+- Exact-head CI: https://github.com/shoemoney/squad/actions/runs/47113574690 . **All seven jobs are green.** Linux Nextest: 3,732 passed / zero failed / 16 existing skips; macOS: 3,730 / zero / 14, plus green documentation tests. Full beta SHA sent to the owner immediately. Owner tagged `v0.9.0-beta.1` on a8dfd631; Release run https://github.com/shoemoney/squad/actions/runs/47128787698 is building. Do not move the beta ref for later features.
+- Stable preparation uses separate branch `release-1.0.0` from the same verified beta source; the beta ref is unchanged. Provider-fit is being reconciled first. Dev3 validation waits for the Chain H build slot.
 - Dev3 Cargo target `/data/cache/targets/rc09`, eight build jobs, one build at a time under `/data/cache/targets/squad-dev3-cargo.lock`. Chain H currently owns/queues that slot for its final gate; do not bypass the lock.
 - Logs/receipts: `/data/cache/targets/rc09/integration-logs/beta-cut-*`. CI watch session `97859`; watch log `beta-cut-ci-watch.log`.
 - Detailed later-lane static findings: `/data/cache/targets/rc09/integration-logs/v1-static-review-handoffs.md`.
@@ -33,16 +33,16 @@ ShellCheck 0.12 is the latest official release checked; its verified archive is 
 
 Use the verified beta commit as the base. Gate after roughly three merges and CI after all required inputs. Each new worker lane is ready when its final commit/report says its gate passed.
 
-- `fix/v1.0.0-openrouter-fit`
-- `review/v1.0.0-code`
-- `feat/v1.0.0-cli-surface`
+- Merged provider-fit `43abae8c3` with security-preserving conflict repairs; `d33c15c7` plus module-name repair `8e6ade670`, 127 focused tests pass, formatting green.
+- Code review `d3506f40f` merged as `973c6628f`, retaining both appended test sets and replacement structured-output capability. Initial focused core gate 102 passed / one failed: stricter replay validation rejected the old speculative saved-source fixture. Fixture now seeds actual complete commits without weakening any pricing/history/material assertions; focused rerun passed all 196 tests.
+- CLI surface `932cbe244` merging third: safe JSON argument diagnostics omit arbitrary values, retaining known suggestions and command-specific help. All 52 focused CLI/help/doctor/config/release tests pass. Generated help/manual/completions preserve actual verbose semantics, with reviewed snapshot and roff whitespace repairs. Build metadata revision watches are narrowed to this checkout; cache probe follows.
 - `perf/v1.0.0`
 - `test/v1.0.0-newcomer`
 - The rest of `docs/v0.9.0-demo-walkthrough`
 - `docs/v1.0.0-updatedocs` only when its last commit says the docs pass is final (owner estimates two to three hours from 12:03 UTC).
 - `fix/v0.9.0-r10b-flow`
 - `fix/v0.9.0-r10b-plain`
-- `fix/v0.9.0-chain-h`
+- `fix/v0.9.0-chain-h`: owner confirms green gate at `95cf1ccb` (source `bbea5ec3`), ready for admission.
 - `test/v1.0.0-e2e-inventory-cli`
 - `test/v1.0.0-e2e-tui`
 - `test/v1.0.0-e2e-mcp-data`
@@ -83,3 +83,7 @@ These are static findings, not merged stable fixes. Recheck worker final heads/r
 - Chain H `360dd6be3`: no static defect in 29-file delta; final full gate started 13:14 UTC and remained pending at review. Earlier 121 focused instances are not its final gate. Preserve native refusal retirement, private cancellation input, immutable history and bounded paid Patch identity/class.
 
 Latest future-lane rechecks: faster CI `36a28a22a` still lacks three green runs; baseline proof rejects expected conditional skipped archive jobs and hosted ShellCheck needs 0.12 pinning. Updatedocs stays `8ba177fc8`, final three-round closeout with explicit limitations. CLI E2E `0af4f23a4` now has an archive, but per-run source/binary/fixture/inventory pins and several assertion/provenance fixes remain. MCP/data `42c9da5ed` fixes the HTTP coverage overclaim; companion executable verification and failed-start cleanup remain. These are not beta changes or current-union runtime proof.
+
+## Release runner reservation
+
+Owner cancelled stable preparation CI `47128276822` deliberately to free the macOS release runner; this is not a failed candidate. Both `build-local-artifacts` jobs in Release `47128787698` are now green (checked 14:51 UTC), so the CI hold is lifted. Continue local integration and gates. Re-trigger stable CI after those two jobs finish. Beta ref stays frozen; owner merges it to main after publication.
