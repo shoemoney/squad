@@ -118,9 +118,10 @@ SC2337). The wrapper works with Bash 3.2 as well as newer Bash.
 
 `collect.py RESULT.json [FOCUSED.json ...] --output DIR` archives full runner
 outputs in `cli-process-evidence.json.gz` and writes a compact `cli-results.json`
-with channel sizes/hashes, test results and current inventory ownership. Earlier
-runs remain in the archive; focused reruns replace only their named test in the
-summary. GAPs still produce a failing collector exit status.
+with channel sizes/hashes, test results and the registry captured by the run.
+Earlier runs remain in the archive; focused reruns replace only their named test
+and must have the same candidate and verdict-input contract. The collector
+refuses stale or missing manifests and mappings absent from the recorded run.
 
 UI-only preference flags (`--theme`, `--expert`, `--guided`) and the effects,
 banner and tips settings belong to the TUI owner. CLI cases exercise their
@@ -131,9 +132,10 @@ the plain-mode handoff are separately proven by the CLI process suite.
 Owner acceptance contract
 -------------------------
 
-Each owner receives `SQUAD_E2E_IDENTITY` (the captured identity JSON),
+Each owner receives `SQUAD_E2E_MANIFEST` (the frozen verdict-input manifest),
+`SQUAD_E2E_IDENTITY` (the captured identity JSON),
 `SQUAD_E2E_REQUIRED_REGISTRY` (its exact canonical master rows), and
-`SQUAD_E2E_RESULTS` (its output path). Its report must include `identity`,
+`SQUAD_E2E_RESULTS` (its output path). Its report must include the supplied `manifest`, `identity`,
 `runValid: true`, and every required ID exactly once in `masterFeatures` or
 `features`. Missing, duplicate, extra, delegated, GAP and XFAIL rows cannot
 produce final acceptance. A report for another candidate hash is rejected.
@@ -150,3 +152,36 @@ Run `python3 scripts/e2e/test_runner.py` for seeded rejection checks covering
 binary replacement, mixed hashes, incomplete registries, delegated rows, missing
 observations, ignored fixtures, noisy quiet output, unsaved/deferred work,
 missing bus events, incorrect JSON errors, doctor mappings and palette origins.
+
+Verdict-input manifest
+----------------------
+
+Before executing cases, the run saves and embeds a SHA-256 manifest containing
+the entire driver package (including `observations.py`, the collector and this
+README), the exact feature registry, coverage mapping and platform exclusions.
+It also pins the Rust sources read by inventory derivation, fixture source/data,
+the executed fixture binary, and any external owner runner overrides. The
+candidate hash and captured version are part of the same contract. Direct CLI
+runs write `RESULT.json.manifest.json`; the aggregate writes a manifest beside
+its owner results and shares it with every child. Local imports read source
+rather than a shared bytecode cache.
+
+The run checks these inputs again before publishing results and invalidates PASS
+observations on a change. Collection requires every pinned file and fixture to
+match, and uses only the registry and feature-to-case mapping stored in that
+manifest. A new feature cannot borrow an older case result. Keep fixture/runner
+files available until collection has finished. Outputs should be outside the
+driver package. Reports from before manifests were introduced are historical
+and cannot be recollected as current evidence.
+
+`provenance.driverCheckout.statusPorcelainEmpty` records whether the test
+checkout was clean at capture time. The process runner never builds a candidate:
+`candidateBuild.performedByRunner` is false and `sourceCleanliness` is explicitly
+not attested. An installed release binary is identified by hash and version
+only; its embedded commit does not prove it was built from clean sources. An
+external build/gate must record its own pre-build `git status --porcelain`
+cleanliness if it needs that additional provenance.
+
+The two added seeded checks weaken an assertion in a copied `observations.py`
+after recording, and add a new registry feature mapped to an already passing
+case. Both collectors must reject the run and write no accepted result.
