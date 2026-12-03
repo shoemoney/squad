@@ -30,6 +30,22 @@ def cpu(r):
     parts=ps(r,'time').replace('-',':').split(':'); value=0
     for part in parts: value=value*60+float(part)
     return value
+def precise_cpu(pid):
+    # macOS SDK: sys/proc_info.h, PROC_PIDTASKINFO (4), six uint64s + 12 int32s.
+    # The optional all-eight probe validates its units against process_time first.
+    import ctypes
+    if not hasattr(precise_cpu,'lib'):
+        if sys.platform!='darwin': raise RuntimeError('precise active-window probe requires macOS')
+        class TaskInfo(ctypes.Structure):
+            _fields_=[(n,ctypes.c_uint64) for n in ('virtual','resident','user','system','threads_user','threads_system')]+[('counters',ctypes.c_int32*12)]
+        precise_cpu.Info=TaskInfo
+        precise_cpu.lib=ctypes.CDLL('/usr/lib/libproc.dylib')
+        precise_cpu.lib.proc_pidinfo.argtypes=[ctypes.c_int,ctypes.c_int,ctypes.c_uint64,ctypes.c_void_p,ctypes.c_int]
+        precise_cpu.lib.proc_pidinfo.restype=ctypes.c_int
+    info=precise_cpu.Info(); size=ctypes.sizeof(info)
+    if precise_cpu.lib.proc_pidinfo(pid,4,0,ctypes.byref(info),size)!=size: raise RuntimeError('proc_pidinfo failed')
+    return (info.user+info.system)/1e9
+
 def idle(r,label,seconds=2):
     require_no_ci('idle-'+label)
     before=cpu(r); n=len(frames(r)); start=time.monotonic(); time.sleep(seconds)
@@ -92,6 +108,9 @@ def streams():
             with sqlite3.connect(dbpath) as db:return db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]
         require_no_ci('eight-streams-start')
         original=finals(); start=time.monotonic(); before=cpu(r); n=len(frames(r))
+        active_seconds=active_cpu=0.; active_windows=0
+        def active():
+            with sqlite3.connect(dbpath) as db:return db.execute('SELECT count(*) FROM attempts WHERE ended_at IS NULL').fetchone()[0]
         sampler=None
         if os.environ.get('PERF_SAMPLE'):
             sampler=sp.Popen(['sample',str(r.pid),'5','1','-file',str(r.out/'sample.txt')],stdout=sp.DEVNULL,stderr=sp.DEVNULL)
@@ -100,7 +119,14 @@ def streams():
             end=time.monotonic()+15
             while finals()<original+(wave+1)*8:
                 if time.monotonic()>end:raise TimeoutError('eight finals not durable')
-                time.sleep(.01)
+                if os.environ.get('PERF_ACTIVE_EIGHT') and active()==8:
+                    c0=precise_cpu(r.pid); t0=time.monotonic(); time.sleep(.02)
+                    c1=precise_cpu(r.pid); t1=time.monotonic()
+                    # Each wave has eight successful single attempts. Eight at both
+                    # endpoints brackets a window wholly inside their overlap.
+                    if active()==8:
+                        active_seconds+=t1-t0; active_cpu+=c1-c0; active_windows+=1
+                else: time.sleep(.01)
         elapsed=time.monotonic()-start
         cpu_used=cpu(r)-before
         if sampler:sampler.wait()
@@ -115,7 +141,11 @@ def streams():
         for _,delta in sorted(edges): active+=delta; peak=max(peak,active)
         assert peak==8,(peak,'expected eight overlapping provider attempts')
         assert len({row[2] for row in attempts})==8
-        emit(metric='eight_streams',fx=r.env['SQUAD_FX'],peak_overlapping_attempts=peak,waves=20,completed=finals()-original,seconds=round(elapsed,3),cpu_percent=round(100*cpu_used/elapsed,3),frames=len(frames(r))-n,rss_kib=int(ps(r,'rss')))
+        overlap={}
+        if os.environ.get('PERF_ACTIVE_EIGHT'):
+            assert active_seconds>.2, 'not enough time with all eight attempts active'
+            overlap=dict(active_eight_seconds=round(active_seconds,6),active_eight_cpu_seconds=round(active_cpu,6),active_eight_cpu_percent=round(100*active_cpu/active_seconds,3),active_eight_windows=active_windows,cpu_counter='proc_pidinfo/PROC_PIDTASKINFO')
+        emit(**overlap,metric='eight_streams',fx=r.env['SQUAD_FX'],peak_overlapping_attempts=peak,waves=20,completed=finals()-original,seconds=round(elapsed,3),cpu_percent=round(100*cpu_used/elapsed,3),frames=len(frames(r))-n,rss_kib=int(ps(r,'rss')))
         if r.env['SQUAD_FX']=='full':
             time.sleep(3); idle(r,'room.ready.after-streams')
     finally:r.close()
@@ -148,6 +178,13 @@ def chain():
         r.wait('wizard.start'); r.send('c',label='chat')
         idle(r,'room.ready')
     finally:r.close()
+if os.environ.get('PERF_ACTIVE_EIGHT'):
+    require_no_ci('native-cpu-counter-check')
+    native0=precise_cpu(os.getpid()); cpu0=time.process_time()
+    while time.process_time()-cpu0<.03: pass
+    native_delta=precise_cpu(os.getpid())-native0; process_delta=time.process_time()-cpu0
+    assert abs(native_delta-process_delta)<.01, (native_delta,process_delta,'CPU counter units differ')
+    emit(metric='counter_calibration',native_seconds=native_delta,process_seconds=process_delta)
 for name in ([] if os.environ.get('PERF_SKIP_STARTUP') or os.environ.get('PERF_ONLY_STREAMS') else ['first-process-filesystem-cold-uncontrolled','warm-1','warm-2','warm-3']):
     r=MeasuredRun(binary,out/name,(120,36),members=8)
     try:r.launch()
