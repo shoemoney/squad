@@ -33,7 +33,7 @@ def validate_report(result, required, identity, fixture=None, manifest=None):
         if row.get('status') != 'PASS':
             continue
         if row['area'] == 'cli':
-            recorded_mapping(observed_manifest, row['id'], row.get('test'))
+            assert row.get('test') == recorded_mapping(observed_manifest, row['id']), 'CLI feature is not bound to its recorded case'
         test = tests.get(row.get('test'), {})
         commands = test.get('commands', [])
         process_proof = test.get('status') == 'PASS' and commands and all(
@@ -43,7 +43,7 @@ def validate_report(result, required, identity, fixture=None, manifest=None):
             journeys.get(n, {}).get('status') == 'PASS' and
             journeys[n].get('binarySha256') == identity['binarySha256'] and
             journeys[n].get('observations') for n in names)
-        if not process_proof and not journey_proof:
+        if not process_proof and (row['area'] == 'cli' or not journey_proof):
             raise AssertionError('PASS row has no executed, candidate-bound test observation: ' + row['id'])
     if fixture:
         observed = result.get('fixtureIdentity', {})

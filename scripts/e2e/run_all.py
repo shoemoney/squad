@@ -22,7 +22,7 @@ from suite import candidate_binary, fixture_binary
 
 def run_owner(area, artifact, fixture, directory, identity_file, manifest_file, manifest, required, override=None):
     names = ['run-tui.sh'] if area == 'tui' else ['run-mcp-data.sh', 'run-mcp.sh']
-    runner = Path(override) if override else next((inventory.HERE / n for n in names if (inventory.HERE / n).is_file()), None)
+    runner = Path(override).resolve() if override else next((inventory.HERE / n for n in names if (inventory.HERE / n).is_file()), None)
     if not runner or not runner.is_file() or not os.access(runner, os.X_OK):
         return dict(status='NEEDS_DEV_BUILD', reason='needs dev build of test support: owner runner is unavailable', features=[])
     output = directory / area / 'results.json'
@@ -98,6 +98,7 @@ def main():
                                 external_paths=[os.environ[key] for key in
                                                 ('SQUAD_E2E_TUI_RUNNER', 'SQUAD_E2E_MCP_DATA_RUNNER') if os.environ.get(key)])
     validate_manifest(manifest, artifact.identity, required, coverage, inventory.NOT_APPLICABLE)
+    fixture = manifest['contract']['fixture']
     print('Candidate: ' + json.dumps(artifact.identity, sort_keys=True), flush=True)
     output = Path(args.output).resolve(); output.parent.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(prefix=output.stem + '-owners-', dir=output.parent))

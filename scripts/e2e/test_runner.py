@@ -19,7 +19,7 @@ sys.pycache_prefix = str(Path(tempfile.gettempdir()) / f'squad-e2e-source-{os.ge
 import inventory
 from acceptance import aggregate_green, final_green, validate_report
 from artifact import Artifact, IdentityError, digest
-from manifest import capture as capture_manifest, recorded_mapping
+from manifest import capture as capture_manifest, recorded_mapping, validate as validate_manifest
 from collect import pinned_identity
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
 from suite import Room
@@ -161,6 +161,24 @@ class InstalledRunner(unittest.TestCase):
         self.assertNotEqual(result.returncode,0)
         self.assertIn('run manifest files changed',result.stderr)
         self.assertFalse((output/'cli-results.json').exists())
+
+    def test_manifest_pins_fixture_bytes_and_absent_external_runners(self):
+        required,identity,report=self.seeded_report()
+        fixture=self.root/'fixture';fixture.write_text('recorded fixture')
+        missing=self.root/'not yet present runner'
+        contract=report['manifest']['contract']
+        manifest=capture_manifest(identity,fixture,required,contract['coverage'],inventory.NOT_APPLICABLE,
+                                  external_paths=[missing])
+        def verify():
+            validate_manifest(manifest,identity,required,contract['coverage'],inventory.NOT_APPLICABLE)
+        verify()
+        fixture.write_text('changed fixture')
+        with self.assertRaisesRegex(AssertionError,'fixture/runner changed'):
+            verify()
+        fixture.write_text('recorded fixture');verify()
+        missing.write_text('new runner after recording')
+        with self.assertRaisesRegex(AssertionError,'fixture/runner changed'):
+            verify()
 
     def test_binary_swap_mid_run_fails_and_invalidates_identity(self):
         marker = self.root / 'version captured'

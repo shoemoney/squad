@@ -44,14 +44,17 @@ def input_files(root=ROOT):
     return dict(sorted(files.items()))
 
 
-def external_file(path):
+def external_file(path, allow_missing=False):
     path = Path(path).resolve()
-    return dict(path=str(path), sha256=checksum(path))
+    return dict(path=str(path), sha256=None if allow_missing and not path.is_file() else checksum(path))
 
 
 def checkout(root):
-    status = subprocess.run(['git', '-C', str(root), 'status', '--porcelain'], capture_output=True)
-    commit = subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    try:
+        status = subprocess.run(['git', '-C', str(root), 'status', '--porcelain'], capture_output=True, timeout=10)
+        commit = subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return dict(commit=None, statusPorcelainEmpty=None, statusPorcelainSha256=None)
     return dict(commit=commit.stdout.strip() if commit.returncode == 0 else None,
                 statusPorcelainEmpty=not status.stdout if status.returncode == 0 else None,
                 statusPorcelainSha256=hashlib.sha256(status.stdout).hexdigest() if status.returncode == 0 else None)
@@ -70,7 +73,7 @@ def capture(identity, fixture, registry, coverage, exclusions, root=ROOT, import
                     registry=json.loads(json.dumps(registry)), coverage=dict(coverage),
                     notApplicable=dict(exclusions),
                     fixture=external_file(fixture) if fixture else None,
-                    externalFiles=[external_file(path) for path in external_paths if Path(path).is_file()],
+                    externalFiles=[external_file(path, allow_missing=True) for path in external_paths],
                     candidate={key: identity.get(key) for key in CANDIDATE_FIELDS})
     assert files == input_files(root), 'verdict inputs changed while capturing the manifest'
     return dict(contract=contract, contractSha256=contract_hash(contract),
@@ -98,7 +101,9 @@ def validate(manifest, identity, registry, coverage, exclusions, root=ROOT):
     for descriptor in [contract['fixture']] + contract['externalFiles']:
         if descriptor:
             path = Path(descriptor['path'])
-            assert path.is_file() and checksum(path) == descriptor['sha256'], 'run manifest fixture/runner changed or missing: ' + str(path)
+            matches = (not path.is_file() if descriptor['sha256'] is None else
+                       path.is_file() and checksum(path) == descriptor['sha256'])
+            assert matches, 'run manifest fixture/runner changed or missing: ' + str(path)
     return contract
 
 

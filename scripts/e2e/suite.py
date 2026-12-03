@@ -833,6 +833,8 @@ def main():
                 capture_manifest(artifact.identity, args.fixture, registry, coverage, inventory.NOT_APPLICABLE,
                                  imported_package=IMPORTED_PACKAGE))
     validate_manifest(manifest, artifact.identity, registry, coverage, inventory.NOT_APPLICABLE)
+    selected_fixture = dict(path=args.fixture, sha256=digest(args.fixture)) if args.fixture else None
+    assert selected_fixture == manifest['contract']['fixture'], 'selected fixture differs from the start-of-run manifest'
     output = Path(args.output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     manifest_path = output.with_suffix(output.suffix + '.manifest.json')
