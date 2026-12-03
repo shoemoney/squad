@@ -261,3 +261,35 @@ fn generic_controls_artifacts_reports_and_budget_replay_without_private_maps() {
         })
         .unwrap();
 }
+
+#[test]
+#[ignore = "manual release measurement; run with --release --ignored --nocapture"]
+fn v1_open_and_replay_measurements() {
+    use std::time::Instant;
+    for count in [10, 1000, 50000] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("perf.db");
+        let store = Store::open(&path).unwrap();
+        append(&store, count);
+        drop(store);
+        let start = Instant::now();
+        let store = Store::open(&path).unwrap();
+        let open = start.elapsed();
+        let start = Instant::now();
+        store
+            .call(move |db| {
+                let page = events::page(db, None, count)?;
+                assert_eq!(page.len(), count);
+                for (i, event) in page.iter().enumerate() {
+                    assert_eq!(event.commit.seq.get(), i as i64 + 1);
+                }
+                Ok(())
+            })
+            .unwrap();
+        println!(
+            "v1 events={count} open_ms={:.3} replay_ms={:.3}",
+            open.as_secs_f64() * 1000.,
+            start.elapsed().as_secs_f64() * 1000.
+        );
+    }
+}
