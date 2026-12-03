@@ -781,7 +781,10 @@ Two things reach the network before the room opens, and both have an off switch:
 | 📚 **The free-model catalog** | A public, keyless fetch of OpenRouter's model list and Squad's own notes from GitHub, with a three-second limit and a one-day cache. Startup distinguishes a current list from saved or included fallbacks; failed notes downloads are remembered for six hours. It sends no credentials or user data. | `SQUAD_CATALOG=off` or `--no-catalog-update` |
 
 Prefer a file? Copy [`.env.example.free`](.env.example.free) to `.env` and add your key:
-seven free members, a free judge and a zero-dollar paid cap.
+three Nvidia entrants, Ernie as the separate free judge, Super/Ultra/Nano judge
+fallbacks and a zero-dollar paid cap. Ernie completed the observed tournament-to-attack
+chain on v0.8.0, but has not passed the strict all-four proof gate; see the
+[December 3 recheck and limits](docs/reports/proven-models-2026-12-03-recheck.md).
 
 ## 🎯 Now what? (v0.8.0)
 
@@ -2910,9 +2913,11 @@ Benchmark-only variables, read by `cargo bench` and not used by the app:
 ### 🆓 Try a free roster
 
 Copy [`.env.example.free`](.env.example.free) to `.env` and add an OpenRouter key.
-Its seven members and judge use free models. A normal seven-entrant tournament
-makes 33 requests, plus up to eight startup pings: about 41, within a new
-account's 50/day allowance without retries. The 20/minute limit still applies.
+Its Super/Ultra/Nano entrants and separate Ernie judge use free models.
+The zero-dollar cap and existing entrant fallbacks remain. Flint v1.0 is no longer
+available; the [December 3 recheck](docs/reports/proven-models-2026-12-03-recheck.md)
+completed tournament and attack with Ernie, without granting new proof flags.
+Startup checks, repairs and retries consume requests; the 20/minute limit still applies.
 Accounts with $10 or more in credits get 1,000 free requests/day.
 Using free models is fun, but they are limited and not reliable. `FREE` identifies
 them in a mixed room; the startup notice also includes a free judge.

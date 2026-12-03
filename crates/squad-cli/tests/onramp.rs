@@ -205,6 +205,22 @@ async fn free_example_opens_without_paid_spend_and_notes_match_roster_data() {
         default_data_dir: root.path().into(),
     };
     let cfg = SquadConfig::load_with_env(&options, &env).unwrap();
+    assert_eq!(cfg.judge.model, "baidu/ernie-5.5-flash-preview:free");
+    assert_eq!(
+        cfg.agents
+            .iter()
+            .map(|a| a.nick.as_str())
+            .collect::<Vec<_>>(),
+        ["super", "ultra", "nano"]
+    );
+    assert_eq!(
+        cfg.judge
+            .conflict_fallbacks
+            .iter()
+            .map(|n| n.as_str())
+            .collect::<Vec<_>>(),
+        ["super", "ultra", "nano"]
+    );
     let room = squad_core::RoomHandle::open(cfg, "main", squad_protocol::OpenMode::OneShot)
         .await
         .unwrap();

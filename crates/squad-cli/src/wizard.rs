@@ -875,7 +875,10 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         scan.judge.model = catalog
             .candidates
             .iter()
-            .find(|c| c.recommended_judge)
+            .find(|c| {
+                !include_paid && c.free && c.model_id == squad_protocol::roster::DEFAULT_FREE_JUDGE
+            })
+            .or_else(|| catalog.candidates.iter().find(|c| c.recommended_judge))
             .or_else(|| catalog.candidates.first())
             .map(|c| c.model_id.clone())
             .ok_or("No free models available; retry catalog update.")?;
@@ -1600,7 +1603,8 @@ fn debate_judge_with_existing(
         r.ok && r.price_known
             && (!picker.free_only
                 || (r.free
-                    && picker.proven.contains(&r.model)
+                    && (picker.proven.contains(&r.model)
+                        || r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE)
                     && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady))
     };
     let recommended = picker.judge.as_ref().filter(eligible);
@@ -1611,6 +1615,19 @@ fn debate_judge_with_existing(
         .find(|r| r.free && outside(&r.model));
     let judge_result = recommended
         .filter(|_| preserve_judge)
+        .or_else(|| {
+            picker
+                .free_only
+                .then(|| {
+                    picker
+                        .judge
+                        .iter()
+                        .chain(picker.results.iter())
+                        .filter(eligible)
+                        .find(|r| r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE)
+                })
+                .flatten()
+        })
         .or(free_spare)
         .or(recommended.filter(|r| r.free))
         .or_else(|| picker.results.iter().filter(eligible).find(|r| r.free))
@@ -1649,6 +1666,13 @@ fn debate_judge_with_existing(
             format!("{nick} will judge debates; it is not in the room ({tier})")
         } else {
             format!("Debate judge: {nick} ({tier})")
+        }
+    });
+    let notice = notice.map(|notice| {
+        if judge == squad_protocol::roster::DEFAULT_FREE_JUDGE && !picker.proven.contains(judge) {
+            format!("{notice}; full catalog proof incomplete (contest-chain evidence only)")
+        } else {
+            notice
         }
     });
     Some((judge, notice))
@@ -2503,5 +2527,78 @@ mod context_repair_tests {
         );
         assert!(picker.free_only);
         assert!(picker.valid());
+    }
+}
+
+#[cfg(test)]
+mod ernie_default_tests {
+    use super::*;
+    use squad_core::ping::PingReport;
+
+    #[test]
+    fn ernie_default_is_independent_of_full_proof_and_keeps_selected_fallbacks() {
+        for unavailable in [false, true] {
+            let ids = [
+                ("super", "nvidia/nemotron-3.5-super-vl:free"),
+                ("ultra", "nvidia/nemotron-3-ultra-550b-a55b:free"),
+                ("nano", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"),
+                ("ernie", "baidu/ernie-5.5-flash-preview:free"),
+            ];
+            let candidates = ids
+                .iter()
+                .enumerate()
+                .map(|(order, (nick, id))| PickerCandidate {
+                    id: (*id).into(),
+                    nick: (*nick).into(),
+                    free: true,
+                    note: None,
+                    order: order as u32,
+                    hidden: false,
+                })
+                .collect();
+            let mut results: Vec<_> = ids
+                .iter()
+                .map(|(nick, id)| PingResult {
+                    nick: (*nick).into(),
+                    model: (*id).into(),
+                    free: true,
+                    price_known: true,
+                    ok: *nick != "ernie" || !unavailable,
+                    detail: "fixture".into(),
+                    response: None,
+                    latency_ms: 0,
+                    cached_age_seconds: None,
+                    readiness: None,
+                })
+                .collect();
+            let mut judge = results[3].clone();
+            judge.nick = "judge".into();
+            results.push(judge);
+            let mut picker = Picker::new(
+                candidates,
+                PingReport {
+                    models: results,
+                    notice: None,
+                },
+                true,
+            );
+            picker.proven = ids[..3].iter().map(|(_, id)| (*id).into()).collect();
+            picker.checked = vec![true, true, true, false];
+            let (judge, notice) = debate_judge(&picker).unwrap();
+            assert!(!picker.proven.contains(ids[3].1));
+            if unavailable {
+                assert_eq!(
+                    judge, ids[0].1,
+                    "an unavailable judge must retain the existing entrant fallback"
+                );
+            } else {
+                assert_eq!(judge, ids[3].1);
+                assert_eq!(
+                    fallback_names(&picker.candidates, &picker.checked, judge),
+                    "super,ultra,nano"
+                );
+                assert!(notice.unwrap().contains("full catalog proof incomplete"));
+            }
+        }
     }
 }

@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Replace the unavailable Flint free-judge default with Ernie, retain Super/Ultra/Nano fallbacks, and distinguish observed contest completion from full catalog proof.
+
 - Render saved code and diffs without synthetic Markdown fence labels, retaining highlighting and exact code copying.
 
 - Preserve literal links, paths, addresses and cited case numbers while formatting internal writer labels.

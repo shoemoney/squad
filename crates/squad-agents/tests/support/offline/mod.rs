@@ -367,7 +367,9 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             "nvidia/nemotron-3.5-super-vl:free" => Some("fixture/member3"),
             "nvidia/nemotron-3-ultra-550b-a55b:free" => Some("fixture/member0"),
             "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" => Some("fixture/member1"),
-            "recursive/flint-v1.0:free" => Some("fixture/member2"),
+            "recursive/flint-v1.0:free" | "baidu/ernie-5.5-flash-preview:free" => {
+                Some("fixture/member2")
+            }
             _ => None,
         };
         if let Some(alias) = alias {

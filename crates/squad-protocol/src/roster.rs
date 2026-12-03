@@ -4,7 +4,12 @@ pub struct Candidate {
     pub model: &'static str,
     pub note: Option<&'static str>,
 }
-// Proven on v0.8.0, 2026-12-02; see docs/reports/proven-models-2026-12-02.md.
+// The default judge completed the free contest chain on v0.8.0 (2026-12-03),
+// but has not passed the strict all-four catalog proof. Recommendations and
+// discovery order do not grant proof flags. See the dated recheck report.
+pub const DEFAULT_FREE_JUDGE: &str = "baidu/ernie-5.5-flash-preview:free";
+
+// The three entrants retain their 2026-12-02 evidence and fallback order.
 pub const FREE_MODELS: &[Candidate] = &[
     Candidate {
         nick: "super",
@@ -22,9 +27,9 @@ pub const FREE_MODELS: &[Candidate] = &[
         note: Some("small open model"),
     },
     Candidate {
-        nick: "flint",
-        model: "recursive/flint-v1.0:free",
-        note: Some("built for coding"),
+        nick: "ernie",
+        model: DEFAULT_FREE_JUDGE,
+        note: Some("chain-tested judge; full proof incomplete"),
     },
 ];
 

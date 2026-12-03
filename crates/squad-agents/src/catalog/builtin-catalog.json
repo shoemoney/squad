@@ -5,7 +5,7 @@
     "baidu/ernie-5.5-flash-preview:free": {
       "note": "general chat and reasoning",
       "order": 10,
-      "recommended_judge": false,
+      "recommended_judge": true,
       "proven": {
         "attack": false,
         "ballot": false,
@@ -75,7 +75,7 @@
     "recursive/flint-v1.0:free": {
       "note": "built for coding",
       "order": 3,
-      "recommended_judge": true,
+      "recommended_judge": false,
       "proven": {
         "attack": true,
         "ballot": true,
