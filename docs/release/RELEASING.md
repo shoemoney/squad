@@ -1,15 +1,15 @@
 # Releasing Squad
 
 Release tags publish immediately. Run these commands as the owner only after the
-exact commit has passed the Linux and macOS gates. This runbook was checked on
-2026-12-02; the dry run pushed no tag, created no release and changed no tap.
+exact commit has passed the Linux and macOS gates. Release mechanics were rehearsed locally on
+2026-12-03; the dry run pushed no tag, created no release and changed no tap.
 
 ## Choose a path
 
-1. **Recommended next: beta** — publish `v0.9.0-beta.1`; stable installer and
-   Homebrew users remain on v0.8.0.
-2. **After beta acceptance: stable** — bump to 1.0.0 and publish `v1.0.0`.
-3. **Stop** — leave the branch untagged and fix the blocking checks first.
+1. **After beta acceptance: stable** — use the rehearsed bump tool and the
+   1.0.0 tag-day checklist below. The beta is already published.
+2. **Defer** — leave the branch untagged until blocking checks and product
+   acceptance items are resolved.
 
 ## Tooling and shared-runner precautions
 
@@ -52,7 +52,7 @@ After `dist generate`, restore/review the `./update-homebrew-tap` path, download
 retries, changelog validation/notes, release concurrency and prerelease latest
 policy. Do not accept the generated file blindly.
 
-## Prepare the beta
+## Beta publication procedure (historical reference)
 
 First integrate this branch into `integration/v0.9.0-rc1` using the normal review
 process. Tag the tested integration commit containing these fixes, not an older
@@ -117,61 +117,136 @@ curl -qfsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
 "$HOME/.local/bin/squad-beta/squad" --version
 ```
 
-## Prepare 1.0.0 after beta acceptance
+## Prepare a version
 
-Create a release preparation branch from the accepted integration commit. Keep
-the beta history and its changelog section; add a new dated 1.0.0 section.
+Use `scripts/release/bump-version.sh NEW_VERSION` from a clean tree. It refuses
+non-increasing SemVer versions, including an equal-version rerun; `--dry-run`
+prints the planned file list without editing. `--check NEW_VERSION` checks a
+candidate even while its bump is uncommitted. It checks all seven crate manifests
+(inheritance counts), internal requirements and lock entries, dated changelog,
+current documentation claims and literal shipping notices. Historical reports,
+media captions, migration markers and semantic-version comparison fixtures stay
+at their recorded versions. Add new current-version claim formats to the tool
+and fixtures when adding documentation. Do not blanket-replace old evidence.
 
-```bash
-git switch -c release-1.0.0
-python3 - <<'PY'
-from pathlib import Path
-import re
-p = Path('Cargo.toml')
-s = p.read_text()
-assert s.count('"0.9.0-beta.1"') == 7
-p.write_text(s.replace('"0.9.0-beta.1"', '"1.0.0"'))
-p = Path('Cargo.lock')
-s, n = re.subn(r'(name = "squad-[^"]+"\nversion = ")0\.9\.0-beta\.1(")',
-               r'\g<1>1.0.0\2', p.read_text())
-assert n == 7
-p.write_text(s)
-PY
-# Edit current status/badge/What's new anchor and roadmap, plus new changelog section:
-"${EDITOR:-vi}" README.md CHANGELOG.md
-cargo metadata --locked --offline --no-deps --format-version 1 > /tmp/squad-metadata.json
-python3 scripts/release-notes.py v1.0.0 > /tmp/squad-1.0.0-notes.md
-dist plan --tag v1.0.0 --output-format=json > /tmp/squad-1.0.0-plan.json
-jq -e '.announcement_tag == "v1.0.0" and .announcement_is_prerelease == false and .releases[0].app_version == "1.0.0"' /tmp/squad-1.0.0-plan.json
-git diff --check
-git diff -- Cargo.toml Cargo.lock README.md CHANGELOG.md
-git add Cargo.toml Cargo.lock README.md CHANGELOG.md
-git commit -m 'chore(release): 🚀 prepare 1.0.0'
-git push -u origin release-1.0.0
-```
+The tool requires Python 3.10 or newer. Without Unreleased it dates an undated
+top section; it refuses to overwrite an existing versioned release section.
+Its date is the UTC invocation date; run
+it again from the unbumped clean base if tag day changes. Review the diff and
+curate the new changelog section before committing; the tool does not invent
+release claims. Follow the checklist below for stable publication.
 
-Version inventory (do not globally replace dependency versions or old evidence):
+## 1.0.0 tag day
 
-| File or group | What changes for 1.0.0 |
-| --- | --- |
-| `Cargo.toml` | Workspace package version and six internal path dependency requirements |
-| `Cargo.lock` | Seven `squad-*` package versions; other dependency versions stay intact |
-| `crates/{squad-agents,squad-cli,squad-core,squad-protocol,squad-store,squad-test-support,squad-tui}/Cargo.toml` | All inherit `version.workspace`; verify inheritance, no literal bump needed |
-| `scripts/no-panics-audit/Cargo.toml` and its lock | Independent 0.1.0 developer tool; do not bump with the app |
-| `README.md` | Current prerelease notice, static status badge, What's new heading/link, current roadmap; mark stable only when ready. Keep recorded v0.8.0 captions/report context. Update pinned stable install examples after 1.0.0 exists |
-| `CHANGELOG.md` | Add dated `[1.0.0]` section with curated changes since beta; preserve previous sections |
-| `dist/homebrew/squad.rb`, `render.py` | Placeholders/derived workspace version; no literal version bump |
-| `crates/squad-cli/tests/release.rs` | `--version`, workspace and dependency checks use `CARGO_PKG_VERSION`; no fixed literal to update |
-| `*.snap` | No application-version literals found in this dry run; re-scan if new snapshots were added |
-| `docs/homebrew.md`, updater fixtures | Beta skip examples remain valid; historical docs/reports/media retain their actual versions |
-| `docs/release/RELEASING.md`, dry-run report | Record this beta rehearsal; do not rewrite it as 1.0.0 execution proof |
+See the [mechanics rehearsal report](../reports/v1.0.0-release-mechanics.md) for
+retained checks and the unresolved full-gate timeouts. Do not treat the local
+mechanics rehearsal as a green publication gate.
 
-Run actionlint, shellcheck and updater fixtures as above. Let the release branch
-CI pass on both platforms, integrate through review, then use the **exact tested
-commit**. Repeat the beta preparation/queue checks with `TAG=v1.0.0`, asserting
-`announcement_is_prerelease == false`, then the same two tag commands.
-Stable releases use GitHub's automatic latest selection; verify `/releases/latest`
-is v1.0.0 before declaring success. Never force an older rerun to latest.
+These commands publish only after the reviewed preparation commit has passed CI
+on Linux and macOS. Run from the accepted integration commit in a clean checkout.
+The owner must resolve or explicitly accept the open product acceptance items in
+[the notes draft](notes-1.0.0-draft.md) before tagging.
+
+1. Prepare and inspect the bump:
+
+   ```bash
+   git switch -c release-1.0.0
+   scripts/release/bump-version.sh 1.0.0 --dry-run
+   scripts/release/bump-version.sh 1.0.0
+   scripts/release/bump-version.sh 1.0.0 --check
+   git diff --check
+   git diff
+   ```
+
+   Check every printed file; preserve beta history and media provenance. Curate
+   the dated changelog and reconcile the notes draft with accepted work.
+
+2. Validate the stable plan and run the gate:
+
+   ```bash
+   dist --version # must be cargo-dist 0.34.0
+   dist plan --tag v1.0.0 --output-format=json > /tmp/squad-1.0.0-plan.json
+   jq -e '.announcement_tag == "v1.0.0" and .announcement_is_prerelease == false and .releases[0].app_version == "1.0.0"' /tmp/squad-1.0.0-plan.json
+   python3 scripts/release-notes.py v1.0.0 > /tmp/squad-1.0.0-notes.md
+   cat /tmp/squad-1.0.0-notes.md
+   bash scripts/test-bump-version.sh
+   bash scripts/test-update-homebrew-tap.sh
+   shellcheck scripts/release/bump-version.sh scripts/test-bump-version.sh scripts/update-homebrew-tap.sh scripts/test-update-homebrew-tap.sh install.sh
+   actionlint .github/workflows/*.yml
+   export CARGO_TARGET_DIR="$HOME/squad-targets/release-mech" CARGO_BUILD_JOBS=10
+   env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+   rm -rf -- "$CARGO_TARGET_DIR"
+   unset CARGO_TARGET_DIR CARGO_BUILD_JOBS
+   ```
+
+   Check every exit status. Review generated notes; no provider calls are needed.
+
+3. Commit preparation and integrate through review, then verify the exact
+   integrated SHA, not just the preparation branch:
+
+   ```bash
+   git add -u
+   git commit -m 'chore(release): 🚀 prepare 1.0.0'
+   # Submit/integrate through the repository review process, then fetch accepted main.
+   git fetch origin
+   git switch --detach origin/main
+   git rev-parse HEAD
+   test -z "$(git status --porcelain)"
+   scripts/release/bump-version.sh 1.0.0 --check
+   gh run list --repo shoemoney/squad --workflow ci.yml --commit "$(git rev-parse HEAD)" --limit 10
+   gh secret list --repo shoemoney/squad
+   gh api repos/shoemoney/squad/actions/runners --jq '.runners[] | {name,status,busy,labels:[.labels[].name]}'
+   ```
+
+   Check Linux/macOS CI is green on this SHA, release runners are available and
+   `HOMEBREW_TAP_TOKEN` exists with tap Contents and Pull requests write. Secret
+   names alone do not prove scopes. Do not stop services to free a runner.
+
+4. Publish the tested commit, once:
+
+   ```bash
+   TAG=v1.0.0
+   git tag -a "$TAG" -m "Squad $TAG"
+   git push origin "refs/tags/$TAG"
+   gh run list --repo shoemoney/squad --workflow release.yml --branch "$TAG" --limit 5
+   # Set RUN_ID from the output; inspect completion and any failed logs:
+   gh run view "$RUN_ID" --repo shoemoney/squad
+   gh release view "$TAG" --repo shoemoney/squad --json tagName,isDraft,isPrerelease,assets
+   curl -qfsSL https://api.github.com/repos/shoemoney/squad/releases/latest | jq -e '.tag_name == "v1.0.0"'
+   ```
+
+   Check all build/host/announce jobs pass and the stable tap job actually runs.
+   Stable publication uses GitHub automatic latest selection, not `--latest=true`.
+   Inspect a tap failure even if the release workflow is green.
+
+5. Verify public installs on clean macOS arm64 and Linux x64 machines. First use
+   the anonymous checksum/archive checks below, then the installer:
+
+   ```bash
+   verify_dir=$(mktemp -d)
+   curl -qfsSL https://raw.githubusercontent.com/shoemoney/squad/v1.0.0/install.sh -o "$verify_dir/install.sh"
+   bash "$verify_dir/install.sh" --dir "$verify_dir/bin"
+   "$verify_dir/bin/squad" --version | grep '^squad 1.0.0 '
+   "$verify_dir/bin/squad" --help
+   rm -rf -- "$verify_dir"
+   ```
+
+   Check the candidate tap PR on both platforms using the Homebrew procedure
+   below; review its hashes, merge it through review, then verify tap main from a
+   clean installation:
+
+   ```bash
+   brew update
+   brew install shoemoney/tap/squad
+   squad --version | grep '^squad 1.0.0 '
+   brew test shoemoney/tap/squad
+   brew audit --strict shoemoney/tap/squad
+   brew linkage --test squad
+   ```
+
+   Check default latest selection, version, tests, audit and linkage. Record exact tag/SHA and installation
+   receipts before declaring public release acceptance. The local mechanics
+   rehearsal does not replace these public checks.
 
 ## Anonymous assets and checksum verification
 

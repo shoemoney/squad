@@ -153,7 +153,7 @@ pub fn perplexity_upgrade_notice(
         Err(error) => return Err(error),
     }
     let mut notice = String::from(
-        "Squad 0.6.0 added @perplexity to the default roster and every @all reply.\nSonar Pro Search: $0.018 per request (internal searches included), plus $3/M input and $15/M output tokens. Retries cost another request.\nTo remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the previous six defaults:\n",
+        "The default roster includes @perplexity in every @all reply.\nSonar Pro Search: $0.018 per request (internal searches included), plus $3/M input and $15/M output tokens. Retries cost another request.\nTo remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the previous six defaults:\n",
     );
     for (nick, model) in squad_protocol::config::DEFAULT_MODELS {
         if nick != "PERPLEXITY" {
