@@ -113,7 +113,15 @@ impl Backend {
             match value {
                 Value::String(s) => *s = key.redact(s),
                 Value::Array(a) => a.iter_mut().for_each(|v| scrub(v, key)),
-                Value::Object(o) => o.values_mut().for_each(|v| scrub(v, key)),
+                Value::Object(o) => {
+                    // Provider material can put credentials in property names,
+                    // including nested structuredContent, as well as values.
+                    let original = std::mem::take(o);
+                    for (name, mut value) in original {
+                        scrub(&mut value, key);
+                        o.insert(key.redact(&name), value);
+                    }
+                }
                 _ => {}
             }
         }
@@ -122,7 +130,13 @@ impl Backend {
         };
         let mut value = serde_json::to_value(&result).expect("tool result serializes");
         scrub(&mut value, &config.openrouter_api_key);
-        serde_json::from_value(value).unwrap_or(result)
+        serde_json::from_value(value).unwrap_or_else(|_| {
+            // A credential matching a protocol discriminator can make the
+            // scrubbed result invalid. Never fall back to the secret-bearing copy.
+            rmcp::model::CallToolResult::error(vec![rmcp::model::ContentBlock::text(
+                "Cannot encode redacted result. Run squad doctor and retry reading the retained result.",
+            )])
+        })
     }
 
     fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {
@@ -904,6 +918,63 @@ async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, Backe
 #[cfg(test)]
 mod command_tests {
     use super::*;
+
+    #[test]
+    fn credentials_in_structured_result_property_names_are_redacted() {
+        let key = "fixture-result-secret";
+        let root = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), key.into())]);
+        let config = SquadConfig::load_with_env(
+            &config::LoadOptions {
+                env_file: None,
+                data_dir: None,
+                working_dir: root.path().to_owned(),
+                config_dir: None,
+                default_data_dir: root.path().join("data"),
+            },
+            &env,
+        )
+        .unwrap();
+        let backend = Backend::new(Ok(config), false);
+        let mut result =
+            rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(
+                "retained answer",
+            )]);
+        result.structured_content =
+            Some(json!({"findings": [{ (key): {"value": key}, "safe": "retained"}]}));
+        let output = backend.redact_result(result);
+        let encoded = serde_json::to_string(&output).unwrap();
+        assert!(!encoded.contains(key), "{encoded}");
+        assert_eq!(
+            output.structured_content.unwrap()["findings"][0]["[REDACTED]"]["value"],
+            "[REDACTED]"
+        );
+    }
+
+    #[test]
+    fn invalid_redacted_protocol_result_fails_closed() {
+        let root = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "text".into())]);
+        let config = SquadConfig::load_with_env(
+            &config::LoadOptions {
+                env_file: None,
+                data_dir: None,
+                working_dir: root.path().to_owned(),
+                config_dir: None,
+                default_data_dir: root.path().join("data"),
+            },
+            &env,
+        )
+        .unwrap();
+        let result = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(
+            "private result must never be returned as fallback",
+        )]);
+        let output = Backend::new(Ok(config), false).redact_result(result);
+        assert_eq!(output.is_error, Some(true));
+        let encoded = serde_json::to_string(&output).unwrap();
+        assert!(!encoded.contains("private result must never be returned as fallback"));
+        assert!(encoded.contains("Cannot encode redacted result"));
+    }
 
     #[test]
     fn tournament_jury_is_separate_from_question_text() {

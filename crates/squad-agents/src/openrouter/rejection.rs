@@ -51,13 +51,21 @@ impl OpenRouterClient {
     fn sanitize_error(&self, text: &str, multiline: bool) -> String {
         let credential = self.authorization.to_str().unwrap_or_default();
         let key = credential.strip_prefix("Bearer ").unwrap_or(credential);
-        let mut text = text.to_owned();
+        // Decode JSON before redacting so escaped credential bytes in rich
+        // diagnostics cannot bypass matching in the retained raw response.
+        let mut text = match serde_json::from_str::<Value>(text) {
+            Ok(mut value) => {
+                self.redact_value(&mut value);
+                value.to_string()
+            }
+            Err(_) => text.to_owned(),
+        };
         for secret in [credential, key] {
             if !secret.is_empty() {
                 text = text.replace(secret, "[REDACTED]");
             }
         }
-        let text: String = text
+        let mut text: String = text
             .chars()
             .filter(|c| {
                 !c.is_control()
@@ -69,6 +77,12 @@ impl OpenRouterClient {
             })
             .take(16_384)
             .collect();
+        // Filtering controls can join fragments into the exact credential.
+        for secret in [credential, key] {
+            if !secret.is_empty() {
+                text = text.replace(secret, "[REDACTED]");
+            }
+        }
         if multiline {
             text
         } else {
@@ -135,6 +149,27 @@ impl OpenRouterClient {
             status,
             message,
             raw: self.sanitize_error(raw, true),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn diagnostics_redact_after_control_filtering_and_json_decoding() {
+        let key = "fixture-diagnostic-credential";
+        let client = OpenRouterClient::new("http://127.0.0.1:9/", key).unwrap();
+        for raw in [
+            "fixture-\u{001b}diagnostic-credential".to_owned(),
+            r#"{"metadata":{"raw":"\u0066ixture-diagnostic-credential"}}"#.to_owned(),
+            r#"{"fixture-diagnostic-credential":"denied"}"#.to_owned(),
+        ] {
+            for multiline in [true, false] {
+                let clean = client.sanitize_error(&raw, multiline);
+                assert!(!clean.contains(key), "{clean}");
+                assert!(clean.contains("[REDACTED]"), "{clean}");
+            }
         }
     }
 }
