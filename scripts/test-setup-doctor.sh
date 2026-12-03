@@ -5,6 +5,12 @@ if [[ ${1:-} == --help ]]; then
     echo 'Usage: scripts/test-setup-doctor.sh; needs cargo and Python 3.9+, builds Squad via setup with disposable configuration and no provider calls'
     exit 0
 fi
+# setup.sh installs the pinned toolchain under CARGO_HOME without requiring it on PATH (CI containers run this
+# script as a fresh user through sudo), so look there before declaring cargo missing.
+if ! command -v cargo >/dev/null 2>&1 && [[ -x "${CARGO_HOME:-$HOME/.cargo}/bin/cargo" ]]; then
+    PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+    export PATH
+fi
 for tool in cargo python3; do
     command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the developer prerequisites with ./setup.sh and put ~/.cargo/bin on PATH, then retry this test." >&2; exit 2; }
 done
