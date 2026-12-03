@@ -840,7 +840,7 @@ fn keyboard_contract_drawers_return_to_the_same_guided_row_and_step() {
             let visible = frame(&mut a, 80, 24);
             assert!(
                 visible.contains(if code == KeyCode::F(8) {
-                    "Model details"
+                    "Costs and budget"
                 } else {
                     "Diagnostics"
                 }),
