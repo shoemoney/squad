@@ -54,6 +54,7 @@ pub fn metadata(
     let mut rounds = None;
     let mut judge = None;
     let mut cost = None::<f64>;
+    let mut attempt_costs = std::collections::BTreeMap::new();
     let mut date = None;
     for event in events {
         match &event.content {
@@ -99,8 +100,13 @@ pub fn metadata(
             .or(usage.estimated_cost_usd)
         {
             *cost.get_or_insert(0.0) += c;
+            attempt_costs.insert((usage.work_id, usage.attempt), c);
         }
         date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
+    }
+    if events.iter().any(|event| matches!(&event.content, EnvelopePayload::TournamentSetup(setup) if setup.contest_id == id && setup.jury == TournamentJury::Peers)) {
+        cost = (!attempt_costs.is_empty()).then(|| attempt_costs.values().sum());
+        judge = Some("Entrants (peer voting)".into());
     }
     let label = {
         let label = squad_protocol::human::label(&kind);
@@ -1935,7 +1941,11 @@ fn unrecognised(doc: &Doc, meta: &ResultMeta) -> Parts {
 
 fn parts(kind: ContestKind, doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     if meta.partial {
-        return Some(partial(doc, meta));
+        return if kind == ContestKind::Decide {
+            Some(decide(doc, meta).unwrap_or_else(|| partial(doc, meta)))
+        } else {
+            Some(partial(doc, meta))
+        };
     }
     match kind {
         ContestKind::Survey => survey(doc, meta),

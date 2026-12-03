@@ -286,15 +286,14 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
     {
         errors.push("duplicated Verbatim source section".into());
     }
+    let doubled_bullet = Regex::new(r"^[-*+]\s+[-*+]\s+").unwrap();
+    let internal_reference =
+        Regex::new(r"\b(?:[CFDK][0-9]+|R[0-9]+:[cC][1-9][0-9]*|H[0-9]+:T[0-9]+)\b").unwrap();
     for line in &public {
-        if Regex::new(r"^[-*+]\s+[-*+]\s+").unwrap().is_match(line) {
+        if doubled_bullet.is_match(line) {
             errors.push(format!("doubled bullet prefix: {line}"));
         }
-        if !line.contains("(source reference `")
-            && Regex::new(r"\b(?:F[0-9]+|R[12]:[cC][1-9][0-9]*|H1:T[0-9]+|K[0-9]+)\b")
-                .unwrap()
-                .is_match(line)
-        {
+        if !line.contains("source reference `") && internal_reference.is_match(line) {
             errors.push(format!("undefined internal reference: {line}"));
         }
     }

@@ -1,6 +1,5 @@
 //! Run the saved-result chain against the same loopback provider as offline-room.sh.
-#[path = "../../../squad-agents/tests/support/offline/mod.rs"]
-mod offline;
+use super::offline;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
@@ -233,7 +232,12 @@ pub async fn standalone_chain_documents() -> Vec<(String, String)> {
     f.finished("tournament", "COMPLETE").await;
     let mut documents = vec![save(&f, "chain-tournament").await];
     let question = f.event("user.message", None).base.id;
-    let plan = f.event("tournament.entry", None).base.id;
+    let EnvelopePayload::TournamentChampion(champion) =
+        f.event("tournament.champion", None).content
+    else {
+        panic!("champion missing")
+    };
+    let plan = squad_store::events::page(&f.db, None, usize::MAX).unwrap().into_iter().rev().find(|event| matches!(&event.content, EnvelopePayload::TournamentEntry(entry) if entry.contest_id == champion.contest_id && entry.entrant == champion.champion)).expect("accepted champion entry").base.id;
     f.follow(FollowupMode::BlowItUp, question, plan, vec![])
         .await;
     f.finished("blow_it_up", "COMPLETE").await;

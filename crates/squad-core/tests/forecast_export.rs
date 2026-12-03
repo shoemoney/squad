@@ -93,11 +93,14 @@ fn crux_reference_key_uses_frozen_labels_even_when_member_order_differs() {
     let member = |nick: &str, label: &str, probability: u8| serde_json::json!({"member":nick,"label":label,"first":{"probabilityPct":probability,"baseRate":{"referenceClass":"Comparable releases","ratePct":25},"factors":[],"rationale":"Retained estimate"},"revision":null,"finalProbabilityPct":probability,"notRevised":true,"uncitedMove":false});
     let report: forecast::ForecastReport = serde_json::from_value(serde_json::json!({"contestId":id,"frame":{"question":"Will it launch?","resolutionCriteria":"Public launch","resolutionDate":"2027-12-31","resolutionSource":"Release notes","voidRule":"Void if cancelled","forecastable":true,"reason":"Observable"},"firstAggregate":pooled,"finalAggregate":pooled,"members":[member("beta","F3",80),member("alpha","F2",20),member("gamma","F1",50)],"cruxes":{"cruxes":[{"text":"Readiness","higherLabels":["F3"],"lowerLabels":["F2"]}],"signposts":[],"sharedAssumptions":[],"weakEvidence":[]},"skipped":[]})).unwrap();
     let rendered = squad_core::export::forecast::report_text(&report);
-    assert!(rendered.contains("higher: F3; lower: F2"));
-    assert!(rendered.contains("F3: @beta (initial forecast 80%)."));
-    assert!(rendered.contains("F2: @alpha (initial forecast 20%)."));
+    assert!(rendered.contains("higher: @beta; lower: @alpha"));
+    assert!(rendered.contains("@beta (initial forecast 80%; source reference `F3`)."));
+    assert!(rendered.contains("@alpha (initial forecast 20%; source reference `F2`)."));
     let saved =
         squad_core::export::result::render(&rendered, ContestKind::Forecast, &Default::default());
     assert!(saved.contains("Forecast reference key"));
-    assert!(saved.contains("F3: @beta") && saved.contains("F2: @alpha"));
+    assert!(
+        saved.contains("@beta (initial forecast 80%; source reference `F3`)")
+            && saved.contains("@alpha (initial forecast 20%; source reference `F2`)")
+    );
 }
