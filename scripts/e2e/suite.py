@@ -139,11 +139,12 @@ class Room:
         deadline = time.monotonic() + 20
         selector = selectors.DefaultSelector();selector.register(master,selectors.EVENT_READ)
         try:
-            while b'Type delete to confirm; Enter keeps it:' not in prompt:
-                assert time.monotonic() < deadline, ('confirmation prompt missing',bytes(prompt))
-                assert process.poll() is None, ('exited before confirmation',bytes(prompt))
-                if selector.select(.1):prompt.extend(os.read(master,65536))
-            os.write(master,answer.encode())
+            if answer is not None:
+                while b'Type delete to confirm; Enter keeps it:' not in prompt:
+                    assert time.monotonic() < deadline, ('confirmation prompt missing',bytes(prompt))
+                    assert process.poll() is None, ('exited before confirmation',bytes(prompt))
+                    if selector.select(.1):prompt.extend(os.read(master,65536))
+                os.write(master,answer.encode())
             stdout,_ = process.communicate(timeout=20)
             while selector.select(.05):
                 try:
@@ -329,12 +330,14 @@ def session_rename(room):
     db=sqlite3.connect(path)
     before=db.execute('SELECT id,payload FROM events ORDER BY seq').fetchall()
     attempts=db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0];db.close()
+    room.env.pop('OPENROUTER_API_KEY',None)
+    room.env['OPENROUTER_BASE_URL']='http://127.0.0.1:9'
+    prefix=room.invoke('sessions','rename',first['shortId'],'Prefix selector','--json',json_output=True)
+    assert prefix[0]['message']==f"Renamed session {first['shortId']} to Prefix selector."
     other=clone_session(room,session_id)
     # A real saved conversation from the previous schema must migrate on rename.
     db=sqlite3.connect(path)
     db.executescript('DROP TABLE session_lifecycle; PRAGMA user_version=26;');db.close()
-    room.env.pop('OPENROUTER_API_KEY',None)
-    room.env['OPENROUTER_BASE_URL']='http://127.0.0.1:9'
     rows=room.invoke('sessions','rename',session_id.upper(),'  Project notes λ  ','--json',json_output=True)
     assert rows==[dict(schemaVersion=1,type='session.updated',message=f'Renamed session {session_id.upper()} to Project notes λ.')],rows
     for command in [('sessions',),('sessions','list')]:
@@ -359,7 +362,7 @@ def session_rename(room):
     assert db.execute('PRAGMA user_version').fetchone()[0]==27
     db.close()
     other_db=sqlite3.connect(room.data/'sessions'/other/'squad.db')
-    assert other_db.execute('SELECT name FROM session_lifecycle').fetchone()[0] is None
+    assert other_db.execute('SELECT name FROM session_lifecycle').fetchone()[0]=='Prefix selector'
     other_db.close()
 
 
@@ -390,6 +393,9 @@ def session_delete(room):
     assert 'confirmation' in out.stderr and '--yes' in out.stderr
     error=room.invoke('sessions','delete',session_id,'--json',code=2,json_output=True)
     assert '--yes' in json_error(error,'INVALID_COMMAND')['error']['message']
+    denied=room.confirm('sessions','delete',session_id,'--json',answer=None,code=2)
+    assert not denied['stderr'] and (directory/'squad.db').is_file()
+    assert '--yes' in json_error([json.loads(line) for line in denied['stdout'].splitlines()], 'INVALID_COMMAND')['error']['message']
     with (directory/'main.lock').open('r+') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         error=room.invoke('sessions','delete',session_id,'--yes','--json',code=5,json_output=True)
@@ -406,7 +412,7 @@ def session_delete(room):
     assert not (directory/'squad.db').exists() and (directory/'.deleted').is_file()
     room.invoke('sessions','delete',second,'--yes','--with-files')
     assert not saved[second].parent.exists()
-    confirmed=room.confirm('sessions','delete',third,answer='delete\n')
+    confirmed=room.confirm('sessions','delete',third[:8],answer='delete\n')
     assert confirmed['stdout'].startswith('Deleted session reference 1.')
     assert str(room.data/'deleted-sessions'/third/'ledger.db') in confirmed['stdout']
     assert saved[third].is_file()
