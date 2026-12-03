@@ -1,0 +1,17 @@
+{
+  "alpine:latest": [
+    "alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+  ],
+  "alpine:3.20": [
+    "alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"
+  ],
+  "rockylinux:9": [
+    "rockylinux@sha256:03303863808e9cd79f0c58c833db3e5f9cde9f2abe16804a267b05dc54af86e4"
+  ],
+  "debian:11": [
+    "debian@sha256:6f519a81440354a85eb592c5f32109ab80605f6b892455983a6f618bf87fabe9"
+  ],
+  "amazonlinux:2023": [
+    "amazonlinux@sha256:edd3297df7d444ab9a7896b763d5305d4bab57d2fb3943e831c1713b97d32d9d"
+  ]
+}

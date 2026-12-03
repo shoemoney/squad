@@ -14,6 +14,7 @@ REPO="shoemoney/squad"
 MIN_GLIBC_X86_64="2.35"
 MIN_GLIBC_AARCH64="2.28"
 
+PREFER_MUSL=0
 DRY_RUN=0
 UNINSTALL=0
 VERSION="${SQUAD_VERSION:-}"
@@ -60,6 +61,7 @@ Usage: install.sh [options]
                     (same as SQUAD_VERSION=TAG). Default: the latest release.
   --dir <path>      Install into this directory
                     (same as SQUAD_INSTALL_DIR). Default: ~/.local/bin
+  --musl            Prefer the static musl archive on Linux (default: detect libc).
   --dry-run         Print what would happen. Downloads and changes nothing.
   --uninstall       Remove the squad binary from the install directory.
                     Your config, key and data are left alone.
@@ -104,6 +106,7 @@ parse_args() {
         shift
         ;;
       --dir=*) INSTALL_DIR="${1#--dir=}" ;;
+      --musl) PREFER_MUSL=1 ;;
       --dry-run) DRY_RUN=1 ;;
       --uninstall) UNINSTALL=1 ;;
       *) die "unknown option: $1 (try --help)" ;;
@@ -170,6 +173,7 @@ detect_target() {
 
   case "$os" in
     Darwin)
+      [ "$PREFER_MUSL" = 0 ] || die "--musl is only available on Linux. Omit --musl for macOS, or exit and keep the current installation."
       # An x86_64 shell on Apple silicon is Rosetta: the machine is still arm64.
       if [ "$arch" = x86_64 ]; then
         need sysctl
@@ -186,7 +190,7 @@ detect_target() {
         *) unsupported "$os" "$arch" ;;
       esac
       local libc
-      libc=$(linux_libc "$arch") || return 1
+      if [ "$PREFER_MUSL" = 1 ]; then libc=musl; else libc=$(linux_libc "$arch") || return 1; fi
       echo "$arch-unknown-linux-$libc"
       return 0
       ;;

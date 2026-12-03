@@ -1,0 +1,3 @@
+Linux 6.8.0-1068-raspi
+ 14:16:58 up 1 day,  2:49,  5 users,  load average: 0.00, 0.04, 0.02
+uninstall-confirmed

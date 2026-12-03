@@ -1,0 +1,8 @@
+PASS version
+PASS help
+PASS doctor-missing-key
+PASS doctor-configured
+FAIL pty-tournament
+PASS keyless-https-catalog
+Evidence: /proof/evidence/rocky9/runtime/checks.json
+Next: inspect failed logs, correct the cause, rerun with a new --root; or stop.

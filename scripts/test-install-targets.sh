@@ -62,6 +62,11 @@ for TEST_ARCH in aarch64 arm64 x86_64 amd64; do
  export TEST_LIBC=musl
  check_target "$arch-unknown-linux-musl"
 done
+# Modern glibc can explicitly exercise the portable static artifact.
+export TEST_ARCH=aarch64 TEST_LIBC=glibc TEST_GLIBC=2.99
+out=$(bash "$ROOT/install.sh" --musl --dry-run --dir "$WORK/musl-explicit")
+grep -q 'platform:  aarch64-unknown-linux-musl$' <<< "$out"
+passes=$((passes + 1))
 # Either standard probe can identify glibc when the other is unavailable.
 export TEST_ARCH=aarch64 TEST_GLIBC=2.28
 for TEST_LIBC in glibc-ldd glibc-getconf; do

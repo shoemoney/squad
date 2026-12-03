@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "binary": "/proof/evidence/alpine-latest/bin/squad",
+  "checks": [
+    {
+      "check": "version",
+      "status": "pass",
+      "evidence": {
+        "output": "squad 0.9.0-beta.1 (commit 1f5292ca416a3ccf2d51981d05c78fa6f9b9af3c; built 2026-12-03T20:15:44Z; target x86_64-unknown-linux-musl)",
+        "sha256": "d05dff3637a1d48e77dc0cec7959804152f4beaf786fdb6075972c5b5199b85f"
+      },
+      "seconds": 0.087
+    },
+    {
+      "check": "help",
+      "status": "pass",
+      "evidence": {
+        "log": "help.stdout"
+      },
+      "seconds": 0.004
+    },
+    {
+      "check": "doctor-missing-key",
+      "status": "pass",
+      "evidence": {
+        "status": "missing_api_key",
+        "log": "doctor-missing-key.stdout"
+      },
+      "seconds": 0.008
+    },
+    {
+      "check": "doctor-configured",
+      "status": "pass",
+      "evidence": {
+        "status": "ready",
+        "log": "doctor-configured.stdout"
+      },
+      "seconds": 0.008
+    },
+    {
+      "check": "pty-tournament",
+      "status": "pass",
+      "evidence": {
+        "session": "01a23d8e-58f6-7149-a061-59ef61d9db39",
+        "contest": "01a23d8e-5c55-77ef-9b93-f0640519f8f4",
+        "work": [
+          [
+            "completed",
+            7
+          ]
+        ],
+        "reports": [
+          "working/propose-a-service-1.md"
+        ],
+        "database": "/proof/evidence/alpine-latest/runtime-final/data/sessions/01a23d8e-58f6-7149-a061-59ef61d9db39/squad.db",
+        "terminal": "stdlib pty; controlling terminal; 140x42"
+      },
+      "seconds": 1.431
+    },
+    {
+      "check": "export",
+      "status": "pass",
+      "evidence": {
+        "path": "/proof/evidence/alpine-latest/runtime-final/exported-tournament.md",
+        "bytes": 5771
+      },
+      "seconds": 0.016
+    },
+    {
+      "check": "headless-send",
+      "status": "pass",
+      "evidence": {
+        "jsonLines": 8,
+        "log": "headless-send.stdout",
+        "session": "01a23d8e-58f6-7149-a061-59ef61d9db39"
+      },
+      "seconds": 0.116
+    },
+    {
+      "check": "session-resume",
+      "status": "pass",
+      "evidence": {
+        "session": "01a23d8e-58f6-7149-a061-59ef61d9db39",
+        "capture": "resume-loaded.txt"
+      },
+      "seconds": 1.038
+    },
+    {
+      "check": "mcp-stdio",
+      "status": "pass",
+      "evidence": {
+        "protocolVersion": "2025-11-25",
+        "tools": 13,
+        "safeCall": "squad_roster"
+      },
+      "seconds": 0.02
+    },
+    {
+      "check": "keyless-https-catalog",
+      "status": "pass",
+      "evidence": {
+        "keyPresent": false,
+        "freshHome": "/proof/evidence/alpine-latest/runtime-final/keyless-catalog-home",
+        "downloads": [
+          {
+            "cache": "/proof/evidence/alpine-latest/runtime-final/catalog-data/catalog/models.json",
+            "bytes": 1024299
+          },
+          {
+            "cache": "/proof/evidence/alpine-latest/runtime-final/catalog-data/catalog/hints.json",
+            "bytes": 9491
+          }
+        ]
+      },
+      "seconds": 0.526
+    },
+    {
+      "check": "installed-binary-uninstall",
+      "status": "not_run",
+      "reason": "Separate destructive mode: --uninstall --installer PATH with a disposable installed --binary"
+    }
+  ],
+  "fixture": "http://127.0.0.1:38462/api/v1/",
+  "members": 3,
+  "next": "Inspect failed check logs; rerun into a NEW root after correcting the cause."
+}

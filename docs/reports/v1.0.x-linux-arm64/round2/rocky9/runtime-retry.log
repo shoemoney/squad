@@ -1,0 +1,12 @@
+PASS version
+PASS help
+PASS doctor-missing-key
+PASS doctor-configured
+PASS pty-tournament
+PASS export
+PASS headless-send
+PASS session-resume
+PASS mcp-stdio
+PASS keyless-https-catalog
+Evidence: /proof/evidence/rocky9/runtime-verified/checks.json
+Next: retain the proof; optionally run separate --uninstall proof on a disposable install; or stop.

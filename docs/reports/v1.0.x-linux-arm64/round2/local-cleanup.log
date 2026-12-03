@@ -1,0 +1,12 @@
+mirror: owned process terminated
+fixture: owned process terminated
+isolated containers: none remaining
+isolated Docker daemon/data removed
+cross-build target directory absent
+shared Docker service retained: 29.1.3
+residual task-owned namespace bind unmounted; daemon data and target absence confirmed
+0f61dd8adbba
+f16ad3231041
+a6bacd4547fc
+08e8ed6593f8
+owned diagnostic containers on shared daemon removed; none remain

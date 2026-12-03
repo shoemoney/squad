@@ -1,0 +1,13 @@
+{
+  "installer_unit": "45 passed, 0 failed",
+  "installer_targets": "45 passed",
+  "shellcheck": "0.12.0; all changed shell files passed",
+  "actionlint": "1.7.12 using shellcheck 0.12.0; release.yml passed",
+  "syntax": "Bash and Python passed",
+  "final_runtime_rows": 7,
+  "separate_uninstall_rows": 7,
+  "inventory": "skipped: latest runner still does not read SQUAD_BIN",
+  "target_directory": "removed",
+  "pi_directory_and_reverse_forwards": "removed",
+  "isolated_docker_daemon_data": "removed"
+}

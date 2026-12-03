@@ -1,0 +1,4 @@
+11: Pulling from library/debian
+Digest: sha256:6f519a81440354a85eb592c5f32109ab80605f6b892455983a6f618bf87fabe9
+Status: Image is up to date for debian:11
+docker.io/library/debian:11

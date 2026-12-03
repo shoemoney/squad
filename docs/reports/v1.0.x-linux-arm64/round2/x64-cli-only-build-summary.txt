@@ -1,0 +1,8 @@
+   Compiling jsonwebtoken v10.4.0
+   Compiling axum v0.8.9
+   Compiling rmcp v3.11.0
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-agents)
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-store)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/feat-v1.0.x-linux-arm64-9f4c617318f33e2b/crates/squad-tui)
+    Finished `dist` profile [optimized] target(s) in 1m 43s

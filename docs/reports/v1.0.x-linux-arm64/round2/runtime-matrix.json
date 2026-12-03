@@ -1,0 +1,163 @@
+[
+  {
+    "platform": "Alpine 3.24.4",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 1f5292ca416a3ccf2d51981d05c78fa6f9b9af3c; built 2026-12-03T20:15:44Z; target x86_64-unknown-linux-musl)",
+      "sha256": "d05dff3637a1d48e77dc0cec7959804152f4beaf786fdb6075972c5b5199b85f"
+    },
+    "runtime_evidence": "alpine-latest/runtime-final/checks.json",
+    "uninstall_evidence": "alpine-latest/uninstall-final/checks.json"
+  },
+  {
+    "platform": "Alpine 3.20.10",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 1f5292ca416a3ccf2d51981d05c78fa6f9b9af3c; built 2026-12-03T20:15:44Z; target x86_64-unknown-linux-musl)",
+      "sha256": "d05dff3637a1d48e77dc0cec7959804152f4beaf786fdb6075972c5b5199b85f"
+    },
+    "runtime_evidence": "alpine320/runtime-final/checks.json",
+    "uninstall_evidence": "alpine320/uninstall-final/checks.json"
+  },
+  {
+    "platform": "Rocky Linux 9",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 1f5292ca416a3ccf2d51981d05c78fa6f9b9af3c; built 2026-12-03T20:15:44Z; target x86_64-unknown-linux-musl)",
+      "sha256": "d05dff3637a1d48e77dc0cec7959804152f4beaf786fdb6075972c5b5199b85f"
+    },
+    "runtime_evidence": "rocky9/runtime-final/checks.json",
+    "uninstall_evidence": "rocky9/uninstall-final/checks.json"
+  },
+  {
+    "platform": "Debian 11",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 1f5292ca416a3ccf2d51981d05c78fa6f9b9af3c; built 2026-12-03T20:15:44Z; target x86_64-unknown-linux-musl)",
+      "sha256": "d05dff3637a1d48e77dc0cec7959804152f4beaf786fdb6075972c5b5199b85f"
+    },
+    "runtime_evidence": "debian11/runtime-final/checks.json",
+    "uninstall_evidence": "debian11/uninstall-final/checks.json"
+  },
+  {
+    "platform": "Amazon Linux 2023",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 1f5292ca416a3ccf2d51981d05c78fa6f9b9af3c; built 2026-12-03T20:15:44Z; target x86_64-unknown-linux-musl)",
+      "sha256": "d05dff3637a1d48e77dc0cec7959804152f4beaf786fdb6075972c5b5199b85f"
+    },
+    "runtime_evidence": "amazon2023/runtime-final/checks.json",
+    "uninstall_evidence": "amazon2023/uninstall-final/checks.json"
+  },
+  {
+    "platform": "Pi 5 Ubuntu 24.04.5 GNU",
+    "install": "pass; auto-detected",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 1f5292ca416a3ccf2d51981d05c78fa6f9b9af3c; built 2026-12-03T19:55:33Z; target aarch64-unknown-linux-gnu)",
+      "sha256": "c2bdd10cdc820523b24434f679302b70ae775ed28d9f65a76795b9d3931ed005"
+    },
+    "runtime_evidence": "gnu-proof/checks.json",
+    "uninstall_evidence": "gnu-uninstall/checks.json"
+  },
+  {
+    "platform": "Pi 5 Ubuntu 24.04.5 musl",
+    "install": "pass; explicit --musl",
+    "checks": {
+      "version": "pass",
+      "help": "pass",
+      "doctor-missing-key": "pass",
+      "doctor-configured": "pass",
+      "pty-tournament": "pass",
+      "export": "pass",
+      "headless-send": "pass",
+      "session-resume": "pass",
+      "mcp-stdio": "pass",
+      "keyless-https-catalog": "pass"
+    },
+    "uninstall": "pass",
+    "artifact": {
+      "output": "squad 0.9.0-beta.1 (commit 1f5292ca416a3ccf2d51981d05c78fa6f9b9af3c; built 2026-12-03T19:58:58Z; target aarch64-unknown-linux-musl)",
+      "sha256": "0720894075afe32a9f15dfe9e680e121d9bc9ae77171cbfc51984c28daa7f746"
+    },
+    "runtime_evidence": "musl-proof/checks.json",
+    "uninstall_evidence": "musl-uninstall/checks.json"
+  }
+]
