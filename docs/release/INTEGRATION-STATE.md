@@ -71,7 +71,7 @@ Merge only when the worker's final commit/report records its full green gate. Re
 - Round11 F2/F3/F5 and remaining TUI expected failures arrive only through consolidated `test/v1.0.0-e2e-tui`, incorporating `fix/v1.0.0-tui-expected-failures`.
 - Round11 F4 standalone document navigation/empty headings: `fix/v1.0.0-saved-documents` for1.0; wait for full-green report.
 - Round11 F1 interactive plain mode: **explicitly owner-deferred after1.0**, via `feat/v1.0.x-plain-interactive`, unless green early. Do not hold the1.0 tag for this accepted deferral. Keep the limitation visible.
-- `docs/ux-round-11b`: second independent report on4f, pending.
+- Round11b `185411d78` merged locally as `4997ed9c7`:7.7/10 on4f, seven findings, independence explicitly qualified after earlier report exposure. All616 manifest entries match hash/size and245 relative links exist. Preserve both the lower score and protocol qualification; this is not an unqualified independent sign-off. R1 paid follow-up duplicate preflight/internal cancellation draft, R2 Census Enter help, R4 reader/panel help, R5 Nord focus, R6 breadcrumb and R7 resumed path remain for lane reconciliation. R3 plain interactive is the same explicitly deferred capability.
 - All three E2E runners add `SQUAD_BIN=<installed binary>` for shipped-artifact checks. Historical beta artifact compatibility does not prove final 1.0 source coverage.
 - Hueb is available for development again (28 cores, 96 GB); retain host restore/resource rules.
 
