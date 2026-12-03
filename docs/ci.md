@@ -142,7 +142,7 @@ tests once), and separate documentation tests. Installer fixtures, shellcheck
 and full Debian/Fedora installs also run.
 `CARGO_BUILD_JOBS=4` reaches both native builds and installer subprocesses.
 `RUST_TEST_THREADS=1` keeps inner Rust harnesses serial. Nextest runs two
-`count:k/2` partitions per OS without retries. macOS uses two test processes;
+`count:k/2` partitions per OS without retries. macOS uses three test processes;
 Linux consumers use four on `squad-ci-linux-2`, three on the original runner,
 and two on hosted fallback workers. The `cli-lifecycle` group reserves every
 process slot for PTY, release, onramp and session-index fixtures. The latter
@@ -236,8 +236,8 @@ Hosted PR jobs and macOS keep **1**. A 15s guard becomes 150s; the largest 90s g
 becomes 900s. This accommodates scheduler and SQLite delays on dev2 without
 changing product deadlines. It cannot make OOM or unlimited overload reliable.
 
-Nextest's `ci` profile defaults to **two** process slots; Linux consumers use
-the resource budgets above. There are no retries, and the inner Rust harness
+Nextest's `ci` profile defaults to **two** process slots for manual use;
+the workflow gives macOS **three**, with Linux budgets as listed above. There are no retries, and the inner Rust harness
 stays at **one**. It reports slow tests every 60s and terminates a
 test after 20 periods (20 minutes). Previously only the default slow-test warning applied;
 there was no configured nextest terminating timeout causing these failures.
