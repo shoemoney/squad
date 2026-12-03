@@ -14,6 +14,7 @@ struct Fixture {
     _dir: tempfile::TempDir,
     config: SquadConfig,
     fake: FakeOpenRouter,
+    seeded_spend_micros: i64,
 }
 impl Fixture {
     async fn new() -> Self {
@@ -53,6 +54,7 @@ impl Fixture {
             _dir: dir,
             config,
             fake,
+            seeded_spend_micros: 0,
         }
     }
     async fn open(&self, mode: OpenMode) -> RoomHandle {
@@ -100,7 +102,10 @@ impl Fixture {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
+        assert_eq!(
+            (spent, reserved, unknown),
+            (actual + self.seeded_spend_micros, held, pending)
+        );
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
@@ -444,6 +449,9 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
     )
     .unwrap();
     drop(db);
+    f.seeded_spend_micros = 45;
+    // Check immediately, even if the following wait completes without polling.
+    f.assert_ledger();
     room.submit(request(&f.config, "@member0 over cap")).await;
     f.wait(|| {
         f.db()
