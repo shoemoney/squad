@@ -1,0 +1,10 @@
+screen,80x24 dark,80x24 light/light,80x24 light/dark,120x36 dark,120x36 light/light,120x36 light/dark
+Crosscheck result/reader/end,retained,lost,lost,retained,lost,lost
+Tune result/reader/end,retained,lost,lost,retained,lost,lost
+Discard-draft help,retained,lost,lost,retained,lost,lost
+Other 17 modes: menu/input/running/result/reader,not retained,not retained,not retained,not retained,not retained,not retained
+Setup/key masking/ordinary typing,not retained,not retained,not retained,not retained,not retained,not retained
+All guided-chain rosters,not retained,not retained,not retained,not retained,not retained,not retained
+Failure/recovery matrix,not retained,not retained,not retained,not retained,not retained,not retained
+Hostile/NO_COLOR/plain/dumb/tiny,not retained,not retained,not retained,not retained,not retained,not retained
+Other contextual help,not retained,not retained,not retained,not retained,not retained,not retained
