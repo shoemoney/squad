@@ -17,6 +17,29 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
+def report_contracts():
+    """Follow the typed objects copied verbatim into MCP reports and appendices."""
+    structures = {}
+    for path in (ROOT / "crates/squad-protocol/src").rglob("*.rs"):
+        text = path.read_text()
+        for match in re.finditer(r"pub struct (\w+)\s*\{(.*?)\n\}", text, re.S):
+            fields = []
+            for field in re.finditer(r"pub (\w+): ([^\n]+)", match[2]):
+                fields.append((field[1], field[2].rstrip(","),
+                               text[:match.start(2) + field.start()].count("\n") + 1))
+            structures[match[1]] = (str(path.relative_to(ROOT)), fields)
+    selected = {}
+    pending = ["NegativeNancyReport", "BlowItUpReport", "ForgeReport", "TournamentPlacement", "GrillAppendixEntry"]
+    while pending:
+        name = pending.pop()
+        if name in selected or name not in structures:
+            continue
+        selected[name] = structures[name]
+        for _, kind, _ in structures[name][1]:
+            pending.extend(word for word in re.findall(r"\b[A-Z]\w*\b", kind) if word in structures)
+    return selected
+
+
 def inventory():
     rows = {}
 
@@ -74,6 +97,23 @@ def inventory():
         add(f"mcp-output-model-{slug(field)}", file,
             text[:serialization.start(1) + match.start()].count("\n") + 1,
             f"Model wire field `{match[1]}` including computed classification")
+    for struct, (file, fields) in report_contracts().items():
+        for field, kind, line in fields:
+            if field in ("saved_result_path", "question_event_id", "tie_key"):
+                continue  # explicitly removed by public_evidence before MCP serialization
+            add(f"mcp-output-{slug(struct)}-{slug(field)}", file, line,
+                f"Nested MCP report field {struct}.{field}: `{kind}`")
+    referenced = {word for _, fields in report_contracts().values() for _, kind, _ in fields
+                  for word in re.findall(r"\b[A-Z]\w*\b", kind)}
+    for path in (ROOT / "crates/squad-protocol/src").rglob("*.rs"):
+        text = path.read_text()
+        for enum in re.finditer(r"pub enum (\w+)\s*\{(.*?)\n\}", text, re.S):
+            if enum[1] not in referenced:
+                continue
+            for field in re.finditer(r"^\s+([a-z_]\w*): ([^\n]+)", enum[2], re.M):
+                add(f"mcp-output-{slug(enum[1])}-{slug(field[1])}", str(path.relative_to(ROOT)),
+                    text[:enum.start(2) + field.start()].count("\n") + 1,
+                    f"Nested report enum field {enum[1]}.{field[1]}")
     for migration in sorted((ROOT / "crates/squad-store/migrations").glob("*.sql")):
         file = str(migration.relative_to(ROOT))
         version = int(migration.name[:4])
@@ -137,6 +177,7 @@ def self_test():
         ("crates/squad-store/migrations/0027_new.sql", "CREATE TABLE new_feature(id INTEGER);"),
         ("crates/squad-cli/src/args.rs", "\npub struct Export {\n    pub format: String,\n}\n"),
         ("crates/squad-protocol/src/config.rs", "\npub struct BudgetConfig {\n    pub per_run_ceiling: f64,\n}\n"),
+        ("crates/squad-protocol/src/forge.rs", "NESTED_REPORT_FIELD"),
     ]
     try:
         for file, addition in mutations:
@@ -154,7 +195,8 @@ def self_test():
                 target = ROOT / file
                 # Insert before test-only code so the production extractor sees it.
                 text = target.read_text() if target.exists() else ""
-                target.write_text(addition + text)
+                target.write_text(text.replace("pub struct ForgeReport {", "pub struct ForgeReport {\n    pub new_wire_field: bool,")
+                                  if addition == "NESTED_REPORT_FIELD" else addition + text)
                 try:
                     check()
                 except AssertionError as error:

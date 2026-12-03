@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import random
 import re
+import shutil
 import sqlite3
 import struct
 import sys
@@ -30,6 +31,7 @@ import urllib.request
 import uuid
 import unicodedata
 from datetime import date, datetime
+from inventory_mcp_data import report_contracts
 
 ROOT = Path(__file__).resolve().parents[2]
 PROTOCOL = "2025-11-25"
@@ -39,6 +41,8 @@ LEGACY = ["squad_roster", "squad_ask", "squad_tournament_start",
           "squad_contest_confirm", "squad_contest_cancel", "squad_contest_status",
           "squad_contest_result", "squad_contests_list"]
 BINARY = None
+SOURCE_BINARY = None
+SNAPSHOT = None
 FIXTURE = None
 RESULTS = {}
 EXPECTED_FAILURES = {}
@@ -46,6 +50,7 @@ RELEASE_EVIDENCE = {}
 ACTIVE_FEATURE = contextvars.ContextVar("active_feature", default="unknown")
 OUTPUT_PROOFS = {}
 INVENTORY_TEXT = None
+REPORT_CONTRACTS = report_contracts()
 
 
 def check(condition, message):
@@ -68,6 +73,93 @@ def numeric(value):
 def timestamp(value):
     check(isinstance(value, str) and datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is not None,
           "timestamp has no timezone")
+
+
+def validate_report_type(value, kind):
+    """Wire types plus independent equality with durable report bytes below."""
+    kind = kind.strip()
+    generic = re.fullmatch(r"(?:\w+::)*(\w+)<(.*)>", kind)
+    if generic:
+        outer, inner = generic.groups()
+        if outer == "Option":
+            if value is not None:
+                validate_report_type(value, inner)
+            return
+        if outer == "Vec":
+            check(isinstance(value, list), f"nested report {kind} is not an array")
+            for entry in value:
+                validate_report_type(entry, inner)
+            return
+        if outer in ("BTreeMap", "HashMap"):
+            check(isinstance(value, dict), "nested report map is not an object")
+            for entry in value.values():
+                validate_report_type(entry, inner.split(",", 1)[1])
+            return
+    if kind in REPORT_CONTRACTS:
+        check(isinstance(value, dict), f"nested {kind} not an object")
+        fields = REPORT_CONTRACTS[kind][1]
+        known = set()
+        for field, field_type, _ in fields:
+            camel = re.sub(r"_([a-z])", lambda m: m[1].upper(), field)
+            wire = field if field in value else camel
+            known.add(wire)
+            if wire not in value:
+                continue  # omitted optional/default fields earn no observation
+            validate_report_type(value[wire], field_type)
+            output_proof(field, kind.lower())
+        check(not set(value) - known, f"unlisted nested {kind} wire keys: {set(value) - known}")
+    elif kind in ("String", "Text", "MemberNick", "EventId", "ContestId", "WorkId"):
+        check(isinstance(value, str), f"nested {kind} not text")
+        if kind.endswith("Id"):
+            uuid.UUID(value)
+    elif re.fullmatch(r"u\d+|usize", kind):
+        check(type(value) is int and value >= 0, f"nested {kind} not an unsigned integer")
+    elif kind == "bool":
+        check(type(value) is bool, "nested report flag not Boolean")
+    elif re.fullmatch(r"f\d+", kind):
+        check(type(value) in (int, float) and math.isfinite(value), "nested report amount not finite")
+    elif kind.rsplit("::", 1)[-1] in ("Severity", "Likelihood", "ReasonStatus", "RebuttalStatus", "VectorStatus"):
+        variants = {
+            "Severity": {"critical", "high", "medium", "low"},
+            "Likelihood": {"likely", "possible", "unlikely"},
+            "ReasonStatus": {"fixed_by_revision", "survived", "new_after_revision"},
+            "RebuttalStatus": {"unruled_kept", "survived", "weakened"},
+            "VectorStatus": {"killed", "contested", "standing", "unchallenged"},
+        }
+        check(value in variants[kind.rsplit("::", 1)[-1]], "unknown nested report lifecycle enum")
+
+
+def compare_public_report(actual, durable):
+    """All evidence survives; private locators disappear; IDs have a bijective public alias."""
+    aliases, originals = {}, {}
+    hidden = {"savedResultPath", "questionEventId", "tieKey"}
+
+    def alias(public, private):
+        check(isinstance(public, str) and re.fullmatch(r"source-[1-9]\d*", public), "invalid public evidence label")
+        check(aliases.setdefault(private, public) == public, "one evidence source acquired two labels")
+        check(originals.setdefault(public, private) == private, "two evidence sources share a label")
+
+    def compare(public, private):
+        if isinstance(private, dict):
+            check(isinstance(public, dict) and set(public) == set(private) - hidden,
+                  "public report lost evidence fields or exposed private fields")
+            for key in public:
+                if key == "vectorId":
+                    alias(public[key], private[key])
+                elif key == "sourceVectorIds":
+                    check(len(public[key]) == len(private[key]), "source evidence lost")
+                    for p, d in zip(public[key], private[key]):
+                        alias(p, d)
+                else:
+                    compare(public[key], private[key])
+        elif isinstance(private, list):
+            check(isinstance(public, list) and len(public) == len(private), "report list changed during serialization")
+            for p, d in zip(public, private):
+                compare(p, d)
+        else:
+            check(public == private, "MCP report value differs from durable artifact")
+
+    compare(actual, durable)
 
 
 def validate_options(options, recovery=False):
@@ -284,6 +376,16 @@ def validate_output(value, home):
         output_proof("kind")
     if value.get("report") is not None:
         check(isinstance(value["report"], dict) and value["report"], "mode report missing")
+        report = value["report"]
+        kind = "NegativeNancyReport" if "finished" in report else "ForgeReport" if "tally" in report else "BlowItUpReport"
+        validate_report_type(report, kind)
+        artifact_kind = {"NegativeNancyReport": "negative_nancy.report", "BlowItUpReport": "blow_it_up.report",
+                         "ForgeReport": "forge.report"}[kind]
+        with database(home) as db:
+            saved = db.execute("SELECT body FROM contest_artifacts WHERE artifact_kind=? ORDER BY event_seq DESC LIMIT 1",
+                               (artifact_kind,)).fetchone()
+        check(saved is not None, "durable MCP report artifact missing")
+        compare_public_report(report, json.loads(saved[0]))
         output_proof("report")
         if "unruled" in value["report"]:
             check(type(value["report"]["unruled"]) is bool, "unruled flag is not Boolean")
@@ -309,6 +411,10 @@ def validate_output(value, home):
         check(isinstance(entry.get("answer"), str) and entry["answer"], "accepted entry answer missing")
         output_proof("member")
         output_proof("answer")
+    for placement in value.get("placements", []):
+        validate_report_type(placement, "TournamentPlacement")
+    for appendix in value.get("cross_examination", []):
+        validate_report_type(appendix, "GrillAppendixEntry")
     for reply in value.get("replies", []):
         check(isinstance(reply, dict) and isinstance(reply.get("member"), str) and reply["member"], "reply attribution missing")
         check(reply["member"] in value["participants"], "reply attributed to a nonparticipant")
@@ -318,6 +424,9 @@ def validate_output(value, home):
             check(field in reply, "nullable reply field omitted")
             check(reply[field] is None or isinstance(reply[field], str) and reply[field], "invalid member reply/error")
             output_proof(field)
+    if "replies" in value:
+        check(isinstance(value["replies"], list), "reply collection is not an array")
+        output_proof("replies")
     if "options" in value:
         validate_options(value["options"])
     if isinstance(value.get("recovery"), dict):
@@ -424,11 +533,12 @@ class Provider:
 
 class BillingProxy:
     """Loopback fixture adapter with deterministic charges near the daily cap."""
-    def __init__(self, provider, charge=.02, hold_catalog=False, context=None):
+    def __init__(self, provider, charge=.02, hold_catalog=False, context=None, rich_reports=False):
         self.provider, self.charge = provider, charge
         self.posts = []
         self.hold_catalog = hold_catalog
         self.context = context
+        self.rich_reports = rich_reports
         self.catalog_started, self.catalog_release = threading.Event(), threading.Event()
 
     def __enter__(self):
@@ -437,6 +547,7 @@ class BillingProxy:
         posts, charge = self.posts, self.charge
         hold_catalog, catalog_started, catalog_release = self.hold_catalog, self.catalog_started, self.catalog_release
         context = self.context
+        rich_reports = self.rich_reports
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *_):
@@ -464,6 +575,8 @@ class BillingProxy:
                 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
                 with opener.open(request, timeout=10) as response:
                     data = response.read()
+                    if rich_reports and self.command == "POST" and self.path.endswith("/chat/completions"):
+                        data = rich_report_response(body, data)
                     if context is not None and self.path.startswith("/api/v1/models"):
                         catalog = json.loads(data)
                         for model in catalog["data"]:
@@ -492,6 +605,53 @@ class BillingProxy:
         self.server.server_close()
         self.thread.join(timeout=5)
         self.provider.base = self.original
+
+
+def rich_report_response(request_body, data):
+    """Enrich offline response contracts with otherwise empty report branches."""
+    request = json.loads(request_body)
+    user = request["messages"][-1]["content"]
+    if not isinstance(user, str) or "Authorized input: " not in user:
+        return data
+    material = json.JSONDecoder().raw_decode(user.split("Authorized input: ", 1)[1])[0]
+    lines = data.decode().splitlines()
+    events, chunks = [], []
+    for line in lines:
+        if not line.startswith("data:") or line[5:].strip() == "[DONE]":
+            events.append((line, None))
+            continue
+        event = json.loads(line[5:])
+        events.append((line, event))
+        for choice in event.get("choices", []):
+            text = choice.get("delta", {}).get("content")
+            if isinstance(text, str) and text:
+                chunks.append((choice["delta"], text))
+    if not chunks:
+        return data
+    answer = json.loads("".join(text for _, text in chunks))
+    if "notes" in answer:
+        for note in answer["notes"]:
+            note["fatalFlaw"] = "Vague opening"
+    if "handledFlaws" in answer:
+        flaw = material["flaws"][0]
+        answer["handledFlaws"] = [{"label": flaw["label"], "flaw": flaw["text"], "handling": "State the action first"}]
+    if "seamIssues" in answer:
+        answer["seamIssues"] = [{"label": material["labels"][0], "issue": "Opening transition needs a bridge"}]
+    if "verdicts" in answer:
+        first = answer["verdicts"][0]
+        first.update(verdict="false_positive", reason="The quoted target contradicts this vector",
+                     defeatingQuote=material["target"], duplicateOf=None)
+    if "killedNotes" in answer:
+        tallies = material["tallies"]["vectors"]
+        killed = {v["vectorId"] for v in tallies if v["status"] == "killed"}
+        for finding in answer["findings"]:
+            finding["sourceVectorIds"] = [s for s in finding["sourceVectorIds"] if s not in killed]
+        answer["killedNotes"] = [{"vectorId": v, "note": "Contradicted by the exact target quote"} for v in sorted(killed)]
+    chunks[0][0]["content"] = json.dumps(answer)
+    for delta, _ in chunks[1:]:
+        delta["content"] = ""
+    return ("\n".join("data: " + json.dumps(event) if event is not None else line
+                      for line, event in events) + "\n\n").encode()
 
 
 class TerminalProcess:
@@ -1409,6 +1569,68 @@ async def free_paid_case(transport):
                     ledger(directory, cap=0)
 
 
+async def alias_pin_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-alias-pin-") as directory:
+        async with Provider() as provider, Server(directory, provider, transport,
+                SQUAD_MODEL_MEMBER0="~openai/gpt-sol-latest") as server:
+            result = await server.tool("squad_roster", {}, error=True)
+            check(result["code"] == "CONFIG_INVALID" and "pin" in result["message"].lower(), "unpriced alias was not refused")
+            check(any("steps" in option for option in result["options"]), "alias recovery lacks operator steps")
+            check(not await provider.traffic(), "unpriced alias resolution dispatched a generation probe")
+
+
+async def startup_no_probes_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-startup-no-probes-") as directory:
+        async with Provider("ping-member-failed") as provider:
+            with BillingProxy(provider, charge=None) as wire:
+                async with Server(directory, provider, transport, SQUAD_PING="on") as server:
+                    run = await server.tool("squad_ask", {"prompt": "Answer using the available model", "participants": ["member1"]})
+                    check(all(m["ok"] for m in run["modelChecks"]["models"]), "MCP unexpectedly ran configured startup probes")
+                    check(not run["droppedMembers"], "disabled probes incorrectly dropped a model")
+                    check((await terminal(server, run["runId"]))["status"] == "complete", "ordinary MCP answer failed")
+                    roster = await server.tool("squad_roster", {})
+                    check(all("errorCode" not in member for member in roster["participants"]), "disabled probes created offline errors")
+                    check(len(wire.posts) == 1, "MCP ran hidden generation or readiness probes")
+            check(ledger(directory) == 1, "read-only metadata or startup checks changed the ledger")
+
+
+async def attack_recovery_case(transport):
+    for scenario in ("attack-degraded", "attack-fallback", "attack-unruled"):
+        with tempfile.TemporaryDirectory(prefix="squad-attack-recovery-") as directory:
+            async with Provider(scenario, members=5) as provider, Server(directory, provider, transport) as server:
+                args = direct_args("squad_blow_it_up")
+                args["members"] = [f"member{i}" for i in range(5)]
+                result = await server.tool("squad_blow_it_up", args)
+                check(result["status"] in ("COMPLETE", "PARTIAL"), "attack recovery lost usable evidence")
+                report = result["report"]
+                if scenario == "attack-degraded":
+                    check(report["skipped"], "degraded attack hid forfeits")
+                elif scenario == "attack-fallback":
+                    check(report.get("participantJudge") in args["members"], "judge fallback did not identify participant judge")
+                else:
+                    check(result["status"] == "PARTIAL" and report["unruled"] is True, "unruled report claimed a completed verdict")
+                    check("PROVISIONAL" in Path(result["report_path"]).read_text(), "partial saved report omitted its warning")
+            ledger(directory)
+
+
+async def rich_report_case(transport):
+    for tool in ("squad_forge", "squad_blow_it_up"):
+        with tempfile.TemporaryDirectory(prefix="squad-rich-report-") as directory:
+            async with Provider() as provider:
+                with BillingProxy(provider, charge=None, rich_reports=True):
+                    async with Server(directory, provider, transport) as server:
+                        args = direct_args(tool)
+                        args["subject"] = "All requests are accepted without authentication."
+                        result = await server.tool(tool, args)
+                        check(result["status"] in ("COMPLETE", "PARTIAL"), "rich report did not finish")
+                        if tool == "squad_forge":
+                            check(result["report"]["handledFlaws"] and result["report"]["verdict"]["seamIssues"],
+                                  "rich Forge fixture did not exercise flaw and seam evidence")
+                        else:
+                            check(result["report"]["killed"], "contradicted vector did not appear in killed evidence")
+                ledger(directory)
+
+
 async def ceiling_case(transport):
     with tempfile.TemporaryDirectory(prefix="squad-ceiling-") as directory:
         async with Provider() as provider, Server(directory, provider, transport) as server:
@@ -1595,6 +1817,31 @@ async def sessions_case():
                 check(db.execute("SELECT * FROM events WHERE seq<=? ORDER BY seq", (old_events[-1][0],)).fetchall() == old_events,
                       "index rebuild/resume lost committed events")
             ledger(home)
+
+
+async def missing_session_lifecycle_case(action):
+    with tempfile.TemporaryDirectory(prefix="squad-session-lifecycle-") as directory:
+        async with Provider() as provider:
+            async with Server(directory, provider) as server:
+                run = await server.tool("squad_ask", {"prompt": "Keep session data", "participants": ["member0"]})
+                await terminal(server, run["runId"])
+            code, text, error = await cli(directory, provider, "sessions", "--json")
+            check(code == 0, error)
+            identifier = json.loads(text)["sessions"][0]["id"]
+            args = ("sessions", action, identifier) + (("Renamed offline session",) if action == "rename" else ())
+            code, _, _ = await cli(directory, provider, *args)
+            defect = "E2E-DATA-003" if action == "rename" else "E2E-DATA-004"
+            check(code == 0, f"{defect}: session {action} workflow is not implemented")
+            code, text, error = await cli(directory, provider, "sessions", "--json")
+            check(code == 0, error)
+            sessions = json.loads(text)["sessions"]
+            if action == "delete":
+                check(not sessions, "deleted session remained discoverable")
+                check(not list((Path(directory) / "room/sessions").glob("*/squad.db")), "deleted session retained its database")
+            else:
+                check(identifier in {s["id"] for s in sessions}, "renaming changed session identity")
+                check(any("Renamed offline session" in json.dumps(s) for s in sessions), "new session name missing")
+                ledger(directory)
 
 
 async def configuration_case():
@@ -1955,7 +2202,8 @@ async def prerequisites_case():
 
 def write_report():
     destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
-    destination.write_text(json.dumps({"schemaVersion": 1, "binary": str(BINARY),
+    destination.write_text(json.dumps({"schemaVersion": 1, "binary": str(SOURCE_BINARY or BINARY),
+                                      "executionSnapshot": SNAPSHOT is not None,
                                       "binarySha256": hashlib.sha256(BINARY.read_bytes()).hexdigest() if BINARY.is_file() else None,
                                       "features": RESULTS, "historicalSchemaShapes": SCHEMA_SHAPES,
                                       "releasedUpgrade": RELEASE_EVIDENCE,
@@ -1968,9 +2216,10 @@ def write_report():
 
 
 async def main():
-    global BINARY, FIXTURE
+    global BINARY, FIXTURE, SOURCE_BINARY, SNAPSHOT
     check(len(sys.argv) == 2, "usage: mcp_data.py BINARY")
     BINARY = Path(sys.argv[1]).resolve()
+    SOURCE_BINARY = BINARY
     if os.environ.get("SQUAD_E2E_FIXTURE"):
         FIXTURE = Path(os.environ["SQUAD_E2E_FIXTURE"]).resolve()
     else:
@@ -1983,6 +2232,10 @@ async def main():
     await case("data-e2e-prerequisites", prerequisites_case)
     if RESULTS.get("data-e2e-prerequisites", {}).get("status") == "FAIL":
         return write_report()
+    SNAPSHOT = tempfile.TemporaryDirectory(prefix="squad-e2e-binary-")
+    snapshot = Path(SNAPSHOT.name) / "squad"
+    shutil.copy2(BINARY, snapshot)
+    BINARY = snapshot
     for transport in ("stdio", "http"):
         for name in DIRECT + LEGACY:
             await case(f"mcp-{transport}-{name.removeprefix('squad_').replace('_', '-')}", protocol_case, transport, name)
@@ -2012,10 +2265,17 @@ async def main():
     for transport in ("stdio", "http"):
         await case(f"mcp-{transport}-path-rules", paths_case, transport)
         await case(f"mcp-{transport}-free-paid", free_paid_case, transport)
+        await case(f"mcp-{transport}-alias-pin-refusal", alias_pin_case, transport)
+        await case(f"mcp-{transport}-startup-no-probes", startup_no_probes_case, transport)
+        await case(f"mcp-{transport}-attack-recovery", attack_recovery_case, transport)
+        await case(f"mcp-{transport}-rich-report", rich_report_case, transport)
         await case(f"mcp-{transport}-ceiling", ceiling_case, transport)
         await case(f"mcp-{transport}-fields", fields_case, transport)
     await case("data-logs", logs_case)
     await case("data-session-list", sessions_case)
+    for action, defect in (("rename", "E2E-DATA-003"), ("delete", "E2E-DATA-004")):
+        EXPECTED_FAILURES[f"data-session-{action}"] = defect
+        await case(f"data-session-{action}", missing_session_lifecycle_case, action)
     await case("data-config-storage", configuration_case)
     await case("data-credential-storage", credential_storage_case)
     await case("data-model-roster-edit", credential_storage_case, True)
@@ -2034,4 +2294,8 @@ async def main():
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    try:
+        sys.exit(asyncio.run(main()))
+    finally:
+        if SNAPSHOT is not None:
+            SNAPSHOT.cleanup()
