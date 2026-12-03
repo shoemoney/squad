@@ -145,7 +145,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-cli::mcp$conformance_http_every_direct_tool_schema_validity_and_refusals": {
       "cause": "mcp_completion",
@@ -185,7 +186,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::mcp$conformance_stdio_every_direct_tool_schema_validity_and_refusals": {
       "cause": "mcp_completion",
@@ -221,7 +223,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::mcp$modes_free_default_needs_no_paid_authorization": {
       "cause": "mcp_completion",
@@ -262,7 +265,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::mcp$modes_grill_preserves_native_ten_round_limit": {
       "cause": "mcp_completion",
@@ -301,7 +305,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::mcp$modes_other_fronts_use_existing_engines": {
       "cause": "mcp_completion",
@@ -340,7 +345,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::mcp$modes_stdio_nancy_progress_report_chain_and_refusals": {
       "cause": "mcp_completion",
@@ -373,7 +379,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::mcp$stdio_peer_jury_argument_estimate_and_vote_export": {
       "cause": "mcp_jury",
@@ -409,7 +416,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::onramp$duplicate_model_seats_share_one_fresh_check_and_accounting_charge": {
       "cause": "model_ping_race",
@@ -434,7 +442,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-cli::pty$canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery": {
       "cause": "pty_canonical",
@@ -478,7 +487,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-cli::pty$guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd": {
       "cause": "pty_chain",
@@ -533,7 +543,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::pty$guided_pty::enter_only_chaos_chain_is_the_v090_release_bar": {
       "cause": "pty_watchdog",
@@ -572,7 +583,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::pty$guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves": {
       "cause": "pty_watchdog",
@@ -615,7 +627,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::pty$guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd": {
       "cause": "patch_commit_race",
@@ -658,7 +671,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::pty$guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back": {
       "cause": "pty_watchdog",
@@ -703,7 +717,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::pty$guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop": {
       "cause": "pty_watchdog",
@@ -744,7 +759,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::pty$signals_during_stream_leave_work_resumable": {
       "cause": "pty_watchdog",
@@ -788,7 +804,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::pty$wizard_free_path_and_room_picker_work_at_both_sizes": {
       "cause": "pty_watchdog",
@@ -827,7 +844,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-cli::pty$wizard_paid_scan_needs_consent_and_defaults_to_free_seats": {
       "cause": "model_ping_race",
@@ -868,7 +886,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-cli::release$doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero": {
       "cause": "doctor_day",
@@ -909,7 +928,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-cli::sessions$concurrent_launches_serialize_session_index": {
       "cause": "index_lock",
@@ -948,7 +968,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-cli::sessions$unknown_id_returns_stable_code_and_recent_prompt": {
       "cause": "opening_date",
@@ -986,7 +1007,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::agents_accounting$canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive_plan_release": {
       "cause": "budget_day",
@@ -1025,7 +1047,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::agents_accounting$local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message": {
       "cause": "budget_day",
@@ -1065,7 +1088,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::agents_integration$actual_inflight_stream_finishes_after_other_call_reaches_daily_max": {
       "cause": "budget_day",
@@ -1102,7 +1126,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::agents_worker$daily_limit_refuses_queued_calls_and_dispatched_calls_finish": {
       "cause": "budget_day",
@@ -1142,7 +1167,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::agents_worker$full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work": {
       "cause": "mailbox_ack",
@@ -1180,7 +1206,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::census_workflows$failed_rater_beside_a_slow_rater_does_not_fail_the_census": {
       "cause": "workflow_progress",
@@ -1219,7 +1246,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::census_workflows$prose_budget_failures_use_member_plain_retry_and_one_private_judge_repair": {
       "cause": "workflow_progress",
@@ -1257,7 +1285,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::context_fit$completed_tournament_history_does_not_inflate_a_new_contest_bound": {
       "cause": "workflow_progress",
@@ -1301,7 +1330,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::context_fit$every_round_replay_with_maximum_entries_stays_within_bounds_and_shares": {
       "cause": "workflow_progress",
@@ -1338,7 +1368,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::context_fit$five_paid_models_get_computed_choices_and_each_run_choice_reprices_and_starts": {
       "cause": "workflow_progress",
@@ -1376,7 +1407,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::context_fit$incident_roster_with_roomy_contexts_admits_without_a_recovery_decision": {
       "cause": "workflow_progress",
@@ -1415,7 +1447,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::context_fit$largest_accepted_entries_cover_actual_later_round_requests_and_money_shares": {
       "cause": "workflow_progress",
@@ -1451,7 +1484,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::dispatch_reservations$failure_stop_and_restart_release_only_unused_calls": {
       "cause": "budget_day",
@@ -1491,7 +1525,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::dispatch_reservations$terminal_failure_releases_unused_reserve_and_publishes_balance": {
       "cause": "budget_day",
@@ -1528,7 +1563,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::dispatch_reservations$unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap": {
       "cause": "budget_day",
@@ -1572,7 +1608,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::e2e_room$alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache": {
       "cause": "daily_projection",
@@ -1612,7 +1649,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::e2e_room$daily_max_refuses_new_calls_and_new_contest_reservations": {
       "cause": "seeded_ledger_oracle",
@@ -1647,7 +1685,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::e2e_room$room_full_debate": {
       "cause": "daily_projection",
@@ -1690,7 +1729,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::forecast_workflows$insufficient_quorum_and_failed_crux_keep_only_accepted_evidence": {
       "cause": "workflow_progress",
@@ -1728,7 +1768,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::forge_workflows$restart_and_stop_fence_each_provider_state": {
       "cause": "workflow_progress",
@@ -1766,7 +1807,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::isolation$tune_executor_requests_are_exempt_and_byte_exact_while_blind_requests_are_scrubbed": {
       "cause": "workflow_progress",
@@ -1807,7 +1849,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::m6_debate_recovery$recovered_admitted_debate_accounts_scores_once_with_low_reasoning_ceiling": {
       "cause": "daily_projection",
@@ -1844,7 +1887,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::m6_operational$ordinary_missing_cost_must_retain_a_positive_priced_reservation": {
       "cause": "daily_projection",
@@ -1881,7 +1925,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::m6_operational$real_room_daily_max_exact_message_restart_and_raised_max": {
       "cause": "room_budget_day",
@@ -1916,7 +1961,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::mode_recovery$decide_recovers_at_every_boundary": {
       "cause": "recovery_cut",
@@ -1958,7 +2004,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::mode_recovery$negotiate_recovers_at_every_boundary": {
       "cause": "recovery_cut",
@@ -1996,7 +2043,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::mode_recovery$rank_recovers_at_every_boundary": {
       "cause": "recovery_cut",
@@ -2037,7 +2085,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::mode_recovery$readback_recovers_at_every_boundary_and_human_step": {
       "cause": "recovery_cut",
@@ -2071,7 +2120,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::mode_recovery$trace_recovers_at_every_boundary": {
       "cause": "recovery_cut",
@@ -2108,7 +2158,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::mode_recovery$tune_recovers_at_every_boundary_without_repeating_an_execution": {
       "cause": "recovery_cut",
@@ -2146,7 +2197,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::pre_provider_release$executor_error_before_the_provider_releases_the_hold_and_fails_the_work": {
       "cause": "pre_provider_barrier",
@@ -2180,7 +2232,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::provider_rejections$hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection": {
       "cause": "provider_chunks",
@@ -2221,7 +2274,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::provider_rejections$size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact": {
       "cause": "workflow_progress",
@@ -2259,7 +2313,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::room_clear$clear_fences_streaming_text_and_stale_results_but_keeps_daily_accounting": {
       "cause": "daily_projection",
@@ -2297,7 +2352,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::room_state$collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate": {
       "cause": "daily_projection",
@@ -2335,7 +2391,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::room_state$contest_activity_counts_durable_starts_and_ledger_settlements_after_reopen": {
       "cause": "daily_projection",
@@ -2373,7 +2430,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::room_state$scores_trophies_and_unknown_daily_spend_do_not_change_on_observation": {
       "cause": "daily_projection",
@@ -2409,7 +2467,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-core::survey_workflows$failed_member_remains_missing_and_never_becomes_unsure_or_a_switch": {
       "cause": "workflow_progress",
@@ -2444,7 +2503,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::survey_workflows$question_first_survey_runs_real_engine_and_private_fanouts": {
       "cause": "workflow_progress",
@@ -2483,7 +2543,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::survey_workflows$revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles": {
       "cause": "workflow_progress",
@@ -2521,7 +2582,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::survey_workflows$survey_preflight_survives_restart_and_confirmation_dispatches_once": {
       "cause": "workflow_progress",
@@ -2561,7 +2623,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tournament_workflows$ballots_receive_complete_long_entries_and_end_with_strict_json_instructions": {
       "cause": "workflow_progress",
@@ -2595,7 +2658,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tournament_workflows$judge_http_failure_carries_sanitized_provider_status_and_message": {
       "cause": "workflow_progress",
@@ -2630,7 +2694,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tournament_workflows$peer_below_quorum_is_labelled_as_judge_fallback": {
       "cause": "workflow_progress",
@@ -2667,7 +2732,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tournament_workflows$peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives": {
       "cause": "workflow_progress",
@@ -2710,7 +2776,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tournament_workflows$peer_jury_keeps_eliminated_voters_and_delivers_private_critiques": {
       "cause": "workflow_progress",
@@ -2747,7 +2814,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tournament_workflows$peer_tied_judge_unavailable_uses_roster_and_records_rule": {
       "cause": "workflow_progress",
@@ -2785,7 +2853,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tournament_workflows$tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence": {
       "cause": "workflow_progress",
@@ -2824,7 +2893,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tournament_workflows$tournament_restart_during_replay_keeps_execution_identity_and_frozen_prompts": {
       "cause": "workflow_progress",
@@ -2859,7 +2929,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$complete_blind_tune_reuses_outputs_and_balances_ledger": {
       "cause": "workflow_progress",
@@ -2899,7 +2970,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$early_ends_and_failures_are_explicit": {
       "cause": "workflow_progress",
@@ -2940,7 +3012,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$invalid_notes_repair_once_and_skipped_member_keeps_quorum": {
       "cause": "workflow_progress",
@@ -2979,7 +3052,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$missing_case_is_dropped_consistently_without_discarding_the_pass": {
       "cause": "workflow_progress",
@@ -3019,7 +3093,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$named_executor_completes_without_proposing_or_mutating": {
       "cause": "workflow_progress",
@@ -3055,7 +3130,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$one_shot_default_launcher_drives_tune_to_report": {
       "cause": "workflow_progress",
@@ -3089,7 +3165,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls": {
       "cause": "workflow_progress",
@@ -3128,7 +3205,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$report_commit_is_atomic_and_terminal_restart_makes_no_provider_call": {
       "cause": "workflow_progress",
@@ -3162,7 +3240,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$restart_keeps_seed_suite_and_accepted_execution_pairs": {
       "cause": "workflow_progress",
@@ -3197,7 +3276,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservations": {
       "cause": "workflow_progress",
@@ -3233,7 +3313,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-core::tune_workflows$waiting_for_prior_member_work_survives_restart_and_can_stop": {
       "cause": "workflow_progress",
@@ -3269,7 +3350,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts": {
       "cause": "large_snapshot",
@@ -3304,7 +3386,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "serialized_hard_limit"
     },
     "squad-tui::save$stopped_contest_save_keeps_subject_and_labels_partial": {
       "cause": "save_path",
@@ -3344,7 +3427,8 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
     },
     "squad-tui::save$stopped_pick_saves_only_its_collected_answers_or_reports_none": {
       "cause": "save_path",
@@ -3381,8 +3465,17 @@
         "verification-03",
         "verification-04",
         "verification-05"
-      ]
+      ],
+      "disposition": "determinism_fix_retained_pending_revalidation"
+    },
+    "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context": {
+      "cause": "large_snapshot",
+      "failed_runs": [
+        "hard-limits/unisolated/verification-05"
+      ],
+      "passed_runs": [],
+      "disposition": "serialized_hard_limit"
     }
   },
-  "hard_limit_review": "Original total caps restored after review; earlier renewable-guard green runs are superseded. Revalidation pending."
+  "hard_limit_review": "Original total caps restored. 52 explicitly selected tests reserve all nextest slots in wall-clock-completion; serialized performance coverage is separate from semantic/determinism fixes. Mixed-condition revalidation pending."
 }

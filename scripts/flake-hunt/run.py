@@ -17,6 +17,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('phase', choices=['discovery', 'verification'])
 parser.add_argument('--only', help='comma-separated run numbers for independent scheduling')
 parser.add_argument('--results', type=Path, help='separate retained evidence directory')
+parser.add_argument('--config-file', type=Path, help='retained seeded nextest scheduling config')
 parser.add_argument('--filter', help='focused diagnostic filterset (excluded from complete-suite counts)')
 parser.add_argument('--external-stress', action='store_true', help='coordinator owns one shared CPU/disk load')
 args = parser.parse_args()
@@ -73,12 +74,14 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
                '--binaries-metadata', str(tools / 'binaries.json'), '--profile', 'ci',
                '--test-threads', str(threads), '--retries', '0', '--no-fail-fast',
                '--message-format', 'libtest-json-plus']
+    if args.config_file:
+        command.extend(['--config-file', str(args.config_file)])
     if args.filter:
         command.extend(['-E', args.filter])
     loads = []
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
     build_revision = (tools / 'build-revision').read_text().strip()
-    config_bytes = (root / '.config/nextest.toml').read_bytes()
+    config_bytes = (args.config_file or root / '.config/nextest.toml').read_bytes()
     config_hash = hashlib.sha256(config_bytes).hexdigest()
     (results / f'{name}.nextest.toml').write_bytes(config_bytes)
     start = time.time()
