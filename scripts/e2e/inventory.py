@@ -38,6 +38,24 @@ def derive():
             path, token = 'crates/squad-tui/src/help/bindings.rs', 'pub const BINDINGS'
         else:
             path, token = 'crates/squad-cli/src/args.rs', 'pub struct Cli'
+        if identity.startswith('cli.arg.'):
+            field = identity.rsplit('.', 1)[-1]
+            args_text = (ROOT / path).read_text()
+            field_match = re.search(r'\b' + re.escape(field) + r'\s*:', args_text)
+            if field_match:
+                token = args_text[field_match.start():field_match.end()]
+            elif '.export.' in identity:
+                token = 'fn augment_args(command:'
+        elif identity.startswith('cli.command.'):
+            command = identity.rsplit('.', 1)[-1]
+            if '.export.' in identity:
+                token = 'fn scopes()'
+            elif command != 'squad':
+                variant = ''.join(word.title() for word in command.split('-'))
+                args_text = (ROOT / path).read_text()
+                variant_match = re.search(r'^    ' + re.escape(variant) + r'\b', args_text, re.M)
+                if variant_match:
+                    token = variant_match[0]
         row['source'] = location(path, token)
         if identity == 'cli.command.squad.setup':
             row['area'] = 'tui'
@@ -98,6 +116,12 @@ def derive():
         'cli.file.buslog': ('Private JSONL bus diagnostics', 'crates/squad-cli/src/buslog.rs', ''),
         'cli.file.logs': ('logs/squad.jsonl', 'crates/squad-cli/src/logging.rs', 'let logs'),
         'cli.file.theme': ('themes/<name>.toml', 'crates/squad-tui/src/theme.rs', ''),
+        'tui.file.setup': ('Private setup configuration and atomic scratch files', 'crates/squad-cli/src/wizard.rs', '.squad-setup-'),
+        'tui.file.preferences': ('menu-preferences.json', 'crates/squad-tui/src/guided.rs', 'menu-preferences.json'),
+        'tui.file.chains': ('plan-chains.json', 'crates/squad-tui/src/plan_chain.rs', 'plan-chains.json'),
+        'tui.file.save': ('Numbered and explicit Markdown saves', 'crates/squad-tui/src/save.rs', 'pub fn write_numbered'),
+        'mcp-data.file.catalog': ('catalog/{models,hints,previous,hints-failed}.json and atomic scratch files', 'crates/squad-agents/src/catalog/mod.rs', 'fn read_cache'),
+        'mcp-data.file.locks': ('main.lock, .startup.lock and startup receipts', 'crates/squad-cli/src/sessions.rs', '.startup.lock'),
         'mcp-data.file.sessions': ('sessions.db, sessions.lock, sessions/<id>/squad.db and SQLite WAL/SHM', 'crates/squad-cli/src/sessions.rs', 'fn select'),
         'mcp-data.file.roster': ('session-roster.json and atomic temporary file', 'crates/squad-cli/src/sessions.rs', 'session-roster.json'),
         'mcp-data.file.migration': ('session-migration, backups and recovery receipts', 'crates/squad-cli/src/sessions.rs', 'session-migration'),
@@ -106,7 +130,7 @@ def derive():
     for identity, (feature, path, token) in extras.items():
         if not (ROOT / path).exists():
             path = 'crates/squad-cli/src/main.rs'
-        rows.append(dict(id=identity, feature=feature, area='mcp-data' if identity.startswith('mcp-data.') else 'cli', source=location(path, token)))
+        rows.append(dict(id=identity, feature=feature, area='mcp-data' if identity.startswith('mcp-data.') else 'tui' if identity.startswith('tui.') else 'cli', source=location(path, token)))
     # Doctor checks use literal labels in the actual report implementation.
     path = 'crates/squad-cli/src/doctor.rs'
     text = (ROOT / path).read_text().split('#[cfg(test)]')[0]

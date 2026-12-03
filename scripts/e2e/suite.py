@@ -177,6 +177,26 @@ def invalid_arguments(room):
                  ('catalog', 'prove', '--max-usd', 'nope')]:
         out = room.invoke(*args, code=2)
         assert out.stdout or out.stderr, args
+    # Reject values on every boolean CLI flag, before configuration/provider IO.
+    boolean_flags = {
+        (): ('json', 'plain', 'quiet', 'expert', 'guided', 'no-ping', 'ping',
+             'bus-log-bodies', 'no-catalog-update'),
+        ('send',): ('yes', 'verbose', 'no-wait'),
+        ('doctor',): ('env', 'online', 'setup-status'),
+        ('catalog',): ('refresh',),
+        ('catalog', 'prove'): ('free', 'cheap'),
+    }
+    for command, flags in boolean_flags.items():
+        for flag in flags:
+            out = room.invoke(*command, '--' + flag + '=invalid', code=2)
+            assert out.stdout or out.stderr, (command, flag)
+    for flag in ('--theme', '--env-file', '--data-dir', '--bus-log'):
+        room.invoke(flag, code=2)
+    binary_file = room.root / 'not-utf8'
+    binary_file.write_bytes(bytes([255, 254]))
+    room.invoke('send', '--file', binary_file, code=2)
+    room.invoke('send', '--quote', 'not-a-sequence', '@all hi', code=2)
+    room.invoke('send', '@all hi', '--file', binary_file, code=2)
     out = room.invoke('completions', 'unknown-shell', code=2)
     assert 'unknown-shell' in out.stderr
 
