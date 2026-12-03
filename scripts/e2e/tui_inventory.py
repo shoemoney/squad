@@ -40,6 +40,22 @@ def inventory():
     if 'This mode needs four participating models' in text:
         for mode in ('probe','negotiate'):
             add('mode-'+mode+'-roster-recovery',mode+': fewer than four participants; F1 help, Esc preserves material, Enter selects models, then saved result and reader end',path,text.index('&& self.session.snapshot.context.roster.len() < 4'))
+    path='crates/squad-tui/src/app.rs'; text=source(path)
+    if 'fn focused_navigation_card' in text:
+        for identifier,description in [
+            ('binding-case-header-enter-help','Enter on a focused case header opens its contextual help and returns'),
+            ('binding-contest-report-enter-help','Enter on a focused generic contest report opens its help and returns'),
+            ('binding-streaming-enter-stop','Enter stops a focused in-flight member reply'),
+            ('palette-case-enter-help','Palette Enter opens help for the focused case header'),
+            ('palette-report-enter-help','Palette Enter opens help for the focused contest report'),
+            ('palette-stream-stop','Palette x stops a focused in-flight member reply'),
+            ('palette-stream-enter-stop','Palette Enter stops a focused in-flight member reply')]:
+            add(identifier,description,path,text.index('fn activate_message_action'))
+    path='crates/squad-core/src/runtime/judge.rs'; text=source(path)
+    add('mode-judge-quoted-question','Quote a source and ask @judge; recover a failed case to a real ruling',path,text.index('CaseInput::Standalone'))
+    add('mode-judge-followup','Quote a ruling and ask @judge; the follow-up preserves the sealed case identity',path,text.index('CaseInput::Followup'))
+    path='crates/squad-tui/src/startup.rs'; text=source(path)
+    add('recovery-invalid-model-startup','Unresolved model: contextual help, q exit, corrected private configuration and a saved result',path,text.index('pub fn render_ping_failure_themed'))
     # Session edit states have their own input handlers, outside shared bindings.
     path='crates/squad-tui/src/session_picker.rs'; text=source(path)
     test='slice-d:session-controls'

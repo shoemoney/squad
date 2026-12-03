@@ -424,22 +424,132 @@ def session_controls(r):
 
 
 def offline_member_recovery(r):
+    # The earlier probe incorrectly expected an unresolved model to enter the
+    # room. Assert the actual startup refusal and its documented quit/repair path.
     r.env['COLORFGBG']='15;0'
     r.env['SQUAD_MODEL_MEMBER0']='fixture/not-in-catalog'
-    from tui_slice_c import launch_unobserved
+    from tui_slice_c import launch_unobserved, rendered_help
     launch_unobserved(r)
-    try:r.wait('wizard.start',20)
-    except TimeoutError as exc:
-        screen=r.tm('capture-pane','-p','-t','review')
-        assert not any(marker in screen for marker in ('Opening your room','Model check needs attention')), 'TUI-D-004: unresolved member is intercepted by startup checks; the offline-member room recovery never becomes reachable'
-        raise exc
-    r.send('c',label='offline-member-composer')
-    text=r.tm('capture-pane','-p','-t','review')
-    assert 'Check model configuration' in text or 'offline' in text.lower(),text
-    r.command('@member1 @member2 @member3 $forge Design a bounded offline queue')
-    result=settle(r)
+    r.wait(lambda s:'Model check needs attention' in r.tm('capture-pane','-p','-t','review'),40)
+    rendered_help(r,'Model check')
+    for database in (r.state_dir/'data/sessions').glob('*/squad.db'):
+        with sqlite3.connect(database) as db:assert db.execute('SELECT count(*) FROM work').fetchone()==(0,)
+    r.tm('send-keys','-t','review','q');r.wait(lambda s:(r.out/'exit-code').exists(),8)
+    assert (r.out/'exit-code').read_text()=='0'
+    r.env['SQUAD_MODEL_MEMBER0']='fixture/member0'
+    r.launch();r.wait('wizard.start');result=r.contest()
     assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='startup-repaired-reader');r.wait('reader.ready');r.send('End',label='startup-repaired-reader-end')
+    assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    for database in (r.state_dir/'data/sessions').glob('*/squad.db'):
+        with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
+def quote_source(r, event):
+    if r.state().get('focus_input'):r.send('F6',label='focus-quote-source')
+    for direction in ('Up','Down'):
+        for _ in range(24):
+            if r.state().get('message_focus')==event:break
+            r.send(direction,label='seek-quote-source')
+        if r.state().get('message_focus')==event:break
+    assert r.state().get('message_focus')==event,'The original source cannot receive transcript focus'
+    r.send('Space',label='select-quote-source');r.send('Enter',label='source-actions')
+    r.wait(lambda s:s.get('action_menu'))
+    r.send('Enter',label='attach-quote-source');r.wait(lambda s:s.get('focus_input') and not s.get('action_menu'))
+    r.wait(lambda s:any(marker in r.tm('capture-pane','-p','-t','review') for marker in ('Quoted 1','1 quoted reply')),8)
+
+
+def dismiss_error(r):
+    for _ in range(5):
+        if not r.state().get('error'):return
+        r.send('Escape',label='dismiss-case-error')
+    assert not r.state().get('error'),r.state()
+
+
+def case_recovery(r, kind):
+    r.env['COLORFGBG']='15;0'
+    r.launch();r.wait('wizard.start');r.send('c',label='case-composer')
+    r.command('@member1 Synthetic source to judge')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    def count(event):
+        with sqlite3.connect(database) as db:return db.execute('SELECT count(*) FROM events WHERE kind=?',(event,)).fetchone()[0]
+    if kind=='key':r.wait(lambda s:s.get('error') and not s.get('awaiting_ack'),20)
+    else:r.wait(lambda s:count('message.final')>0,20)
+    with sqlite3.connect(database) as db:
+        source=db.execute('SELECT id FROM events WHERE kind=? ORDER BY seq LIMIT 1',('user.message' if kind=='key' else 'message.final',)).fetchone()[0]
+    dismiss_error(r);quote_source(r,source)
+    if kind=='provider':r.fixture.restart('server-500')
+    question='Is this source consistent?'
+    r.command('@judge '+question)
+    def failed_case(state):
+        with sqlite3.connect(database) as db:
+            failed=[json.loads(p) for (p,) in db.execute("SELECT payload FROM events WHERE kind='work.state'") if json.loads(p).get('caseId') and json.loads(p).get('status')=='failed']
+            active=db.execute("SELECT count(*) FROM work WHERE case_id IS NOT NULL AND status IN ('queued','running')").fetchone()[0]
+        return failed and active==0 and state.get('error') and not state.get('awaiting_ack')
+    r.wait(failed_case,60)
+    assert count('case.opened')>=1
+    r.send('F1',label='failed-case-recovery-help');r.wait(lambda s:(s.get('help') or {}).get('topic')=='error')
+    marker='Send again: Up recalls it.' if kind=='key' else 'Check model configuration'
+    assert marker in r.tm('capture-pane','-p','-t','review')
+    r.shot('live-recovery-'+kind)
+    r.send('Escape',label='failed-case-help-return');dismiss_error(r)
+    if kind=='key':
+        if not r.state().get('focus_input'):r.send('F6',label='recall-case-composer')
+        r.send('Up',label='recall-failed-judge-question')
+        assert question in r.tm('capture-pane','-p','-t','review') and r.state()['input_length']>0
+        r.quit();r.env['OPENROUTER_API_KEY']='repaired-fixture-credential'
+        r.launch(resume=True);r.wait(lambda s:s.get('id') in ('wizard.start','room.ready','failure.ready','decision.ready'))
+        if r.state()['id']=='wizard.start':r.send('c',label='repaired-case-composer')
+        dismiss_error(r)
+    else:
+        r.fixture.restart('happy')
+        before=count('message.final');r.command('@member2 A recovered request')
+        r.wait(lambda s:count('message.final')>before,20)
+        r.send('End',label='recovered-member-live')
+        r.wait(lambda s:'SOURCE_fixture/member2' in r.tm('capture-pane','-p','-t','review'),8)
+    r.send('C-u',label='clear-recovered-case-draft');quote_source(r,source)
+    r.command('@judge '+question)
+    r.wait(lambda s:count('case.ruling')>=1,30);r.send('End',label='healthy-ruling-live')
+    r.wait(lambda s:'STANDALONE_RULING' in r.tm('capture-pane','-p','-t','review'),8)
+    with sqlite3.connect(database) as db:
+        ruling=db.execute("SELECT id FROM events WHERE kind='case.ruling' ORDER BY seq DESC LIMIT 1").fetchone()[0]
+        opened=count('case.opened')
+    quote_source(r,ruling);r.command('@judge What uncertainty remains?')
+    r.wait(lambda s:count('case.ruling')>=2,30);r.send('End',label='followup-ruling-live')
+    r.wait(lambda s:'FOLLOWUP_RULING' in r.tm('capture-pane','-p','-t','review'),8)
+    with sqlite3.connect(database) as db:
+        rulings=[json.loads(p) for (p,) in db.execute("SELECT payload FROM events WHERE kind='case.ruling' ORDER BY seq")]
+        assert rulings[-1]['caseId']==rulings[-2]['caseId']
+        assert count('case.opened')==opened,'Follow-up opened a different case'
+    dismiss_error(r);r.command('@all $tournament Design a bounded offline queue')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete') and not result.get('save_failed'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='case-recovery-report');r.wait('reader.ready');r.send('End',label='case-recovery-reader-end')
+    assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
+def palette_stream_stop(r, query):
+    r.launch();r.wait('wizard.start');r.send('c',label='palette-stream-composer')
+    r.command('@member0 Stop a selected streaming reply')
+    r.wait(lambda s:'FIRST_TOKEN' in r.tm('capture-pane','-p','-t','review'),20)
+    r.send('F6',label='palette-stream-focus');r.send('Up',label='palette-stream-reply')
+    r.wait(lambda s:'Enter Stop' in r.tm('capture-pane','-p','-t','review'),8)
+    r.send('C-p',label='stream-palette');r.wait('palette');r.send(text=query,label='stream-palette-filter')
+    r.wait(lambda s:s.get('palette_filter_length')==len(query))
+    entry=r.state().get('palette_entry')
+    expected='Stop reply' if query=='x' else 'Open / submit'
+    assert entry and entry['title']==expected and entry['key']==query,entry
+    assert entry['unavailable'] is None,'Palette refuses a focused running reply: '+str(entry)
+    assert expected in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='palette-stop-stream')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    def cancelled(_):
+        with sqlite3.connect(database) as db:return db.execute("SELECT count(*) FROM work WHERE status='cancelled'").fetchone()[0]>0
+    r.wait(cancelled,8)
+    r.wait(lambda s:'cancelled' in r.tm('capture-pane','-p','-t','review').lower(),8)
 
 
 def model_price_recovery(r):
@@ -644,7 +754,11 @@ def register(add):
     add('composer-mouse',composer_mouse,fast=True)
     add('overlay-quits',overlay_quits,fast=True)
     add('session-controls',session_controls)
-    add('offline-member',named_failure(offline_member_recovery,'TUI-D-004'),defect='TUI-D-004')
+    add('offline-member',offline_member_recovery)
+    add('case-provider-recovery',lambda r:case_recovery(r,'provider'))
+    add('case-key-recovery',lambda r:case_recovery(r,'key'),scenario='auth-401')
+    add('palette-stream-stop',lambda r:palette_stream_stop(r,'x'),scenario='stream-barrier')
+    add('palette-stream-enter-stop',lambda r:palette_stream_stop(r,'Enter'),scenario='stream-barrier')
     add('model-price',model_price_recovery)
     add('no-judge',no_judge_recovery)
     add('accounting',accounting_recovery,scenario='accounting-timeout')

@@ -112,6 +112,24 @@ def help_at(r, topic):
                 assert line in restored, f'{topic} changed visible draft'
 
 
+def enter_help(r, topic, palette=False):
+    before=r.state().copy()
+    if palette:
+        key(r,'C-p',lambda s:s.get('id')=='palette')
+        r.tm('send-keys','-t','review','-l','Enter')
+        r.wait(lambda s:s.get('palette_filter_length')==5)
+        entry=r.state().get('palette_entry')
+        assert entry and entry['title']=='Open / submit' and entry['unavailable'] is None,entry
+        visible(r,'Open / submit')
+    key(r,'Enter',lambda s:(s.get('help') or {}).get('topic')==topic)
+    assert r.state()['help']['origin']==topic
+    visible(r,'What can I do here?')
+    key(r,'Escape',lambda s:not s.get('help'))
+    for field in ('id','message_focus','focus_input','input_length','cursor','transcript_top'):
+        assert r.state().get(field)==before.get(field),f'Enter help changed {field}'
+    frame(r,'enter-help-return-'+topic)
+
+
 @case('room-help', 'tui-help-composer tui-help-palette tui-help-theme-picker tui-help-sessions tui-help-settings tui-help-status-details tui-help-participants tui-help-debug-panel tui-help-search tui-help-typeahead tui-help-quit-confirm tui-binding-global-f8-participants tui-binding-global-f12-debug tui-binding-participants-q-escape tui-binding-debug-q-escape tui-binding-settings-q-escape')
 def room_help(r):
     room(r)
@@ -599,6 +617,9 @@ def report_case(mode, topics, extra_ids=''):
             help_at(r, topic)
         for topic in topics:
             seek_topic(r, topic)
+            if topic=='reports':
+                enter_help(r,topic)
+                enter_help(r,topic,palette=True)
     return run
 
 
@@ -641,6 +662,8 @@ def case_card(r):
     with sqlite3.connect(dbpath) as db:
         assert db.execute("SELECT count(*) FROM events WHERE kind='case.opened'").fetchone()[0] > 0
     seek_topic(r, 'case')
+    enter_help(r,'case')
+    enter_help(r,'case',palette=True)
 
 
 @case('grid-collapse','tui-binding-global-f5-grid',defect='TUI-A-GRID-COMPLETE')
@@ -753,15 +776,14 @@ def retry_reply(r):
         assert db.execute('SELECT count(*) FROM superseded').fetchone()[0] == 1
 
 
-@case('stop-reply', 'tui-binding-global-x-stop', scenario='stream-barrier',
-      defect='TUI-C-004: arrow focus skips in-flight replies, so x cannot stop the rendered stream')
-def stop_reply(r):
+def stop_stream(r, control):
     room(r)
     command(r, '@member0 Stop synthetic reply')
     visible(r, 'FIRST_TOKEN')
     key(r, 'F6')
     key(r, 'Up')
-    key(r, 'x')
+    if control=='Enter':visible(r,'Enter Stop')
+    key(r, control)
     dbpath = next((r.state_dir / 'data').glob('sessions/*/squad.db'))
     def stopped(s):
         with sqlite3.connect(dbpath) as db:
@@ -769,7 +791,20 @@ def stop_reply(r):
     try:
         r.wait(stopped, 3)
     except TimeoutError:
-        raise AssertionError('x did not stop the visible running reply; Up focused the user message') from None
+        raise AssertionError(control+' did not stop the visible running reply; Up focused the user message') from None
+    r.wait(lambda s:'cancelled' in r.tm('capture-pane','-p','-t','review').lower(),8)
+    frame(r,'stopped-stream-'+control)
+
+
+@case('stop-reply', 'tui-binding-global-x-stop', scenario='stream-barrier',
+      defect='TUI-C-004: arrow focus skips in-flight replies, so x cannot stop the rendered stream')
+def stop_reply(r):
+    stop_stream(r,'x')
+
+
+@case('stop-reply-enter','tui-binding-streaming-enter-stop',scenario='stream-barrier')
+def stop_reply_enter(r):
+    stop_stream(r,'Enter')
 
 
 @case('redraw', 'tui-binding-global-ctrl-l-redraw')

@@ -362,6 +362,34 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     {
         return reply;
     }
+    // Standalone and follow-up rulings are free-form, unlike scored debates.
+    let current = v["messages"]
+        .as_array()
+        .and_then(|messages| messages.last())
+        .and_then(|message| message["content"].as_str())
+        .unwrap_or("");
+    if current.starts_with(
+        include_str!("../../../../squad-core/prompts/judge.standalone.md")
+            .split("{{")
+            .next()
+            .unwrap(),
+    ) {
+        return streaming(
+            "STANDALONE_RULING: the selected evidence is available; uncertainty remains.",
+            "stop",
+        );
+    }
+    if current.starts_with(
+        include_str!("../../../../squad-core/prompts/judge.followup.md")
+            .split("{{")
+            .next()
+            .unwrap(),
+    ) {
+        return streaming(
+            "FOLLOWUP_RULING: the sealed case still needs independent verification.",
+            "stop",
+        );
+    }
     // The repair scan changes model IDs and local nicknames. Retain the same
     // deterministic chaos roles while the real request/catalog retain their IDs.
     let mapped_body = (scenario == "chain-paid-8192").then(|| {

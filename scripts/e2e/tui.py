@@ -10,6 +10,7 @@ import threading
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import sqlite3
@@ -406,6 +407,8 @@ def main():
     if not review_capable and not args.installed:
         parser.error('Candidate has no review-state hook; use SQUAD_BIN or --installed to report required development journeys')
     manifest.update(installed=args.installed,review_state_compiled=review_capable,
+        host=dict(system=platform.system(),machine=platform.machine()),
+        candidate_path_source='SQUAD_BIN' if supplied_binary else 'argument',
         review_capability_detection='compiled SQUAD_REVIEW_STATE literal',
         candidate_version=subprocess.check_output([str(binary),'--version'],text=True).strip())
     manifest['suite_files_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted([*Path(__file__).parent.rglob('*'),*(ROOT/'scripts/review-kit').rglob('*')]) if path.is_file() and path.suffix in ('.py','.json','.sh','.md')}
