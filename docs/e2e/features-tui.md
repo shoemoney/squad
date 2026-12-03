@@ -743,7 +743,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-failure-ready | failure.ready | crates/squad-tui/src/review_state.rs:62 | slice-d:input-recovery |
 | tui-state-models-details | models.details | crates/squad-tui/src/review_state.rs:49 | slice-d:palette-actions |
 | tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
-| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:240 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:245 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
 | tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:776 | kit:paid-scan |
 | tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:551 | kit:setup-good-key |
@@ -755,7 +755,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:56 | slice-c:guided-offer |
 | tui-state-wizard-input | wizard.input | crates/squad-tui/src/review_state.rs:54 | mode:tournament |
 | tui-state-wizard-modes | wizard.modes | crates/squad-tui/src/review_state.rs:53 | mode:tournament |
-| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:270 | mode:tournament |
+| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:275 | mode:tournament |
 | tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:52 | mode:tournament |
 | tui-theme-catppuccin-latte | Apply catppuccin-latte and render screen | crates/squad-tui/src/theme/builtins.rs:15 | themes |
 | tui-theme-catppuccin-mocha | Apply catppuccin-mocha and render screen | crates/squad-tui/src/theme/builtins.rs:14 | themes |

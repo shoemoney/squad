@@ -1038,7 +1038,7 @@ impl App {
         self.message_notice();
     }
     /// The focused member reply, as (message id, member nick, retryable work id).
-    fn focused_reply(&self) -> Option<(MessageId, MemberNick, Option<WorkId>)> {
+    pub(crate) fn focused_reply(&self) -> Option<(MessageId, MemberNick, Option<WorkId>)> {
         let focus = self.msg_focus?;
         let record = self.session.snapshot.context.record(focus);
         let message_id = record.and_then(|r| r.message_id).or_else(|| {
