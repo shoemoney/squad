@@ -1,0 +1,44 @@
+d52c9ff47 fix: 🐚 avoid pipefail races in installer and CI checks
+f4c2dcaa8 test(perf): 📊 retain CI-aware timing and sampling evidence
+e1969be7d style(tui): 🧹 keep review timing helpers before tests
+785b2102b 🔒 fix(mcp): prevent directory symlink races in review reads
+3369aa7a9 fix: 🛡️ validate saved Forge Trace and fallback projections
+d2bb998ae fix: 🛡️ preserve recovery and reject hostile timing and answers
+cbd2f26d4 fix: ⏱️ observe graceful exits before recording key results
+4d46b38a6 test: 🛠️ align PTY preconditions with deterministic recovery fixtures
+d212f4e01 feat: 📸 default to owned native captures and deterministic chaos fixtures
+a6d24d1cb Merge current v0.7 portability and deterministic recovery fixes
+3aa6e5b2c fix: make startup recovery deterministic in v0.7.0 CI
+1ca1a9aaf Merge remote-tracking branch 'origin/integration/v0.8.0' into feat/v0.8.0-mcp-modes
+d3065b3c4 test: record payload-free provider stream and entry timings
+b14b27c7c fix(perf): 🔬 wait for the editor before timing input and sample settled idle
+1f07ddf00 test: 🧪 stabilize offline timing and acknowledgement waits
+d1270b40e fix(tui): 🧭 use contest instructions and hide deterministic identifiers
+a31db6899 merge: 🧪 fix the regenerate PTY test race (wait for the rendered reply, not the DB row)
+66220947b docs: ✂️ trim the empty shell-prompt tail from the decide, negotiate, trace, rank and census GIFs
+828afb5b3 docs: 🎬 v0.2.0 GIFs for decide, forecast, trace and rank 🚀
+120c0fdae test: ✅ close cross-mode claim, fencing, isolation and crash-recovery checklist items
+6bffeaa0f fix: 🔍 trace support counting, blind assemble verdicts, seeded PRD labels
+5afff2f1f fix: enable Trace with structured judging and claim selection
+07fa6526d merge: integrate Trace claim auditing mode
+05f8da57a docs(trace): ✅ record workspace gates and pending integration
+6943017e7 fix(trace): 🗂️ pool repeated evidence without losing citations
+cfdb1be7a fix(trace): 👥 fill both reviewer slots when alternatives run out
+b22132e19 fix(trace): 📋 enforce shared limits and persist private randomization
+e3955d6d0 test(trace): 🧹 simplify stop fixture control flow
+12c727416 fix(trace): 🧾 count verified counter-evidence and drop empty quotes
+386075732 fix(trace): 🚦 ignore dormant ordinary work during admission
+26098852c test(trace): 🧭 cover exhausted recovery and activation discovery
+c8c6106d5 fix(trace): 🔒 preserve artifact references and blind identity prose
+b7c2a7eb7 test(trace): 🧪 cover evidence policy and document integration blockers
+be604c8af feat(trace): 🔎 implement auditable source-packet workflow
+0165facc0 feat(rank): ✨ implement persisted comparisons and deterministic ranking
+31288c9cc docs: 📜 spec nine new contest modes, from forge to rank 🔨🎯⚖️🤝💣📖🐛🔍🏅
+3a3d70fd7 test(core): ⏱️ wait for the feed to catch up with committed history before asserting on delivery (fixes CI flake)
+52384c91c test(cli): 🎯 give the interrupt test a unique probe topic so parallel siblings are never signalled (fixes CI flake)
+b69fa0282 fix(agents): 🔓 release the reservation when a started attempt is cancelled before its provider call (flaky room_clear)
+02dbf1797 ✅ test(grill): shared-floor isolation, blind redaction determinism, restarts after pass/mid-rebuild/after plan commit 🔥
+2278a0b90 Merge remote-tracking branch 'origin/fix-grill-race' into integration-wave9
+c1e536adf feat: 🔥 add typed grill contracts and deterministic shared moves
+4cddec238 feat(survey): 🗳️ define typed ballots and deterministic claim mapping
+e8ed5dd83 perf: 🏎️ race twelve streams through a throwaway TUI
