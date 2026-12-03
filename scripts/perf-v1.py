@@ -42,9 +42,17 @@ def precise_cpu(pid):
         precise_cpu.lib=ctypes.CDLL('/usr/lib/libproc.dylib')
         precise_cpu.lib.proc_pidinfo.argtypes=[ctypes.c_int,ctypes.c_int,ctypes.c_uint64,ctypes.c_void_p,ctypes.c_int]
         precise_cpu.lib.proc_pidinfo.restype=ctypes.c_int
+        class Timebase(ctypes.Structure):
+            _fields_=[('numer',ctypes.c_uint32),('denom',ctypes.c_uint32)]
+        system=ctypes.CDLL('/usr/lib/libSystem.B.dylib')
+        system.mach_timebase_info.argtypes=[ctypes.c_void_p]
+        system.mach_timebase_info.restype=ctypes.c_int
+        base=Timebase()
+        if system.mach_timebase_info(ctypes.byref(base))!=0 or base.denom==0: raise RuntimeError('Mach timebase unavailable')
+        precise_cpu.seconds_per_tick=base.numer/base.denom/1e9
     info=precise_cpu.Info(); size=ctypes.sizeof(info)
     if precise_cpu.lib.proc_pidinfo(pid,4,0,ctypes.byref(info),size)!=size: raise RuntimeError('proc_pidinfo failed')
-    return (info.user+info.system)/1e9
+    return (info.user+info.system)*precise_cpu.seconds_per_tick
 
 def idle(r,label,seconds=2):
     require_no_ci('idle-'+label)
