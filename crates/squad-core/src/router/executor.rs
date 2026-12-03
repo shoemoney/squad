@@ -281,7 +281,7 @@ pub fn start(
         }
         let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
         let grant = ExecutionGrant { binding, work, owner, fence, epoch: squad_store::error::sqlite_epoch(epoch)?, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now().format("%Y-%m-%d").to_string();
         match squad_store::accounting::start_priced(tx, &grant, group.accepted_at, &day, input_tokens, max) {
             Ok(()) => Ok(RequestResult::Internal(InternalResult::Started(grant))),
             Err(refusal) if refusal.domain_code().is_some() => {

@@ -52,7 +52,7 @@ pub fn save(
             [s.contest_id.to_string()],
             |r| r.get(0),
         )?;
-        if current as u64 != v {
+        if crate::state::saved_count(current, "state version")? != v {
             return Err(invalid());
         }
     }
@@ -112,6 +112,8 @@ pub fn steps(
     templates: &[u64],
     words: u32,
 ) -> Vec<super::bounds::Step> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let step =
         |kind: WorkKind, target: String, i: usize, data: u64, calls: u32, judge: bool| Step {
@@ -127,8 +129,10 @@ pub fn steps(
             attempts: if judge { 3 } else { 2 },
         };
     let m = participants.len() as u64;
-    let base = blinded(brief) + json_text(limits) + 1024;
-    let ledger = u64::from(rounds) * limited(2048, 400);
+    let base = blinded(brief)
+        .saturating_add(json_text(limits))
+        .saturating_add(1024);
+    let ledger = u64::from(rounds).saturating_mul(limited(2048, 400));
     let mut out = vec![];
     for n in participants {
         out.push(step(
@@ -143,7 +147,7 @@ pub fn steps(
             WorkKind::DebuggingTest,
             n.to_string(),
             2,
-            base + artifact(4096) + ledger,
+            base.saturating_add(artifact(4096)).saturating_add(ledger),
             rounds,
             false,
         ));
@@ -152,7 +156,7 @@ pub fn steps(
         WorkKind::DebuggingMerge,
         "judge".into(),
         1,
-        base + m * project(limited(2048, words)),
+        base.saturating_add(m.saturating_mul(project(limited(2048, words)))),
         1,
         true,
     ));
@@ -160,7 +164,9 @@ pub fn steps(
         WorkKind::DebuggingSelect,
         "judge".into(),
         3,
-        base + artifact(4096) + ledger + m * project(limited(2048, words)),
+        base.saturating_add(artifact(4096))
+            .saturating_add(ledger)
+            .saturating_add(m.saturating_mul(project(limited(2048, words)))),
         rounds,
         true,
     ));
@@ -168,7 +174,7 @@ pub fn steps(
         WorkKind::DebuggingReport,
         "judge".into(),
         4,
-        base + artifact(4096) + ledger,
+        base.saturating_add(artifact(4096)).saturating_add(ledger),
         1,
         true,
     ));
@@ -312,7 +318,9 @@ pub fn prepare(
         }),
     )?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let mut settings = priced.settings();
     let (calls, attempts) = script::call_bounds(participants.len() as u32, u32::from(*rounds));
@@ -393,7 +401,9 @@ pub fn resolve(
         state.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(

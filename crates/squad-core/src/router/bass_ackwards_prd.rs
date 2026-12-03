@@ -115,62 +115,86 @@ pub fn steps(
     setup: &BassAckwardsPrdSetup,
     pack: &crate::prompts::PromptPack,
 ) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let m = setup.participants.len() as u64;
     let end = blinded(&setup.end_result);
     let today = json_text(setup.today.as_deref().unwrap_or(""));
-    let done = 12 * limited(2048, 50);
+    let done = limited(2048, 50).saturating_mul(12);
     // Later versions can retain the merge plus each accepted sparse patch.
     // Reserve their accumulated input size, including minted keys/projection framing.
     let document = project(artifact(visible_tokens(
         setup,
         &WorkKind::BassAckwardsPrdMerge,
     )));
-    let revised = document
-        + project(artifact(visible_tokens(
-            setup,
-            &WorkKind::BassAckwardsPrdRevise,
-        )));
-    let assembled = revised
-        + project(artifact(visible_tokens(
-            setup,
-            &WorkKind::BassAckwardsPrdFinalize,
-        )));
+    let revised = document.saturating_add(project(artifact(visible_tokens(
+        setup,
+        &WorkKind::BassAckwardsPrdRevise,
+    ))));
+    let assembled = revised.saturating_add(project(artifact(visible_tokens(
+        setup,
+        &WorkKind::BassAckwardsPrdFinalize,
+    ))));
     let member = project(limited(2048, setup.room_words));
     let tree = project(limited(4096, setup.plan_words));
     let mut out = vec![];
     for (kind, data, visible) in [
-        (WorkKind::BassAckwardsPrdDone, end + today, 2048),
-        (WorkKind::BassAckwardsPrdFreeze, end + m * member, 4096),
-        (WorkKind::BassAckwardsPrdTree, end + today + done, 4096),
+        (
+            WorkKind::BassAckwardsPrdDone,
+            end.saturating_add(today),
+            2048,
+        ),
+        (
+            WorkKind::BassAckwardsPrdFreeze,
+            end.saturating_add(m.saturating_mul(member)),
+            4096,
+        ),
+        (
+            WorkKind::BassAckwardsPrdTree,
+            end.saturating_add(today).saturating_add(done),
+            4096,
+        ),
         (
             WorkKind::BassAckwardsPrdMerge,
-            end + today + done + m * tree,
+            end.saturating_add(today)
+                .saturating_add(done)
+                .saturating_add(m.saturating_mul(tree)),
             8192,
         ),
         (
             WorkKind::BassAckwardsPrdReview,
-            end + today + document + done,
+            end.saturating_add(today)
+                .saturating_add(document)
+                .saturating_add(done),
             2048,
         ),
         (
             WorkKind::BassAckwardsPrdRevise,
-            end + document + done + m * member,
+            end.saturating_add(document)
+                .saturating_add(done)
+                .saturating_add(m.saturating_mul(member)),
             8192,
         ),
         (
             WorkKind::BassAckwardsPrdMustHave,
-            end + today + revised + done,
+            end.saturating_add(today)
+                .saturating_add(revised)
+                .saturating_add(done),
             2048,
         ),
         (
             WorkKind::BassAckwardsPrdFinalize,
-            end + revised + done + m * project(limited(2048, 300)),
+            end.saturating_add(revised)
+                .saturating_add(done)
+                .saturating_add(m.saturating_mul(project(limited(2048, 300)))),
             8192,
         ),
         (
             WorkKind::BassAckwardsPrdApply,
-            end + assembled + done + limited(2048, 500),
+            end.saturating_add(assembled)
+                .saturating_add(done)
+                .saturating_add(limited(2048, 500)),
             8192,
         ),
     ] {
@@ -325,8 +349,12 @@ pub fn prepare(
             .collect(),
     };
     let priced = super::bounds::price(tx, &setup.models, &steps(&setup, &pack)?)?;
-    let daily =
-        squad_store::accounting::daily(tx, &chrono::Local::now().format("%Y-%m-%d").to_string())?;
+    let daily = squad_store::accounting::daily(
+        tx,
+        &squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string(),
+    )?;
     let (calls, reserved) = script::calls(participants.len() as u32, setup.human_review);
     let mut settings = priced.settings();
     settings["reservedAttempts"] = reserved.into();
@@ -415,7 +443,9 @@ pub fn prepare(
             request_id: id,
             error: super::daily_cap_error(
                 tx,
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                &squad_protocol::clock::local_now()
+                    .format("%Y-%m-%d")
+                    .to_string(),
                 priced.reserved_micros,
                 a.daily_max,
             ),
@@ -458,7 +488,9 @@ pub fn resolve(
         state.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(

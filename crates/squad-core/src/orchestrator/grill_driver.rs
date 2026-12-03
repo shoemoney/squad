@@ -33,7 +33,7 @@ impl Router {
                         )?;
                         Ok(serde_json::from_str::<ContestPreflight>(&raw)?)
                     })?;
-                    if chrono::Utc::now() >= expired.expires_at {
+                    if squad_protocol::clock::now() >= expired.expires_at {
                         let max = self.daily_max;
                         outcomes.push(self.store.commit(
                             EventId::new(),
@@ -76,7 +76,7 @@ impl Router {
                     let pending=self.store.call(move|db|{
                         // Reads precede the writes: lock first so a second connection makes this wait, not fail.
                         let tx=db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-                        let now=chrono::Utc::now();
+                        let now=squad_protocol::clock::now();
                         let expired:Option<String>=tx.query_row("SELECT work_id FROM work WHERE step_id=? AND status='running' AND (execution_deadline<=? OR lease_until<=?)",params![step.to_string(),now.to_rfc3339(),now.to_rfc3339()],|r|r.get(0)).optional()?;
                         if let Some(raw)=expired{
                             let wid:WorkId=raw.parse().map_err(|_|StoreError::Unavailable)?;

@@ -82,7 +82,7 @@ fn recover_matching(
 /// Only unfinished, eligible work is a wakeup candidate. Held and terminal work
 /// stays stored, including exhausted judge work awaiting its owning outcome policy.
 pub fn eligible(db: &Connection) -> Result<Vec<WorkRecord>> {
-    eligible_at(db, chrono::Utc::now())
+    eligible_at(db, squad_protocol::clock::now())
 }
 pub fn eligible_at(db: &Connection, now: DateTime) -> Result<Vec<WorkRecord>> {
     let mut query = db.prepare("SELECT work_id FROM work WHERE status IN ('queued','running') AND runnable=1 AND held_by_contest_id IS NULL AND epoch=(SELECT epoch FROM room_meta) AND (execution_deadline IS NULL OR execution_deadline>?1) ORDER BY trigger_event_seq,rowid")?;

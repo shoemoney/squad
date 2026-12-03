@@ -283,7 +283,7 @@ impl Router {
                         )?;
                         Ok(serde_json::from_str::<ContestPreflight>(&raw)?)
                     })?;
-                    if chrono::Utc::now() >= plan.expires_at {
+                    if squad_protocol::clock::now() >= plan.expires_at {
                         let request = EventId::new();
                         let plan_id = plan.plan_id;
                         outcomes.push(self.store.commit(

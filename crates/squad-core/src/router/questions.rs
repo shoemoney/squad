@@ -69,7 +69,9 @@ pub fn prepare(
     let priced = price(tx, bindings, &steps)?;
     let expected = super::expected_cost::expected(tx, bindings, &steps)?;
     let minimum = priced.shares.values().copied().max().unwrap_or(0);
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     if let Err(failure) = squad_store::accounting::admit(tx, &day, minimum, max) {
         return Err(match failure {
             StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
@@ -296,7 +298,7 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
             .into();
         }
         if status == "pending_confirmation"
-            && expires.parse::<DateTime>().map_err(|_| invalid())? <= chrono::Utc::now()
+            && expires.parse::<DateTime>().map_err(|_| invalid())? <= squad_protocol::clock::now()
         {
             status = "expired".into();
         }

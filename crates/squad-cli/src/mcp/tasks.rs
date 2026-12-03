@@ -39,7 +39,7 @@ impl Default for Tasks {
 }
 impl Tasks {
     fn sweep(&self, entries: &mut HashMap<String, TaskManager>) {
-        let now = chrono::Utc::now();
+        let now = squad_protocol::clock::now();
         entries.retain(|id, manager| {
             let keep = manager.get_task(id).is_ok_and(|task| {
                 !task.status().is_terminal()

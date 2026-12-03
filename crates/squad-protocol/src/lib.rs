@@ -9,6 +9,7 @@
 )]
 //! Squad wire types: envelopes, work, errors, config and the command parser.
 
+pub mod clock;
 pub mod config;
 pub use config::{Nick, ReasoningEffort, SquadConfig};
 /// Compatibility path; shared values live in [`constants`].

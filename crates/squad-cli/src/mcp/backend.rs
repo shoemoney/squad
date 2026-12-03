@@ -675,7 +675,7 @@ async fn expire_and_read_state(room: &RoomHandle) -> Result<State, BackendError>
         }
         None
     });
-    let Some(plan) = plan.filter(|plan| plan.expires_at <= chrono::Utc::now()) else {
+    let Some(plan) = plan.filter(|plan| plan.expires_at <= squad_protocol::clock::now()) else {
         return Ok(state);
     };
     let request = Request::ContestExpire {

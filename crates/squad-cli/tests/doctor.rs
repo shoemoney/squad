@@ -532,3 +532,31 @@ async fn review_online_doctor_is_read_only_even_with_a_room_running() {
             .all(|r| r.method == "GET")
     );
 }
+
+#[tokio::test]
+async fn malformed_and_oversized_online_responses_fail_without_echoing_credentials() {
+    for body in [
+        vec![],
+        b"{".to_vec(),
+        b"[]".to_vec(),
+        b"null".to_vec(),
+        b"{\"data\":123}".to_vec(),
+        vec![0xff],
+        vec![b'x'; 16 * 1024 * 1024 + 1],
+    ] {
+        let server = wiremock::MockServer::start().await;
+        wiremock::Mock::given(wiremock::matchers::method("GET"))
+            .respond_with(wiremock::ResponseTemplate::new(200).set_body_bytes(body))
+            .mount(&server)
+            .await;
+        let dir = tempfile::tempdir().unwrap();
+        let (code, text) = doctor_exit(
+            dir.path(),
+            &[("OPENROUTER_BASE_URL", &server.uri())],
+            &["--online"],
+        );
+        assert_eq!(code, 1, "{text}");
+        assert!(text.contains("invalid endpoint response"), "{text}");
+        assert!(!text.contains("DOCTOR-SENTINEL-KEY"));
+    }
+}

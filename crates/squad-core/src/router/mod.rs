@@ -63,7 +63,7 @@ pub fn envelope(
             causation_id: Some(correlation),
             sender,
             recipients,
-            created_at: chrono::Utc::now(),
+            created_at: squad_protocol::clock::now(),
         },
         content,
     }
@@ -259,7 +259,9 @@ impl Router {
             );
         let human = owner.is_none();
         let original_id = request_id(&request);
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let baseline = self.engine_config.as_ref().map_or(self.daily_max, |c| {
             squad_store::accounting::reported_micros(c.budget.daily_max_usd)
                 .unwrap_or(self.daily_max)
@@ -599,7 +601,9 @@ impl Router {
                     return Err(StoreError::Unavailable);
                 };
                 let mut estimate = plan.estimate;
-                let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                let day = squad_protocol::clock::local_now()
+                    .format("%Y-%m-%d")
+                    .to_string();
                 let spend = squad_store::accounting::daily(&tx, &day)?;
                 estimate.remaining_usd = (max
                     .saturating_sub(spend.spent_micros)
@@ -839,8 +843,13 @@ impl Router {
                 let result = self.store.call(move |db| {
                     let tx =
                         db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-                    let grant =
-                        squad_store::leases::claim(&tx, work_id, &owner, chrono::Utc::now(), None)?;
+                    let grant = squad_store::leases::claim(
+                        &tx,
+                        work_id,
+                        &owner,
+                        squad_protocol::clock::now(),
+                        None,
+                    )?;
                     tx.commit()?;
                     Ok(RequestResult::Internal(
                         grant.map_or(InternalResult::NoWork, InternalResult::Claimed),
@@ -966,9 +975,9 @@ impl Router {
                         record.attempt,
                         fence,
                         squad_store::error::sqlite_epoch(epoch)?,
-                        chrono::Utc::now(),
+                        squad_protocol::clock::now(),
                     )?;
-                    let lease = chrono::Utc::now()
+                    let lease = squad_protocol::clock::now()
                         + chrono::Duration::milliseconds(constants::WORK_LEASE_MS as i64);
                     tx.execute(
                         "UPDATE work SET lease_until=? WHERE work_id=?",
@@ -1192,7 +1201,7 @@ impl Router {
                         attempt,
                         fence,
                         epoch,
-                        chrono::Utc::now(),
+                        squad_protocol::clock::now(),
                     )?;
                     if work.message_id != generation.message_id
                         || work.trigger_event_id != generation.trigger_event_id
@@ -1313,7 +1322,7 @@ fn settle_usage(
         provider_request_id: None,
         model: Text::new(model).map_err(|_| StoreError::Unavailable)?,
         started_at: started.parse().map_err(|_| StoreError::Unavailable)?,
-        ended_at: Some(chrono::Utc::now()),
+        ended_at: Some(squad_protocol::clock::now()),
         outcome: UsageOutcome::Completed,
         usage,
         estimated_cost_usd: None,

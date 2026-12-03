@@ -341,7 +341,7 @@ async fn check_impl(
             nick: seat.nick.clone(), model: model.map_or_else(|| seat.configured.clone(), |m| m.id.clone()),
             free: seat.free, price_known: model.is_some(), ok: false, detail: String::new(), response: None, latency_ms: 0, cached_age_seconds: None, readiness: None,
         };
-        let now = chrono::Utc::now().timestamp();
+        let now = squad_protocol::clock::now().timestamp();
         let endpoint = cache_scope(config);
         let id = result.model.clone();
         let cached = cache_store.cached(&endpoint,&id)?;
@@ -430,7 +430,7 @@ pub async fn contest_check(
         Check, INPUT_TOKENS, Probe, Readiness, TOKENS, TTL_SECONDS, VERSION,
     };
     let scope = format!("{}:{VERSION}", cache_scope(config));
-    let now = chrono::Utc::now().timestamp();
+    let now = squad_protocol::clock::now().timestamp();
     if !config.ping.force
         && let Some((at, raw)) = cache.cached(&scope, &model.id)?
         && (0..TTL_SECONDS).contains(&(now - at))
@@ -535,7 +535,7 @@ pub async fn diagnose_with_progress(
     let snapshot = squad_agents::resolver::resolve_persisted_with_progress(
         &client,
         config,
-        u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
+        u64::try_from(squad_protocol::clock::now().timestamp()).unwrap_or(0),
         &mut persistence,
         progress,
     )
@@ -575,7 +575,7 @@ pub fn cached_readiness(
     let Ok(cache) = squad_store::model_ping::PingCache::open(&path) else {
         return Default::default();
     };
-    let now = chrono::Utc::now().timestamp();
+    let now = squad_protocol::clock::now().timestamp();
     cache
         .entries(&format!("{}:{VERSION}", cache_scope(config)))
         .unwrap_or_default()
@@ -615,7 +615,7 @@ impl ProofLedger {
         store.call(move |db| {
             let tx = db.transaction()?;
             for model in models.values() {
-                tx.execute("INSERT INTO catalog VALUES (?,?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET context_length=excluded.context_length,max_output=excluded.max_output,pricing_json=excluded.pricing_json,supported_params_json=excluded.supported_params_json,fetched_at=excluded.fetched_at",rusqlite::params![model.id,model.context_length,model.output_limit,model.pricing.to_string(),serde_json::to_string(&model.supported_parameters)?,chrono::Utc::now().to_rfc3339()])?;
+                tx.execute("INSERT INTO catalog VALUES (?,?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET context_length=excluded.context_length,max_output=excluded.max_output,pricing_json=excluded.pricing_json,supported_params_json=excluded.supported_params_json,fetched_at=excluded.fetched_at",rusqlite::params![model.id,model.context_length,model.output_limit,model.pricing.to_string(),serde_json::to_string(&model.supported_parameters)?,squad_protocol::clock::now().to_rfc3339()])?;
             }
             tx.commit()?;
             Ok(())

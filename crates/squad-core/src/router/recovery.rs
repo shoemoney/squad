@@ -18,7 +18,7 @@ pub struct RecoveryReport {
 /// Call once after acquiring the room lock and resolving startup models, before
 /// runtime construction. Runtime workers need not mutate recovery state.
 pub fn recover_on_open(store: &squad_store::Store) -> Result<RecoveryReport> {
-    recover_on_open_mode(store, OpenMode::Interactive, chrono::Utc::now())
+    recover_on_open_mode(store, OpenMode::Interactive, squad_protocol::clock::now())
 }
 
 /// Mode-aware startup for OneShot, with an injected clock for recovery tests.
@@ -107,7 +107,7 @@ impl<H: CaseExecutors> RuntimeHarness<H> {
     /// The caller opens a locked Store before constructing the router. Recovery
     /// mutates ownership only; receipts, frozen inputs and repair data stay intact.
     pub fn new(router: Router, mode: OpenMode, hooks: H) -> Result<Self> {
-        recover_on_open_mode(&router.store, mode.clone(), chrono::Utc::now())?;
+        recover_on_open_mode(&router.store, mode.clone(), squad_protocol::clock::now())?;
         let mut harness = Self {
             router,
             mode,
@@ -127,7 +127,7 @@ impl<H: CaseExecutors> RuntimeHarness<H> {
             let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
             // Startup already fenced all previous owners. Any running lease here
             // belongs to this invocation, including in OneShot mode.
-            squad_store::leases::recover(&tx, false, chrono::Utc::now())?;
+            squad_store::leases::recover(&tx, false, squad_protocol::clock::now())?;
             let records = squad_store::leases::eligible(&tx)?;
             tx.commit()?;
             Ok(records
@@ -213,8 +213,13 @@ impl<H: CaseExecutors> RuntimeHarness<H> {
             let scope = self.invocation_work.iter().copied().collect::<Vec<_>>();
             let result = self.router.store.call(move |db| {
                 let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-                let grant =
-                    squad_store::leases::claim(&tx, id, &key, chrono::Utc::now(), Some(&scope))?;
+                let grant = squad_store::leases::claim(
+                    &tx,
+                    id,
+                    &key,
+                    squad_protocol::clock::now(),
+                    Some(&scope),
+                )?;
                 tx.commit()?;
                 Ok(RequestResult::Internal(
                     grant.map_or(InternalResult::NoWork, InternalResult::Claimed),

@@ -85,24 +85,35 @@ pub fn steps(
     room_words: u32,
     rounds: u32,
 ) -> Vec<super::bounds::Step> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let m = participants.len() as u64;
     let p = table_count(participants.len()) as u32;
     let ours = json_text(our_side);
     let other = json_text(counterpart);
-    let maps = m * project(limited(2048, room_words));
-    let transcript = 2 * u64::from(rounds) * limited(2048, 200);
+    let maps = m.saturating_mul(project(limited(2048, room_words)));
+    let transcript = u64::from(rounds)
+        .saturating_mul(2)
+        .saturating_mul(limited(2048, 200));
     let bounds = [
-        ours + other,
-        ours + other + maps,
-        ours + limited(4096, 600),
-        ours + limited(4096, 600) + limited(2048, 200) + transcript,
-        2 * limited(4096, 300) + transcript,
-        ours + other
-            + maps
-            + artifact(4096)
-            + (m - u64::from(p)) * limited(2048, 200)
-            + u64::from(p) * transcript,
+        ours.saturating_add(other),
+        ours.saturating_add(other).saturating_add(maps),
+        ours.saturating_add(limited(4096, 600)),
+        ours.saturating_add(limited(4096, 600))
+            .saturating_add(limited(2048, 200))
+            .saturating_add(transcript),
+        limited(4096, 300)
+            .saturating_mul(2)
+            .saturating_add(transcript),
+        ours.saturating_add(other)
+            .saturating_add(maps)
+            .saturating_add(artifact(4096))
+            .saturating_add(
+                m.saturating_sub(u64::from(p))
+                    .saturating_mul(limited(2048, 200)),
+            )
+            .saturating_add(u64::from(p).saturating_mul(transcript)),
     ];
     let kinds = [
         WorkKind::NegotiateMap,
@@ -112,7 +123,14 @@ pub fn steps(
         WorkKind::NegotiateCounter,
         WorkKind::NegotiatePlaybook,
     ];
-    let counts = [m as u32, 1, m as u32 - p, p * rounds, p * rounds, 1];
+    let counts = [
+        m as u32,
+        1,
+        (m as u32).saturating_sub(p),
+        p.saturating_mul(rounds),
+        p.saturating_mul(rounds),
+        1,
+    ];
     kinds
         .into_iter()
         .enumerate()
@@ -137,7 +155,7 @@ pub fn steps(
                         .collect()
                 },
                 template: templates[i],
-                data: bounds[i] + 1024,
+                data: bounds[i].saturating_add(1024),
                 visible: if judge { 4096 } else { 2048 },
                 calls: counts[i],
                 attempts: if judge { 3 } else { 2 },
@@ -266,7 +284,9 @@ pub fn prepare(
         }),
     )?;
     super::variables::apply(tx, g, id, &input.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let mut settings = priced.settings();
     settings["reservedAttempts"] = json!(attempts(participants.len(), setup.rounds));
@@ -370,7 +390,9 @@ pub fn resolve(
                 .expect("literal"),
         );
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         squad_store::accounting::reserve(
             tx,
             &format!("plan:{p}"),

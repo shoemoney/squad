@@ -56,7 +56,7 @@ pub fn save(
             [s.contest_id.to_string()],
             |r| r.get(0),
         )?;
-        if current as u64 != v {
+        if crate::state::saved_count(current, "state version")? != v {
             return Err(invalid());
         }
     }
@@ -115,6 +115,8 @@ pub fn steps(
     templates: &[u64],
     words: u32,
 ) -> Vec<super::bounds::Step> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let step = |kind: WorkKind, target: String, template, data, visible, attempts| Step {
         repair_extra: Some(2048),
@@ -130,7 +132,7 @@ pub fn steps(
     };
     // Later versions may be twice the original byte size; each byte may need
     // six JSON escape bytes. All rounds reserve that worst case.
-    let version_json = 12 * spec.len() as u64 + 2;
+    let version_json = (spec.len() as u64).saturating_mul(12).saturating_add(2);
     let mut out = participants
         .iter()
         .map(|n| {
@@ -138,7 +140,7 @@ pub fn steps(
                 WorkKind::ReadbackInterpret,
                 n.to_string(),
                 templates[0],
-                2 * version_json + 512,
+                version_json.saturating_mul(2).saturating_add(512),
                 2048,
                 2,
             )
@@ -148,7 +150,12 @@ pub fn steps(
         WorkKind::ReadbackDiff,
         "judge".into(),
         templates[1],
-        4 * version_json + participants.len() as u64 * project(limited(2048, words)) + 512,
+        version_json
+            .saturating_mul(4)
+            .saturating_add(
+                (participants.len() as u64).saturating_mul(project(limited(2048, words))),
+            )
+            .saturating_add(512),
         4096,
         3,
     ));
@@ -156,7 +163,11 @@ pub fn steps(
         WorkKind::ReadbackRewrite,
         "judge".into(),
         templates[2],
-        2 * version_json + artifact(4096) + 10 * limited(2048, 100) + 1024,
+        version_json
+            .saturating_mul(2)
+            .saturating_add(artifact(4096))
+            .saturating_add(limited(2048, 100).saturating_mul(10))
+            .saturating_add(1024),
         4096,
         3,
     ));
@@ -291,7 +302,9 @@ pub fn prepare(
         }),
     )?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let mut settings = priced.settings();
     let (calls, attempts) = script::call_bounds(participants.len() as u32, u32::from(*rounds));
@@ -372,7 +385,9 @@ pub fn resolve(
         state.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(

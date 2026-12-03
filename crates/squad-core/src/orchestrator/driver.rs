@@ -199,7 +199,7 @@ impl Router {
         outcomes.extend(self.drive_crosschecks()?);
         // Owning recovery gets first use of its admitted retries. The shared
         // invariant then catches work that no mode-specific path settled.
-        outcomes.extend(super::watchdog::sweep(self, chrono::Utc::now())?);
+        outcomes.extend(super::watchdog::sweep(self, squad_protocol::clock::now())?);
         Ok(outcomes)
     }
     fn fail_engine(&self, mut state: DebateState, failure: StoreError) -> Result<CommitOutcome> {
@@ -251,7 +251,7 @@ impl Router {
         }
         let Some(plan) = &s.plan else { return Ok(None) };
         if s.state.state == DebateStatus::AwaitingConfirmation
-            && chrono::Utc::now() >= plan.preflight.expires_at
+            && squad_protocol::clock::now() >= plan.preflight.expires_at
         {
             return machine::submit(
                 self,
@@ -345,7 +345,7 @@ impl Router {
                 manual_judge: plan.preflight.judge_only,
                 earlier_unfinished: s.earlier,
             },
-            chrono::Utc::now(),
+            squad_protocol::clock::now(),
         )
         .map_err(policy)?;
         match next {
@@ -531,11 +531,11 @@ impl Router {
                 Some(format!("{}Request/search fees: {}. Sonar Pro Search includes internal searches in its per-request fee; unbounded search fees are refused.", warning.map_or(String::new(), |w| format!("{w} ")), fees.join(", ")))
             };
             let hashes = pack.composition_hashes().map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
-            let mut plan=DebatePlan{preflight:DebatePreflight{judge_only:prior.is_some(),debate_id:id,plan_id:PlanId::new(),expires_at:chrono::Utc::now(),estimate:DebateEstimate{estimated_usd:0.,reserved_usd:0.,remaining_usd:0.,model_calls:0},judge_model:judge.as_ref().map(|j|j.resolved_slug.clone()),warning:warning.map(Text::new).transpose().map_err(|_|StoreError::Unavailable)?,confirmation_required:false,debaters:state.debaters.clone(),rounds:state.total_rounds,judge_requested,opening_round_required:sources.solutions.is_none()},sources,members,judge,prompts:FrozenPrompts{pack_version:pack.version().into(),composition_hashes:hashes,turn_words:config.prompts.limits.turn_words,final_turn_words:config.prompts.limits.final_turn_words},script_version:"debate-v1".into(),calls:vec![],prior_terminal:prior};
+            let mut plan=DebatePlan{preflight:DebatePreflight{judge_only:prior.is_some(),debate_id:id,plan_id:PlanId::new(),expires_at:squad_protocol::clock::now(),estimate:DebateEstimate{estimated_usd:0.,reserved_usd:0.,remaining_usd:0.,model_calls:0},judge_model:judge.as_ref().map(|j|j.resolved_slug.clone()),warning:warning.map(Text::new).transpose().map_err(|_|StoreError::Unavailable)?,confirmation_required:false,debaters:state.debaters.clone(),rounds:state.total_rounds,judge_requested,opening_round_required:sources.solutions.is_none()},sources,members,judge,prompts:FrozenPrompts{pack_version:pack.version().into(),composition_hashes:hashes,turn_words:config.prompts.limits.turn_words,final_turn_words:config.prompts.limits.final_turn_words},script_version:"debate-v1".into(),calls:vec![],prior_terminal:prior};
             let mut bounds=[0;2];
             for (i,n) in state.debaters.iter().enumerate(){let size:i64=db.query_row("SELECT COALESCE(SUM(length(content)),0) FROM history WHERE context_id=?",[n.as_str()],|r|r.get(0))?;bounds[i]=size as u64+plan.sources.topic.len() as u64+plan.sources.instruction.len() as u64+4096;}
             let judge_bound=plan.sources.topic.len() as u64+8192;
-            preflight::freeze(&mut plan,preflight::ContextBounds{members:bounds,judge:judge_bound},f64::MAX,config.budget.debate_confirm_usd,chrono::Utc::now()).map_err(policy)?;
+            preflight::freeze(&mut plan,preflight::ContextBounds{members:bounds,judge:judge_bound},f64::MAX,config.budget.debate_confirm_usd,squad_protocol::clock::now()).map_err(policy)?;
             let tx=db.transaction()?;
             let mut encoded_plan = serde_json::to_value(&plan)?;
             encoded_plan["overrideHashes"] = serde_json::to_value(pack.overrides().iter().map(|(id, text)| Ok((id.clone(), squad_store::commit::digest(text)?))).collect::<Result<BTreeMap<_,_>>>()?)?;

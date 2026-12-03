@@ -28,14 +28,14 @@ impl ResolutionPersistence {
 fn settle_orphaned_probes(store: &Store) -> squad_store::Result<()> {
     store.call(|db| {
         let tx=db.transaction()?;
-        let cutoff=(chrono::Utc::now()-chrono::Duration::seconds(120)).to_rfc3339();
+        let cutoff=(squad_protocol::clock::now()-chrono::Duration::seconds(120)).to_rfc3339();
         let mut q=tx.prepare("SELECT a.work_id,a.attempt,a.day,r.amount_micros FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.unresolved=1 AND a.provider_request_id IS NULL AND a.context_id=('probe:' || a.target) AND julianday(a.started_at)<julianday(?)")?;
         let rows=q.query_map([cutoff],|r|Ok((r.get::<_,String>(0)?,r.get::<_,u32>(1)?,r.get::<_,String>(2)?,r.get::<_,i64>(3)?)))?.collect::<Result<Vec<_>,_>>()?;
         drop(q);
         for (id,attempt,day,amount) in rows {
             squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
             tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-            tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+            tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![squad_protocol::clock::now().to_rfc3339(),amount,id,attempt])?;
         }
         tx.commit()?;
         Ok(())
@@ -60,7 +60,7 @@ impl Drop for ResolutionPersistence {
                     let (day, amount): (String,i64) = tx.query_row("SELECT day,amount_micros FROM reservations WHERE work_id=? AND attempt=?", params![id,attempt], |r| Ok((r.get(0)?,r.get(1)?)))?;
                     squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
                     tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![squad_protocol::clock::now().to_rfc3339(),amount,id,attempt])?;
                 }
             }
             tx.commit()?;
@@ -149,7 +149,7 @@ impl ResolutionStore for ResolutionPersistence {
             let mut members=Vec::new();
             for (order,pinned) in snapshot.members.iter().enumerate() {
                 if let Some(model)=&pinned.model {
-                    members.push(Model { nick: Actor::Member(pinned.nick.parse().map_err(|_|StoreError::Unavailable)?), requested_slug: Text::new(pinned.configured.clone()).map_err(|_|StoreError::Unavailable)?, resolved_slug: Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?, roster_order: Some(u32::try_from(order).map_err(|_|StoreError::Unavailable)?), context_length: u64::from(model.context_length), pricing:model.pricing.clone(),resolved_at:chrono::Utc::now() });
+                    members.push(Model { nick: Actor::Member(pinned.nick.parse().map_err(|_|StoreError::Unavailable)?), requested_slug: Text::new(pinned.configured.clone()).map_err(|_|StoreError::Unavailable)?, resolved_slug: Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?, roster_order: Some(u32::try_from(order).map_err(|_|StoreError::Unavailable)?), context_length: u64::from(model.context_length), pricing:model.pricing.clone(),resolved_at:squad_protocol::clock::now() });
                 }
             }
             // Offline members keep their configured roster position in the
@@ -158,7 +158,7 @@ impl ResolutionStore for ResolutionPersistence {
             for member in &members { squad_store::models::save_model(tx,member).map_err(|_|StoreError::Unavailable)?; }
             tx.execute("DELETE FROM models WHERE role='judge'",[])?;
             if let Some(model)=&snapshot.judge.model {
-                squad_store::models::save_model(tx,&Model {nick:Actor::Judge,requested_slug:Text::new(snapshot.judge.configured.clone()).map_err(|_|StoreError::Unavailable)?,resolved_slug:Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?,roster_order:None,context_length:u64::from(model.context_length),pricing:model.pricing.clone(),resolved_at:chrono::Utc::now()}).map_err(|_|StoreError::Unavailable)?;
+                squad_store::models::save_model(tx,&Model {nick:Actor::Judge,requested_slug:Text::new(snapshot.judge.configured.clone()).map_err(|_|StoreError::Unavailable)?,resolved_slug:Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?,roster_order:None,context_length:u64::from(model.context_length),pricing:model.pricing.clone(),resolved_at:squad_protocol::clock::now()}).map_err(|_|StoreError::Unavailable)?;
             }
             tx.execute("INSERT INTO startup_resolution VALUES (1,?) ON CONFLICT(id) DO UPDATE SET snapshot_json=excluded.snapshot_json",[serde_json::to_string(&snapshot)?])?;
             if snapshot.cached {
@@ -186,7 +186,7 @@ impl ResolutionStore for ResolutionPersistence {
         let model = configured.to_owned();
         let max = self.max;
         self.store.call(move |db|{
-            let tx=db.transaction()?;let day=chrono::Local::now().format("%Y-%m-%d").to_string();
+            let tx=db.transaction()?;let day=squad_protocol::clock::local_now().format("%Y-%m-%d").to_string();
             let pricing: Option<(String,String)> = tx.query_row("SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",[&model],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
             let amount = match pricing {
                 Some((raw,supported)) => {
@@ -201,7 +201,7 @@ impl ResolutionStore for ResolutionPersistence {
             squad_store::accounting::reserve(&tx,&reservation,Some(id),&day,reserve,max)?;
             tx.execute("UPDATE reservations SET attempt=?,unresolved=1 WHERE reservation_id=?",params![attempt,reservation])?;
             tx.execute("INSERT OR IGNORE INTO spend_daily VALUES (?,0,0,0)",[&day])?;
-            tx.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved) VALUES (?, ?, (SELECT epoch FROM room_meta), ?, ?, ?, ?, ?, 'unknown', 1)",params![id.to_string(),attempt,nick,format!("probe:{nick}"),model,day,chrono::Utc::now().to_rfc3339()])?;
+            tx.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved) VALUES (?, ?, (SELECT epoch FROM room_meta), ?, ?, ?, ?, ?, 'unknown', 1)",params![id.to_string(),attempt,nick,format!("probe:{nick}"),model,day,squad_protocol::clock::now().to_rfc3339()])?;
             squad_store::accounting::start_probe(&tx,&day)?;
             tx.commit()?;Ok(())
         })
@@ -230,7 +230,7 @@ impl ResolutionStore for ResolutionPersistence {
                 squad_store::accounting::release_daily(&tx,&day,reserve)?;
                 tx.execute("DELETE FROM reservations WHERE reservation_id=?",[reservation])?;
                 squad_store::accounting::settle_probe_receipt(&tx,&day,cost,old.unwrap_or(0),unknown)?;}
-            tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?,reported_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
+            tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?,reported_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![squad_protocol::clock::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
             tx.commit()?;Ok(())
         })
     }
@@ -317,7 +317,7 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
                 &client,
                 &self.config,
                 &model,
-                u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
+                u64::try_from(squad_protocol::clock::now().timestamp()).unwrap_or(0),
                 &mut persistence,
             )
             .await

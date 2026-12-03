@@ -258,7 +258,9 @@ pub fn prepare(
     })?;
     let nominal = priced.estimated_usd;
     let reserved = priced.reserved_usd();
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let amount = priced.reserved_micros;
     match squad_store::accounting::admit(tx, &day, amount, max) {
         Ok(()) => {}
@@ -389,7 +391,9 @@ pub fn prepare(
 }
 fn reserve(tx: &Connection, plan: &ContestPreflight, max: i64) -> Result<()> {
     let key = format!("plan:{}", plan.plan_id);
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     squad_store::accounting::reserve(
         tx,
         &key,
@@ -462,7 +466,9 @@ pub fn resolve(
                 StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
                 | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
             ) => {
-                let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                let day = squad_protocol::clock::local_now()
+                    .format("%Y-%m-%d")
+                    .to_string();
                 let required =
                     squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
                         .map_err(|_| invalid())?;
@@ -746,15 +752,17 @@ pub fn barrier(
     } else {
         return Err(invalid());
     };
-    let mut questions = 0;
-    let mut passes = 0;
+    let mut questions = 0_u32;
+    let mut passes = 0_u32;
     for e in squad_store::grill::events(tx, state.contest_id)? {
         match e.content {
-            EnvelopePayload::GrillQuestion(q) if q.round == state.round => questions += 1,
+            EnvelopePayload::GrillQuestion(q) if q.round == state.round => {
+                questions = questions.saturating_add(1)
+            }
             EnvelopePayload::GrillPass(p)
                 if p.round == state.round && p.reason == GrillPassReason::Pass =>
             {
-                passes += 1
+                passes = passes.saturating_add(1)
             }
             _ => {}
         }

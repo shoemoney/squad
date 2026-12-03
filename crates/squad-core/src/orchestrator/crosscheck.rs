@@ -552,7 +552,7 @@ impl Router {
                 )?;
                 Ok(serde_json::from_str(&raw)?)
             })?;
-            if plan.base.expires_at > chrono::Utc::now() {
+            if plan.base.expires_at > squad_protocol::clock::now() {
                 return Ok(None);
             }
             let request = EventId::new();
@@ -601,7 +601,7 @@ impl Router {
         }
         if let Some(step_id) = state.step_id {
             let (pending,skipped,artifacts)=self.store.call(move |db|{
-                let pending:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE step_id=? AND status IN ('queued','running') AND (execution_deadline IS NULL OR execution_deadline>?) AND (status='running' OR attempt<CASE kind WHEN 'crosscheck.goal' THEN 3 WHEN 'crosscheck.normalize' THEN 3 WHEN 'crosscheck.rule' THEN 3 ELSE 2 END))",rusqlite::params![step_id.to_string(),chrono::Utc::now().to_rfc3339()],|r|r.get(0))?;
+                let pending:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE step_id=? AND status IN ('queued','running') AND (execution_deadline IS NULL OR execution_deadline>?) AND (status='running' OR attempt<CASE kind WHEN 'crosscheck.goal' THEN 3 WHEN 'crosscheck.normalize' THEN 3 WHEN 'crosscheck.rule' THEN 3 ELSE 2 END))",rusqlite::params![step_id.to_string(),squad_protocol::clock::now().to_rfc3339()],|r|r.get(0))?;
                 let rows=step_outputs(db,step_id)?;
                 let skipped=rows.iter().filter(|(_,a)|a.is_none()).map(|(w,_)|w.work_id).collect();
                 let mut q=db.prepare("SELECT e.id FROM events e JOIN mode_artifacts a ON a.event_seq=e.seq WHERE a.step_id=? ORDER BY e.seq")?;

@@ -41,7 +41,8 @@ fn extend_json_body(body: &mut Vec<u8>, chunk: &[u8]) -> Result<(), TransportErr
     body.extend_from_slice(chunk);
     Ok(())
 }
-async fn bounded_json(response: reqwest::Response) -> Result<Value, TransportError> {
+/// Read a non-streaming provider JSON object with a bounded 16 MiB body.
+pub async fn bounded_json(response: reqwest::Response) -> Result<Value, TransportError> {
     if response
         .content_length()
         .is_some_and(|len| len > MAX_JSON_RESPONSE_BYTES as u64)

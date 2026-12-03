@@ -48,7 +48,7 @@ async fn presence(
                         .unwrap_or(u32::MAX),
                     error_code: (status == PresenceStatus::Error)
                         .then_some(ErrorCode::PROVIDER_ERROR),
-                    observed_at: chrono::Utc::now(),
+                    observed_at: squad_protocol::clock::now(),
                 }))
                 .await,
         )?;

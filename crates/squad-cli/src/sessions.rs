@@ -429,10 +429,10 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         let session = allocate(root)?;
         tx.execute(
             "INSERT INTO sessions VALUES (?, ?)",
-            rusqlite::params![session.id, chrono::Utc::now().timestamp_millis()],
+            rusqlite::params![session.id, squad_protocol::clock::now().timestamp_millis()],
         )
         .map_err(unavailable)?;
-        metadata(&session, chrono::Utc::now().timestamp_millis())?;
+        metadata(&session, squad_protocol::clock::now().timestamp_millis())?;
         session
     } else {
         let prefix = resume.unwrap_or("").to_ascii_lowercase();
@@ -512,7 +512,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         })
         .map_err(|error| store_failure(&session, error))?;
     if interactive {
-        let opened = chrono::Utc::now()
+        let opened = squad_protocol::clock::now()
             .timestamp_millis()
             .max(sessions.first().map_or(0, |(_, t)| t + 1));
         metadata(&session, opened)?;
@@ -674,7 +674,7 @@ fn migrate(root: &Path, notices: &mut Vec<String>) -> Result<(), RoomError> {
         .map_err(unavailable)?;
     validate_copy(&target)?;
     private_database(&target)?;
-    metadata(&session, chrono::Utc::now().timestamp_millis())?;
+    metadata(&session, squad_protocol::clock::now().timestamp_millis())?;
     // VACUUM INTO alone does not make its output durable. Publication requires
     // this exact file -> child directory -> sessions directory -> root order.
     sync(&target)?;

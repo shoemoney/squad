@@ -64,13 +64,22 @@ pub fn steps(
     setup: &BlowItUpSetup,
     words: u32,
 ) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let m = setup.participants.len() as u64;
-    let attack = json_text(&setup.target) + json_text(&setup.scope) + 512;
+    let attack = json_text(&setup.target)
+        .saturating_add(json_text(&setup.scope))
+        .saturating_add(512);
     // Additions enlarge only the ruling projection; every bound includes them.
-    let pool = project(m * limited(4096, 700));
-    let challenge = blinded(&setup.target) + pool + json_text(&setup.scope) + 512;
-    let ruling = challenge + m * project(limited(4096, words)) + m * 6 * 256;
+    let pool = project(m.saturating_mul(limited(4096, 700)));
+    let challenge = blinded(&setup.target)
+        .saturating_add(pool)
+        .saturating_add(json_text(&setup.scope))
+        .saturating_add(512);
+    let ruling = challenge
+        .saturating_add(m.saturating_mul(project(limited(4096, words))))
+        .saturating_add(m.saturating_mul(6).saturating_mul(256));
     let mut out = vec![];
     for n in &setup.participants {
         for (kind, data, visible) in [
@@ -165,7 +174,9 @@ pub fn prepare(
         .map_err(|_| invalid())?;
     let words = a.config.map_or(1200, |c| c.prompts.limits.plan_words);
     let priced = super::bounds::price(tx, a.bindings, &steps(&pack, &setup, words)?)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     squad_store::accounting::admit(tx, &day, priced.reserved_micros, a.daily_max)?;
     let spend = squad_store::accounting::daily(tx, &day)?;
     let mut prompts = serde_json::Map::new();
@@ -307,7 +318,9 @@ pub fn prepare(
     Ok(g.accepted(id))
 }
 fn reserve(tx: &Connection, p: &ContestPreflight) -> Result<()> {
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let key = format!("plan:{}", p.plan_id);
     let amount = squad_store::accounting::reservation_micros(p.estimate.reserved_usd)
         .map_err(|_| invalid())?;
@@ -1320,7 +1333,7 @@ pub fn needs_advance(db: &Connection, c: ContestId) -> Result<bool> {
         return Ok(false);
     }
     if s.state == BlowItUpStatus::Preflight {
-        return Ok(chrono::Utc::now() >= plan(db, c)?.expires_at);
+        return Ok(squad_protocol::clock::now() >= plan(db, c)?.expires_at);
     }
     let setup = squad_store::blow_it_up::setup(db, c)?;
     let needs_hold:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND step_id IS NULL AND status='queued' AND held_by_contest_id IS NULL AND trigger_event_seq>(SELECT MIN(e.seq) FROM events e JOIN contest_events ce ON ce.event_seq=e.seq WHERE ce.contest_id=? AND e.kind='user.message') AND target IN (SELECT value FROM json_each(?)))",params![c.to_string(),serde_json::to_string(&setup.participants)?],|r|r.get(0))?;

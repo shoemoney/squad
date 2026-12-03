@@ -89,6 +89,8 @@ pub fn steps(
     generated: bool,
     templates: &[u64],
 ) -> Vec<super::bounds::Step> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let m = participants.len() as u64;
     let mut out = vec![];
@@ -97,31 +99,35 @@ pub fn steps(
         (
             WorkKind::DecideShortlist,
             true,
-            blinded(decision) + m * project(limited(2048, 100)),
+            blinded(decision).saturating_add(m.saturating_mul(project(limited(2048, 100)))),
             4096,
         ),
         (
             WorkKind::DecideCriteria,
             false,
-            json_text(decision) + 4 * limited(2048, 50),
+            json_text(decision).saturating_add(limited(2048, 50).saturating_mul(4)),
             2048,
         ),
         (
             WorkKind::DecideFreeze,
             true,
-            blinded(decision) + m * project(limited(2048, 300)),
+            blinded(decision).saturating_add(m.saturating_mul(project(limited(2048, 300)))),
             4096,
         ),
         (
             WorkKind::DecideScore,
             false,
-            json_text(decision) + 4 * limited(2048, 50) + 7 * limited(2048, 60),
+            json_text(decision)
+                .saturating_add(limited(2048, 50).saturating_mul(4))
+                .saturating_add(limited(2048, 60).saturating_mul(7)),
             4096,
         ),
         (
             WorkKind::DecideExplain,
             true,
-            blinded(decision) + m * project(limited(4096, 700)) + 4 * ARTIFACT_FRAME,
+            blinded(decision)
+                .saturating_add(m.saturating_mul(project(limited(4096, 700))))
+                .saturating_add(ARTIFACT_FRAME.saturating_mul(4)),
             4096,
         ),
     ]
@@ -287,7 +293,9 @@ pub fn prepare(
         }),
     )?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let plan = ContestPreflight {
         contest_id: c,
@@ -384,7 +392,9 @@ pub fn resolve(
         s.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("literal"));
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         squad_store::accounting::reserve(
             tx,
             &format!("plan:{p}"),

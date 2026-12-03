@@ -115,3 +115,35 @@ fn elimination_handles_extreme_retained_counts_without_overflow() {
     let next = eliminate(&retained, &selection("O1", "O2"), &result);
     assert_eq!(next.hypotheses[0].consistent_results, u32::MAX);
 }
+
+#[test]
+fn saved_debugging_test_phases_require_a_nonzero_round() {
+    use squad_protocol::debugging::*;
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE room_meta(epoch INTEGER);INSERT INTO room_meta VALUES(1);CREATE TABLE contests(contest_id TEXT,kind TEXT,epoch INTEGER,state_json TEXT)").unwrap();
+    let id = squad_protocol::ContestId::new();
+    for state in [
+        DebuggingStatus::ProposingTests,
+        DebuggingStatus::Selecting,
+        DebuggingStatus::AwaitingHuman,
+        DebuggingStatus::Eliminating,
+    ] {
+        let saved = DebuggingState {
+            contest_id: id,
+            state_version: 1,
+            state,
+            round: 0,
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        };
+        db.execute("DELETE FROM contests", []).unwrap();
+        db.execute(
+            "INSERT INTO contests VALUES(?,'debug',1,?)",
+            rusqlite::params![id.to_string(), serde_json::to_string(&saved).unwrap()],
+        )
+        .unwrap();
+        let error = squad_core::router::debugging::load_state(&db, id).unwrap_err();
+        assert!(error.to_string().contains("Saved state is inconsistent"));
+    }
+}

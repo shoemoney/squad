@@ -98,6 +98,8 @@ fn steps_with_limit(
     visible: u32,
     replays: bool,
 ) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::{Step, artifact, json_text, raw_templates, schema_bytes, template};
     let k = u32::try_from(entrants.len()).map_err(|_| invalid())?;
     let reply = visible;
@@ -113,7 +115,7 @@ fn steps_with_limit(
     let result_frame = result_frame.saturating_add(512);
     let mut out = vec![];
     for round in 1..k {
-        let remaining = k - round + 1;
+        let remaining = k.saturating_sub(round).saturating_add(1);
         out.push(Step {
             repair_extra: None,
             kind: WorkKind::Reply,
@@ -127,7 +129,9 @@ fn steps_with_limit(
             data: history
                 .saturating_add(prompt.saturating_mul(2))
                 .saturating_add(
-                    (u64::from(round - 1) * if replays { 2 } else { 1 } + u64::from(replays))
+                    u64::from(round.saturating_sub(1))
+                        .saturating_mul(if replays { 2 } else { 1 })
+                        .saturating_add(u64::from(replays))
                         .saturating_mul(artifact(reply)),
                 )
                 .saturating_add(if round > 1 {
@@ -541,7 +545,9 @@ pub fn prepare(
                         .map_err(|_| invalid())?
                         .max(priced.shares.values().copied().max().unwrap_or(0))
                         .min(priced.reserved_micros);
-                    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                    let day = squad_protocol::clock::local_now()
+                        .format("%Y-%m-%d")
+                        .to_string();
                     if squad_store::accounting::admit(tx, &day, reserve, max).is_ok() {
                         let draft = recovery_draft(&survivors, setup.jury, setup.prompt.as_str());
                         let recovery = error.recovery.as_mut().expect("context choices");
@@ -561,7 +567,9 @@ pub fn prepare(
                         .map_err(|_| invalid())?
                         .max(priced.shares.values().copied().max().unwrap_or(0))
                         .min(priced.reserved_micros);
-                    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                    let day = squad_protocol::clock::local_now()
+                        .format("%Y-%m-%d")
+                        .to_string();
                     if squad_store::accounting::admit(tx, &day, reserve, max).is_ok() {
                         let recovery = error.recovery.as_mut().expect("context choices");
                         let index = recovery
@@ -601,7 +609,9 @@ pub fn prepare(
         .max(priced.shares.values().copied().max().unwrap_or(0))
         .min(priced.reserved_micros);
     let reserve = reserve_micros as f64 / 1e6;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let used = squad_store::accounting::daily(tx, &day)?;
     let plan = TournamentPreflight {
         base: ContestPreflight {
@@ -770,7 +780,9 @@ fn resolve_preflight(
             .as_i64()
             .ok_or_else(invalid)?
             .min(current_max);
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let reserved_micros =
             squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
                 .map_err(|_| invalid())?;

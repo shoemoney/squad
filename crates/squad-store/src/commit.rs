@@ -28,7 +28,7 @@ impl CommitGroup {
             })?;
         crate::error::sqlite_epoch(epoch)?;
         Ok(Self {
-            accepted_at: chrono::Utc::now(),
+            accepted_at: crate::error::checked_now()?,
             epoch,
             start,
             ids: Vec::new(),
@@ -109,7 +109,7 @@ pub fn commit(
     })?;
     crate::error::sqlite_epoch(epoch)?;
     let mut group = CommitGroup {
-        accepted_at: chrono::Utc::now(),
+        accepted_at: crate::error::checked_now()?,
         epoch,
         start,
         ids: Vec::new(),

@@ -48,7 +48,18 @@ impl DebuggingState {
             self.state.is_terminal() == self.terminal_reason.is_some(),
             "terminal reason mismatch",
         )?;
-        ensure(self.round <= 6, "invalid debug round")
+        ensure(
+            self.round <= 6
+                && (self.round > 0
+                    || !matches!(
+                        self.state,
+                        DebuggingStatus::ProposingTests
+                            | DebuggingStatus::Selecting
+                            | DebuggingStatus::AwaitingHuman
+                            | DebuggingStatus::Eliminating
+                    )),
+            "invalid debug round",
+        )
     }
 }
 

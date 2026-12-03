@@ -108,7 +108,7 @@ impl ExecutorSubmit for ScopedSubmit {
                         &tx,
                         work_id,
                         &owner,
-                        chrono::Utc::now(),
+                        squad_protocol::clock::now(),
                         Some(&scope),
                     )?;
                     tx.commit()?;

@@ -397,7 +397,7 @@ impl RoomHandle {
         let mut resolution = resolver::resolve_persisted_with_progress(
             &client,
             &config,
-            u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
+            u64::try_from(squad_protocol::clock::now().timestamp()).unwrap_or(0),
             &mut persistence,
             progress,
         )
@@ -453,7 +453,7 @@ impl RoomHandle {
         if headless && !resolution.members.iter().any(|seat| seat.model.is_some()) {
             return Err(report.error());
         }
-        launcher.recover_on_open_mode(&store, mode.clone(), chrono::Utc::now())?;
+        launcher.recover_on_open_mode(&store, mode.clone(), squad_protocol::clock::now())?;
         let mut bindings = BTreeMap::new();
         for (index, pinned) in resolution
             .members
@@ -527,7 +527,7 @@ impl RoomHandle {
                         work_id: None,
                         queue_depth: 0,
                         error_code: Some(ErrorCode::MODEL_UNAVAILABLE),
-                        observed_at: chrono::Utc::now(),
+                        observed_at: squad_protocol::clock::now(),
                     },
                 ))
             })
@@ -979,7 +979,9 @@ fn existing_variables(path: &std::path::Path) -> Result<Vec<String>, RoomError> 
         .map_err(StoreError::from)?)
 }
 fn local_day() -> String {
-    chrono::Local::now().format("%Y-%m-%d").to_string()
+    squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string()
 }
 fn check_limit(limit: usize) -> Result<(), RoomError> {
     if !(1..=500).contains(&limit) {

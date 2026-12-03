@@ -52,24 +52,26 @@ pub fn steps(
     histories: &BTreeMap<String, u64>,
     words: (u32, u32),
 ) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::{Step, artifact, json_text, limited, project, schema_bytes, template};
     let m = setup.participants.len() as u64;
     let member = constants::DEBATE_TURN_VISIBLE_TOKENS;
     let judge = constants::NEW_MODE_JUDGE_VISIBLE_TOKENS;
     let question = json_text(setup.question.as_str());
     let answers = if setup.collect {
-        m * artifact(member)
+        m.saturating_mul(artifact(member))
     } else {
         setup
             .answers
             .iter()
-            .map(|a| json_text(a.text.as_str()) + 128)
-            .sum()
+            .map(|a| json_text(a.text.as_str()).saturating_add(128))
+            .fold(0_u64, u64::saturating_add)
     };
     // Claim ids and answer ids are enumerated in the response schema.
-    let enums = 128 * (m + 25);
+    let enums = m.saturating_add(25).saturating_mul(128);
     let claims = project(limited(judge, words.1));
-    let ballots = m * project(limited(member, words.0));
+    let ballots = m.saturating_mul(project(limited(member, words.0)));
     let step = |kind,
                 target: &str,
                 composition: &str,
@@ -85,7 +87,7 @@ pub fn steps(
             target: target.into(),
             alternatives: vec![],
             template: template(pack, composition)?,
-            schema: schema + enums,
+            schema: schema.saturating_add(enums),
             data,
             visible,
             calls,
@@ -103,7 +105,12 @@ pub fn steps(
                 alternatives: vec![],
                 template: template(pack, "reply")?,
                 schema: 0,
-                data: histories.get(nick.as_str()).copied().unwrap_or(0) + question + 512,
+                data: histories
+                    .get(nick.as_str())
+                    .copied()
+                    .unwrap_or(0)
+                    .saturating_add(question)
+                    .saturating_add(512),
                 visible: member,
                 calls: 1,
                 attempts: 2,
@@ -114,7 +121,7 @@ pub fn steps(
             nick.as_str(),
             "survey.vote",
             ballot,
-            question + claims,
+            question.saturating_add(claims),
             member,
             1,
             2,
@@ -124,7 +131,7 @@ pub fn steps(
             nick.as_str(),
             "survey.revote",
             ballot,
-            question + claims + ballots,
+            question.saturating_add(claims).saturating_add(ballots),
             member,
             1,
             2,
@@ -135,7 +142,7 @@ pub fn steps(
         "judge",
         "survey.extract",
         schema_bytes(validation::schema::<SurveyExtraction>()),
-        question + answers,
+        question.saturating_add(answers),
         judge,
         1,
         3,
@@ -145,7 +152,9 @@ pub fn steps(
         "judge",
         "survey.report",
         schema_bytes(validation::schema::<SurveyReportText>()),
-        question + claims + 2 * ballots,
+        question
+            .saturating_add(claims)
+            .saturating_add(ballots.saturating_mul(2)),
         judge,
         1,
         3,
@@ -245,7 +254,9 @@ pub fn admit(
         )?,
     )?;
     let reserved = priced.reserved_micros;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     match squad_store::accounting::admit(tx, &day, reserved, max) {
         Ok(()) => {}
         Err(
@@ -396,7 +407,9 @@ pub fn resolve(
             tx,
             &format!("plan:{}", plan.plan_id),
             None,
-            &chrono::Local::now().format("%Y-%m-%d").to_string(),
+            &squad_protocol::clock::local_now()
+                .format("%Y-%m-%d")
+                .to_string(),
             amount,
             plan.settings["admissionMaxMicros"]
                 .as_i64()

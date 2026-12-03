@@ -59,7 +59,7 @@ pub fn save(
             [s.contest_id.to_string()],
             |r| r.get(0),
         )?;
-        if current as u64 != v {
+        if crate::state::saved_count(current, "state version")? != v {
             return Err(invalid());
         }
     }
@@ -118,13 +118,17 @@ pub fn steps(
     templates: &[u64],
     words: u32,
 ) -> Vec<super::bounds::Step> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let m = participants.len() as u64;
     let packet = sources
         .iter()
-        .map(|s| json_text(&s.text) + 128)
-        .sum::<u64>();
-    let base = json_text(question) + packet + 512;
+        .map(|s| json_text(&s.text).saturating_add(128))
+        .fold(0_u64, u64::saturating_add);
+    let base = json_text(question)
+        .saturating_add(packet)
+        .saturating_add(512);
     let make = |kind: WorkKind, target: String, t: usize, data: u64, attempts| Step {
         repair_extra: Some(2048),
         schema: schema_bytes(trace::output_schema(&kind).expect("schema")),
@@ -144,7 +148,8 @@ pub fn steps(
             WorkKind::TraceVerify,
             n.to_string(),
             2,
-            base + project(artifact(4096)) + m * project(limited(4096, 900)),
+            base.saturating_add(project(artifact(4096)))
+                .saturating_add(m.saturating_mul(project(limited(4096, 900)))),
             2,
         ));
     }
@@ -152,7 +157,10 @@ pub fn steps(
         WorkKind::TraceMerge,
         "judge".into(),
         1,
-        blinded(question) + packet + m * project(limited(4096, 900)) + 512,
+        blinded(question)
+            .saturating_add(packet)
+            .saturating_add(m.saturating_mul(project(limited(4096, 900))))
+            .saturating_add(512),
         3,
     ));
     out.push(make(
@@ -160,10 +168,10 @@ pub fn steps(
         "judge".into(),
         3,
         json_text(question)
-            + project(artifact(4096))
-            + m * project(limited(4096, 900))
-            + m * project(limited(2048, words))
-            + 1024,
+            .saturating_add(project(artifact(4096)))
+            .saturating_add(m.saturating_mul(project(limited(4096, 900))))
+            .saturating_add(m.saturating_mul(project(limited(2048, words))))
+            .saturating_add(1024),
         3,
     ));
     out
@@ -328,7 +336,9 @@ pub fn prepare(
         }),
     )?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let mut settings = priced.settings();
     let (calls, attempts) = script::call_bounds(participants.len() as u32);
@@ -409,7 +419,9 @@ pub fn resolve(
         state.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(

@@ -116,6 +116,8 @@ pub fn steps(
     templates: &[u64],
     words: (u32, u32),
 ) -> Vec<super::bounds::Step> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::{Step, blinded, limited, project, schema_bytes};
     let m = participants.len() as u64;
     let plan = blinded(plan);
@@ -143,7 +145,7 @@ pub fn steps(
             nick.as_str(),
             templates[0],
             validation::schema::<CensusHuntOutput>(),
-            plan + 512,
+            plan.saturating_add(512),
             member,
             2,
         ));
@@ -152,7 +154,7 @@ pub fn steps(
             nick.as_str(),
             templates[2],
             validation::schema::<CensusRatingOutput>(),
-            plan + ledger,
+            plan.saturating_add(ledger),
             member,
             2,
         ));
@@ -162,7 +164,7 @@ pub fn steps(
         "judge",
         templates[1],
         validation::schema::<CensusMergeOutput>(),
-        plan + m * rating,
+        plan.saturating_add(m.saturating_mul(rating)),
         judge,
         3,
     ));
@@ -171,7 +173,8 @@ pub fn steps(
         "judge",
         templates[3],
         validation::schema::<CensusFinalOutput>(),
-        plan + ledger + m * rating,
+        plan.saturating_add(ledger)
+            .saturating_add(m.saturating_mul(rating)),
         judge,
         3,
     ));
@@ -353,7 +356,9 @@ pub fn prepare(
     )?;
     push(tx, group, id, EnvelopePayload::CensusSetup(setup.clone()))?;
     super::variables::apply(tx, group, id, &conversation.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let plan = ContestPreflight {
         contest_id: contest,
@@ -406,7 +411,9 @@ pub fn prepare(
         state.state_version = state.state_version.saturating_add(1);
         let mut error = super::daily_cap_error(
             tx,
-            &chrono::Local::now().format("%Y-%m-%d").to_string(),
+            &squad_protocol::clock::local_now()
+                .format("%Y-%m-%d")
+                .to_string(),
             reserved_micros,
             max,
         );
@@ -466,7 +473,9 @@ pub fn resolve(
         state.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(
@@ -530,6 +539,13 @@ pub fn continue_plan(
     {
         return Err(invalid());
     }
+    let setup = squad_store::census::setup(tx, contest)?;
+    if state.pass >= setup.passes {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved Census continuation exceeds its pass limit",
+        ));
+    }
     let mut plan = squad_store::census::plan(tx, contest)?;
     if let Some(text) = replacement {
         plan.version = plan.version.checked_add(1).ok_or_else(invalid)?;
@@ -548,7 +564,7 @@ pub fn continue_plan(
         |r| r.get(0),
     )?;
     let mut preflight: ContestPreflight = serde_json::from_str(&raw)?;
-    let original = squad_store::census::setup(tx, contest)?.plan.text;
+    let original = &setup.plan.text;
     let revised =
         super::bounds::json_text(plan.text.as_str()) > super::bounds::json_text(original.as_str());
     let seq = push(tx, group, id, EnvelopePayload::CensusPlan(plan.clone()))?;
@@ -567,8 +583,10 @@ pub fn continue_plan(
         params![contest.to_string(), state.pass, seq.get()],
     )?;
     if revised {
-        let setup = squad_store::census::setup(tx, contest)?;
-        let remaining = u32::from(setup.passes - state.pass + 1);
+        let remaining = u32::from(setup.passes)
+            .checked_sub(u32::from(state.pass))
+            .and_then(|count| count.checked_add(1))
+            .ok_or_else(invalid)?;
         let frozen: String = tx.query_row(
             "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='census.prompts'",
             [contest.to_string()],
@@ -1469,4 +1487,91 @@ pub(crate) fn replace_work(
         save(tx, group, id, &state, Some(version))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod continuation_bounds_tests {
+    use super::*;
+    #[test]
+    fn contradictory_saved_pass_counts_refuse_continuation_before_writes() {
+        let mut db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE room_meta(epoch INTEGER,next_event_seq INTEGER);INSERT INTO room_meta VALUES(1,1);CREATE TABLE contests(contest_id TEXT,kind TEXT,epoch INTEGER,state_json TEXT);CREATE TABLE census_runs(contest_id TEXT,setup_json TEXT,current_plan_json TEXT)").unwrap();
+        let id = ContestId::new();
+        for (pass, passes) in [(1, 1), (5, 1), (5, 5)] {
+            let plan = CensusPlan {
+                contest_id: id,
+                version: 1,
+                text: Text::new("A plan").unwrap(),
+                source_event_ids: vec![],
+            };
+            let setup = CensusSetup {
+                contest_id: id,
+                plan: plan.clone(),
+                participants: ["a", "b", "c"].map(|n| n.parse().unwrap()).to_vec(),
+                passes,
+                room_words: 300,
+                plan_words: 600,
+                models: ["a", "b", "c", "judge"]
+                    .into_iter()
+                    .map(|n| {
+                        (
+                            n.to_string(),
+                            ExecutorBinding {
+                                model: Text::new("fixture/model").unwrap(),
+                                effort: ReasoningEffort::Low,
+                            },
+                        )
+                    })
+                    .collect(),
+                prompt_refs: Default::default(),
+                redaction_tokens: vec![],
+            };
+            let state = CensusState {
+                contest_id: id,
+                state_version: 1,
+                status: CensusStatus::WaitingForPlan,
+                pass,
+                plan_version: 1,
+                step_id: None,
+                artifact_event_ids: vec![],
+                unfinished_work_ids: vec![],
+                terminal_reason: None,
+            };
+            db.execute("DELETE FROM contests", []).unwrap();
+            db.execute("DELETE FROM census_runs", []).unwrap();
+            db.execute(
+                "INSERT INTO contests VALUES(?,'census',1,?)",
+                params![id.to_string(), serde_json::to_string(&state).unwrap()],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO census_runs VALUES(?,?,?)",
+                params![
+                    id.to_string(),
+                    serde_json::to_string(&setup).unwrap(),
+                    serde_json::to_string(&plan).unwrap()
+                ],
+            )
+            .unwrap();
+            let tx = db.transaction().unwrap();
+            let mut group = CommitGroup::speculative(&tx).unwrap();
+            let error = continue_plan(
+                &tx,
+                &mut group,
+                EventId::new(),
+                id,
+                1,
+                None,
+                Some(Text::new("A much longer revised plan").unwrap()),
+            )
+            .unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("continuation exceeds its pass limit"),
+                "{error}"
+            );
+            assert_eq!(squad_store::census::state(&tx, id).unwrap().pass, pass);
+        }
+    }
 }

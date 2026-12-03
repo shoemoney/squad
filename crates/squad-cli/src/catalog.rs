@@ -362,7 +362,7 @@ pub async fn prove(
             attack: passed[1],
             ruling: passed[2],
             revise: passed[3],
-            checked: chrono::Utc::now().format("%Y-%m-%d").to_string(),
+            checked: squad_protocol::clock::now().format("%Y-%m-%d").to_string(),
         };
         patch.insert(model.id.clone(), serde_json::json!({"proven":proof}));
         if stop_after_model {

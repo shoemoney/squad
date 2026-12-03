@@ -52,7 +52,7 @@ pub fn save(
             [s.contest_id.to_string()],
             |r| r.get(0),
         )?;
-        if current as u64 != v {
+        if crate::state::saved_count(current, "state version")? != v {
             return Err(invalid());
         }
     }
@@ -225,7 +225,9 @@ pub fn prepare(
         }),
     )?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let mut settings = priced.settings();
     let (calls, attempts) = script::call_bounds(participants.len() as u32);
@@ -306,7 +308,9 @@ pub fn resolve(
         state.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(
@@ -394,6 +398,8 @@ pub fn accepted_work(
 }
 
 pub fn steps(setup: &RankSetup, templates: &[u64]) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::{Step, artifact, blinded, json_text, limited, schema_bytes};
     let mut out = vec![];
     for nick in &setup.participants {
@@ -404,7 +410,9 @@ pub fn steps(setup: &RankSetup, templates: &[u64]) -> Result<Vec<super::bounds::
             alternatives: vec![],
             template: templates[0],
             schema: schema_bytes(rank::output_schema(&WorkKind::RankCompare).expect("schema")),
-            data: json_text(&setup.criterion) + 120 * limited(2048, 60) + 8192,
+            data: json_text(&setup.criterion)
+                .saturating_add(limited(2048, 60).saturating_mul(120))
+                .saturating_add(8192),
             visible: 4096,
             calls: 1,
             attempts: 2,
@@ -418,13 +426,15 @@ pub fn steps(setup: &RankSetup, templates: &[u64]) -> Result<Vec<super::bounds::
         template: templates[1],
         schema: schema_bytes(rank::output_schema(&WorkKind::RankExplain).expect("schema")),
         data: blinded(&setup.criterion)
-            + setup
-                .items
-                .iter()
-                .map(|i| 2 * json_text(&i.text))
-                .sum::<u64>()
-            + artifact(4096)
-            + 40 * limited(2048, 40),
+            .saturating_add(
+                setup
+                    .items
+                    .iter()
+                    .map(|i| json_text(&i.text).saturating_mul(2))
+                    .fold(0_u64, u64::saturating_add),
+            )
+            .saturating_add(artifact(4096))
+            .saturating_add(limited(2048, 40).saturating_mul(40)),
         visible: 4096,
         calls: 1,
         attempts: 3,

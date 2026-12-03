@@ -41,6 +41,10 @@ The broader reproducible AST scan currently records 4,255 candidates with zero p
 - Validate live Debate/Tournament versions and progress, and limit saved Debugging/Grill counters before increments. Read-only legacy room projections retain bounded partial evidence while live loaders validate the full contract. Widen Grill answer labels, use numeric fallback labels for excess Readback readings, and widen Grill word-share products.
 - Create protocol and CLI session UUIDv7 identities through a clock-bounded constructor with poisoned-lock recovery. Probe receipt settlement and started-call counters now use the checked daily ledger; debate preflight admission compares checked integer micro-dollars.
 
+- Saturate 235 arithmetic expressions in 17 mode budget-bound builders, use saturating bound sums and Tune reservation call products, and refuse contradictory Census continuation counts before writes. Reject out-of-range saved room variables and zero-round Debugging test phases.
+- Share the bounded JSON reader with online doctor diagnostics and test malformed/oversized endpoint responses through the CLI binary without credential echo.
+- Replace owned direct Chrono `now` calls with a conversion that handles clocks before the Unix epoch. Writer admission and durable commits reject unsupported calendars with a typed configuration error; infallible event/diagnostic APIs use an explicit epoch fallback. Local-day conversion retains the existing timezone resolver and still needs hostile-timezone review.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -52,6 +56,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- The clock/budget checkpoint passed formatting, workspace Clippy, clock boundary tests, Debugging tallies/replay tests, overflowing Survey/Negotiate budget tests, and all 14 CLI doctor tests. Census continuation and saved-variable checks passed in the preceding focused run.
 
 - The replay/epoch/clock/projection checkpoint passed workspace Clippy, all protocol library tests and Grill contracts, store unit/malformed-row/event replay tests, all 71 core unit tests, and export/Readback/Debugging/Grill prompt/workflow/room-state/clear/tournament deadline/export/jury/workflow suites. The read-only room projection test remains unchanged and passes with partial historical evidence.
 
@@ -88,3 +94,5 @@ An earlier integration introduced the formatter failure at `crates/squad-cli/src
 The existing CLI output/drawing module was read without modification. Its generic `Output::record(Value)` assumes an object; current CLI call sites construct objects. No claim is made about arbitrary external callers or future drawing changes.
 
 Screen-owner follow-up: historical read-only snapshots may contain partial tournament rosters or a Grill turn between floor entries. Screen consumers must keep their existing defensive access to these projections; live execution now validates them separately. The existing `restore_pending_human` screen API restores no editable step for damaged evidence; `try_restore_pending_human` exposes the typed diagnostic, and persisted event replay already rejects that evidence before screen consumption.
+
+Screen-owner follow-up: direct Chrono `Utc::now`/`Local::now` calls in TUI/wizard code retain the dependency's pre-epoch-clock panic. Those files were not edited.

@@ -148,8 +148,17 @@ pub fn snapshot(
     day: &str,
     daily_max_micros: i64,
 ) -> Result<RoomState> {
-    let variable = |name| -> Result<u8> {
-        Ok(db.query_row("SELECT value FROM vars WHERE name=?", [name], |r| r.get(0))?)
+    let variable = |name: &str| -> Result<u8> {
+        let value: u8 =
+            db.query_row("SELECT value FROM vars WHERE name=?", [name], |r| r.get(0))?;
+        let variable = VariableName::from_name(name).ok_or(StoreError::Unavailable)?;
+        if !variable_value(&variable, value) {
+            return Err(StoreError::DomainOwned(
+                ErrorCode::INVALID_REFERENCE,
+                format!("Saved {name} is outside its supported range"),
+            ));
+        }
+        Ok(value)
     };
     let mut participants = Vec::new();
     for nick in roster {
@@ -165,7 +174,7 @@ pub fn snapshot(
             work_id: None,
             queue_depth,
             error_code: None,
-            observed_at: chrono::Utc::now(),
+            observed_at: squad_protocol::clock::now(),
         });
         participant.queue_depth = queue_depth;
         participant.work_id = running
@@ -326,7 +335,7 @@ pub fn snapshot(
         }) {
             let unexpired = expires.as_ref().is_none_or(|at| {
                 at.parse::<chrono::DateTime<chrono::Utc>>()
-                    .is_ok_and(|at| at > chrono::Utc::now())
+                    .is_ok_and(|at| at > squad_protocol::clock::now())
             });
             if unexpired && (kind != "crosscheck" || expires.is_some()) {
                 let plan = serde_json::from_str::<PendingPreflight>(&plan).or_else(|_| {
@@ -459,5 +468,39 @@ mod saved_count_tests {
             }
             Ok(())
         }).unwrap();
+    }
+    #[test]
+    fn saved_room_variables_reject_out_of_range_counts() {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store
+            .call(|db| {
+                db.execute_batch("PRAGMA ignore_check_constraints=ON")?;
+                for (name, bad) in [
+                    ("ROUNDS", 255),
+                    ("GRILL_ROUNDS", 0),
+                    ("CENSUS_PASSES", 255),
+                    ("NEGOTIATE_ROUNDS", 0),
+                    ("READBACK_ROUNDS", 255),
+                    ("DEBUG_ROUNDS", 255),
+                    ("TUNE_GENERATIONS", 0),
+                    ("PRD_HUMAN_REVIEW", 2),
+                ] {
+                    let original: i64 =
+                        db.query_row("SELECT value FROM vars WHERE name=?", [name], |r| r.get(0))?;
+                    db.execute(
+                        "UPDATE vars SET value=? WHERE name=?",
+                        rusqlite::params![bad, name],
+                    )?;
+                    let error =
+                        snapshot(db, &[], &BTreeMap::new(), "2026-01-01", 1_000_000).unwrap_err();
+                    assert!(error.to_string().contains(name), "{error}");
+                    db.execute(
+                        "UPDATE vars SET value=? WHERE name=?",
+                        rusqlite::params![original, name],
+                    )?;
+                }
+                Ok(())
+            })
+            .unwrap();
     }
 }

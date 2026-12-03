@@ -47,12 +47,17 @@ pub fn steps(
     goal: Option<&str>,
     words: (u32, u32),
 ) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::{Step, blinded, json_text, limited, project, schema_bytes, template};
     let m = participants.len() as u64;
     let member = constants::DEBATE_TURN_VISIBLE_TOKENS;
     let judge = constants::NEW_MODE_JUDGE_VISIBLE_TOKENS;
     let plan = blinded(plan);
-    let goal_bytes = goal.map_or_else(|| limited(judge, words.1), |g| json_text(g) + 512);
+    let goal_bytes = goal.map_or_else(
+        || limited(judge, words.1),
+        |g| json_text(g).saturating_add(512),
+    );
     let grid = project(limited(judge, words.1));
     let review = project(limited(member, words.0));
     let step = |kind,
@@ -99,7 +104,7 @@ pub fn steps(
             vec![],
             "crosscheck.inventory",
             validation::schema::<CrosscheckInventoryResponse>(),
-            goal_bytes + 512,
+            goal_bytes.saturating_add(512),
             member,
             1,
             2,
@@ -110,7 +115,7 @@ pub fn steps(
             vec![],
             "crosscheck.cell",
             validation::schema::<CrosscheckReviewResponse>(),
-            plan + grid,
+            plan.saturating_add(grid),
             member,
             1,
             2,
@@ -122,7 +127,7 @@ pub fn steps(
         vec![],
         "crosscheck.normalize.normalize_inventory",
         validation::schema::<CrosscheckNormalization>(),
-        goal_bytes + m * review,
+        goal_bytes.saturating_add(m.saturating_mul(review)),
         judge,
         1,
         3,
@@ -134,7 +139,8 @@ pub fn steps(
         participants[1..].iter().map(ToString::to_string).collect(),
         "crosscheck.audit",
         validation::schema::<CrosscheckAuditResponse>(),
-        plan + grid + m * review,
+        plan.saturating_add(grid)
+            .saturating_add(m.saturating_mul(review)),
         member,
         2,
         2,
@@ -145,7 +151,9 @@ pub fn steps(
         vec![],
         "crosscheck.rule",
         validation::schema::<CrosscheckRuling>(),
-        plan + grid + m * review + 2 * review,
+        plan.saturating_add(grid)
+            .saturating_add(m.saturating_mul(review))
+            .saturating_add(review.saturating_mul(2)),
         judge,
         1,
         3,
@@ -244,7 +252,9 @@ pub fn prepare(
     )?;
     let estimated = priced.estimated_usd;
     let reserved = priced.reserved_usd();
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let reserve = priced.reserved_micros;
     match squad_store::accounting::admit(tx, &day, reserve, daily_max) {
         Ok(()) => {}
@@ -431,7 +441,9 @@ pub fn resolve(
             tx,
             &format!("plan:{plan_id}"),
             None,
-            &chrono::Local::now().format("%Y-%m-%d").to_string(),
+            &squad_protocol::clock::local_now()
+                .format("%Y-%m-%d")
+                .to_string(),
             reserve,
             max,
         )?;

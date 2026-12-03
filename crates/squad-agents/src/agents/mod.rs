@@ -230,8 +230,10 @@ pub async fn stream_attempt(
     };
     let mut account = AttemptAccounting::new(
         grant,
-        chrono::Utc::now(),
-        chrono::Local::now().format("%Y-%m-%d").to_string(),
+        squad_protocol::clock::now(),
+        squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string(),
     );
     if grant.work.contest_id.is_some() {
         let pass = if grant.work.kind.census_composition().is_some() {
@@ -250,8 +252,12 @@ pub async fn stream_attempt(
     let authorized_deadline = grant.deadline.map(|deadline| {
         let now = tokio::time::Instant::now();
         // An unrepresentable saved deadline expires immediately, through the timeout path.
-        now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
-            .unwrap_or(now)
+        now.checked_add(
+            (deadline - squad_protocol::clock::now())
+                .to_std()
+                .unwrap_or_default(),
+        )
+        .unwrap_or(now)
     });
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
@@ -365,7 +371,7 @@ pub async fn stream_attempt(
                                         .min(constants::AGENT_QUEUE_DEPTH)
                                         as u32,
                                     error_code: None,
-                                    observed_at: chrono::Utc::now(),
+                                    observed_at: squad_protocol::clock::now(),
                                 }))
                                 .await,
                         )?;
@@ -390,7 +396,7 @@ pub async fn stream_attempt(
                             .await,
                     ) {
                         cancel.cancel();
-                        account.finish(UsageOutcome::Cancelled, chrono::Utc::now());
+                        account.finish(UsageOutcome::Cancelled, squad_protocol::clock::now());
                         account.submit(context.submit.as_ref()).await?;
                         return Err(error.into());
                     }
@@ -413,7 +419,7 @@ pub async fn stream_attempt(
             // This guard proves finish exists through the accounting awaits;
             // no other task can mutate this local Option.
             StreamEvent::Complete { .. } if finish.is_some() => {
-                account.finish(UsageOutcome::Completed, chrono::Utc::now());
+                account.finish(UsageOutcome::Completed, squad_protocol::clock::now());
                 account.submit(context.submit.as_ref()).await?;
                 if !cancel.is_cancelled() {
                     // Failure to reconcile leaves a durable unknown-cost record.
@@ -464,7 +470,7 @@ pub async fn stream_attempt(
         } else {
             UsageOutcome::Failed
         },
-        chrono::Utc::now(),
+        squad_protocol::clock::now(),
     );
     account.submit(context.submit.as_ref()).await?;
     if !cancel.is_cancelled() {
@@ -485,10 +491,12 @@ pub async fn stream_attempt(
 pub async fn abandon(context: &AgentContext, grant: &ExecutionGrant) {
     let mut account = AttemptAccounting::new(
         grant,
-        chrono::Utc::now(),
-        chrono::Local::now().format("%Y-%m-%d").to_string(),
+        squad_protocol::clock::now(),
+        squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string(),
     );
-    account.finish(UsageOutcome::Cancelled, chrono::Utc::now());
+    account.finish(UsageOutcome::Cancelled, squad_protocol::clock::now());
     let _ = account.submit(context.submit.as_ref()).await;
 }
 pub async fn failed(

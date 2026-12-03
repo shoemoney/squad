@@ -84,15 +84,23 @@ fn save(
 }
 /// Exact D79 bounds; each member is priced individually against its frozen binding.
 pub fn steps(setup: &ForecastSetup, pack: &PromptPack) -> Result<Vec<bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use bounds::*;
     let m = setup.participants.len() as u64;
     let room = limited(2048, setup.room_words);
     let bg = serde_json::to_string(&setup.background)?.len() as u64;
     let data = [
-        serde_json::to_string(&setup.question)?.len() as u64 + bg,
-        artifact(4096) + bg,
-        artifact(4096) + bg + room + (m - 1) * project(room),
-        artifact(4096) + bg + 2 * m * project(room) + 1024,
+        (serde_json::to_string(&setup.question)?.len() as u64).saturating_add(bg),
+        artifact(4096).saturating_add(bg),
+        artifact(4096)
+            .saturating_add(bg)
+            .saturating_add(room)
+            .saturating_add(m.saturating_sub(1).saturating_mul(project(room))),
+        artifact(4096)
+            .saturating_add(bg)
+            .saturating_add(m.saturating_mul(2).saturating_mul(project(room)))
+            .saturating_add(1024),
     ];
     let kinds = [
         WorkKind::ForecastFrame,
@@ -237,7 +245,9 @@ pub fn prepare(
         }),
     )?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let mut settings = priced.settings();
     settings["reservedAttempts"] = serde_json::json!(4 * participants.len() + 6);
@@ -339,7 +349,9 @@ pub fn resolve(
         state.terminal_reason =
             Some(Text::new(if expired { "expired" } else { "cancelled" }).expect("reason"));
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| invalid())?;
         squad_store::accounting::reserve(

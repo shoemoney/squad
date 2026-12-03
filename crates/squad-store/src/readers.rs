@@ -34,7 +34,7 @@ impl ScopedReaders {
                 )
                 || lease_until
                     .as_deref()
-                    .is_none_or(|until| until <= chrono::Utc::now().to_rfc3339().as_str())
+                    .is_none_or(|until| until <= squad_protocol::clock::now().to_rfc3339().as_str())
             {
                 return Err(ReaderError::StaleWork);
             }
@@ -130,7 +130,7 @@ impl HistoryReader for ScopedReaders {
                 if epoch != current
                     || lease_owner
                         != serde_json::to_string(owner).map_err(|_| ReaderError::Forbidden)?
-                    || lease_until <= chrono::Utc::now().to_rfc3339()
+                    || lease_until <= squad_protocol::clock::now().to_rfc3339()
                 {
                     return Err(ReaderError::StaleWork);
                 }
@@ -250,13 +250,13 @@ impl WorkReader for ScopedReaders {
             let work = record.executable.ok_or(ReaderError::NotRunnable)?;
             if work.kind.census_composition().is_some() {
                 let (fence,epoch):(i64,i64)=db.query_row("SELECT lease_fence,epoch FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|ReaderError::StaleWork)?;
-                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
+                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,squad_protocol::clock::now()).map_err(|_|ReaderError::StaleWork)?;
                 return crate::census::input(db,id).map_err(map_error);
             }
             let mut values = std::collections::BTreeMap::new();
             if work.kind.grill_composition().is_some(){
                 let (fence,epoch):(i64,i64)=db.query_row("SELECT lease_fence,epoch FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|_|ReaderError::StaleWork)?;
-                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,chrono::Utc::now()).map_err(|_|ReaderError::StaleWork)?;
+                crate::work::check_fence(db,id,owner,work.attempt,u64::try_from(fence).map_err(|_| ReaderError::StaleWork)?,u64::try_from(epoch).map_err(|_| ReaderError::StaleWork)?,squad_protocol::clock::now()).map_err(|_|ReaderError::StaleWork)?;
                 let contest=work.contest_id.ok_or(ReaderError::Forbidden)?;
                 let state=crate::grill::state(db,contest).map_err(map_error)?;
                 if state.state.is_terminal(){return Err(ReaderError::StaleWork);}
@@ -268,7 +268,7 @@ impl WorkReader for ScopedReaders {
             }
             if matches!(work.kind, WorkKind::CrosscheckInventory | WorkKind::CrosscheckCell | WorkKind::CrosscheckAudit | WorkKind::CrosscheckGoal | WorkKind::CrosscheckNormalize | WorkKind::CrosscheckRule) {
                 let state=crate::crosscheck::state(db,work.contest_id.ok_or(ReaderError::Forbidden)?).map_err(map_error)?;
-                let valid:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=? AND lease_owner=? AND lease_until>?)",rusqlite::params![id.to_string(),serde_json::to_string(owner).map_err(|_|ReaderError::Forbidden)?,chrono::Utc::now().to_rfc3339()],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
+                let valid:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE work_id=? AND lease_owner=? AND lease_until>?)",rusqlite::params![id.to_string(),serde_json::to_string(owner).map_err(|_|ReaderError::Forbidden)?,squad_protocol::clock::now().to_rfc3339()],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
                 if state.status.is_terminal() || state.step_id!=work.step_id || !valid {return Err(ReaderError::StaleWork);}
 
                 let material: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",rusqlite::params![work.contest_id.ok_or(ReaderError::Forbidden)?.to_string(),format!("crosscheck.input:{}",id)],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;

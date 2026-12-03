@@ -26,7 +26,7 @@ impl Router {
                     break;
                 }
                 let blocked=self.store.call(move|db|{
-                    let expired:bool=db.query_row("SELECT expires_at<=? AND json_extract(state_json,'$.state')='PREFLIGHT' FROM contests WHERE contest_id=?",params![chrono::Utc::now().to_rfc3339(),id.to_string()],|r|r.get(0))?;
+                    let expired:bool=db.query_row("SELECT expires_at<=? AND json_extract(state_json,'$.state')='PREFLIGHT' FROM contests WHERE contest_id=?",params![squad_protocol::clock::now().to_rfc3339(),id.to_string()],|r|r.get(0))?;
                     let daily:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND status='failed' AND json_extract(error_json,'$.code')='DAILY_MAX_REACHED')",[id.to_string()],|r|r.get(0))?;Ok(expired||daily)
                 })?;
                 if blocked {

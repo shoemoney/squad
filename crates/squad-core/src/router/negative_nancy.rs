@@ -64,21 +64,43 @@ pub fn steps(
     setup: &NegativeNancySetup,
     _words: u32,
 ) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     // Provider inputs carry one bounded digest per reason. Full member/round
     // provenance stays in the report rather than growing every later prompt.
-    let base = json_text(&setup.original_question) + json_text(&setup.scope) + 4096;
+    let base = json_text(&setup.original_question)
+        .saturating_add(json_text(&setup.scope))
+        .saturating_add(4096);
     // JSON can double quote/backslash bytes; fixed keys, severity and an R720 id
     // fit in the additional 96 bytes per digest.
-    let digest = 2 * (REASON_TITLE_BYTES + REASON_EVIDENCE_BYTES) as u64 + 96;
-    let attack_digest = 2 * REASON_TITLE_BYTES as u64 + 96;
+    let digest = (REASON_TITLE_BYTES.saturating_add(REASON_EVIDENCE_BYTES) as u64)
+        .saturating_mul(2)
+        .saturating_add(96);
+    let attack_digest = (REASON_TITLE_BYTES as u64)
+        .saturating_mul(2)
+        .saturating_add(96);
     let m = setup.participants.len() as u64;
     let attack_data = base
-        + (2 * u64::from(setup.rounds) - 1) * m * 6 * attack_digest
-        + json_text(&setup.target).max(project(artifact(
+        .saturating_add(
+            u64::from(setup.rounds)
+                .saturating_mul(2)
+                .saturating_sub(1)
+                .saturating_mul(m)
+                .saturating_mul(6)
+                .saturating_mul(attack_digest),
+        )
+        .saturating_add(json_text(&setup.target).max(project(artifact(
             constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
-        )));
-    let revision_data = base + json_text(&setup.target) + u64::from(setup.rounds) * m * 6 * digest;
+        ))));
+    let revision_data = base
+        .saturating_add(json_text(&setup.target))
+        .saturating_add(
+            u64::from(setup.rounds)
+                .saturating_mul(m)
+                .saturating_mul(6)
+                .saturating_mul(digest),
+        );
     let mut out = vec![];
     for n in &setup.participants {
         out.push(Step {
@@ -92,7 +114,7 @@ pub fn steps(
             ),
             data: attack_data,
             visible: ATTACK_TOKENS,
-            calls: 2 * u32::from(setup.rounds),
+            calls: u32::from(setup.rounds).saturating_mul(2),
             attempts: 2,
         });
     }
@@ -218,7 +240,9 @@ pub fn prepare(
         .map_err(|_| invalid())?;
     let words = a.config.map_or(1200, |c| c.prompts.limits.plan_words);
     let priced = super::bounds::price(tx, a.bindings, &steps(&pack, &setup, words)?)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     squad_store::accounting::admit(tx, &day, priced.reserved_micros, a.daily_max)?;
     let spend = squad_store::accounting::daily(tx, &day)?;
     let mut prompts = serde_json::Map::new();
@@ -349,7 +373,9 @@ pub fn prepare(
     Ok(g.accepted(id))
 }
 fn reserve(tx: &Connection, p: &ContestPreflight) -> Result<()> {
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let key = format!("plan:{}", p.plan_id);
     let amount = squad_store::accounting::reservation_micros(p.estimate.reserved_usd)
         .map_err(|_| invalid())?;
@@ -891,7 +917,7 @@ pub fn needs_advance(db: &Connection, c: ContestId) -> Result<bool> {
         return Ok(false);
     }
     if s.state == NegativeNancyStatus::Preflight {
-        return Ok(chrono::Utc::now() >= plan(db, c)?.expires_at);
+        return Ok(squad_protocol::clock::now() >= plan(db, c)?.expires_at);
     }
     let setup = squad_store::negative_nancy::setup(db, c)?;
     let needs_hold:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND step_id IS NULL AND status='queued' AND held_by_contest_id IS NULL AND trigger_event_seq>(SELECT MIN(e.seq) FROM events e JOIN contest_events ce ON ce.event_seq=e.seq WHERE ce.contest_id=? AND e.kind='user.message') AND target IN (SELECT value FROM json_each(?)))",params![c.to_string(),serde_json::to_string(&setup.participants)?],|r|r.get(0))?;

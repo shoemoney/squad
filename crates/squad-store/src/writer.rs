@@ -52,6 +52,7 @@ impl Store {
         Self::connect(path, lock).map_err(|error| error.at_path(path))
     }
     fn connect(path: &std::path::Path, lock: Option<crate::room_lock::RoomLock>) -> Result<Self> {
+        crate::error::checked_now()?;
         let mut connection = crate::open(path)?;
         crate::schema::migrate(&mut connection)?;
         connection.execute_batch("INSERT OR IGNORE INTO room_meta VALUES ('main',2,1,1,1,NULL); INSERT OR IGNORE INTO vars(name,value) VALUES ('ROUNDS',10),('GRILL_ROUNDS',2),('CENSUS_PASSES',2);")?;
@@ -125,7 +126,8 @@ impl Store {
         let (sender, receiver) = mpsc::sync_channel(1);
         self.sender
             .send(Message::Job(Box::new(move |connection| {
-                let _ = sender.send(job(connection));
+                let result = crate::error::checked_now().and_then(|_| job(connection));
+                let _ = sender.send(result);
             })))
             .map_err(|_| StoreError::Unavailable)?;
         receiver

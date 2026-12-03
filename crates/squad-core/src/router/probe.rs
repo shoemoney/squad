@@ -64,14 +64,16 @@ pub fn steps(
     setup: &ProbeSetup,
     words: (u32, u32),
 ) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::{Step, blinded, limited, project, schema_bytes, template};
     let m = setup.participants.len() as u64;
     let member = constants::DEBATE_TURN_VISIBLE_TOKENS;
     let judge = constants::FINAL_JUDGE_VISIBLE_TOKENS;
-    let brief = blinded(setup.brief.observation.as_str()) + 512;
+    let brief = blinded(setup.brief.observation.as_str()).saturating_add(512);
     let contribution = project(limited(member, words.0));
-    let contributions = m * contribution;
-    let rows = (m / 2) * contribution;
+    let contributions = m.saturating_mul(contribution);
+    let rows = (m / 2).saturating_mul(contribution);
     let mut out = vec![];
     let mut push =
         |kind, target: &str, composition: &str, schema, data, visible, attempts| -> Result<()> {
@@ -105,7 +107,7 @@ pub fn steps(
                 nick.as_str(),
                 "probe.predict",
                 validation::schema::<ProbePrediction>(),
-                brief + contributions,
+                brief.saturating_add(contributions),
                 member,
                 2,
             )?;
@@ -126,7 +128,7 @@ pub fn steps(
         "judge",
         "probe.report",
         validation::schema::<ProbeReport>(),
-        brief + contributions + rows,
+        brief.saturating_add(contributions).saturating_add(rows),
         judge,
         3,
     )?;
@@ -209,7 +211,9 @@ pub fn prepare(
     })?;
     let nominal = priced.estimated_usd;
     let worst = priced.reserved_usd();
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let reserve = priced.reserved_micros;
     if let Err(
         StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
@@ -364,7 +368,9 @@ pub fn prepare(
     Ok(group.accepted(id))
 }
 fn reserve_plan(tx: &Connection, plan: &ProbePreflight, max: i64) -> Result<()> {
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let key = format!("plan:{}", plan.base.plan_id);
     let amount = squad_store::accounting::reservation_micros(plan.base.estimate.reserved_usd)
         .map_err(|_| invalid())?;

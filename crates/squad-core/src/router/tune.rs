@@ -68,6 +68,8 @@ pub fn steps(
     setup: &TuneSetup,
     room_words: u32,
 ) -> Result<Vec<super::bounds::Step>> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let m = setup.participants.len() as u32;
     let g = u32::from(setup.generations);
@@ -77,34 +79,39 @@ pub fn steps(
     let task = json_text(&setup.task);
     let prompt = limited(v4, setup.length_budget as u32);
     let table = [
-        (WorkKind::TuneCases, m, 2, v2, original + task),
+        (WorkKind::TuneCases, m, 2, v2, original.saturating_add(task)),
         (
             WorkKind::TuneFreeze,
             1,
             3,
             v2,
-            blinded(&setup.prompt) + task + u64::from(m) * project(limited(v2, room_words)),
+            blinded(&setup.prompt)
+                .saturating_add(task)
+                .saturating_add(u64::from(m).saturating_mul(project(limited(v2, room_words)))),
         ),
         (
             WorkKind::TuneExecute,
-            9 * g + 12,
+            g.saturating_mul(9).saturating_add(12),
             2,
             1024,
-            prompt + limited(v2, 150),
+            prompt.saturating_add(limited(v2, 150)),
         ),
         (
             WorkKind::TuneScore,
-            g + 2,
+            g.saturating_add(2),
             3,
             v2,
-            task + 4 * limited(v2, 50) + 3 * limited(v2, 250) + 15 * artifact(1024),
+            task.saturating_add(limited(v2, 50).saturating_mul(4))
+                .saturating_add(limited(v2, 250).saturating_mul(3))
+                .saturating_add(artifact(1024).saturating_mul(15)),
         ),
         (
             WorkKind::TuneMutate,
-            3 * g,
+            g.saturating_mul(3),
             2,
             v4,
-            task + prompt + 3 * limited(v2, 100),
+            task.saturating_add(prompt)
+                .saturating_add(limited(v2, 100).saturating_mul(3)),
         ),
     ];
     let mut out = vec![];
@@ -227,7 +234,9 @@ pub fn prepare(
     let mut bindings = admission.bindings.clone();
     bindings.insert("executor".into(), setup.executor.clone());
     let priced = super::bounds::price(tx, &bindings, &steps(&pack, &setup, room_words)?)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     squad_store::accounting::admit(tx, &day, priced.reserved_micros, admission.daily_max)?;
     let spend = squad_store::accounting::daily(tx, &day)?;
     let mut prompts = serde_json::Map::new();
@@ -399,7 +408,9 @@ pub fn prepare(
 }
 fn reserve(db: &Connection, p: &ContestPreflight, max: i64) -> Result<()> {
     let key = format!("plan:{}", p.plan_id);
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     squad_store::accounting::reserve(
         db,
         &key,
@@ -598,7 +609,7 @@ pub fn ready(db: &Connection, contest: ContestId) -> Result<bool> {
         return Ok(false);
     }
     if s.state == TuneStatus::Preflight {
-        return Ok(chrono::Utc::now() >= plan(db, contest)?.expires_at);
+        return Ok(squad_protocol::clock::now() >= plan(db, contest)?.expires_at);
     }
     if let Some(step) = s.step_id {
         let pending:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE step_id=? AND (status='running' OR (status='queued' AND attempt<CASE WHEN kind IN ('tune.freeze','tune.score') THEN 3 ELSE 2 END)))",[step.to_string()],|r|r.get(0))?;
@@ -1644,7 +1655,8 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
     let p = plan(tx, s.contest_id)?;
     let mut calls: BTreeMap<&str, u64> = BTreeMap::new();
     let mut add = |k: &'static str, n: u64| {
-        *calls.entry(k).or_default() += n;
+        let count = calls.entry(k).or_default();
+        *count = count.saturating_add(n);
     };
     let g = u64::from(run.setup.generations);
     let current = u64::from(run.generation);
@@ -1654,12 +1666,12 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
         .as_ref()
         .map_or((3, 3), |x| (x.train.len() as u64, x.holdout.len() as u64));
     let future_generations = |add: &mut dyn FnMut(&'static str, u64), n: u64| {
-        add("tune.mutate", 3 * n);
-        add("tune.execute", 3 * n * t);
+        add("tune.mutate", n.saturating_mul(3));
+        add("tune.execute", n.saturating_mul(3).saturating_mul(t));
         add("tune.score", n);
     };
     let holdout = |add: &mut dyn FnMut(&'static str, u64)| {
-        add("tune.execute", 3 * h);
+        add("tune.execute", h.saturating_mul(3));
         add("tune.score", 1);
     };
     match s.state {
@@ -1673,7 +1685,7 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
             holdout(&mut add);
         }
         TuneStatus::Mutating => {
-            add("tune.execute", 3 * t);
+            add("tune.execute", t.saturating_mul(3));
             add("tune.score", 1);
             future_generations(&mut add, remaining);
             holdout(&mut add);
@@ -1690,7 +1702,7 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
                     if squad_store::tune::execution(tx, s.contest_id, &candidate.id, &case.label)?
                         .is_none()
                     {
-                        missing += 1;
+                        missing = missing.saturating_add(1);
                     }
                 }
             }
@@ -1714,7 +1726,7 @@ fn resize_reservation(tx: &Connection, s: &TuneState, run: &TuneRun) -> Result<(
                     if squad_store::tune::execution(tx, s.contest_id, candidate, &case.label)?
                         .is_none()
                     {
-                        missing += 1;
+                        missing = missing.saturating_add(1);
                     }
                 }
             }

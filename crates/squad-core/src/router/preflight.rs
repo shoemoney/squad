@@ -24,7 +24,9 @@ pub fn propose(
     if judge_only != plan.judge_only {
         return Err(super::debates::invalid());
     }
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let spend = squad_store::accounting::daily(tx, &day)?;
     let used = spend.spent_micros.saturating_add(spend.reserved_micros);
     let needed =
@@ -253,7 +255,9 @@ pub fn resolve(
             .ok_or_else(super::debates::invalid)?;
         let amount = squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)
             .map_err(|_| super::debates::invalid())?;
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         squad_store::accounting::reserve(tx, &format!("plan:{plan_id}"), None, &day, amount, max)?;
         tx.execute(
             "UPDATE reservations SET plan_id=?,contest_id=?,debate_id=? WHERE reservation_id=?",

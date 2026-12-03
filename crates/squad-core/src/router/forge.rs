@@ -84,9 +84,13 @@ pub fn steps(
     templates: &[u64],
     words: (u32, u32),
 ) -> Vec<super::bounds::Step> {
+    // Unrepresentable byte/count bounds deliberately overprice the request;
+    // bounds::price returns a context or budget refusal before dispatch.
     use super::bounds::*;
     let m = participants.len() as u64;
-    let base = blinded(brief) + blinded(constraints) + 512;
+    let base = blinded(brief)
+        .saturating_add(blinded(constraints))
+        .saturating_add(512);
     let draft = project(limited(4096, words.1));
     let notes = project(limited(2048, words.0));
     let make = |kind: WorkKind,
@@ -122,7 +126,7 @@ pub fn steps(
             WorkKind::ForgeRank,
             n.to_string(),
             1,
-            base + (m - 1) * draft,
+            base.saturating_add(m.saturating_sub(1).saturating_mul(draft)),
             1,
             2,
             vec![],
@@ -132,7 +136,8 @@ pub fn steps(
         WorkKind::ForgeFuse,
         participants[0].to_string(),
         2,
-        base + m * draft + m * notes,
+        base.saturating_add(m.saturating_mul(draft))
+            .saturating_add(m.saturating_mul(notes)),
         2,
         2,
         participants
@@ -145,7 +150,7 @@ pub fn steps(
         WorkKind::ForgeJudge,
         "judge".into(),
         3,
-        base + 3 * draft,
+        base.saturating_add(draft.saturating_mul(3)),
         1,
         3,
         vec![],
@@ -262,7 +267,9 @@ pub fn prepare(
         }),
     )?;
     super::variables::apply(tx, g, id, &input.variable_updates)?;
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = squad_protocol::clock::local_now()
+        .format("%Y-%m-%d")
+        .to_string();
     let daily = squad_store::accounting::daily(tx, &day)?;
     let mut settings = priced.settings();
     settings["reservedAttempts"] = json!(4 * participants.len() + 7);
@@ -366,7 +373,9 @@ pub fn resolve(
                 .expect("literal"),
         );
     } else {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         squad_store::accounting::reserve(
             tx,
             &format!("plan:{p}"),

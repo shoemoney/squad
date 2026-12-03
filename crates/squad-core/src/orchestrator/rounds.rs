@@ -180,7 +180,7 @@ pub fn engine_attempt(state: &AttemptState) -> AttemptDecision {
 pub fn retry(state: &AttemptState, next_attempt: u32) -> Result<Work, ErrorCode> {
     let decision = attempt(
         state,
-        state.deadline.unwrap_or_else(chrono::Utc::now),
+        state.deadline.unwrap_or_else(squad_protocol::clock::now),
         false,
     );
     if !matches!(decision, AttemptDecision::Retry { next_attempt: n, .. } if n == next_attempt) {

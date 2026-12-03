@@ -232,7 +232,9 @@ pub fn run(
         let limit = config
             .as_ref()
             .map_or(150.0, |config| config.budget.daily_max_usd);
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = squad_protocol::clock::local_now()
+            .format("%Y-%m-%d")
+            .to_string();
         for check in [
             squad_cli::diagnostics::integrity(path),
             squad_cli::diagnostics::accounting(path, &day, limit),
@@ -370,10 +372,19 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
         let mut fix = "check connectivity and OPENROUTER_BASE_URL; rerun squad doctor --online.";
         let check_failed = match result {
             Ok(response) if response.status().is_success() => {
-                match response.json::<serde_json::Value>().await {
-                    Ok(value) if value.get("data").is_some() => {
+                match squad_agents::openrouter::bounded_json(response).await {
+                    Ok(value)
+                        if value
+                            .get("data")
+                            .is_some_and(|data| data.is_array() || data.is_object()) =>
+                    {
                         let _ = writeln!(text, "{label}: PASS");
                         false
+                    }
+                    Err(error) => {
+                        let _ =
+                            writeln!(text, "{label}: FAIL - invalid endpoint response ({error})");
+                        true
                     }
                     _ => {
                         let _ = writeln!(text, "{label}: FAIL - invalid endpoint response");

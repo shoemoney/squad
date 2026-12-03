@@ -169,10 +169,10 @@ impl Router {
                 let ready=self.store.call(move|db|{
                     let s=squad_store::tournaments::state(db,contest)?;
                     Ok(match s.state {
-                        TournamentStatus::Preflight=>db.query_row("SELECT expires_at<=? FROM contests WHERE contest_id=?",params![chrono::Utc::now().to_rfc3339(),contest.to_string()],|r|r.get(0))?,
+                        TournamentStatus::Preflight=>db.query_row("SELECT expires_at<=? FROM contests WHERE contest_id=?",params![squad_protocol::clock::now().to_rfc3339(),contest.to_string()],|r|r.get(0))?,
                         TournamentStatus::WaitingForEntrants=>!s.survivors.iter().any(|n|db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND contest_id IS NULL AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get::<_,bool>(0)).unwrap_or(true)),
                         TournamentStatus::Answering|TournamentStatus::Judging=>{
-                            let pending:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND (status='running' OR (status='queued' AND attempt<CASE kind WHEN 'judge.tournament' THEN 3 ELSE 2 END)) AND (execution_deadline IS NULL OR execution_deadline>?))",params![contest.to_string(),s.round,s.replay,chrono::Utc::now().to_rfc3339()],|r|r.get(0))?;
+                            let pending:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND (status='running' OR (status='queued' AND attempt<CASE kind WHEN 'judge.tournament' THEN 3 ELSE 2 END)) AND (execution_deadline IS NULL OR execution_deadline>?))",params![contest.to_string(),s.round,s.replay,squad_protocol::clock::now().to_rfc3339()],|r|r.get(0))?;
                             !pending
                         },_=>false
                     })
