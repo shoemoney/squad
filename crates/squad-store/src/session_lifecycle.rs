@@ -3,7 +3,10 @@
 use rusqlite::Connection;
 
 pub fn rename(db: &Connection, name: &str) -> rusqlite::Result<()> {
-    if name.trim().is_empty() || name.chars().any(char::is_control) || name.chars().count() > 256 {
+    if name.trim().is_empty()
+        || name.chars().any(char::is_control)
+        || name.trim().chars().count() > 256
+    {
         return Err(rusqlite::Error::InvalidParameterName(
             "Session name must contain 1 to 256 characters and no control characters".into(),
         ));
