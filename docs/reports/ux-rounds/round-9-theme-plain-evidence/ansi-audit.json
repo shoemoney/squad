@@ -6,6 +6,10 @@
     "minimum_explicit_text_contrast": 6.9897911397613814,
     "bold_pairs": [
       [
+        "000000",
+        "ffffff"
+      ],
+      [
         "ffd23f",
         "000000"
       ]
@@ -34,8 +38,8 @@
     "minimum_explicit_text_contrast": 6.9897911397613814,
     "bold_pairs": [
       [
-        "ffd23f",
-        "000000"
+        "000000",
+        "ffffff"
       ]
     ]
   },
@@ -57,6 +61,10 @@
     "inherited_text_cells": 0,
     "minimum_explicit_text_contrast": 6.9897911397613814,
     "bold_pairs": [
+      [
+        "000000",
+        "ffffff"
+      ],
       [
         "ffd23f",
         "000000"
@@ -81,19 +89,19 @@
   },
   {
     "capture": "after/dark-on-light/007-decision.ansi",
-    "text_cells": 345,
+    "text_cells": 348,
     "inherited_text_cells": 0,
     "minimum_explicit_text_contrast": 6.9897911397613814,
     "bold_pairs": [
       [
-        "ffd23f",
-        "000000"
+        "000000",
+        "ffffff"
       ]
     ]
   },
   {
     "capture": "after/dark-on-light/009-reader.ansi",
-    "text_cells": 577,
+    "text_cells": 598,
     "inherited_text_cells": 0,
     "minimum_explicit_text_contrast": 21.0,
     "bold_pairs": [
@@ -112,6 +120,10 @@
       [
         "8a5600",
         "ffffff"
+      ],
+      [
+        "ffffff",
+        "000000"
       ]
     ]
   },
@@ -133,19 +145,19 @@
   },
   {
     "capture": "after/light-on-dark/007-decision.ansi",
-    "text_cells": 345,
+    "text_cells": 348,
     "inherited_text_cells": 0,
-    "minimum_explicit_text_contrast": 6.155162664852463,
+    "minimum_explicit_text_contrast": 7.004729208035935,
     "bold_pairs": [
       [
-        "8a5600",
-        "ffffff"
+        "ffffff",
+        "000000"
       ]
     ]
   },
   {
     "capture": "after/light-on-dark/009-reader.ansi",
-    "text_cells": 577,
+    "text_cells": 598,
     "inherited_text_cells": 0,
     "minimum_explicit_text_contrast": 21.0,
     "bold_pairs": [
@@ -164,6 +176,10 @@
       [
         "8a5600",
         "ffffff"
+      ],
+      [
+        "ffffff",
+        "000000"
       ]
     ]
   },
@@ -187,11 +203,11 @@
     "capture": "after/light-on-light/007-decision.ansi",
     "text_cells": 345,
     "inherited_text_cells": 0,
-    "minimum_explicit_text_contrast": 6.155162664852463,
+    "minimum_explicit_text_contrast": 7.004729208035935,
     "bold_pairs": [
       [
-        "8a5600",
-        "ffffff"
+        "ffffff",
+        "000000"
       ]
     ]
   },
@@ -233,8 +249,8 @@
   },
   {
     "capture": "after/mono-on-dark/007-decision.ansi",
-    "text_cells": 345,
-    "inherited_text_cells": 345,
+    "text_cells": 348,
+    "inherited_text_cells": 348,
     "minimum_explicit_text_contrast": null,
     "bold_pairs": [
       [
@@ -245,8 +261,8 @@
   },
   {
     "capture": "after/mono-on-dark/009-reader.ansi",
-    "text_cells": 577,
-    "inherited_text_cells": 577,
+    "text_cells": 598,
+    "inherited_text_cells": 598,
     "minimum_explicit_text_contrast": null,
     "bold_pairs": [
       [

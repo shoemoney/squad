@@ -2,7 +2,7 @@
 
 Dark and Light now use the same contrast-aware palette mapping as the 16 editor themes. Every public Theme style sets both foreground and background. Truecolor black/white endpoints use RGB values, including reader headings, so Terminal's default and bold colors do not supply their color. The final frame pass resolves cached Markdown, syntax and widget styles onto the active palette. Layout, Markdown structure and saved result writers are unchanged.
 
-Mono and NO_COLOR deliberately inherit both terminal colors together. That is the only default-color allowance: the user's monochrome terminal pair is preserved, with weight, slant and textual markers conveying state. It cannot receive a numerical contrast guarantee without knowing the user's terminal colors. Selected rows retain `>` in guided and expert menus across all 19 themes and NO_COLOR; colored selection has an explicit contrast-checked pair.
+Mono and NO_COLOR deliberately inherit both terminal colors together. That is the only default-color allowance: the user's monochrome terminal pair is preserved, with weight, slant and textual markers conveying state. It cannot receive a numerical contrast guarantee without knowing the user's terminal colors. Selected rows retain `>` in guided and expert menus across all 19 themes and NO_COLOR; both menu styles use the shared contrast-checked selection pair. Reverse remains the pre-composition row-selection signal, with an explicit inverse pair, and final composition emits the selected pair.
 
 The new semantic-style guard covers all 19 themes at truecolor, indexed-256, ANSI-16 and NO_COLOR. It checks every semantic foreground/background pair, all 12 member slots and the user author. Body and secondary text require 4.5:1; bold labels and borders require at least 3:1. Ordinary semantic text is held to 4.5:1 even where bold would allow 3:1. Every colored style must have two non-default channels; Mono must have exactly the inherited pair. Existing emitted-palette repair already keeps the editor themes above their thresholds, including after quantization. The original themes now share that repair.
 
@@ -39,9 +39,9 @@ The synthetic provider must be beside the binary at `examples/mock_openrouter`. 
 
 The targeted palette, rendered-frame and semantic-pair tests passed. The initial CLI check caught missing help examples on the new modes command; examples were added. The original-theme snapshot diff was inspected before regeneration: colored backgrounds and ordinary text become explicit; colored reverse selection becomes an explicit pair. Mono/NO_COLOR rendered snapshots are unchanged.
 
-Merged `origin/integration/v0.9.0-rc1` at `185f999906736066b93f03e3f3150814e449c85c` before the final gate. Application capture source is `8eeccef6`; later commits retain evidence/reporting only.
+Merged `origin/integration/v0.9.0-rc1` at `185f999906736066b93f03e3f3150814e449c85c` before the final gate. The final gate source is `129207c8522c0e9c3f143f24fca7816900775444`. The regression test also checks that every built-in, including Mono, can be inherited by a custom theme without unresolved colors.
 
-Final workspace gate: pending. The exact invocation is:
+Earlier validation found a selection-signal regression in the unchanged setup test; the reverse signal was restored with explicit colors, and that test passes. The strengthened menu guard also found the expert menu using an accent instead of the selected pair; it now shares the selected style. The snapshot delta was read before regeneration, including the restored explicit selection bar. A superseded broad run also encountered one macOS `openpty` allocation failure and two headless retry fixture timeouts. All test deadlines remain unchanged. The final full gate runs every test with `RUST_TEST_THREADS=4` to bound simultaneous fixture work, alongside `CARGO_BUILD_JOBS=8`. Final workspace gate: pending. The exact invocation is:
 
 ```sh
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c \
