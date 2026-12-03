@@ -73,6 +73,14 @@ class Contract(unittest.TestCase):
             self.assertIn(':/input:ro', invocation)
             self.assertIn('runuser -u verifier', invocation)
 
+    def test_suite_cannot_substitute_a_developer_binary(self):
+        binary = Path('/installed/squad')
+        verify.check_candidate({'binary': str(binary), 'binarySha256': 'expected'}, binary, 'expected')
+        for raw in ({'binary': '/target/debug/squad', 'binarySha256': 'expected'},
+                    {'manifest': {'binary': str(binary), 'binary_sha256': 'different'}}, {}):
+            with self.assertRaises(RuntimeError):
+                verify.check_candidate(raw, binary, 'expected')
+
 
 if __name__ == '__main__':
     unittest.main()

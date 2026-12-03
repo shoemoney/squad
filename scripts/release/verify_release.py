@@ -68,6 +68,14 @@ def exact_version(output, tag):
     return bool(match and match.group(1) == tag[1:])
 
 
+def check_candidate(raw, binary, sha256):
+    manifest = raw.get('manifest', {})
+    reported_path = raw.get('binary') or manifest.get('binary')
+    reported_hash = raw.get('binarySha256') or manifest.get('binary_sha256')
+    if not reported_path or Path(reported_path).resolve() != binary.resolve() or reported_hash != sha256:
+        raise RuntimeError('Suite did not attest the installed candidate path and SHA-256; refusing substitute or missing evidence')
+
+
 def normalize(raw, inventory):
     """Keep all source rows, including rows omitted by prerequisite failures."""
     features = raw.get('features', {})
@@ -399,12 +407,17 @@ class Verification:
                 dest = self.report / 'tui/results.json'
             old = self.data['suites'][name]
             try:
+                if digest(self.bin) != self.data['binary_sha256']:
+                    raise RuntimeError('Installed binary changed before suite execution')
                 rc = self.run(cmd, 'suite-' + name + '.log', suiteenv, cwd=tree, timeout=2100)
                 raw = json.loads(dest.read_text()) if dest.is_file() else {}
+                if raw:
+                    check_candidate(raw, self.bin, self.data['binary_sha256'])
                 if name == 'cli' and isinstance(raw.get('features'), list):
                     raw['features'] = [r for r in raw['features'] if r.get('area') == 'cli']
                 row = normalize(raw, old['rows'])
                 row.update(exit_code=rc, source_ref=old['source_ref'], source_sha=old['source_sha'],
+                           candidate_sha256=self.data['binary_sha256'] if raw else None,
                            detail='See suite-' + name + '.log and raw JSON; absent rows are NOT_RUN')
                 if rc and row['status'] == 'PASS':
                     row['status'] = 'FAIL'
@@ -415,6 +428,14 @@ class Verification:
                 self.data['suites'][name] = row
             except Exception as e:
                 old.update(status='FAIL', detail=str(e))
+            finally:
+                after = digest(self.bin) if self.bin.is_file() else None
+                self.data['suites'][name]['installed_sha256_after'] = after
+                if after != self.data['binary_sha256']:
+                    self.data['suites'][name].update(status='FAIL', detail='Installed binary changed or disappeared during suite')
+                    self.check('binary-integrity-' + name, 'FAIL', 'Installed candidate changed; refusing further execution')
+                    break
+                self.check('binary-integrity-' + name, 'PASS', after)
             write_report(self.report, dict(self.data, verdict='INCOMPLETE'))
 
     def offline(self, fixture):
@@ -546,7 +567,8 @@ class Verification:
         suites = self.data['suites']
         passed = (all(c['status'] in ('PASS', 'needs dev build') for c in checks.values()) and
                   len(suites) == 3 and all(s['status'] in ('PASS', 'needs dev build') for s in suites.values()))
-        self.data['verdict'] = 'PASS_WITH_DEV_LIMITATIONS' if passed and any(s['status'] == 'needs dev build' for s in suites.values()) else 'PASS' if passed else 'FAIL'
+        limited = any(r['status'] == 'needs dev build' for r in [*checks.values(), *suites.values()])
+        self.data['verdict'] = 'PASS_WITH_DEV_LIMITATIONS' if passed and limited else 'PASS' if passed else 'FAIL'
         write_report(self.report, self.data)
         print(f"Report: {self.report / 'REPORT.md'}\nOverall: {self.data['verdict']}", flush=True)
         return 0 if passed else 1
@@ -578,7 +600,8 @@ def container_run(args, report):
     if not (report / 'summary.json').exists():
         summary = dict(schema_version=1, tag=args.tag, method=args.method, platform='linux/amd64 Docker',
                        verdict='FAIL', checks={'container': dict(status='FAIL', detail=f'container setup exited {rc}')},
-                       suites={}, limitations=['Container setup failed before product verification.'])
+                       suites={name: dict(normalize({}, ['harness-' + name + '-inventory']), detail='Container setup failed before suite execution') for name in SUITES},
+                       limitations=['Container setup failed before product verification.'])
         write_report(report, summary)
     return rc or (0 if json.loads((report / 'summary.json').read_text())['verdict'].startswith('PASS') else 1)
 
@@ -597,7 +620,9 @@ def main(argv=None):
         if not docker_ok:
             write_report(report, dict(schema_version=1, tag=args.tag, method=args.method, platform='linux/amd64 Docker',
                                      verdict='FAIL', checks={'docker': dict(status='FAIL', detail='Docker daemon unavailable; no service was started')},
-                                     suites={}, limitations=['Run natively on a Linux x86_64 host.']))
+                                     suites={name: dict(normalize({}, ['harness-' + name + '-inventory']), detail='Docker daemon unavailable; suite not executed') for name in SUITES},
+                                     limitations=['Run natively on a Linux x86_64 host.']))
+            print('Docker daemon unavailable. Report: ' + str(report / 'REPORT.md'), file=sys.stderr)
             return 1
         return container_run(args, report)
     return Verification(args, report).execute()

@@ -12,7 +12,7 @@ Python 3.9+, Git, curl, system tar, and Bash. The TUI harness additionally needs
 
 ```bash
 python3 -m venv .release-tools
-.release-tools/bin/pip install pyte==0.8.2 pillow==12.3.0
+PIP_CACHE_DIR="$PWD/.release-tools/pip-cache" .release-tools/bin/pip install pyte==0.8.2 pillow==12.3.0
 export PATH="$PWD/.release-tools/bin:$PATH"
 ```
 
