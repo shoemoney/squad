@@ -74,6 +74,9 @@ async def oauth_case(m):
             m.NEGATIVE_CHECKS.append({'item':label,'seed':SEED,'observedRefusal':needle,'entryCleaned':True})
         try:
             async with m.Provider() as provider:
+                await refused_entry(provider,'missing-ca-file','could not read MCP OAuth CA file',**options(home/'missing.pem'))
+                malformed=home/'malformed.pem';malformed.write_text('seeded invalid PEM '+str(rng.randrange(10000)))
+                await refused_entry(provider,'malformed-ca-file','invalid MCP OAuth CA file',**options(malformed))
                 await refused_entry(provider,'untrusted-ca','could not fetch MCP OAuth provider metadata',**options(wrong_ca))
                 state['metadataIssuer']=issuer+'/wrong-'+str(rng.randrange(10000))
                 await refused_entry(provider,'wrong-discovery-issuer','issuer did not match configured issuer',**options())

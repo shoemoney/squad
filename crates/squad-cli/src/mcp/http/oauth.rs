@@ -70,9 +70,14 @@ impl Verifier {
         if let Some(path) = std::env::var_os("SSL_CERT_FILE") {
             let bytes =
                 std::fs::read(path).map_err(|_| "could not read MCP OAuth CA file".to_owned())?;
-            let root = reqwest::Certificate::from_pem(&bytes)
+            let roots = reqwest::Certificate::from_pem_bundle(&bytes)
                 .map_err(|_| "invalid MCP OAuth CA file".to_owned())?;
-            builder = builder.add_root_certificate(root);
+            if roots.is_empty() {
+                return Err("invalid MCP OAuth CA file".to_owned());
+            }
+            for root in roots {
+                builder = builder.add_root_certificate(root);
+            }
         }
         let client = builder
             .build()

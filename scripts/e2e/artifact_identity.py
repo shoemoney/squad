@@ -35,7 +35,8 @@ async def identity(path,role):
         if commit:return {'role':role,'version':version[1],'sourceCommit':commit[1],'sourceEvidence':'embedded build metadata'}
         # Published older artifacts predate embedded source metadata. Bind the
         # recorded version to its local release tag; never invent an embedded SHA.
-        commit=subprocess.check_output(['git','rev-parse','v'+version[1]+'^{commit}'],text=True).strip()
+        commit=subprocess.check_output(['git','rev-parse','v'+version[1]+'^{commit}'],
+            cwd=Path(__file__).resolve().parents[2],text=True).strip()
         return {'role':role,'version':version[1],'sourceCommit':commit,'sourceEvidence':'release tag; artifact has no embedded commit'}
     text=await output(path,*(['--e2e-identity'] if role=='fixture' else ['--exact','e2e_artifact_identity','--nocapture']))
     if role=='companion':
