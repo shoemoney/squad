@@ -2948,6 +2948,21 @@ fn shared_setup_and_room_reader_controls_do_what_their_footer_says() {
             state.key(&key(KeyCode::PageUp));
             assert_eq!(state.scroll, 0);
             state.key(&key(KeyCode::Char('/')));
+            if matches!(context, HelpContext::WizardKey | HelpContext::KeyCheck) {
+                // Credential-entry help permits browsing but must never turn
+                // unbracketed pasted secrets into visible search text.
+                state.paste("tournament");
+                assert!(state.filter.is_empty());
+                assert!(
+                    state
+                        .notice
+                        .as_deref()
+                        .unwrap()
+                        .contains("masked key field")
+                );
+                assert!(state.key(&key(KeyCode::Esc)));
+                continue;
+            }
             assert!(state.filtering && state.index_open);
             state.paste("tournament");
             assert_eq!(state.filter, "tournament");
@@ -3181,6 +3196,31 @@ fn discard_confirmation_help_keeps_the_draft_and_safe_default() {
     press(&mut app, KeyCode::Enter);
     assert!(!app.quit_confirmation && !app.quit);
     assert_eq!(app.input.text(), "Keep this draft");
+}
+
+#[test]
+fn credential_screen_help_never_echoes_typed_or_pasted_nonstandard_keys() {
+    for context in [HelpContext::WizardKey, HelpContext::KeyCheck] {
+        let secret = "fixture-proxy-credential-without-standard-prefix";
+        let mut state = HelpState::read_only(context);
+        // Browse to another topic: credential protection follows the origin.
+        state.key(&KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+        state.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        state.key(&KeyEvent::new(KeyCode::Char('/'), KeyModifiers::NONE));
+        for c in secret.chars() {
+            state.key(&KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
+            assert!(state.filter.is_empty());
+        }
+        state.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+        state.paste(secret);
+        assert!(state.filter.is_empty());
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::widgets::help::render(&state, f.area(), f.buffer_mut()))
+            .unwrap();
+        assert!(!text(&terminal).contains(secret));
+        assert!(state.key(&KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)));
+    }
 }
 
 #[test]
