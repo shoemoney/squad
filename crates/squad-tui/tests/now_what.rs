@@ -1904,9 +1904,12 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
     assert_eq!(menu.options[menu.selected].action, Action::Models);
     assert!(menu.options.iter().any(|o| o.action == Action::Models));
     assert_eq!(menu.options[menu.exit].action, Action::Back);
-    assert!(!menu.options.iter().any(
-        |row| row.label.contains("Calculating") || row.label.contains("Run this step")
-    ));
+    assert!(
+        !menu
+            .options
+            .iter()
+            .any(|row| row.label.contains("Calculating") || row.label.contains("Run this step"))
+    );
     assert!(!app.now_what.quote_pending);
     assert!(!app.quit);
 }
