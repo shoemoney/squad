@@ -32,7 +32,9 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     name = f'{args.phase}-{number:02}'
     if (results / f'{name}.meta.json').exists():
         raise SystemExit(f'refusing to overwrite {name}')
-    temp = Path(tempfile.mkdtemp(prefix=name+'-', dir=tools))
+    temp_root = tools if slow else Path('/dev/shm/squad-flakes-matrix')
+    temp_root.mkdir(exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix=name+'-', dir=temp_root))
     env = dict(os.environ)
     for key in list(env):
         if key.endswith('_API_KEY') or key in ('NO_COLOR', 'COLORTERM', 'SQUAD_THEME', 'COLORFGBG', 'SQUAD_TEST_TIMEOUT_MULTIPLIER'):
@@ -75,7 +77,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
         for load in loads:
             load.wait()
     meta = dict(name=name, threads=threads, timezone=env['TZ'], stress=stress,
-                slow_sync_ms=2 if slow else 0, midnight=midnight,
+                slow_sync_ms=2 if slow else 0, midnight=midnight, temp_filesystem='disk' if slow else 'tmpfs',
                 started_epoch=start, duration_s=round(time.time()-start, 3), exit_code=code,
                 head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(), command=command)
     (results / f'{name}.meta.json').write_text(json.dumps(meta, indent=2)+'\n')
