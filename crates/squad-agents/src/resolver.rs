@@ -72,7 +72,12 @@ pub struct ProbeAttempt {
 }
 impl ProbeAttempt {
     pub fn capture(max_tokens: u32, result: &Result<Value, TransportError>) -> Self {
-        let value = result.as_ref().ok();
+        let failed_receipt = result
+            .as_ref()
+            .err()
+            .and_then(TransportError::provider_raw)
+            .and_then(|raw| serde_json::from_str::<Value>(raw).ok());
+        let value = result.as_ref().ok().or(failed_receipt.as_ref());
         Self {
             max_tokens,
             generation_id: value

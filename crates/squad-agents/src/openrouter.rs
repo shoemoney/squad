@@ -458,6 +458,9 @@ impl TransportError {
     }
 
     pub fn rate_limited(&self) -> bool {
+        if let Some(kind) = self.failure_kind() {
+            return kind == ProviderFailureKind::RateLimited;
+        }
         self.http_status() == Some(429) || matches!(self, Self::Provider(Some(429)))
     }
 
@@ -758,7 +761,15 @@ impl OpenRouterClient {
         request: reqwest::RequestBuilder,
         model: Option<&str>,
     ) -> Result<Value, TransportError> {
-        let key = model.map(|model| (self.endpoint.to_string(), model.to_owned()));
+        let key = (
+            self.endpoint.to_string(),
+            model.unwrap_or("@metadata").to_owned(),
+        );
+        if model.is_none() {
+            // Metadata refresh/reconciliation may fail fast during a server
+            // cooldown, but must never dispatch another request prematurely.
+            rate_limit::wait_probe(&key, &CancellationToken::new(), Instant::now()).await?;
+        }
         let response = request
             .header(reqwest::header::AUTHORIZATION, self.authorization.clone())
             .timeout(Duration::from_millis(limits::TOTAL_TIMEOUT_MS))
@@ -784,9 +795,8 @@ impl OpenRouterClient {
         };
         if let Err(error) = &result
             && (error.rate_limited() || error.retryable() && header.is_some())
-            && let Some(key) = &key
         {
-            rate_limit::cool_down(key.clone(), rate_limit::delay(header, 1));
+            rate_limit::cool_down(key, rate_limit::delay(header, 1));
         }
         result
     }
@@ -934,7 +944,7 @@ impl OpenRouterClient {
                 }
                 let error = if paced && !generation_started && rate_retries > 0 {
                     let status = error.http_status().unwrap_or(429);
-                    TransportError::Failure { kind: error.failure_kind().unwrap_or(ProviderFailureKind::RateLimited), status: Some(status), message: format!("{error}; rate-limit retries exhausted: {rate_retries}"), raw: error.provider_raw().unwrap_or_default().to_owned() }
+                    TransportError::Failure { kind: error.failure_kind().unwrap_or(ProviderFailureKind::RateLimited), status: Some(status), message: format!("{}; rate-limit retries exhausted: {rate_retries}", error.provider_reason().unwrap_or("Rate limit exceeded")), raw: error.provider_raw().unwrap_or_default().to_owned() }
                 } else { error };
                 let retry = !paced && attempt < attempts && error.retryable();
                 yield StreamEvent::AttemptFailed { attempt, error };
@@ -971,6 +981,22 @@ impl OpenRouterClient {
             if !status.is_success() {
                 *retry_after = retry_delay(response.headers(), response.status().as_u16());
                 Err(self.http_error(response).await)?;
+                return;
+            }
+            // Some gateways return an error JSON envelope after committing 200,
+            // even when the caller requested SSE. Preserve its billing receipt.
+            if response.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v|v.to_str().ok())
+                .is_some_and(|v|v.split(';').next().unwrap_or_default().trim().eq_ignore_ascii_case("application/json")) {
+                let value = bounded_json(response).await?;
+                if let Some(usage) = value.get("usage").filter(|u|!u.is_null()) {
+                    let usage = serde_json::from_value(usage.clone()).map_err(|_|TransportError::MalformedEvent)?;
+                    yield StreamEvent::Usage { attempt, usage };
+                }
+                let id = value.get("id").and_then(Value::as_str).map(str::to_owned);
+                let model = value.get("model").and_then(Value::as_str).map(str::to_owned);
+                if id.is_some() || model.is_some() { yield StreamEvent::Metadata { attempt, generation_id:id, response_model:model }; }
+                if response_error(&value).is_some() { Err(self.provider_error(&value,None,&value.to_string()))?; }
+                Err(TransportError::MalformedEvent)?;
                 return;
             }
             let mut bytes = response.bytes_stream();

@@ -2,6 +2,10 @@
 use super::*;
 impl TransportError {
     pub fn request_rejected(&self) -> bool {
+        if let Some(kind) = self.failure_kind() {
+            return matches!(kind.recovery(), RecoveryClass::EditRequest)
+                || kind == ProviderFailureKind::ModelUnavailable;
+        }
         matches!(self.http_status(), Some(400 | 404 | 413 | 422))
     }
     pub fn provider_reason(&self) -> Option<&str> {
@@ -21,14 +25,11 @@ impl TransportError {
         }
     }
     pub fn size_rejected(&self) -> bool {
-        if matches!(
-            self,
-            Self::Failure {
-                kind: ProviderFailureKind::ContextLength,
-                ..
-            }
-        ) {
-            return true;
+        if let Some(kind) = self.failure_kind() {
+            return matches!(
+                kind,
+                ProviderFailureKind::ContextLength | ProviderFailureKind::PayloadTooLarge
+            );
         }
         if !self.request_rejected() && !matches!(self, Self::ProviderResponse { status: None, .. })
         {
@@ -52,14 +53,10 @@ impl TransportError {
         .any(|phrase| reason.contains(phrase))
     }
     pub(super) fn missing_model(&self) -> bool {
-        matches!(
-            self,
-            Self::ModelNotFound
-                | Self::Failure {
-                    kind: ProviderFailureKind::ModelUnavailable,
-                    ..
-                }
-        ) || self.http_status() == Some(404)
+        if let Some(kind) = self.failure_kind() {
+            return kind == ProviderFailureKind::ModelUnavailable;
+        }
+        self.http_status() == Some(404)
             || model_not_found(&json!({"message": self.provider_reason().unwrap_or_default()}))
     }
 }
@@ -180,12 +177,34 @@ impl OpenRouterClient {
             self.redact_diagnostic(&Value::String(reason.unwrap_or(raw).to_owned()), 0);
         let message = self.sanitize_error(redacted_reason.as_str().unwrap_or_default(), false);
         let kind = ProviderFailureKind::classify(status, error, &message);
+        let diagnostic = if value.get("usage").is_some() || value.get("id").is_some() {
+            // Retain a compact billing receipt even when a failed non-streaming
+            // response has a very large raw provider diagnostic.
+            let usage = value
+                .get("usage")
+                .and_then(|v| serde_json::from_value::<Usage>(v.clone()).ok());
+            let raw = self
+                .redact_diagnostic(value, 0)
+                .to_string()
+                .chars()
+                .take(2048)
+                .collect::<String>();
+            json!({"id":value.get("id").and_then(Value::as_str).map(|s|self.sanitize_error(s,false)),
+                "model":value.get("model").and_then(Value::as_str).map(|s|self.sanitize_error(s,false)),
+                "usage":usage,"error":{"message":message,"metadata":{"raw":raw}}})
+        } else {
+            value.clone()
+        };
         TransportError::Failure {
             kind,
             status,
             // A simple error's metadata/headers have no diagnostic value.
-            raw: if nested.is_some() || error.get("metadata").is_some() {
-                self.sanitize_error(&self.redact_diagnostic(value, 0).to_string(), true)
+            raw: if nested.is_some()
+                || error.get("metadata").is_some()
+                || value.get("usage").is_some()
+                || value.get("id").is_some()
+            {
+                self.sanitize_error(&self.redact_diagnostic(&diagnostic, 0).to_string(), true)
             } else {
                 message.clone()
             },

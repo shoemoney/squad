@@ -91,7 +91,7 @@ async fn wait_inner(
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             if state.blocked.contains(key) {
-                return Err(super::TransportError::HttpMessage { status: 429,
+                return Err(super::TransportError::Failure { kind: super::ProviderFailureKind::RateLimited, status: Some(429), raw: String::new(),
                     message: "The provider cooldown exceeds the supported clock range; this call cannot retry".into() });
             }
             let Some(until) = state
@@ -107,8 +107,10 @@ async fn wait_inner(
                     .saturating_duration_since(Instant::now())
                     .as_millis()
                     .div_ceil(1000);
-                return Err(super::TransportError::HttpMessage {
-                    status: 429,
+                return Err(super::TransportError::Failure {
+                    kind: super::ProviderFailureKind::RateLimited,
+                    status: Some(429),
+                    raw: String::new(),
                     message: format!(
                         "busy (rate limited): provider asked for {seconds} s; retry exceeds this call's deadline"
                     ),

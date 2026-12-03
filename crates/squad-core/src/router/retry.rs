@@ -21,9 +21,8 @@ pub fn apply(
         ));
     }
     if let Some(failure) = &record.error
-        && let Some(status @ (400 | 401 | 402 | 403 | 404 | 410 | 412 | 413 | 422)) =
-            failure.provider_status
-        && (!failure.retryable || matches!(status, 400 | 404 | 410 | 412 | 413 | 422))
+        && let Some(status) = failure.provider_status
+        && !failure.retryable
     {
         let recovery = match status {
             401 => "Replace the API key before sending another request",

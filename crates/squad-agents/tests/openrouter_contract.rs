@@ -95,6 +95,9 @@ async fn every_documented_error_is_typed_redacted_in_http_json_sse_and_logs() {
     let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
     assert!(!format!("{client:?}").contains(KEY));
     for (case_index, case) in cases.iter().enumerate() {
+        // Each recorded account scenario has its own endpoint cooldown scope.
+        let client =
+            OpenRouterClient::new(&format!("{}/case-{case_index}/", server.uri()), KEY).unwrap();
         server.reset().await;
         let mut response = ResponseTemplate::new(case.status).set_body_json(&case.body);
         for (key, value) in &case.headers {
@@ -107,29 +110,47 @@ async fn every_documented_error_is_typed_redacted_in_http_json_sse_and_logs() {
         inspect(&client.fetch_catalog().await.unwrap_err(), case, true);
         // HTTP 200 can contain either a top-level or a choice-local error.
         for choice_error in [false, true] {
-            let body = if choice_error {
+            let mut body = if choice_error {
                 json!({"choices":[{"index":0,"error":case.body["error"],"finish_reason":"error"}]})
             } else {
                 case.body.clone()
             };
+            body["id"] = json!("gen-error");
+            body["usage"] = json!({"prompt_tokens":10,"completion_tokens":1,"cost":0.001});
             server.reset().await;
             Mock::given(method("POST"))
                 .respond_with(ResponseTemplate::new(200).set_body_json(&body))
                 .mount(&server)
                 .await;
-            inspect(
-                &client
-                    .ping(
-                        &format!("fixture/ping-{case_index}-{choice_error}"),
-                        16,
-                        None,
-                        Duration::from_secs(5),
-                    )
-                    .await
-                    .unwrap_err(),
-                case,
-                false,
-            );
+            let result = client
+                .ping(
+                    &format!("fixture/ping-{case_index}-{choice_error}"),
+                    16,
+                    None,
+                    Duration::from_secs(5),
+                )
+                .await;
+            let receipt = squad_agents::resolver::ProbeAttempt::capture(16, &result);
+            assert_eq!(receipt.generation_id.as_deref(), Some("gen-error"));
+            assert_eq!(receipt.usage.as_ref().unwrap().cost, Some(0.001));
+            inspect(result.as_ref().unwrap_err(), case, false);
+            let mut json_request = request();
+            json_request.model = format!("fixture/json-stream-{case_index}-{choice_error}");
+            let json_events = client
+                .stream(json_request, CancellationToken::new())
+                .collect::<Vec<_>>()
+                .await;
+            let json_error = json_events
+                .iter()
+                .find_map(|event| match event {
+                    StreamEvent::AttemptFailed { error, .. } => Some(error),
+                    _ => None,
+                })
+                .unwrap();
+            inspect(json_error, case, false);
+            assert!(json_events.iter().any(
+                |event| matches!(event,StreamEvent::Usage {usage,..} if usage.cost==Some(0.001))
+            ));
             server.reset().await;
             // Include billing and identity on the error frame: both must survive.
             let mut frame = body;
@@ -283,7 +304,7 @@ async fn server_cooldowns_beyond_the_deadline_never_redispatch() {
         .await
         .unwrap();
         assert!(events.iter().any(
-            |event| matches!(event,StreamEvent::AttemptFailed {error,..} if error.rate_limited())
+            |event| matches!(event,StreamEvent::AttemptFailed {error,..} if error.rate_limited() && error.failure_kind()==Some(ProviderFailureKind::RateLimited))
         ));
         assert_eq!(server.received_requests().await.unwrap().len(), 1);
     }
@@ -395,4 +416,39 @@ async fn in_flight_budget_retries_only_after_server_delay() {
     assert!(events.contains(&StreamEvent::Complete { attempt: 1 }));
     assert_eq!(server.received_requests().await.unwrap().len(), 2);
     tokio::time::resume();
+}
+
+#[tokio::test]
+async fn catalog_and_generation_lookups_honor_metadata_cooldowns() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "600")
+                .set_body_json(
+                    json!({"error":{"code":429,"message":"Too many metadata requests"}}),
+                ),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client =
+        OpenRouterClient::new(&format!("{}/metadata-cooldown/", server.uri()), KEY).unwrap();
+    assert_eq!(
+        client.fetch_catalog().await.unwrap_err().failure_kind(),
+        Some(ProviderFailureKind::RateLimited)
+    );
+    assert_eq!(
+        client.fetch_catalog().await.unwrap_err().failure_kind(),
+        Some(ProviderFailureKind::RateLimited)
+    );
+    assert_eq!(
+        client
+            .generation("gen-delayed")
+            .await
+            .unwrap_err()
+            .failure_kind(),
+        Some(ProviderFailureKind::RateLimited)
+    );
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
 }

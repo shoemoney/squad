@@ -107,6 +107,25 @@ impl ProviderFailureKind {
         if let Some(kind) = typed {
             return kind;
         }
+        // Legacy providers sometimes mask context rejection as 404 or 422.
+        // Only use this prose fallback when no canonical type was supplied.
+        if matches!(status, None | Some(400 | 404 | 413 | 422))
+            && (status == Some(413)
+                || [
+                    "context_length_exceeded",
+                    "maximum context",
+                    "context length",
+                    "prompt too long",
+                    "input too long",
+                    "too many tokens",
+                    "request too large",
+                    "payload too large",
+                ]
+                .iter()
+                .any(|s| message.contains(s)))
+        {
+            return Self::ContextLength;
+        }
         match status {
             Some(401) => Self::BadKey,
             Some(402) => Self::NoCredits,
@@ -132,23 +151,6 @@ impl ProviderFailureKind {
                 || message.contains("model") && message.contains("deprecated") =>
             {
                 Self::ModelUnavailable
-            }
-            _ if status == Some(413)
-                || code == "context_length_exceeded"
-                || [
-                    "context_length_exceeded",
-                    "maximum context",
-                    "context length",
-                    "prompt too long",
-                    "input too long",
-                    "too many tokens",
-                    "request too large",
-                    "payload too large",
-                ]
-                .iter()
-                .any(|s| message.contains(s)) =>
-            {
-                Self::ContextLength
             }
             Some(412) => Self::PreconditionFailed,
             Some(400 | 422) => Self::BadRequest,
@@ -309,11 +311,40 @@ mod tests {
                 ProviderFailureKind::Refusal,
                 RecoveryClass::EditRequest,
             ),
+            (
+                "rate_limit_exceeded",
+                ProviderFailureKind::RateLimited,
+                RecoveryClass::Retry,
+            ),
+            (
+                "provider_overloaded",
+                ProviderFailureKind::Overloaded,
+                RecoveryClass::Retry,
+            ),
         ] {
             let error = serde_json::json!({"code":500,"metadata":{"error_type":error_type},"message":"unknown error"});
             let actual = ProviderFailureKind::classify(Some(500), &error, "unknown error");
             assert_eq!(actual, kind);
             assert_eq!(actual.recovery(), recovery);
+            let error = TransportError::Failure {
+                kind: actual,
+                status: Some(500),
+                message: "context length exceeded; model not found".into(),
+                raw: "context length exceeded; model not found".into(),
+            };
+            assert_eq!(
+                error.rate_limited(),
+                actual == ProviderFailureKind::RateLimited
+            );
+            assert_eq!(
+                error.request_rejected(),
+                recovery == RecoveryClass::EditRequest
+            );
+            assert_eq!(
+                error.size_rejected(),
+                actual == ProviderFailureKind::ContextLength
+            );
+            assert!(!error.missing_model());
         }
     }
 }
