@@ -46,7 +46,7 @@ ledger = root / 'cases.tsv'
 with ledger.open('w') as output:
     output.write('binary\ttest\tbatches\tcases_per_batch\tseconds\tstatus\n')
     for index, (binary, name) in enumerate(selected):
-        heavy = any(word in name for word in ('markdown', 'sse', 'decoding', 'artifacts', 'complete_reply'))
+        heavy = any(word in name for word in ('markdown', 'sse', 'decoding', 'artifacts', 'complete_reply')) or 'property_semantics-' in binary
         budget = float(os.environ['SQUAD_PROPERTY_HEAVY_SECONDS' if heavy else 'SQUAD_PROPERTY_SECONDS'])
         start, batches, status = time.monotonic(), 0, 'PASS'
         logfile = root / f'{index:04d}.log'
