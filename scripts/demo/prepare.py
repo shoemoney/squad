@@ -74,6 +74,7 @@ def chain(r):
     for step in range(6):
         deadline = time.monotonic() + 100
         recoveries = 0
+        failure_since = None
         while time.monotonic() < deadline:
             state = r.state()
             identifier = state.get('id')
@@ -91,12 +92,23 @@ def chain(r):
                 r.send('Enter', label='continue-admission')
             elif identifier == 'failure.ready':
                 text = r.tm('capture-pane', '-p', '-t', 'review')
-                if recoveries >= 8 or not any(cue in text for cue in ('Shorter plans for all', 'Use an extractive summary')):
-                    r.shot('unexpected-refusal')
-                    raise RuntimeError('Unexpected refusal')
-                recoveries += 1
-                r.shot('computed-context-recovery')
-                r.send('Enter', label='accept-computed-context')
+                if any(cue in text for cue in ('Shorter plans for all', 'Use an extractive summary')):
+                    if recoveries >= 8:
+                        raise RuntimeError('Context recovery did not progress')
+                    recoveries += 1
+                    r.shot('computed-context-recovery')
+                    r.send('Enter', label='accept-computed-context')
+                    failure_since = None
+                else:
+                    # Ordinary Patch can briefly have no active contest while
+                    # its failed member is being replaced. Never send a retry
+                    # or treat this intermediate structural state as a result.
+                    if failure_since is None:
+                        failure_since = time.monotonic()
+                        r.shot('automatic-replacement-in-flight')
+                    elif time.monotonic() - failure_since > 3:
+                        r.shot('unexpected-refusal')
+                        raise RuntimeError('Unexpected refusal')
             elif identifier == 'cost.confirmation':
                 raise RuntimeError('Unexpected paid confirmation')
             time.sleep(.04)
