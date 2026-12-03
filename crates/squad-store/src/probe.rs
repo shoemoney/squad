@@ -144,7 +144,9 @@ pub fn accept(db: &Connection, work: &Work, payload: &EnvelopePayload, seq: Curs
     validate_output(db, work, payload)?;
     let id = work.contest_id.ok_or(StoreError::Unavailable)?;
     let step = work.step_id.ok_or(StoreError::Unavailable)?;
-    let kind = serde_json::to_value(payload)?["kind"]
+    let kind = serde_json::to_value(payload)?
+        .get("kind")
+        .unwrap_or(&serde_json::Value::Null)
         .as_str()
         .ok_or(StoreError::Unavailable)?
         .to_owned();

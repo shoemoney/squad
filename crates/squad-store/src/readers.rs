@@ -262,8 +262,8 @@ impl WorkReader for ScopedReaders {
                 if state.state.is_terminal(){return Err(ReaderError::StaleWork);}
                 let raw:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",rusqlite::params![contest.to_string(),format!("grill.work:{id}")],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
                 let material:serde_json::Value=serde_json::from_str(&raw).map_err(|_|ReaderError::NotRunnable)?;
-                values.insert("grill_rendered".into(),material["rendered"].to_string());
-                values.insert("grill_input".into(),material["input"].to_string());
+                values.insert("grill_rendered".into(),material.get("rendered").unwrap_or(&serde_json::Value::Null).to_string());
+                values.insert("grill_input".into(),material.get("input").unwrap_or(&serde_json::Value::Null).to_string());
                 return Ok(values);
             }
             if matches!(work.kind, WorkKind::CrosscheckInventory | WorkKind::CrosscheckCell | WorkKind::CrosscheckAudit | WorkKind::CrosscheckGoal | WorkKind::CrosscheckNormalize | WorkKind::CrosscheckRule) {
@@ -273,7 +273,7 @@ impl WorkReader for ScopedReaders {
 
                 let material: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",rusqlite::params![work.contest_id.ok_or(ReaderError::Forbidden)?.to_string(),format!("crosscheck.input:{}",id)],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
                 let material:serde_json::Value=serde_json::from_str(&material).map_err(|_|ReaderError::Forbidden)?;
-                values.insert("crosscheck_material_json".into(),material["value"].to_string());
+                values.insert("crosscheck_material_json".into(),material.get("value").unwrap_or(&serde_json::Value::Null).to_string());
                 return Ok(values);
             }
             if let Some(contest)=work.contest_id
@@ -287,9 +287,9 @@ impl WorkReader for ScopedReaders {
                 let plan:ProbePreflight=serde_json::from_str(&raw).map_err(|_|ReaderError::NotRunnable)?;
                 // Only the selected composition and public word limits cross the capability.
                 let id=work.kind.probe_composition().ok_or(ReaderError::NotRunnable)?;
-                values.insert("probe_prompt_json".into(),plan.base.settings["prompts"][id].to_string());
-                values.insert("room_words".into(),plan.base.settings["roomWords"].to_string());
-                values.insert("plan_words".into(),plan.base.settings["planWords"].to_string());
+                values.insert("probe_prompt_json".into(),plan.base.settings.get("prompts").and_then(|prompts| prompts.get(id)).unwrap_or(&serde_json::Value::Null).to_string());
+                values.insert("room_words".into(),plan.base.settings.get("roomWords").unwrap_or(&serde_json::Value::Null).to_string());
+                values.insert("plan_words".into(),plan.base.settings.get("planWords").unwrap_or(&serde_json::Value::Null).to_string());
                 return Ok(values);
             }
             if let Some(case) = work.case_id {
@@ -312,8 +312,8 @@ impl WorkReader for ScopedReaders {
             if work.kind==WorkKind::Reply && let Some(round)=work.round {
                 let raw:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.member_prompts'",[work.contest_id.ok_or(ReaderError::Forbidden)?.to_string()],|r|r.get(0)).map_err(|_|ReaderError::NotFound)?;
                 let frozen:serde_json::Value=serde_json::from_str(&raw).map_err(|_|ReaderError::Forbidden)?;
-                values.insert("tournament_frozen_system".into(),frozen["systems"][work.target.to_string()].as_str().ok_or(ReaderError::Forbidden)?.into());
-                values.insert("tournament_frozen_instruction".into(),frozen["instructions"][round.to_string()].as_str().ok_or(ReaderError::Forbidden)?.into());
+                values.insert("tournament_frozen_system".into(),frozen.get("systems").and_then(|systems| systems.get(work.target.to_string())).unwrap_or(&serde_json::Value::Null).as_str().ok_or(ReaderError::Forbidden)?.into());
+                values.insert("tournament_frozen_instruction".into(),frozen.get("instructions").and_then(|instructions| instructions.get(round.to_string())).unwrap_or(&serde_json::Value::Null).as_str().ok_or(ReaderError::Forbidden)?.into());
                 // A paid rejection is durable even if the process stops between
                 // authorizing its smaller second attempt and sending it.
                 let compact:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.attempt')<? AND json_extract(payload,'$.providerMetadata.provider_error.sizeRejected')=1)",rusqlite::params![work.work_id.to_string(),work.attempt],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;

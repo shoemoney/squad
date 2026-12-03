@@ -9,8 +9,9 @@ use squad_protocol::*;
 pub fn insert(db: &Connection, step: &ContestStep, seq: Cursor) -> Result<()> {
     if step.ordinal == 0
         || step.assignments.iter().enumerate().any(|(i, a)| {
-            step.assignments[..i]
+            step.assignments
                 .iter()
+                .take(i)
                 .any(|old| old.target == a.target)
         })
     {

@@ -85,7 +85,10 @@ pub fn freeze_samples(
     step: StepId,
     samples: &[(MemberNick, Vec<CellId>)],
 ) -> Result<()> {
-    if samples.len() != 2 || samples[0].0 == samples[1].0 {
+    let [first, second] = samples else {
+        return Err(invalid("Two distinct auditors required"));
+    };
+    if first.0 == second.0 {
         return Err(invalid("Two distinct auditors required"));
     }
     for (auditor, sample) in samples {

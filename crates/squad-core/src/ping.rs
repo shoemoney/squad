@@ -433,7 +433,9 @@ pub async fn contest_check(
     let now = squad_protocol::clock::now().timestamp();
     if !config.ping.force
         && let Some((at, raw)) = cache.cached(&scope, &model.id)?
-        && (0..TTL_SECONDS).contains(&(now - at))
+        && now
+            .checked_sub(at)
+            .is_some_and(|age| (0..TTL_SECONDS).contains(&age))
         && let Ok(check) = serde_json::from_str::<Check>(&raw)
         && check.catalog_version == VERSION
     {
@@ -580,7 +582,10 @@ pub fn cached_readiness(
         .entries(&format!("{}:{VERSION}", cache_scope(config)))
         .unwrap_or_default()
         .into_iter()
-        .filter(|(_, at, _)| (0..TTL_SECONDS).contains(&(now - *at)))
+        .filter(|(_, at, _)| {
+            now.checked_sub(*at)
+                .is_some_and(|age| (0..TTL_SECONDS).contains(&age))
+        })
         .filter_map(|(id, _, raw)| {
             serde_json::from_str::<Check>(&raw)
                 .ok()
@@ -667,6 +672,39 @@ impl ProofLedger {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn damaged_readiness_timestamp_fails_closed_without_panicking() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        std::fs::create_dir(&data).unwrap();
+        let cfg = squad_protocol::SquadConfig::load_with_env(
+            &squad_protocol::config::LoadOptions {
+                env_file: None,
+                data_dir: Some(data.clone()),
+                working_dir: root.path().into(),
+                config_dir: Some(root.path().join("config")),
+                default_data_dir: data.clone(),
+            },
+            &std::collections::BTreeMap::from([(
+                "OPENROUTER_API_KEY".into(),
+                "READINESS-FIXTURE".into(),
+            )]),
+        )
+        .unwrap();
+        let cache = squad_store::model_ping::PingCache::open(&data.join("model-ping.db")).unwrap();
+        let scope = format!(
+            "{}:{}",
+            super::cache_scope(&cfg),
+            squad_agents::readiness::VERSION
+        );
+        cache.save(&scope, "fixture/model", 0, "{}").unwrap();
+        let db = rusqlite::Connection::open(data.join("model-ping.db")).unwrap();
+        for timestamp in [i64::MIN, i64::MAX] {
+            db.execute("UPDATE model_ping SET checked_at=?", [timestamp])
+                .unwrap();
+            assert!(super::cached_readiness(&cfg).is_empty());
+        }
+    }
     #[test]
     fn visible_content_accepts_punctuation_and_capitals_but_rejects_empty() {
         for content in ["ping", "Ping.", "PING!"] {

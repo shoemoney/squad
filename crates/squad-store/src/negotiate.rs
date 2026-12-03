@@ -103,7 +103,9 @@ pub fn accept(db: &Connection, w: &Work, a: &ContestArtifact, seq: Cursor) -> Re
     }
     validate_output(
         &w.kind,
-        &input(db, w.work_id)?["data"],
+        input(db, w.work_id)?
+            .get("data")
+            .unwrap_or(&serde_json::Value::Null),
         a.body.as_ref().ok_or_else(invalid)?,
     )
     .map_err(|_| invalid())?;

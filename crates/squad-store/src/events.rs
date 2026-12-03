@@ -18,7 +18,10 @@ pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
             r.get(0)
         })?;
     if let Some(cause) = cause {
-        value["causationId"] = cause.into();
+        value
+            .as_object_mut()
+            .ok_or_else(|| crate::error::invalid("Invalid stored event object"))?
+            .insert("causationId".into(), cause.into());
     }
     let event: CommittedEnvelope = serde_json::from_value(value)?;
     if matches!(

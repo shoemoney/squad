@@ -500,3 +500,43 @@ fn saved_prd_setup_rejects_overflowing_word_limits_and_broken_rotations() {
         assert!(error.to_string().contains("saved PRD setup"), "{error}");
     }
 }
+
+#[test]
+fn model_check_cache_rejects_corrupted_timestamp_rows_and_writes() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("cache.db");
+    let cache = squad_store::model_ping::PingCache::open(&path).unwrap();
+    for timestamp in [-1, 0, 1] {
+        cache
+            .save("fixture", "model", timestamp, "cached response")
+            .unwrap();
+        assert_eq!(
+            cache.cached("fixture", "model").unwrap().unwrap().0,
+            timestamp
+        );
+    }
+    let db = Connection::open(&path).unwrap();
+    for timestamp in [i64::MIN, i64::MAX] {
+        let before: i64 = db
+            .query_row("SELECT checked_at FROM model_ping", [], |row| row.get(0))
+            .unwrap();
+        let error = cache
+            .save("fixture", "model", timestamp, "damaged")
+            .unwrap_err();
+        assert_eq!(
+            error.domain_code(),
+            Some(squad_protocol::ErrorCode::INVALID_REFERENCE)
+        );
+        assert!(error.to_string().contains("model-check timestamp"));
+        let after: i64 = db
+            .query_row("SELECT checked_at FROM model_ping", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(after, before);
+        db.execute("UPDATE model_ping SET checked_at=?", [timestamp])
+            .unwrap();
+        let error = cache.cached("fixture", "model").unwrap_err();
+        assert!(error.to_string().contains("model-check timestamp"));
+        let error = cache.entries("fixture").unwrap_err();
+        assert!(error.to_string().contains("model-check timestamp"));
+    }
+}

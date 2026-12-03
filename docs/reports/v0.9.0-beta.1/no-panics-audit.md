@@ -57,6 +57,8 @@ At source snapshot `b7090f29`, the broader reproducible AST scan records 3,954 c
 
 - Reuse the UTF-8 byte-based history bound in debate admission; tournament prompt word limits now retain their full u32 configuration range instead of narrowing to u16.
 
+- Check model-readiness cache timestamp reads/writes against the calendar range and use checked age subtraction. Damaged cache rows return an actionable error; the screen-compatible cached-readiness projection fails closed.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -65,9 +67,11 @@ The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory 
 
 Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo` and `clippy::unimplemented` in the five owned crates and the CLI binary. Existing safe unwraps have function-scoped explanations. The wizard module and vendored font renderer are exempt because they are screen code outside this audit. No TUI lint policy was changed.
 
-Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
+The whole non-test squad-store crate also denies `clippy::expect_used` and `clippy::indexing_slicing`. Stored JSON uses getters, mutable objects are checked, and slice patterns/iterators replace unchecked indexing. Human-answer, PRD orchestration and provider SSE modules additionally deny both lints. These latter two lints are not denied throughout every other owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- Store-wide guards passed workspace Clippy and all 11 store unit tests. The affected malformed-row, reader, visibility and event-page targets passed, as did ping unit tests and both readiness onramp tests. New cache tests cover signed timestamp extremes and verify rejected saves leave the saved value unchanged.
 
 - UTF-8/word-limit checks passed workspace Clippy, the Unicode/member-scoped history bound test, all 23 debate-router tests, all three budget-boundary tests, seven tournament deadline tests and 11 jury tests. Word-limit boundaries include u16::MAX, its successor and u32::MAX.
 

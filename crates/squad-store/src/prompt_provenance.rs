@@ -116,13 +116,17 @@ pub(crate) fn record(db: &Connection, work: &Work, binding: &ExecutorBinding) ->
             squad_protocol::validation::set_field(
                 &mut state,
                 &["promptProvenance", "settings"],
-                plan["promptSettings"].clone(),
+                plan.get("promptSettings")
+                    .unwrap_or(&serde_json::Value::Null)
+                    .clone(),
             )
             .map_err(|_| crate::error::invalid("Invalid saved case provenance"))?;
             squad_protocol::validation::set_field(
                 &mut state,
                 &["promptProvenance", "overrideHashes"],
-                plan["promptOverrideHashes"].clone(),
+                plan.get("promptOverrideHashes")
+                    .unwrap_or(&serde_json::Value::Null)
+                    .clone(),
             )
             .map_err(|_| crate::error::invalid("Invalid saved case provenance"))?;
         }

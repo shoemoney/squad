@@ -45,7 +45,8 @@ fn recover_matching(
         {
             let failure = ErrorPayload {
                 code: ErrorCode::PROVIDER_TIMEOUT,
-                text: Text::new("Grill attempt deadline or lease expired").expect("literal"),
+                text: Text::new("Grill attempt deadline or lease expired")
+                    .map_err(|_| crate::StoreError::Unavailable)?,
                 retryable: false,
                 work_id: Some(work_id),
                 contest_id: record.executable.as_ref().and_then(|work| work.contest_id),

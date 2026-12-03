@@ -825,10 +825,11 @@ impl CatalogPrices {
             )
         };
         let price = |row: &serde_json::Value, key: &str| -> Result<f64> {
-            row[key]
+            row.get(key)
+                .unwrap_or(&serde_json::Value::Null)
                 .as_str()
                 .and_then(|s| s.parse::<f64>().ok())
-                .or_else(|| row[key].as_f64())
+                .or_else(|| row.get(key).unwrap_or(&serde_json::Value::Null).as_f64())
                 .filter(|p| p.is_finite() && *p >= 0.0)
                 .ok_or_else(unknown)
         };

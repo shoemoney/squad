@@ -53,7 +53,7 @@ impl CommitGroup {
         seq.checked_add(1)
             .ok_or_else(|| invalid("Event sequence exhausted"))?;
         let content = serde_json::to_value(&envelope.content)?;
-        tx.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (?1,?2,'main',?3,1,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)", params![seq,envelope.base.id.to_string(),self.epoch,content["kind"].as_str(),envelope.base.correlation_id.to_string(),envelope.base.causation_id.map(|id|id.to_string()),envelope.base.sender.to_string(),encode(&envelope.base.recipients)?,encode(&content["payload"])?,envelope.base.created_at.to_rfc3339(),self.accepted_at.to_rfc3339(),self.start,index,index.checked_add(1).ok_or_else(|| invalid("Commit size overflow"))?])?;
+        tx.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (?1,?2,'main',?3,1,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)", params![seq,envelope.base.id.to_string(),self.epoch,content.get("kind").unwrap_or(&serde_json::Value::Null).as_str(),envelope.base.correlation_id.to_string(),envelope.base.causation_id.map(|id|id.to_string()),envelope.base.sender.to_string(),encode(&envelope.base.recipients)?,encode(&content.get("payload").unwrap_or(&serde_json::Value::Null))?,envelope.base.created_at.to_rfc3339(),self.accepted_at.to_rfc3339(),self.start,index,index.checked_add(1).ok_or_else(|| invalid("Commit size overflow"))?])?;
         self.ids.push(envelope.base.id);
         self.last_cursor = Some(cursor);
         Ok(cursor)

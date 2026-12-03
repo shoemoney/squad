@@ -120,7 +120,10 @@ pub fn insert(
                 )
             } else if value.get("kind").and_then(|v| v.as_str()) == Some("survey") {
                 let plan: ContestPreflight = serde_json::from_value(value)?;
-                let attempts = plan.settings["reservedAttempts"]
+                let attempts = plan
+                    .settings
+                    .get("reservedAttempts")
+                    .unwrap_or(&serde_json::Value::Null)
                     .as_u64()
                     .ok_or_else(|| invalid("Missing survey attempt bound"))?;
                 (
@@ -158,7 +161,10 @@ pub fn insert(
                 if Some(plan.kind) != work.kind.new_mode_kind() {
                     return Err(invalid("Work does not match frozen contest plan"));
                 }
-                let attempts = plan.settings["reservedAttempts"]
+                let attempts = plan
+                    .settings
+                    .get("reservedAttempts")
+                    .unwrap_or(&serde_json::Value::Null)
                     .as_u64()
                     .and_then(|n| u32::try_from(n).ok())
                     .filter(|n| *n > 0)
@@ -187,8 +193,11 @@ pub fn insert(
                 return Err(invalid("Missing plan call reservation"));
             }
             let share = frozen_share.unwrap_or(total / i64::from(calls));
-            meta["planId"] = serde_json::json!(plan_id);
-            meta["attemptReservationMicros"] = serde_json::json!(share);
+            let fields = meta
+                .as_object_mut()
+                .ok_or_else(|| invalid("Invalid work metadata object"))?;
+            fields.insert("planId".into(), serde_json::json!(plan_id));
+            fields.insert("attemptReservationMicros".into(), serde_json::json!(share));
         }
     }
     db.execute("INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,message_id,in_reply_to_message_id,status,history_through,epoch,runnable,held_by_contest_id,scheduling_meta,contest_id,debate_id,round,replay,case_id,prompt_ref,max_output_tokens,step_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,'queued',?21,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)",params![work.work_id.to_string(),kind.as_str(),work.target.to_string(),work.context_id.0,seq,work.trigger_event_id.to_string(),work.message_id.to_string(),work.in_reply_to_message_id.map(|id|id.to_string()),epoch,held.is_none(),held.map(|id|id.to_string()),encode(&meta)?,work.contest_id.map(|id|id.to_string()),work.debate_id.map(|id|id.to_string()),work.round,work.replay,work.case_id.map(|id|id.to_string()),work.prompt_ref.as_ref().map(encode).transpose()?,work.max_output_tokens,work.step_id.map(|id|id.to_string()),if work.kind!=WorkKind::Reply || work.step_id.is_some() {Some(work.history_through.get())}else{None}])?;
@@ -213,10 +222,23 @@ pub fn template(db: &Connection, id: WorkId) -> Result<Option<(Work, ExecutorBin
         .optional()?;
     meta.map(|meta| {
         let value: serde_json::Value = decode(meta)?;
-        let work: Work = serde_json::from_value(value["work"].clone())?;
+        let work: Work = serde_json::from_value(
+            value
+                .get("work")
+                .unwrap_or(&serde_json::Value::Null)
+                .clone(),
+        )?;
         // Recovery must be able to inspect and terminalize an incomplete contract.
         // ScopedReaders validates executable work immediately before dispatch.
-        Ok((work, serde_json::from_value(value["binding"].clone())?))
+        Ok((
+            work,
+            serde_json::from_value(
+                value
+                    .get("binding")
+                    .unwrap_or(&serde_json::Value::Null)
+                    .clone(),
+            )?,
+        ))
     })
     .transpose()
 }

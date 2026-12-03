@@ -85,26 +85,48 @@ pub fn validate_output(db: &Connection, work: &Work, output: &serde_json::Value)
             validation::decode::<CensusHuntOutput>(output).and_then(|v| v.validate())
         }
         WorkKind::CensusMerge => {
-            let ids: Vec<String> = serde_json::from_value(data["sourceIds"].clone())?;
+            let ids: Vec<String> = serde_json::from_value(
+                data.get("sourceIds")
+                    .unwrap_or(&serde_json::Value::Null)
+                    .clone(),
+            )?;
             validation::decode::<CensusMergeOutput>(output).and_then(|v| v.validate_against(&ids))
         }
         WorkKind::CensusRate => {
-            let ledger: Vec<CensusGap> = data["ledger"]
+            let ledger: Vec<CensusGap> = data
+                .get("ledger")
+                .unwrap_or(&serde_json::Value::Null)
                 .as_array()
                 .ok_or_else(invalid)?
                 .iter()
                 .map(|g| {
                     Ok(CensusGap {
-                        id: serde_json::from_value(g["id"].clone())?,
-                        omission: serde_json::from_value(g["omission"].clone())?,
-                        consequence: serde_json::from_value(g["consequence"].clone())?,
+                        id: serde_json::from_value(
+                            g.get("id").unwrap_or(&serde_json::Value::Null).clone(),
+                        )?,
+                        omission: serde_json::from_value(
+                            g.get("omission")
+                                .unwrap_or(&serde_json::Value::Null)
+                                .clone(),
+                        )?,
+                        consequence: serde_json::from_value(
+                            g.get("consequence")
+                                .unwrap_or(&serde_json::Value::Null)
+                                .clone(),
+                        )?,
                         lenses: vec![],
                         source_find_ids: vec![],
                     })
                 })
                 .collect::<Result<_>>()?;
             validation::decode::<CensusRatingOutput>(output).and_then(|v| {
-                v.validate_against(&ledger, data["plan"].as_str().unwrap_or_default())
+                v.validate_against(
+                    &ledger,
+                    data.get("plan")
+                        .unwrap_or(&serde_json::Value::Null)
+                        .as_str()
+                        .unwrap_or_default(),
+                )
             })
         }
         WorkKind::CensusFinal => {
