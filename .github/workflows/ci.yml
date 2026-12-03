@@ -68,8 +68,10 @@ jobs:
         if: ${{ runner.environment == 'self-hosted' }}
         run: ./scripts/ci-prune-target.sh
       - name: Check formatting
+        if: ${{ matrix.partition != 2 }}
         run: cargo fmt --all -- --check
       - name: Clippy
+        if: ${{ matrix.partition != 2 }}
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Ensure cargo-nextest
         run: ./scripts/ci-ensure-nextest.sh
@@ -99,6 +101,7 @@ jobs:
           path: ci-evidence
           retention-days: 14
       - name: Documentation tests
+        if: ${{ matrix.partition != 2 }}
         run: cargo test --workspace --doc --locked
       - name: Prune self-hosted build artifacts
         if: ${{ always() && runner.environment == 'self-hosted' }}
