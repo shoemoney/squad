@@ -62,9 +62,19 @@ impl Verifier {
         if options.audience.trim().is_empty() || options.owner_subject.trim().is_empty() {
             return Err("MCP OAuth audience and owner subject are required".to_owned());
         }
-        let client = Client::builder()
+        let mut builder = Client::builder()
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(5))
+            .timeout(Duration::from_secs(5));
+        // An explicit trust file supports private issuers without disabling TLS
+        // verification or changing the machine's trust store.
+        if let Some(path) = std::env::var_os("SSL_CERT_FILE") {
+            let bytes = std::fs::read(path)
+                .map_err(|_| "could not read MCP OAuth CA file".to_owned())?;
+            let root = reqwest::Certificate::from_pem(&bytes)
+                .map_err(|_| "invalid MCP OAuth CA file".to_owned())?;
+            builder = builder.add_root_certificate(root);
+        }
+        let client = builder
             .build()
             .map_err(|_| "could not create MCP OAuth discovery client".to_owned())?;
         let provider = provider_metadata(&client, &options.issuer).await?;

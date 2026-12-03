@@ -804,11 +804,12 @@ class TerminalProcess:
 
 class Server:
     def __init__(self, home, provider, transport="stdio", binary=None,
-                 listen="127.0.0.1:0", server_args=(), public_host=None, task_capable=False, **env):
+                 listen="127.0.0.1:0", server_args=(), public_host=None, task_capable=False, oauth=None, **env):
         self.home, self.provider, self.transport = Path(home), provider, transport
         self.binary, self.env = binary or BINARY, provider.env(home, **env)
         self.listen, self.server_args, self.public_host = listen, server_args, public_host
         self.task_capable = task_capable
+        self.oauth = oauth
         self.seq, self.pending, self.progress = 0, {}, []
         self.notifications = []
 
@@ -819,7 +820,11 @@ class Server:
             token = self.home / "http-token"
             token.write_text("e2e-synthetic-token-0123456789abcdef")
             token.chmod(0o600)
-            args += ["--http", self.listen, "--token-file", str(token)]
+            args += ["--http", self.listen]
+            if self.oauth:
+                args += ["--oauth-issuer", self.oauth[0], "--oauth-audience", "squad", "--oauth-subject", "owner"]
+            else:
+                args += ["--token-file", str(token)]
         args += self.server_args
         self.error_log = open(self.home / f"{self.transport}-stderr.log", "ab")
         self.process = await asyncio.create_subprocess_exec(
@@ -829,8 +834,9 @@ class Server:
         if self.transport == "http":
             while True:
                 line = await asyncio.wait_for(self.process.stderr.readline(), 20)
-                check(line, "HTTP server exited before binding")
+                check(line, "HTTP server exited before binding: " + (self.home / f"{self.transport}-stderr.log").read_text(errors="replace")[-1000:])
                 self.error_log.write(line)
+                self.error_log.flush()
                 if line.startswith(b"Squad MCP HTTP listening on "):
                     self.url = "http://" + line.decode().strip().split(" on ", 1)[1]
                     self.url = self.url.replace("http://0.0.0.0:", "http://127.0.0.1:")
@@ -838,7 +844,7 @@ class Server:
             self.drain = asyncio.create_task(self.drain_stderr())
             self.headers = {"Accept": "application/json, text/event-stream",
                             "Content-Type": "application/json",
-                            "Authorization": "Bearer e2e-synthetic-token-0123456789abcdef"}
+                            "Authorization": "Bearer " + (self.oauth[1] if self.oauth else "e2e-synthetic-token-0123456789abcdef")}
             if self.public_host:
                 self.headers["Host"] = self.public_host
         else:
@@ -2253,6 +2259,9 @@ async def save_binary_result(home, provider, scope):
 
 
 ALIASES = {
+    "mcp-option-mcp-oauth-subject": ["mcp-http-oauth"],
+    "mcp-option-mcp-oauth-audience": ["mcp-http-oauth"],
+    "mcp-option-mcp-oauth-issuer": ["mcp-http-oauth"],
     "data-session-create": ["mcp-stdio-ask"],
     "data-session-resume": ["data-export-room-roundtrip"],
     "data-event-replay": ["data-export-room-roundtrip"],
@@ -2488,6 +2497,8 @@ async def main():
     for version in range(1, CURRENT_SCHEMA + 1):
         await case(f"data-migration-{version:02}", migration_case, version)
     await case("data-migration-24-nancy-branch", migration_case, 24, True)
+    from oauth_fixture import oauth_case
+    await case("mcp-http-oauth", oauth_case, sys.modules[__name__])
     await case("mcp-http-auth", auth_case)
     await case("mcp-http-bind-policy", bind_case)
     await case("data-model-catalog-removed", removed_model_case)
