@@ -339,6 +339,19 @@ pub fn resolve(
         None
     };
     let material = saved_material(db, &source, bindings, &content, bare_prd_goal)?;
+    if source.summary
+        && let Some(validation) = &patch_validation
+    {
+        for id in &validation.finding_ids {
+            let field = format!("\"id\":{}", serde_json::to_string(id)?);
+            if !material.contains(&field) {
+                return Err(StoreError::Domain(
+                    ErrorCode::CONTEXT_TOO_LARGE,
+                    "The summary cannot carry every required finding ID. Choose larger-context models or edit the brief.",
+                ));
+            }
+        }
+    }
     let leader = source
         .leader
         .as_ref()

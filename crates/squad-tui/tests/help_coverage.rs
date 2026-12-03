@@ -1524,7 +1524,8 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
         let h = a.help.as_ref().unwrap();
         assert_eq!(h.context, phase.context);
         let notice = h.notice.as_deref().unwrap();
-        if notice.starts_with("Now running:") {
+        if running {
+            assert!(notice.starts_with("Now running:"), "{phase:?}: {notice}");
             assert!(notice.contains(phase.answer), "{phase:?}: {notice}");
         } else {
             assert!(notice.contains("Latest result:"), "{phase:?}: {notice}");

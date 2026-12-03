@@ -203,7 +203,7 @@ fn every_fixture_failure_menu_enter_admits_or_changes_state_never_repeats_the_re
 }
 
 #[test]
-fn missing_material_names_the_loss_and_preselects_back() {
+fn missing_material_names_the_loss_and_preselects_an_editable_fresh_brief() {
     let (mut router, mut source, _root) = fixture(1_000_000, 3, 200_000_000, false);
     source.plan = Some(EventId::new());
     let RequestResult::Rejected { error, .. } = router
@@ -224,10 +224,15 @@ fn missing_material_names_the_loss_and_preselects_back() {
         "{error:?}"
     );
     let menu = error.recovery.unwrap();
-    assert_eq!(
-        menu.options.iter().find(|o| o.selected).unwrap().action,
-        RecoveryAction::Cancel
+    let selected = menu.options.iter().find(|o| o.selected).unwrap();
+    assert_eq!(selected.action, RecoveryAction::Edit);
+    assert_eq!(selected.draft.as_deref(), Some("@all $bass_ackwards_prd "));
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.action == RecoveryAction::Cancel)
     );
+    assert_eq!(menu.options.iter().filter(|o| o.selected).count(), 1);
 }
 
 #[test]
@@ -369,5 +374,105 @@ fn prd_swaps_undersized_members_with_same_class_room_alternatives() {
     assert!(
         !matches!(result, RequestResult::Rejected { .. }),
         "{result:?}"
+    );
+}
+
+#[test]
+fn every_chain_stage_refusal_preselects_an_enabled_forward_action() {
+    for mode in [
+        FollowupMode::BlowItUp,
+        FollowupMode::Patch,
+        FollowupMode::NegativeNancy,
+        FollowupMode::Prd,
+    ] {
+        let mut refusals = 0;
+        for (context, missing_source) in [
+            (8192, false),
+            (128000, false),
+            (1_000_000, false),
+            (1_000_000, true),
+        ] {
+            for budget in [0, 200_000_000] {
+                let (mut router, mut source, _root) = fixture(context, 4, budget, true);
+                source.mode = mode;
+                if missing_source {
+                    source.plan = Some(EventId::new());
+                }
+                let result = router
+                    .process(
+                        Request::FollowupStart {
+                            request_id: EventId::new(),
+                            source,
+                        },
+                        None,
+                    )
+                    .unwrap()
+                    .result;
+                if let RequestResult::Rejected { error, .. } = result {
+                    refusals += 1;
+                    let decision = error
+                        .recovery
+                        .expect("every stage refusal supplies a recovery menu");
+                    let selected: Vec<_> = decision
+                        .options
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, option)| option.selected)
+                        .collect();
+                    assert_eq!(
+                        selected.len(),
+                        1,
+                        "{mode:?}/{context}/{budget}: {decision:?}"
+                    );
+                    let (index, option) = selected[0];
+                    assert_ne!(
+                        option.action,
+                        RecoveryAction::Cancel,
+                        "{mode:?}/{context}/{budget}: {decision:?}"
+                    );
+                    assert!(
+                        decision.details["disabled"]
+                            .get(index.to_string())
+                            .is_none(),
+                        "{mode:?}/{context}/{budget}: {decision:?}"
+                    );
+                }
+            }
+        }
+        assert!(refusals > 0, "the matrix must actually refuse {mode:?}");
+    }
+}
+
+#[test]
+fn patch_summary_cannot_quote_material_that_omits_required_finding_ids() {
+    let (mut router, mut source, _root) = fixture(8192, 4, 200_000_000, false);
+    let finding = router.store.call(|db| {
+        let tx = db.transaction()?;
+        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+        let event = squad_core::router::envelope(EventId::new(), Actor::System, vec![Recipient::Me], EnvelopePayload::ContestReport(ContestReport {
+            contest_id: ContestId::new(), step_id: StepId::new(), artifact_event_ids: vec![], skipped_work_ids: vec![],
+            data: serde_json::json!({"findings":[{"title":"Bound the queue", "evidence":"Unbounded admission", "severity":"high"}]}),
+        }));
+        let id = event.base.id;
+        group.push(&tx, event)?;
+        tx.commit()?;
+        Ok(id)
+    }).unwrap();
+    source.mode = FollowupMode::Patch;
+    source.summary = true;
+    source.findings.push(finding);
+    let result = router
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(&result, RequestResult::Rejected { error, .. } if error.code == ErrorCode::CONTEXT_TOO_LARGE),
+        "summary must not promise an impossible validated patch: {result:?}"
     );
 }

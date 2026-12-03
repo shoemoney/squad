@@ -1715,6 +1715,7 @@ impl App {
                 self.dirty = true;
                 return;
             }
+            self.recovery_review = true;
             self.picker_requested = true;
             self.quit = true;
             return;

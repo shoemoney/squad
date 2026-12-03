@@ -814,6 +814,11 @@ impl Runtime {
                         if saved.is_none() && crate::wizard::quit_exit_code() != 0 {
                             return Ok((crate::wizard::quit_exit_code(), session_id));
                         }
+                        if saved.is_none()
+                            && let Some(draft) = &mut draft
+                        {
+                            draft.edit_after_cancelled_model_repair();
+                        }
                         let next = if let Some(saved) = saved {
                             options.env_file = Some(saved.path);
                             SquadConfig::load_with_env(&options, &saved.environment).map_err(
