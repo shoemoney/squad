@@ -392,7 +392,10 @@ impl App {
         self.now_what.seen.insert((lifecycle.id, version));
         self.guided.admission_origin = None;
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        let job = save::plan(&self.session, None, None, EventId::new(), cwd);
+        let job = save::plan(&self.session, None, None, EventId::new(), cwd).map(|mut job| {
+            job.meta.session_id.clone_from(&self.session_id);
+            job
+        });
         let champion = self
             .session
             .tournaments
