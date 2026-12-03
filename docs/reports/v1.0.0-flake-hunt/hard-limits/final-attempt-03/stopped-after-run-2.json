@@ -1,0 +1,8 @@
+{
+  "completed_at": "2026-12-03T23:38:29.281730+00:00",
+  "complete_green_suites": 2,
+  "passed_per_suite": 3735,
+  "scheduler_stopped_after_complete_second_run": true,
+  "third_run_started": false,
+  "reason": "Coordinator requires current release-1.0.0 gate followed by three loaded confirmations; old-base sequence superseded."
+}

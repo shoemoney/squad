@@ -1,0 +1,8 @@
+Assigned seeded priorities to 3751 listed tests (ties use nextest ordering).
+START verification-01 threads=4 TZ=UTC stress=False slow=False midnight=False
+END verification-01 exit=0 seconds=968.584
+{"max_concurrent_enabled_tests": 4, "serial_tests_observed": 5, "expected_serial_tests": 5, "overlap_violations": 0, "unfinished_enabled_tests": [], "unknown_inventory_tests": []}
+CONFIRMED verification-01 {'started': 3751, 'ok': 3735, 'ignored': 7}
+Assigned seeded priorities to 3751 listed tests (ties use nextest ordering).
+START verification-02 threads=16 TZ=Pacific/Honolulu stress=True slow=False midnight=False
+END verification-02 exit=0 seconds=928.0
