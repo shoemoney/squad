@@ -2,6 +2,7 @@
 """Run complete nextest suites without rebuilding, retaining each JSON stream."""
 import argparse
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -77,6 +78,9 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     loads = []
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
     build_revision = (tools / 'build-revision').read_text().strip()
+    config_bytes = (root / '.config/nextest.toml').read_bytes()
+    config_hash = hashlib.sha256(config_bytes).hexdigest()
+    (results / f'{name}.nextest.toml').write_bytes(config_bytes)
     start = time.time()
     print(f'START {name} threads={threads} TZ={env["TZ"]} stress={stress} slow={slow} midnight={midnight}', flush=True)
     try:
@@ -99,7 +103,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     meta = dict(name=name, complete_suite=not bool(args.filter), threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
                 slow_sync_ms=2 if slow else 0, midnight=midnight, temp_filesystem='disk' if slow else 'tmpfs',
                 started_epoch=start, duration_s=round(time.time()-start, 3), exit_code=code,
-                head=revision, build_revision=build_revision, command=command)
+                head=revision, build_revision=build_revision, config_sha256=config_hash, command=command)
     (results / f'{name}.meta.json').write_text(json.dumps(meta, indent=2)+'\n')
     raw = results / f'{name}.jsonl'
     with raw.open('rb') as src, gzip.open(str(raw)+'.gz', 'wb') as dst:

@@ -857,30 +857,38 @@ async fn streamable_http_requires_bearer_for_discovery_and_calls() {
         .spawn()
         .unwrap();
     let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
-    let endpoint = squad_test_support::timeout(
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let initialize = request(1, "initialize", initialize_params());
+    let (endpoint, denied) = squad_test_support::timeout(
         Duration::from_secs(10),
-        "MCP HTTP bound-port announcement",
+        "mcp.rs::streamable_http_requires_bearer_for_discovery_and_calls",
         async {
-            // The child owns its ephemeral listener continuously. Probing and
-            // releasing a port first lets a parallel process acquire it.
-            loop {
+            // Own the ephemeral listener continuously, and retain the original
+            // total startup + first-response cap across both synchronization steps.
+            let endpoint = loop {
                 let line = lines.next_line().await.unwrap().expect("server startup");
                 if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
                     break format!("http://{address}");
                 }
-            }
+            };
+            let denied = http_send(
+                client
+                    .post(&endpoint)
+                    .header("Accept", "application/json, text/event-stream")
+                    .json(&initialize),
+            )
+            .await
+            .unwrap();
+            (endpoint, denied)
         },
     )
     .await
-    .expect("Squad never announced its bound listener");
-    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    .expect("Squad never started listening");
     let post = || {
         client
             .post(&endpoint)
             .header("Accept", "application/json, text/event-stream")
     };
-    let initialize = request(1, "initialize", initialize_params());
-    let denied = http_send(post().json(&initialize)).await.unwrap();
     assert_eq!(denied.status(), reqwest::StatusCode::UNAUTHORIZED);
     assert_eq!(denied.headers()["WWW-Authenticate"], "Bearer");
 
