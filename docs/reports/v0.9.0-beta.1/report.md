@@ -452,3 +452,36 @@ Source789d371f mergedba039be2. All506 parent focused cases pass, covering agent/
 ## Provider JSON bounds integration
 
 Sourcea2b4c41c merged1e0c561f. All111 parent focused cases pass:32 agent units,66 core units and13 doctor cases, with strict workspace all-target review-state Clippy and formatting. The non-streaming body reader enforces16MiB before append and rejects malformed/non-object JSON. Eight runner threads and unchanged deadlines were used without a timeout multiplier. The newly started894d6693 aggregate was interrupted (exit-2) after this completed batch raced its freeze check; it is separately archived and not counted as passing. Final validation must cover the bounded transport reader.
+
+## Transport union sweep and checkpoint CI
+
+The exact frozen gate at409a17cc passes formatting and strict workspace Clippy, then completes409 harnesses with3528 raw passes, one failure and16 existing ignores (aggregate101). The only failure is MCP HTTP cancellation/disconnect observing a late provider request after durable work cancellation. A separate worker first-poll cancellation gap is confirmed; the repair will retain the existing no-new-call assertion and deadlines while adding execution settlement observation. The complete log is preserved before any source edit.
+
+Checkpoint CI [46987264054](https://github.com/shoemoney/squad/actions/runs/46987264054), immutable sourcea82bbdb4, completed allseven jobs green: Linux3139 Nextest passes/16 skips and macOS3137/14, with doctests, formatting, Clippy and setup/shell jobs passing. This older checkpoint does not validate the later hardening or forthcoming cancellation repair. Final updated-source CI remains required.
+
+## Saved counts and Unicode session prefix integration
+
+Sourceaaf50c89 merged7cfc93c4. All192 parent focused cases pass, including30 tournament workflows, pricing/guard units, malformed stored rows, protocol units, Negotiate release tallies and seven CLI error paths. Formatting and strict workspace all-target review-state Clippy pass. Eight test-runner threads and unchanged deadlines were used without a timeout multiplier. The separately confirmed MCP cancellation failure still awaits its production repair and fresh full gate.
+
+## Timestamp and diagnostic bounds integration
+
+Source05747cf5 (code8b9886e7) merged0d1f0da4. Both CLI amount-diagnostic tests and the catalog timestamp boundary regression pass, with strict workspace all-target review-state Clippy and formatting. Valid display rounding remains; unrepresentable saved dates and amounts fail explicitly. The broader audit now reports1465 pending source classifications and remains explicitly incomplete. The MCP cancellation repair and final updated gate/CI are still outstanding.
+
+## Cancellation dispatch and settlement repair
+
+A deterministic regression fails against the unchanged worker ated5555c1: a grant cancelled while its Thinking acknowledgement is paused still reaches execution. The worker now revalidates durable Running status and attempt before polling an executor and prioritizes its immediate cancellation check. Store-unavailable errors and existing abandonment/accounting settlement remain intact. The new regression and every existing worker/integration test pass.
+
+The HTTP cancellation fixture also now observes fresh terminal worker presence after the committed terminal contest boundary before capturing provider counts. Durable cancellation alone does not establish executor settlement, and disconnect can follow completion of one stage before cancelling its queued successor. All original database predicates, the8-second deadline,20ms polling, exact1700ms observation and no-new-call assertion remain. Initial query assumptions and their corrections are retained separately. All132 focused cases pass:41 worker/integration,39 MCP and52 PTY, including both Enter-only chains. Strict workspace all-target review-state Clippy and help audit pass. The full updated aggregate gate and final CI are still required.
+
+## Preserve authorized retries during cancellation polling
+
+The source0ca28531 checkpoint exposed an error in the new periodic guard: executors legitimately advance durable attempt numbers during internal retries while retaining their worker lease. The known-bad sweep was interrupted before editing source (1424 passes, three failures, two existing ignores; exit-2), and is not counted as a completed gate. A virtual-time regression reproduces the mistaken cancellation before the correction. Exact attempt matching now applies only before initial execution; periodic polling again checks durable running status. Both deterministic regressions pass, preserving initial-cancellation safety and legitimate retries. All109 focused cases pass:42 worker/integration,28 complete accounting/Nancy cases and39 MCP cases, with strict workspace all-target review-state Clippy. All three prior failures pass under their unchanged deadlines/assertions. An initial nonexistent test-target selection was corrected without changing source or tests.
+
+Round-nine baseline is7.2/10 and the owner requires9 before tagging. Round-nine reader, writers, theme/plain and flow lanes remain pending gated handoffs. Chain G is additionally required in the final commit and must merge after round-nine flow; its real-model paid-PRD loop is a beta blocker. Current passing offline paid-chain fixtures do not substitute for that pending fix.
+
+
+## Retry-safe checkpoint at78f03e93
+
+The exact required workspace gate completed with exit0:3538 raw passes, zero failures and16 existing ignores across409 harness summaries. Formatting and strict all-target workspace Clippy pass. Help coverage86, dead-end28, palette safety15 and both free/paid Enter-only chaos chains pass. Eight test-runner threads and unchanged deadlines were used without a timeout multiplier. Mocked setup, Homebrew and ShellCheck checks also pass. Real setup/doctor also exits0, including missing-key guidance and expected unwritable-path failures.
+
+Checkpoint [CI47010168999](https://github.com/shoemoney/squad/actions/runs/47010168999) was dispatched on immutable source78f03e93 for Linux and macOS. This checkpoint precedes the four round-nine fixes and dependent Chain G; it is not final beta validation. Round-nine remains7.2/10 against the required9, and the reported real-model paid PRD loop remains a beta blocker until Chain G is integrated and validated.

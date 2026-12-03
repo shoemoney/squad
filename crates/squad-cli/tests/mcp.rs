@@ -2670,7 +2670,7 @@ async fn conformance_http_every_direct_tool_schema_validity_and_refusals() {
     http.finish().await;
 }
 
-async fn assert_direct_idle(root: &Path) {
+async fn assert_direct_idle(root: &Path, live: Option<&ConformanceHttp>) {
     let session = squad_cli::sessions::select(&root.join("room"), Some(""), false).unwrap();
     let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
     squad_test_support::timeout(Duration::from_secs(8),"direct contest stopped",async {
@@ -2678,7 +2678,25 @@ async fn assert_direct_idle(root: &Path) {
             let active:i64=db.query_row("SELECT COUNT(*) FROM contests WHERE active=1",[],|r|r.get(0)).unwrap();
             let work:i64=db.query_row("SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL AND status IN ('queued','running')",[],|r|r.get(0)).unwrap();
             let plans:i64=db.query_row("SELECT COUNT(*) FROM reservations WHERE attempt IS NULL",[],|r|r.get(0)).unwrap();
-            if active==0 && work==0 && plans==0 { break; }
+            if active==0 && work==0 && plans==0 {
+                let settled = if let Some(http) = live {
+                    // Durable cancellation fences work immediately. A member
+                    // acknowledges transport/accounting completion separately.
+                    let stopped: String = db.query_row("SELECT MAX(e.accepted_at) FROM events e JOIN contests c ON c.updated_seq=e.seq WHERE c.active=0", [], |r| r.get(0)).unwrap();
+                    let stopped = chrono::DateTime::parse_from_rfc3339(&stopped).unwrap();
+                    let owners = db.prepare("SELECT DISTINCT w.target FROM work w JOIN attempts a ON a.work_id=w.work_id WHERE w.contest_id IS NOT NULL AND w.target<>'judge'").unwrap().query_map([], |r| r.get::<_, String>(0)).unwrap().collect::<Result<Vec<_>,_>>().unwrap();
+                    assert!(!owners.is_empty(), "contest must include a started member; work={:?}; session={}", db.prepare("SELECT w.target,w.status,COUNT(a.work_id) FROM work w LEFT JOIN attempts a ON a.work_id=w.work_id GROUP BY w.work_id").unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,i64>(2)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap(), session.data_dir.display());
+                    let result = http.call("tools/call", json!({"name":"squad_roster","arguments":{}})).await;
+                    let participants = result["structuredContent"]["participants"].as_array().unwrap();
+                    owners.iter().all(|owner| participants.iter().any(|p| {
+                        p["nick"] == owner.as_str()
+                            && p["workId"].is_null()
+                            && matches!(p["status"].as_str(), Some("idle" | "error" | "offline"))
+                            && p["observedAt"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).is_some_and(|at| at > stopped)
+                    }))
+                } else { true };
+                if settled { break; }
+            }
             sleep(Duration::from_millis(20)).await;
         }
     }).await.unwrap();
@@ -2724,7 +2742,7 @@ async fn conformance_disconnect_stdio_stops_contest_before_room_shutdown() {
         .unwrap()
         .success()
     );
-    assert_direct_idle(root.path()).await;
+    assert_direct_idle(root.path(), None).await;
     let count = provider.chat_bodies().len();
     sleep(Duration::from_millis(1700)).await;
     assert_eq!(
@@ -2782,6 +2800,7 @@ async fn conformance_disconnect_stdio_stops_contest_before_room_shutdown() {
 #[tokio::test]
 async fn conformance_http_cancellation_and_abrupt_post_disconnect_stop_work() {
     for cancel in [true, false] {
+        eprintln!("cancellation fixture explicit_notification={cancel}");
         let root = tempfile::tempdir().unwrap();
         let provider = offline::OfflineServer::start("happy", 0, 1500)
             .await
@@ -2809,7 +2828,7 @@ async fn conformance_http_cancellation_and_abrupt_post_disconnect_stop_work() {
         }
         // No DELETE and no cancellation notification in the disconnect case.
         drop(response);
-        assert_direct_idle(root.path()).await;
+        assert_direct_idle(root.path(), Some(&http)).await;
         let count = provider.chat_bodies().len();
         sleep(Duration::from_millis(1700)).await;
         assert_eq!(
