@@ -64,11 +64,23 @@ cp "$FIXTURE/checksums/${url##*/}" "$output"
 MOCK
 chmod +x "$fixture/bin/gh" "$fixture/bin/curl"
 update() { "$root/scripts/update-homebrew-tap.sh" "$@"; }
-expect_failure() {
-  if update "$@" > "$fixture/out" 2> "$fixture/error"; then
+update_env() {
+  # Pass overrides to the subprocess explicitly. Temporary assignments on nested
+  # shell functions do not propagate consistently through Bash 3.2 and newer Bash.
+  local assignment=$1
+  shift
+  env "$assignment" "$root/scripts/update-homebrew-tap.sh" "$@"
+}
+expect_failure_env() {
+  local assignment=$1
+  shift
+  if update_env "$assignment" "$@" > "$fixture/out" 2> "$fixture/error"; then
     echo "Expected failure: $*" >&2
     exit 1
   fi
+}
+expect_failure() {
+  expect_failure_env GH_TOKEN=fixture-only "$@"
 }
 update v0.5.0 --dry-run > "$fixture/formula.rb"
 # Ruby is not installed on every CI runner. Check syntax with it when present;
@@ -85,9 +97,9 @@ if grep -Eq 'repo clone|pr |@VERSION@' "$fixture/gh.log" "$fixture/formula.rb"; 
 : > "$fixture/gh.log"
 update v0.9.0-beta.1 --dry-run > "$fixture/out"
 [[ ! -s $fixture/out && ! -s $fixture/gh.log ]]
-MOCK_MODE=prerelease update v0.5.0 --dry-run > "$fixture/out"
+update_env MOCK_MODE=prerelease v0.5.0 --dry-run > "$fixture/out"
 [[ ! -s $fixture/out ]]
-MOCK_MODE=missing expect_failure v0.5.0 --dry-run
+expect_failure_env MOCK_MODE=missing v0.5.0 --dry-run
 checksum="$fixture/checksums/squad-cli-aarch64-apple-darwin.tar.xz.sha256"
 cp "$checksum" "$fixture/original"
 echo 'bad checksum' > "$checksum"
@@ -99,8 +111,9 @@ expect_failure 'v0.5.0/../../bad' --dry-run
 expect_failure v0.5.0 --unknown
 # Missing token and an older release must not reach a tap clone or PR operation.
 : > "$fixture/gh.log"
-GH_TOKEN='' expect_failure v0.5.0
-MOCK_LATEST=v0.6.0 update v0.5.0
+expect_failure_env GH_TOKEN= v0.5.0
+grep -q 'Set GH_TOKEN to a token' "$fixture/error"
+update_env MOCK_LATEST=v0.6.0 v0.5.0
 if grep -Eq 'repo clone|pr ' "$fixture/gh.log"; then exit 1; fi
 # Exercise real branch/commit/push behavior against a disposable local tap.
 git init --quiet --bare --initial-branch=main "$fixture/tap.git"
@@ -117,7 +130,7 @@ cmp "$fixture/formula.rb" "$fixture/pushed.rb"
 [[ $(git --git-dir="$fixture/tap.git" rev-parse main) == "$main_before" ]]
 [[ $(grep -c '^pr create ' "$fixture/gh.log") == 1 ]]
 head_before=$(git --git-dir="$fixture/tap.git" rev-parse chore/squad-v0.5.0)
-MOCK_PR=https://example.invalid/tap/pull/1 update v0.5.0 > "$fixture/result"
+update_env MOCK_PR=https://example.invalid/tap/pull/1 v0.5.0 > "$fixture/result"
 [[ $(git --git-dir="$fixture/tap.git" rev-parse chore/squad-v0.5.0) == "$head_before" ]]
 [[ $(grep -c '^pr create ' "$fixture/gh.log") == 1 ]]
 git -C "$fixture/seed" fetch --quiet origin chore/squad-v0.5.0
