@@ -1806,26 +1806,24 @@ impl App {
                 |r| result_price_preview(self, r, action),
             );
             self.now_what.confirmation = Some(action);
-            if matches!(
+            if (matches!(
                 action,
                 Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
-            ) || prd_action
+            ) || prd_action)
+                && let Some(result) = &self.now_what.result
+                && let Ok((source, _)) = self.followup_preview(result, action)
             {
-                if let Some(result) = &self.now_what.result
-                    && let Ok((source, _)) = self.followup_preview(result, action)
-                {
-                    self.remember_prd_source(&source);
-                    if let Err(error) = self.persist_plan_chains() {
-                        self.notice = Some(error);
-                        self.dirty = true;
-                        return;
-                    }
-                    self.pending = Some(Request::FollowupQuote {
-                        request_id: EventId::new(),
-                        source,
-                    });
-                    self.now_what.quote_pending = true;
+                self.remember_prd_source(&source);
+                if let Err(error) = self.persist_plan_chains() {
+                    self.notice = Some(error);
+                    self.dirty = true;
+                    return;
                 }
+                self.pending = Some(Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source,
+                });
+                self.now_what.quote_pending = true;
             }
             self.now_what.menu = Some(Menu::new(
                 vec![
