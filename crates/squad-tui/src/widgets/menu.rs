@@ -99,9 +99,11 @@ impl<A: Clone> Menu<A> {
                 .get(&self.selected)
                 .map(|reason| format!("Unavailable: {reason}"))
                 .unwrap_or_else(|| o.description.clone());
-            Paragraph::new(description)
-                .wrap(Wrap { trim: true })
-                .line_count(width.saturating_sub(4).max(1))
+            crate::markdown::wrap_chrome_lines(
+                &[Line::from(description)],
+                usize::from(width.saturating_sub(4).max(1)),
+            )
+            .len()
         });
         (title
             + self.visible_indices().len()
@@ -290,13 +292,16 @@ impl<A: Clone> Menu<A> {
                     .map(|o| o.description.clone())
                     .unwrap_or_default()
             });
+        // Prewrap with our cell policy: Paragraph's word wrapper can place a
+        // two-cell grapheme in the last remaining column of a pending word.
+        let description_lines = crate::markdown::wrap_chrome_lines(
+            &[Line::from(description.as_str())],
+            usize::from(area.width.saturating_sub(4).max(1)),
+        );
         let detail_estimate = if description.is_empty() {
             0
         } else {
-            Paragraph::new(description.as_str())
-                .wrap(Wrap { trim: true })
-                .line_count(area.width.saturating_sub(4).max(1))
-                + 1
+            description_lines.len() + 1
         };
         let visible = self.visible_indices();
         let folded = visible.contains(&self.options.len());
@@ -337,9 +342,8 @@ impl<A: Clone> Menu<A> {
         let detail_rows = if description.is_empty() {
             0
         } else {
-            Paragraph::new(description.as_str())
-                .wrap(Wrap { trim: true })
-                .line_count(area.width.saturating_sub(4).max(1))
+            description_lines
+                .len()
                 .min(usize::from(body_height.saturating_sub(3))) as u16
         };
         let list_height = body_height.saturating_sub(detail_rows + u16::from(detail_rows > 0));
@@ -458,14 +462,10 @@ impl<A: Clone> Menu<A> {
         // Details occupy a separate bounded area after the list. Changing selection
         // never inserts rows between actions or moves their keys and names.
         if spare > 0 && !description.is_empty() {
-            let detail_height = Paragraph::new(description.as_str())
-                .wrap(Wrap { trim: true })
-                .line_count(area.width.saturating_sub(4).max(1))
-                .min(spare) as u16;
+            let detail_height = description_lines.len().min(spare) as u16;
             let detail_y = body_y + used_list_height + 1;
-            Paragraph::new(description.as_str())
+            Paragraph::new(description_lines)
                 .style(theme.quiet_chrome())
-                .wrap(Wrap { trim: true })
                 .render(
                     Rect::new(
                         area.x + 4,

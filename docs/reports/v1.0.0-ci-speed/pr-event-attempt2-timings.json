@@ -1,0 +1,999 @@
+{
+  "run_id": 47154651998,
+  "run_attempt": 1,
+  "url": "https://github.com/shoemoney/squad/actions/runs/47154651998",
+  "head_sha": "30dc1c6708ea25f1d851f9d207fd81f10669147c",
+  "branch": "ci/v1.0.0-faster",
+  "status": "completed",
+  "conclusion": "failure",
+  "created_at": "2026-12-03T16:46:51Z",
+  "completed_at": "2026-12-03T17:35:34Z",
+  "updated_at": "2026-12-03T17:35:35Z",
+  "wall_seconds": 2923.0,
+  "completion_source": "latest job completed_at",
+  "jobs": [
+    {
+      "id": 144425552698,
+      "name": "setup-containers (fedora:latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "GitHub Actions 1000021877",
+      "started_at": "2026-12-03T16:47:22Z",
+      "completed_at": "2026-12-03T16:57:02Z",
+      "seconds": 580.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:23Z",
+          "completed_at": "2026-12-03T16:47:23Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Initialize containers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:23Z",
+          "completed_at": "2026-12-03T16:47:31Z",
+          "seconds": 8.0
+        },
+        {
+          "name": "Prepare non-root installer user",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:31Z",
+          "completed_at": "2026-12-03T16:47:43Z",
+          "seconds": 12.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:43Z",
+          "completed_at": "2026-12-03T16:47:59Z",
+          "seconds": 16.0
+        },
+        {
+          "name": "Full setup with dummy credential",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:59Z",
+          "completed_at": "2026-12-03T16:56:54Z",
+          "seconds": 535.0
+        },
+        {
+          "name": "Missing key completes setup; broken data directory fails",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:56:54Z",
+          "completed_at": "2026-12-03T16:56:56Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:56:56Z",
+          "completed_at": "2026-12-03T16:56:56Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Stop containers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:56:56Z",
+          "completed_at": "2026-12-03T16:57:00Z",
+          "seconds": 4.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:57:00Z",
+          "completed_at": "2026-12-03T16:57:00Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144425553260,
+      "name": "rust (ubuntu-latest, 1/2)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "GitHub Actions 1000021879",
+      "started_at": "2026-12-03T16:47:22Z",
+      "completed_at": "2026-12-03T17:28:51Z",
+      "seconds": 2489.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:23Z",
+          "completed_at": "2026-12-03T16:47:24Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Free hosted Linux build space",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:24Z",
+          "completed_at": "2026-12-03T16:50:35Z",
+          "seconds": 191.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:50:35Z",
+          "completed_at": "2026-12-03T16:50:50Z",
+          "seconds": 15.0
+        },
+        {
+          "name": "Configure Linux build storage and fixture workers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:50:50Z",
+          "completed_at": "2026-12-03T16:50:50Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Clean stale fixture scratch mounts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:50:50Z",
+          "completed_at": "2026-12-03T16:50:50Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Install pinned toolchain and development tools",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:50:50Z",
+          "completed_at": "2026-12-03T16:50:58Z",
+          "seconds": 8.0
+        },
+        {
+          "name": "Isolate application state",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:50:58Z",
+          "completed_at": "2026-12-03T16:50:58Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Bound persistent build storage",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:50:58Z",
+          "completed_at": "2026-12-03T16:50:58Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Check formatting",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:50:58Z",
+          "completed_at": "2026-12-03T16:51:02Z",
+          "seconds": 4.0
+        },
+        {
+          "name": "Clippy",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:51:02Z",
+          "completed_at": "2026-12-03T16:53:26Z",
+          "seconds": 144.0
+        },
+        {
+          "name": "Ensure cargo-nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:53:26Z",
+          "completed_at": "2026-12-03T16:53:26Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Verify exact test partition coverage",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:53:26Z",
+          "completed_at": "2026-12-03T16:59:42Z",
+          "seconds": 376.0
+        },
+        {
+          "name": "Nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:59:42Z",
+          "completed_at": "2026-12-03T17:28:39Z",
+          "seconds": 1737.0
+        },
+        {
+          "name": "Clean fixture scratch mounts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:28:39Z",
+          "completed_at": "2026-12-03T17:28:39Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Save test coverage evidence",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:28:39Z",
+          "completed_at": "2026-12-03T17:28:41Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Documentation tests",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:28:41Z",
+          "completed_at": "2026-12-03T17:28:47Z",
+          "seconds": 6.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:28:47Z",
+          "completed_at": "2026-12-03T17:28:47Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Report hosted Linux build resources",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:28:47Z",
+          "completed_at": "2026-12-03T17:28:47Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:28:47Z",
+          "completed_at": "2026-12-03T17:28:48Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:28:48Z",
+          "completed_at": "2026-12-03T17:28:48Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144425553334,
+      "name": "shellcheck",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "GitHub Actions 1000021881",
+      "started_at": "2026-12-03T16:47:22Z",
+      "completed_at": "2026-12-03T16:47:46Z",
+      "seconds": 24.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:22Z",
+          "completed_at": "2026-12-03T16:47:23Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:23Z",
+          "completed_at": "2026-12-03T16:47:38Z",
+          "seconds": 15.0
+        },
+        {
+          "name": "Check shell scripts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:38Z",
+          "completed_at": "2026-12-03T16:47:39Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Check fixture scratch cleanup boundaries",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:39Z",
+          "completed_at": "2026-12-03T16:47:45Z",
+          "seconds": 6.0
+        },
+        {
+          "name": "Check offline demo script contracts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:45Z",
+          "completed_at": "2026-12-03T16:47:45Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:45Z",
+          "completed_at": "2026-12-03T16:47:45Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:45Z",
+          "completed_at": "2026-12-03T16:47:45Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144425553372,
+      "name": "rust (macos-latest, 1/2)",
+      "status": "completed",
+      "conclusion": "failure",
+      "runner": "GitHub Actions 1000021874",
+      "started_at": "2026-12-03T16:47:22Z",
+      "completed_at": "2026-12-03T17:35:34Z",
+      "seconds": 2892.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:23Z",
+          "completed_at": "2026-12-03T16:47:25Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Free hosted Linux build space",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:47:25Z",
+          "completed_at": "2026-12-03T16:47:25Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:25Z",
+          "completed_at": "2026-12-03T16:47:56Z",
+          "seconds": 31.0
+        },
+        {
+          "name": "Configure Linux build storage and fixture workers",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:47:56Z",
+          "completed_at": "2026-12-03T16:47:56Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Clean stale fixture scratch mounts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:47:56Z",
+          "completed_at": "2026-12-03T16:47:56Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Install pinned toolchain and development tools",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:56Z",
+          "completed_at": "2026-12-03T16:48:06Z",
+          "seconds": 10.0
+        },
+        {
+          "name": "Isolate application state",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:06Z",
+          "completed_at": "2026-12-03T16:48:06Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Bound persistent build storage",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:48:06Z",
+          "completed_at": "2026-12-03T16:48:06Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Check formatting",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:06Z",
+          "completed_at": "2026-12-03T16:48:13Z",
+          "seconds": 7.0
+        },
+        {
+          "name": "Clippy",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:13Z",
+          "completed_at": "2026-12-03T16:51:41Z",
+          "seconds": 208.0
+        },
+        {
+          "name": "Ensure cargo-nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:51:41Z",
+          "completed_at": "2026-12-03T16:51:42Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Verify exact test partition coverage",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:51:42Z",
+          "completed_at": "2026-12-03T17:05:33Z",
+          "seconds": 831.0
+        },
+        {
+          "name": "Nextest",
+          "conclusion": "failure",
+          "started_at": "2026-12-03T17:05:33Z",
+          "completed_at": "2026-12-03T17:35:27Z",
+          "seconds": 1794.0
+        },
+        {
+          "name": "Clean fixture scratch mounts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:35:27Z",
+          "completed_at": "2026-12-03T17:35:27Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Save test coverage evidence",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:35:27Z",
+          "completed_at": "2026-12-03T17:35:29Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Documentation tests",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:35:29Z",
+          "completed_at": "2026-12-03T17:35:29Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:35:29Z",
+          "completed_at": "2026-12-03T17:35:29Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Report hosted Linux build resources",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:35:29Z",
+          "completed_at": "2026-12-03T17:35:29Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:35:29Z",
+          "completed_at": "2026-12-03T17:35:30Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:35:30Z",
+          "completed_at": "2026-12-03T17:35:32Z",
+          "seconds": 2.0
+        }
+      ]
+    },
+    {
+      "id": 144425553515,
+      "name": "setup (macos-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "GitHub Actions 1000021876",
+      "started_at": "2026-12-03T16:47:24Z",
+      "completed_at": "2026-12-03T17:06:29Z",
+      "seconds": 1145.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:25Z",
+          "completed_at": "2026-12-03T16:47:26Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:26Z",
+          "completed_at": "2026-12-03T16:47:54Z",
+          "seconds": 28.0
+        },
+        {
+          "name": "Test installer without host changes",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:54Z",
+          "completed_at": "2026-12-03T16:47:56Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Check installer shell on both platforms",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:56Z",
+          "completed_at": "2026-12-03T16:47:58Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Test Homebrew updater without network access",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:58Z",
+          "completed_at": "2026-12-03T16:48:01Z",
+          "seconds": 3.0
+        },
+        {
+          "name": "Run full setup with fixture credential",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:01Z",
+          "completed_at": "2026-12-03T17:06:18Z",
+          "seconds": 1097.0
+        },
+        {
+          "name": "Missing key completes setup; broken data directory fails",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:06:18Z",
+          "completed_at": "2026-12-03T17:06:22Z",
+          "seconds": 4.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:06:22Z",
+          "completed_at": "2026-12-03T17:06:22Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:06:22Z",
+          "completed_at": "2026-12-03T17:06:23Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:06:23Z",
+          "completed_at": "2026-12-03T17:06:27Z",
+          "seconds": 4.0
+        }
+      ]
+    },
+    {
+      "id": 144425553527,
+      "name": "setup (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "GitHub Actions 1000021880",
+      "started_at": "2026-12-03T16:47:23Z",
+      "completed_at": "2026-12-03T16:57:42Z",
+      "seconds": 619.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:24Z",
+          "completed_at": "2026-12-03T16:47:27Z",
+          "seconds": 3.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:27Z",
+          "completed_at": "2026-12-03T16:47:41Z",
+          "seconds": 14.0
+        },
+        {
+          "name": "Test installer without host changes",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:41Z",
+          "completed_at": "2026-12-03T16:47:42Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Check installer shell on both platforms",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:42Z",
+          "completed_at": "2026-12-03T16:47:44Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Test Homebrew updater without network access",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:44Z",
+          "completed_at": "2026-12-03T16:47:45Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Run full setup with fixture credential",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:45Z",
+          "completed_at": "2026-12-03T16:57:38Z",
+          "seconds": 593.0
+        },
+        {
+          "name": "Missing key completes setup; broken data directory fails",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:57:38Z",
+          "completed_at": "2026-12-03T16:57:39Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:57:39Z",
+          "completed_at": "2026-12-03T16:57:39Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:57:39Z",
+          "completed_at": "2026-12-03T16:57:39Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:57:39Z",
+          "completed_at": "2026-12-03T16:57:39Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144425553620,
+      "name": "setup-containers (debian:stable-slim)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "GitHub Actions 1000021882",
+      "started_at": "2026-12-03T16:47:22Z",
+      "completed_at": "2026-12-03T17:00:34Z",
+      "seconds": 792.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:23Z",
+          "completed_at": "2026-12-03T16:47:24Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Initialize containers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:24Z",
+          "completed_at": "2026-12-03T16:47:26Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Prepare non-root installer user",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:26Z",
+          "completed_at": "2026-12-03T16:47:38Z",
+          "seconds": 12.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:38Z",
+          "completed_at": "2026-12-03T16:47:55Z",
+          "seconds": 17.0
+        },
+        {
+          "name": "Full setup with dummy credential",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:55Z",
+          "completed_at": "2026-12-03T17:00:27Z",
+          "seconds": 752.0
+        },
+        {
+          "name": "Missing key completes setup; broken data directory fails",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:00:27Z",
+          "completed_at": "2026-12-03T17:00:29Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:00:29Z",
+          "completed_at": "2026-12-03T17:00:29Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Stop containers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:00:29Z",
+          "completed_at": "2026-12-03T17:00:32Z",
+          "seconds": 3.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:00:32Z",
+          "completed_at": "2026-12-03T17:00:32Z",
+          "seconds": 0.0
+        }
+      ]
+    },
+    {
+      "id": 144425553637,
+      "name": "rust (macos-latest, 2/2)",
+      "status": "completed",
+      "conclusion": "failure",
+      "runner": "GitHub Actions 1000021875",
+      "started_at": "2026-12-03T16:47:22Z",
+      "completed_at": "2026-12-03T17:32:52Z",
+      "seconds": 2730.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:24Z",
+          "completed_at": "2026-12-03T16:47:25Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Free hosted Linux build space",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:47:25Z",
+          "completed_at": "2026-12-03T16:47:25Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:25Z",
+          "completed_at": "2026-12-03T16:47:52Z",
+          "seconds": 27.0
+        },
+        {
+          "name": "Configure Linux build storage and fixture workers",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:47:52Z",
+          "completed_at": "2026-12-03T16:47:52Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Clean stale fixture scratch mounts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:47:52Z",
+          "completed_at": "2026-12-03T16:47:52Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Install pinned toolchain and development tools",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:52Z",
+          "completed_at": "2026-12-03T16:48:01Z",
+          "seconds": 9.0
+        },
+        {
+          "name": "Isolate application state",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:01Z",
+          "completed_at": "2026-12-03T16:48:01Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Bound persistent build storage",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:48:01Z",
+          "completed_at": "2026-12-03T16:48:01Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Check formatting",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:48:01Z",
+          "completed_at": "2026-12-03T16:48:01Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Clippy",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:48:01Z",
+          "completed_at": "2026-12-03T16:48:01Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Ensure cargo-nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:01Z",
+          "completed_at": "2026-12-03T16:48:02Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Verify exact test partition coverage",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:02Z",
+          "completed_at": "2026-12-03T17:03:51Z",
+          "seconds": 949.0
+        },
+        {
+          "name": "Nextest",
+          "conclusion": "failure",
+          "started_at": "2026-12-03T17:03:51Z",
+          "completed_at": "2026-12-03T17:32:44Z",
+          "seconds": 1733.0
+        },
+        {
+          "name": "Clean fixture scratch mounts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:32:44Z",
+          "completed_at": "2026-12-03T17:32:44Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Save test coverage evidence",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:32:44Z",
+          "completed_at": "2026-12-03T17:32:46Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Documentation tests",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:32:46Z",
+          "completed_at": "2026-12-03T17:32:46Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:32:46Z",
+          "completed_at": "2026-12-03T17:32:46Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Report hosted Linux build resources",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:32:46Z",
+          "completed_at": "2026-12-03T17:32:46Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:32:46Z",
+          "completed_at": "2026-12-03T17:32:47Z",
+          "seconds": 1.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:32:47Z",
+          "completed_at": "2026-12-03T17:32:50Z",
+          "seconds": 3.0
+        }
+      ]
+    },
+    {
+      "id": 144425553641,
+      "name": "rust (ubuntu-latest, 2/2)",
+      "status": "completed",
+      "conclusion": "success",
+      "runner": "GitHub Actions 1000021878",
+      "started_at": "2026-12-03T16:47:22Z",
+      "completed_at": "2026-12-03T17:19:08Z",
+      "seconds": 1906.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:23Z",
+          "completed_at": "2026-12-03T16:47:23Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Free hosted Linux build space",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:47:23Z",
+          "completed_at": "2026-12-03T16:48:24Z",
+          "seconds": 61.0
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:24Z",
+          "completed_at": "2026-12-03T16:48:39Z",
+          "seconds": 15.0
+        },
+        {
+          "name": "Configure Linux build storage and fixture workers",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:39Z",
+          "completed_at": "2026-12-03T16:48:39Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Clean stale fixture scratch mounts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:39Z",
+          "completed_at": "2026-12-03T16:48:39Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Install pinned toolchain and development tools",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:39Z",
+          "completed_at": "2026-12-03T16:48:47Z",
+          "seconds": 8.0
+        },
+        {
+          "name": "Isolate application state",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:47Z",
+          "completed_at": "2026-12-03T16:48:47Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Bound persistent build storage",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:48:47Z",
+          "completed_at": "2026-12-03T16:48:47Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Check formatting",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:48:47Z",
+          "completed_at": "2026-12-03T16:48:47Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Clippy",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T16:48:47Z",
+          "completed_at": "2026-12-03T16:48:47Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Ensure cargo-nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:47Z",
+          "completed_at": "2026-12-03T16:48:47Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Verify exact test partition coverage",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:48:47Z",
+          "completed_at": "2026-12-03T16:55:13Z",
+          "seconds": 386.0
+        },
+        {
+          "name": "Nextest",
+          "conclusion": "success",
+          "started_at": "2026-12-03T16:55:13Z",
+          "completed_at": "2026-12-03T17:19:03Z",
+          "seconds": 1430.0
+        },
+        {
+          "name": "Clean fixture scratch mounts",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:19:03Z",
+          "completed_at": "2026-12-03T17:19:03Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Save test coverage evidence",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:19:03Z",
+          "completed_at": "2026-12-03T17:19:05Z",
+          "seconds": 2.0
+        },
+        {
+          "name": "Documentation tests",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:19:05Z",
+          "completed_at": "2026-12-03T17:19:05Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Prune self-hosted build artifacts",
+          "conclusion": "skipped",
+          "started_at": "2026-12-03T17:19:05Z",
+          "completed_at": "2026-12-03T17:19:05Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Report hosted Linux build resources",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:19:05Z",
+          "completed_at": "2026-12-03T17:19:05Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:19:05Z",
+          "completed_at": "2026-12-03T17:19:05Z",
+          "seconds": 0.0
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2026-12-03T17:19:05Z",
+          "completed_at": "2026-12-03T17:19:05Z",
+          "seconds": 0.0
+        }
+      ]
+    }
+  ]
+}
