@@ -120,9 +120,7 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
             squad_tui::startup::path_line(&path, 48)
         )
     );
-    let (main, appendix) = body
-        .split_once("## Appendix: evidence and provenance")
-        .unwrap();
+    let (main, appendix) = body.split_once("## Run details").unwrap();
     assert!(main.starts_with("# Forge:"));
     assert!(main.contains("# Forge: Write a launch plan for Squad!"));
     assert!(main.contains("## Full result\n\nThe winning artifact body.\nSecond line.\n"));

@@ -104,6 +104,11 @@ fn compact_census_report_keeps_findings_without_internal_provenance() {
         .unwrap();
     assert!(!main.contains("Chao1 provenance:"));
     assert!(main.contains(&report.headline()));
+    let summary = saved.split("\n\n").nth(1).unwrap().replace('\n', " ");
+    assert!(
+        summary.contains(report.headline().split('.').next().unwrap()),
+        "{saved}"
+    );
 }
 
 #[test]

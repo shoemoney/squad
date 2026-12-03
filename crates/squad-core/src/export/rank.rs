@@ -22,7 +22,7 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
     let s = &report.setup;
     let _ = writeln!(
         out,
-        "Design: Q = {}, v = {}, {} planned judgments.\n",
+        "Plan: {} comparisons with {} votes per comparison; {} planned judgments.\n",
         s.pairs.len(),
         s.votes_per_pair,
         s.pairs.len().saturating_mul(s.votes_per_pair)
@@ -37,14 +37,18 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
             let losses: u32 = t.wins.iter().map(|r| r[i]).sum();
             let _ = writeln!(
                 out,
-                "{}. {} (score {:.9}; {wins}–{losses})",
+                "{}. {} (score {:.2} points; {wins} wins, {losses} losses)",
                 pos + 1,
                 if full {
                     format!("{} — {}", s.items[i].item_id, s.items[i].text)
                 } else {
                     s.items[i].text.clone()
                 },
-                t.scores[i]
+                if t.scores[i].abs() < 0.005 {
+                    0.0
+                } else {
+                    t.scores[i]
+                }
             );
             if let Some(g) = t.gaps.get(pos) {
                 let _ = writeln!(
@@ -222,11 +226,14 @@ pub fn report_text(report: &RankReport, full: bool) -> String {
                 if let Some(d) = s.deal[nick].iter().find(|d| d.pair_id == choice.pair_id) {
                     let _ = writeln!(
                         out,
-                        "- @{nick} {}: A={} B={}; winner={}; {}",
-                        choice.pair_id,
-                        s.items[d.a].item_id,
-                        s.items[d.b].item_id,
-                        squad_protocol::human::label(&choice.winner),
+                        "- @{nick}: Compared “{}” with “{}”; chose “{}”: {}",
+                        s.items[d.a].text,
+                        s.items[d.b].text,
+                        s.items[match choice.winner {
+                            RankWinner::A => d.a,
+                            RankWinner::B => d.b,
+                        }]
+                        .text,
                         choice.reason
                     );
                 }

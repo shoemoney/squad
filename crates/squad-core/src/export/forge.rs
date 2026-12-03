@@ -5,12 +5,12 @@ use std::fmt::Write;
 pub fn report(r: &ForgeReport) -> String {
     let mut out = format!("# FORGE\n\n{}\n\n{}\n\n", verdict_line(r), r.body);
     out.push_str(
-        "## Borda\n\n| Author | Mean score | First places | Flaw voters |\n|---|---:|---:|---:|\n",
+        "## Borda\n\n| Author | Mean points | First places | Flaw voters |\n|---|---:|---:|---:|\n",
     );
     for s in &r.tally.scores {
         let _ = writeln!(
             out,
-            "| @{} | {:.6} | {} | {} |",
+            "| @{} | {:.2} | {} | {} |",
             s.author, s.score, s.first_places, s.flaw_voters
         );
     }
@@ -57,6 +57,17 @@ pub fn report(r: &ForgeReport) -> String {
     }
     if !r.skipped.is_empty() {
         let _ = writeln!(out, "\n## Skipped\n\n{}", r.skipped.join("\n"));
+    }
+    for (label, nick) in &r.sources {
+        out = super::readable::replace_word(&out, label, &format!("Draft by @{nick}"));
+    }
+    // Fusion labels can be absent from the draft provenance map.
+    if let Some(verdict) = &r.verdict {
+        for (i, label) in verdict.ranking.iter().enumerate() {
+            if !r.sources.contains_key(label) {
+                out = super::readable::replace_word(&out, label, &format!("Candidate {}", i + 1));
+            }
+        }
     }
     out
 }

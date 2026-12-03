@@ -997,20 +997,21 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             text(&exported),
             stderr(&exported)
         );
+        let document = text(&exported);
         assert!(
-            text(&exported).lines().next().is_some_and(|first| first
-                .starts_with("<!-- Squad /export")
-                && first.contains("/save")),
-            "{scope}: the first line says this is /export and how to get /save: {}",
-            text(&exported)
+            document.starts_with("# ")
+                && document.contains("## Run details")
+                && document.contains("For the shareable result, run /save."),
+            "{scope}: {document}"
         );
         assert!(
-            text(&exported)
-                .lines()
-                .nth(1)
-                .is_some_and(|l| l.starts_with('#')),
-            "{scope}: {}",
-            text(&exported)
+            !document.contains("<!-- Squad /export"),
+            "{scope}: {document}"
+        );
+        let summary = document.split("\n\n").nth(1).unwrap();
+        assert!(
+            (2..=4).contains(&summary.lines().count()) && !summary.starts_with('#'),
+            "{scope}: {document}"
         );
         let file = root.path().join(format!("{scope}.md"));
         let to_file = squad(root.path())
@@ -1087,13 +1088,11 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
         text(&exported),
         stderr(&exported)
     );
-    assert!(text(&exported).starts_with("<!-- Squad /export"));
-    assert!(
-        text(&exported)
-            .lines()
-            .nth(1)
-            .is_some_and(|l| l.starts_with('#'))
-    );
+    let document = text(&exported);
+    assert!(document.starts_with("# ") && document.contains("## Run details"));
+    assert!(!document.contains("<!-- Squad /export"));
+    assert!(document.contains("For the shareable result, run /save."));
+    assert!((2..=4).contains(&document.split("\n\n").nth(1).unwrap().lines().count()));
     let mismatch = squad(root.path())
         .args(["export", "tournament", &id, "--data-dir", "data"])
         .output_when_ready()

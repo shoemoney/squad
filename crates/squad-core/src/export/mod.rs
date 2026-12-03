@@ -6,6 +6,7 @@
 pub mod census;
 mod crosscheck;
 mod probe;
+mod readable;
 pub mod result;
 pub mod survey;
 mod tournament;
@@ -123,7 +124,8 @@ pub fn export(
             );
         }
     }
-    Ok(result::export_note() + &body)
+    let kind = scope_kind(&scope);
+    Ok(result::render_export(&body, kind))
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.
@@ -134,6 +136,32 @@ pub fn export_offline(
 ) -> Result<String, ExportError> {
     export(source, scope, id)
 }
+fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
+    Some(match scope {
+        ExportScope::Debate => ContestKind::Debate,
+        ExportScope::Tournament => ContestKind::Tournament,
+        ExportScope::Grill => ContestKind::Grill,
+        ExportScope::Census => ContestKind::Census,
+        ExportScope::Crosscheck => ContestKind::Crosscheck,
+        ExportScope::Survey => ContestKind::Survey,
+        ExportScope::Probe => ContestKind::Probe,
+        ExportScope::Forge => ContestKind::Forge,
+        ExportScope::Tune => ContestKind::Tune,
+        ExportScope::BassAckwardsPrd => ContestKind::BassAckwardsPrd,
+        ExportScope::Forecast => ContestKind::Forecast,
+        ExportScope::Decide => ContestKind::Decide,
+        ExportScope::Negotiate => ContestKind::Negotiate,
+        ExportScope::BlowItUp => ContestKind::BlowItUp,
+        ExportScope::NegativeNancy => ContestKind::NegativeNancy,
+        ExportScope::Readback => ContestKind::Readback,
+        ExportScope::Debugging => ContestKind::Debugging,
+        ExportScope::Trace => ContestKind::Trace,
+        ExportScope::Rank => ContestKind::Rank,
+
+        _ => return None,
+    })
+}
+
 fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportError> {
     if *scope == ExportScope::Room {
         return if id.is_some() {
@@ -191,7 +219,76 @@ pub fn render(
             }
         }
     }
-    render_public(&public, scope, id)
+    let mut rendered = render_public(&public, scope.clone(), id)?;
+    // Frozen public titles give every reference the same meaning throughout the report.
+    for event in &public.events {
+        if let EnvelopePayload::CaseOpened(case) = &event.content
+            && let CaseMaterial::Probe(material) = &case.material
+        {
+            for item in &material.explanations {
+                rendered = rendered.replace(&item.id.to_string(), item.data.explanation.as_str());
+            }
+            for item in &material.checks {
+                rendered = rendered.replace(&item.id.to_string(), item.data.check.as_str());
+            }
+        }
+    }
+    // Mode-specific exports return early from their projections. Include the same
+    // terminal failure facts for those modes as for transcript-based modes.
+    let mut work = BTreeMap::new();
+    let mut ordered = public.events.iter().collect::<Vec<_>>();
+    ordered.sort_by_key(|event| event.commit.seq);
+    for event in ordered {
+        if let EnvelopePayload::WorkState(state) = &event.content
+            && (scope == ExportScope::Room || state.contest_id.or(state.debate_id) == id)
+        {
+            work.insert(state.work_id, state);
+        }
+    }
+    let has_failure = |out: &str, target: &str| {
+        out.lines().any(|line| {
+            line.starts_with("## Call failure details ·")
+                && line.split(" · ").nth(1) == Some(target)
+        })
+    };
+    for state in work.into_values() {
+        if state.status == WorkStatus::Failed
+            && let Some(error) = &state.error
+            && !has_failure(&rendered, &state.target.to_string())
+        {
+            block(
+                &mut rendered,
+                &format!("Call failure details · {}", state.target),
+                &format!(
+                    "Code: {:?}; status: {}",
+                    error.code,
+                    error
+                        .provider_status
+                        .map_or_else(|| "unavailable".into(), |code| code.to_string())
+                ),
+            );
+        }
+    }
+    // A malformed Grill question becomes a pass even when its transport call
+    // succeeded. Preserve that participant failure for the result summary too.
+    for event in &public.events {
+        if let EnvelopePayload::GrillPass(pass) = &event.content
+            && (scope == ExportScope::Room || Some(pass.contest_id) == id)
+            && pass.reason != GrillPassReason::Pass
+            && !has_failure(&rendered, pass.griller.as_str())
+        {
+            block(
+                &mut rendered,
+                &format!("Call failure details · {}", pass.griller),
+                if pass.reason == GrillPassReason::Timeout {
+                    "Code: PROVIDER_TIMEOUT"
+                } else {
+                    "Code: MODE_INVALID_OUTPUT"
+                },
+            );
+        }
+    }
+    Ok(rendered)
 }
 fn render_public(
     snapshot: &ExportSnapshot,
@@ -287,29 +384,7 @@ fn render_public(
     }
     if let Some(id) = id {
         let kind = kinds.get(&id).ok_or(ExportError::ContestNotFound)?;
-        let expected = match scope {
-            ExportScope::Debate => ContestKind::Debate,
-            ExportScope::Tournament => ContestKind::Tournament,
-            ExportScope::Grill => ContestKind::Grill,
-            ExportScope::Census => ContestKind::Census,
-            ExportScope::Crosscheck => ContestKind::Crosscheck,
-            ExportScope::Survey => ContestKind::Survey,
-            ExportScope::Probe => ContestKind::Probe,
-            ExportScope::Forge => ContestKind::Forge,
-            ExportScope::Tune => ContestKind::Tune,
-            ExportScope::BassAckwardsPrd => ContestKind::BassAckwardsPrd,
-            ExportScope::Forecast => ContestKind::Forecast,
-            ExportScope::Decide => ContestKind::Decide,
-            ExportScope::Negotiate => ContestKind::Negotiate,
-            ExportScope::BlowItUp => ContestKind::BlowItUp,
-            ExportScope::NegativeNancy => ContestKind::NegativeNancy,
-            ExportScope::Readback => ContestKind::Readback,
-            ExportScope::Debugging => ContestKind::Debugging,
-            ExportScope::Trace => ContestKind::Trace,
-            ExportScope::Rank => ContestKind::Rank,
-
-            _ => unreachable!(),
-        };
+        let expected = scope_kind(&scope).ok_or(ExportError::UnsupportedScope)?;
         if *kind != expected {
             return Err(ExportError::ScopeMismatch);
         }

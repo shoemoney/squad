@@ -23,15 +23,15 @@ fn matrix_text_names(
     }
     writeln!(
         s,
-        "{} · margin {:.4} · {} members rank the leader first",
+        "{} · margin {:.2} points · {} members rank the leader first",
         if m.robust { "robust" } else { "fragile" },
         m.margin,
         m.member_support
     )
     .expect("string");
-    s.push_str("\n| Option | Total |\n|---|---:|\n");
+    s.push_str("\n| Option | Total points |\n|---|---:|\n");
     for t in &m.ranking {
-        writeln!(s, "| {} | {:.4} |", option(&t.option_id), t.total).expect("string");
+        writeln!(s, "| {} | {:.2} |", option(&t.option_id), t.total).expect("string");
     }
     s.push_str("\nSCORES (* contested: score range ≥ 4)\n\n| Criterion |");
     for t in &m.ranking {
@@ -77,7 +77,7 @@ fn matrix_text_names(
             criterion(&l.criterion_id),
             l.ranking
                 .iter()
-                .map(|x| format!("{} ({:.4})", option(&x.option_id), x.total))
+                .map(|x| format!("{} ({:.2} points)", option(&x.option_id), x.total))
                 .collect::<Vec<_>>()
                 .join(" > ")
         )
@@ -97,99 +97,44 @@ fn matrix_text_names(
     }
     s
 }
-fn evidence_report_text(r: &DecideReport) -> String {
-    let mut s = String::from("DECIDE\n\nOPTIONS\n");
-    for o in &r.options {
-        writeln!(s, "- {}: {} — {}", o.option_id, o.name, o.description).expect("string");
-    }
-    s.push_str("\nRUBRIC\n\n| Criterion | Definition | Weight | Support |\n|---|---|---:|---:|\n");
-    for c in &r.rubric.kept {
-        writeln!(
-            s,
-            "| {}: {} | {} | {:.0}% | {} |",
-            c.criterion.criterion_id,
-            c.criterion.name,
-            c.criterion.definition,
-            c.weight * 100.0,
-            c.support
-        )
-        .expect("string");
-    }
-    s.push('\n');
-    s.push_str(&matrix_text(&r.matrix));
-    s.push_str("\nDropped criteria\n");
-    for c in &r.rubric.dropped {
-        writeln!(
-            s,
-            "- {} (support {}): {}",
-            c.criterion.name,
-            c.support,
-            c.criterion
-                .sources
-                .iter()
-                .map(|x| format!(
-                    "{}:{}",
-                    r.proposers
-                        .get(&x.member_label)
-                        .map(ToString::to_string)
-                        .unwrap_or_else(|| x.member_label.clone()),
-                    x.local_id
-                ))
-                .collect::<Vec<_>>()
-                .join(", ")
-        )
-        .expect("string");
-    }
-    if let Some(e) = &r.explanation {
-        s.push_str("\nFlip conditions\n");
-        for f in &e.flip_conditions {
-            writeln!(
-                s,
-                "- {} / {}: {}",
-                f.criterion_id, f.rival_option_id, f.text
-            )
-            .expect("string");
-        }
-        s.push_str("\nDissents\n");
-        for d in &e.dissents {
-            writeln!(
-                s,
-                "- {}: {} ({})",
-                d.option_id,
-                d.text,
-                d.cell_refs
-                    .iter()
-                    .map(|r| format!("{}/{}", r.option_id, r.criterion_id))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-            .expect("string");
-        }
-        s.push_str("\nEvidence gaps\n");
-        for gap in &e.evidence_gaps {
-            writeln!(s, "- {gap}").expect("string");
-        }
-    }
-    s.push_str("\nSkipped members\n");
-    for x in &r.skipped {
-        writeln!(s, "- {x}").expect("string");
-    }
-    s
-}
 /// Readable report for the terminal; the export retains the original identifiers.
 pub fn report_text(r: &DecideReport) -> String {
     let option = |id: &str| {
-        r.options
-            .iter()
-            .find(|o| o.option_id == id)
-            .map_or_else(|| id.to_owned(), |o| o.name.clone())
+        r.options.iter().find(|o| o.option_id == id).map_or_else(
+            || {
+                r.matrix
+                    .ranking
+                    .iter()
+                    .position(|row| row.option_id == id)
+                    .map_or_else(
+                        || "Option unavailable".into(),
+                        |i| format!("Option {}", i + 1),
+                    )
+            },
+            |o| o.name.clone(),
+        )
     };
     let criterion = |id: &str| {
         r.rubric
             .kept
             .iter()
             .find(|c| c.criterion.criterion_id == id)
-            .map_or_else(|| id.to_owned(), |c| c.criterion.name.clone())
+            .map_or_else(
+                || {
+                    r.matrix
+                        .cells
+                        .iter()
+                        .map(|cell| &cell.criterion_id)
+                        .collect::<std::collections::BTreeSet<_>>()
+                        .iter()
+                        .position(|key| key.as_str() == id)
+                        .map_or_else(
+                            || "Criterion unavailable".into(),
+                            |i| format!("Criterion {}", i + 1),
+                        )
+                },
+                |c| c.criterion.name.clone(),
+            )
     };
     let mut out = String::from("DECIDE\n\nOPTIONS\n");
     for o in &r.options {
@@ -300,7 +245,7 @@ pub fn render(
         let r: DecideReport =
             serde_json::from_value(a.body.clone().ok_or(super::ExportError::InvalidSnapshot)?)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?;
-        out.push_str(&evidence_report_text(&r));
+        out.push_str(&report_text(&r));
     } else if let Some(a) = artifacts
         .iter()
         .find(|a| a.artifact_kind.as_str() == "decide.matrix")

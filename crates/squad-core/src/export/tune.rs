@@ -28,7 +28,26 @@ pub fn unified_diff(original: &str, winner: &str) -> String {
 }
 pub fn report(run: &squad_store::tune::TuneRun) -> String {
     let Some(report) = &run.report else {
-        return "Tune is in progress. Committed work is retained below.\n".into();
+        let mut out = String::from(
+            "# TUNE\n\nNo final prompt has been selected.\nResume Tune to evaluate the retained candidates.\n",
+        );
+        for (index, candidate) in run.candidates.iter().enumerate() {
+            let author = candidate
+                .author
+                .as_ref()
+                .map_or_else(|| "original prompt".into(), |nick| format!("@{nick}"));
+            let _ = write!(
+                out,
+                "\n## Candidate {} · generation {} · {author}\n\n{}\n",
+                index + 1,
+                candidate.generation,
+                candidate.prompt
+            );
+            if candidate.incomplete {
+                out.push_str("\nEvaluation was incomplete; no verified score is available.\n");
+            }
+        }
+        return out;
     };
     let mut out = format!(
         "# TUNE\n\n{}\n\nReason: {}\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}```\n",
@@ -215,7 +234,7 @@ pub fn render(
             .filter(|e| matches!(&e.content,EnvelopePayload::ContestArtifact(a)if a.contest_id==id))
             .collect();
         return Ok(format!(
-            "# TUNE {id}\n\nIn progress or stopped; committed artifacts:\n\n```json\n{}\n```\n",
+            "# TUNE {id}\n\nIn progress or stopped; no final prompt is available.\n\n## Reusable suite and full archive\n\n```json\n{}\n```\n",
             serde_json::to_string_pretty(&events)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?
         ));

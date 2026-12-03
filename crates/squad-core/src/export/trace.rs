@@ -3,12 +3,8 @@ use squad_protocol::trace::*;
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn report_text(r: &TraceReport, details: bool) -> String {
-    // The complete audit keeps its established wire field; ordinary reports explain it.
-    let reason = if details {
-        r.reason.clone()
-    } else {
-        squad_protocol::human::humanize(&r.reason)
-    };
+    // The body explains the outcome; the final audit retains its wire value.
+    let reason = squad_protocol::human::humanize(&r.reason);
     let mut out = format!(
         "# TRACE\n\n{}\n\nResult: {}\n\n## BRIEF\n",
         r.question, reason
@@ -91,11 +87,19 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
         );
     }
     out.push_str("\n## Quotes not found\n");
-    for q in r.quote_checks.iter().filter(|q| q.span.is_none()) {
+    for (index, q) in r
+        .quote_checks
+        .iter()
+        .filter(|q| q.span.is_none())
+        .enumerate()
+    {
         let _ = writeln!(
             out,
-            "- {} / {} / {}: quote_not_found: {}",
-            q.member_label, q.local_id, q.quote.source_id, q.quote.quote
+            "- Quote {} by {} from {}: not found in the source: {}",
+            index + 1,
+            q.member_label,
+            q.quote.source_id,
+            q.quote.quote
         );
     }
     out.push_str("\n## Skipped members\n");
@@ -128,6 +132,9 @@ pub fn report_text(r: &TraceReport, details: bool) -> String {
                 );
             }
         }
+    }
+    if details {
+        let _ = write!(out, "\n## Audit reason\n\nResult: {}\n", r.reason);
     }
     out
 }

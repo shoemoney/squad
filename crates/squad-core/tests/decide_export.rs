@@ -80,5 +80,5 @@ fn terminal_report_names_options_and_criteria_in_every_comparison() {
     // an "unknown" name or discard the recorded winner in that case.
     report.options.clear();
     let legacy = squad_core::export::decide::report_text(&report);
-    assert!(legacy.contains("Winner: internal-option-a"));
+    assert!(legacy.contains("Winner: Option 1") && !legacy.contains("internal-option-"));
 }

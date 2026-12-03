@@ -1,0 +1,20 @@
+{
+  "label": "Readback",
+  "scope": "readback",
+  "topic": "The service retains records. The operator deletes backups. The client retries requests.",
+  "partial": false,
+  "members": [
+    "member0",
+    "member1",
+    "member2",
+    "member3",
+    "member4",
+    "member5"
+  ],
+  "judge": null,
+  "rounds": null,
+  "cost_usd": 0.00054,
+  "date": "2026-12-03",
+  "session_id": "fixture-session",
+  "contest_id": "01a239d1-318a-7548-8f87-6483dd29735b"
+}

@@ -14,10 +14,24 @@ fn section(out: &mut String, title: &str, value: &impl serde::Serialize) {
                         let _ = writeln!(out, "{pad}- {label}:");
                         prose(out, value, depth + 1);
                     } else {
-                        let text = value
-                            .as_str()
-                            .map(str::to_owned)
-                            .unwrap_or_else(|| squad_protocol::human::label(value));
+                        let price_limit = fields
+                            .get("issue")
+                            .and_then(serde_json::Value::as_str)
+                            .is_some_and(|issue| issue.eq_ignore_ascii_case("price"))
+                            && key.to_lowercase().contains("limit");
+                        let amount = value
+                            .as_f64()
+                            .or_else(|| value.as_str().and_then(|s| s.parse::<f64>().ok()));
+                        let text = if let (true, Some(amount)) = (price_limit, amount) {
+                            format!("${amount:.2}")
+                        } else if matches!(key.as_str(), "response" | "outcome") {
+                            squad_protocol::human::humanize(value.as_str().unwrap_or_default())
+                        } else {
+                            value
+                                .as_str()
+                                .map(str::to_owned)
+                                .unwrap_or_else(|| squad_protocol::human::label(value))
+                        };
                         let _ = writeln!(out, "{pad}- {label}: {text}");
                     }
                 }

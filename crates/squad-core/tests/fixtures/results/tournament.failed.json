@@ -1,0 +1,20 @@
+{
+  "label": "Tournament",
+  "scope": "tournament",
+  "topic": "Propose a service",
+  "partial": false,
+  "members": [
+    "member0",
+    "member1",
+    "member2",
+    "member3",
+    "member4",
+    "member5"
+  ],
+  "judge": null,
+  "rounds": 5,
+  "cost_usd": 0.0021599999999999974,
+  "date": "2026-12-03",
+  "session_id": "fixture-session",
+  "contest_id": "01a239d0-ea71-771c-ade8-69224c50752e"
+}

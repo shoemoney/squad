@@ -52,7 +52,11 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
     std::fs::write(path.path().join("result.md"), &text).unwrap();
     let saved = std::fs::read_to_string(path.path().join("result.md")).unwrap();
     let first20 = saved.lines().take(20).collect::<Vec<_>>().join("\n");
-    assert!(saved.starts_with("# Status page\n\n## Overview\nA hosted public page with alerts."));
+    assert!(
+        saved.starts_with("# Status page\n\nA PRD with ")
+            && saved.contains("## Overview\nA hosted public page with alerts.")
+    );
+    assert_eq!(saved.split("\n\n").nth(1).unwrap().lines().count(), 2);
     assert!(
         !first20.contains('{') && !first20.contains("<!--") && !first20.contains("01900000-0000"),
         "{first20}"
@@ -75,7 +79,8 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         },
     );
     assert!(
-        shareable.starts_with("# Status page\n\n## Overview\n\nA hosted public page with alerts.")
+        shareable.starts_with("# Status page\n\n")
+            && shareable.contains("## Overview\n\nA hosted public page with alerts.")
     );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");
     assert!(
@@ -85,7 +90,16 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
                 .unwrap()
                 .is_match(&opening)
     );
-    assert!(shareable.contains("## Risks still open") && shareable.contains("<details>"));
+    assert!(
+        shareable.contains("## Validation checks")
+            && shareable.contains("Every DoD item served:")
+            && shareable.contains("No missing dependency:")
+    );
+    assert!(
+        shareable.contains("## Risks still open")
+            && shareable.contains("## Run details")
+            && !shareable.contains("<details>")
+    );
     if let Ok(dir) = std::env::var("POLISH_E_CAPTURE") {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(format!("{dir}/saved-prd.md"), &shareable).unwrap();
@@ -96,10 +110,10 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         "## Definition of done",
         "## Dependency order",
         "## Milestones",
-        "#### Phase M1.P1",
-        "- [ ] M1.P1.L1",
+        "#### Phase 1 of milestone 1",
+        "- [ ] Task 1",
         "### Checks",
-        "D3",
+        "Uncovered DoD: Done item 3",
     ] {
         assert!(text.contains(section));
     }

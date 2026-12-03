@@ -30,7 +30,7 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
             .unwrap_or_default();
         let _ = writeln!(
             out,
-            "### {} / {} · {} · score {}\n\n{description}Blast radius: {}\n\nMitigation: {}\n\nRebuttal: {}. Residual: {}\n",
+            "### {} / {} · {} · risk score {} points\n\n{description}Blast radius: {}\n\nMitigation: {}\n\nRebuttal: {}. Residual: {}\n",
             squad_protocol::human::label(&f.severity),
             squad_protocol::human::label(&f.likelihood),
             f.title,
