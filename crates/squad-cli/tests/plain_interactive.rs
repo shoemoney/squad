@@ -534,3 +534,36 @@ async fn interrupt_document_section_result_quote_and_human_prompts() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn startup_failure_has_recovery_and_saved_sessions_can_be_listed() {
+    let server = offline::OfflineServer::start("catalog-down", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        let failed = p.until("Choice:");
+        assert!(failed.contains("Opening models failed"), "{failed}");
+        assert!(failed.contains("Retry opening models") && failed.contains("Change models"));
+        p.send("\x03");
+        p.finish(130);
+        let mut listed = Plain::start(root.path(), &base, false, "200");
+        listed.until("Choice:");
+        listed.send("2\n");
+        let sessions = listed.until("Choice:");
+        assert!(
+            sessions.contains("Sessions") && sessions.contains("opened"),
+            "{sessions}"
+        );
+        listed.send("back\n");
+        listed.until("Choice:");
+        listed.send("quit\n");
+        listed.finish(0);
+    })
+    .await
+    .unwrap();
+}

@@ -997,6 +997,11 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
             if !RoomHandle::relevant(&state, id, event) || !seen.insert(event.base.id) {
                 continue;
             }
+            if let EnvelopePayload::SystemNotice(notice) = &event.content
+                && notice.code.as_str() == "MODEL_FAILOVER"
+            {
+                updates.push(narration(notice.text.as_str()));
+            }
             if let EnvelopePayload::WorkState(work) = &event.content {
                 let who = match &work.target {
                     Target::Member(nick) => nick.to_string(),
