@@ -918,3 +918,45 @@ async fn invalid_debug_answers_repeat_the_same_question() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn long_lines_and_file_tasks_do_not_lock_navigation_or_ring_a_bell() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        for line in [
+            "999".to_owned(),
+            "not-an-option".to_owned(),
+            "X".repeat(2048),
+            "X".repeat(65538),
+        ] {
+            p.send(&format!("{line}\n"));
+            p.until("Choice:");
+        }
+        p.send("\n");
+        p.until("Choice:");
+        p.send("survey\n");
+        p.until("Task:");
+        let path = root.path().join("task.txt");
+        std::fs::write(&path, "Why test software?\nA second line.\n").unwrap();
+        p.send(&format!("file:{}\n", path.display()));
+        p.until("Choice:");
+        p.send("2\n");
+        let draft = p.until("Choice:");
+        assert!(
+            draft.contains("Why test software?\r\nA second line."),
+            "{draft}"
+        );
+        p.send("quit\n");
+        p.finish(0);
+        assert!(
+            !p.output.lock().unwrap().contains(&7),
+            "Terminal bell emitted"
+        );
+    })
+    .await
+    .unwrap();
+}

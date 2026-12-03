@@ -121,6 +121,15 @@ impl Input {
             if secret {
                 say("")?;
             }
+            if count > 65536 {
+                say(
+                    "Input exceeded 65536 bytes. Use file: at a text prompt or enter a shorter line.",
+                )?;
+                continue;
+            }
+            if !secret && !line.trim().is_empty() {
+                say(&line)?;
+            }
             if count == 0 {
                 self.quitting = true;
                 return Ok(Answer::Quit);
@@ -159,7 +168,32 @@ impl Input {
         say("Text prompt. Enter uses the displayed default.
 Type back to return or quit to leave.
 Prefix a literal answer with a backslash to enter command words literally.")?;
-        self.line(label, default, secret).await
+        loop {
+            let answer = self.line(label, default, secret).await?;
+            if !secret
+                && let Answer::Text(text) = &answer
+                && let Some(path) = text.strip_prefix("file:")
+            {
+                match std::fs::metadata(path).and_then(|metadata| {
+                    if metadata.len() > 1024 * 1024 {
+                        return Err(io::Error::new(
+                            io::ErrorKind::InvalidInput,
+                            "file too large",
+                        ));
+                    }
+                    std::fs::read_to_string(path)
+                }) {
+                    Ok(text) => return Ok(Answer::Text(text)),
+                    Err(_) => {
+                        say(
+                            "Cannot read that UTF-8 file. Limit: one mebibyte. Enter another path or text.",
+                        )?;
+                        continue;
+                    }
+                }
+            }
+            return Ok(answer);
+        }
     }
     async fn menu(
         &mut self,
@@ -238,19 +272,33 @@ fn choices(labels: &[&str]) -> Vec<String> {
 #[cfg(unix)]
 fn read_input_line() -> io::Result<(usize, String)> {
     let mut bytes = Vec::new();
+    let mut overflow = false;
     loop {
         let mut byte = [0];
         let count = rustix::io::read(io::stdin(), &mut byte)?;
         if count == 0 {
             break;
         }
-        bytes.push(byte[0]);
         if byte[0] == b'\n' {
+            bytes.push(b'\n');
             break;
         }
+        if matches!(byte[0], 8 | 127) {
+            while bytes.pop().is_some_and(|b| b & 0xc0 == 0x80) {}
+        } else if byte[0] == 21 {
+            bytes.clear();
+        } else if bytes.len() < 65536 {
+            bytes.push(byte[0]);
+        } else {
+            overflow = true;
+        }
     }
-    Ok((bytes.len(), String::from_utf8_lossy(&bytes).into_owned()))
+    Ok((
+        if overflow { 65538 } else { bytes.len() },
+        String::from_utf8_lossy(&bytes).into_owned(),
+    ))
 }
+
 #[cfg(not(unix))]
 fn read_input_line() -> io::Result<(usize, String)> {
     let mut line = String::new();
@@ -262,6 +310,21 @@ fn read_input_line() -> io::Result<(usize, String)> {
 struct Echo(rustix::termios::Termios);
 #[cfg(unix)]
 impl Echo {
+    fn line_mode() -> Result<Self, RoomError> {
+        use rustix::termios::{
+            LocalModes, OptionalActions, SpecialCodeIndex, tcgetattr, tcsetattr,
+        };
+        let old = tcgetattr(io::stdin()).map_err(|_| error("Cannot configure line input."))?;
+        let mut input = old.clone();
+        input
+            .local_modes
+            .remove(LocalModes::ICANON | LocalModes::ECHO | LocalModes::ECHONL);
+        input.special_codes[SpecialCodeIndex::VMIN] = 1;
+        input.special_codes[SpecialCodeIndex::VTIME] = 0;
+        tcsetattr(io::stdin(), OptionalActions::Now, &input)
+            .map_err(|_| error("Cannot configure line input."))?;
+        Ok(Self(old))
+    }
     fn hide() -> Result<Self, RoomError> {
         use rustix::termios::{LocalModes, OptionalActions, tcgetattr, tcsetattr};
         let old = tcgetattr(io::stdin()).map_err(|_| error("Cannot disable key echo."))?;
@@ -298,6 +361,11 @@ pub async fn run(
     resume: Option<String>,
     setup: bool,
 ) -> Result<u8, RoomError> {
+    #[cfg(unix)]
+    let _input_terminal = Echo::line_mode()?;
+    say(
+        "Input limit: 65536 bytes per line. Text prompts also accept file: followed by a UTF-8 file path. Text is echoed only after submission. Backspace edits the current line.",
+    )?;
     let mut input = Input::default();
     // Install the signal listener before reading the first prompt.
     let interrupt = tokio::signal::ctrl_c();
