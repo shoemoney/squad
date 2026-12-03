@@ -101,5 +101,11 @@
     "next": "retry failed jobs after current healthy jobs complete",
     "separate_macos_failure": "preflight/xz: missing prerequisite was accepted"
   },
-  "recurrence_fix": "Recreate recorded docker0 and reattach existing vethdf0176b without stopping active release job. Container HTTPS200 and GitHub runner online confirmed. Auxiliary Docker owner notified through coordinator to isolate network namespace; persistent owner-side fix pending."
+  "recurrence_fix": "Recreate recorded docker0 and reattach existing vethdf0176b without stopping active release job. Container HTTPS200 and GitHub runner online confirmed. Auxiliary Docker owner notified through coordinator to isolate network namespace; persistent owner-side fix pending.",
+  "health_guard": {
+    "timer": "squad-ci-bridge-health.timer",
+    "interval_seconds": 30,
+    "scope": "read-only bridge/gateway/MTU/carrier checks; no repair or job restart",
+    "verification": "healthy status0; private netns missing-bridge status1; ShellCheck0.12.0; systemd unit validation"
+  }
 }
