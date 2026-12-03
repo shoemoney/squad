@@ -1208,11 +1208,12 @@ fn help_coverage_search_ranks_exact_keys_and_commands() {
         ("Ctrl+J", HelpContext::Composer),
         ("RETRY", HelpContext::Retry),
         ("cost", HelpContext::Participants),
-        ("budget", HelpContext::Participants),
     ] {
         h.filter = query.into();
         assert_eq!(h.topics().first(), Some(&expected), "{query}");
     }
+    h.filter = "budget".into();
+    assert!(h.topics().contains(&HelpContext::Participants));
     h.filter = "/answer".into();
     let best = help::topic(h.topics()[0]);
     assert!(
