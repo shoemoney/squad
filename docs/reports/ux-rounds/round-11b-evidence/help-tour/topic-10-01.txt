@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose a theme                                                                                   ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose how the room looks. Up/Down previews the highlighted theme. Enter keeps it; Esc restores  ┃
+          ┃ the previous theme. Close help to return to the same preview and selection. Ctrl+C exits Squad.  ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Preview the previous theme                                                                   ┃
+          ┃ Down: Preview the next theme                                                                     ┃
+          ┃ Enter: Keep the previewed theme                                                                  ┃
+          ┃ Esc: Restore the previous theme                                                                  ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit Squad                                                                               ┃
+          ┃ /theme: Open theme selection                                                                     ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If a custom theme cannot load, choose a built-in theme or Esc to restore the previous one.       ┃
+          ┃ Repair the custom theme file before trying it again.                                             ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help commands: Commands                                                                         ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Choose a theme · / search · Tab index                                                    ┃
+          ┃ 1-18 of 18 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
