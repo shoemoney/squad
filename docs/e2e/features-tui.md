@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-727 feature rows; 723 mapped to candidate journeys; 4 GAP rows.
+727 feature rows; 722 mapped to candidate journeys; 5 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -575,7 +575,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-overlay-recovery-menu-view | Interactive overlay recovery_menu_view | crates/squad-tui/src/app.rs:57 | slice-d:model-price |
 | tui-overlay-search-open | Interactive overlay search_open | crates/squad-tui/src/app.rs:129 | slice-d:overlays |
 | tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:76 | navigation |
-| tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:123 | slice-c:stop-reply |
+| tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:123 | slice-d:stop-confirmation |
 | tui-overlay-transient | Interactive overlay transient | crates/squad-tui/src/app.rs:125 | commands |
 | tui-palette-insert | Palette effect Insert | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
 | tui-palette-key | Palette effect Key | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
@@ -593,7 +593,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1340 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
 | tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:140 | reader-controls |
 | tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:117 | slice-d:accounting |
-| tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:117 | slice-b:stop |
+| tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:117 | GAP — gap: The x-stop journey fails while focusing the running reply, before CancelledReply recovery is visible. Ctrl+C cancellation is tested separately; no real-PTY producer yet proves this specific recovery branch. |
 | tui-recovery-caprefusal | Dead-end recovery CapRefusal | crates/squad-tui/src/help/mod.rs:117 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
 | tui-recovery-contestfailure | Dead-end recovery ContestFailure | crates/squad-tui/src/help/mod.rs:117 | kit:malformed |
 | tui-recovery-contextrefusal | Dead-end recovery ContextRefusal | crates/squad-tui/src/help/mod.rs:117 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |

@@ -101,6 +101,41 @@ def palette_actions(r):
     r.send('Escape',label='close-sessions')
 
 
+def stop_confirmation(r):
+    r.launch();r.wait('wizard.start');r.send('c',label='stop-composer')
+    r.command('@all $tournament Design a bounded offline queue')
+    r.wait(lambda s:s.get('id')=='contest.running' and not s.get('awaiting_ack'),30)
+    r.send('Escape',label='arm-stop-confirmation')
+    r.wait(lambda s:s.get('stop_confirmation'))
+    assert 'Esc again' in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='keep-contest-running')
+    r.wait(lambda s:not s.get('stop_confirmation') and s.get('id')=='contest.running')
+    r.send('Escape',label='rearm-stop-confirmation')
+    r.send('F1',label='stop-confirmation-help');r.wait(lambda s:bool(s.get('help')))
+    r.send('Escape',label='stop-confirmation-help-close')
+    # The confirmation expires after two seconds; explicitly arm again if help
+    # rendering consumed that interval, then confirm within the live window.
+    if not r.state().get('stop_confirmation'):r.send('Escape',label='rearm-after-help')
+    r.send('Escape',label='confirm-contest-stop')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Stopped'),result
+    assert any(word in r.tm('capture-pane','-p','-t','review').lower() for word in ('stopped','cancelled'))
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:
+        events=[json.loads(p) for (p,) in db.execute("SELECT payload FROM events WHERE kind='work.state'")]
+        assert any(e.get('status')=='cancelled' for e in events),events
+    r.fixture.restart('happy')
+    r.send('Escape',label='leave-stopped-result')
+    if r.state().get('id')=='wizard.start':r.send('c',label='stopped-recovery-composer')
+    r.command('@all $tournament Design a bounded offline queue')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='read-after-stop');r.wait('reader.ready');r.send('End',label='stopped-recovery-reader-end')
+    assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
 def overlays(r):
     r.launch();r.wait('wizard.start');r.send('c',label='composer')
     r.send('F12',label='diagnostics-open')
@@ -539,6 +574,7 @@ def named_failure(fn, marker):
 
 
 def register(add):
+    add('stop-confirmation',stop_confirmation,scenario='stream-barrier')
     add('composer-mouse',composer_mouse,fast=True)
     add('overlay-quits',overlay_quits,fast=True)
     add('session-controls',session_controls)
