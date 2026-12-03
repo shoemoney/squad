@@ -12,6 +12,7 @@ import tempfile
 
 parser = argparse.ArgumentParser()
 parser.add_argument('phase', choices=['discovery', 'verification'])
+parser.add_argument('--only', help='comma-separated run numbers for independent scheduling')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 tools = Path.home() / 'squad-targets/flakes-tools'
@@ -23,12 +24,14 @@ settings = [(1, 'UTC', False, False, False),
             (16, 'Pacific/Honolulu', True, False, False),
             (16, 'Asia/Tokyo', True, True, False),
             (4, 'Pacific/Honolulu', False, False, True),
-            (1, 'Asia/Tokyo', True, False, False),
+            (4, 'Asia/Tokyo', True, False, False),
             (16, 'Pacific/Honolulu', True, True, True),
             (4, 'UTC', True, True, False)]
 if args.phase == 'verification':
     settings = [settings[i] for i in (0, 2, 3, 4, 6)]
 for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
+    if args.only and number not in {int(value) for value in args.only.split(',')}:
+        continue
     name = f'{args.phase}-{number:02}'
     if (results / f'{name}.meta.json').exists():
         raise SystemExit(f'refusing to overwrite {name}')
@@ -48,7 +51,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     if midnight:
         preload.append(str(tools / 'usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1'))
         # Advance normally through midnight while leaving monotonic timers real.
-        env.update(FAKETIME='@2026-12-03 23:59:50', FAKETIME_DONT_FAKE_MONOTONIC='1', FAKETIME_NO_CACHE='1')
+        env.update(FAKETIME='@2026-12-03 23:59:59', FAKETIME_DONT_FAKE_MONOTONIC='1', FAKETIME_NO_CACHE='1', FAKETIME_DONT_FAKE_STAT='1')
         env['TZ'] = 'UTC'
     if preload:
         env['LD_PRELOAD'] = ':'.join(preload)
@@ -65,7 +68,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
                 loads.append(subprocess.Popen(['yes'], stdout=subprocess.DEVNULL))
             for i in range(2):
                 # Only these child process groups are stopped; bounded files stay in our temp dir.
-                loads.append(subprocess.Popen(['bash', '-c', 'while :; do dd if=/dev/zero of="$1" bs=1M count=64 conv=fdatasync status=none; done', 'stress', str(temp / f'load-{i}')], start_new_session=True, stderr=subprocess.DEVNULL))
+                loads.append(subprocess.Popen(['bash', '-c', 'while :; do dd if=/dev/zero of="$1" bs=1M count=64 conv=fdatasync status=none; done', 'stress', str(tools / f'load-{name}-{i}')], start_new_session=True, stderr=subprocess.DEVNULL))
         with (results / f'{name}.jsonl').open('wb') as out, (results / f'{name}.log').open('wb') as err:
             code = subprocess.call(command, cwd=root, env=env, stdout=out, stderr=err)
     finally:
@@ -85,6 +88,6 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     with raw.open('rb') as src, gzip.open(str(raw)+'.gz', 'wb') as dst:
         dst.write(src.read())
     raw.unlink()
-    for file in temp.glob('load-*'):
+    for file in tools.glob(f'load-{name}-*'):
         file.unlink()
     print(f'END {name} exit={code} seconds={meta["duration_s"]}', flush=True)
