@@ -428,22 +428,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     }
     let root = effective.data_dir(&options);
     let log_dir = root.as_ref().ok().cloned();
-    let writer_notice = match &root {
-        Ok(root) => {
-            let writing = config.is_ok()
-                && matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_)));
-            if writing {
-                squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
-                    code: error.code,
-                    message: error.message,
-                })?;
-            }
-            squad_cli::writer_version::observe(root, env!("CARGO_PKG_VERSION"), writing)
-                .map_err(|_| "Could not read or save data directory writer version.")?
-        }
+    let writing_data =
+        config.is_ok() && matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_)));
+    let mut writer_notice = match &root {
+        Ok(root) => squad_cli::writer_version::observe(root, env!("CARGO_PKG_VERSION"), false)
+            .map_err(|_| "Could not read data directory writer version.")?,
         _ => None,
     };
-    if let Some(notice) = &writer_notice {
+    if !writing_data && let Some(notice) = &writer_notice {
         eprintln!("{}", human_text(notice));
     }
 
@@ -518,6 +510,18 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
         }
     };
+    // Selection can fail without creating a session (for example send -r on an
+    // empty directory). Do not stamp writer metadata on those read-only failures.
+    if writing_data
+        && session.is_some()
+        && let Some(root) = &log_dir
+    {
+        writer_notice = squad_cli::writer_version::observe(root, env!("CARGO_PKG_VERSION"), true)
+            .map_err(|_| "Could not save data directory writer version.")?;
+        if let Some(notice) = &writer_notice {
+            eprintln!("{}", human_text(notice));
+        }
+    }
     let mut startup_allocation = if cli.command.is_none() && cli.resume.is_none() {
         log_dir
             .as_ref()

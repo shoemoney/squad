@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Participants: HelpTopic = HelpTopic {
     id: "participants",
     title: "Model details",
-    summary: "F8 shows model identity, presence, queue and per-member usage. Esc / q / F8 close. Up and Down choose a member. Budget: spent is known daily cost; pending is reserved money for admitted work, including unsettled calls. Remaining is the limit minus spent and reserve. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may still retain a reservation while accounting is unknown.",
+    summary: "F8 shows model identity, presence, queue and reported session usage for each member. Missing usage/cost is named, not counted as zero; these session subtotals are not per-run prices. Esc / q / F8 close. Up and Down choose a member. Budget: spent is known daily cost; pending is reserved money for admitted work, including unsettled calls. Remaining is the limit minus spent and reserve. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may still retain a reservation while accounting is unknown.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Participants),
         super::super::bindings::hint(super::super::bindings::Action::Up),
