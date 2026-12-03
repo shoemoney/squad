@@ -1,12 +1,12 @@
 # Non-screen panic hardening
 
-Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0` and then `aa4b02e0` were merged before the workspace gates. Screen code and the wizard were left to their owners.
+Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e` and finally `409a17cc` were merged before the workspace gates. Screen code and the wizard were left to their owners.
 
 ## Status
 
 This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 1,463 owned cases with recorded invariants, 245 rewritten owned expressions and 12 observed screen-owner expressions, with no pending classifications in this original Clippy list. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
 
-The broader reproducible AST scan currently records 4,322 candidates with zero parse errors: 1,678 reviewed expressions, four observed CLI screen lifecycle expressions and 2,640 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
+The broader reproducible AST scan currently records 4,255 candidates with zero parse errors: 2,786 reviewed expressions, four observed CLI screen lifecycle expressions and 1,465 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
 
 ## Implemented
 
@@ -35,6 +35,8 @@ The broader reproducible AST scan currently records 4,322 candidates with zero p
 
 - Decode saved numeric fields without wrong-type defaults or narrowing casts; validate Tune setup limits and rotation on load. Saturate Negotiate release counts, reject missing cost/jury/member bindings, check forecast sample conversion, and preserve character boundaries in abbreviated saved session IDs.
 
+- Check saved catalog timestamps against signed SQLite and Chrono ranges before any catalog replacement, and reject unrepresentable dollar diagnostics instead of saturating float casts. Preserve the original actionable refusal when diagnostic amounts are damaged.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -46,6 +48,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- After merging integration `409a17cc`, the required gate passed formatting and workspace Clippy. It was interrupted during test compilation to make the final timestamp/diagnostic fixes; it is not a completed test receipt. Those fixes passed workspace Clippy, both CLI dollar diagnostic tests and the catalog timestamp boundary test. The complete gate is being restarted against the resulting source.
 
 - The saved-count batch passed workspace Clippy, all protocol library tests, store malformed-row tests, cost forecast unit tests, seven CLI error tests, and Tune/Forge/Forecast/Negotiate/Readback/Rank/Decide/Nancy/BlowItUp workflows. A later focused pass covered Census workflows, tournament jury and Negotiate release-count boundaries.
 
@@ -73,6 +77,6 @@ The initial non-test library lint inventory observed 459 TUI candidates: 72 unwr
 
 The wizard had `debate_judge(&picker).expect("valid picker")` at current line 1081 and the scan-session expectation at line 1111. CLI screen lifecycle code also retains startup/session assumptions. These files and drawing paths were not edited. Integration's screen changes were brought in only through the required merge.
 
-The latest integration also introduced the formatter failure at `crates/squad-cli/src/wizard.rs:838` (`observe_setup("setup.scan", ...)` needs multiline formatting). Both committed and working-tree diffs for `squad-tui` and `wizard.rs` against the merged integration revision are empty.
+An earlier integration introduced the formatter failure at `crates/squad-cli/src/wizard.rs:838` (`observe_setup("setup.scan", ...)` needs multiline formatting). That formatting issue is resolved in the current integration: the latest formatting gate passed. Both committed and working-tree diffs for `squad-tui` and `wizard.rs` against the merged integration revision are empty.
 
 The existing CLI output/drawing module was read without modification. Its generic `Output::record(Value)` assumes an object; current CLI call sites construct objects. No claim is made about arbitrary external callers or future drawing changes.

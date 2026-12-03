@@ -578,13 +578,22 @@ fn reservation_diagnostic(
     else {
         return fallback.to_owned();
     };
-    let max_micros = (limit * 1e6).round() as i64;
-    let spent_micros = (spent * 1e6).round() as i64;
+    let (Some(max_micros), Some(spent_micros)) =
+        (diagnostic_micros(limit), diagnostic_micros(spent))
+    else {
+        return fallback.to_owned();
+    };
+    let requested = match requested {
+        Some(amount) => match diagnostic_micros(amount) {
+            Some(amount) => Some(amount),
+            None => return fallback.to_owned(),
+        },
+        None => None,
+    };
     match requested {
-        Some(amount) => squad_store::accounting::daily_max_text(
-            max_micros,
-            Some((spent_micros, (amount * 1e6).round() as i64)),
-        ),
+        Some(amount) => {
+            squad_store::accounting::daily_max_text(max_micros, Some((spent_micros, amount)))
+        }
         None => format!(
             "{} (Spent ${spent:.6} today; this request's conservative reservation will not fit.)",
             squad_store::accounting::daily_max_text(max_micros, None)
@@ -592,8 +601,35 @@ fn reservation_diagnostic(
     }
 }
 
+// Diagnostic rounding preserves the existing display convention, while rejecting
+// damaged amounts instead of silently saturating a float-to-integer cast.
+fn diagnostic_micros(usd: f64) -> Option<i64> {
+    let micros = (usd * 1e6).round();
+    if usd.is_finite() && usd >= 0.0 && micros.is_finite() && micros < i64::MAX as f64 {
+        Some(micros as i64)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod diagnostic_tests {
+    #[test]
+    fn damaged_amounts_preserve_the_original_failure_diagnostic() {
+        for amount in [-1.0, f64::NAN, f64::INFINITY, f64::MAX, i64::MAX as f64] {
+            assert_eq!(super::diagnostic_micros(amount), None);
+            assert_eq!(
+                super::reservation_diagnostic(
+                    &serde_json::json!({"dailySpend":{"spentUsd":0,"limitUsd":2.5}}),
+                    Some(amount),
+                    "Cannot reserve this request."
+                ),
+                "Cannot reserve this request."
+            );
+        }
+        assert_eq!(super::diagnostic_micros(0.0), Some(0));
+        assert_eq!(super::diagnostic_micros(0.000001), Some(1));
+    }
     #[test]
     fn low_spend_reservation_refusal_does_not_claim_cap_was_spent() {
         let text = super::reservation_diagnostic(

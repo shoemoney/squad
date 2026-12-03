@@ -140,15 +140,16 @@ impl ResolutionStore for ResolutionPersistence {
         let snapshot = snapshot.clone();
         let id = EventId::new();
         let digest = squad_store::commit::digest(&snapshot)?;
+        let resolved_at = catalog_timestamp(snapshot.catalog.fetched_at)?;
         self.store.commit(id,"model-resolver".into(),digest,move |tx,group| {
             tx.execute("DELETE FROM catalog",[])?;
             for model in snapshot.catalog.models.values(){
-                tx.execute("INSERT INTO catalog VALUES (?,?,?,?,?,?)",params![model.id,model.context_length,model.output_limit,model.pricing.to_string(),serde_json::to_string(&model.supported_parameters)?,chrono::DateTime::from_timestamp(snapshot.catalog.fetched_at as i64,0).ok_or(StoreError::Unavailable)?.to_rfc3339()])?;
+                tx.execute("INSERT INTO catalog VALUES (?,?,?,?,?,?)",params![model.id,model.context_length,model.output_limit,model.pricing.to_string(),serde_json::to_string(&model.supported_parameters)?,resolved_at])?;
             }
             let mut members=Vec::new();
             for (order,pinned) in snapshot.members.iter().enumerate() {
                 if let Some(model)=&pinned.model {
-                    members.push(Model { nick: Actor::Member(pinned.nick.parse().map_err(|_|StoreError::Unavailable)?), requested_slug: Text::new(pinned.configured.clone()).map_err(|_|StoreError::Unavailable)?, resolved_slug: Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?, roster_order: Some(order as u32), context_length: u64::from(model.context_length), pricing:model.pricing.clone(),resolved_at:chrono::Utc::now() });
+                    members.push(Model { nick: Actor::Member(pinned.nick.parse().map_err(|_|StoreError::Unavailable)?), requested_slug: Text::new(pinned.configured.clone()).map_err(|_|StoreError::Unavailable)?, resolved_slug: Text::new(model.id.clone()).map_err(|_|StoreError::Unavailable)?, roster_order: Some(u32::try_from(order).map_err(|_|StoreError::Unavailable)?), context_length: u64::from(model.context_length), pricing:model.pricing.clone(),resolved_at:chrono::Utc::now() });
                 }
             }
             // Offline members keep their configured roster position in the
@@ -326,6 +327,14 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
             }
         })
     }
+}
+
+// Saved cache timestamps must fit both SQLite's signed integer and Chrono.
+fn catalog_timestamp(seconds: u64) -> squad_store::Result<String> {
+    let seconds = i64::try_from(seconds).map_err(|_| StoreError::Unavailable)?;
+    chrono::DateTime::from_timestamp(seconds, 0)
+        .map(|time| time.to_rfc3339())
+        .ok_or(StoreError::Unavailable)
 }
 
 #[cfg(test)]

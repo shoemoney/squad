@@ -492,3 +492,11 @@ fn successful_probe_without_cost_or_id_closes_reservation() {
         .unwrap();
     assert_eq!(totals(&store), (0, 0, 10_000));
 }
+
+#[test]
+fn corrupted_catalog_timestamps_do_not_wrap_into_valid_dates() {
+    assert_eq!(catalog_timestamp(0).unwrap(), "1970-01-01T00:00:00+00:00");
+    for seconds in [i64::MAX as u64, i64::MAX as u64 + 1, u64::MAX] {
+        assert!(catalog_timestamp(seconds).is_err());
+    }
+}
