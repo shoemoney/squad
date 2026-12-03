@@ -154,7 +154,7 @@ def write_report(report, summary):
         lines += ['', '## ' + name + ' nonpassing rows', '']
         for identifier, item in row['rows'].items():
             if item['status'] != 'PASS':
-                reason = item.get('error') or item.get('detail') or item.get('reason') or row.get('detail', '')
+                reason = item.get('error') or item.get('detail') or item.get('reason') or item.get('gap_reason') or row.get('detail', '')
                 reason = str(reason).replace('\n', ' ')[:1200]
                 lines.append(f"- `{identifier}`: **{item['status']}** — {reason}")
     (report / 'REPORT.md').write_text('\n'.join(lines) + '\n')

@@ -56,7 +56,8 @@ class Contract(unittest.TestCase):
         self.assertEqual(missing['missing_test_support_row_ids'], ['fixture'])
 
     def test_report_contract(self):
-        suite = verify.normalize({'features': {'bad': {'status': 'FAIL', 'detail': 'specific assertion'}}}, ['bad', 'omitted'])
+        suite = verify.normalize({'features': {'bad': {'status': 'FAIL', 'detail': 'specific assertion'},
+                                                   'gap': {'status': 'GAP', 'gap_reason': 'owned gap explanation'}}}, ['bad', 'omitted', 'gap'])
         summary = dict(schema_version=1, tag='v1.0.0', method='archive', platform='test', verdict='FAIL',
                        checks={'checksum': {'status': 'PASS', 'detail': 'hash'}}, suites={'cli': suite},
                        limitations=['No review hooks'])
@@ -67,7 +68,7 @@ class Contract(unittest.TestCase):
             markdown = (report / 'REPORT.md').read_text()
         self.assertEqual(saved, summary)
         self.assertEqual(saved['suites']['cli']['skipped'], 1)
-        for text in ('Overall: FAIL', '`bad`', '`omitted`', 'specific assertion', 'No review hooks', 'install.log'):
+        for text in ('Overall: FAIL', '`bad`', '`omitted`', 'specific assertion', 'owned gap explanation', 'No review hooks', 'install.log'):
             self.assertIn(text, markdown)
 
     def test_exact_version_with_release_provenance(self):
