@@ -37,7 +37,7 @@ All earlier beta source lanes, Chain G, late writer/Forge fixes, final round-ten
 | Consolidated docs `8ba177fc8` | `9d03faef1` + `68ee08194` | 11 README image paths/sizes, six recording hashes and primary links pass; restore six historical v0.8 assets byte-for-byte, retaining beta footage at v0.9 paths |
 | TUI infrastructure `61f02660f` | `700cf9f9c` | 53 Rust passes plus editor PTYs at both sizes; exact binding mapping leaves unproved left-click GAP |
 | Released-binary demo `ff0f47362` | `3d8b4ab8b` | 201 Rust / 12 Python passes; safe bounded marker reads/locks and startup cleanup; published Linux beta two complete chains / ten launchers, current union one chain / five launchers |
-| Owner's main installer `9b334e4ac` | Local main merge | No awk, early prerequisite checks, correct custom-dir removal; 41 offline / 18 native / one Rust contract pass; seven container cases skipped in host-only run |
+| Owner's main installer `9b334e4ac` | Local main merge | No awk, early prerequisite checks, correct custom-dir removal; 41 offline / 18 native / one Rust contract pass; separate full matrix 25/0/0 after the original host-only run |
 
 Do not merge `docs/v1.0.0-readme` or recordings separately; they are folded into updatedocs. Preserve historical captions/source versions. The current demo driver accepts both published-beta Continue to admission and current Run this step labels. No assertion or existing deadline was relaxed.
 
@@ -54,7 +54,7 @@ Merge only when the worker's final commit/report records its full green gate. Re
 - `test/v1.0.0-flake-hunt` — final standard green gate and original hard deadline preservation; keep its real lifecycle/accounting/listener fixes.
 - `fix/v0.9.0-r10b-flow` — no exact final green receipt found yet.
 - `ci/v1.0.0-faster` — three actual full green runs required before early integration/push. Verify complete job/step inventory, not a report label.
-- Installer acceptance is integrated locally from the owner's main commit `9b334e4ac`, not its feature branch. Focus: 41 offline contracts / 18 native acceptance cases / one Rust README-installer contract pass, plus setup/Homebrew/ShellCheck. Seven Docker cases were skipped in the explicit host-only acceptance run, not claimed as fresh container proof.
+- Installer acceptance is integrated locally from the owner's main commit `9b334e4ac`, not its feature branch. Focus: 41 offline contracts / 18 native acceptance cases / one Rust README-installer contract pass, plus setup/Homebrew/ShellCheck. The original host-only run retains seven skips; a separate full matrix now passes 25/0/0, including clean Debian/Ubuntu/Fedora curl/wget installs and Alpine refusal.
 
 Leave `feat/v1.0.x-linux-arm64` for after 1.0.0.
 
@@ -71,7 +71,7 @@ Pinned static reviews are not runtime/readiness acceptance; workers may already 
 
 ## Current unpublished repair
 
-An offline regression exposed explicit proof/free-readiness code overwriting reported charges with zero. Before repair, one charged response led to four calls and a zero-cost summary. Preserve explicit receipts in both ledger and summary, infer zero only when free cost is absent, and stop the proof after nonzero or invalid billing. Successful and failed receipts retain 123 synthetic microdollars in the regression; invalid cost remains unknown. All 135 broader focused checks and four final proof-contract tests pass. This repair is local; the next combined exact gate must include it before a later batch push.
+An offline regression exposed explicit proof/free-readiness code overwriting reported charges with zero. Before repair, one charged response led to four calls and a zero-cost summary. Preserve explicit receipts in both ledger and summary, infer zero only when free cost is absent, and stop the proof after nonzero or invalid billing. Successful and failed receipts retain 123 synthetic microdollars in the regression; invalid cost remains unknown. All 135 broader focused checks and four final proof-contract tests pass. The exact combined gate at `d45eed774` passes 3,870/0/17 plus formatting, strict Clippy and four scripts. This repair remains local under the remote CI hold.
 
 ## Validation history
 
@@ -82,6 +82,7 @@ An offline regression exposed explicit proof/free-readiness code overwriting rep
 | `018808f97` | 3,810/1/17 | Reserved-money wording fixed in production by `51fe10bf4`; 104 focused passes |
 | `700cf9f9c` | 3,855/5/17 | Two README contracts and three human/full-export test assumptions repaired by `68ee08194`; six focused passes; no audit assertions removed |
 | **`3d8b4ab8b`** | **3,869/0/17; four scripts green** | Current pushed checkpoint; CI 47164382717 running |
+| Local `d45eed774` | 3,870/0/17; four scripts green | Includes charge preservation and main installer; unpublished while 3d CI runs |
 
 Prior completed CI 47141883961 on `2ba7d618`: Linux 3,806/1/17, Mac 3,804/1/15; both failed only the repaired reserved-money wording, all five setup/shell jobs green. It was allowed to finish. No cancelled run is a green receipt. The 17 ignores are 16 prior Linux ignores plus the newly introduced manual perf benchmark, not weakened existing tests.
 
