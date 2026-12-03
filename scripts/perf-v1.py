@@ -144,7 +144,8 @@ def chain():
             else:raise TimeoutError('chain step '+json.dumps(s))
         assert r.state().get('id')=='reader.ready',r.state()
         idle(r,'reader.ready'); emit(metric='chain_memory',rss_kib=int(ps(r,'rss')))
-        r.send('Enter',label='leave-reader'); idle(r,'wizard.expert_offer'); r.send('Enter',label='accept-expert')
+        r.send('Enter',label='leave-reader'); idle(r,'wizard.expert_offer'); r.send('Enter',label='keep-guidance')
+        r.wait('wizard.start'); r.send('c',label='chat')
         idle(r,'room.ready')
     finally:r.close()
 for name in ([] if os.environ.get('PERF_SKIP_STARTUP') or os.environ.get('PERF_ONLY_STREAMS') else ['first-process-filesystem-cold-uncontrolled','warm-1','warm-2','warm-3']):
