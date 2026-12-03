@@ -1067,51 +1067,16 @@ impl App {
         {
             title.insert(0, reminder.clone());
         }
-        if let Some(finished) =
-            self.session
-                .contests
-                .get(&result.id)
-                .and_then(|view| match &view.state {
-                    Some(ContestState::NegativeNancy(state)) => state.finished.as_ref(),
-                    _ => None,
-                })
+        if let Some(summary) = result
+            .saved
+            .as_ref()
+            .and_then(|saved| squad_core::export::result::outcome_summary(&saved.markdown))
         {
-            let remaining = finished.surviving_reasons.len();
-            title.push(format!(
-                "{remaining} failure {}. {}",
-                if remaining == 1 {
-                    "reason remains"
-                } else {
-                    "reasons remain"
-                },
-                if remaining > 0 {
-                    "Review the findings before using the revised plan."
-                } else {
-                    "The revision addressed every recorded reason."
-                }
-            ));
-        } else if let Some(chain) = &result.chain {
-            let remaining = chain.surviving();
-            title.push(format!(
-                "{remaining} {} · {} fixed{}",
-                if remaining == 1 {
-                    "finding remains"
-                } else {
-                    "findings remain"
-                },
-                chain.fixed(),
-                if remaining > 0 {
-                    ". Review before using the plan."
-                } else {
-                    ""
-                }
-            ));
-        } else if result.findings.is_some() {
-            title.push("Findings remain. Review before using the plan.".into());
-        } else if good && review_first_result(result) {
-            title.push("Result ready. Read the saved report.".into());
+            title.push(summary);
         } else if good {
-            title.push("Result ready · no unresolved findings recorded.".into());
+            title.push("Result ready. Read the report for its outcome and evidence.".into());
+        } else if result.findings.is_some() {
+            title.push("Accepted findings are available. Review the partial result.".into());
         }
         if !is_prd {
             title.push(save_line);

@@ -1,0 +1,237 @@
+//! Independent headline/body checks over the committed offline runs.
+use regex::Regex;
+use squad_core::export::result::{self, ResultMeta};
+use squad_protocol::ContestKind;
+
+fn section<'a>(body: &'a str, title: &str) -> &'a str {
+    let mut offset = 0;
+    for line in body.split_inclusive('\n') {
+        if line.trim_start_matches('#').trim() == title {
+            let level = line.chars().take_while(|c| *c == '#').count();
+            let rest = &body[offset + line.len()..];
+            let end = rest
+                .match_indices('\n')
+                .find_map(|(i, _)| {
+                    let next = &rest[i + 1..];
+                    let n = next.chars().take_while(|c| *c == '#').count();
+                    (n > 0 && n <= level).then_some(i)
+                })
+                .unwrap_or(rest.len());
+            return &rest[..end];
+        }
+        offset += line.len();
+    }
+    ""
+}
+fn rows(table: &str) -> Vec<Vec<&str>> {
+    table
+        .lines()
+        .filter(|line| line.starts_with('|') && !line.contains("---"))
+        .map(|line| {
+            line.split('|')
+                .map(str::trim)
+                .filter(|cell| !cell.is_empty())
+                .collect::<Vec<_>>()
+        })
+        .skip(1)
+        .collect()
+}
+fn numbered(text: &str) -> usize {
+    text.lines()
+        .filter(|line| {
+            line.split_once(". ")
+                .is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+        })
+        .count()
+}
+fn check(name: &str, kind: ContestKind) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/results");
+    for state in ["healthy", "failed"] {
+        let input = std::fs::read_to_string(root.join(format!("{name}.{state}.md"))).unwrap();
+        let meta: ResultMeta = serde_json::from_str(
+            &std::fs::read_to_string(root.join(format!("{name}.{state}.json"))).unwrap(),
+        )
+        .unwrap();
+        let saved = result::render(&input, kind, &meta);
+        if let Ok(dir) = std::env::var("WRITER_DUMP") {
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(
+                std::path::Path::new(&dir).join(format!("{name}.{state}.md")),
+                &saved,
+            )
+            .unwrap();
+        }
+        let summary = result::outcome_summary(&saved).unwrap();
+        let body = saved
+            .split("\n## Run details\n")
+            .next()
+            .unwrap()
+            .splitn(3, "\n\n")
+            .nth(2)
+            .unwrap();
+        let (n, pattern) = match kind {
+            ContestKind::Survey => (
+                section(body, "Consensus")
+                    .lines()
+                    .filter(|line| line.starts_with("- "))
+                    .count(),
+                r"(\d+) consensus",
+            ),
+            ContestKind::Debate => (
+                rows(section(body, "Scores")).len(),
+                r"(\d+) contributions? assessed",
+            ),
+            ContestKind::Tournament => (
+                Regex::new(r"Accepted ranking · round (\d+)")
+                    .unwrap()
+                    .captures_iter(body)
+                    .map(|c| c[1].to_owned())
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len(),
+                r"(\d+) elimination rounds?",
+            ),
+            ContestKind::Grill => (
+                body.lines()
+                    .filter(|line| line.starts_with('#') && line.contains(" · question "))
+                    .count(),
+                r"(\d+) attributed questions?",
+            ),
+            ContestKind::Census => (
+                Regex::new(r"(?m)^\s*\d+\. ")
+                    .unwrap()
+                    .find_iter(section(body, "Full result"))
+                    .count(),
+                r"Found (\d+) gaps?",
+            ),
+            ContestKind::Crosscheck => {
+                let ruling = section(body, "Ruling");
+                let n = rows(ruling)
+                    .iter()
+                    .filter(|row| row.first().is_some_and(|label| label.starts_with("gap:")))
+                    .filter_map(|row| row.last()?.parse::<usize>().ok())
+                    .sum();
+                (n, r"(\d+) gaps? found")
+            }
+            ContestKind::Probe => (
+                body.lines()
+                    .find_map(|line| line.strip_prefix("Remaining possibilities: "))
+                    .unwrap()
+                    .split(", ")
+                    .count(),
+                r"(\d+) possibilit(?:y|ies) remaining",
+            ),
+            ContestKind::Forge => (
+                usize::from(!section(body, "Full result").trim().is_empty()),
+                r"(\d+) winning drafts? selected",
+            ),
+            ContestKind::Forecast => (
+                rows(section(body, "Full result")).len(),
+                r"(\d+) member forecasts? pooled",
+            ),
+            ContestKind::Decide => (
+                rows(
+                    section(body, "Full result")
+                        .split("**Scores")
+                        .next()
+                        .unwrap(),
+                )
+                .len(),
+                r"(\d+) options? ranked",
+            ),
+            ContestKind::Negotiate => (
+                body.lines()
+                    .filter(|line| line.starts_with('#') && line.contains("TABLE "))
+                    .count(),
+                r"across (\d+) tables?",
+            ),
+            ContestKind::BlowItUp => (
+                body.lines()
+                    .filter(|line| line.starts_with('#') && line.contains("risk score"))
+                    .count(),
+                r"(\d+) vectors? survived",
+            ),
+            ContestKind::NegativeNancy => (
+                section(body, "Risks still open")
+                    .lines()
+                    .filter(|line| line.starts_with("- ") && !line.contains("None recorded"))
+                    .count(),
+                r"(\d+) failure reasons? remain",
+            ),
+            ContestKind::Rank => (numbered(section(body, "Order")), r"(\d+) items? ranked"),
+            ContestKind::Readback => (
+                section(body, "Full result")
+                    .split("### Final spec")
+                    .next()
+                    .unwrap()
+                    .lines()
+                    .filter(|line| line.starts_with("- "))
+                    .count(),
+                r"(\d+) open questions?",
+            ),
+            ContestKind::Debugging => (
+                section(body, "DIFFERENTIAL")
+                    .lines()
+                    .filter(|line| line.starts_with("- **ID:**"))
+                    .count(),
+                r"(\d+) hypothes(?:is|es) assessed",
+            ),
+            ContestKind::Trace => (
+                body.lines()
+                    .filter(|line| line.starts_with('#') && line.contains("[Claim "))
+                    .count(),
+                r"(\d+) claims? checked",
+            ),
+            ContestKind::Tune => (
+                rows(section(body, "Held-out scores"))
+                    .iter()
+                    .filter_map(|row| row.first().copied())
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len(),
+                r"(\d+) held-out cases? scored",
+            ),
+            ContestKind::BassAckwardsPrd => (
+                body.lines()
+                    .filter(|line| line.starts_with("### Milestone "))
+                    .count(),
+                r"(\d+) milestones?",
+            ),
+        };
+        let actual: usize = Regex::new(pattern)
+            .unwrap()
+            .captures(&summary)
+            .unwrap_or_else(|| panic!("{name}/{state}: missing count {pattern}: {summary}\n{body}"))
+            .get(1)
+            .unwrap()
+            .as_str()
+            .parse()
+            .unwrap();
+        assert_eq!(actual, n, "{name}/{state}: {summary}\n{body}");
+    }
+}
+macro_rules! mode {
+    ($name:ident, $kind:ident) => {
+        #[test]
+        fn $name() {
+            check(stringify!($name), ContestKind::$kind);
+        }
+    };
+}
+mode!(survey, Survey);
+mode!(debate, Debate);
+mode!(tournament, Tournament);
+mode!(grill, Grill);
+mode!(census, Census);
+mode!(crosscheck, Crosscheck);
+mode!(probe, Probe);
+mode!(forge, Forge);
+mode!(forecast, Forecast);
+mode!(decide, Decide);
+mode!(negotiate, Negotiate);
+mode!(blow_it_up, BlowItUp);
+mode!(negative_nancy, NegativeNancy);
+mode!(rank, Rank);
+mode!(readback, Readback);
+mode!(debug, Debugging);
+mode!(trace, Trace);
+mode!(tune, Tune);
+mode!(bass_ackwards_prd, BassAckwardsPrd);

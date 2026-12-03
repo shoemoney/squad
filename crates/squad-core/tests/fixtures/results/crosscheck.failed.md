@@ -31,155 +31,155 @@ Goal: Keep the service available; no extra staff.
 
 ### Inventory · member0 · operating conditions
 
-- local0: "operating_conditions" case 0 — An explicit obligation
-- local1: "operating_conditions" case 1 — An explicit obligation
-- local2: "operating_conditions" case 2 — An explicit obligation
+- local0: "operating conditions" Case 1 — An explicit obligation
+- local1: "operating conditions" Case 2 — An explicit obligation
+- local2: "operating conditions" Case 3 — An explicit obligation
 ### Inventory · member1 · stakeholders
 
-- local0: "stakeholders" case 0 — An explicit obligation
-- local1: "stakeholders" case 1 — An explicit obligation
-- local2: "stakeholders" case 2 — An explicit obligation
+- local0: "stakeholders" Case 1 — An explicit obligation
+- local1: "stakeholders" Case 2 — An explicit obligation
+- local2: "stakeholders" Case 3 — An explicit obligation
 ### Inventory · member2 · dependencies
 
-- local0: "dependencies" case 0 — An explicit obligation
-- local1: "dependencies" case 1 — An explicit obligation
-- local2: "dependencies" case 2 — An explicit obligation
+- local0: "dependencies" Case 1 — An explicit obligation
+- local1: "dependencies" Case 2 — An explicit obligation
+- local2: "dependencies" Case 3 — An explicit obligation
 ### Inventory · member3 · decision rights
 
-- local0: "decision_rights" case 0 — An explicit obligation
-- local1: "decision_rights" case 1 — An explicit obligation
-- local2: "decision_rights" case 2 — An explicit obligation
+- local0: "decision rights" Case 1 — An explicit obligation
+- local1: "decision rights" Case 2 — An explicit obligation
+- local2: "decision rights" Case 3 — An explicit obligation
 ### Inventory · member4 · phases
 
-- local0: "phases" case 0 — An explicit obligation
-- local1: "phases" case 1 — An explicit obligation
-- local2: "phases" case 2 — An explicit obligation
+- local0: "phases" Case 1 — An explicit obligation
+- local1: "phases" Case 2 — An explicit obligation
+- local2: "phases" Case 3 — An explicit obligation
 ### Crosscheck building grid · version 5
 
 ### Crosscheck building grid · version 6
 
 ### Grid v1 · 105 retained · 0 omitted by 200-cell cap
 
-- Normalized n0-0 · operating conditions: "operating_conditions" case 0 · sources local0
-- Normalized n0-1 · operating conditions: "operating_conditions" case 1 · sources local1
-- Normalized n0-2 · operating conditions: "operating_conditions" case 2 · sources local2
-- Normalized n1-0 · stakeholders: "stakeholders" case 0 · sources local0
-- Normalized n1-1 · stakeholders: "stakeholders" case 1 · sources local1
-- Normalized n1-2 · stakeholders: "stakeholders" case 2 · sources local2
-- Normalized n2-0 · dependencies: "dependencies" case 0 · sources local0
-- Normalized n2-1 · dependencies: "dependencies" case 1 · sources local1
-- Normalized n2-2 · dependencies: "dependencies" case 2 · sources local2
-- Normalized n3-0 · decision rights: "decision_rights" case 0 · sources local0
-- Normalized n3-1 · decision rights: "decision_rights" case 1 · sources local1
-- Normalized n3-2 · decision rights: "decision_rights" case 2 · sources local2
-- Normalized n4-0 · phases: "phases" case 0 · sources local0
-- Normalized n4-1 · phases: "phases" case 1 · sources local1
-- Normalized n4-2 · phases: "phases" case 2 · sources local2
-- Reference 3 · pair:n0-0+n1-0 · "operating_conditions" case 0, "stakeholders" case 0 · reviewer member2 · contributors member0, member1
-- Reference 4 · pair:n0-0+n1-1 · "operating_conditions" case 0, "stakeholders" case 1 · reviewer member3 · contributors member0, member1
-- Reference 5 · pair:n0-0+n1-2 · "operating_conditions" case 0, "stakeholders" case 2 · reviewer member5 · contributors member0, member1
-- Reference 6 · pair:n0-0+n2-0 · "operating_conditions" case 0, "dependencies" case 0 · reviewer member4 · contributors member0, member2
-- Reference 7 · pair:n0-0+n2-1 · "operating_conditions" case 0, "dependencies" case 1 · reviewer member1 · contributors member0, member2
-- Reference 8 · pair:n0-0+n2-2 · "operating_conditions" case 0, "dependencies" case 2 · reviewer member1 · contributors member0, member2
-- Reference 9 · pair:n0-0+n3-0 · "operating_conditions" case 0, "decision_rights" case 0 · reviewer member2 · contributors member0, member3
-- Reference 10 · pair:n0-0+n3-1 · "operating_conditions" case 0, "decision_rights" case 1 · reviewer member4 · contributors member0, member3
-- Reference 11 · pair:n0-0+n3-2 · "operating_conditions" case 0, "decision_rights" case 2 · reviewer member5 · contributors member0, member3
-- Reference 12 · pair:n0-0+n4-0 · "operating_conditions" case 0, "phases" case 0 · reviewer member3 · contributors member0, member4
-- Reference 13 · pair:n0-0+n4-1 · "operating_conditions" case 0, "phases" case 1 · reviewer member5 · contributors member0, member4
-- Reference 14 · pair:n0-0+n4-2 · "operating_conditions" case 0, "phases" case 2 · reviewer member1 · contributors member0, member4
-- Reference 15 · pair:n0-1+n1-0 · "operating_conditions" case 1, "stakeholders" case 0 · reviewer member3 · contributors member0, member1
-- Reference 16 · pair:n0-1+n1-1 · "operating_conditions" case 1, "stakeholders" case 1 · reviewer member4 · contributors member0, member1
-- Reference 17 · pair:n0-1+n1-2 · "operating_conditions" case 1, "stakeholders" case 2 · reviewer member2 · contributors member0, member1
-- Reference 18 · pair:n0-1+n2-0 · "operating_conditions" case 1, "dependencies" case 0 · reviewer member3 · contributors member0, member2
-- Reference 19 · pair:n0-1+n2-1 · "operating_conditions" case 1, "dependencies" case 1 · reviewer member4 · contributors member0, member2
-- Reference 20 · pair:n0-1+n2-2 · "operating_conditions" case 1, "dependencies" case 2 · reviewer member5 · contributors member0, member2
-- Reference 21 · pair:n0-1+n3-0 · "operating_conditions" case 1, "decision_rights" case 0 · reviewer member1 · contributors member0, member3
-- Reference 22 · pair:n0-1+n3-1 · "operating_conditions" case 1, "decision_rights" case 1 · reviewer member2 · contributors member0, member3
-- Reference 23 · pair:n0-1+n3-2 · "operating_conditions" case 1, "decision_rights" case 2 · reviewer member4 · contributors member0, member3
-- Reference 24 · pair:n0-1+n4-0 · "operating_conditions" case 1, "phases" case 0 · reviewer member5 · contributors member0, member4
-- Reference 25 · pair:n0-1+n4-1 · "operating_conditions" case 1, "phases" case 1 · reviewer member1 · contributors member0, member4
-- Reference 26 · pair:n0-1+n4-2 · "operating_conditions" case 1, "phases" case 2 · reviewer member3 · contributors member0, member4
-- Reference 27 · pair:n0-2+n1-0 · "operating_conditions" case 2, "stakeholders" case 0 · reviewer member2 · contributors member0, member1
-- Reference 28 · pair:n0-2+n1-1 · "operating_conditions" case 2, "stakeholders" case 1 · reviewer member2 · contributors member0, member1
-- Reference 29 · pair:n0-2+n1-2 · "operating_conditions" case 2, "stakeholders" case 2 · reviewer member3 · contributors member0, member1
-- Reference 30 · pair:n0-2+n2-0 · "operating_conditions" case 2, "dependencies" case 0 · reviewer member1 · contributors member0, member2
-- Reference 31 · pair:n0-2+n2-1 · "operating_conditions" case 2, "dependencies" case 1 · reviewer member5 · contributors member0, member2
-- Reference 32 · pair:n0-2+n2-2 · "operating_conditions" case 2, "dependencies" case 2 · reviewer member4 · contributors member0, member2
-- Reference 33 · pair:n0-2+n3-0 · "operating_conditions" case 2, "decision_rights" case 0 · reviewer member4 · contributors member0, member3
-- Reference 34 · pair:n0-2+n3-1 · "operating_conditions" case 2, "decision_rights" case 1 · reviewer member5 · contributors member0, member3
-- Reference 35 · pair:n0-2+n3-2 · "operating_conditions" case 2, "decision_rights" case 2 · reviewer member2 · contributors member0, member3
-- Reference 36 · pair:n0-2+n4-0 · "operating_conditions" case 2, "phases" case 0 · reviewer member3 · contributors member0, member4
-- Reference 37 · pair:n0-2+n4-1 · "operating_conditions" case 2, "phases" case 1 · reviewer member1 · contributors member0, member4
-- Reference 38 · pair:n0-2+n4-2 · "operating_conditions" case 2, "phases" case 2 · reviewer member5 · contributors member0, member4
-- Reference 39 · pair:n1-0+n2-0 · "stakeholders" case 0, "dependencies" case 0 · reviewer member0 · contributors member1, member2
-- Reference 40 · pair:n1-0+n2-1 · "stakeholders" case 0, "dependencies" case 1 · reviewer member0 · contributors member1, member2
-- Reference 41 · pair:n1-0+n2-2 · "stakeholders" case 0, "dependencies" case 2 · reviewer member0 · contributors member1, member2
-- Reference 42 · pair:n1-0+n3-0 · "stakeholders" case 0, "decision_rights" case 0 · reviewer member0 · contributors member1, member3
-- Reference 43 · pair:n1-0+n3-1 · "stakeholders" case 0, "decision_rights" case 1 · reviewer member0 · contributors member1, member3
-- Reference 44 · pair:n1-0+n3-2 · "stakeholders" case 0, "decision_rights" case 2 · reviewer member0 · contributors member1, member3
-- Reference 45 · pair:n1-0+n4-0 · "stakeholders" case 0, "phases" case 0 · reviewer member0 · contributors member1, member4
-- Reference 46 · pair:n1-0+n4-1 · "stakeholders" case 0, "phases" case 1 · reviewer member3 · contributors member1, member4
-- Reference 47 · pair:n1-0+n4-2 · "stakeholders" case 0, "phases" case 2 · reviewer member0 · contributors member1, member4
-- Reference 48 · pair:n1-1+n2-0 · "stakeholders" case 1, "dependencies" case 0 · reviewer member4 · contributors member1, member2
-- Reference 49 · pair:n1-1+n2-1 · "stakeholders" case 1, "dependencies" case 1 · reviewer member3 · contributors member1, member2
-- Reference 50 · pair:n1-1+n2-2 · "stakeholders" case 1, "dependencies" case 2 · reviewer member0 · contributors member1, member2
-- Reference 51 · pair:n1-1+n3-0 · "stakeholders" case 1, "decision_rights" case 0 · reviewer member2 · contributors member1, member3
-- Reference 52 · pair:n1-1+n3-1 · "stakeholders" case 1, "decision_rights" case 1 · reviewer member5 · contributors member1, member3
-- Reference 53 · pair:n1-1+n3-2 · "stakeholders" case 1, "decision_rights" case 2 · reviewer member2 · contributors member1, member3
-- Reference 54 · pair:n1-1+n4-0 · "stakeholders" case 1, "phases" case 0 · reviewer member3 · contributors member1, member4
-- Reference 55 · pair:n1-1+n4-1 · "stakeholders" case 1, "phases" case 1 · reviewer member0 · contributors member1, member4
-- Reference 56 · pair:n1-1+n4-2 · "stakeholders" case 1, "phases" case 2 · reviewer member2 · contributors member1, member4
-- Reference 57 · pair:n1-2+n2-0 · "stakeholders" case 2, "dependencies" case 0 · reviewer member4 · contributors member1, member2
-- Reference 58 · pair:n1-2+n2-1 · "stakeholders" case 2, "dependencies" case 1 · reviewer member5 · contributors member1, member2
-- Reference 59 · pair:n1-2+n2-2 · "stakeholders" case 2, "dependencies" case 2 · reviewer member4 · contributors member1, member2
-- Reference 60 · pair:n1-2+n3-0 · "stakeholders" case 2, "decision_rights" case 0 · reviewer member5 · contributors member1, member3
-- Reference 61 · pair:n1-2+n3-1 · "stakeholders" case 2, "decision_rights" case 1 · reviewer member4 · contributors member1, member3
-- Reference 62 · pair:n1-2+n3-2 · "stakeholders" case 2, "decision_rights" case 2 · reviewer member2 · contributors member1, member3
-- Reference 63 · pair:n1-2+n4-0 · "stakeholders" case 2, "phases" case 0 · reviewer member3 · contributors member1, member4
-- Reference 64 · pair:n1-2+n4-1 · "stakeholders" case 2, "phases" case 1 · reviewer member0 · contributors member1, member4
-- Reference 65 · pair:n1-2+n4-2 · "stakeholders" case 2, "phases" case 2 · reviewer member5 · contributors member1, member4
-- Reference 66 · pair:n2-0+n3-0 · "dependencies" case 0, "decision_rights" case 0 · reviewer member1 · contributors member2, member3
-- Reference 67 · pair:n2-0+n3-1 · "dependencies" case 0, "decision_rights" case 1 · reviewer member1 · contributors member2, member3
-- Reference 68 · pair:n2-0+n3-2 · "dependencies" case 0, "decision_rights" case 2 · reviewer member1 · contributors member2, member3
-- Reference 69 · pair:n2-0+n4-0 · "dependencies" case 0, "phases" case 0 · reviewer member1 · contributors member2, member4
-- Reference 70 · pair:n2-0+n4-1 · "dependencies" case 0, "phases" case 1 · reviewer member0 · contributors member2, member4
-- Reference 71 · pair:n2-0+n4-2 · "dependencies" case 0, "phases" case 2 · reviewer member3 · contributors member2, member4
-- Reference 72 · pair:n2-1+n3-0 · "dependencies" case 1, "decision_rights" case 0 · reviewer member1 · contributors member2, member3
-- Reference 73 · pair:n2-1+n3-1 · "dependencies" case 1, "decision_rights" case 1 · reviewer member4 · contributors member2, member3
-- Reference 74 · pair:n2-1+n3-2 · "dependencies" case 1, "decision_rights" case 2 · reviewer member0 · contributors member2, member3
-- Reference 75 · pair:n2-1+n4-0 · "dependencies" case 1, "phases" case 0 · reviewer member1 · contributors member2, member4
-- Reference 76 · pair:n2-1+n4-1 · "dependencies" case 1, "phases" case 1 · reviewer member5 · contributors member2, member4
-- Reference 77 · pair:n2-1+n4-2 · "dependencies" case 1, "phases" case 2 · reviewer member3 · contributors member2, member4
-- Reference 78 · pair:n2-2+n3-0 · "dependencies" case 2, "decision_rights" case 0 · reviewer member4 · contributors member2, member3
-- Reference 79 · pair:n2-2+n3-1 · "dependencies" case 2, "decision_rights" case 1 · reviewer member4 · contributors member2, member3
-- Reference 80 · pair:n2-2+n3-2 · "dependencies" case 2, "decision_rights" case 2 · reviewer member0 · contributors member2, member3
-- Reference 81 · pair:n2-2+n4-0 · "dependencies" case 2, "phases" case 0 · reviewer member1 · contributors member2, member4
-- Reference 82 · pair:n2-2+n4-1 · "dependencies" case 2, "phases" case 1 · reviewer member3 · contributors member2, member4
-- Reference 83 · pair:n2-2+n4-2 · "dependencies" case 2, "phases" case 2 · reviewer member5 · contributors member2, member4
-- Reference 84 · pair:n3-0+n4-0 · "decision_rights" case 0, "phases" case 0 · reviewer member2 · contributors member3, member4
-- Reference 85 · pair:n3-0+n4-1 · "decision_rights" case 0, "phases" case 1 · reviewer member2 · contributors member3, member4
-- Reference 86 · pair:n3-0+n4-2 · "decision_rights" case 0, "phases" case 2 · reviewer member2 · contributors member3, member4
-- Reference 87 · pair:n3-1+n4-0 · "decision_rights" case 1, "phases" case 0 · reviewer member0 · contributors member3, member4
-- Reference 88 · pair:n3-1+n4-1 · "decision_rights" case 1, "phases" case 1 · reviewer member2 · contributors member3, member4
-- Reference 89 · pair:n3-1+n4-2 · "decision_rights" case 1, "phases" case 2 · reviewer member1 · contributors member3, member4
-- Reference 90 · pair:n3-2+n4-0 · "decision_rights" case 2, "phases" case 0 · reviewer member5 · contributors member3, member4
-- Reference 91 · pair:n3-2+n4-1 · "decision_rights" case 2, "phases" case 1 · reviewer member5 · contributors member3, member4
-- Reference 92 · pair:n3-2+n4-2 · "decision_rights" case 2, "phases" case 2 · reviewer member0 · contributors member3, member4
-- Reference 93 · single:n0-0 · "operating_conditions" case 0 · reviewer member3 · contributors member0
-- Reference 94 · single:n0-1 · "operating_conditions" case 1 · reviewer member4 · contributors member0
-- Reference 95 · single:n0-2 · "operating_conditions" case 2 · reviewer member2 · contributors member0
-- Reference 96 · single:n1-0 · "stakeholders" case 0 · reviewer member4 · contributors member1
-- Reference 97 · single:n1-1 · "stakeholders" case 1 · reviewer member3 · contributors member1
-- Reference 98 · single:n1-2 · "stakeholders" case 2 · reviewer member3 · contributors member1
-- Reference 99 · single:n2-0 · "dependencies" case 0 · reviewer member1 · contributors member2
-- Reference 100 · single:n2-1 · "dependencies" case 1 · reviewer member5 · contributors member2
-- Reference 101 · single:n2-2 · "dependencies" case 2 · reviewer member1 · contributors member2
-- Reference 102 · single:n3-0 · "decision_rights" case 0 · reviewer member4 · contributors member3
-- Reference 103 · single:n3-1 · "decision_rights" case 1 · reviewer member2 · contributors member3
-- Reference 104 · single:n3-2 · "decision_rights" case 2 · reviewer member0 · contributors member3
-- Reference 105 · single:n4-0 · "phases" case 0 · reviewer member0 · contributors member4
-- Reference 106 · single:n4-1 · "phases" case 1 · reviewer member3 · contributors member4
-- Reference 107 · single:n4-2 · "phases" case 2 · reviewer member5 · contributors member4
+- Normalized n0-0 · operating conditions: "operating conditions" Case 1 · sources local0
+- Normalized n0-1 · operating conditions: "operating conditions" Case 2 · sources local1
+- Normalized n0-2 · operating conditions: "operating conditions" Case 3 · sources local2
+- Normalized n1-0 · stakeholders: "stakeholders" Case 1 · sources local0
+- Normalized n1-1 · stakeholders: "stakeholders" Case 2 · sources local1
+- Normalized n1-2 · stakeholders: "stakeholders" Case 3 · sources local2
+- Normalized n2-0 · dependencies: "dependencies" Case 1 · sources local0
+- Normalized n2-1 · dependencies: "dependencies" Case 2 · sources local1
+- Normalized n2-2 · dependencies: "dependencies" Case 3 · sources local2
+- Normalized n3-0 · decision rights: "decision rights" Case 1 · sources local0
+- Normalized n3-1 · decision rights: "decision rights" Case 2 · sources local1
+- Normalized n3-2 · decision rights: "decision rights" Case 3 · sources local2
+- Normalized n4-0 · phases: "phases" Case 1 · sources local0
+- Normalized n4-1 · phases: "phases" Case 2 · sources local1
+- Normalized n4-2 · phases: "phases" Case 3 · sources local2
+- Reference 3 · pair:n0-0+n1-0 · "operating conditions" Case 1, "stakeholders" Case 1 · reviewer member2 · contributors member0, member1
+- Reference 4 · pair:n0-0+n1-1 · "operating conditions" Case 1, "stakeholders" Case 2 · reviewer member3 · contributors member0, member1
+- Reference 5 · pair:n0-0+n1-2 · "operating conditions" Case 1, "stakeholders" Case 3 · reviewer member5 · contributors member0, member1
+- Reference 6 · pair:n0-0+n2-0 · "operating conditions" Case 1, "dependencies" Case 1 · reviewer member4 · contributors member0, member2
+- Reference 7 · pair:n0-0+n2-1 · "operating conditions" Case 1, "dependencies" Case 2 · reviewer member1 · contributors member0, member2
+- Reference 8 · pair:n0-0+n2-2 · "operating conditions" Case 1, "dependencies" Case 3 · reviewer member1 · contributors member0, member2
+- Reference 9 · pair:n0-0+n3-0 · "operating conditions" Case 1, "decision rights" Case 1 · reviewer member2 · contributors member0, member3
+- Reference 10 · pair:n0-0+n3-1 · "operating conditions" Case 1, "decision rights" Case 2 · reviewer member4 · contributors member0, member3
+- Reference 11 · pair:n0-0+n3-2 · "operating conditions" Case 1, "decision rights" Case 3 · reviewer member5 · contributors member0, member3
+- Reference 12 · pair:n0-0+n4-0 · "operating conditions" Case 1, "phases" Case 1 · reviewer member3 · contributors member0, member4
+- Reference 13 · pair:n0-0+n4-1 · "operating conditions" Case 1, "phases" Case 2 · reviewer member5 · contributors member0, member4
+- Reference 14 · pair:n0-0+n4-2 · "operating conditions" Case 1, "phases" Case 3 · reviewer member1 · contributors member0, member4
+- Reference 15 · pair:n0-1+n1-0 · "operating conditions" Case 2, "stakeholders" Case 1 · reviewer member3 · contributors member0, member1
+- Reference 16 · pair:n0-1+n1-1 · "operating conditions" Case 2, "stakeholders" Case 2 · reviewer member4 · contributors member0, member1
+- Reference 17 · pair:n0-1+n1-2 · "operating conditions" Case 2, "stakeholders" Case 3 · reviewer member2 · contributors member0, member1
+- Reference 18 · pair:n0-1+n2-0 · "operating conditions" Case 2, "dependencies" Case 1 · reviewer member3 · contributors member0, member2
+- Reference 19 · pair:n0-1+n2-1 · "operating conditions" Case 2, "dependencies" Case 2 · reviewer member4 · contributors member0, member2
+- Reference 20 · pair:n0-1+n2-2 · "operating conditions" Case 2, "dependencies" Case 3 · reviewer member5 · contributors member0, member2
+- Reference 21 · pair:n0-1+n3-0 · "operating conditions" Case 2, "decision rights" Case 1 · reviewer member1 · contributors member0, member3
+- Reference 22 · pair:n0-1+n3-1 · "operating conditions" Case 2, "decision rights" Case 2 · reviewer member2 · contributors member0, member3
+- Reference 23 · pair:n0-1+n3-2 · "operating conditions" Case 2, "decision rights" Case 3 · reviewer member4 · contributors member0, member3
+- Reference 24 · pair:n0-1+n4-0 · "operating conditions" Case 2, "phases" Case 1 · reviewer member5 · contributors member0, member4
+- Reference 25 · pair:n0-1+n4-1 · "operating conditions" Case 2, "phases" Case 2 · reviewer member1 · contributors member0, member4
+- Reference 26 · pair:n0-1+n4-2 · "operating conditions" Case 2, "phases" Case 3 · reviewer member3 · contributors member0, member4
+- Reference 27 · pair:n0-2+n1-0 · "operating conditions" Case 3, "stakeholders" Case 1 · reviewer member2 · contributors member0, member1
+- Reference 28 · pair:n0-2+n1-1 · "operating conditions" Case 3, "stakeholders" Case 2 · reviewer member2 · contributors member0, member1
+- Reference 29 · pair:n0-2+n1-2 · "operating conditions" Case 3, "stakeholders" Case 3 · reviewer member3 · contributors member0, member1
+- Reference 30 · pair:n0-2+n2-0 · "operating conditions" Case 3, "dependencies" Case 1 · reviewer member1 · contributors member0, member2
+- Reference 31 · pair:n0-2+n2-1 · "operating conditions" Case 3, "dependencies" Case 2 · reviewer member5 · contributors member0, member2
+- Reference 32 · pair:n0-2+n2-2 · "operating conditions" Case 3, "dependencies" Case 3 · reviewer member4 · contributors member0, member2
+- Reference 33 · pair:n0-2+n3-0 · "operating conditions" Case 3, "decision rights" Case 1 · reviewer member4 · contributors member0, member3
+- Reference 34 · pair:n0-2+n3-1 · "operating conditions" Case 3, "decision rights" Case 2 · reviewer member5 · contributors member0, member3
+- Reference 35 · pair:n0-2+n3-2 · "operating conditions" Case 3, "decision rights" Case 3 · reviewer member2 · contributors member0, member3
+- Reference 36 · pair:n0-2+n4-0 · "operating conditions" Case 3, "phases" Case 1 · reviewer member3 · contributors member0, member4
+- Reference 37 · pair:n0-2+n4-1 · "operating conditions" Case 3, "phases" Case 2 · reviewer member1 · contributors member0, member4
+- Reference 38 · pair:n0-2+n4-2 · "operating conditions" Case 3, "phases" Case 3 · reviewer member5 · contributors member0, member4
+- Reference 39 · pair:n1-0+n2-0 · "stakeholders" Case 1, "dependencies" Case 1 · reviewer member0 · contributors member1, member2
+- Reference 40 · pair:n1-0+n2-1 · "stakeholders" Case 1, "dependencies" Case 2 · reviewer member0 · contributors member1, member2
+- Reference 41 · pair:n1-0+n2-2 · "stakeholders" Case 1, "dependencies" Case 3 · reviewer member0 · contributors member1, member2
+- Reference 42 · pair:n1-0+n3-0 · "stakeholders" Case 1, "decision rights" Case 1 · reviewer member0 · contributors member1, member3
+- Reference 43 · pair:n1-0+n3-1 · "stakeholders" Case 1, "decision rights" Case 2 · reviewer member0 · contributors member1, member3
+- Reference 44 · pair:n1-0+n3-2 · "stakeholders" Case 1, "decision rights" Case 3 · reviewer member0 · contributors member1, member3
+- Reference 45 · pair:n1-0+n4-0 · "stakeholders" Case 1, "phases" Case 1 · reviewer member0 · contributors member1, member4
+- Reference 46 · pair:n1-0+n4-1 · "stakeholders" Case 1, "phases" Case 2 · reviewer member3 · contributors member1, member4
+- Reference 47 · pair:n1-0+n4-2 · "stakeholders" Case 1, "phases" Case 3 · reviewer member0 · contributors member1, member4
+- Reference 48 · pair:n1-1+n2-0 · "stakeholders" Case 2, "dependencies" Case 1 · reviewer member4 · contributors member1, member2
+- Reference 49 · pair:n1-1+n2-1 · "stakeholders" Case 2, "dependencies" Case 2 · reviewer member3 · contributors member1, member2
+- Reference 50 · pair:n1-1+n2-2 · "stakeholders" Case 2, "dependencies" Case 3 · reviewer member0 · contributors member1, member2
+- Reference 51 · pair:n1-1+n3-0 · "stakeholders" Case 2, "decision rights" Case 1 · reviewer member2 · contributors member1, member3
+- Reference 52 · pair:n1-1+n3-1 · "stakeholders" Case 2, "decision rights" Case 2 · reviewer member5 · contributors member1, member3
+- Reference 53 · pair:n1-1+n3-2 · "stakeholders" Case 2, "decision rights" Case 3 · reviewer member2 · contributors member1, member3
+- Reference 54 · pair:n1-1+n4-0 · "stakeholders" Case 2, "phases" Case 1 · reviewer member3 · contributors member1, member4
+- Reference 55 · pair:n1-1+n4-1 · "stakeholders" Case 2, "phases" Case 2 · reviewer member0 · contributors member1, member4
+- Reference 56 · pair:n1-1+n4-2 · "stakeholders" Case 2, "phases" Case 3 · reviewer member2 · contributors member1, member4
+- Reference 57 · pair:n1-2+n2-0 · "stakeholders" Case 3, "dependencies" Case 1 · reviewer member4 · contributors member1, member2
+- Reference 58 · pair:n1-2+n2-1 · "stakeholders" Case 3, "dependencies" Case 2 · reviewer member5 · contributors member1, member2
+- Reference 59 · pair:n1-2+n2-2 · "stakeholders" Case 3, "dependencies" Case 3 · reviewer member4 · contributors member1, member2
+- Reference 60 · pair:n1-2+n3-0 · "stakeholders" Case 3, "decision rights" Case 1 · reviewer member5 · contributors member1, member3
+- Reference 61 · pair:n1-2+n3-1 · "stakeholders" Case 3, "decision rights" Case 2 · reviewer member4 · contributors member1, member3
+- Reference 62 · pair:n1-2+n3-2 · "stakeholders" Case 3, "decision rights" Case 3 · reviewer member2 · contributors member1, member3
+- Reference 63 · pair:n1-2+n4-0 · "stakeholders" Case 3, "phases" Case 1 · reviewer member3 · contributors member1, member4
+- Reference 64 · pair:n1-2+n4-1 · "stakeholders" Case 3, "phases" Case 2 · reviewer member0 · contributors member1, member4
+- Reference 65 · pair:n1-2+n4-2 · "stakeholders" Case 3, "phases" Case 3 · reviewer member5 · contributors member1, member4
+- Reference 66 · pair:n2-0+n3-0 · "dependencies" Case 1, "decision rights" Case 1 · reviewer member1 · contributors member2, member3
+- Reference 67 · pair:n2-0+n3-1 · "dependencies" Case 1, "decision rights" Case 2 · reviewer member1 · contributors member2, member3
+- Reference 68 · pair:n2-0+n3-2 · "dependencies" Case 1, "decision rights" Case 3 · reviewer member1 · contributors member2, member3
+- Reference 69 · pair:n2-0+n4-0 · "dependencies" Case 1, "phases" Case 1 · reviewer member1 · contributors member2, member4
+- Reference 70 · pair:n2-0+n4-1 · "dependencies" Case 1, "phases" Case 2 · reviewer member0 · contributors member2, member4
+- Reference 71 · pair:n2-0+n4-2 · "dependencies" Case 1, "phases" Case 3 · reviewer member3 · contributors member2, member4
+- Reference 72 · pair:n2-1+n3-0 · "dependencies" Case 2, "decision rights" Case 1 · reviewer member1 · contributors member2, member3
+- Reference 73 · pair:n2-1+n3-1 · "dependencies" Case 2, "decision rights" Case 2 · reviewer member4 · contributors member2, member3
+- Reference 74 · pair:n2-1+n3-2 · "dependencies" Case 2, "decision rights" Case 3 · reviewer member0 · contributors member2, member3
+- Reference 75 · pair:n2-1+n4-0 · "dependencies" Case 2, "phases" Case 1 · reviewer member1 · contributors member2, member4
+- Reference 76 · pair:n2-1+n4-1 · "dependencies" Case 2, "phases" Case 2 · reviewer member5 · contributors member2, member4
+- Reference 77 · pair:n2-1+n4-2 · "dependencies" Case 2, "phases" Case 3 · reviewer member3 · contributors member2, member4
+- Reference 78 · pair:n2-2+n3-0 · "dependencies" Case 3, "decision rights" Case 1 · reviewer member4 · contributors member2, member3
+- Reference 79 · pair:n2-2+n3-1 · "dependencies" Case 3, "decision rights" Case 2 · reviewer member4 · contributors member2, member3
+- Reference 80 · pair:n2-2+n3-2 · "dependencies" Case 3, "decision rights" Case 3 · reviewer member0 · contributors member2, member3
+- Reference 81 · pair:n2-2+n4-0 · "dependencies" Case 3, "phases" Case 1 · reviewer member1 · contributors member2, member4
+- Reference 82 · pair:n2-2+n4-1 · "dependencies" Case 3, "phases" Case 2 · reviewer member3 · contributors member2, member4
+- Reference 83 · pair:n2-2+n4-2 · "dependencies" Case 3, "phases" Case 3 · reviewer member5 · contributors member2, member4
+- Reference 84 · pair:n3-0+n4-0 · "decision rights" Case 1, "phases" Case 1 · reviewer member2 · contributors member3, member4
+- Reference 85 · pair:n3-0+n4-1 · "decision rights" Case 1, "phases" Case 2 · reviewer member2 · contributors member3, member4
+- Reference 86 · pair:n3-0+n4-2 · "decision rights" Case 1, "phases" Case 3 · reviewer member2 · contributors member3, member4
+- Reference 87 · pair:n3-1+n4-0 · "decision rights" Case 2, "phases" Case 1 · reviewer member0 · contributors member3, member4
+- Reference 88 · pair:n3-1+n4-1 · "decision rights" Case 2, "phases" Case 2 · reviewer member2 · contributors member3, member4
+- Reference 89 · pair:n3-1+n4-2 · "decision rights" Case 2, "phases" Case 3 · reviewer member1 · contributors member3, member4
+- Reference 90 · pair:n3-2+n4-0 · "decision rights" Case 3, "phases" Case 1 · reviewer member5 · contributors member3, member4
+- Reference 91 · pair:n3-2+n4-1 · "decision rights" Case 3, "phases" Case 2 · reviewer member5 · contributors member3, member4
+- Reference 92 · pair:n3-2+n4-2 · "decision rights" Case 3, "phases" Case 3 · reviewer member0 · contributors member3, member4
+- Reference 93 · single:n0-0 · "operating conditions" Case 1 · reviewer member3 · contributors member0
+- Reference 94 · single:n0-1 · "operating conditions" Case 2 · reviewer member4 · contributors member0
+- Reference 95 · single:n0-2 · "operating conditions" Case 3 · reviewer member2 · contributors member0
+- Reference 96 · single:n1-0 · "stakeholders" Case 1 · reviewer member4 · contributors member1
+- Reference 97 · single:n1-1 · "stakeholders" Case 2 · reviewer member3 · contributors member1
+- Reference 98 · single:n1-2 · "stakeholders" Case 3 · reviewer member3 · contributors member1
+- Reference 99 · single:n2-0 · "dependencies" Case 1 · reviewer member1 · contributors member2
+- Reference 100 · single:n2-1 · "dependencies" Case 2 · reviewer member5 · contributors member2
+- Reference 101 · single:n2-2 · "dependencies" Case 3 · reviewer member1 · contributors member2
+- Reference 102 · single:n3-0 · "decision rights" Case 1 · reviewer member4 · contributors member3
+- Reference 103 · single:n3-1 · "decision rights" Case 2 · reviewer member2 · contributors member3
+- Reference 104 · single:n3-2 · "decision rights" Case 3 · reviewer member0 · contributors member3
+- Reference 105 · single:n4-0 · "phases" Case 1 · reviewer member0 · contributors member4
+- Reference 106 · single:n4-1 · "phases" Case 2 · reviewer member3 · contributors member4
+- Reference 107 · single:n4-2 · "phases" Case 3 · reviewer member5 · contributors member4
 ### Crosscheck reviewing · version 7
 
 ### Crosscheck reviewing · version 8
@@ -604,302 +604,302 @@ Missing-case proposal: An additional scenario · Independent test · fix Add cov
 
 ### Coverage ledger
 
-- Reference 3 · "operating_conditions" case 0, "stakeholders" case 0 · acceptance none
+- Reference 3 · "operating conditions" Case 1, "stakeholders" Case 1 · acceptance none
 - Reference 3 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 4 · "operating_conditions" case 0, "stakeholders" case 1 · acceptance none
+- Reference 4 · "operating conditions" Case 1, "stakeholders" Case 2 · acceptance none
 - Reference 4 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 5 · "operating_conditions" case 0, "stakeholders" case 2 · acceptance none
+- Reference 5 · "operating conditions" Case 1, "stakeholders" Case 3 · acceptance none
   Open: no accepted review.
-- Reference 6 · "operating_conditions" case 0, "dependencies" case 0 · acceptance none
+- Reference 6 · "operating conditions" Case 1, "dependencies" Case 1 · acceptance none
 - Reference 6 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 7 · "operating_conditions" case 0, "dependencies" case 1 · acceptance none
+- Reference 7 · "operating conditions" Case 1, "dependencies" Case 2 · acceptance none
 - Reference 7 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 8 · "operating_conditions" case 0, "dependencies" case 2 · acceptance none
+- Reference 8 · "operating conditions" Case 1, "dependencies" Case 3 · acceptance none
 - Reference 8 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 9 · "operating_conditions" case 0, "decision_rights" case 0 · acceptance none
+- Reference 9 · "operating conditions" Case 1, "decision rights" Case 1 · acceptance none
 - Reference 9 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 10 · "operating_conditions" case 0, "decision_rights" case 1 · acceptance none
+- Reference 10 · "operating conditions" Case 1, "decision rights" Case 2 · acceptance none
 - Reference 10 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 11 · "operating_conditions" case 0, "decision_rights" case 2 · acceptance none
+- Reference 11 · "operating conditions" Case 1, "decision rights" Case 3 · acceptance none
   Open: no accepted review.
-- Reference 12 · "operating_conditions" case 0, "phases" case 0 · acceptance none
+- Reference 12 · "operating conditions" Case 1, "phases" Case 1 · acceptance none
 - Reference 12 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 13 · "operating_conditions" case 0, "phases" case 1 · acceptance none
+- Reference 13 · "operating conditions" Case 1, "phases" Case 2 · acceptance none
   Open: no accepted review.
-- Reference 14 · "operating_conditions" case 0, "phases" case 2 · acceptance none
+- Reference 14 · "operating conditions" Case 1, "phases" Case 3 · acceptance none
 - Reference 14 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 15 · "operating_conditions" case 1, "stakeholders" case 0 · acceptance none
+- Reference 15 · "operating conditions" Case 2, "stakeholders" Case 1 · acceptance none
 - Reference 15 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 16 · "operating_conditions" case 1, "stakeholders" case 1 · acceptance none
+- Reference 16 · "operating conditions" Case 2, "stakeholders" Case 2 · acceptance none
 - Reference 16 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 17 · "operating_conditions" case 1, "stakeholders" case 2 · acceptance none
+- Reference 17 · "operating conditions" Case 2, "stakeholders" Case 3 · acceptance none
 - Reference 17 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 18 · "operating_conditions" case 1, "dependencies" case 0 · acceptance none
+- Reference 18 · "operating conditions" Case 2, "dependencies" Case 1 · acceptance none
 - Reference 18 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 19 · "operating_conditions" case 1, "dependencies" case 1 · acceptance none
+- Reference 19 · "operating conditions" Case 2, "dependencies" Case 2 · acceptance none
 - Reference 19 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 20 · "operating_conditions" case 1, "dependencies" case 2 · acceptance none
+- Reference 20 · "operating conditions" Case 2, "dependencies" Case 3 · acceptance none
   Open: no accepted review.
-- Reference 21 · "operating_conditions" case 1, "decision_rights" case 0 · acceptance none
+- Reference 21 · "operating conditions" Case 2, "decision rights" Case 1 · acceptance none
 - Reference 21 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 22 · "operating_conditions" case 1, "decision_rights" case 1 · acceptance none
+- Reference 22 · "operating conditions" Case 2, "decision rights" Case 2 · acceptance none
 - Reference 22 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 23 · "operating_conditions" case 1, "decision_rights" case 2 · acceptance none
+- Reference 23 · "operating conditions" Case 2, "decision rights" Case 3 · acceptance none
 - Reference 23 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 24 · "operating_conditions" case 1, "phases" case 0 · acceptance none
+- Reference 24 · "operating conditions" Case 2, "phases" Case 1 · acceptance none
   Open: no accepted review.
-- Reference 25 · "operating_conditions" case 1, "phases" case 1 · acceptance none
+- Reference 25 · "operating conditions" Case 2, "phases" Case 2 · acceptance none
 - Reference 25 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 26 · "operating_conditions" case 1, "phases" case 2 · acceptance none
+- Reference 26 · "operating conditions" Case 2, "phases" Case 3 · acceptance none
 - Reference 26 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 27 · "operating_conditions" case 2, "stakeholders" case 0 · acceptance none
+- Reference 27 · "operating conditions" Case 3, "stakeholders" Case 1 · acceptance none
 - Reference 27 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 28 · "operating_conditions" case 2, "stakeholders" case 1 · acceptance none
+- Reference 28 · "operating conditions" Case 3, "stakeholders" Case 2 · acceptance none
 - Reference 28 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 29 · "operating_conditions" case 2, "stakeholders" case 2 · acceptance none
+- Reference 29 · "operating conditions" Case 3, "stakeholders" Case 3 · acceptance none
 - Reference 29 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 30 · "operating_conditions" case 2, "dependencies" case 0 · acceptance none
+- Reference 30 · "operating conditions" Case 3, "dependencies" Case 1 · acceptance none
 - Reference 30 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 31 · "operating_conditions" case 2, "dependencies" case 1 · acceptance none
+- Reference 31 · "operating conditions" Case 3, "dependencies" Case 2 · acceptance none
   Open: no accepted review.
-- Reference 32 · "operating_conditions" case 2, "dependencies" case 2 · acceptance none
+- Reference 32 · "operating conditions" Case 3, "dependencies" Case 3 · acceptance none
 - Reference 32 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 33 · "operating_conditions" case 2, "decision_rights" case 0 · acceptance none
+- Reference 33 · "operating conditions" Case 3, "decision rights" Case 1 · acceptance none
 - Reference 33 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 34 · "operating_conditions" case 2, "decision_rights" case 1 · acceptance none
+- Reference 34 · "operating conditions" Case 3, "decision rights" Case 2 · acceptance none
   Open: no accepted review.
-- Reference 35 · "operating_conditions" case 2, "decision_rights" case 2 · acceptance none
+- Reference 35 · "operating conditions" Case 3, "decision rights" Case 3 · acceptance none
 - Reference 35 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 36 · "operating_conditions" case 2, "phases" case 0 · acceptance none
+- Reference 36 · "operating conditions" Case 3, "phases" Case 1 · acceptance none
 - Reference 36 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 37 · "operating_conditions" case 2, "phases" case 1 · acceptance none
+- Reference 37 · "operating conditions" Case 3, "phases" Case 2 · acceptance none
 - Reference 37 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 38 · "operating_conditions" case 2, "phases" case 2 · acceptance none
+- Reference 38 · "operating conditions" Case 3, "phases" Case 3 · acceptance none
   Open: no accepted review.
-- Reference 39 · "stakeholders" case 0, "dependencies" case 0 · acceptance none
+- Reference 39 · "stakeholders" Case 1, "dependencies" Case 1 · acceptance none
 - Reference 39 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 40 · "stakeholders" case 0, "dependencies" case 1 · acceptance none
+- Reference 40 · "stakeholders" Case 1, "dependencies" Case 2 · acceptance none
 - Reference 40 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 41 · "stakeholders" case 0, "dependencies" case 2 · acceptance none
+- Reference 41 · "stakeholders" Case 1, "dependencies" Case 3 · acceptance none
 - Reference 41 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 42 · "stakeholders" case 0, "decision_rights" case 0 · acceptance none
+- Reference 42 · "stakeholders" Case 1, "decision rights" Case 1 · acceptance none
 - Reference 42 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 43 · "stakeholders" case 0, "decision_rights" case 1 · acceptance none
+- Reference 43 · "stakeholders" Case 1, "decision rights" Case 2 · acceptance none
 - Reference 43 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 44 · "stakeholders" case 0, "decision_rights" case 2 · acceptance none
+- Reference 44 · "stakeholders" Case 1, "decision rights" Case 3 · acceptance none
 - Reference 44 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 45 · "stakeholders" case 0, "phases" case 0 · acceptance none
+- Reference 45 · "stakeholders" Case 1, "phases" Case 1 · acceptance none
 - Reference 45 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 46 · "stakeholders" case 0, "phases" case 1 · acceptance none
+- Reference 46 · "stakeholders" Case 1, "phases" Case 2 · acceptance none
 - Reference 46 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 47 · "stakeholders" case 0, "phases" case 2 · acceptance none
+- Reference 47 · "stakeholders" Case 1, "phases" Case 3 · acceptance none
 - Reference 47 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 48 · "stakeholders" case 1, "dependencies" case 0 · acceptance none
+- Reference 48 · "stakeholders" Case 2, "dependencies" Case 1 · acceptance none
 - Reference 48 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 49 · "stakeholders" case 1, "dependencies" case 1 · acceptance none
+- Reference 49 · "stakeholders" Case 2, "dependencies" Case 2 · acceptance none
 - Reference 49 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 50 · "stakeholders" case 1, "dependencies" case 2 · acceptance none
+- Reference 50 · "stakeholders" Case 2, "dependencies" Case 3 · acceptance none
 - Reference 50 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 51 · "stakeholders" case 1, "decision_rights" case 0 · acceptance none
+- Reference 51 · "stakeholders" Case 2, "decision rights" Case 1 · acceptance none
 - Reference 51 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 52 · "stakeholders" case 1, "decision_rights" case 1 · acceptance none
+- Reference 52 · "stakeholders" Case 2, "decision rights" Case 2 · acceptance none
   Open: no accepted review.
-- Reference 53 · "stakeholders" case 1, "decision_rights" case 2 · acceptance none
+- Reference 53 · "stakeholders" Case 2, "decision rights" Case 3 · acceptance none
 - Reference 53 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 54 · "stakeholders" case 1, "phases" case 0 · acceptance none
+- Reference 54 · "stakeholders" Case 2, "phases" Case 1 · acceptance none
 - Reference 54 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 55 · "stakeholders" case 1, "phases" case 1 · acceptance none
+- Reference 55 · "stakeholders" Case 2, "phases" Case 2 · acceptance none
 - Reference 55 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 56 · "stakeholders" case 1, "phases" case 2 · acceptance none
+- Reference 56 · "stakeholders" Case 2, "phases" Case 3 · acceptance none
 - Reference 56 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 57 · "stakeholders" case 2, "dependencies" case 0 · acceptance none
+- Reference 57 · "stakeholders" Case 3, "dependencies" Case 1 · acceptance none
 - Reference 57 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 58 · "stakeholders" case 2, "dependencies" case 1 · acceptance none
+- Reference 58 · "stakeholders" Case 3, "dependencies" Case 2 · acceptance none
   Open: no accepted review.
-- Reference 59 · "stakeholders" case 2, "dependencies" case 2 · acceptance none
+- Reference 59 · "stakeholders" Case 3, "dependencies" Case 3 · acceptance none
 - Reference 59 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 60 · "stakeholders" case 2, "decision_rights" case 0 · acceptance none
+- Reference 60 · "stakeholders" Case 3, "decision rights" Case 1 · acceptance none
   Open: no accepted review.
-- Reference 61 · "stakeholders" case 2, "decision_rights" case 1 · acceptance none
+- Reference 61 · "stakeholders" Case 3, "decision rights" Case 2 · acceptance none
 - Reference 61 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 62 · "stakeholders" case 2, "decision_rights" case 2 · acceptance none
+- Reference 62 · "stakeholders" Case 3, "decision rights" Case 3 · acceptance none
 - Reference 62 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 63 · "stakeholders" case 2, "phases" case 0 · acceptance none
+- Reference 63 · "stakeholders" Case 3, "phases" Case 1 · acceptance none
 - Reference 63 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 64 · "stakeholders" case 2, "phases" case 1 · acceptance none
+- Reference 64 · "stakeholders" Case 3, "phases" Case 2 · acceptance none
 - Reference 64 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 65 · "stakeholders" case 2, "phases" case 2 · acceptance none
+- Reference 65 · "stakeholders" Case 3, "phases" Case 3 · acceptance none
   Open: no accepted review.
-- Reference 66 · "dependencies" case 0, "decision_rights" case 0 · acceptance none
+- Reference 66 · "dependencies" Case 1, "decision rights" Case 1 · acceptance none
 - Reference 66 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 67 · "dependencies" case 0, "decision_rights" case 1 · acceptance none
+- Reference 67 · "dependencies" Case 1, "decision rights" Case 2 · acceptance none
 - Reference 67 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 68 · "dependencies" case 0, "decision_rights" case 2 · acceptance none
+- Reference 68 · "dependencies" Case 1, "decision rights" Case 3 · acceptance none
 - Reference 68 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 69 · "dependencies" case 0, "phases" case 0 · acceptance none
+- Reference 69 · "dependencies" Case 1, "phases" Case 1 · acceptance none
 - Reference 69 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 70 · "dependencies" case 0, "phases" case 1 · acceptance none
+- Reference 70 · "dependencies" Case 1, "phases" Case 2 · acceptance none
 - Reference 70 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 71 · "dependencies" case 0, "phases" case 2 · acceptance none
+- Reference 71 · "dependencies" Case 1, "phases" Case 3 · acceptance none
 - Reference 71 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 72 · "dependencies" case 1, "decision_rights" case 0 · acceptance none
+- Reference 72 · "dependencies" Case 2, "decision rights" Case 1 · acceptance none
 - Reference 72 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 73 · "dependencies" case 1, "decision_rights" case 1 · acceptance none
+- Reference 73 · "dependencies" Case 2, "decision rights" Case 2 · acceptance none
 - Reference 73 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 74 · "dependencies" case 1, "decision_rights" case 2 · acceptance none
+- Reference 74 · "dependencies" Case 2, "decision rights" Case 3 · acceptance none
 - Reference 74 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 75 · "dependencies" case 1, "phases" case 0 · acceptance none
+- Reference 75 · "dependencies" Case 2, "phases" Case 1 · acceptance none
 - Reference 75 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 76 · "dependencies" case 1, "phases" case 1 · acceptance none
+- Reference 76 · "dependencies" Case 2, "phases" Case 2 · acceptance none
   Open: no accepted review.
-- Reference 77 · "dependencies" case 1, "phases" case 2 · acceptance none
+- Reference 77 · "dependencies" Case 2, "phases" Case 3 · acceptance none
 - Reference 77 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 78 · "dependencies" case 2, "decision_rights" case 0 · acceptance none
+- Reference 78 · "dependencies" Case 3, "decision rights" Case 1 · acceptance none
 - Reference 78 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 79 · "dependencies" case 2, "decision_rights" case 1 · acceptance none
+- Reference 79 · "dependencies" Case 3, "decision rights" Case 2 · acceptance none
 - Reference 79 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 80 · "dependencies" case 2, "decision_rights" case 2 · acceptance none
+- Reference 80 · "dependencies" Case 3, "decision rights" Case 3 · acceptance none
 - Reference 80 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 81 · "dependencies" case 2, "phases" case 0 · acceptance none
+- Reference 81 · "dependencies" Case 3, "phases" Case 1 · acceptance none
 - Reference 81 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 82 · "dependencies" case 2, "phases" case 1 · acceptance none
+- Reference 82 · "dependencies" Case 3, "phases" Case 2 · acceptance none
 - Reference 82 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 83 · "dependencies" case 2, "phases" case 2 · acceptance none
+- Reference 83 · "dependencies" Case 3, "phases" Case 3 · acceptance none
   Open: no accepted review.
-- Reference 84 · "decision_rights" case 0, "phases" case 0 · acceptance none
+- Reference 84 · "decision rights" Case 1, "phases" Case 1 · acceptance none
 - Reference 84 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 85 · "decision_rights" case 0, "phases" case 1 · acceptance none
+- Reference 85 · "decision rights" Case 1, "phases" Case 2 · acceptance none
 - Reference 85 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 86 · "decision_rights" case 0, "phases" case 2 · acceptance none
+- Reference 86 · "decision rights" Case 1, "phases" Case 3 · acceptance none
 - Reference 86 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 87 · "decision_rights" case 1, "phases" case 0 · acceptance none
+- Reference 87 · "decision rights" Case 2, "phases" Case 1 · acceptance none
 - Reference 87 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 88 · "decision_rights" case 1, "phases" case 1 · acceptance none
+- Reference 88 · "decision rights" Case 2, "phases" Case 2 · acceptance none
 - Reference 88 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 89 · "decision_rights" case 1, "phases" case 2 · acceptance none
+- Reference 89 · "decision rights" Case 2, "phases" Case 3 · acceptance none
 - Reference 89 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 90 · "decision_rights" case 2, "phases" case 0 · acceptance none
+- Reference 90 · "decision rights" Case 3, "phases" Case 1 · acceptance none
   Open: no accepted review.
-- Reference 91 · "decision_rights" case 2, "phases" case 1 · acceptance none
+- Reference 91 · "decision rights" Case 3, "phases" Case 2 · acceptance none
   Open: no accepted review.
-- Reference 92 · "decision_rights" case 2, "phases" case 2 · acceptance none
+- Reference 92 · "decision rights" Case 3, "phases" Case 3 · acceptance none
 - Reference 92 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 93 · "operating_conditions" case 0 · acceptance none
+- Reference 93 · "operating conditions" Case 1 · acceptance none
 - Reference 93 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 94 · "operating_conditions" case 1 · acceptance none
+- Reference 94 · "operating conditions" Case 2 · acceptance none
 - Reference 94 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 95 · "operating_conditions" case 2 · acceptance none
+- Reference 95 · "operating conditions" Case 3 · acceptance none
 - Reference 95 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 96 · "stakeholders" case 0 · acceptance none
+- Reference 96 · "stakeholders" Case 1 · acceptance none
 - Reference 96 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 97 · "stakeholders" case 1 · acceptance none
+- Reference 97 · "stakeholders" Case 2 · acceptance none
 - Reference 97 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 98 · "stakeholders" case 2 · acceptance none
+- Reference 98 · "stakeholders" Case 3 · acceptance none
 - Reference 98 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 99 · "dependencies" case 0 · acceptance none
+- Reference 99 · "dependencies" Case 1 · acceptance none
 - Reference 99 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 100 · "dependencies" case 1 · acceptance none
+- Reference 100 · "dependencies" Case 2 · acceptance none
   Open: no accepted review.
-- Reference 101 · "dependencies" case 2 · acceptance none
+- Reference 101 · "dependencies" Case 3 · acceptance none
 - Reference 101 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 102 · "decision_rights" case 0 · acceptance none
+- Reference 102 · "decision rights" Case 1 · acceptance none
 - Reference 102 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 103 · "decision_rights" case 1 · acceptance none
+- Reference 103 · "decision rights" Case 2 · acceptance none
 - Reference 103 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 104 · "decision_rights" case 2 · acceptance none
+- Reference 104 · "decision rights" Case 3 · acceptance none
 - Reference 104 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 105 · "phases" case 0 · acceptance none
+- Reference 105 · "phases" Case 1 · acceptance none
 - Reference 105 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 106 · "phases" case 1 · acceptance none
+- Reference 106 · "phases" Case 2 · acceptance none
 - Reference 106 · gap: Missing handling
   Proposed fix: Add a concrete control
-- Reference 107 · "phases" case 2 · acceptance none
+- Reference 107 · "phases" Case 3 · acceptance none
   Open: no accepted review.
 Missing inventories: member5
 

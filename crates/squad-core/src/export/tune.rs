@@ -38,9 +38,13 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
                 .map_or_else(|| "original prompt".into(), |nick| format!("@{nick}"));
             let _ = write!(
                 out,
-                "\n## Candidate {} · generation {} · {author}\n\n{}\n",
+                "\n## Candidate {} · {} · {author}\n\n{}\n",
                 index + 1,
-                candidate.generation,
+                if candidate.generation == 0 {
+                    "original prompt".into()
+                } else {
+                    format!("generation {}", candidate.generation)
+                },
                 candidate.prompt
             );
             if candidate.incomplete {
@@ -54,7 +58,7 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
         report.result_line,
         squad_protocol::human::humanize(&report.reason),
         report.prompt,
-        report.diff
+        format!("{}\n", report.diff.trim_end())
     );
     let mut lineage = vec![];
     let mut id = Some(report.winner.as_str());
@@ -69,8 +73,12 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
     for c in lineage.into_iter().rev() {
         let _ = writeln!(
             out,
-            "\nGeneration {} · {}",
-            c.generation,
+            "\n{} · {}",
+            if c.generation == 0 {
+                "Original prompt".into()
+            } else {
+                format!("Generation {}", c.generation)
+            },
             c.author
                 .as_ref()
                 .map_or("original".into(), ToString::to_string)

@@ -399,7 +399,12 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         });
         if !expert {
             assert!(resumed.contents().contains("[PRD]"));
-            assert!(resumed.contents().contains("0 findings remain"));
+            assert!(
+                resumed.contents().contains("milestone"),
+                "{}",
+                resumed.contents()
+            );
+            assert!(!resumed.contents().contains("0 findings remain"));
             assert!(resumed.contents().contains("Revise the PRD"));
         }
         resumed.send(b"q");
