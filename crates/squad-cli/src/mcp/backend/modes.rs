@@ -111,14 +111,9 @@ fn material_with_policy(
             if !allowed {
                 return Err(refused());
             }
-            let mut open = std::fs::OpenOptions::new();
-            open.read(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                open.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-            }
-            let file = open.open(&path).map_err(|_| {
+            // The canonical spelling can change after policy validation. Open
+            // every component without following links, including directories.
+            let file = open_material_file(&path).map_err(|_| {
                 BackendError::new(ErrorCode::INVALID_REFERENCE, "File cannot be read.")
             })?;
             if !file
@@ -162,6 +157,40 @@ fn material_with_policy(
             "Supply exactly 1 nonempty subject or path, at most 1048576 bytes.",
         )),
     }
+}
+
+/// Resolve a previously canonicalized absolute path using directory handles.
+/// O_NOFOLLOW on only the leaf does not prevent an intermediate directory from
+/// being replaced with a symlink between policy validation and the open.
+#[cfg(unix)]
+fn open_material_file(path: &Path) -> std::io::Result<std::fs::File> {
+    use rustix::fs::{Mode, OFlags, open, openat};
+    let mut directory = open(
+        "/",
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+        Mode::empty(),
+    )?;
+    let mut components = path.components();
+    if !matches!(components.next(), Some(std::path::Component::RootDir)) {
+        return Err(std::io::Error::from(std::io::ErrorKind::InvalidInput));
+    }
+    let mut components = components.peekable();
+    while let Some(component) = components.next() {
+        let std::path::Component::Normal(name) = component else {
+            return Err(std::io::Error::from(std::io::ErrorKind::InvalidInput));
+        };
+        let mut flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+        if components.peek().is_some() {
+            flags |= OFlags::DIRECTORY;
+        }
+        directory = openat(&directory, name, flags, Mode::empty())?;
+    }
+    Ok(directory.into())
+}
+
+#[cfg(not(unix))]
+fn open_material_file(path: &Path) -> std::io::Result<std::fs::File> {
+    std::fs::File::open(path)
 }
 
 fn safe_components(path: &Path) -> bool {
@@ -1160,6 +1189,34 @@ mod tests {
             Some(ErrorCode::INVALID_COMMAND),
         );
         assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn material_open_refuses_directory_symlink_swapped_after_validation() {
+        use std::{fs, io::Read, os::unix::fs::symlink};
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let directory = root.path().join("documents");
+        fs::create_dir(&directory).unwrap();
+        fs::write(directory.join("plan.md"), "Approved plan").unwrap();
+        fs::write(outside.path().join("plan.md"), "Private outside material").unwrap();
+        // Freeze exactly the canonical path policy validation would approve.
+        let checked = directory.join("plan.md").canonicalize().unwrap();
+        let mut text = String::new();
+        open_material_file(&checked)
+            .unwrap()
+            .read_to_string(&mut text)
+            .unwrap();
+        assert_eq!(text, "Approved plan");
+        fs::rename(&directory, root.path().join("original")).unwrap();
+        symlink(outside.path(), &directory).unwrap();
+        assert!(open_material_file(&checked).is_err());
+        // The leaf remains an ordinary file: leaf-only O_NOFOLLOW would read it.
+        assert_eq!(
+            fs::read_to_string(&checked).unwrap(),
+            "Private outside material"
+        );
     }
 
     #[test]

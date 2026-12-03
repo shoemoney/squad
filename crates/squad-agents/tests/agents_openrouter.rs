@@ -11,6 +11,53 @@ use tokio_util::sync::CancellationToken;
 use wiremock::ResponseTemplate;
 
 #[tokio::test]
+async fn reflected_credentials_never_leave_successful_provider_boundaries() {
+    let fake = fake::FakeOpenRouter::start().await;
+    let key = "sentinel-key-never-log";
+    let mut body = String::new();
+    for part in ["prefix sentinel-", "key-never-", "log suffix"] {
+        body.push_str(&fake::event(
+            json!({"choices": [{"delta": {"content": part}}]}),
+        ));
+    }
+    body.push_str(&fake::event(json!({"id": key, "citations": [{(key): key}], "choices": [{"delta": {}, "finish_reason": "stop"}]})));
+    body.push_str("data: [DONE]\n\n");
+    fake.completions(vec![
+        ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string(body),
+    ])
+    .await;
+    let events = client(&fake)
+        .stream(request(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert_eq!(visible(&events, 1), "prefix [REDACTED] suffix");
+    assert!(complete(&events, 1));
+    assert!(!format!("{events:?}").contains(key));
+
+    use wiremock::{
+        Mock,
+        matchers::{method, path},
+    };
+    let server = wiremock::MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/models"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({"data": [{(key): {"id": key}}]})),
+        )
+        .mount(&server)
+        .await;
+    let catalog = OpenRouterClient::new(&format!("{}/", server.uri()), key)
+        .unwrap()
+        .fetch_catalog()
+        .await
+        .unwrap();
+    assert!(!catalog.to_string().contains(key));
+    assert_eq!(catalog["data"][0]["[REDACTED]"]["id"], "[REDACTED]");
+}
+
+#[tokio::test]
 async fn ping_deadline_expires_only_when_the_clock_reaches_its_budget() {
     let (peer, _fragments) = fake::FragmentedPeer::controlled().await;
     let client = OpenRouterClient::new(&peer.base_url, "fake").unwrap();

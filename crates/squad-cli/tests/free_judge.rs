@@ -303,8 +303,13 @@ async fn wizard_two_member_roster_reaches_verdict_with_unticked_judge() {
                 .collect();
             picker.checked = (0..13).map(|i| i < count).collect();
             let (judge, _) = debate_judge(&picker).unwrap();
+            // Keep the credential distinct from fixture model IDs: provider
+            // ingress must redact every exact reflected credential, including IDs.
             let mut env = BTreeMap::from([
-                ("OPENROUTER_API_KEY".into(), "fixture".into()),
+                (
+                    "OPENROUTER_API_KEY".into(),
+                    "offline-test-authorization-credential".into(),
+                ),
                 (
                     "OPENROUTER_BASE_URL".into(),
                     format!("{}/api/v1/", server.uri()),
