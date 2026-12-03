@@ -124,7 +124,27 @@ impl CachedMessage {
             self.prepared_width = width;
             return false;
         }
+        let cold = self.model.complete && self.markdown.get_mut().is_none();
+        if cold {
+            *self.markdown.get_mut() = Some(MarkdownRenderer::layout_only());
+        }
         self.prepare(width);
+        if cold {
+            #[cfg(test)]
+            assert_eq!(
+                self.markdown
+                    .get_mut()
+                    .as_ref()
+                    .expect("prepared height layout")
+                    .stats()
+                    .highlighted_lines,
+                0,
+                "cold reflow must not start syntax highlighting"
+            );
+            // Retain only the exact height/anchors. Paint rebuilds normal styles
+            // lazily for visible cards and enters the unchanged bounded LRU.
+            self.markdown.get_mut().take();
+        }
         true
     }
     fn prepare(&mut self, width: usize) {
@@ -405,9 +425,12 @@ impl TranscriptView {
         }
         self.width = width;
         for i in 0..self.messages.len() {
-            if self.messages[i].reflow(usize::from(width.saturating_sub(1))) {
-                #[cfg(test)]
+            let reflowed = self.messages[i].reflow(usize::from(width.saturating_sub(1)));
+            #[cfg(test)]
+            if reflowed {
                 self.layout_builds.set(self.layout_builds.get() + 1);
+            }
+            if reflowed && self.messages[i].markdown.borrow().is_some() {
                 self.touch_layout(i);
             }
         }
@@ -690,7 +713,7 @@ mod layout_eviction_tests {
         view.upsert(TranscriptMessage::new(
             first,
             "claude",
-            &"a long replacement paragraph ".repeat(20),
+            "a long replacement paragraph ".repeat(20),
         ));
         let builds = view.layout_builds.get();
         view.resize(139);

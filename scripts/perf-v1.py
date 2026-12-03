@@ -11,9 +11,18 @@ from transcript import squad_session
 
 binary=Path(sys.argv[1]).resolve(); out=Path(sys.argv[2]).resolve(); out.mkdir()
 measurements=[]
+def host_context():
+    return dict(observed_at=datetime.now().astimezone().isoformat(),load=os.getloadavg(),ci_worker=sp.run(['pgrep','-x','Runner.Worker'],stdout=sp.DEVNULL,stderr=sp.DEVNULL).returncode==0)
+def require_no_ci(stage):
+    context=host_context()
+    with (out/'host-checks.jsonl').open('a') as f:
+        f.write(json.dumps(dict(stage=stage,uptime=sp.check_output(['uptime'],text=True).strip(),**context))+'\n')
+    if context['ci_worker']: raise RuntimeError('CI job is active; preserve this run and repeat timings in a new directory when idle')
 (out/'manifest.json').write_text(json.dumps(dict(binary=str(binary),sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),bytes=binary.stat().st_size,source=sp.check_output(['git','rev-parse','HEAD'],text=True).strip(),machine=os.uname().nodename,load=os.getloadavg(),dirty=bool(sp.check_output(['git','status','--porcelain'],text=True).strip())),indent=2))
 def emit(**row):
+    row.update(host_context())
     measurements.append(row); (out/'measurements.json').write_text(json.dumps(measurements,indent=2)); print(json.dumps(row),flush=True)
+    if row['ci_worker']: raise RuntimeError('CI started during this measurement; repeat this run when idle')
 def frames(r):
     p=r.out/'frames.jsonl'; return p.read_text().splitlines() if p.exists() else []
 def ps(r,field): return sp.check_output(['ps','-p',str(r.pid),'-o',field+'='],text=True).strip()
@@ -22,10 +31,12 @@ def cpu(r):
     for part in parts: value=value*60+float(part)
     return value
 def idle(r,label,seconds=2):
+    require_no_ci('idle-'+label)
     before=cpu(r); n=len(frames(r)); start=time.monotonic(); time.sleep(seconds)
     emit(metric='idle',screen=label,cpu_percent=round(100*(cpu(r)-before)/(time.monotonic()-start),3),draws=len(frames(r))-n,rss_kib=int(ps(r,'rss')))
 class MeasuredRun(Run):
     def launch(self,resume=False,extra_args=()):
+        require_no_ci('launch-'+self.out.name)
         self.env['SQUAD_REVIEW_FRAMES']=str(self.out/'frames.jsonl')
         self.env['COLORFGBG']='15;0'
         command=['env','-i',*[f'{k}={v}' for k,v in self.env.items()],str(self.binary),'--env-file','/dev/null','--data-dir',str(self.state_dir/'data'),'--no-ping',*extra_args]
@@ -48,6 +59,7 @@ class MeasuredRun(Run):
         emit(metric='startup',case=self.out.name,first_visible_ms=round(first_visible,3),room_ready_ms=round(elapsed,3),rss_kib=int(ps(self,'rss')))
     def shot(self,label): return self.state()
     def send(self,key=None,text=None,label='input'):
+        require_no_ci('send-'+label)
         before=self.state(); n=len(frames(self)); start=time.monotonic()
         if text is None:self.tm('send-keys','-t','review',key)
         else:self.tm('send-keys','-t','review','-l',text)
@@ -78,6 +90,7 @@ def streams():
         dbpath=next((r.state_dir/'data').glob('sessions/*/squad.db'))
         def finals():
             with sqlite3.connect(dbpath) as db:return db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]
+        require_no_ci('eight-streams-start')
         original=finals(); start=time.monotonic(); before=cpu(r); n=len(frames(r))
         sampler=None
         if os.environ.get('PERF_SAMPLE'):

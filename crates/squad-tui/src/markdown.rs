@@ -85,6 +85,15 @@ impl MarkdownRenderer {
         Self::default()
     }
 
+    /// Temporary height/anchor preparation for an evicted layout. Its styles
+    /// must never be painted; visible rows use a normal renderer.
+    pub(crate) fn layout_only() -> Self {
+        Self {
+            fence: FenceHighlighter::layout_only(),
+            ..Self::default()
+        }
+    }
+
     /// Parse only the revisable tail on append. Replacement invalidates all state;
     /// durable completion reconciles the whole message once (including references).
     /// Highlighting happens here, never in `visible_rows`.
@@ -1327,6 +1336,30 @@ pub fn plain_summary(text: &str) -> String {
 
 #[cfg(test)]
 mod paint_tests {
+    #[test]
+    fn height_preparation_matches_full_rows_without_syntax_work() {
+        let source = "# Heading\n\n```rust\nlet x = \"世界 👩‍💻\";\n\tprintln!(\"{x}\");\n\n```\n\nTail **evidence**.\n";
+        for width in [1, 5, 15, 40, 80, 140] {
+            let mut full = super::MarkdownRenderer::new();
+            let mut height = super::MarkdownRenderer::layout_only();
+            full.update("fixture", source, true, width);
+            height.update("fixture", source, true, width);
+            assert!(full.stats().highlighted_lines > 0);
+            assert_eq!(height.stats().highlighted_lines, 0);
+            assert_eq!(height.row_count(), full.row_count());
+            assert_eq!(height.reader_row_count(), full.reader_row_count());
+            let plain = |renderer: &super::MarkdownRenderer| {
+                renderer
+                    .visible_rows(0..usize::MAX)
+                    .lines
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(plain(&height), plain(&full));
+        }
+    }
+
     use super::*;
     use crate::{fx::ColorTier, theme::Theme};
 
