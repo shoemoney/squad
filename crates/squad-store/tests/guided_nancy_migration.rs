@@ -58,7 +58,7 @@ fn both_development_v24_databases_keep_work_constraints_and_custom_objects() {
         assert_eq!(
             db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
                 .unwrap(),
-            26
+            27
         );
         assert_eq!(before, dependents(&db), "nancy={nancy}");
         assert_eq!(
