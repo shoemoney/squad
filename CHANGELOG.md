@@ -50,6 +50,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Include the known session in automatically saved guided Run details.
+
 - Preserve native PRD goals, starting points and inline settings across refusal, checked retry and Edit; keep advertised free-roster recovery free through judge selection.
 - Preserve literal code, decimal values, inline identifiers and technical JSON in saved reports; bound public Probe labels and retain Markdown cell styles on narrow readers.
 

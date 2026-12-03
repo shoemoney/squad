@@ -1238,6 +1238,7 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
         .unwrap();
     let room = open_with_limit(root.path(), &server, 4, 0.).await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session_id = Some("00000000-0000-4000-8000-000000000009".into());
     app.configure_guidance(&root.path().join("data"), Some(false));
     send(&mut app, &room, "@all $tournament Design a bounded queue").await;
     settle(&mut app, &room).await;
@@ -1251,6 +1252,11 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
     let result = app.now_what.result.as_ref().unwrap();
     assert_eq!(result.kind, ContestKind::BassAckwardsPrd);
     assert!(result.saved.as_ref().unwrap().path.is_file());
+    let saved = std::fs::read_to_string(&result.saved.as_ref().unwrap().path).unwrap();
+    assert!(
+        saved.contains("00000000-0000-4000-8000-000000000009"),
+        "the saved PRD should name the known session in its Run details"
+    );
     room.shutdown().await.unwrap();
 }
 
