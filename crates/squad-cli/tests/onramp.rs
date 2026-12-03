@@ -2200,3 +2200,121 @@ async fn ordinary_startup_reuses_paid_readiness_without_introducing_paid_probes(
     );
     room.shutdown().await.unwrap();
 }
+
+fn released_paid_roster_fixture(prove_mid: bool) -> Picker {
+    use squad_protocol::roster::PickerCandidate;
+    let mut candidates = vec![];
+    let mut results = vec![];
+    let mut prices = BTreeMap::new();
+    let mut proven = std::collections::BTreeSet::new();
+    // The released scan put premium models first among paid defaults.
+    for (tier, combined_per_million) in [("premium", 40.), ("mid", 8.), ("cheap", 1.), ("free", 0.)]
+    {
+        for i in 0..3 {
+            let nick = format!("{tier}{i}");
+            let id = format!("fixture/{nick}");
+            candidates.push(PickerCandidate {
+                id: id.clone(),
+                nick: nick.clone(),
+                free: tier == "free",
+                note: None,
+                order: candidates.len() as u32,
+                hidden: false,
+            });
+            results.push(PingResult {
+                nick: nick.clone(),
+                model: id.clone(),
+                free: tier == "free",
+                price_known: true,
+                ok: true,
+                detail: "offline model check passed".into(),
+                response: None,
+                latency_ms: 1,
+                cached_age_seconds: None,
+                readiness: Some(squad_core::ping::readiness::Check {
+                    status: squad_core::ping::readiness::Readiness::Ready,
+                    reason: "offline fixture".into(),
+                    catalog_version: "fixture".into(),
+                    checked_at: 0,
+                }),
+            });
+            prices.insert(nick, combined_per_million / 2000.);
+            if tier != "mid" || prove_mid {
+                proven.insert(id);
+            }
+        }
+    }
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models: results,
+            notice: None,
+        },
+        false,
+    );
+    picker.reply_prices = prices;
+    picker.apply_proven(proven);
+    picker
+}
+
+#[test]
+fn released_paid_scan_defaults_to_proven_mid_price_instead_of_premium_mix() {
+    let picker = released_paid_roster_fixture(true);
+    let selected: Vec<_> = picker
+        .candidates
+        .iter()
+        .zip(&picker.checked)
+        .filter_map(|(candidate, checked)| checked.then_some(candidate.nick.as_str()))
+        .collect();
+    assert_eq!(
+        selected.len(),
+        3,
+        "mid-price preset needs three distinct proven members"
+    );
+    assert!(
+        selected.iter().all(|nick| nick.starts_with("mid")),
+        "paid Enter default must not silently mix premium or free seats: {selected:?}"
+    );
+    let help = picker.help().notice.unwrap_or_default().to_lowercase();
+    assert!(
+        help.contains("cheap") && help.contains("mid") && help.contains("premium"),
+        "paid setup must disclose explicit price-class choices"
+    );
+}
+
+#[test]
+fn paid_mid_price_default_never_promotes_ready_but_unproven_models() {
+    let picker = released_paid_roster_fixture(false);
+    assert_eq!(
+        picker.count(),
+        0,
+        "no proven mid-price preset: offer cheaper/free or expert selection, without substituting premium or unproven models"
+    );
+}
+
+#[test]
+fn paid_price_presets_discover_catalog_proven_models_beyond_premium_defaults() {
+    let catalog = squad_agents::catalog::LoadedCatalog {
+        proven: [
+            "fixture/proven-mid-a",
+            "fixture/proven-mid-b",
+            "fixture/proven-mid-c",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        candidates: vec![],
+        status: squad_agents::catalog::Status::Disabled { count: 0 },
+    };
+    let candidates = squad_cli::catalog::picker_candidates(&catalog);
+    for id in &catalog.proven {
+        assert_eq!(
+            candidates
+                .iter()
+                .filter(|candidate| &candidate.id == id)
+                .count(),
+            1,
+            "paid proof-qualified model must be offered exactly once: {id}"
+        );
+    }
+}

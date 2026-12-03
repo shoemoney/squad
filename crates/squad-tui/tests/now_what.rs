@@ -3216,3 +3216,68 @@ fn run13_patch_author_retry_and_automatic_failure_survive_resume_without_recycli
 fn run13_patch_author_failure_binding_survives_resume_without_usage_record() {
     run13_patch_author_sequence(false);
 }
+
+#[test]
+fn every_stage_failure_menu_moves_forward_after_an_identical_failed_request() {
+    for kind in [ContestKind::Tune, ContestKind::BassAckwardsPrd, ContestKind::Forge,
+        ContestKind::Forecast, ContestKind::Decide, ContestKind::Negotiate,
+        ContestKind::BlowItUp, ContestKind::NegativeNancy, ContestKind::Readback,
+        ContestKind::Debugging, ContestKind::Trace, ContestKind::Rank, ContestKind::Debate,
+        ContestKind::Tournament, ContestKind::Grill, ContestKind::Census,
+        ContestKind::Crosscheck, ContestKind::Survey, ContestKind::Probe] {
+        let mut app = app();
+        let mut result = plan(kind, LifecycleStatus::Failed);
+        saved_followups::attach(&mut app, &mut result);
+        app.now_what.result = Some(result.clone());
+        app.rebuild_now_what();
+        result.id = ContestId::new();
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.options[menu.selected].action, Action::Models, "{kind:?}");
+        assert!(!menu.unavailable.contains_key(&menu.selected));
+        assert!(menu.title.iter().any(|line| line.contains("same request")), "{kind:?}");
+    }
+}
+
+#[test]
+fn failed_attack_with_one_usable_finding_defaults_to_continuing_the_kept_findings() {
+    let mut app = app();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    result.findings = Some("F1: an unauthenticated buyer can change the seller payout".into());
+    saved_followups::attach(&mut app, &mut result);
+    // The captured session B had one usable author: the stage quorum failed,
+    // but its accepted finding remains available to Patch.
+    result.chain.as_mut().unwrap().findings.clear();
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    let row = &menu.options[menu.selected];
+    assert_eq!(row.action, Action::Patch);
+    assert_eq!(row.label, "Continue with the partial findings");
+    assert!(!menu.unavailable.contains_key(&menu.selected));
+}
+
+#[test]
+fn free_retry_in_a_mixed_room_never_claims_enter_starts_paid_work() {
+    let mut app = app();
+    let mut models = catalog(model());
+    for m in &mut models {
+        if m.nick != Actor::Member("member3".parse().unwrap()) {
+            m.pricing = serde_json::json!({"prompt":"0", "completion":"0"});
+        }
+    }
+    app.session.snapshot.models = models;
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    let mut source = squad_tui::followup_sources::source(&result, Action::BlowUp,
+        &app.session.snapshot.context).unwrap();
+    source.participants.truncate(3);
+    result.repeat = Some(source);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.now_what_event(&key(KeyCode::Char('r')));
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[0].price.as_deref(), Some("free"));
+    assert!(!menu.options[0].label.contains("paid work"));
+}

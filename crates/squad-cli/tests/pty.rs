@@ -2717,3 +2717,73 @@ async fn c_locale_tui_draws_only_ascii_glyphs() {
         "cleanup or exit hint emitted a non-ASCII glyph"
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster() {
+    if pty_deadline::run_test(
+        "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    assert!(!wizard_config_path(root.path()).exists());
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        36,
+    );
+    pty.wait_for("fresh key-only native model setup", |s| {
+        s.contains("Choose models") && s.contains("Save and open")
+    });
+    let picker = pty.contents();
+    assert!(
+        !picker.contains("Squad 0.6.0"),
+        "fresh setup must not be intercepted by a historical upgrade notice"
+    );
+    assert!(
+        !picker.contains("0 answered") && !picker.contains("8 failed"),
+        "a fresh launch must not enter the missing-default retry loop"
+    );
+    assert!(
+        picker.contains("3 ticked."),
+        "default demo roster must have the three working proven entrants: {picker}"
+    );
+    guided_pty::capture(&pty, "first-run-key-present-free-picker");
+    pty.send(b"\r");
+    pty.wait_for("first-run saved room", |s| {
+        s.contains("What are you here to do?") || (s.contains("FREE:") && s.contains("Input"))
+    });
+    let session = session_dir(root.path());
+    let roster: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+            .unwrap();
+    assert_eq!(roster["judge"], "baidu/ernie-5.5-flash-preview:free");
+    assert_eq!(roster["members"].as_array().unwrap().len(), 3);
+    assert!(
+        roster["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["model"].as_str().unwrap().ends_with(":free"))
+    );
+    assert!(wizard_config_path(root.path()).is_file());
+    assert!(
+        server
+            .ping_requests()
+            .iter()
+            .all(|model| model.ends_with(":free"))
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
