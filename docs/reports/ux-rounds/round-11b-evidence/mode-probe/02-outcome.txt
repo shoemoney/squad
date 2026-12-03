@@ -1,0 +1,36 @@
+probe · Complete
+2 possibilities remaining in the decision tree. Follow its checks within the diagnostic brief. No checks performed.
+Saved to intermittent-noise-1.md
+Now what?
+[probe] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

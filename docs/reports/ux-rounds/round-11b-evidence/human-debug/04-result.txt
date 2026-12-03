@@ -1,0 +1,36 @@
+debug · Complete
+2 hypotheses assessed. Result: isolated. Investigated the failure Read the result and its supporting evidence below.
+Saved to dns-resolution-fails-1.md
+Now what?
+[debug] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · unavailable
+  [n] !  Negative Nancy · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

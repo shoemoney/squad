@@ -12,6 +12,7 @@ All notable changes to Squad will be documented in this file, following
 - Require four checked working participants when recovering Negotiate or Probe admission; select a fourth ready model when available and explain when none exists.
 
 - Distinguish parameter-routing 404 responses from retired models; retry once without optional hints while preserving required schemas and explicit reasoning settings.
+- Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.
 
 - Accept stock macOS tar with built-in xz support; require an external xz command only when the tar implementation needs it.
 
