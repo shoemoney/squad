@@ -456,11 +456,25 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             if sessions.is_empty() {
                 return Err(RoomError::new(
                     ErrorCode::SESSION_NOT_FOUND,
-                    crate::onboarding::NO_SESSIONS,
+                    if prefix.is_empty() {
+                        crate::onboarding::NO_SESSIONS.to_owned()
+                    } else {
+                        format!(
+                            "No such session: {prefix}. {}",
+                            crate::onboarding::NO_SESSIONS
+                        )
+                    },
                 ));
             }
-            let mut message = String::from(
-                "Unknown or ambiguous session (a prefix needs at least 8 characters and must match one session).\nFix: run squad sessions to list them all, or use one of the newest:",
+            let reason = if prefix.len() < 8 {
+                "Session prefixes need at least 8 characters."
+            } else if matches.len() > 1 {
+                "Ambiguous session id: use a longer prefix."
+            } else {
+                "No such session."
+            };
+            let mut message = format!(
+                "{reason}\nFix: run squad sessions to list them all, or use one of the newest:"
             );
             for (id, opened) in sessions.iter().take(5) {
                 let date = chrono::DateTime::from_timestamp_millis(*opened)
@@ -739,7 +753,7 @@ fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, Ro
         let id = entry.file_name().to_string_lossy().into_owned();
         // Keep obstructing UUID paths visible so selection reports their path error.
         // Only truly missing entries should disappear from the disposable index.
-        if uuid::Uuid::parse_str(&id).is_ok() {
+        if uuid::Uuid::parse_str(&id).is_ok() && !is_deleted(&entry.path()) {
             folders.insert(id);
         }
     }
@@ -795,15 +809,31 @@ fn rebuild(
 }
 
 fn allocate(root: &Path) -> Result<Session, RoomError> {
-    let id = uuid::Uuid::now_v7().to_string();
-    let data_dir = root.join("sessions").join(&id);
     private_dir(&root.join("sessions"))?;
-    private_dir(&data_dir)?;
-    Ok(Session {
-        id,
-        data_dir,
-        notices: Vec::new(),
-    })
+    loop {
+        let id = uuid::Uuid::now_v7().to_string();
+        if root.join("deleted-sessions").join(&id).exists() {
+            continue;
+        }
+        let data_dir = root.join("sessions").join(&id);
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        match builder.create(&data_dir) {
+            Ok(()) => {
+                return Ok(Session {
+                    id,
+                    data_dir,
+                    notices: Vec::new(),
+                });
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(data_error(&data_dir, error)),
+        }
+    }
 }
 fn private_database(path: &Path) -> Result<(), RoomError> {
     #[cfg(unix)]
@@ -825,6 +855,9 @@ pub struct Summary {
     pub opened_millis: i64,
     pub messages: u64,
     pub first_prompt: String,
+    pub name: String,
+    pub mode: String,
+    pub cost_micros: i64,
     pub damaged: bool,
     pub store_path: PathBuf,
 }
@@ -912,10 +945,155 @@ fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> 
                 store_path: dir.join("squad.db"),
                 messages: message_count(&dir),
                 first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),
+                name: session_name(&dir),
+                mode: session_mode(&dir),
+                cost_micros: session_cost(&dir),
                 id,
             }
         })
         .collect())
+}
+
+fn is_deleted(dir: &Path) -> bool {
+    squad_store::session_lifecycle::is_deleted(dir)
+}
+fn custom_name(dir: &Path) -> Option<String> {
+    crate::export::open_readonly(dir)
+        .and_then(|db| {
+            db.query_row(
+                "SELECT name FROM session_lifecycle WHERE singleton=1",
+                [],
+                |r| r.get::<_, Option<String>>(0),
+            )
+        })
+        .ok()
+        .flatten()
+}
+fn session_name(dir: &Path) -> String {
+    custom_name(dir)
+        .unwrap_or_else(|| first_prompt(dir).unwrap_or_else(|_| "(prompt unavailable)".into()))
+}
+fn session_mode(dir: &Path) -> String {
+    crate::export::open_readonly(dir).and_then(|db| db.query_row(
+        "SELECT CASE kind WHEN 'contest.setup' THEN json_extract(payload,'$.kind') WHEN 'debate.setup' THEN 'debate' WHEN 'tournament.setup' THEN 'tournament' ELSE 'chat' END FROM events WHERE kind IN ('contest.setup','debate.setup','tournament.setup','user.message') ORDER BY seq DESC LIMIT 1", [], |r| r.get::<_, String>(0)
+    )).unwrap_or_else(|_| "chat".into())
+}
+fn session_cost(dir: &Path) -> i64 {
+    crate::export::open_readonly(dir)
+        .and_then(|db| {
+            db.query_row(
+                "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily",
+                [],
+                |r| r.get(0),
+            )
+        })
+        .unwrap_or(0)
+}
+pub fn files_location(root: &Path, id: &str) -> String {
+    format!(
+        "Session files: {}. Exports saved elsewhere remain at their chosen paths and are never removed.",
+        root.join("sessions").join(id).display()
+    )
+}
+/// Management commands require an explicit id; an empty shell variable must
+/// never inherit the resume selector's intentional "newest session" shortcut.
+pub fn select_named(root: &Path, prefix: &str) -> Result<Session, RoomError> {
+    if prefix.is_empty() {
+        return Err(RoomError::new(
+            ErrorCode::SESSION_NOT_FOUND,
+            "No session id supplied. Run squad sessions list and choose a UUID or unique prefix of at least 8 characters.",
+        ));
+    }
+    select(root, Some(prefix), false)
+}
+fn prepare_writer(root: &Path) -> Result<(), RoomError> {
+    crate::writer_version::observe(root, env!("CARGO_PKG_VERSION"), true)
+        .map(|_| ())
+        .map_err(|error| {
+            RoomError::new(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                format!(
+                    "Could not save data directory writer version. Session data was kept: {error}"
+                ),
+            )
+        })
+}
+pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
+    if name.trim().is_empty()
+        || name.chars().any(char::is_control)
+        || name.trim().chars().count() > 256
+    {
+        return Err(RoomError::new(
+            ErrorCode::INVALID_COMMAND,
+            "Session name must contain 1 to 256 characters and no control characters.",
+        ));
+    }
+    let session = select_named(root, prefix)?;
+    let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
+    if is_deleted(&session.data_dir) || !session.data_dir.join("squad.db").exists() {
+        return Err(RoomError::new(
+            ErrorCode::SESSION_NOT_FOUND,
+            "No such session.",
+        ));
+    }
+    prepare_writer(root)?;
+    let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
+    squad_store::schema::migrate(&mut db).map_err(unavailable)?;
+    squad_store::session_lifecycle::rename(&db, name).map_err(unavailable)
+}
+/// Retain the ledger under a retired UUID; a disposable index rebuild cannot
+/// resurrect a tombstoned database. The room lease also excludes other processes.
+pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
+    let session = select_named(root, prefix)?;
+    let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
+    let _room_lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
+        .map_err(|_| unavailable("Session is open in another room. Close it before deleting."))?;
+    prepare_writer(root)?;
+    let archive = root.join("deleted-sessions").join(&session.id);
+    private_dir(&archive)?;
+    let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
+    squad_store::schema::migrate(&mut db).map_err(unavailable)?;
+    squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
+    let busy: i64 = db
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
+        .map_err(unavailable)?;
+    if busy != 0 {
+        return Err(unavailable(format!(
+            "Session was deleted, but ledger cleanup is waiting for readers. Ledger and saved files are retained at {}.",
+            session.data_dir.display()
+        )));
+    }
+    drop(db);
+    let receipt = session.data_dir.join(".deleted");
+    std::fs::write(&receipt, []).map_err(unavailable)?;
+    sync(&receipt)?;
+    sync(&session.data_dir)?;
+    sync(&root.join("deleted-sessions"))?;
+    sync(root)?;
+    std::fs::rename(session.data_dir.join("squad.db"), archive.join("ledger.db"))
+        .map_err(unavailable)?;
+    sync(&archive)?;
+    sync(&session.data_dir)?;
+    // Remove sidecars only after the final connection was closed and checkpointed.
+    for name in ["squad.db-wal", "squad.db-shm"] {
+        let path = session.data_dir.join(name);
+        if path.exists() {
+            std::fs::remove_file(path).map_err(unavailable)?;
+        }
+    }
+    let index = Connection::open(root.join("sessions.db")).map_err(unavailable)?;
+    index
+        .execute("DELETE FROM sessions WHERE id=?", [&session.id])
+        .map_err(unavailable)?;
+    if with_files {
+        std::fs::remove_dir_all(&session.data_dir).map_err(unavailable)?;
+    }
+    Ok(format!(
+        "Deleted session {}. {} Ledger retained at {}.",
+        session.id,
+        files_location(root, &session.id),
+        archive.join("ledger.db").display()
+    ))
 }
 
 fn message_count(dir: &Path) -> u64 {
@@ -956,9 +1134,9 @@ pub fn render(sessions: &[Summary]) -> String {
         let prompt: String = if session.damaged {
             "DAMAGED — restore squad.db from backup or start a new session with squad".into()
         } else {
-            session.first_prompt.chars().take(60).collect()
+            session.name.chars().take(60).collect()
         };
-        let ellipsis = if session.first_prompt.chars().count() > 60 {
+        let ellipsis = if session.name.chars().count() > 60 {
             "…"
         } else {
             ""
@@ -1120,16 +1298,34 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
                     .map(|row| squad_tui::session_picker::SessionEntry {
                         id: row.id,
                         label: format!(
-                            "{} · {} · {} msgs",
-                            squad_protocol::room_title(None, Some(&row.first_prompt)),
+                            "{} · {} · {} · ${:.4}",
+                            row.name,
                             row.last_opened,
-                            row.messages
+                            row.mode,
+                            row.cost_micros as f64 / 1_000_000.0
                         ),
                         unavailable: row.damaged,
                     })
                     .collect()
             })
             .map_err(|e| e.message)
+    }
+    fn rename(&self, id: &str, name: &str) -> Result<(), String> {
+        rename(&self.root, id, name).map_err(|e| e.message)
+    }
+    fn delete(&self, id: &str, with_files: bool) -> Result<(), String> {
+        delete(&self.root, id, with_files)
+            .map(|_| ())
+            .map_err(|e| e.message)
+    }
+    fn title(&self, id: &str) -> Option<String> {
+        custom_name(&self.root.join("sessions").join(id))
+    }
+    fn name(&self, id: &str) -> String {
+        session_name(&self.root.join("sessions").join(id))
+    }
+    fn files_location(&self, id: &str) -> String {
+        files_location(&self.root, id)
     }
     fn open(
         &self,

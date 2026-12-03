@@ -453,12 +453,12 @@ def main():
                 scenario,fn,extra=journeys.SCENARIOS[name]
                 execute(name+'-'+str(size),['tui-journey-'+name]+(['tui-recovery-invalidoutput'] if name=='malformed' else []),lambda n=name,z=size,s=scenario,f=fn,e=extra:kit_case(n,z,s,f,e,n.startswith('setup-') or n=='paid-scan'))
     if not args.fast:
-        for action,defect in [('rename','TUI-001'),('delete','TUI-002')]:
+        for action in ('rename','delete'):
             def session_action(r,action=action):
                 journeys.ready(r);r.send('c',label='chat');r.command('/sessions')
                 text=r.tm('capture-pane','-p','-t','review')
                 assert action in text.lower(), 'Session picker has no '+action+' action'
-            execute('session-'+action,['tui-session-'+action],lambda a=action,f=session_action:kit_case('session-'+a,(80,24),'happy',f),defect)
+            execute('session-'+action,['tui-session-'+action],lambda a=action,f=session_action:kit_case('session-'+a,(80,24),'happy',f))
     if not args.fast and args.pty_harness:
         contracts={}
         for feature in tui_inventory.inventory():

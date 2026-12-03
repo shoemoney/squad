@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Add session rename and confirmed deletion in the picker and CLI, preserving saved files by default and retaining daily spend.
+
 ### Fixed
 
 - Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.

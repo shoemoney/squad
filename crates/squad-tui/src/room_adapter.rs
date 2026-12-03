@@ -383,6 +383,10 @@ pub async fn run_started_navigable(
     app.configure_readiness(&config);
     app.session_navigation = navigation.clone();
     app.terminal_replies = guard.take_replies();
+    app.session_name = navigation
+        .as_ref()
+        .zip(session_id.as_deref())
+        .and_then(|(n, id)| n.title(id));
     app.session_id = session_id;
     app.tips_enabled = config.tips;
     app.configure_guidance(&config.data_dir, config.guided_menus);
@@ -480,6 +484,7 @@ pub async fn run_started_navigable(
                     next.input = input;
                     next.quotes = quotes;
                 }
+                next.session_name = navigation.title(&target);
                 next.session_id = Some(target);
                 next.session_navigation = Some(navigation.clone());
                 next.session_picker = None;
