@@ -1860,6 +1860,7 @@ impl App {
         }
 
         if matches!(action, Action::Back | Action::Leave) {
+            self.now_what.quoted_cost = None;
             self.now_what.quote_pending = false;
             if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
                 self.pending = None;

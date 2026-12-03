@@ -3257,7 +3257,9 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
                 );
             }
             app.handle(
-                key(if approve {
+                key(if approve && !over {
+                    KeyCode::Enter
+                } else if approve {
                     KeyCode::Char('y')
                 } else if over {
                     KeyCode::Enter
@@ -3271,6 +3273,18 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
                 assert_eq!(app.now_what.result.as_ref().unwrap().id, retained);
                 assert!(app.now_what.menu.is_some());
                 assert!(!app.input.text().contains("Saved follow-up:"));
+                app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+                    estimate: DebateEstimate {
+                        estimated_usd: 0.5,
+                        reserved_usd: 1.25,
+                        remaining_usd: 6.0,
+                        model_calls: 9,
+                    },
+                }));
+                assert!(
+                    app.now_what.quoted_cost.is_none(),
+                    "a late quote cannot authorize a later action"
+                );
                 continue;
             }
             let Some(Request::FollowupStart { request_id, .. }) = app.pending.take() else {

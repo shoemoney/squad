@@ -536,7 +536,12 @@ pub fn dialog_rect(
 ) -> Rect {
     let width = area.width.min(100);
     let (rows, _) = table(view, source, width.saturating_sub(2), theme);
-    let height = (rows.len() as u16 + 3).min(area.height);
+    let footer_rows = if !view.pending && view.confirmation_required() {
+        4
+    } else {
+        3
+    };
+    let height = (rows.len() as u16 + footer_rows).min(area.height);
     Rect::new(
         area.x + (area.width - width) / 2,
         area.y + (area.height - height) / 2,
@@ -592,6 +597,9 @@ pub fn render_themed_with_limit(
     let (rows, mut controls) = table(view, source, inner.width, theme);
     if confirm_selected && !view.pending && view.confirmation_required() {
         controls = "▶ [Enter/Y Confirm] · [N Cancel] · Esc cancels; review the cost above".into();
+    }
+    if unicode_width::UnicodeWidthStr::width(controls.as_str()) > usize::from(inner.width) {
+        controls = controls.replace("Y Confirm", "Y Run");
     }
     // The composer can occupy eight rows. Keep plan-bound controls visible even
     // when the table exceeds the remaining height.

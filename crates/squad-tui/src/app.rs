@@ -772,11 +772,22 @@ impl App {
                 if let Some((authorized_id, bound)) = self.now_what.authorized_cost.take()
                     && authorized_id == request_id
                 {
-                    let reserve = match &preflight {
-                        PendingPreflight::Contest(plan) => plan.estimate.reserved_usd,
-                        PendingPreflight::Debate(plan) => plan.estimate.reserved_usd,
+                    let (reserve, plan_id) = match &preflight {
+                        PendingPreflight::Contest(plan) => {
+                            (plan.estimate.reserved_usd, plan.plan_id)
+                        }
+                        PendingPreflight::Debate(plan) => {
+                            (plan.estimate.reserved_usd, plan.plan_id)
+                        }
                     };
                     if reserve <= bound {
+                        self.session
+                            .snapshot
+                            .preflights
+                            .retain(|pending| match pending {
+                                PendingPreflight::Contest(plan) => plan.plan_id != plan_id,
+                                PendingPreflight::Debate(plan) => plan.plan_id != plan_id,
+                            });
                         self.queue(actions::preflight(&preflight, true));
                         return;
                     }
@@ -808,10 +819,12 @@ impl App {
                 return;
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
-                self.now_what.quote_pending = false;
-                self.now_what.quoted_cost = Some(estimate.clone());
+                let quote_expected = std::mem::take(&mut self.now_what.quote_pending)
+                    && self.now_what.confirmation.is_some();
+                self.now_what.quoted_cost = quote_expected.then(|| estimate.clone());
                 let over_limit = estimate.estimated_usd > self.confirmation_limit_usd;
-                if let Some(menu) = self.now_what.menu.as_mut()
+                if quote_expected
+                    && let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
                         .title
                         .iter_mut()
