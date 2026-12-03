@@ -3046,6 +3046,89 @@ fn run13_patch_author_sequence(with_usage: bool) {
     // Recorded Run13 sequence: one automatic Deepseek replacement belongs to
     // Anthropic's retained retry request, rather than a new user request.
     append_failure(&mut shell, retry_id, 0);
+    // A real automatic budget stop recommends Models while keeping a separately
+    // admitted, untried explicit retry available; it does not exhaust that binding.
+    let stop_reason = "Automatic Patch failover stopped: remaining replacements exceed the admitted budget or call bound. Change models; the saved plan and findings are kept. An untried explicit retry is checked separately.";
+    let failed_event = shell
+        .session
+        .snapshot
+        .events
+        .iter_mut()
+        .rev()
+        .find(|event| matches!(event.content, EnvelopePayload::WorkState(_)))
+        .unwrap();
+    if let EnvelopePayload::WorkState(work) = &mut failed_event.content {
+        work.error
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .details["patchAutomaticStop"] = stop_reason.into();
+        work.error
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .details["patchAutomaticStopModels"] =
+            serde_json::json!(["fixture/member0", "fixture/member1", "fixture/member2"]);
+    }
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    assert_eq!(menu.options[menu.selected].description, stop_reason);
+    assert!(
+        menu.options
+            .iter()
+            .enumerate()
+            .any(|(index, row)| row.action == Action::Patch
+                && !menu.unavailable.contains_key(&index)),
+        "a genuine automatic stop must not forbid an untried explicit retry"
+    );
+    let before_checkbox_repair = shell.session.snapshot.models.clone();
+    shell.session.snapshot.models.retain(|model| {
+        !matches!(&model.nick,
+        Actor::Member(nick) if matches!(nick.as_str(), "member0" | "member1"))
+    });
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Patch,
+        "keeping seated untried bindings in checkbox repair clears the historical stop"
+    );
+    assert!(menu.options[menu.selected].label.contains("Member2"));
+    shell.session.snapshot.models = before_checkbox_repair;
+    shell.session.snapshot.models[2].resolved_slug = Text::new("fixture/fresh_member2").unwrap();
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Patch,
+        "fresh physical bindings clear the historical automatic-stop recommendation"
+    );
+    shell.session.snapshot.models[2].resolved_slug = Text::new("fixture/member2").unwrap();
+    let failed_event = shell
+        .session
+        .snapshot
+        .events
+        .iter_mut()
+        .rev()
+        .find(|event| matches!(event.content, EnvelopePayload::WorkState(_)))
+        .unwrap();
+    if let EnvelopePayload::WorkState(work) = &mut failed_event.content {
+        work.error
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .details
+            .as_object_mut()
+            .unwrap()
+            .remove("patchAutomaticStop");
+    }
     // A third untried physical author remains a valid retry after both previous authors fail.
     shell.rebuild_now_what();
     let menu = shell.now_what.menu.as_ref().unwrap();

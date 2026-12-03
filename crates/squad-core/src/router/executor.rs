@@ -132,6 +132,15 @@ pub(crate) fn terminal(
             }
         }
         recovery.details["patchFailedModel"] = model.into();
+        if let Some(reason) = meta
+            .get("patchAutomaticStop")
+            .and_then(|value| value.as_str())
+        {
+            recovery.details["patchAutomaticStop"] = reason.into();
+            if let Some(models) = meta.get("patchAutomaticStopModels") {
+                recovery.details["patchAutomaticStopModels"] = models.clone();
+            }
+        }
     }
     let seq = group.push(
         tx,

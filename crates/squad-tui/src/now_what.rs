@@ -1458,7 +1458,14 @@ impl App {
         } else {
             None
         };
-        let patch_exhausted = patch_reason.is_some();
+        let patch_stop = if !good && retry == Action::Patch {
+            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .ok()
+                .and_then(|source| self.patch_automatic_stop_reason(&source))
+        } else {
+            None
+        };
+        let patch_exhausted = patch_reason.is_some() || patch_stop.is_some();
         let recommended = if save_failed {
             Action::Save
         } else if let Some((repair, _)) = deterministic {
@@ -1549,6 +1556,13 @@ impl App {
                     menu.unavailable.insert(index, reason.clone());
                 } else if option.action == Action::Models {
                     option.description="Current Patch authors failed. Change models; your saved plan and findings are kept.".into();
+                }
+            }
+        }
+        if let Some(reason) = patch_stop {
+            for option in &mut menu.options {
+                if option.action == Action::Models {
+                    option.description = reason.clone();
                 }
             }
         }

@@ -225,6 +225,63 @@ impl App {
         }
         failed.into_iter().map(str::to_owned).collect()
     }
+    pub(crate) fn patch_automatic_stop_reason(&self, source: &SavedFollowup) -> Option<String> {
+        let events = &self.session.snapshot.events;
+        let sources: BTreeMap<_, _> = events
+            .iter()
+            .filter_map(|event| {
+                let EnvelopePayload::UserMessage(message) = &event.content else {
+                    return None;
+                };
+                saved_followup_source(message.input.text.as_str())
+                    .map(|source| (event.base.id, source))
+            })
+            .collect();
+        events
+            .iter()
+            .rev()
+            .find_map(|event| {
+                let EnvelopePayload::WorkState(work) = &event.content else {
+                    return None;
+                };
+                (work.status == WorkStatus::Failed
+                    && sources
+                        .get(&work.trigger_event_id)
+                        .is_some_and(|previous| source.same_patch_material(previous)))
+                .then_some(work)
+            })
+            .and_then(|work| {
+                let details = &work.error.as_ref()?.recovery.as_ref()?.details;
+                if let Some(stopped) = details
+                    .get("patchAutomaticStopModels")
+                    .and_then(|value| value.as_array())
+                {
+                    let failed = self.patch_failure_history(source);
+                    let stopped = stopped
+                        .iter()
+                        .filter_map(serde_json::Value::as_str)
+                        .collect::<std::collections::BTreeSet<_>>();
+                    let current = self
+                        .session
+                        .snapshot
+                        .models
+                        .iter()
+                        .filter(|model| matches!(model.nick, Actor::Member(_)))
+                        .map(|model| model.resolved_slug.as_str())
+                        .collect::<std::collections::BTreeSet<_>>();
+                    // Checkbox repair may keep only already-seated untried models.
+                    // A changed physical roster retires the old recommendation;
+                    // failed bindings remain excluded by their material history.
+                    if current != stopped && current.iter().any(|model| !failed.contains(*model)) {
+                        return None;
+                    }
+                }
+                details
+                    .get("patchAutomaticStop")?
+                    .as_str()
+                    .map(str::to_owned)
+            })
+    }
     pub(crate) fn failed_patch_bindings(
         &self,
         source: &SavedFollowup,

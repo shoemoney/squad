@@ -352,6 +352,16 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         settle_zero(&grant)?;
         let mut failure = super::super::error(ErrorCode::MODE_INVALID_OUTPUT,"fixture unusable first Patch");
         failure.work_id=Some(work.work_id);
+        // A real admitted ceiling can stop automatic work while an author is untried.
+        // Probe that existing budget rule without changing the successful fallback case.
+        tx.execute_batch("SAVEPOINT patch_budget_probe")?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.fallbackBudgetMicros',0) WHERE work_id=?",[work.work_id.to_string()])?;
+        assert!(!try_next(&tx,&mut group,id,&work,&failure)?);
+        let stopped:String=tx.query_row("SELECT json_extract(scheduling_meta,'$.patchAutomaticStop') FROM work WHERE work_id=?",[work.work_id.to_string()],|row|row.get(0))?;
+        assert!(stopped.contains("admitted budget") && stopped.contains("untried explicit retry"));
+        let work_count:i64=tx.query_row("SELECT COUNT(*) FROM work WHERE trigger_event_id=?",[id.to_string()],|row|row.get(0))?;
+        assert_eq!(work_count,1,"a refused automatic replacement admits no extra work");
+        tx.execute_batch("ROLLBACK TO patch_budget_probe; RELEASE patch_budget_probe")?;
         assert!(try_next(&tx,&mut group,id,&work,&failure)?,"small frozen paid prompt must fit the retained attempt ceiling");
         let durable_failure:String=tx.query_row("SELECT error_json FROM work WHERE work_id=?",[work.work_id.to_string()],|row|row.get(0))?;
         let durable_failure:serde_json::Value=serde_json::from_str(&durable_failure)?;
@@ -384,6 +394,10 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         failure.work_id=Some(third.work_id);
         assert!(!try_next(&tx,&mut group,id,&third,&failure)?,"all paid physical authors exhausted; a free author cannot replace a paid work automatically");
         super::super::executor::terminal(&tx,&mut group,id,&third,failure)?;
+        let terminal_failure:String=tx.query_row("SELECT error_json FROM work WHERE work_id=?",[third.work_id.to_string()],|row|row.get(0))?;
+        let terminal_failure:serde_json::Value=serde_json::from_str(&terminal_failure)?;
+        assert!(terminal_failure["recovery"]["details"]["patchAutomaticStop"].as_str().unwrap().contains("price class"),"the terminal stop must explain actual replacement eligibility");
+
         // Explicit retry can choose an untried free author, but cannot recycle a failed paid binding.
         let retry=super::super::followups::resolve(&tx,EventId::new(),source.clone(),&roster,&bindings)?;
         let retained:SavedFollowup=serde_json::from_str(retry.input.text.as_str().strip_prefix(SAVED_FOLLOWUP_PREFIX).unwrap())?;
