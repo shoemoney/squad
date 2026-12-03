@@ -30,6 +30,11 @@ fn dependents(db: &Connection) -> Vec<(String, String, String)> {
 }
 #[test]
 fn both_development_v24_databases_keep_work_constraints_and_custom_objects() {
+    let mut fresh = Connection::open_in_memory().unwrap();
+    squad_store::schema::migrate(&mut fresh).unwrap();
+    let current_version = fresh
+        .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+        .unwrap();
     for nancy in [false, true] {
         let mut db = v23();
         if nancy {
@@ -58,7 +63,7 @@ fn both_development_v24_databases_keep_work_constraints_and_custom_objects() {
         assert_eq!(
             db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
                 .unwrap(),
-            26
+            current_version
         );
         assert_eq!(before, dependents(&db), "nancy={nancy}");
         assert_eq!(
