@@ -15,7 +15,7 @@ Mapping format:
 {"schema":1,"slice":"a","mappings":{"tui-hint-actions-help":"slice-a:actions"}}
 ```
 
-The loader rejects unknown IDs, foreign ownership and cross-slice journey names.
+The loader rejects unknown IDs, foreign ownership and duplicate ownership. Reviewed rows may reuse an explicitly registered journey from another slice.
 Mappings override the base registry without editing its shared implementation.
 
 Module format:
@@ -41,7 +41,7 @@ A named `defect` turns assertion failures into XFAIL, still failing release chec
 Timeouts and harness errors remain FAIL. Never map unrelated rows to a passing
 journey. Every mapping must name a registered journey.
 
-Full slice cases run in independent sessions using `--workers` (default 3).
+Full slice cases run in independent sessions using `--workers` (default 6).
 `--fast` includes only `fast=True` cases at 80x24. `--only slice-a:` selects one
 slice diagnostically. Build serialization remains unchanged. A 24-minute launch
 budget bounds the full release check; measure the complete merged run under 25

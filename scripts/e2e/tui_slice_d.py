@@ -212,6 +212,51 @@ def alias(r):
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
 
 
+def offline_member_recovery(r):
+    from tui_slice_c import launch_unobserved
+    r.setup=True;r.env['COLORFGBG']='15;0'
+    launch_unobserved(r)
+    until=time.monotonic()+25
+    while 'Model check needs attention' not in r.tm('capture-pane','-p','-t','review') and time.monotonic()<until:time.sleep(.05)
+    assert 'Model check needs attention' in r.tm('capture-pane','-p','-t','review')
+    r.send('c',label='continue-with-ready-members');r.wait('wizard.start',35)
+    r.send('c',label='offline-member-composer')
+    text=r.tm('capture-pane','-p','-t','review')
+    assert 'Check model configuration' in text or 'offline' in text.lower(),text
+    r.command('@member1 @member2 @member3 $forge Design a bounded offline queue')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+
+
+def model_price_recovery(r):
+    from tui_slice_c import hold
+    def unknown_price(data):
+        catalog=json.loads(data)
+        for model in catalog['data']:
+            if model['id']=='fixture/member0':model['pricing']={}
+        return json.dumps(catalog).encode()
+    with hold(r,'/models',catalog_transform=unknown_price) as (_,release):
+        release.set()
+        r.launch();r.wait('wizard.start');r.send('p',label='model-price-build');r.wait('wizard.modes')
+        r.send('Down',label='model-price-forge');r.send('Enter',label='model-price-input');r.wait('wizard.input')
+        r.send(text='Design a bounded offline queue',label='model-price-material')
+        r.send('Enter',label='model-price-participants');r.wait('wizard.participants')
+        r.send('Enter',label='model-price-submit')
+        r.wait(lambda s:s.get('error') or s.get('recovery_menu'),20)
+        text=r.tm('capture-pane','-p','-t','review')
+        assert 'pric' in text.lower(),text
+        r.send('Down',label='select-price-recovery')
+        assert r.state().get('recovery_menu'),r.state()
+        r.send('Escape',label='keep-price-refused-draft')
+        r.send('Escape',label='leave-price-result')
+        if r.state().get('id')=='wizard.start':r.send('c',label='edit-priced-recipients')
+        r.command('@member1 @member2 @member3 $forge Design a bounded offline queue')
+        result=settle(r)
+        assert (result.get('outcome') or '').startswith('Complete'),result
+        assert any(p.stat().st_size for p in r.results.glob('*.md'))
+
+
 def no_judge_recovery(r):
     import journeys
     r.env['SQUAD_JUDGE_MODEL']='fixture/member0'
@@ -220,16 +265,18 @@ def no_judge_recovery(r):
     assert 'judge' in text.lower(),text
     r.shot('no-eligible-judge')
     r.quit();r.env['SQUAD_JUDGE_MODEL']='fixture/judge'
+    r.env['SQUAD_MODEL_MEMBER2']='fixture/member2'
     r.launch(resume=True);r.wait(lambda s:s.get('id') in ('wizard.start','failure.ready','decision.ready','room.ready'))
     r.send('Escape',label='repair-judge-draft')
     if r.state().get('id')=='wizard.start':r.send('c',label='judge-repair-composer')
-    r.command('@all $debate Compare bounded offline queues')
+    r.command('@member0 @member1 $debate Compare bounded offline queues')
     result=settle(r)
     assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
 
 
 def accounting_recovery(r):
+    r.env['COLORFGBG']='15;0'
     r.launch();r.wait('wizard.start');r.send('c',label='accounting-composer')
     r.command('@member0 Synthetic accounting request')
     time.sleep(1)
@@ -293,17 +340,23 @@ def error_actions(r):
         r.send('Escape',label='return-from-error-details');r.wait('decision.ready')
     r.send('m',label='choose-model-repair')
     r.wait(lambda s:s.get('id') in ('setup.key','setup.picker'),35)
-    if r.state().get('id')=='setup.key':
-        r.send('C-u',label='clear-rejected-key');r.send(text='repaired-fixture-credential',label='synthetic-repaired-key')
-        r.send('Enter',label='validate-repaired-key')
-        r.wait(lambda s:s.get('id') in ('setup.consent','setup.picker'),35)
-        if r.state().get('id')=='setup.consent':r.send('a',label='approve-fixture-model-checks')
-    r.wait('setup.picker',35)
-    picker=r.tm('capture-pane','-p','-t','review')
-    assert 'models' in picker.lower(),picker
+    screen=r.tm('capture-pane','-p','-t','review')
+    assert 'key' in screen.lower() or 'models' in screen.lower(),screen
+    database=next((r.state_dir/'data').glob('sessions/*/squad.db'))
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT count(*) FROM contests WHERE kind='tournament'").fetchone()[0]>=1
+    r.send('C-c',label='leave-repair-picker')
+    r.wait(lambda s:s.get('id')=='setup.quit' or (r.out/'exit-code').exists(),8)
+    if not (r.out/'exit-code').exists():r.send('q',label='quit-owned-repair-session')
+    r.wait(lambda s:(r.out/'exit-code').exists(),8)
+    r.env['OPENROUTER_API_KEY']='repaired-fixture-credential'
+    r.launch(resume=True);r.wait(lambda s:s.get('id') in ('wizard.start','decision.ready','failure.ready','room.ready'))
+    r.send('Escape',label='return-to-repaired-draft')
+    if r.state().get('id')=='wizard.start':r.send('c',label='repaired-composer')
+    r.command('@all $tournament Design a bounded offline queue')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
-    r.send('C-c',label='leave-repair-picker');r.wait('setup.quit')
-    r.send('q',label='quit-owned-repair-session')
 
 
 def chain_corruption(r):
@@ -352,6 +405,8 @@ def input_recovery(r):
 
 
 def register(add):
+    add('offline-member',offline_member_recovery,scenario='ping-member-failed')
+    add('model-price',model_price_recovery)
     add('no-judge',no_judge_recovery)
     add('accounting',accounting_recovery,scenario='accounting-timeout')
     add('reference-help',reference_help,fast=True)

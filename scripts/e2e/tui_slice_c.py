@@ -351,7 +351,7 @@ def small(r):
 
 
 @contextlib.contextmanager
-def hold(r, suffix, status=None, transform=None, catalog_free=False):
+def hold(r, suffix, status=None, transform=None, catalog_free=False, catalog_transform=None):
     """Hold one class of loopback fixture requests until assertions release it."""
     release = threading.Event()
     entered = threading.Event()
@@ -381,6 +381,8 @@ def hold(r, suffix, status=None, transform=None, catalog_free=False):
                 for model in catalog['data']:
                     model['pricing'] = {'prompt': '0', 'completion': '0'}
                 data = json.dumps(catalog).encode()
+            if catalog_transform and self.path.endswith('/models'):
+                data = catalog_transform(data)
             if status and self.path.endswith('/chat/completions'):
                 data = json.dumps({'error': {'code': status, 'message': 'Synthetic credits required'}}).encode()
             elif transform and self.path.endswith('/chat/completions'):

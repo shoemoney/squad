@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 670 mapped to candidate journeys; 7 GAP rows.
+677 feature rows; 673 mapped to candidate journeys; 4 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -566,7 +566,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-overlay-palette | Interactive overlay palette | crates/squad-tui/src/app.rs:74 | navigation |
 | tui-overlay-participant-details | Interactive overlay participant_details | crates/squad-tui/src/app.rs:101 | slice-d:palette-actions |
 | tui-overlay-quit-confirmation | Interactive overlay quit_confirmation | crates/squad-tui/src/app.rs:103 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
-| tui-overlay-recovery-menu-view | Interactive overlay recovery_menu_view | crates/squad-tui/src/app.rs:57 | GAP |
+| tui-overlay-recovery-menu-view | Interactive overlay recovery_menu_view | crates/squad-tui/src/app.rs:57 | slice-d:model-price |
 | tui-overlay-search-open | Interactive overlay search_open | crates/squad-tui/src/app.rs:129 | slice-d:overlays |
 | tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:76 | navigation |
 | tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:123 | slice-c:stop-reply |
@@ -599,8 +599,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-recovery-membercount | Dead-end recovery MemberCount | crates/squad-tui/src/help/mod.rs:117 | slice-d:input-recovery |
 | tui-recovery-missingkey | Dead-end recovery MissingKey | crates/squad-tui/src/help/mod.rs:117 | GAP — reference:screens.rs missing_key screen is retained without a live producer; missing configuration routes through the tested setup.key wizard. |
 | tui-recovery-modelpicker | Dead-end recovery ModelPicker | crates/squad-tui/src/help/mod.rs:117 | kit:setup-all-fail |
-| tui-recovery-modelselection | Dead-end recovery ModelSelection | crates/squad-tui/src/help/mod.rs:117 | GAP — reference:The current readiness journeys prove cached readiness refusal, but do not establish the COST_UNKNOWN/model-selection error producer. |
-| tui-recovery-nojudge | Dead-end recovery NoJudge | crates/squad-tui/src/help/mod.rs:117 | GAP — reference:No journey yet proves MODEL_UNAVAILABLE with a contest id and restores a judge through to a saved result. |
+| tui-recovery-modelselection | Dead-end recovery ModelSelection | crates/squad-tui/src/help/mod.rs:117 | slice-d:model-price |
+| tui-recovery-nojudge | Dead-end recovery NoJudge | crates/squad-tui/src/help/mod.rs:117 | slice-d:no-judge |
 | tui-recovery-offlinemember | Dead-end recovery OfflineMember | crates/squad-tui/src/help/mod.rs:117 | GAP — reference:Startup timeout is exercised, but no journey yet proves an offline member recovery through to a saved result. |
 | tui-recovery-pingfailure | Dead-end recovery PingFailure | crates/squad-tui/src/help/mod.rs:117 | slice-a:modelcheck |
 | tui-recovery-provider | Dead-end recovery Provider | crates/squad-tui/src/help/mod.rs:117 | failure:network |
