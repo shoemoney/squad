@@ -4,10 +4,12 @@
   "events": {
     "bridge_link_down": "19:58:15 UTC",
     "restart_failed_bridge_missing": "20:11:33 UTC",
-    "bridge_restored_operational": "20:13:12 UTC"
+    "bridge_restored_operational": "20:13:12 UTC",
+    "second_bridge_deletion": "20:25:53 UTC",
+    "live_bridge_and_veth_repaired": "20:30 UTC"
   },
   "cause_confirmed": "Host docker0 bridge missing while runner container/listener survived.",
-  "deletion_initiator": "unknown; load causality not established",
+  "deletion_initiator": "Both deletions coincide with auxiliary dockerd launches from the ARM64 worktree in the host network namespace: 19:58:13 UTC r2 and 20:25:53 UTC r3, both --bridge none. Journal commands and interface transitions identify the operational trigger; no load/OOM causality established.",
   "container_oom_kills_observed": 0,
   "fix": "Restore only Docker-recorded default bridge, gateway and MTU, then start the same idle runner container after all assigned jobs were terminal. No Docker daemon restart or runner re-registration.",
   "restart_policies": {
@@ -98,5 +100,6 @@
     "failed_job_rerun_attempt": "HTTP403: This workflow is already running",
     "next": "retry failed jobs after current healthy jobs complete",
     "separate_macos_failure": "preflight/xz: missing prerequisite was accepted"
-  }
+  },
+  "recurrence_fix": "Recreate recorded docker0 and reattach existing vethdf0176b without stopping active release job. Container HTTPS200 and GitHub runner online confirmed. Auxiliary Docker owner notified through coordinator to isolate network namespace; persistent owner-side fix pending."
 }
