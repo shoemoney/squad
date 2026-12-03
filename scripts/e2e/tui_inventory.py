@@ -121,11 +121,34 @@ def inventory():
     chain='pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves'
     for identifier in ('result-action-blowup','result-action-patch','result-action-nancy','result-action-prd','result-action-read','state-decision-admission','state-decision-ready','state-reader-ready'):
         rows['tui-'+identifier]['test']=chain
+    path='crates/squad-tui/src/help/mod.rs'; text=source(path)
+    declaration=re.search(r'dead_ends! \{([^}]+)\}',text)
+    for name in re.findall(r'\b[A-Z]\w*',declaration[1]):
+        add('recovery-'+slug(name),'Dead-end recovery '+name,path,declaration.start())
+    for name,test in [('ContextRefusal','pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd'),('CapRefusal','pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop'),('RateLimit','failure:rate'),('Provider','failure:network'),('InvalidOutput','kit:malformed')]:
+        rows['tui-recovery-'+slug(name)]['test']=test
+    path='crates/squad-tui/src/app.rs'; text=source(path)
+    for name in ('palette','session_picker','completion_open','action_menu','help','export_path','stop_confirmation','transient','debug_open','search_open','participant_details','quit_confirmation','recovery_menu_view'):
+        add('overlay-'+name.replace('_','-'),'Interactive overlay '+name,path,text.index('pub '+name+':'))
+    for name,test in [('palette','navigation'),('session-picker','navigation'),('help','mode:tournament'),('export-path','mode:tournament')]:
+        rows['tui-overlay-'+name]['test']=test
+    for stage in ('tournament','attack','patch','nancy','prd'):
+        add('chain-resume-'+stage,'Quit and resume guided chain at '+stage,'crates/squad-tui/src/plan_chain.rs')
+    rows['tui-chain-resume-nancy']['test']='pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop'
+    rows['tui-chain-resume-prd']['test']='pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume'
+    add('reader-controls','Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip','scripts/e2e/tui.py',source('scripts/e2e/tui.py').index("if self.case=='reader':\n                assert"),'reader-controls')
+    for identifier in ('down','up','pgdn','pgup','home','end','g','resultdetails'):
+        rows['tui-hint-resultreader-'+identifier]['test']='reader-controls'
+    for identifier in ('f1','esc'):
+        rows['tui-hint-resultreader-'+identifier]['test']='mode:tournament'
+    for identifier in ('down','up','enter','f1'):
+        rows['tui-hint-themepicker-'+identifier]['test']='themes'
+    rows['tui-hint-themepicker-esc']['test']='navigation'
     return sorted(rows.values(),key=lambda r:r['id'])
 
 def lock():
     paths=list((ROOT/'crates/squad-tui/src').rglob('*.rs'))
-    paths += [ROOT/p for p in ['crates/squad-protocol/src/parser/parser.rs','crates/squad-cli/src/wizard.rs','crates/squad-cli/src/setup.rs'] if (ROOT/p).exists()]
+    paths += [ROOT/p for p in ['crates/squad-protocol/src/parser/parser.rs','crates/squad-cli/src/wizard.rs','crates/squad-cli/src/onboarding.rs','crates/squad-cli/src/models.rs','crates/squad-cli/src/cli.rs','crates/squad-cli/src/sessions.rs','crates/squad-cli/src/main.rs','crates/squad-cli/src/lib.rs'] if (ROOT/p).exists()]
     return {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 def document(rows):
