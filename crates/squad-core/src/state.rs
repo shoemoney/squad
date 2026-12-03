@@ -201,13 +201,7 @@ pub fn snapshot(
         })?
         .map(|row| {
             let (nick, role, order, requested, resolved, length, pricing, at) = row?;
-            let length = saved_count(length, "model context length")?;
-            if length == 0 {
-                return Err(StoreError::Domain(
-                    ErrorCode::INVALID_REFERENCE,
-                    "Saved model context length must be positive",
-                ));
-            }
+            let length = saved_context_length(length)?;
             Ok(Model {
                 nick: if role == "judge" {
                     Actor::Judge
@@ -429,6 +423,17 @@ pub(crate) fn saved_count(value: i64, field: &str) -> Result<u64> {
             format!("Saved {field} must be nonnegative"),
         )
     })
+}
+
+pub(crate) fn saved_context_length(value: i64) -> Result<u64> {
+    let length = saved_count(value, "model context length")?;
+    if length == 0 {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved model context length must be positive",
+        ));
+    }
+    Ok(length)
 }
 
 #[cfg(test)]

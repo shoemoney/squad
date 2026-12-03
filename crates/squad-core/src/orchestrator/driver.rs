@@ -517,7 +517,7 @@ impl Router {
                 let (length,pricing,supported):(i64,String,String)=db.query_row("SELECT context_length,pricing_json,supported_params_json FROM catalog WHERE slug=?",[binding.model.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
                 let pricing:serde_json::Value=serde_json::from_str(&pricing)?;
                 let prices=squad_store::accounting::CatalogPrices::for_model(binding.model.as_str(), &pricing, &serde_json::from_str::<Vec<String>>(&supported)?)?;
-                Ok(FrozenModel{nick:MemberNick::new(nick).ok(),resolved_slug:binding.model.to_string(),context_tokens:length as u64,fixed_usd_per_call:prices.fixed,input_usd_per_million:prices.prompt*1e6,output_usd_per_million:prices.completion*1e6,reasoning_tokens:match binding.effort{ReasoningEffort::Low=>constants::REASONING_LOW_TOKENS,ReasoningEffort::Medium=>constants::REASONING_MEDIUM_TOKENS,ReasoningEffort::High=>constants::REASONING_HIGH_TOKENS},reasoning_effort:Some(binding.effort)})
+                Ok(FrozenModel{nick:MemberNick::new(nick).ok(),resolved_slug:binding.model.to_string(),context_tokens:crate::state::saved_context_length(length)?,fixed_usd_per_call:prices.fixed,input_usd_per_million:prices.prompt*1e6,output_usd_per_million:prices.completion*1e6,reasoning_tokens:match binding.effort{ReasoningEffort::Low=>constants::REASONING_LOW_TOKENS,ReasoningEffort::Medium=>constants::REASONING_MEDIUM_TOKENS,ReasoningEffort::High=>constants::REASONING_HIGH_TOKENS},reasoning_effort:Some(binding.effort)})
             };
             let members=[freeze_model(state.debaters[0].as_str())?,freeze_model(state.debaters[1].as_str())?];
             let (judge,warning)=if judge_requested {
@@ -533,8 +533,8 @@ impl Router {
             let hashes = pack.composition_hashes().map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
             let mut plan=DebatePlan{preflight:DebatePreflight{judge_only:prior.is_some(),debate_id:id,plan_id:PlanId::new(),expires_at:squad_protocol::clock::now(),estimate:DebateEstimate{estimated_usd:0.,reserved_usd:0.,remaining_usd:0.,model_calls:0},judge_model:judge.as_ref().map(|j|j.resolved_slug.clone()),warning:warning.map(Text::new).transpose().map_err(|_|StoreError::Unavailable)?,confirmation_required:false,debaters:state.debaters.clone(),rounds:state.total_rounds,judge_requested,opening_round_required:sources.solutions.is_none()},sources,members,judge,prompts:FrozenPrompts{pack_version:pack.version().into(),composition_hashes:hashes,turn_words:config.prompts.limits.turn_words,final_turn_words:config.prompts.limits.final_turn_words},script_version:"debate-v1".into(),calls:vec![],prior_terminal:prior};
             let mut bounds=[0;2];
-            for (i,n) in state.debaters.iter().enumerate(){let size:i64=db.query_row("SELECT COALESCE(SUM(length(content)),0) FROM history WHERE context_id=?",[n.as_str()],|r|r.get(0))?;bounds[i]=size as u64+plan.sources.topic.len() as u64+plan.sources.instruction.len() as u64+4096;}
-            let judge_bound=plan.sources.topic.len() as u64+8192;
+            for (i,n) in state.debaters.iter().enumerate(){let size:i64=db.query_row("SELECT COALESCE(SUM(length(content)),0) FROM history WHERE context_id=?",[n.as_str()],|r|r.get(0))?;bounds[i]=crate::state::saved_count(size, "history byte count")?.saturating_add(plan.sources.topic.len() as u64).saturating_add(plan.sources.instruction.len() as u64).saturating_add(4096);}
+            let judge_bound=(plan.sources.topic.len() as u64).saturating_add(8192);
             preflight::freeze(&mut plan,preflight::ContextBounds{members:bounds,judge:judge_bound},f64::MAX,config.budget.debate_confirm_usd,squad_protocol::clock::now()).map_err(policy)?;
             let tx=db.transaction()?;
             let mut encoded_plan = serde_json::to_value(&plan)?;

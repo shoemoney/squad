@@ -14,6 +14,26 @@ pub fn invalid() -> StoreError {
         "Invalid census transition",
     )
 }
+fn lens_assignment(map: &serde_json::Value, target: &str, participants: usize) -> Result<usize> {
+    let invalid_assignment = |message: String| {
+        StoreError::DomainOwned(
+            ErrorCode::INVALID_REFERENCE,
+            format!("Saved Census lens assignment is invalid: {message}"),
+        )
+    };
+    let assignments = map
+        .get("assignments")
+        .ok_or_else(|| invalid_assignment("missing assignments".into()))?;
+    let index = validation::usize_field(assignments, target, None)
+        .map_err(|error| invalid_assignment(error.to_string()))?;
+    if index >= participants {
+        return Err(invalid_assignment(
+            "index is outside the participant roster".into(),
+        ));
+    }
+    Ok(index)
+}
+
 pub fn push(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,
@@ -1180,9 +1200,7 @@ fn allocate(
                 let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='census.lenses'",[state.contest_id.to_string()],|r|r.get(0))?;
                 let map: serde_json::Value = serde_json::from_str(&raw)?;
                 let lens = script::lens(
-                    map["assignments"][target.to_string()]
-                        .as_u64()
-                        .ok_or_else(invalid)? as usize,
+                    lens_assignment(&map, &target.to_string(), setup.participants.len())?,
                     state.pass,
                 );
                 serde_json::json!({"plan":script::blind_text(plan.text.as_str(),setup),"planVersion":plan.version,"lens":lens})
@@ -1492,6 +1510,32 @@ pub(crate) fn replace_work(
 #[cfg(test)]
 mod continuation_bounds_tests {
     use super::*;
+    #[test]
+    fn corrupted_lens_maps_refuse_bad_indexes_and_shapes() {
+        for value in [
+            serde_json::json!(null),
+            serde_json::json!({}),
+            serde_json::json!({"assignments":[]}),
+            serde_json::json!({"assignments":{"a":null}}),
+            serde_json::json!({"assignments":{"a":"0"}}),
+            serde_json::json!({"assignments":{"a":-1}}),
+            serde_json::json!({"assignments":{"a":3}}),
+            serde_json::json!({"assignments":{"a":u64::MAX}}),
+        ] {
+            let error = lens_assignment(&value, "a", 3).unwrap_err();
+            assert_eq!(error.domain_code(), Some(ErrorCode::INVALID_REFERENCE));
+            assert!(
+                error.to_string().contains("Saved Census lens assignment"),
+                "{error}"
+            );
+        }
+        for index in [0, 2] {
+            assert_eq!(
+                lens_assignment(&serde_json::json!({"assignments":{"a":index}}), "a", 3).unwrap(),
+                index
+            );
+        }
+    }
     #[test]
     fn contradictory_saved_pass_counts_refuse_continuation_before_writes() {
         let mut db = Connection::open_in_memory().unwrap();

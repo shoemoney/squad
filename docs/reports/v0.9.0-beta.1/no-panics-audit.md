@@ -1,6 +1,6 @@
 # Non-screen panic hardening
 
-Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e` `409a17cc` and `32708bc0` were merged before the workspace gates. Screen code and the wizard were left to their owners.
+Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e`, `409a17cc` and `32708bc0` were merged before the workspace gates. Screen code and the wizard were left to their owners.
 
 ## Status
 
@@ -51,6 +51,8 @@ At source snapshot `b7090f29`, the broader reproducible AST scan records 3,954 c
 
 - Check session-recency timestamp increments before metadata writes, reject invalid/overflowing retained usage totals with `COST_UNKNOWN`, saturate unknown-cost display counts, and check rate-limit wait extensions before updating monotonic deadlines.
 
+- Decode saved Census lens assignments as checked, roster-bounded indexes; reject malformed map shapes and types. Frozen debate model contexts now share the signed/positive row validator, and history bounds use saturating additions.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -62,6 +64,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- The saved lens/context checkpoint passed workspace Clippy, three saved-count/snapshot tests, both Census continuation/map decoder tests, 12 Census workflows, four contest-engine tests and 23 debate-router tests.
 
 - Integration `32708bc0` merged cleanly through `b7090f29`; formatting, workspace Clippy and all six worker tests passed. Protected screen paths remain unchanged relative to integration.
 - Admission roster caps passed Clippy, all 11 Forge and five Decide workflows. One tournament case exceeded its unchanged 15-second deadline during the initial 30-case run; it passed alone in 3.91 seconds. The timezone resolver now caches parsing for one second, removing per-clock-read file parsing while retaining immediate TZ-value changes and correct timestamp/DST projection. All four clock/cache tests and the complete 30-case tournament suite then passed with the same eight test threads and deadlines.
