@@ -140,9 +140,11 @@ def streams():
         if sampler:sampler.wait()
         assert finals()-original==160, 'fixture roster must complete exactly eight replies per wave'
         with sqlite3.connect(dbpath) as db:
-            attempts=db.execute('SELECT started_at,ended_at,target FROM attempts').fetchall()
+            attempts=db.execute('SELECT started_at,ended_at,target,attempt FROM attempts').fetchall()
+        assert len(attempts)==160, 'overlap proof requires one attempt per durable reply'
         edges=[]
-        for begin,end,member in attempts:
+        for begin,end,member,attempt in attempts:
+            assert attempt==1, 'a retried wave does not prove continuous eight-attempt overlap'
             assert end is not None
             edges.extend([(datetime.fromisoformat(begin),1),(datetime.fromisoformat(end),-1)])
         active=peak=0
