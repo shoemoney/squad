@@ -202,12 +202,12 @@ class Verification:
         self.data['checks'][name] = dict(status=status, detail=str(detail))
         print(f'{name}: {status}: {detail}', flush=True)
 
-    def run(self, cmd, log, env=None, cwd=None, timeout=180, append=False):
+    def run(self, cmd, log, env=None, cwd=None, timeout=180, append=False, umask=-1):
         with open(self.report / log, 'a' if append else 'w') as f:
             f.write('$ ' + ' '.join(map(str, cmd)) + '\n')
             f.flush()
             proc = sp.Popen(list(map(str, cmd)), stdout=f, stderr=sp.STDOUT,
-                            cwd=cwd or self.cwd, env=env or self.env, start_new_session=True)
+                            cwd=cwd or self.cwd, env=env or self.env, start_new_session=True, umask=umask)
             try:
                 return proc.wait(timeout=timeout)
             except BaseException:
@@ -242,7 +242,7 @@ class Verification:
             ref = 'origin/' + branch if rehearsal else self.args.tag
             tree = self.work / ('source-' + name)
             if self.run(['git', '-C', ROOT, 'worktree', 'add', '--detach', tree, ref],
-                        'sources.log', env=self.netenv, append=True):
+                        'sources.log', env=self.netenv, append=True, umask=0o022):
                 raise RuntimeError('could not prepare ' + ref)
             self.trees.append(tree)
             sha = sp.check_output(['git', '-C', tree, 'rev-parse', 'HEAD'], text=True).strip()

@@ -3,6 +3,8 @@
 import contextlib
 import io
 import json
+import os
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -20,6 +22,21 @@ class Contract(unittest.TestCase):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
                 verify.arguments(argv)
             self.assertEqual(raised.exception.code, 2)
+
+    def test_source_checkout_umask_preserves_fingerprint_without_exposing_home(self):
+        with tempfile.TemporaryDirectory() as directory:
+            controller = verify.Verification.__new__(verify.Verification)
+            controller.cwd = controller.report = Path(directory)
+            controller.env = {'PATH': verify.FACTORY}
+            previous = os.umask(0o077)
+            try:
+                command = [sys.executable, '-c',
+                           "import os; os.close(os.open('executable', os.O_CREAT | os.O_WRONLY, 0o777))"]
+                self.assertEqual(controller.run(command, 'checkout.log', umask=0o022), 0)
+                self.assertEqual((Path(directory) / 'executable').stat().st_mode & 0o111, 0o111)
+                self.assertEqual(os.umask(0o077), 0o077)
+            finally:
+                os.umask(previous)
 
     def test_missing_rows_and_expected_failures_never_pass(self):
         raw = {'features': [{'id': 'one', 'status': 'PASS'}, {'id': 'two', 'status': 'XFAIL'}]}
