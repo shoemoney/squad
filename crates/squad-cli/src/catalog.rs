@@ -268,6 +268,17 @@ pub async fn prove(
     ids: &[String],
     max_usd: Option<f64>,
 ) -> Result<String, String> {
+    prove_with_progress(config, free, cheap, ids, max_usd, true).await
+}
+
+pub async fn prove_with_progress(
+    config: &squad_protocol::config::SquadConfig,
+    free: bool,
+    cheap: bool,
+    ids: &[String],
+    max_usd: Option<f64>,
+    progress: bool,
+) -> Result<String, String> {
     use squad_agents::readiness::{INPUT_TOKENS, Probe, TOKENS};
     if max_usd.is_some_and(|v| !v.is_finite() || v < 0.0) {
         return Err("--max-usd must be a finite nonnegative amount. Retry with a budget, use --free, or leave with Ctrl+C.".into());
@@ -323,7 +334,9 @@ pub async fn prove(
             );
             continue;
         }
-        eprintln!("Checking ballot, attack, ruling and revise: {}", model.id);
+        if progress {
+            eprintln!("Checking ballot, attack, ruling and revise: {}", model.id);
+        }
         let mut passed = [false; 4];
         let mut stop_after_model = false;
         for (index, probe) in Probe::ALL.into_iter().enumerate() {

@@ -185,13 +185,13 @@ async fn execute<R: RoomApi>(
             _ => {}
         }
     }
-    let is_help = matches!(
-        &parsed,
-        ParsedInput::Slash {
-            action: SlashAction::Help,
-            ..
-        }
-    );
+    let local_command = match &parsed {
+        ParsedInput::Slash { raw, .. } => raw
+            .split_whitespace()
+            .next()
+            .map(|name| name.trim_start_matches('/').to_owned()),
+        _ => None,
+    };
     let mut request = match Request::from_parsed_with_context(id, parsed, &meta, &context, args.yes)
     {
         Ok(request) => request,
@@ -235,8 +235,10 @@ async fn execute<R: RoomApi>(
                 return Ok(crate::explain::exit_code(error.code));
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
-                if output.json && is_help {
-                    output.record(json!({"type":"command.result","requestId":id,"result":{"command":"help","text":text}})).map_err(io_error)?;
+                if output.json
+                    && let Some(command) = &local_command
+                {
+                    output.record(json!({"type":"command.result","requestId":id,"result":{"command":command,"text":text}})).map_err(io_error)?;
                 } else if output.json {
                     return Err(RoomError {
                         code: ErrorCode::INVALID_ENVELOPE,

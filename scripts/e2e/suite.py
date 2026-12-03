@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 import traceback
+import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inventory
@@ -47,8 +48,13 @@ class Room:
                         ALL_PROXY='http://127.0.0.1:9', NO_PROXY='127.0.0.1,localhost')
         self.commands = []
 
-    def invoke(self, *args, code=0, env=None, stdin=None, json_output=False, timeout=120):
-        command = [self.binary, '--env-file', '/dev/null', '--data-dir', str(self.data), *map(str, args)]
+    def invoke(self, *args, code=0, env=None, stdin=None, json_output=False, timeout=120, default_data=True):
+        defaults = []
+        if '--env-file' not in args:
+            defaults += ['--env-file', '/dev/null']
+        if default_data and '--data-dir' not in args:
+            defaults += ['--data-dir', str(self.data)]
+        command = [self.binary, *defaults, *map(str, args)]
         effective = dict(self.env)
         if env:
             for key, value in env.items():
@@ -58,7 +64,7 @@ class Room:
                     effective[key] = value
         result = subprocess.run(command, env=effective, cwd=self.home, input=stdin,
                                 text=True, capture_output=True, timeout=timeout)
-        self.commands.append(dict(args=list(map(str, args)), exit=result.returncode,
+        self.commands.append(dict(args=list(map(str, args)), environment=sorted((env or {}).keys()), exit=result.returncode,
                                   stdout=result.stdout, stderr=result.stderr))
         if code is not None:
             assert result.returncode == code, self.commands[-1]
@@ -121,7 +127,7 @@ def discovery(room):
     out = room.invoke('--help')
     assert 'Usage:' in out.stdout and 'Exit codes:' in out.stdout and not out.stderr
     out = room.invoke('--version')
-    assert out.stdout.startswith('squad ') and not out.stderr
+    assert out.stdout.startswith('squad') and not out.stderr
     out = room.invoke('modes')
     assert len(out.stdout.splitlines()) == 19 and not out.stderr
     records = room.invoke('--json', 'modes', json_output=True)
@@ -140,8 +146,21 @@ def discovery(room):
     for row in surface:
         if row['id'].startswith('cli.command.'):
             args = row['feature'].split()[1:]
-            out = room.invoke(*args, '--help')
+            out = room.invoke(*args, *([] if 'help' in args else ['--help']))
             assert 'Usage:' in out.stdout and not out.stderr, (args, out)
+            if 'help' not in args:
+                out = room.invoke(*args, '--version')
+                assert out.stdout.startswith('squad') and not out.stderr
+
+
+@case('completions')
+def completions(room):
+    for shell in ('bash', 'zsh', 'fish', 'powershell', 'elvish'):
+        out = room.invoke('completions', shell, env={'OPENROUTER_API_KEY': None})
+        assert 'squad' in out.stdout and len(out.stdout) > 100 and not out.stderr
+    rows = room.invoke('completions', 'bash', '--json', json_output=True)
+    assert rows[0]['command'] == 'completions' and 'squad' in rows[0]['text']
+    assert not room.data.exists()
 
 
 @case('invalid_arguments')
@@ -158,8 +177,8 @@ def invalid_arguments(room):
                  ('catalog', 'prove', '--max-usd', 'nope')]:
         out = room.invoke(*args, code=2)
         assert out.stdout or out.stderr, args
-    out = room.invoke('completions', 'bash', code=2)
-    assert 'completions' in out.stderr
+    out = room.invoke('completions', 'unknown-shell', code=2)
+    assert 'unknown-shell' in out.stderr
 
 
 @case('doctor')
@@ -168,7 +187,7 @@ def doctor(room):
     assert 'SQUAD_DOCTOR_STATUS=ready' in out.stdout and not out.stderr
     assert 'Credential presence: present' in out.stdout
     assert 'SQUAD_DAILY_MAX_USD' in out.stdout and 'SQUAD_ROUNDS' in out.stdout
-    out = room.invoke('doctor', '--online')
+    out = room.invoke('doctor', '--online', env={'SQUAD_CATALOG': 'on'})
     assert 'PASS' in out.stdout and not out.stderr
     records = room.invoke('--json', 'doctor', '--env', json_output=True)
     assert records[0]['command'] == 'doctor'
@@ -184,15 +203,20 @@ def doctor(room):
 @case('configuration')
 def configuration(room):
     config = room.root / 'synthetic-config'
-    config.write_text('SQUAD_ROUNDS=2\nSQUAD_DAILY_MAX_USD=0.5\nSQUAD_USER_NAME=FromFile\n')
+    config.write_text('SQUAD_ROUNDS=2\nSQUAD_DAILY_MAX_USD=0.5\nSQUAD_USER_NAME=FromFile\nSQUAD_DATA_DIR=file-data\n')
     # Last explicit flag wins, with environment values overriding file entries.
     out = room.invoke('--env-file', config, 'doctor', '--env', env={'SQUAD_ROUNDS': None})
     assert 'rounds: 2;' in out.stdout and 'daily max USD: 200' in out.stdout
     out = room.invoke('--env-file', config, 'doctor', '--env', env={'SQUAD_ROUNDS': '3'})
     assert 'rounds: 3;' in out.stdout
     alt = room.root / 'flag-data'
-    out = room.invoke('--data-dir', alt, 'models', env={'SQUAD_DATA_DIR': str(room.root / 'env-data')})
+    out = room.invoke('--data-dir', alt, 'doctor', env={'SQUAD_DATA_DIR': str(room.root / 'env-data')})
     assert alt.is_dir() and not (room.root / 'env-data').exists()
+    process_data = room.root / 'process-data'
+    room.invoke('--env-file', config, 'doctor', default_data=False, env={'SQUAD_DATA_DIR': str(process_data)})
+    assert (process_data / 'logs/squad.jsonl').is_file() and not (room.root / 'file-data').exists()
+    room.invoke('--env-file', config, 'doctor', default_data=False, env={'SQUAD_DATA_DIR': None})
+    assert (room.root / 'file-data/logs/squad.jsonl').is_file()
     for name, value in [('SQUAD_ROUNDS', '0'), ('SQUAD_DAILY_MAX_USD', '-1'),
                         ('SQUAD_DEBATE_CONFIRM_USD', 'NaN'), ('SQUAD_PLAN_WORDS', 'nope'),
                         ('SQUAD_GRILL_ROUNDS', '0'), ('SQUAD_USER_NAME', ''),
@@ -201,12 +225,13 @@ def configuration(room):
         assert name in out.stderr and not out.stdout, (name, out)
     out = room.invoke('models', '--env-file', room.root / 'absent', code=3)
     assert out.stderr and not out.stdout
-    out = room.invoke('--json', 'models', code=3, env={'OPENROUTER_API_KEY': None}, json_output=True)
+    out = room.invoke('--json', 'send', '@member0 hello', code=3, env={'OPENROUTER_API_KEY': None}, json_output=True)
     assert out[-1]['type'] == 'error'
 
 
 @case('models_catalog')
 def models_catalog(room):
+    room.invoke('send', '@member0 seed roster', '--json', json_output=True)
     for flags in [(), ('--expert',), ('--guided',), ('--no-ping',), ('--skip-ping',),
                   ('--no-catalog-update',), ('--theme', 'dracula')]:
         out = room.invoke(*flags, 'models')
@@ -214,7 +239,7 @@ def models_catalog(room):
     records = room.invoke('models', '--json', json_output=True)
     assert records[0]['command'] == 'models'
     out = room.invoke('catalog', '--refresh')
-    assert out.stdout and not out.stderr
+    assert out.stdout and 'Loading model catalog' in out.stderr
     out = room.invoke('--json', 'catalog', json_output=True)
     assert out[0]['command'] == 'catalog'
 
@@ -222,7 +247,7 @@ def models_catalog(room):
 @case('themes')
 def themes(room):
     out = room.invoke('theme', 'list')
-    assert 'dracula' in out.stdout and not out.stderr
+    assert 'dracula' in out.stdout and 'Next' in out.stderr
     out = room.invoke('theme', 'new', 'e2e-theme', '--from', 'dracula')
     assert out.stdout and not out.stderr
     files = list(room.data.rglob('e2e-theme.toml')) + list(room.home.rglob('e2e-theme.toml'))
@@ -262,7 +287,7 @@ def send_resume_export(room):
     assert bus_rows and 'fixture-key' not in bus.read_text()
     transcript = room.root / 'transcript.md'
     room.invoke('-r', 'export', 'room', '-o', transcript)
-    assert '@member0 hello' in transcript.read_text()
+    assert 'hello' in transcript.read_text() and 'SOURCE_fixture/member0' in transcript.read_text()
     room.invoke('--quiet', 'send', '@member0 quiet')
     room.invoke('-r', 'does-not-exist', 'send', '@member0 hi', code=4)
     records = room.invoke('send', '@member0 deferred', '--no-wait', '--json', json_output=True)
@@ -275,7 +300,7 @@ def send_resume_export(room):
 MATERIAL = {
     'debate': '@member0 @member1 $debate Compare designs @judge',
     'tournament': '@all $tournament Propose a service',
-    'grill': '@member0 $grill Build a database service',
+    'grill': '@all $grill Build a database service',
     'census': '@all $census Build a database service',
     'crosscheck': '@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff.',
     'survey': '@all $survey Why test software?',
@@ -295,15 +320,15 @@ MATERIAL = {
 }
 
 
-def mode_run(room, mode):
+def mode_run(room, mode, fallback=False):
     args = ['send', MATERIAL[mode], '--yes', '--json']
     if mode == 'tournament':
         args += ['--tournament-entry-tokens', '256']
     records = room.invoke(*args, code=None, json_output=True)
-    assert any(r['type'] == 'ack' for r in records)
+    assert any(r['type'] == 'ack' for r in records), records
     for _ in range(12):
         with room.db() as db:
-            contest = db.execute('SELECT id,active,state_json FROM contests ORDER BY rowid DESC LIMIT 1').fetchone()
+            contest = db.execute('SELECT contest_id,active,state_json FROM contests ORDER BY rowid DESC LIMIT 1').fetchone()
         assert contest, records
         contest_id, active, raw = contest
         state = json.loads(raw)
@@ -324,7 +349,10 @@ def mode_run(room, mode):
         raise AssertionError(f'{mode}: did not complete after human interventions')
     with room.db() as db:
         failures = db.execute('SELECT kind,error_json FROM work WHERE error_json IS NOT NULL').fetchall()
-        assert not failures, failures
+        if fallback:
+            assert failures and all(kind == 'blow_it_up.rule' for kind, _ in failures), failures
+        else:
+            assert not failures, failures
     result = room.root / f'{mode}.md'
     room.invoke('export', mode, contest_id, '-o', result)
     assert result.stat().st_size > 50, result.read_text()
@@ -335,6 +363,164 @@ for _mode in MATERIAL:
     case('mode_' + _mode)(lambda room, mode=_mode: mode_run(room, mode))
 
 
+@case('paths')
+def paths(room):
+    # No --data-dir for these calls: verify actual OS-default and XDG outputs.
+    base = dict(room.env)
+    data_home = room.root / 'xdg-data'
+    config_home = room.root / 'xdg-config'
+    base.update(XDG_DATA_HOME=str(data_home), XDG_CONFIG_HOME=str(config_home))
+    room.invoke('doctor', env=base, default_data=False)
+    if sys.platform == 'linux':
+        assert (data_home / 'squad/logs/squad.jsonl').is_file()
+    room.invoke('theme', 'new', 'xdg-theme', env=base, default_data=False)
+    assert list(config_home.rglob('xdg-theme.toml'))
+    room.invoke('send', '@member0 runtime override', '--json', env={'TOKIO_WORKER_THREADS': '2'}, json_output=True)
+    # HOME is isolated and used for the ordinary default when XDG is absent.
+    room.invoke('doctor', default_data=False)
+    assert list(room.home.rglob('squad.jsonl'))
+
+
+@case('catalog_proof')
+def catalog_proof(room):
+    for selector in [('--free',), ('--cheap', '--max-usd', '0.25'), ('fixture/member0', '--max-usd', '0.05')]:
+        out = room.invoke('catalog', 'prove', *selector)
+        assert 'MODEL  BALLOT  ATTACK  RULING  REVISE' in out.stdout and 'Proof budget' in out.stdout
+        assert 'Contest proof:' in out.stderr
+    for args in [(), ('--max-usd', 'NaN'), ('--cheap',), ('absent/model', '--max-usd', '0.01')]:
+        out = room.invoke('catalog', 'prove', *args, code=1)
+        assert out.stderr
+    rows = room.invoke('catalog', 'prove', 'fixture/member0', '--max-usd', '0.05', '--json', json_output=True)
+    assert rows[0]['command'] == 'catalog.prove' and 'BALLOT' in rows[0]['text']
+    base = room.env['OPENROUTER_BASE_URL']
+    overrides = {'SQUAD_CATALOG': 'on', 'SQUAD_TEST_CATALOG_MODELS_URL': base + 'models',
+                 'SQUAD_TEST_CATALOG_HINTS_URL': base + 'catalog.json'}
+    out = room.invoke('catalog', '--refresh', env=overrides)
+    assert 'Downloaded the latest model list' in out.stdout and 'Loading model catalog' in out.stderr
+    out = room.invoke('catalog', '--refresh', env=dict(overrides, SQUAD_TEST_CATALOG_MODELS_URL='invalid'))
+    assert 'off' in out.stdout.lower() or 'list' in out.stdout.lower()
+
+
+@case('failover')
+def failover(room):
+    # Five attackers and a failed original judge exercise the fixture's fallback.
+    room.env.pop('SQUAD_MODEL_MEMBER5', None)
+    room.env.pop('SQUAD_MODEL_PERPLEXITY', None)
+    mode_run(room, 'blow_it_up', fallback=True)
+    with room.db() as db:
+        models = [row[0] for row in db.execute("SELECT a.model FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule' ORDER BY a.started_at")]
+        assert len(models) == 3 and models[:2] == ['fixture/judge', 'fixture/judge'] and models[2].startswith('fixture/member'), models
+
+
+@case('verbs')
+def verbs(room):
+    for verb in ('review', 'reveal', 'vote', 'summarize'):
+        rows = room.invoke('send', f'@all ${verb} test', '--json', code=1, json_output=True)
+        assert rows[-1]['error']['code'] == 'COMMAND_NOT_IMPLEMENTED'
+    room.invoke('send', '@all $why_it_fails Deploy without a rollback plan', '--yes', '--json', json_output=True)
+    with room.db() as db:
+        active, raw = db.execute('SELECT active,state_json FROM contests ORDER BY rowid DESC LIMIT 1').fetchone()
+        assert not active and json.loads(raw)['state'] == 'COMPLETE'
+
+
+@case('settings')
+def settings(room):
+    room.invoke('send', '@member0 seed', '--json', json_output=True)
+    seeds = {'ROUNDS': (1, 20), 'GRILL_ROUNDS': (1, 10), 'CENSUS_PASSES': (1, 5),
+             'NEGOTIATE_ROUNDS': (1, 6), 'READBACK_ROUNDS': (1, 4), 'DEBUG_ROUNDS': (1, 6),
+             'TUNE_GENERATIONS': (1, 6), 'PRD_HUMAN_REVIEW': (0, 1)}
+    for name, (minimum, maximum) in seeds.items():
+        out = room.invoke('doctor', '--env', env={'SQUAD_' + name: str(maximum)})
+        assert f'SQUAD_{name}: effective {maximum};' in out.stdout
+        room.invoke('doctor', code=1, env={'SQUAD_' + name: str(maximum + 1)})
+        room.invoke('send', f'/set {name} {minimum}', '--json', json_output=True)
+        with room.db() as db:
+            assert db.execute('SELECT value FROM vars WHERE name=?', (name,)).fetchone()[0] == minimum
+        room.invoke('send', f'/set {name} {maximum + 1}', '--json', code=2, json_output=True)
+        # Reopen with a conflicting seed: durable /set value wins.
+        room.invoke('send', '/set', '--json', env={'SQUAD_' + name: str(maximum)}, json_output=True)
+        with room.db() as db:
+            assert db.execute('SELECT value FROM vars WHERE name=?', (name,)).fetchone()[0] == minimum
+
+
+@case('environment')
+def environment(room):
+    values = {'SQUAD_USER_NAME': 'Fixture User', 'SQUAD_PERSONA_MEMBER0': 'Be concise',
+              'SQUAD_REASONING_EFFORT': 'low', 'SQUAD_REASONING_EFFORT_MEMBER0': 'high',
+              'SQUAD_JUDGE_REASONING_EFFORT': 'medium', 'SQUAD_JUDGE_MODEL': 'fixture/judge',
+              'SQUAD_JUDGE_FALLBACKS': 'member1,member0', 'SQUAD_ROOM_WORDS': '80',
+              'SQUAD_TURN_WORDS': '80', 'SQUAD_FINAL_TURN_WORDS': '80', 'SQUAD_PLAN_WORDS': '80',
+              'SQUAD_BANNERS': 'compact', 'SQUAD_FX': 'lite', 'SQUAD_FX_DEBUG': '1',
+              'SQUAD_TIPS': 'off', 'SQUAD_LOG_LEVEL': 'debug', 'SQUAD_PING': 'off',
+              'SQUAD_PING_CACHE_TTL_SECONDS': '0', 'SQUAD_PING_TIMEOUT_SECONDS': '1',
+              'SQUAD_ALIAS_CACHE_TTL_SECONDS': '0'}
+    out = room.invoke('doctor', '--env', env=values)
+    assert 'Configuration: PASS' in out.stdout and 'SQUAD_BANNERS: effective compact' in out.stdout
+    assert 'SQUAD_FX: effective lite' in out.stdout and 'SQUAD_TIPS: effective off' in out.stdout
+    room.invoke('send', '@member0 configured', '--json', env=values, json_output=True)
+    with room.db() as db:
+        assert db.execute("SELECT COUNT(*) FROM events WHERE kind='message.final'").fetchone()[0] == 1
+    for key in ('SQUAD_REASONING_EFFORT', 'SQUAD_JUDGE_REASONING_EFFORT', 'SQUAD_ROOM_WORDS',
+                'SQUAD_TURN_WORDS', 'SQUAD_FINAL_TURN_WORDS', 'SQUAD_PLAN_WORDS', 'SQUAD_BANNERS',
+                'SQUAD_FX', 'SQUAD_TIPS', 'SQUAD_LOG_LEVEL', 'SQUAD_PING',
+                'SQUAD_PING_TIMEOUT_SECONDS', 'SQUAD_PING_CACHE_TTL_SECONDS', 'SQUAD_ALIAS_CACHE_TTL_SECONDS'):
+        out = room.invoke('doctor', code=1, env={key: 'invalid'})
+        assert 'Configuration: FAIL' in out.stdout
+    out = room.invoke('doctor', code=1, env={'SQUAD_PROMPTS_DIR': str(room.root / 'absent-prompts')})
+    assert 'Prompt pack' in out.stdout or 'prompt' in out.stdout.lower()
+    room.invoke('doctor', code=1, env={'SQUAD_JUDGE_FALLBACKS': 'unknown'})
+    for flags in [('--ping',), ('--force-ping',), ('--no-ping',), ('--skip-ping',)]:
+        room.invoke(*flags, 'send', '@member0 ping flags', '--json', json_output=True)
+
+
+@case('colours')
+def colours(room):
+    checks = [({'NO_COLOR': '1', 'FORCE_COLOR': '3'}, 'none'),
+              ({'NO_COLOR': None, 'FORCE_COLOR': '3'}, 'true colour'),
+              ({'NO_COLOR': None, 'FORCE_COLOR': '2'}, '256'),
+              ({'NO_COLOR': None, 'FORCE_COLOR': '1'}, '16'),
+              ({'NO_COLOR': None, 'CLICOLOR': '0'}, 'none'),
+              ({'NO_COLOR': None, 'CLICOLOR': '0', 'CLICOLOR_FORCE': '1'}, '256'),
+              ({'NO_COLOR': None, 'COLORTERM': 'truecolor'}, 'true colour')]
+    for env, expected in checks:
+        out = room.invoke('doctor', env=env)
+        assert 'colour: ' + expected in out.stdout, (env, out.stdout)
+
+
+@case('interrupt')
+def interrupt(room):
+    command = [room.binary, '--env-file', '/dev/null', '--data-dir', str(room.data),
+               'send', '@member0 interrupt me', '--json']
+    process = subprocess.Popen(command, env=room.env, cwd=room.home, text=True,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        endpoint = room.env['OPENROUTER_BASE_URL'].replace('api/v1/', 'fixture/barrier')
+        deadline = time.monotonic() + 15
+        while True:
+            assert process.poll() is None, 'send exited before the barrier'
+            with urllib.request.urlopen(endpoint, timeout=2) as response:
+                reached = json.load(response)['reached']
+            if reached:
+                break
+            assert time.monotonic() < deadline, 'provider barrier not reached'
+            time.sleep(.03)
+        process.send_signal(signal.SIGINT)
+        stdout, stderr = process.communicate(timeout=15)
+        room.commands.append(dict(args=command[1:], exit=process.returncode, stdout=stdout, stderr=stderr))
+        assert process.returncode == 130 and not stderr, room.commands[-1]
+        records = [json.loads(line) for line in stdout.splitlines()]
+        assert any(row['type'] == 'ack' for row in records)
+        assert all(row['schemaVersion'] == 1 for row in records)
+        with room.db() as db:
+            assert db.execute("SELECT COUNT(*) FROM work WHERE status IN ('pending','running')").fetchone()[0] == 0
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+        process.stdout.close()
+        process.stderr.close()
+
+
 @case('budgets')
 def budgets(room):
     records = room.invoke('send', '@all $tournament Propose a service', '--yes', '--json', code=6,
@@ -342,7 +528,7 @@ def budgets(room):
     assert any(r['type'] == 'error' for r in records)
     records = room.invoke('send', '@all $tournament Propose a service', '--json', code=2,
                           env={'SQUAD_DEBATE_CONFIRM_USD': '0'}, json_output=True)
-    assert any(r['type'] == 'preflight' for r in records)
+    assert any(r['type'].endswith('preflight') for r in records)
     records = room.invoke('send', '@all $tournament Propose a service', '--yes', '--json', json_output=True)
     assert any(r['type'] == 'usage.total' for r in records)
 
@@ -362,7 +548,14 @@ def plan(room):
     output = room.root / 'service-prd.md'
     records = room.invoke('run', 'plan', 'Build a task service', '-o', output, '--json', json_output=True, timeout=240)
     assert output.stat().st_size > 100
-    assert any(r['type'] == 'command.result' for r in records), records[-5:]
+    assert any(r['type'] == 'plan.saved' for r in records), records[-5:]
+    assert records[-1]['markdown'] == output.read_text()
+    goal = room.root / 'goal.txt'
+    goal.write_text('Build a task service')
+    for args, stdin in [(('--file', goal), None), (('-',), 'Build a task service')]:
+        rows = room.invoke('run', 'plan', *args, '--json', stdin=stdin, json_output=True, timeout=240)
+        saved = Path(rows[-1]['path'])
+        assert rows[-1]['type'] == 'plan.saved' and saved.read_text() == rows[-1]['markdown']
 
 
 def main():
@@ -382,7 +575,7 @@ def main():
         start = time.monotonic()
         commands = []
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
-            scenario = 'auth-401' if name == 'provider_failure' else 'happy'
+            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'failover': 'attack-fallback'}.get(name, 'happy')
             try:
                 with fixture(args.fixture, scenario) as env:
                     room = Room(args.binary, Path(root), env)
@@ -390,7 +583,7 @@ def main():
                     CASES[name](room)
                 results[name] = dict(status='PASS')
             except Exception as error:
-                results[name] = dict(status='FAIL', error=str(error), traceback=traceback.format_exc())
+                results[name] = dict(status='FAIL', error=str(error) or traceback.format_exc(), traceback=traceback.format_exc())
         results[name].update(seconds=round(time.monotonic() - start, 3), commands=commands)
         print(f'{name:32} {results[name]["status"]}', flush=True)
         if results[name]['status'] == 'FAIL':

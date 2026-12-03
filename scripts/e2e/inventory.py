@@ -28,6 +28,8 @@ def derive():
         identity = row['id']
         if identity.startswith('mode.'):
             path, token = 'crates/squad-protocol/src/contest.rs', '"' + identity[5:] + '"'
+        elif identity.startswith('verb.'):
+            path, token = 'crates/squad-protocol/src/parser/types.rs', '"' + identity.split('.')[-1] + '"'
         elif identity.startswith('setting.'):
             path, token = 'crates/squad-protocol/src/parser/types.rs', 'pub const VARIABLE_INVENTORY'
         elif identity.startswith('tui.slash.'):
@@ -37,22 +39,35 @@ def derive():
         else:
             path, token = 'crates/squad-cli/src/args.rs', 'pub struct Cli'
         row['source'] = location(path, token)
+        if identity == 'cli.command.squad.setup':
+            row['area'] = 'tui'
+        if identity == 'cli.arg.squad.mcp_http':
+            row['area'] = 'mcp-data'
     # Scan production Rust only. Include names in configuration schemas as well
     # as direct std::env reads: config reads from a captured environment map.
     envs = {}
     for path in sorted((ROOT / 'crates').glob('*/src/**/*.rs')):
         relative = str(path.relative_to(ROOT))
+        if 'test' in path.name or path.parts[-3] == 'squad-test-support':
+            continue
         text = path.read_text().split('#[cfg(test)]')[0]
         patterns = [r'"((?:SQUAD_|OPENROUTER_)[A-Z_]+)(?:\{[^"}]+\})?"',
-                    r'(?:var|var_os|get|env)\(\s*"(HOME|PATH|TERM|COLORTERM|COLORFGBG|NO_COLOR|FORCE_COLOR|CLICOLOR|CLICOLOR_FORCE|XDG_CONFIG_HOME|XDG_DATA_HOME|APPDATA|LOCALAPPDATA|EDITOR|VISUAL|LANG|LC_ALL|LC_CTYPE|SSH_TTY|SSH_CONNECTION|TMUX|TERM_PROGRAM)"']
+                    r'(?:var|var_os)\(\s*"([A-Z][A-Z0-9_]+)"',
+                    r'(?:get|env|xdg)\(\s*"(HOME|PATH|TERM|COLORTERM|COLORFGBG|NO_COLOR|FORCE_COLOR|CLICOLOR|CLICOLOR_FORCE|XDG_CONFIG_HOME|XDG_DATA_HOME|APPDATA|LOCALAPPDATA|EDITOR|VISUAL|LANG|LC_ALL|LC_CTYPE|SSH_TTY|SSH_CONNECTION|TMUX|TERM_PROGRAM)"']
         for pattern in patterns:
             for match in re.finditer(pattern, text):
                 name = match[1]
                 if name.endswith('_'):
                     name += '<NICK>'
                 envs.setdefault(name, (relative, match[0]))
+    for row in rows:
+        if row['id'].startswith('setting.'):
+            envs['SQUAD_' + row['id'][8:]] = ('crates/squad-protocol/src/config.rs', 'format!("SQUAD_{}"')
+    envs.pop('SQUAD_<NICK>', None)
     for name, (path, token) in sorted(envs.items()):
         area = 'tui' if '/squad-tui/' in path else 'cli'
+        if name in ('SSH_CONNECTION', 'DISPLAY', 'WAYLAND_DISPLAY'):
+            area = 'tui'
         if '/mcp/' in path:
             area = 'mcp-data'
         rows.append(dict(id='env.' + name, feature=name, area=area, source=location(path, token)))
@@ -62,7 +77,7 @@ def derive():
         rows.append(dict(id='tui.palette.' + re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-'), feature=title, area='tui', source=location(path, 'title: "' + title)))
     # Palette also derives one action per binding/slash/mode/setting.
     for row in list(rows):
-        if row['id'].startswith(('tui.key.', 'tui.slash.', 'mode.', 'setting.')):
+        if row['id'].startswith(('tui.key.', 'tui.slash.', 'mode.', 'verb.', 'setting.')):
             rows.append(dict(id='tui.palette.' + row['id'], feature='Palette: ' + row['feature'], area='tui', source=location(path, 'pub fn from_app')))
     extras = {
         'cli.exit.0': ('Success', 'crates/squad-cli/src/main.rs', 'fn main'),
@@ -78,8 +93,8 @@ def derive():
         'cli.output.text': ('Human text', 'crates/squad-cli/src/output.rs', 'pub struct Output'),
         'cli.resume': ('Resume newest, UUID or unique prefix', 'crates/squad-cli/src/sessions.rs', 'pub fn select'),
         'cli.precedence': ('Flag > process > selected config > default', 'crates/squad-protocol/src/config.rs', 'pub fn data_dir'),
-        'cli.failover': ('Judge fallback after provider failure', 'crates/squad-core/src/lib.rs', ''),
-        'cli.completions': ('Shell completions: absent from current parser', 'crates/squad-cli/src/args.rs', 'pub enum Command'),
+        'cli.failover': ('Judge fallback after provider failure', 'crates/squad-core/src/router/blow_it_up.rs', ''),
+        'cli.completions': ('Generate Bash, Zsh, Fish, PowerShell and Elvish completions', 'crates/squad-cli/src/args.rs', 'pub enum Command'),
         'cli.file.buslog': ('Private JSONL bus diagnostics', 'crates/squad-cli/src/buslog.rs', ''),
         'cli.file.logs': ('logs/squad.jsonl', 'crates/squad-cli/src/logging.rs', 'let logs'),
         'cli.file.theme': ('themes/<name>.toml', 'crates/squad-tui/src/theme.rs', ''),
@@ -96,7 +111,8 @@ def derive():
     path = 'crates/squad-cli/src/doctor.rs'
     text = (ROOT / path).read_text().split('#[cfg(test)]')[0]
     labels = set(re.findall(r'"([A-Z][A-Za-z /-]+): (?:PASS|FAIL|\{)', text))
-    labels.update(['Configuration', 'Credential presence', 'Data directory', 'Diagnostics', 'Model resolution', 'Logging', 'Terminal capabilities', 'Online checks'])
+    labels.update(['Configuration', 'Credential presence', 'Data directory', 'Diagnostics', 'Model resolution', 'Logging', 'Terminal capabilities', 'Online checks', 'OpenRouter reachability', 'OpenRouter key validity', 'Store integrity', 'Daily accounting', 'Model identity', 'Storage', 'CENSUS_PASSES', 'Prompt pack'])
+    labels -= {'Fix', 'Most important next step'}
     for label in sorted(labels):
         rows.append(dict(id='cli.doctor.' + re.sub('[^a-z0-9]+', '-', label.lower()), feature='Doctor: ' + label, area='cli', source=location(path, label)))
     unique = {r['id']: r for r in rows}
@@ -106,11 +122,15 @@ def derive():
 
 def render(rows):
     coverage = json.loads((HERE / 'coverage.json').read_text())
+    identities = {r['id'] for r in rows}
+    assert not coverage.keys() - identities, f'coverage refers to removed features: {coverage.keys() - identities}'
+    from suite import CASES
+    assert not set(coverage.values()) - CASES.keys(), 'coverage names a missing process test'
     lines = ['# End-to-end release feature inventory', '',
              'Generated from the compiled argument parser and registries plus production source reads.',
              'Regenerate: see [runner instructions](../../scripts/e2e/README.md). GAP is never counted as proof.',
              'The process runner reports actual PASS/FAIL/XFAIL/GAP separately from this coverage assignment.',
-             'Shell completions are not implemented in the current parser; that release requirement remains a GAP.', '',
+             'TUI and MCP/data evidence is owned by the linked sibling inventories.', '',
              '| ID | Feature | Defined at | Owner | End-to-end proof |',
              '| --- | --- | --- | --- | --- |']
     for row in rows:
@@ -118,13 +138,16 @@ def render(rows):
         proof = coverage.get(identity)
         if area != 'cli':
             file = 'features-tui.md' if area == 'tui' else 'features-mcp-data.md'
-            proof = f'[{area} owner evidence]({file}#{identity})'
+            proof = f'[{area} owner evidence]({file})'
         elif proof:
             proof = f'`scripts/e2e/suite.py::{proof}`'
         else:
             proof = 'GAP'
         feature = row['feature'].replace('|', '&#124;').replace('\n', ' ')
         source, line = row['source'].rsplit(':', 1)
+        if area != 'cli':
+            lines.append(f'| `{identity}` | — | — | {area} | {proof} |')
+            continue
         lines.append(f'| `{identity}` | {feature} | [{row["source"]}](../../{source}#L{line}) | {area} | {proof} |')
     return '\n'.join(lines) + '\n'
 

@@ -56,7 +56,7 @@
   },
   {
     "area": "cli",
-    "feature": "squad --resume",
+    "feature": "squad --resume / -r",
     "id": "cli.arg.squad.resume"
   },
   {
@@ -91,13 +91,33 @@
   },
   {
     "area": "cli",
-    "feature": "squad --help",
+    "feature": "squad --help / -h",
     "id": "cli.arg.squad.help"
   },
   {
     "area": "cli",
-    "feature": "squad --version",
+    "feature": "squad --version / -V",
     "id": "cli.arg.squad.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions",
+    "id": "cli.command.squad.completions"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell>",
+    "id": "cli.arg.squad.completions.shell"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions --help / -h",
+    "id": "cli.arg.squad.completions.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions --version / -V",
+    "id": "cli.arg.squad.completions.version"
   },
   {
     "area": "cli",
@@ -106,12 +126,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad modes --help",
+    "feature": "squad modes --help / -h",
     "id": "cli.arg.squad.modes.help"
   },
   {
     "area": "cli",
-    "feature": "squad modes --version",
+    "feature": "squad modes --version / -V",
     "id": "cli.arg.squad.modes.version"
   },
   {
@@ -121,12 +141,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad run --help",
+    "feature": "squad run --help / -h",
     "id": "cli.arg.squad.run.help"
   },
   {
     "area": "cli",
-    "feature": "squad run --version",
+    "feature": "squad run --version / -V",
     "id": "cli.arg.squad.run.version"
   },
   {
@@ -146,17 +166,17 @@
   },
   {
     "area": "cli",
-    "feature": "squad run plan --output",
+    "feature": "squad run plan --output / -o",
     "id": "cli.arg.squad.run.plan.output"
   },
   {
     "area": "cli",
-    "feature": "squad run plan --help",
+    "feature": "squad run plan --help / -h",
     "id": "cli.arg.squad.run.plan.help"
   },
   {
     "area": "cli",
-    "feature": "squad run plan --version",
+    "feature": "squad run plan --version / -V",
     "id": "cli.arg.squad.run.plan.version"
   },
   {
@@ -181,12 +201,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad theme --help",
+    "feature": "squad theme --help / -h",
     "id": "cli.arg.squad.theme.help"
   },
   {
     "area": "cli",
-    "feature": "squad theme --version",
+    "feature": "squad theme --version / -V",
     "id": "cli.arg.squad.theme.version"
   },
   {
@@ -196,12 +216,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad theme list --help",
+    "feature": "squad theme list --help / -h",
     "id": "cli.arg.squad.theme.list.help"
   },
   {
     "area": "cli",
-    "feature": "squad theme list --version",
+    "feature": "squad theme list --version / -V",
     "id": "cli.arg.squad.theme.list.version"
   },
   {
@@ -221,12 +241,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad theme new --help",
+    "feature": "squad theme new --help / -h",
     "id": "cli.arg.squad.theme.new.help"
   },
   {
     "area": "cli",
-    "feature": "squad theme new --version",
+    "feature": "squad theme new --version / -V",
     "id": "cli.arg.squad.theme.new.version"
   },
   {
@@ -256,12 +276,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad setup --help",
+    "feature": "squad setup --help / -h",
     "id": "cli.arg.squad.setup.help"
   },
   {
     "area": "cli",
-    "feature": "squad setup --version",
+    "feature": "squad setup --version / -V",
     "id": "cli.arg.squad.setup.version"
   },
   {
@@ -321,12 +341,12 @@
   },
   {
     "area": "mcp-data",
-    "feature": "squad mcp --help",
+    "feature": "squad mcp --help / -h",
     "id": "cli.arg.squad.mcp.help"
   },
   {
     "area": "mcp-data",
-    "feature": "squad mcp --version",
+    "feature": "squad mcp --version / -V",
     "id": "cli.arg.squad.mcp.version"
   },
   {
@@ -371,12 +391,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad send --help",
+    "feature": "squad send --help / -h",
     "id": "cli.arg.squad.send.help"
   },
   {
     "area": "cli",
-    "feature": "squad send --version",
+    "feature": "squad send --version / -V",
     "id": "cli.arg.squad.send.version"
   },
   {
@@ -386,12 +406,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export --help",
+    "feature": "squad export --help / -h",
     "id": "cli.arg.squad.export.help"
   },
   {
     "area": "cli",
-    "feature": "squad export --version",
+    "feature": "squad export --version / -V",
     "id": "cli.arg.squad.export.version"
   },
   {
@@ -401,12 +421,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export room --help",
+    "feature": "squad export room --help / -h",
     "id": "cli.arg.squad.export.room.help"
   },
   {
     "area": "cli",
-    "feature": "squad export room --version",
+    "feature": "squad export room --version / -V",
     "id": "cli.arg.squad.export.room.version"
   },
   {
@@ -421,12 +441,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export debate --help",
+    "feature": "squad export debate --help / -h",
     "id": "cli.arg.squad.export.debate.help"
   },
   {
     "area": "cli",
-    "feature": "squad export debate --version",
+    "feature": "squad export debate --version / -V",
     "id": "cli.arg.squad.export.debate.version"
   },
   {
@@ -441,12 +461,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export grill --help",
+    "feature": "squad export grill --help / -h",
     "id": "cli.arg.squad.export.grill.help"
   },
   {
     "area": "cli",
-    "feature": "squad export grill --version",
+    "feature": "squad export grill --version / -V",
     "id": "cli.arg.squad.export.grill.version"
   },
   {
@@ -461,12 +481,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export tournament --help",
+    "feature": "squad export tournament --help / -h",
     "id": "cli.arg.squad.export.tournament.help"
   },
   {
     "area": "cli",
-    "feature": "squad export tournament --version",
+    "feature": "squad export tournament --version / -V",
     "id": "cli.arg.squad.export.tournament.version"
   },
   {
@@ -481,12 +501,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export census --help",
+    "feature": "squad export census --help / -h",
     "id": "cli.arg.squad.export.census.help"
   },
   {
     "area": "cli",
-    "feature": "squad export census --version",
+    "feature": "squad export census --version / -V",
     "id": "cli.arg.squad.export.census.version"
   },
   {
@@ -501,12 +521,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export crosscheck --help",
+    "feature": "squad export crosscheck --help / -h",
     "id": "cli.arg.squad.export.crosscheck.help"
   },
   {
     "area": "cli",
-    "feature": "squad export crosscheck --version",
+    "feature": "squad export crosscheck --version / -V",
     "id": "cli.arg.squad.export.crosscheck.version"
   },
   {
@@ -521,12 +541,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export survey --help",
+    "feature": "squad export survey --help / -h",
     "id": "cli.arg.squad.export.survey.help"
   },
   {
     "area": "cli",
-    "feature": "squad export survey --version",
+    "feature": "squad export survey --version / -V",
     "id": "cli.arg.squad.export.survey.version"
   },
   {
@@ -541,12 +561,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export probe --help",
+    "feature": "squad export probe --help / -h",
     "id": "cli.arg.squad.export.probe.help"
   },
   {
     "area": "cli",
-    "feature": "squad export probe --version",
+    "feature": "squad export probe --version / -V",
     "id": "cli.arg.squad.export.probe.version"
   },
   {
@@ -561,12 +581,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export forge --help",
+    "feature": "squad export forge --help / -h",
     "id": "cli.arg.squad.export.forge.help"
   },
   {
     "area": "cli",
-    "feature": "squad export forge --version",
+    "feature": "squad export forge --version / -V",
     "id": "cli.arg.squad.export.forge.version"
   },
   {
@@ -581,12 +601,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export tune --help",
+    "feature": "squad export tune --help / -h",
     "id": "cli.arg.squad.export.tune.help"
   },
   {
     "area": "cli",
-    "feature": "squad export tune --version",
+    "feature": "squad export tune --version / -V",
     "id": "cli.arg.squad.export.tune.version"
   },
   {
@@ -601,12 +621,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export bass_ackwards_prd --help",
+    "feature": "squad export bass_ackwards_prd --help / -h",
     "id": "cli.arg.squad.export.bass_ackwards_prd.help"
   },
   {
     "area": "cli",
-    "feature": "squad export bass_ackwards_prd --version",
+    "feature": "squad export bass_ackwards_prd --version / -V",
     "id": "cli.arg.squad.export.bass_ackwards_prd.version"
   },
   {
@@ -621,12 +641,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export forecast --help",
+    "feature": "squad export forecast --help / -h",
     "id": "cli.arg.squad.export.forecast.help"
   },
   {
     "area": "cli",
-    "feature": "squad export forecast --version",
+    "feature": "squad export forecast --version / -V",
     "id": "cli.arg.squad.export.forecast.version"
   },
   {
@@ -641,12 +661,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export decide --help",
+    "feature": "squad export decide --help / -h",
     "id": "cli.arg.squad.export.decide.help"
   },
   {
     "area": "cli",
-    "feature": "squad export decide --version",
+    "feature": "squad export decide --version / -V",
     "id": "cli.arg.squad.export.decide.version"
   },
   {
@@ -661,12 +681,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export negotiate --help",
+    "feature": "squad export negotiate --help / -h",
     "id": "cli.arg.squad.export.negotiate.help"
   },
   {
     "area": "cli",
-    "feature": "squad export negotiate --version",
+    "feature": "squad export negotiate --version / -V",
     "id": "cli.arg.squad.export.negotiate.version"
   },
   {
@@ -681,12 +701,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export blow_it_up --help",
+    "feature": "squad export blow_it_up --help / -h",
     "id": "cli.arg.squad.export.blow_it_up.help"
   },
   {
     "area": "cli",
-    "feature": "squad export blow_it_up --version",
+    "feature": "squad export blow_it_up --version / -V",
     "id": "cli.arg.squad.export.blow_it_up.version"
   },
   {
@@ -701,12 +721,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export negative_nancy --help",
+    "feature": "squad export negative_nancy --help / -h",
     "id": "cli.arg.squad.export.negative_nancy.help"
   },
   {
     "area": "cli",
-    "feature": "squad export negative_nancy --version",
+    "feature": "squad export negative_nancy --version / -V",
     "id": "cli.arg.squad.export.negative_nancy.version"
   },
   {
@@ -721,12 +741,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export readback --help",
+    "feature": "squad export readback --help / -h",
     "id": "cli.arg.squad.export.readback.help"
   },
   {
     "area": "cli",
-    "feature": "squad export readback --version",
+    "feature": "squad export readback --version / -V",
     "id": "cli.arg.squad.export.readback.version"
   },
   {
@@ -741,12 +761,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export debug --help",
+    "feature": "squad export debug --help / -h",
     "id": "cli.arg.squad.export.debug.help"
   },
   {
     "area": "cli",
-    "feature": "squad export debug --version",
+    "feature": "squad export debug --version / -V",
     "id": "cli.arg.squad.export.debug.version"
   },
   {
@@ -761,12 +781,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export trace --help",
+    "feature": "squad export trace --help / -h",
     "id": "cli.arg.squad.export.trace.help"
   },
   {
     "area": "cli",
-    "feature": "squad export trace --version",
+    "feature": "squad export trace --version / -V",
     "id": "cli.arg.squad.export.trace.version"
   },
   {
@@ -781,12 +801,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad export rank --help",
+    "feature": "squad export rank --help / -h",
     "id": "cli.arg.squad.export.rank.help"
   },
   {
     "area": "cli",
-    "feature": "squad export rank --version",
+    "feature": "squad export rank --version / -V",
     "id": "cli.arg.squad.export.rank.version"
   },
   {
@@ -911,12 +931,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad catalog --help",
+    "feature": "squad catalog --help / -h",
     "id": "cli.arg.squad.catalog.help"
   },
   {
     "area": "cli",
-    "feature": "squad catalog --version",
+    "feature": "squad catalog --version / -V",
     "id": "cli.arg.squad.catalog.version"
   },
   {
@@ -946,12 +966,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad catalog prove --help",
+    "feature": "squad catalog prove --help / -h",
     "id": "cli.arg.squad.catalog.prove.help"
   },
   {
     "area": "cli",
-    "feature": "squad catalog prove --version",
+    "feature": "squad catalog prove --version / -V",
     "id": "cli.arg.squad.catalog.prove.version"
   },
   {
@@ -976,12 +996,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad models --help",
+    "feature": "squad models --help / -h",
     "id": "cli.arg.squad.models.help"
   },
   {
     "area": "cli",
-    "feature": "squad models --version",
+    "feature": "squad models --version / -V",
     "id": "cli.arg.squad.models.version"
   },
   {
@@ -991,12 +1011,12 @@
   },
   {
     "area": "cli",
-    "feature": "squad sessions --help",
+    "feature": "squad sessions --help / -h",
     "id": "cli.arg.squad.sessions.help"
   },
   {
     "area": "cli",
-    "feature": "squad sessions --version",
+    "feature": "squad sessions --version / -V",
     "id": "cli.arg.squad.sessions.version"
   },
   {
@@ -1021,18 +1041,23 @@
   },
   {
     "area": "cli",
-    "feature": "squad doctor --help",
+    "feature": "squad doctor --help / -h",
     "id": "cli.arg.squad.doctor.help"
   },
   {
     "area": "cli",
-    "feature": "squad doctor --version",
+    "feature": "squad doctor --version / -V",
     "id": "cli.arg.squad.doctor.version"
   },
   {
     "area": "cli",
     "feature": "squad help",
     "id": "cli.command.squad.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help completions",
+    "id": "cli.command.squad.help.completions"
   },
   {
     "area": "cli",
@@ -1308,6 +1333,31 @@
     "area": "cli",
     "feature": "$probe",
     "id": "mode.probe"
+  },
+  {
+    "area": "cli",
+    "feature": "$review",
+    "id": "verb.reserved.review"
+  },
+  {
+    "area": "cli",
+    "feature": "$reveal",
+    "id": "verb.reserved.reveal"
+  },
+  {
+    "area": "cli",
+    "feature": "$vote",
+    "id": "verb.reserved.vote"
+  },
+  {
+    "area": "cli",
+    "feature": "$summarize",
+    "id": "verb.reserved.summarize"
+  },
+  {
+    "area": "cli",
+    "feature": "$why_it_fails",
+    "id": "verb.alias.why_it_fails"
   },
   {
     "area": "tui",

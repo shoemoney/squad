@@ -107,6 +107,14 @@ fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFai
 }
 
 fn run(mut cli: Cli) -> Result<u8, CliFailure> {
+    if let Some(Command::Completions { shell }) = cli.command.as_ref() {
+        use clap::CommandFactory;
+        let mut bytes = Vec::new();
+        clap_complete::generate(*shell, &mut Cli::command(), "squad", &mut bytes);
+        let text = String::from_utf8(bytes).map_err(|_| "Cannot encode shell completions")?;
+        emit(cli.json, cli.quiet, "completions", &text)?;
+        return Ok(0);
+    }
     if cli.json && matches!(cli.command, None | Some(Command::Setup | Command::Mcp(_))) {
         return Err(CliFailure {
             code: ErrorCode::INVALID_COMMAND,
@@ -130,7 +138,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             )
         };
         if plain && cli.command.is_none() {
-            if !cli.quiet {
+            if !cli.quiet && !cli.json {
                 println!("{message}");
             }
             return Ok(0);
@@ -203,14 +211,20 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     "theme.list",
                     &format!("{}\n", squad_tui::theme::data::names(&dir).join("\n")),
                 )?;
-                if !cli.quiet {
+                if !cli.quiet && !cli.json {
                     eprintln!(
                         "Next (recommended): squad --theme <name>\nCreate a theme: squad theme new my-theme --from dracula\nDone: this command has exited."
                     );
                 }
             }
             cli::ThemeCommand::New { name, from } => {
-                let path = squad_tui::theme::data::starter(name, from, &dir)?;
+                let path =
+                    squad_tui::theme::data::starter(name, from, &dir).map_err(|message| {
+                        CliFailure {
+                            code: ErrorCode::INVALID_COMMAND,
+                            message,
+                        }
+                    })?;
                 emit(
                     cli.json,
                     cli.quiet,
@@ -278,15 +292,20 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             let config = effective
                 .validate(&options)
                 .map_err(|_| "Proof needs a valid key and configuration. Run squad doctor.")?;
-            if !cli.quiet {
+            if !cli.quiet && !cli.json {
                 eprintln!(
                     "Contest proof: four checks per model; paid calls require --max-usd.\n> Wait for the table and JSON patch (default, automatic)\n  Ctrl+C  Cancel and exit; completed requests remain accounted."
                 );
             }
             let output = squad_cli::async_runtime::build()
                 .map_err(|_| "Cannot start async runtime.")?
-                .block_on(squad_cli::catalog::prove(
-                    &config, *free, *cheap, model_ids, *max_usd,
+                .block_on(squad_cli::catalog::prove_with_progress(
+                    &config,
+                    *free,
+                    *cheap,
+                    model_ids,
+                    *max_usd,
+                    !cli.quiet && !cli.json,
                 ))?;
             emit(cli.json, cli.quiet, "catalog.prove", &output)?;
             return Ok(0);
@@ -295,7 +314,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
         catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
         catalog_options.refresh = *refresh;
-        if !cli.quiet {
+        if !cli.quiet && !cli.json {
             eprintln!("Loading model catalog");
         }
         let catalog = squad_cli::async_runtime::build()
@@ -482,7 +501,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     }
     if let Some(session) = &session {
         for notice in &session.notices {
-            if !cli.quiet {
+            if !cli.quiet && !cli.json {
                 eprintln!("{}", human_text(notice));
             }
         }

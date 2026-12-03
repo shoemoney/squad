@@ -48,6 +48,7 @@ subtle = "2"
 uuid = "1"
 tokio-util = { version = "0.7", features = ["rt"] }
 schemars = "1"
+clap_complete = "4"
 
 [dev-dependencies]
 pulldown-cmark = { version = "0.13", default-features = false }

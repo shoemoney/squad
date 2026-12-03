@@ -9,7 +9,16 @@ fn walk(command: &clap::Command, path: &str, rows: &mut Vec<Value>) {
         if path != "squad" && arg.is_global_set() {
             continue;
         }
-        let name = arg.get_long().map(|v| format!("--{v}")).or_else(|| arg.get_short().map(|v| format!("-{v}"))).unwrap_or_else(|| format!("<{}>", arg.get_id()));
+        let mut name = arg
+            .get_long()
+            .map(|v| format!("--{v}"))
+            .or_else(|| arg.get_short().map(|v| format!("-{v}")))
+            .unwrap_or_else(|| format!("<{}>", arg.get_id()));
+        if arg.get_long().is_some()
+            && let Some(short) = arg.get_short()
+        {
+            name.push_str(&format!(" / -{short}"));
+        }
         rows.push(json!({"id":format!("cli.arg.{}.{}", path.replace(' ', "."), arg.get_id()), "feature":format!("{path} {name}"), "area":if path.contains(" mcp") {"mcp-data"} else {"cli"}}));
         for alias in arg.get_all_aliases().unwrap_or_default() {
             rows.push(json!({"id":format!("cli.alias.{}.{alias}",path.replace(' ', ".")),"feature":format!("{path} --{alias}"),"area":if path.contains(" mcp") {"mcp-data"} else {"cli"}}));
@@ -27,8 +36,18 @@ fn every_parser_command_and_argument_has_an_inventory_row() {
     command.build();
     let mut rows = Vec::new();
     walk(&command, "squad", &mut rows);
-    for mode in squad_protocol::parser::export_scopes().into_iter().filter(|m| *m != "room") {
-        rows.push(json!({"id":format!("mode.{mode}"),"feature":format!("${mode}"),"area":"cli"}));
+    for mode in squad_protocol::parser::Verb::NAMES {
+        let verb = squad_protocol::parser::Verb::from_name(mode).unwrap();
+        let prefix = if verb.reserved() {
+            "verb.reserved"
+        } else if *mode == "why_it_fails" {
+            "verb.alias"
+        } else {
+            "mode"
+        };
+        rows.push(
+            json!({"id":format!("{prefix}.{mode}"),"feature":format!("${mode}"),"area":"cli"}),
+        );
     }
     for (name, usage) in squad_protocol::parser::SLASH_COMMANDS {
         rows.push(json!({"id":format!("tui.slash.{}", &name[1..]),"feature":format!("{name} {usage}"),"area":"tui"}));
@@ -43,14 +62,25 @@ fn every_parser_command_and_argument_has_an_inventory_row() {
     }
     let surface = root.join("scripts/e2e/cli-surface.json");
     if std::env::var_os("E2E_UPDATE_INVENTORY").is_some() {
-        std::fs::write(&surface, format!("{}\n", serde_json::to_string_pretty(&rows).unwrap())).unwrap();
+        std::fs::write(
+            &surface,
+            format!("{}\n", serde_json::to_string_pretty(&rows).unwrap()),
+        )
+        .unwrap();
         return;
     }
     let expected: Value = serde_json::from_str(&std::fs::read_to_string(surface).unwrap()).unwrap();
-    assert_eq!(json!(rows), expected, "CLI surface changed; regenerate the inventory and add process coverage");
+    assert_eq!(
+        json!(rows),
+        expected,
+        "CLI surface changed; regenerate the inventory and add process coverage"
+    );
     let inventory = std::fs::read_to_string(root.join("docs/e2e/FEATURES.md")).unwrap();
     for row in rows {
-        assert!(inventory.contains(&format!("| `{}` |", row["id"].as_str().unwrap())), "missing row: {row}");
+        assert!(
+            inventory.contains(&format!("| `{}` |", row["id"].as_str().unwrap())),
+            "missing row: {row}"
+        );
     }
 }
 
@@ -62,5 +92,8 @@ fn source_inventory_is_current() {
         .arg("--check")
         .status()
         .unwrap();
-    assert!(status.success(), "source inventory changed; run scripts/e2e/inventory.py after assigning coverage");
+    assert!(
+        status.success(),
+        "source inventory changed; run scripts/e2e/inventory.py after assigning coverage"
+    );
 }

@@ -225,6 +225,11 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Generate a shell completion script without configuration or provider calls
+    Completions {
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
     /// List available modes without configuration or provider calls
     #[command(after_help = "Examples:\n  squad modes\n  squad modes --json")]
     Modes,

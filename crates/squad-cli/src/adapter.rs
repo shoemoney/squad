@@ -257,6 +257,14 @@ impl RoomApi for RoomHandle {
                 EnvelopePayload::CensusState(s) => {
                     census.insert(s.contest_id, s.status);
                 }
+                EnvelopePayload::GrillState(s) => {
+                    scripted.insert(
+                        s.contest_id,
+                        squad_tui::widgets::contest_status::outcome(&ContestState::Grill(
+                            s.clone(),
+                        )),
+                    );
+                }
                 EnvelopePayload::CrosscheckState(s) => {
                     crosschecks.insert(s.contest_id, s.status);
                 }
