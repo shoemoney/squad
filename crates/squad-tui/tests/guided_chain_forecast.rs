@@ -11,27 +11,21 @@ fn app() -> App {
     app
 }
 fn paid_plan() -> PendingPreflight {
-    PendingPreflight::Tournament(TournamentPreflight {
-        base: ContestPreflight {
-            contest_id: ContestId::new(),
-            kind: ContestKind::Tournament,
-            plan_id: PlanId::new(),
-            expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
-            estimate: DebateEstimate {
-                estimated_usd: 2.3498,
-                reserved_usd: 3.5246,
-                remaining_usd: 4.,
-                model_calls: 9,
-            },
-            participants: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into(),
-            confirmation_required: true,
-            warning: None,
-            settings: serde_json::json!({"guidedChain":{"stages":[{"stage":"tournament","firstPassBoundUsd":2.3498,"reservedUsd":3.5246,"unavailable":null},{"stage":"attack","firstPassBoundUsd":4.74,"reservedUsd":12.66,"unavailable":null},{"stage":"patch","firstPassBoundUsd":0.1,"reservedUsd":0.2,"unavailable":null},{"stage":"nancy","firstPassBoundUsd":0.2,"reservedUsd":0.4,"unavailable":null},{"stage":"prd","firstPassBoundUsd":0.3,"reservedUsd":0.6,"unavailable":null}],"reservedUsd":17.3846,"remainingUsd":4.,"affordable":false,"nextStageAffordable":false,"method":"Offline captured paid first-stage quote and subsequent attack refusal."}}),
+    PendingPreflight::Contest(ContestPreflight {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Tournament,
+        plan_id: PlanId::new(),
+        expires_at: "2027-01-01T00:00:00Z".parse().unwrap(),
+        estimate: DebateEstimate {
+            estimated_usd: 2.3498,
+            reserved_usd: 3.5246,
+            remaining_usd: 4.,
+            model_calls: 9,
         },
-        total_rounds: 2,
-        entry_attempts: 2,
-        judge_attempts: 3,
-        replays: 1,
+        participants: ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into(),
+        confirmation_required: true,
+        warning: None,
+        settings: serde_json::json!({"guidedChain":{"stages":[{"stage":"tournament","firstPassBoundUsd":2.3498,"reservedUsd":3.5246,"unavailable":null},{"stage":"attack","firstPassBoundUsd":4.74,"reservedUsd":12.66,"unavailable":null},{"stage":"patch","firstPassBoundUsd":0.1,"reservedUsd":0.2,"unavailable":null},{"stage":"nancy","firstPassBoundUsd":0.2,"reservedUsd":0.4,"unavailable":null},{"stage":"prd","firstPassBoundUsd":0.3,"reservedUsd":0.6,"unavailable":null}],"reservedUsd":17.3846,"remainingUsd":4.,"affordable":false,"nextStageAffordable":false,"method":"Offline captured paid first-stage quote and subsequent attack refusal."}}),
     })
 }
 #[test]
@@ -63,4 +57,37 @@ fn captured_paid_tournament_cannot_spend_before_unaffordable_chain_defaults_to_f
         app.picker_requested && app.prd_free_scan_requested,
         "first Enter must offer a genuinely free replacement before the captured paid tournament spends"
     );
+}
+
+#[test]
+fn guided_paid_tournament_requires_preview_even_below_the_normal_confirmation_threshold() {
+    for (explicit, expected) in [
+        (None, constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+        (Some(512), 512),
+    ] {
+        let mut app = app();
+        app.session.snapshot.context.roster =
+            ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+        let meta = parser::SubmissionMeta::default();
+        let parsed = parse(
+            "@all $tournament Plan a status page",
+            &meta,
+            &app.session.snapshot.context,
+        )
+        .unwrap();
+        let mut request = Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap();
+        let Request::UserMessage { input, .. } = &mut request else {
+            panic!("expected native request")
+        };
+        input.tournament_entry_tokens = explicit;
+        app.queue(request);
+        let Some(Request::UserMessage { input, .. }) = app.pending else {
+            panic!("tournament must reach normal admission")
+        };
+        assert_eq!(
+            input.tournament_entry_tokens,
+            Some(expected),
+            "guided paid work must receive a preflight, preserving an explicitly smaller entry ceiling"
+        );
+    }
 }

@@ -3281,3 +3281,47 @@ fn free_retry_in_a_mixed_room_never_claims_enter_starts_paid_work() {
     assert_eq!(menu.options[0].price.as_deref(), Some("free"));
     assert!(!menu.options[0].label.contains("paid work"));
 }
+
+#[test]
+fn failed_attack_retry_changes_saved_material_instead_of_replaying_original_setup() {
+    let mut app = app();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    let source = squad_tui::followup_sources::source(&result, Action::Rematch,
+        &app.session.snapshot.context).unwrap();
+    assert_eq!(source.mode, FollowupMode::BlowItUp);
+    assert!(source.summary, "a retry must change the failed request");
+    assert!(source.plan.is_some());
+    let content = resolve_saved_followup(&source, |id| app.session.snapshot.events.iter()
+        .find(|event| event.base.id == id).map(|event| event.content.clone())).unwrap();
+    assert_ne!(content.material(source.mode, false), content.material(source.mode, true));
+    assert!(content.material(source.mode, true).contains("partial coverage"));
+}
+
+#[test]
+fn unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry() {
+    let root = tempfile::tempdir().unwrap();
+    let mut app = app();
+    app.configure_plan_chains(root.path());
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    result.repeat = Some(squad_tui::followup_sources::source(&result, Action::BlowUp,
+        &app.session.snapshot.context).unwrap());
+    result.repeat.as_mut().unwrap().summary = true;
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    app.now_what_event(&key(KeyCode::Enter));
+    assert!(app.picker_requested);
+    // Saving identical checkboxes is not a changed request. The durable choice
+    // history survives restarting the process with the same persisted stage.
+    let mut resumed = self::app();
+    resumed.session.snapshot.events = app.session.snapshot.events.clone();
+    resumed.configure_plan_chains(root.path());
+    resumed.rebuild_now_what();
+    let menu = resumed.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Prd);
+    assert!(menu.options.iter().enumerate().any(|(i, row)|
+        row.action == Action::Rematch && menu.unavailable.contains_key(&i)));
+}

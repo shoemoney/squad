@@ -41,13 +41,13 @@ async fn paid_tournament_preflight_forecasts_attack_patch_nancy_and_prd_before_d
         })
         .await;
     let RequestResult::PendingConfirmation {
-        preflight: PendingPreflight::Tournament(plan),
+        preflight: PendingPreflight::Contest(plan),
         ..
     } = result
     else {
         panic!("expected read-only tournament preflight: {result:?}")
     };
-    let forecast = &plan.base.settings["guidedChain"];
+    let forecast = &plan.settings["guidedChain"];
     let stages = forecast["stages"]
         .as_array()
         .expect("released first-stage-only quote omits the guided-chain forecast");
