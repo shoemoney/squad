@@ -19,7 +19,11 @@ Type ? or help at any prompt to read these commands.
 Press Ctrl+C to leave.
 Resume command:
 squad --plain -r
-Task and answer prompts accept a single line of text.
+Choice prompts accept option numbers.
+Text prompts accept numeric answers literally.
+At text prompts prefix a literal command word with a backslash.
+For example, \\back enters the word back.
+Task entry accepts backslash n for a line break.
 Document prompts offer more, skip to section, and done.
 Pipes keep the non-interactive command behavior.
 Headless commands: squad send, squad run plan, squad sessions, squad modes.";
@@ -644,7 +648,9 @@ async fn setup_plain(
         return Ok(false);
     }
     while !session_only {
-        match crate::wizard::save(&path, &key, &candidates, &checked, judge) {
+        match crate::wizard::setup_destination::prepare_destination(&path)
+            .and_then(|()| crate::wizard::save(&path, &key, &candidates, &checked, judge))
+        {
             Ok(()) => break,
             Err(reason) => say(&reason)?,
         }
@@ -1150,15 +1156,12 @@ async fn human(
                     .text("Answer (Enter continues with defaults):", "", false)
                     .await?
                 {
-                    Answer::Text(s) => parse_request(
-                        state,
-                        &if s.is_empty() {
-                            "/continue".into()
-                        } else {
-                            format!("/answer {s}")
-                        },
-                    )
-                    .map(Some),
+                    Answer::Text(s) => Ok(Some(Request::HumanAnswer {
+                        request_id: EventId::new(),
+                        contest_id: pending.contest_id,
+                        expected_state_version: pending.state_version,
+                        text: (!s.is_empty()).then_some(s),
+                    })),
                     _ => Ok(None),
                 };
             }

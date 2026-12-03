@@ -22,6 +22,16 @@ impl Plain {
         Self::start_setup(root, base, resume, budget, false)
     }
     fn start_setup(root: &Path, base: &str, resume: bool, budget: &str, setup: bool) -> Self {
+        Self::start_options(root, base, resume, budget, setup, false)
+    }
+    fn start_options(
+        root: &Path,
+        base: &str,
+        resume: bool,
+        budget: &str,
+        setup: bool,
+        human_review: bool,
+    ) -> Self {
         let pair = native_pty_system()
             .openpty(PtySize {
                 rows: 4,
@@ -46,6 +56,9 @@ impl Plain {
         command.env("SQUAD_PING", "off");
         command.env("SQUAD_ROUNDS", "1");
         command.env("SQUAD_GRILL_ROUNDS", "1");
+        if human_review {
+            command.env("SQUAD_PRD_HUMAN_REVIEW", "1");
+        }
         command.env("SQUAD_DAILY_MAX_USD", budget);
         command.env("SQUAD_JUDGE_MODEL", "fixture/judge");
         for i in 0..6 {
@@ -678,6 +691,101 @@ async fn text_answers_are_literal_and_cancelled_requests_keep_the_draft() {
                     "{draft}"
                 );
                 p.send("quit\n");
+                p.finish(0);
+            }
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn setup_quota_requires_an_explicit_save_and_destination_precedes_key() {
+    let server = offline::OfflineServer::start("wizard-free-account-quota", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        for save in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+            p.until("Key:");
+            p.send("fixture-key\n");
+            p.until("Choice:");
+            p.send("\n");
+            p.until("Choice:");
+            assert!(!root.path().join("setup.env").exists());
+            p.send("\n");
+            let quota = p.until("Choice:");
+            assert!(
+                quota.contains("Free model quota exhausted")
+                    && quota.contains("Choose paid models"),
+                "{quota}"
+            );
+            assert!(!root.path().join("setup.env").exists());
+            p.send(if save { "1\n" } else { "quit\n" });
+            p.finish(0);
+            assert_eq!(root.path().join("setup.env").is_file(), save);
+        }
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.path().join("setup.env")).unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        let destination = p.until("Choice:");
+        assert!(destination.contains("Setup destination"));
+        assert!(!destination.contains("Key:"));
+        p.send("quit\n");
+        p.finish(0);
+        assert_eq!(
+            std::fs::read_dir(root.path().join("setup.env"))
+                .unwrap()
+                .count(),
+            0
+        );
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn human_text_prompts_accept_numbers_defaults_and_literal_command_words() {
+    let server = offline::OfflineServer::start("human-steps", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        for mode in ["readback", "debug", "bass_ackwards_prd"] {
+            for answer in ["1", "2", "3", "back", "quit", "", "\\back", "\\quit"] {
+                let root = tempfile::tempdir().unwrap();
+                let mut p = Plain::start_options(root.path(), &base, false, "200", false, mode == "bass_ackwards_prd");
+                p.until("Choice:");
+                p.send("\n");
+                p.until("Choice:");
+                p.send(&format!("{mode}\n"));
+                p.until("Task:");
+                p.send(if mode == "readback" { "The service retains records. The operator deletes backups. The client retries requests.\n" } else { "The resolver returned no address. The operator checks DNS.\n" });
+                loop {
+                    let menu = p.until("Choice:");
+                    if menu.contains("Human input") {
+                        break;
+                    }
+                    assert!(
+                        !menu.contains("Saved file:"),
+                        "Expected a human pause for {mode}: {menu}"
+                    );
+                    p.send("\n");
+                }
+                p.send("2\n");
+                let prompt = p.until("Answer (Enter continues with defaults):");
+                assert!(prompt.contains("Text prompt"), "{prompt}");
+                p.send(&format!("{answer}\n"));
+                if answer != "quit" {
+                    let next = p.until("Choice:");
+                    assert!(
+                        !next.contains("Session saved."),
+                        "{mode} swallowed {answer}: {next}"
+                    );
+                    p.send("quit\n");
+                }
                 p.finish(0);
             }
         }
