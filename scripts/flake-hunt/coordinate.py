@@ -29,7 +29,7 @@ if args.wait_pid:
 if args.remove_handoff_marker:
     assert json.loads(args.remove_handoff_marker.read_text()) == {'scheduler_handoff': True}
     args.remove_handoff_marker.unlink()
-weights = [1, 4, 16, 16, 4, 4, 16, 4] if args.phase == 'discovery' else [1, 16, 16, 4, 16]
+weights = [1, 4, 16, 16, 4, 4, 16, 4] if args.phase == 'discovery' else [4, 16, 16, 4, 16]
 condition = threading.Condition()
 used = 0
 loads = []
