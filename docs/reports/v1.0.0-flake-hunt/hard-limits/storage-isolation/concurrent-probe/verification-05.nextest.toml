@@ -1,0 +1,11 @@
+[profile.default]
+# Report every failure while keeping local runs deterministic (no retries).
+fail-fast = false
+retries = 0
+
+[profile.ci]
+test-threads = 1
+fail-fast = false
+retries = 0
+# The largest scaled completion guard is 900s. Leave diagnostic/cleanup room.
+slow-timeout = { period = "60s", terminate-after = 20 }

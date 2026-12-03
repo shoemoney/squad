@@ -19,6 +19,7 @@ enabled = {identity.split('::', 1)[0]+'::'+suite['binary-name']+'$'+name
 serial = set(json.loads(args.serial_tests.read_text()))
 assert serial <= enabled, serial-enabled
 active = set()
+peak = 0
 violations = []
 observed = set()
 with gzip.open(args.results, 'rt') as source:
@@ -31,13 +32,14 @@ with gzip.open(args.results, 'rt') as source:
             if (name in serial and active) or active & serial:
                 violations.append(dict(line=number, starting=name, active=sorted(active)))
             active.add(name)
+            peak = max(peak, len(active))
             if name in serial:
                 observed.add(name)
         elif item['event'] in ('ok', 'failed', 'ignored'):
             active.discard(name)
-result = dict(serial_tests_observed=len(observed), expected_serial_tests=len(serial),
+result = dict(max_concurrent_enabled_tests=peak, serial_tests_observed=len(observed), expected_serial_tests=len(serial),
               overlap_violations=violations, unfinished_enabled_tests=sorted(active))
 args.output.write_text(json.dumps(result, indent=2)+'\n')
-print(json.dumps(result))
+print(json.dumps({**result, 'overlap_violations': len(violations)}))
 assert not violations and not active, 'exclusive scheduling was not preserved'
 assert observed == serial, 'not all serialized tests ran'

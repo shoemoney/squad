@@ -1,0 +1,82 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID d920e97c-66f3-4fd1-8549-6c5b52965904 with nextest profile: ci
+    Starting 52 tests across 13 binaries (182 tests and 394 binaries skipped)
+        PASS [   1.568s] ( 1/52) squad-core::agents_worker full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work
+        PASS [   2.838s] ( 2/52) squad-cli::mcp modes_free_default_needs_no_paid_authorization
+        PASS [   3.332s] ( 3/52) squad-cli::mcp modes_stdio_nancy_progress_report_chain_and_refusals
+        PASS [   4.625s] ( 4/52) squad-cli::mcp stdio_peer_jury_argument_estimate_and_vote_export
+        PASS [   4.559s] ( 5/52) squad-core::census_workflows failed_rater_beside_a_slow_rater_does_not_fail_the_census
+        PASS [   6.244s] ( 6/52) squad-cli::pty signals_during_stream_leave_work_resumable
+        PASS [   7.559s] ( 7/52) squad-cli::mcp modes_other_fronts_use_existing_engines
+        PASS [   8.155s] ( 8/52) squad-cli::mcp modes_grill_preserves_native_ten_round_limit
+        PASS [   5.708s] ( 9/52) squad-core::census_workflows prose_budget_failures_use_member_plain_retry_and_one_private_judge_repair
+        PASS [  10.238s] (10/52) squad-cli::pty guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves
+        PASS [   7.576s] (11/52) squad-core::context_fit completed_tournament_history_does_not_inflate_a_new_contest_bound
+        PASS [  11.252s] (12/52) squad-cli::mcp conformance_stdio_every_direct_tool_schema_validity_and_refusals
+        PASS [   3.998s] (13/52) squad-core::forecast_workflows insufficient_quorum_and_failed_crux_keep_only_accepted_evidence
+        PASS [   6.342s] (14/52) squad-core::context_fit incident_roster_with_roomy_contexts_admits_without_a_recovery_decision
+        PASS [  12.790s] (15/52) squad-cli::mcp conformance_http_every_direct_tool_schema_validity_and_refusals
+        PASS [   3.212s] (16/52) squad-core::survey_workflows failed_member_remains_missing_and_never_becomes_unsure_or_a_switch
+        PASS [   2.340s] (17/52) squad-core::survey_workflows question_first_survey_runs_real_engine_and_private_fanouts
+        PASS [   7.016s] (18/52) squad-core::context_fit largest_accepted_entries_cover_actual_later_round_requests_and_money_shares
+        PASS [   2.360s] (19/52) squad-core::survey_workflows survey_preflight_survives_restart_and_confirmation_dispatches_once
+        PASS [   5.636s] (20/52) squad-core::isolation tune_executor_requests_are_exempt_and_byte_exact_while_blind_requests_are_scrubbed
+        PASS [  11.011s] (21/52) squad-core::context_fit five_paid_models_get_computed_choices_and_each_run_choice_reprices_and_starts
+        PASS [  14.304s] (22/52) squad-core::context_fit every_round_replay_with_maximum_entries_stays_within_bounds_and_shares
+        PASS [  19.713s] (23/52) squad-cli::pty wizard_free_path_and_room_picker_work_at_both_sizes
+        PASS [  19.918s] (24/52) squad-cli::pty guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back
+        PASS [  20.060s] (25/52) squad-cli::pty guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop
+        PASS [   5.887s] (26/52) squad-core::tournament_workflows judge_http_failure_carries_sanitized_provider_status_and_message
+        PASS [   5.604s] (27/52) squad-core::tournament_workflows peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives
+        PASS [   4.995s] (28/52) squad-core::tournament_workflows peer_jury_keeps_eliminated_voters_and_delivers_private_critiques
+        PASS [   6.832s] (29/52) squad-core::tournament_workflows ballots_receive_complete_long_entries_and_end_with_strict_json_instructions
+        PASS [   6.969s] (30/52) squad-core::tournament_workflows peer_below_quorum_is_labelled_as_judge_fallback
+        PASS [  13.258s] (31/52) squad-core::provider_rejections size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact
+        PASS [   6.055s] (32/52) squad-core::tournament_workflows tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence
+        PASS [   4.272s] (33/52) squad-core::tune_workflows named_executor_completes_without_proposing_or_mutating
+        PASS [   5.145s] (34/52) squad-core::tune_workflows one_shot_default_launcher_drives_tune_to_report
+        PASS [   6.547s] (35/52) squad-core::tune_workflows complete_blind_tune_reuses_outputs_and_balances_ledger
+        PASS [  27.302s] (36/52) squad-cli::pty guided_pty::enter_only_chaos_chain_is_the_v090_release_bar
+        PASS [   5.862s] (37/52) squad-core::tune_workflows preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls
+        PASS [  10.568s] (38/52) squad-core::tournament_workflows peer_tied_judge_unavailable_uses_roster_and_records_rule
+        PASS [   8.540s] (39/52) squad-core::tournament_workflows tournament_restart_during_replay_keeps_execution_identity_and_frozen_prompts
+        PASS [   5.378s] (40/52) squad-core::tune_workflows report_commit_is_atomic_and_terminal_restart_makes_no_provider_call
+        PASS [   9.341s] (41/52) squad-core::tune_workflows invalid_notes_repair_once_and_skipped_member_keeps_quorum
+        PASS [   9.540s] (42/52) squad-core::tune_workflows missing_case_is_dropped_consistently_without_discarding_the_pass
+        PASS [  30.457s] (43/52) squad-cli::pty guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+        PASS [   4.943s] (44/52) squad-core::tune_workflows waiting_for_prior_member_work_survives_restart_and_can_stop
+        PASS [  33.202s] (45/52) squad-cli::pty guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+        PASS [  22.745s] (46/52) squad-core::survey_workflows revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles
+        PASS [  28.375s] (47/52) squad-core::forge_workflows restart_and_stop_fence_each_provider_state
+        PASS [  11.966s] (48/52) squad-core::tune_workflows stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservations
+        PASS [  20.988s] (49/52) squad-core::tune_workflows early_ends_and_failures_are_explicit
+        PASS [  30.556s] (50/52) squad-core::tune_workflows restart_keeps_seed_suite_and_accepted_execution_pairs
+        SLOW [> 60.000s] (─────) squad-tui::now_what_workflows offline_each_menu_option_chains_saves_and_uses_fresh_provider_context
+        SLOW [> 60.000s] (─────) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        FAIL [  79.986s] (51/52) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+  output ───
+
+    running 1 test
+    test realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts has been running for over 60 seconds
+
+    thread 'realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts' (2396524) panicked at crates/squad-tui/tests/now_what_workflows.rs:171:14:
+    menu follow-up exceeded its total completion limit: timed out waiting for menu follow-up terminal after 45s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts ... FAILED
+
+    failures:
+
+    failures:
+        realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 16 filtered out; finished in 79.92s
+
+
+        SLOW [>120.000s] (─────) squad-tui::now_what_workflows offline_each_menu_option_chains_saves_and_uses_fresh_provider_context
+        SLOW [>180.000s] (─────) squad-tui::now_what_workflows offline_each_menu_option_chains_saves_and_uses_fresh_provider_context
+        PASS [ 182.538s] (52/52) squad-tui::now_what_workflows offline_each_menu_option_chains_saves_and_uses_fresh_provider_context
+────────────
+     Summary [ 209.033s] 52 tests run: 51 passed (1 slow), 1 failed, 182 skipped
+        FAIL [  79.986s] (51/52) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+error: test run failed

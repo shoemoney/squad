@@ -1,0 +1,9 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID 751c9bf0-0707-4b43-b185-44db2c4aff3a with nextest profile: ci
+    Starting 1 test across 1 binary (16 tests and 406 binaries skipped)
+        SLOW [> 60.000s] (───) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        SLOW [>120.000s] (───) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        PASS [ 138.259s] (1/1) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+────────────
+     Summary [ 138.260s] 1 test run: 1 passed (1 slow), 16 skipped

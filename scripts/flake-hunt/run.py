@@ -42,6 +42,7 @@ if args.phase == 'verification':
     settings[0] = (1, 'UTC', False, False, False)
     # Vary the timezone separately; the final case combines slow syncs and midnight.
     settings[2] = (16, 'Asia/Tokyo', True, False, False)
+overall_code = 0
 for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     if args.only and number not in {int(value) for value in args.only.split(',')}:
         continue
@@ -118,3 +119,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     for file in tools.glob(f'load-{name}-*'):
         file.unlink()
     print(f'END {name} exit={code} seconds={meta["duration_s"]}', flush=True)
+
+    if code:
+        overall_code = code
+raise SystemExit(overall_code)

@@ -1,0 +1,6 @@
+{
+  "revision": "bdcf87b234002df6b9dfd975009e6cb2fb2b4489",
+  "enabled_tests": 3735,
+  "realtime_fixture_root": "Linux tmpfs; per-run parent recorded in metadata",
+  "slow_sync_scope": "run TMPDIR; strict real-time fixtures use independent tmpfs"
+}
