@@ -114,7 +114,9 @@ committed results remain exportable; the CLI does not launch detached workers.
 `squad --plain` runs a line-oriented session, including first-run setup, mode
 selection, cost approvals, human pauses, saved results, follow-on choices and
 sessions. It uses canonical terminal input. Key entry disables echo and restores
-it on completion, cancellation or Ctrl+C. It never enters an alternate screen or
+it on completion, cancellation or Ctrl+C. Hidden key entry currently uses Unix
+termios; on non-Unix systems configure the key with `squad setup` first.
+Plain mode never enters an alternate screen or
 uses cursor movement, colour, box drawing, terminal probes or a pager.
 
 Each menu prints numbered options and marks its Enter default. Type a number or

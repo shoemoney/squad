@@ -315,7 +315,8 @@ No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. 
 
 Run `squad --plain` for numbered menus and line input in a terminal, including
 `TERM=dumb`. Press Enter for the marked default, `?` for help, `back` to return,
-or `quit` to leave. Setup hides the key. Model progress is appended without
+or `quit` to leave. Unix setup hides the key; on non-Unix systems, configure
+the key with `squad setup` first. Model progress is appended without
 colour, cursor movement, redraws, or a terminal-size requirement. Results are
 saved with the same writers as the full-screen app and can be read a page or
 section at a time. Use `squad --plain -r` to resume after leaving or Ctrl+C.
