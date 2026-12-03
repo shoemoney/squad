@@ -347,7 +347,9 @@ MATERIAL = {
 def mode_run(room, mode, fallback=False):
     args = ['send', MATERIAL[mode], '--yes', '--json']
     if mode == 'tournament':
-        args += ['--tournament-entry-tokens', '256']
+        room.invoke('send', '@member0 seed resumed session', '--json', json_output=True)
+        # A value-taking flag before bare --resume must not steal the message.
+        args = ['send', '--tournament-entry-tokens', '256', '--resume', MATERIAL[mode], '--yes', '--json']
     records = room.invoke(*args, code=1 if mode == 'debug' else None, json_output=True)
     assert any(r['type'] == 'ack' for r in records), records
     for _ in range(12):

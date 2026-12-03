@@ -201,6 +201,7 @@ fn normalization_value_arg(arg: &str) -> bool {
             | "--data-dir"
             | "--bus-log"
             | "--quote"
+            | "--tournament-entry-tokens"
             | "--theme"
             | "--from"
             | "--file"
