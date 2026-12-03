@@ -93,7 +93,9 @@ class Contract(unittest.TestCase):
             controller.bin = Path(directory) / 'squad'
             controller.bin.write_bytes(b'published artifact')
             controller.env = {'HOME': directory, 'PATH': verify.FACTORY}
+            controller.args = verify.arguments(['v0.9.0-beta.1'])
             controller.data = {'binary_sha256': verify.digest(controller.bin), 'checks': {},
+                               'release_tag_commit': '1' * 40,
                                'suites': {name: verify.normalize({}, ['row']) for name in verify.SUITES}}
             def mutate(*args, **kwargs):
                 controller.bin.write_bytes(b'developer replacement')
@@ -101,6 +103,8 @@ class Contract(unittest.TestCase):
             with patch.dict(verify.os.environ, {}, clear=True), patch.object(controller, 'run', side_effect=mutate) as run:
                 controller.suites()
             self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[2]['SQUAD_SOURCE_COMMIT'], '1' * 40)
+            self.assertEqual(run.call_args.args[2]['SQUAD_E2E_EXPECT_BINARY_VERSION'], '0.9.0-beta.1')
             self.assertEqual(controller.data['checks']['binary-integrity-cli']['status'], 'FAIL')
             self.assertEqual(controller.data['suites']['cli']['status'], 'FAIL')
 
