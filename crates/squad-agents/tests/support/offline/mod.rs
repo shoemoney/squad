@@ -37,6 +37,7 @@ pub const SCENARIOS: &[&str] = &[
     "happy",
     "chaos-chain",
     "chaos-chain-paid",
+    "run13-patch-cycle",
     "run12-paid-admission",
     "run12-paid-refusal",
     "run12-free-recovery",
@@ -474,6 +475,13 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             })
         })
     }) {
+        if scenario == "run13-patch-cycle" {
+            match v["model"].as_str().unwrap_or("") {
+                "fixture/member0" => return streaming("A truncated Deepseek patch", "length"),
+                "fixture/member1" => return streaming("A truncated Anthropic patch", "length"),
+                _ => {}
+            }
+        }
         if matches!(
             scenario,
             "patch-champion-429" | "patch-format" | "patch-length" | "patch-all-429"
@@ -637,6 +645,13 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
+            if scenario == "run13-patch-cycle" && v["model"] == "fixture/member0" && ordinary_answer
+            {
+                return streaming(
+                    "CHAOS_PREFERRED_PLAN RUN13_PREFERRED_PLAN: retain authenticated requests, bounded queues and measurable recovery checks.",
+                    "stop",
+                );
+            }
             if matches!(
                 scenario,
                 "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
@@ -826,6 +841,17 @@ async fn serve(
                     model["context_length"] = json!(128000);
                     model["top_provider"] = json!({"max_completion_tokens":65536});
                     model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
+                }
+            }
+            if scenario == "run13-patch-cycle" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    let free = run12_ready_free(model["id"].as_str().unwrap_or(""));
+                    model["context_length"] = json!(if free { 262144 } else { 1000000 });
+                    model["pricing"] = if free {
+                        json!({"prompt":"0","completion":"0","request":"0","web_search":"0"})
+                    } else {
+                        json!({"prompt":"0.000001","completion":"0.000002"})
+                    };
                 }
             }
             if scenario.starts_with("run12-paid-") || scenario == "run12-free-recovery" {

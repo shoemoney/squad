@@ -2919,3 +2919,173 @@ fn champion_preview_cannot_forge_participation_failures() {
             .contains("Participation:")
     );
 }
+
+fn run13_patch_author_sequence(with_usage: bool) {
+    let mut shell = app();
+    shell.session.snapshot.context.roster.truncate(2);
+    shell.session.snapshot.models = (0..2)
+        .map(|i| Model {
+            nick: Actor::Member(format!("member{i}").parse().unwrap()),
+            requested_slug: Text::new(format!("fixture/member{i}")).unwrap(),
+            resolved_slug: Text::new(format!("fixture/member{i}")).unwrap(),
+            roster_order: Some(i),
+            context_length: 1_000_000,
+            pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002"}),
+            resolved_at: std::time::SystemTime::now().into(),
+        })
+        .collect();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    result.action = Some(Action::Patch);
+    result.saved = None;
+    result.findings = Some("17 retained findings".into());
+    saved_followups::attach(&mut shell, &mut result);
+    for event in &mut shell.session.snapshot.events {
+        if let EnvelopePayload::ContestReport(report) = &mut event.content
+            && report.data.get("findings").is_some()
+        {
+            report.data["findings"] = serde_json::json!(
+                (0..17)
+                    .map(|i| serde_json::json!({"finding":format!("Retained risk {i}")}))
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+    let canonical = squad_tui::followup_sources::source(
+        &result,
+        Action::Patch,
+        &shell.session.snapshot.context,
+    )
+    .unwrap();
+    let make_request = |leader: usize| {
+        let mut source = canonical.clone();
+        source.leader = Some(format!("member{leader}").parse().unwrap());
+        source.participants = vec![source.leader.clone().unwrap()];
+        saved_followups::committed(EnvelopePayload::UserMessage(UserMessage {
+            input: UserMessageInput {
+                message_id: MessageId::new(),
+                text: Text::new(format!(
+                    "{SAVED_FOLLOWUP_PREFIX}{}",
+                    serde_json::to_string(&source).unwrap()
+                ))
+                .unwrap(),
+                quote: None,
+                reply_to: None,
+                tournament_entry_tokens: None,
+            },
+            body: "The same canonical plan and all17 findings".into(),
+            resolved_quotes: vec![],
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }))
+    };
+    let append_failure = |shell: &mut App, request: EventId, author: usize| {
+        let work_id = WorkId::new();
+        let target = Target::Member(format!("member{author}").parse().unwrap());
+        let context = ContextId(format!("followup:{request}:member{author}"));
+        let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":"MODE_INVALID_OUTPUT","text":"The patch was cut off after its shorter repair.","retryable":false,"workId":work_id,"recovery":{"options":[{"key":"m","label":"Choose different models","selected":true,"action":"models"}],"details":{"patchFailedModel":format!("fixture/member{author}")}}})).unwrap();
+        shell
+            .session
+            .snapshot
+            .events
+            .push(saved_followups::committed(EnvelopePayload::WorkState(
+                WorkStateEvent {
+                    work_id,
+                    trigger_event_id: request,
+                    target: target.clone(),
+                    context_id: context.clone(),
+                    attempt: 2,
+                    status: WorkStatus::Failed,
+                    error: Some(error),
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: None,
+                },
+            )));
+        if with_usage {
+            shell
+                .session
+                .snapshot
+                .events
+                .push(saved_followups::committed(EnvelopePayload::UsageRecord(
+                    UsageRecord {
+                        provider_metadata: Default::default(),
+                        work_id,
+                        attempt: 2,
+                        target,
+                        context_id: context,
+                        provider_request_id: None,
+                        model: Text::new(format!("fixture/member{author}")).unwrap(),
+                        started_at: std::time::SystemTime::now().into(),
+                        ended_at: Some(std::time::SystemTime::now().into()),
+                        outcome: UsageOutcome::Failed,
+                        usage: None,
+                        estimated_cost_usd: None,
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: None,
+                        response_model: None,
+                        day: "2026-12-03".into(),
+                    },
+                )));
+        }
+    };
+    let first = make_request(0);
+    let first_id = first.base.id;
+    shell.session.snapshot.events.push(first);
+    append_failure(&mut shell, first_id, 0);
+    shell.now_what.result = Some(result.clone());
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Patch);
+    assert!(menu.options[menu.selected].label.contains("Member1"));
+    let retry = make_request(1);
+    let retry_id = retry.base.id;
+    shell.session.snapshot.events.push(retry);
+    append_failure(&mut shell, retry_id, 1);
+    // Recorded Run13 sequence: one automatic Deepseek replacement belongs to
+    // Anthropic's retained retry request, rather than a new user request.
+    append_failure(&mut shell, retry_id, 0);
+    let persisted_result = serde_json::to_string(&result).unwrap();
+    let persisted_events = serde_json::to_string(&shell.session.snapshot.events).unwrap();
+    let mut resumed = app();
+    resumed.session.snapshot.context.roster = shell.session.snapshot.context.roster.clone();
+    resumed.session.snapshot.models = shell.session.snapshot.models.clone();
+    resumed.session.snapshot.events = serde_json::from_str(&persisted_events).unwrap();
+    resumed.now_what.result = Some(serde_json::from_str(&persisted_result).unwrap());
+    resumed.rebuild_now_what();
+    let menu = resumed.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Models,
+        "a retained retry must not repeat either failed physical author"
+    );
+    assert!(
+        menu.options
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.action == Action::Patch)
+            .all(|(index, _)| menu.unavailable.contains_key(&index))
+    );
+    let mut rebound = canonical.clone();
+    resumed.session.snapshot.models[0].resolved_slug =
+        Text::new("fixture/rebound_current_model").unwrap();
+    resumed.rebind_patch_retry(&mut rebound).unwrap();
+    assert_eq!(rebound.leader.unwrap().as_str(), "member0");
+    assert_eq!(rebound.question, canonical.question);
+    assert_eq!(rebound.plan, canonical.plan);
+    assert_eq!(rebound.findings, canonical.findings);
+    let (_, content) = resumed
+        .followup_preview(resumed.now_what.result.as_ref().unwrap(), Action::Patch)
+        .unwrap();
+    assert_eq!(content.findings.len(), 17);
+    assert!(content.plan.contains("bounded queue"));
+}
+#[test]
+fn run13_patch_author_retry_and_automatic_failure_survive_resume_without_recycling() {
+    run13_patch_author_sequence(true);
+}
+#[test]
+fn run13_patch_author_failure_binding_survives_resume_without_usage_record() {
+    run13_patch_author_sequence(false);
+}

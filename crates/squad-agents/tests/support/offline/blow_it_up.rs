@@ -97,7 +97,7 @@ impl Answers {
         {
             return streaming("The ruling could not be supplied.", "stop");
         }
-        let output = if matches!(self.scenario, Scenario::JudgeFailure) && stage == "rule" {
+        let mut output = if matches!(self.scenario, Scenario::JudgeFailure) && stage == "rule" {
             json!({"findings":[{"invented":true}]})
         } else if (matches!(self.scenario, Scenario::Repair) && count == 1
             || matches!(self.scenario, Scenario::InvalidAttacks))
@@ -111,6 +111,19 @@ impl Answers {
         } else {
             json!({"findings":[{"findingId":"f1","title":"Unauthenticated arbitrary requests","sourceVectorIds":data["vectors"].as_array().unwrap().iter().map(|v|v["vectorId"].clone()).collect::<Vec<_>>(),"severity":"high","likelihood":"likely","exploit":"Any outsider submits requests.","blastRadius":"All stored data","mitigation":"Authenticate and authorize each request.","rebuttalStatus":"survived","residual":"Credentials may still be abused.","challengeRejection":null}],"killedNotes":[]})
         };
+        if scenario == "run13-patch-cycle" && stage == "rule" {
+            let finding = output["findings"][0].clone();
+            output["findings"] = json!(
+                (1..=17)
+                    .map(|i| {
+                        let mut item = finding.clone();
+                        item["findingId"] = json!(format!("f{i}"));
+                        item["title"] = json!(format!("Unauthenticated arbitrary requests {i}"));
+                        item
+                    })
+                    .collect::<Vec<_>>()
+            );
+        }
         let response = streaming(
             &if scenario.starts_with("attack-") {
                 format!("Here is my answer:\n```json\n{output}\n```\nEnd.")

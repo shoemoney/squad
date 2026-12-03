@@ -349,6 +349,9 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         let mut failure = super::super::error(ErrorCode::MODE_INVALID_OUTPUT,"fixture unusable first Patch");
         failure.work_id=Some(work.work_id);
         assert!(try_next(&tx,&mut group,id,&work,&failure)?,"small frozen paid prompt must fit the retained attempt ceiling");
+        let durable_failure:String=tx.query_row("SELECT error_json FROM work WHERE work_id=?",[work.work_id.to_string()],|row|row.get(0))?;
+        let durable_failure:serde_json::Value=serde_json::from_str(&durable_failure)?;
+        assert_eq!(durable_failure["recovery"]["details"]["patchFailedModel"],"fixture/alice","the failed binding must survive even if no UsageRecord is emitted");
         let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
         let (replacement,binding) = squad_store::work::template(&tx,next.parse().unwrap())?.unwrap();
         assert_eq!(binding.model.as_str(),"fixture/bob","free candidate cannot replace a paid Patch automatically");
