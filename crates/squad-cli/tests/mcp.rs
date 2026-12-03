@@ -351,7 +351,7 @@ async fn tournament_provider() -> FakeOpenRouter {
             json!({
                 "id": id, "context_length": 2_000_000,
                 "top_provider": {"max_completion_tokens": 100_000},
-                "supported_parameters": ["reasoning", "response_format"],
+                "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
                 "pricing": {"prompt": "0.000001", "completion": "0.000002"}
             })
         })
@@ -1930,7 +1930,7 @@ async fn modes_reasoning_output_refusal_names_the_limit_without_provider_calls()
         .map(|id| {
             json!({
                 "id":id,"context_length":65536,"top_provider":{"max_completion_tokens":512},
-                "supported_parameters":["reasoning","response_format"],
+                "supported_parameters":["reasoning","response_format","structured_outputs"],
                 "pricing":{"prompt":"0.000001","completion":"0.000002"}
             })
         })
@@ -2862,5 +2862,46 @@ async fn conformance_task_capable_client_can_request_a_blocking_result() {
         )
         .await;
     assert_review(root.path(), &result);
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn automatic_mcp_resume_preserves_saved_member_and_judge_bindings() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let saved = squad_cli::sessions::select(&root.path().join("room"), None, true).unwrap();
+    let members: Vec<_> = (0..3)
+        .map(|i| {
+            json!({
+                "nick": format!("saved{i}"), "model": format!("fixture/member{i}"), "effort": null
+            })
+        })
+        .collect();
+    std::fs::write(
+        saved.data_dir.join("session-roster.json"),
+        json!({
+            "members": members, "judge": "fixture/member2", "judge_effort": "medium", "paid": true
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    let roster = session.tool("squad_roster", json!({})).await;
+    let models = roster["models"].as_array().unwrap();
+    for i in 0..3 {
+        assert!(
+            models
+                .iter()
+                .any(|model| model["nick"] == format!("saved{i}")),
+            "{roster}"
+        );
+    }
+    assert!(
+        models
+            .iter()
+            .any(|model| model["nick"] == "judge" && model["resolvedSlug"] == "fixture/member2"),
+        "{roster}"
+    );
+    assert!(provider.chat_bodies().is_empty());
     session.finish().await;
 }

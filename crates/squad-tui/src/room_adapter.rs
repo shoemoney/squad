@@ -247,6 +247,7 @@ pub struct RoomDraft {
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
     pub prd_free_scan: bool,
+    pub exhausted_patch_models: Vec<String>,
     pub minimum_model_context: Option<u64>,
     pub recovery_review: bool,
     pub repair_brief: Option<String>,
@@ -264,6 +265,23 @@ impl RoomDraft {
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
             prd_free_scan: app.prd_free_scan_requested,
+            exhausted_patch_models: app
+                .now_what
+                .result
+                .as_ref()
+                .filter(|result| {
+                    app.recovery_review && result.action == Some(crate::now_what::Action::Patch)
+                })
+                .and_then(|result| {
+                    crate::followup_sources::source(
+                        result,
+                        crate::now_what::Action::Patch,
+                        &app.session.snapshot.context,
+                    )
+                    .ok()
+                })
+                .map(|source| app.failed_patch_bindings(&source).into_iter().collect())
+                .unwrap_or_default(),
             minimum_model_context: app.recovery_min_context,
             recovery_review: app.recovery_review,
             editing_repair: false,
@@ -365,6 +383,10 @@ pub async fn run_started_navigable(
     app.configure_readiness(&config);
     app.session_navigation = navigation.clone();
     app.terminal_replies = guard.take_replies();
+    app.session_name = navigation
+        .as_ref()
+        .zip(session_id.as_deref())
+        .and_then(|(n, id)| n.title(id));
     app.session_id = session_id;
     app.tips_enabled = config.tips;
     app.configure_guidance(&config.data_dir, config.guided_menus);
@@ -462,6 +484,7 @@ pub async fn run_started_navigable(
                     next.input = input;
                     next.quotes = quotes;
                 }
+                next.session_name = navigation.title(&target);
                 next.session_id = Some(target);
                 next.session_navigation = Some(navigation.clone());
                 next.session_picker = None;

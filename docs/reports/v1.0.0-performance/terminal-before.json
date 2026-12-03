@@ -1,0 +1,221 @@
+[
+  {
+    "metric": "startup",
+    "case": "first-process-filesystem-cold-uncontrolled",
+    "first_visible_ms": 77.584,
+    "room_ready_ms": 933.766,
+    "rss_kib": 31344
+  },
+  {
+    "metric": "startup",
+    "case": "warm-1",
+    "first_visible_ms": 77.102,
+    "room_ready_ms": 925.863,
+    "rss_kib": 31280
+  },
+  {
+    "metric": "startup",
+    "case": "warm-2",
+    "first_visible_ms": 69.033,
+    "room_ready_ms": 934.519,
+    "rss_kib": 31216
+  },
+  {
+    "metric": "startup",
+    "case": "warm-3",
+    "first_visible_ms": 72.942,
+    "room_ready_ms": 935.275,
+    "rss_kib": 31696
+  },
+  {
+    "metric": "startup",
+    "case": "eight-streams",
+    "first_visible_ms": 79.396,
+    "room_ready_ms": 939.204,
+    "rss_kib": 31072
+  },
+  {
+    "metric": "idle",
+    "screen": "room.ready",
+    "cpu_percent": 0.991,
+    "draws": 0,
+    "rss_kib": 31344
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-0",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 24.068
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-1",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 25.797
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-2",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 25.776
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-3",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 24.976
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-4",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 24.458
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-5",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 25.448
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-6",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 25.246
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-7",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 26.838
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-8",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 20.233
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-9",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 25.772
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-10",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 21.721
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-11",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 11.176
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-12",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 9.744
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-13",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 31.12
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-14",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 31.208
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-15",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 23.41
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-16",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 24.066
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-17",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 28.443
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-18",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 23.567
+  },
+  {
+    "metric": "enter",
+    "label": "eight-streams-19",
+    "origin": "room.ready",
+    "next": "room.ready",
+    "ms": 26.167
+  },
+  {
+    "metric": "eight_streams",
+    "waves": 20,
+    "completed": 160,
+    "seconds": 11.291,
+    "cpu_percent": 30.379,
+    "frames": 313,
+    "rss_kib": 43664
+  },
+  {
+    "metric": "startup",
+    "case": "resume-65536",
+    "first_visible_ms": 71.066,
+    "room_ready_ms": 854.159,
+    "rss_kib": 32512
+  },
+  {
+    "metric": "idle",
+    "screen": "resume-65536",
+    "cpu_percent": 0.493,
+    "draws": 0,
+    "rss_kib": 32672
+  },
+  {
+    "metric": "startup",
+    "case": "resume-5000000",
+    "first_visible_ms": 71.204,
+    "room_ready_ms": 1313.28,
+    "rss_kib": 182352
+  },
+  {
+    "metric": "idle",
+    "screen": "resume-5000000",
+    "cpu_percent": 0.497,
+    "draws": 0,
+    "rss_kib": 182400
+  }
+]

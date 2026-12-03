@@ -48,7 +48,7 @@ fn main() -> ExitCode {
     resource_limits::warn_if_low();
     let json = cli.json
         || matches!(&cli.command, Some(Command::Send(args)) if args.json)
-        || matches!(&cli.command, Some(Command::Sessions { json: true }))
+        || matches!(&cli.command, Some(Command::Sessions { json: true, .. }))
         || matches!(&cli.command, Some(Command::Run { command: cli::RunCommand::Plan(args) }) if args.json);
     let result = run(cli);
     squad_tui::startup::discard_handoff();
@@ -112,6 +112,36 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             code: ErrorCode::INVALID_COMMAND,
             message: "--json is for headless commands; MCP uses its own JSON-RPC protocol".into(),
         });
+    }
+    if let Some(Command::Completions { shell }) = &cli.command {
+        use clap::CommandFactory;
+        let shell = match shell {
+            cli::CompletionShell::Bash => clap_complete::Shell::Bash,
+            cli::CompletionShell::Zsh => clap_complete::Shell::Zsh,
+            cli::CompletionShell::Fish => clap_complete::Shell::Fish,
+        };
+        let mut script = Vec::new();
+        clap_complete::generate(shell, &mut Cli::command(), "squad", &mut script);
+        let script = String::from_utf8(script).map_err(|_| "Cannot encode shell completions.")?;
+        emit(cli.json, cli.quiet, "completions", &script)?;
+        return Ok(0);
+    }
+    if matches!(cli.command, Some(Command::Man)) {
+        use clap::CommandFactory;
+        let mut page = Vec::new();
+        clap_mangen::Man::new(Cli::command().version(env!("CARGO_PKG_VERSION")))
+            .render(&mut page)
+            .map_err(|_| "Cannot write manual page.")?;
+        let page = String::from_utf8(page).map_err(|_| "Cannot encode manual page.")?;
+        let page = format!(
+            "{}\n",
+            page.lines()
+                .map(str::trim_end)
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+        emit(cli.json, cli.quiet, "man", &page)?;
+        return Ok(0);
     }
     // Refuse fullscreen before configuration, setup, session allocation or probes.
     let presentation = squad_tui::accessibility::Presentation::detect();
@@ -398,8 +428,41 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     }
     let root = effective.data_dir(&options);
     let log_dir = root.as_ref().ok().cloned();
-    if let Some(Command::Sessions { json }) = &cli.command {
+    if let Some(Command::Sessions { json, command }) = &cli.command {
         let root = root.map_err(|error| error.to_string())?;
+        use squad_cli::args::SessionCommand;
+        let outcome = match command {
+            Some(SessionCommand::Rename { id, name }) => {
+                squad_cli::sessions::rename(&root, id, name).map(|()| format!("Renamed session {id} to {}.", name.trim()))
+            }
+            Some(SessionCommand::Delete { id, yes, with_files }) => {
+                let session = squad_cli::sessions::select(&root, Some(id), false).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                if !yes {
+                    if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+                        return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Deletion needs confirmation. Run again with --yes, or use an interactive terminal.".into() });
+                    }
+                    let rows = squad_cli::sessions::list(&root).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                    let name = rows.iter().find(|r| r.id == session.id).map(|r| r.name.as_str()).unwrap_or(id);
+                    eprintln!("Delete session {name} ({})? {}\n{}\nType delete to confirm; Enter keeps it:", session.id, if *with_files { "Also remove session directory files." } else { "Keep saved files." }, squad_cli::sessions::files_location(&root, &session.id));
+                    let mut answer = String::new();
+                    std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
+                    if answer.trim() != "delete" { return Ok(0); }
+                }
+                squad_cli::sessions::delete(&root, id, *with_files)
+            }
+            _ => Ok(String::new()),
+        }.map_err(|e| CliFailure { code: e.code, message: e.message })?;
+        if !outcome.is_empty() {
+            if *json {
+                println!(
+                    "{}",
+                    serde_json::json!({"schemaVersion":1,"type":"session.updated","message":outcome})
+                );
+            } else {
+                println!("{}", human_text(&outcome));
+            }
+            return Ok(0);
+        }
         let sessions = squad_cli::sessions::list(&root).map_err(|error| CliFailure {
             code: error.code,
             message: error.message,
@@ -489,7 +552,12 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         options.data_dir = Some(session.data_dir.clone());
         if let Ok(config) = &mut config {
             config.data_dir = session.data_dir.clone();
-            if cli.resume.is_some() {
+            // Send and MCP reuse the newest session without requiring -r.
+            // Every reused room must retain its saved roster, while credentials
+            // and budget preferences continue to come from this launch.
+            if cli.resume.is_some()
+                || matches!(cli.command, Some(Command::Send(_) | Command::Mcp(_)))
+            {
                 squad_cli::sessions::restore_config(config).map_err(|error| CliFailure {
                     code: error.code,
                     message: error.message,

@@ -362,6 +362,7 @@ impl App {
     }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
+        self.retire_prd_stage_admissions();
         if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
             return None;
         }
@@ -962,6 +963,7 @@ impl App {
     /// Restore a persisted menu only after receiving the authoritative room snapshot.
     /// Explicitly opening a historical saved plan still uses rebuild_now_what.
     pub fn restore_now_what(&mut self) {
+        self.retire_prd_stage_admissions();
         // A reply result uses its submitted message identity, not the prior contest.
         // Keep save work queued for the normal event loop after restoring its menu.
         if self.now_what.pending_reply.is_some()
@@ -1449,10 +1451,21 @@ impl App {
             .map(|c| c.surviving())
             .unwrap_or(usize::from(result.findings.is_some()));
         let (current, next) = chain_next(result, remaining > 0);
-        let patch_exhausted = !good
-            && retry == Action::Patch
-            && crate::followup_sources::source(result, retry, &self.session.snapshot.context)
-                .is_ok_and(|mut source| self.rebind_patch_retry(&mut source).is_err());
+        let patch_reason = if !good && retry == Action::Patch {
+            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .ok()
+                .and_then(|mut source| self.rebind_patch_retry(&mut source).err())
+        } else {
+            None
+        };
+        let patch_stop = if !good && retry == Action::Patch {
+            crate::followup_sources::source(result, retry, &self.session.snapshot.context)
+                .ok()
+                .and_then(|source| self.patch_automatic_stop_reason(&source))
+        } else {
+            None
+        };
+        let patch_exhausted = patch_reason.is_some() || patch_stop.is_some();
         let recommended = if save_failed {
             Action::Save
         } else if let Some((repair, _)) = deterministic {
@@ -1537,10 +1550,19 @@ impl App {
             ));
         }
         menu.selected = selected;
-        if patch_exhausted {
-            for (index, option) in menu.options.iter().enumerate() {
+        if let Some(reason) = patch_reason {
+            for (index, option) in menu.options.iter_mut().enumerate() {
                 if option.action == Action::Patch {
-                    menu.unavailable.insert(index, "Every current author failed for this material; choose different models or leave.".into());
+                    menu.unavailable.insert(index, reason.clone());
+                } else if option.action == Action::Models {
+                    option.description="Current Patch authors failed. Change models; your saved plan and findings are kept.".into();
+                }
+            }
+        }
+        if let Some(reason) = patch_stop {
+            for option in &mut menu.options {
+                if option.action == Action::Models {
+                    option.description = reason.clone();
                 }
             }
         }
@@ -2067,20 +2089,20 @@ impl App {
                                         "; a previous member is gone; using the current room"
                                     } else { "" };
                                     if bounded_prd_summary {
-                                        format!("Using: {subject}; original source {words} words{ledger}{roster_notice}")
+                                        format!("Using: {subject}; original source word count: {words}{ledger}{roster_notice}")
                                     } else {
-                                        format!("Using: {subject}, {words} words{ledger}{roster_notice}")
+                                        format!("Using: {subject}; word count: {words}{ledger}{roster_notice}")
                                     }
                                 })
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
                     if self.now_what.quote_pending { "Calculating likely and maximum cost…".into() } else { format!("Follow-up worst case: {estimate}") },
-                    "Normal budget admission still applies.".into(),
+                    "The daily spending limit still applies.".into(),
                 ],
                 vec![
                     row(
                         'y',
-                        "Continue to admission",
+                        "Run this step",
                         "",
                         Some(estimate.clone()),
                         action,
@@ -2107,9 +2129,9 @@ impl App {
                     - self.session.snapshot.daily_spend.reserved_usd;
                 let menu = self.now_what.menu.as_mut().unwrap();
                 menu.options[0].label = if free {
-                    "Continue to admission · free"
+                    "Run this step"
                 } else {
-                    "Continue to admission · Enter starts paid work"
+                    "Run this step · Enter starts paid work"
                 }
                 .into();
                 menu.options[0].compact_label = Some(menu.options[0].label.clone());
@@ -2117,9 +2139,9 @@ impl App {
                     .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
             }
             self.now_what.menu.as_mut().unwrap().hint =
-                "Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit".into();
+                "Enter choose · y run · q/Esc result · F1 help · Ctrl+C exit".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
-                Some("Continue to admission".into());
+                Some("Run this step".into());
             if self.now_what.quote_pending {
                 let menu = self.now_what.menu.as_mut().unwrap();
                 menu.options[0].label = "Calculating price".into();
