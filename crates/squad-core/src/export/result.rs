@@ -391,7 +391,7 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     }
     let mut body = format!("{status}\n\n{body}");
     for (id, text) in &claims {
-        body = super::readable::replace_word(&body, id, &format!("“{text}”"));
+        body = super::readable::replace_public_reference(&body, id, &format!("“{text}”"));
     }
     let count = |name: &str| {
         doc.secs[map_at..]
@@ -537,9 +537,12 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     }
     let mut totals = String::new();
     for line in doc.secs[v..].iter().flat_map(|s| s.body.lines()) {
-        if line.starts_with("Weighted total · ") || line.starts_with("roundTally · ") {
+        if line.starts_with("Weighted total · ")
+            || line.starts_with("roundTally · ")
+            || line.starts_with("Round score total (points, not rounds won) · ")
+        {
             let (k, rest) = line.split_once(" · ")?;
-            let k = if k == "roundTally" {
+            let k = if k == "roundTally" || k.starts_with("Round score total") {
                 "Round score total (points, not rounds won)"
             } else {
                 "Weighted total (points)"
@@ -558,6 +561,17 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         let _ = write!(body, "### Totals\n\n{totals}\n");
     }
     for s in &doc.secs[v..] {
+        if matches!(
+            s.title.as_str(),
+            "Why the judge overrode the round score" | "tallyOverrideReason"
+        ) && clean(&s.body) != "None"
+        {
+            let _ = write!(
+                body,
+                "### Why the judge overrode the round score\n\n{}\n\n",
+                clean(&s.body)
+            );
+        }
         if s.title == "What to steal from loser" {
             body.push_str(&sec_md(s, 1));
         }
@@ -1383,6 +1397,12 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
                 && position.chars().all(|c| c.is_ascii_digit())
                 && let Some((id, item)) = rest.split_once(" — ")
             {
+                let address = id.strip_prefix("Item ").or_else(|| id.strip_prefix('I'));
+                if !address.is_some_and(|number| {
+                    !number.is_empty() && number.chars().all(|c| c.is_ascii_digit())
+                }) {
+                    return line.to_owned();
+                }
                 let name = item.split(" (score ").next().unwrap_or(item);
                 names.insert(id.to_owned(), name.to_owned());
                 format!("{position}. {item}")
@@ -1448,7 +1468,7 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     // Legacy audits retain the actual item addresses from the ORDER binding.
     // Resolve those bindings instead of guessing entity types from token shape.
     for (id, title) in &names {
-        appendix = super::readable::replace_word(&appendix, id, title);
+        appendix = super::readable::replace_public_reference(&appendix, id, title);
     }
     if let Some(section) = doc.find("CYCLES") {
         for (index, line) in section
@@ -1458,8 +1478,11 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             .enumerate()
         {
             if let Some((id, _)) = line.trim_start_matches("- ").split_once(':') {
-                appendix =
-                    super::readable::replace_word(&appendix, id, &format!("Cycle {}", index + 1));
+                appendix = super::readable::replace_public_reference(
+                    &appendix,
+                    id,
+                    &format!("Cycle {}", index + 1),
+                );
             }
         }
     }
@@ -1475,7 +1498,7 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
                 .nth(2)
                 .and_then(|token| token.strip_suffix(':'))
             {
-                appendix = super::readable::replace_word(
+                appendix = super::readable::replace_public_reference(
                     &appendix,
                     id,
                     &format!("Comparison {}", index + 1),

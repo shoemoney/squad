@@ -546,16 +546,20 @@ pub fn drive_move(
     }
     if state.state == ForecastStatus::Reporting {
         let accepted = firsts(tx, &setup)?;
+        let as_of: String =
+            squad_store::forecast::get(tx, state.contest_id, "asOf")?.unwrap_or_default();
+        let mut constraint_warnings: Vec<String> =
+            squad_store::forecast::get(tx, state.contest_id, "constraintWarnings")?
+                .unwrap_or_default();
+        if as_of.is_empty() {
+            constraint_warnings.push("This historical run did not retain an as-of date; its forecast horizon needs review.".into());
+        }
         let report = ForecastReport {
             contest_id: state.contest_id,
+            as_of,
             frame: frame(tx, state.contest_id)?,
             supplied_constraints: format!("{}\n\n{}", setup.question, setup.background),
-            constraint_warnings: squad_store::forecast::get(
-                tx,
-                state.contest_id,
-                "constraintWarnings",
-            )?
-            .unwrap_or_default(),
+            constraint_warnings,
             first_aggregate: record(tx, state.contest_id, "firstAggregate")?,
             final_aggregate: record(tx, state.contest_id, "finalAggregate")?,
             members: results(tx, &setup)?,
@@ -850,6 +854,18 @@ fn allocate(
     let frozen_raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='forecast.prompts'",[s.contest_id.to_string()],|r|r.get(0))?;
     let frozen: serde_json::Value = serde_json::from_str(&frozen_raw)?;
     let pack = PromptPack::embedded().map_err(|_| invalid())?;
+    let retained_as_of: Option<String> = squad_store::forecast::get(tx, s.contest_id, "asOf")?;
+    let as_of = if let Some(date) = retained_as_of {
+        date
+    } else if kind == WorkKind::ForecastFrame {
+        let source = format!("{}\n\n{}", setup.question, setup.background);
+        let date = crate::constraints::supplied_as_of(&source)
+            .unwrap_or_else(|| g.accepted_at.format("%Y-%m-%d").to_string());
+        squad_store::forecast::put(tx, s.contest_id, "asOf", &date, None)?;
+        date
+    } else {
+        String::new()
+    };
     let mut assignments = vec![];
     let mut pending = vec![];
     for target in targets {
@@ -860,7 +876,7 @@ fn allocate(
         };
         let mut data = match kind {
             WorkKind::ForecastFrame => {
-                serde_json::json!({"question":setup.question,"background":setup.background,"asOf":g.accepted_at.format("%Y-%m-%d").to_string()})
+                serde_json::json!({"question":setup.question,"background":setup.background,"asOf":as_of})
             }
             WorkKind::ForecastEstimate => {
                 serde_json::json!({"suppliedConditions":setup.question,"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup)})
@@ -880,6 +896,7 @@ fn allocate(
             }
             _ => return Err(invalid()),
         };
+        data["asOf"] = serde_json::json!(as_of);
         // Scrub all strings while preserving ids, enums and numbers in authorized data.
         fn redact(v: &mut serde_json::Value, redactor: &script::Blind) {
             match v {

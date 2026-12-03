@@ -317,6 +317,16 @@ fn captured_debate_counts_criterion_scores_instead_of_contributions() {
             let summary = result::outcome_summary(doc).unwrap();
             assert!(summary.contains("8 criterion scores assessed"), "{summary}");
             assert!(!summary.contains("contributions"));
+            let body = doc.split("## Run details").next().unwrap();
+            assert_eq!(
+                body.matches("Round score total (points, not rounds won)")
+                    .count(),
+                2,
+                "{route}: {body}"
+            );
+            for field in ["roundTally", "tallyOverrideReason", "&lt;br&gt;"] {
+                assert!(!body.contains(field), "{route} leaked {field}: {body}");
+            }
         }
     }
 }

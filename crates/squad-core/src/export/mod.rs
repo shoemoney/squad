@@ -784,13 +784,14 @@ fn render_public(
                     );
                 }
                 for (nick, tally) in &v.round_tally {
-                    paragraph(&mut out, &format!("roundTally · {nick}: {tally}"));
+                    paragraph(
+                        &mut out,
+                        &format!("Round score total (points, not rounds won) · {nick}: {tally}"),
+                    );
                 }
-                block(
-                    &mut out,
-                    "tallyOverrideReason",
-                    v.verdict.tally_override_reason.as_deref().unwrap_or("None"),
-                );
+                if let Some(reason) = &v.verdict.tally_override_reason {
+                    block(&mut out, "Why the judge overrode the round score", reason);
+                }
                 for suggestion in &v.verdict.what_to_steal_from_loser {
                     block(&mut out, "What to steal from loser", suggestion);
                 }

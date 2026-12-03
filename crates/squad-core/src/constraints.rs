@@ -20,6 +20,15 @@ pub fn word_ceiling(source: &str) -> Option<usize> {
         .min()
 }
 
+/// A supplied as-of date takes precedence over the invocation clock.
+pub fn supplied_as_of(source: &str) -> Option<String> {
+    regex::Regex::new(r"(?i)\b(?:as of|today(?: is|:)?)\s+(\d{4}-\d{2}-\d{2})\b")
+        .expect("constant as-of pattern")
+        .captures_iter(source)
+        .map(|caps| caps[1].to_owned())
+        .find(|date| chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").is_ok())
+}
+
 pub fn plan_warnings(source: &str, plan: &str) -> Vec<String> {
     let mut warnings = Vec::new();
     if let Some(limit) = word_ceiling(source) {
@@ -99,6 +108,10 @@ mod tests {
     fn supplied_word_ceiling_and_deadline_are_checked_without_claiming_semantic_validation() {
         assert_eq!(word_ceiling("Keep the plan under 150 words."), Some(149));
         assert_eq!(word_ceiling("At most 150 words"), Some(150));
+        assert_eq!(
+            supplied_as_of("As of 2026-12-03, will we ship by 2027-01-31?"),
+            Some("2026-12-03".into())
+        );
         let warnings = plan_warnings("Under 3 words. Ship by 2027-01-31.", "one two three");
         assert_eq!(warnings.len(), 2);
         assert!(

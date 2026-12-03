@@ -548,7 +548,7 @@ async fn restart_reuses_frozen_frame_labels_and_delivered_bundles() {
     .await;
     let contest = state(&f).contest_id;
     let frozen = || {
-        f.db().prepare("SELECT record_key,body FROM forecast_records WHERE record_key IN ('frame','labels') OR record_key LIKE 'bundle:%' ORDER BY record_key").unwrap().query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
+        f.db().prepare("SELECT record_key,body FROM forecast_records WHERE record_key IN ('frame','labels','asOf') OR record_key LIKE 'bundle:%' ORDER BY record_key").unwrap().query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
     };
     let before = frozen();
     room.shutdown().await.unwrap();
@@ -574,7 +574,7 @@ async fn restart_reuses_frozen_frame_labels_and_delivered_bundles() {
 async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disclosed() {
     let f = Fixture::new().await;
     let room = f.open(OpenMode::Interactive).await;
-    let result=f.start(&room,"@all $forecast Will we ship by 2027-01-31?\n--\nResolve YES only if a public release page offers an installable beta by the deadline; otherwise NO.").await;
+    let result=f.start(&room,"@all $forecast As of 2026-12-03, will we ship by 2027-01-31?\n--\nResolve YES only if a public release page offers an installable beta by the deadline; otherwise NO.").await;
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
@@ -590,6 +590,7 @@ async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disc
         .unwrap();
     let report: forecast::ForecastReport = serde_json::from_str(&raw).unwrap();
     assert_eq!(report.frame.resolution_date, "2027-01-31");
+    assert_eq!(report.as_of, "2026-12-03");
     assert!(
         report
             .frame
@@ -605,6 +606,7 @@ async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disc
         if user.contains("ownFirstForecast") || user.contains("baseRate") {
             assert!(user.contains("2027-01-31"));
             assert!(user.contains("otherwise NO"));
+            assert!(user.contains("2026-12-03"));
         }
     }
     room.shutdown().await.unwrap();
