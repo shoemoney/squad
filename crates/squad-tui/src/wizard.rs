@@ -174,7 +174,7 @@ pub fn render_key_at(
         buffer,
         "Squad setup · 1 of 3 · Your OpenRouter key",
         &[
-            ("o", "Open key page"),
+            ("Alt+o", "Open key page"),
             ("Enter", "Check key"),
             ("Esc", "Quit setup options"),
             ("F1", "Help"),
@@ -383,7 +383,9 @@ impl Picker {
             self.ready_count(),
             self.count()
         )];
-        if self.low_ready() {
+        if self.nothing_works() {
+            lines.push("Enter retries the scan (preselected); k changes the key; f scans free models; b goes back. ↑/↓ choose. Nothing is saved.".into());
+        } else if self.low_ready() {
             let default = [
                 "use the ready models",
                 "include shaky models",
@@ -581,7 +583,8 @@ impl Picker {
         }
     }
     pub fn low_ready(&self) -> bool {
-        !self.low_ready_ack
+        !self.nothing_works()
+            && !self.low_ready_ack
             && self.results.iter().any(|r| r.readiness.is_some())
             && self.ready_count() < 3
     }
@@ -794,6 +797,8 @@ impl Picker {
             footer.push(("Enter", "Save and open"));
         }
         footer.extend([
+            ("Enter", "Select recovery"),
+            ("↑/↓", "Choose"),
             ("r", "Retry scan"),
             ("Esc", "Back"),
             ("q", "Back"),
@@ -1236,11 +1241,37 @@ impl Picker {
                 "Squad setup · 3 of 3 · No models answered"
             },
             &[
+                ("Enter", "Select recovery"),
+                ("↑/↓", "Choose"),
                 ("r", "Retry scan"),
                 ("Esc", "Back to change key"),
                 ("q", "Back"),
                 ("?", "Help"),
             ],
+        );
+        let actions = [
+            "[r] Retry scan",
+            "[k] Change key",
+            "[f] Use free models ($0)",
+            "[b] Back",
+        ];
+        for (i, label) in actions.iter().enumerate() {
+            Paragraph::new(format!(
+                "{} {label}",
+                if i == self.selected { ">" } else { " " }
+            ))
+            .style(if i == self.selected {
+                theme.selected()
+            } else {
+                theme.chrome()
+            })
+            .render(Rect::new(body.x, body.y + i as u16, body.width, 1), buffer);
+        }
+        let body = Rect::new(
+            body.x,
+            body.y + 5,
+            body.width,
+            body.height.saturating_sub(5),
         );
         let checked: Vec<&PingResult> = self
             .results

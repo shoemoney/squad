@@ -306,6 +306,27 @@ impl App {
             }
             return H::Transcript;
         }
+        if self
+            .session
+            .snapshot
+            .context
+            .active_contest
+            .as_ref()
+            .is_some_and(|state| {
+                crate::widgets::contest_status::outcome(state)
+                    == crate::widgets::contest_status::RunOutcome::Running
+            })
+            && crate::recovery::decision(self).is_none()
+        {
+            return crate::help::contest_context(
+                self.session
+                    .snapshot
+                    .context
+                    .active_contest
+                    .as_ref()
+                    .unwrap(),
+            );
+        }
         if self.session.last_error.is_some()
             || self
                 .preview

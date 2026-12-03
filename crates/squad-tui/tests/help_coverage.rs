@@ -239,57 +239,62 @@ fn help_references_follow_inventories_and_current_values() {
 }
 
 #[test]
-fn question_marks_belong_to_every_text_editor() {
-    for field in [
-        "empty composer",
-        "composer",
-        "search",
-        "export",
-        "save",
-        "pick",
-        "answer",
-    ] {
-        let mut a = app();
-        if field == "composer" {
-            let _ = a.input.apply(EditorAction::Insert("why".into()));
+fn every_printable_ascii_character_belongs_to_every_text_editor() {
+    for byte in b' '..=b'~' {
+        let character = byte as char;
+        for field in [
+            "empty composer",
+            "composer",
+            "search",
+            "export",
+            "save",
+            "pick",
+            "answer",
+        ] {
+            let mut a = app();
+            if field == "composer" {
+                let _ = a.input.apply(EditorAction::Insert("why".into()));
+            }
+            if field == "search" {
+                a.open_search();
+            }
+            if field == "export" || field == "save" {
+                a.export_path = Some(Default::default());
+            }
+            if field == "pick" {
+                a.session.snapshot.context.pending_pick =
+                    Some(squad_protocol::parser::PendingPick {
+                        contest_id: squad_protocol::ContestId::new(),
+                        mode: squad_protocol::parser::QuestionFirstMode::Debate,
+                        eligible: vec![],
+                    });
+            }
+            if field == "answer" {
+                a.session.snapshot.context.pending_human =
+                    Some(squad_protocol::parser::PendingHuman {
+                        contest_id: squad_protocol::ContestId::new(),
+                        kind: squad_protocol::ContestKind::Tune,
+                        state_version: 1,
+                        step_id: squad_protocol::StepId::new(),
+                        prompt: "Answer".into(),
+                        items: vec![],
+                        choices: vec![],
+                        outcome_labels: vec![],
+                        answers: Default::default(),
+                    });
+            }
+            press(&mut a, KeyCode::Char(character));
+            assert!(a.help.is_none(), "{field}");
+            if let Some(path) = &a.export_path {
+                assert_eq!(path.text(), character.to_string());
+            } else if field == "search" {
+                assert_eq!(a.search.query, character.to_string());
+            } else {
+                assert!(a.input.text().ends_with(character), "{field}");
+            }
+            press(&mut a, KeyCode::F(1));
+            assert!(a.help.is_some(), "{field}");
         }
-        if field == "search" {
-            a.open_search();
-        }
-        if field == "export" || field == "save" {
-            a.export_path = Some(Default::default());
-        }
-        if field == "pick" {
-            a.session.snapshot.context.pending_pick = Some(squad_protocol::parser::PendingPick {
-                contest_id: squad_protocol::ContestId::new(),
-                mode: squad_protocol::parser::QuestionFirstMode::Debate,
-                eligible: vec![],
-            });
-        }
-        if field == "answer" {
-            a.session.snapshot.context.pending_human = Some(squad_protocol::parser::PendingHuman {
-                contest_id: squad_protocol::ContestId::new(),
-                kind: squad_protocol::ContestKind::Tune,
-                state_version: 1,
-                step_id: squad_protocol::StepId::new(),
-                prompt: "Answer".into(),
-                items: vec![],
-                choices: vec![],
-                outcome_labels: vec![],
-                answers: Default::default(),
-            });
-        }
-        press(&mut a, KeyCode::Char('?'));
-        assert!(a.help.is_none(), "{field}");
-        if let Some(path) = &a.export_path {
-            assert_eq!(path.text(), "?");
-        } else if field == "search" {
-            assert_eq!(a.search.query, "?");
-        } else {
-            assert!(a.input.text().ends_with('?'), "{field}");
-        }
-        press(&mut a, KeyCode::F(1));
-        assert!(a.help.is_some(), "{field}");
     }
     assert!(help::bindings::key_strip(true).contains("F1 help"));
     assert!(help::bindings::key_strip(false).contains("? help"));
