@@ -218,7 +218,9 @@ pub fn prepare(
             .chain(std::iter::once(config.judge.model.clone()))
             .collect(),
     };
-    if participants.len() < 3 {
+    if !(3..=constants::MAX_MEMBERS).contains(&participants.len())
+        || !validation::unique(participants)
+    {
         return Err(invalid());
     }
     let templates = names

@@ -1,12 +1,12 @@
 # Non-screen panic hardening
 
-Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e` and finally `409a17cc` were merged before the workspace gates. Screen code and the wizard were left to their owners.
+Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e` `409a17cc` and `32708bc0` were merged before the workspace gates. Screen code and the wizard were left to their owners.
 
 ## Status
 
 This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 1,463 owned cases with recorded invariants, 245 rewritten owned expressions and 12 observed screen-owner expressions, with no pending classifications in this original Clippy list. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
 
-At source snapshot `a41b031e`, the broader reproducible AST scan records 3,989 candidates with zero parse errors: 3,400 reviewed expressions, four observed CLI screen lifecycle expressions and 585 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
+At source snapshot `b7090f29`, the broader reproducible AST scan records 3,954 candidates with zero parse errors: 3,544 reviewed expressions, nine observed CLI screen lifecycle expressions and 401 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
 
 ## Implemented
 
@@ -63,6 +63,10 @@ Accounting, history, round-score, human-answer, PRD orchestration and provider S
 
 ## Validation
 
+- Integration `32708bc0` merged cleanly through `b7090f29`; formatting, workspace Clippy and all six worker tests passed. Protected screen paths remain unchanged relative to integration.
+- Admission roster caps passed Clippy, all 11 Forge and five Decide workflows. One tournament case exceeded its unchanged 15-second deadline during the initial 30-case run; it passed alone in 3.91 seconds. The timezone resolver now caches parsing for one second, removing per-clock-read file parsing while retaining immediate TZ-value changes and correct timestamp/DST projection. All four clock/cache tests and the complete 30-case tournament suite then passed with the same eight test threads and deadlines.
+
+
 - The session/usage checkpoint passed workspace Clippy, all 32 agent library tests, all 19 session tests and all three cost diagnostic unit tests. Saved recency tests exercise i64::MAX-1 and i64::MAX without changing existing session behavior below the boundary.
 
 - The PRD setup checkpoint passed workspace Clippy, all ten malformed-row tests and all 16 PRD workflows, including reopen/checkpoint and saved-file cases.
@@ -75,7 +79,7 @@ Accounting, history, round-score, human-answer, PRD orchestration and provider S
 
 - The replay/epoch/clock/projection checkpoint passed workspace Clippy, all protocol library tests and Grill contracts, store unit/malformed-row/event replay tests, all 71 core unit tests, and export/Readback/Debugging/Grill prompt/workflow/room-state/clear/tournament deadline/export/jury/workflow suites. The read-only room projection test remains unchanged and passes with partial historical evidence.
 
-- After merging integration `409a17cc`, the required gate passed formatting and workspace Clippy. It was interrupted during test compilation to make the final timestamp/diagnostic fixes; it is not a completed test receipt. Those fixes passed workspace Clippy, both CLI dollar diagnostic tests and the catalog timestamp boundary test. The complete gate is being restarted against the resulting source.
+- After merging integration `409a17cc`, the required gate passed formatting and workspace Clippy. It was interrupted during test compilation to make the final timestamp/diagnostic fixes; it is not a completed test receipt. Those fixes passed workspace Clippy, both CLI dollar diagnostic tests and the catalog timestamp boundary test. A complete gate remains outstanding against the final source.
 
 - The saved-count batch passed workspace Clippy, all protocol library tests, store malformed-row tests, cost forecast unit tests, seven CLI error tests, and Tune/Forge/Forecast/Negotiate/Readback/Rank/Decide/Nancy/BlowItUp workflows. A later focused pass covered Census workflows, tournament jury and Negotiate release-count boundaries.
 

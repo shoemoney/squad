@@ -60,18 +60,18 @@ pub fn try_local_now() -> Result<chrono::DateTime<FixedOffset>, ClockError> {
     let utc = try_now()?;
     #[cfg(unix)]
     {
-        let settings = tz::timezone::TimeZoneSettings::new(
-            tz::timezone::TimeZoneSettings::DEFAULT_DIRECTORIES,
-            bounded_timezone_file,
-        );
-        let zone = match std::env::var("TZ") {
-            Ok(value) if value.is_empty() => Ok(tz::TimeZone::utc()),
-            Ok(value) => settings.parse_posix_tz(&value),
-            Err(std::env::VarError::NotPresent) => settings.parse_local(),
-            Err(std::env::VarError::NotUnicode(_)) => return Err(ClockError),
-        }
-        .map_err(|_| ClockError)?;
-        local_at(utc, &zone)
+        static CACHE: std::sync::OnceLock<std::sync::Mutex<Option<LocalZoneCache>>> =
+            std::sync::OnceLock::new();
+        let mut cache = CACHE
+            .get_or_init(|| std::sync::Mutex::new(None))
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        cached_local_at(
+            &mut cache,
+            utc,
+            std::env::var_os("TZ"),
+            std::time::Instant::now(),
+        )
     }
     #[cfg(not(unix))]
     {
@@ -80,6 +80,54 @@ pub fn try_local_now() -> Result<chrono::DateTime<FixedOffset>, ClockError> {
             .from_utc_datetime(&utc.naive_utc())
             .fixed_offset())
     }
+}
+
+// Cache parsing (including typed failures) for one second, like Chrono's local
+// resolver. Resolve each timestamp against its transitions, so DST stays exact.
+// A changed TZ value takes effect immediately; file changes refresh within one second.
+#[cfg(unix)]
+struct LocalZoneCache {
+    source: Option<std::ffi::OsString>,
+    checked_at: std::time::Instant,
+    zone: Result<tz::TimeZone, ClockError>,
+}
+#[cfg(unix)]
+fn cached_local_at(
+    cache: &mut Option<LocalZoneCache>,
+    utc: crate::DateTime,
+    source: Option<std::ffi::OsString>,
+    now: std::time::Instant,
+) -> Result<chrono::DateTime<FixedOffset>, ClockError> {
+    let refresh = cache.as_ref().is_none_or(|cached| {
+        cached.source != source
+            || now.saturating_duration_since(cached.checked_at) >= std::time::Duration::from_secs(1)
+    });
+    if refresh {
+        let settings = tz::timezone::TimeZoneSettings::new(
+            tz::timezone::TimeZoneSettings::DEFAULT_DIRECTORIES,
+            bounded_timezone_file,
+        );
+        let zone = match source.as_deref() {
+            Some(value) if value.is_empty() => Ok(tz::TimeZone::utc()),
+            Some(value) => value
+                .to_str()
+                .ok_or(ClockError)
+                .and_then(|value| settings.parse_posix_tz(value).map_err(|_| ClockError)),
+            None => settings.parse_local().map_err(|_| ClockError),
+        };
+        *cache = Some(LocalZoneCache {
+            source,
+            checked_at: now,
+            zone,
+        });
+    }
+    let zone = cache
+        .as_ref()
+        .ok_or(ClockError)?
+        .zone
+        .as_ref()
+        .map_err(|_| ClockError)?;
+    local_at(utc, zone)
 }
 
 #[cfg(unix)]
@@ -173,5 +221,57 @@ mod tests {
         file.as_file().set_len(1024 * 1024 + 1).unwrap();
         let error = bounded_timezone_file(file.path().to_str().unwrap()).unwrap_err();
         assert!(error.to_string().contains("Timezone file is too large"));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn timezone_cache_preserves_hot_path_and_refreshes_file_or_environment_changes() {
+        fn file_bytes(offset: i32) -> Vec<u8> {
+            let mut bytes = b"TZif".to_vec();
+            bytes.extend([0; 16]);
+            for value in [0_i32, 0, 0, 0, 1, 4] {
+                bytes.extend(value.to_be_bytes());
+            }
+            bytes.extend(offset.to_be_bytes());
+            bytes.extend([0, 0]);
+            bytes.extend(b"FIX\0");
+            bytes
+        }
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), file_bytes(0)).unwrap();
+        let source = Some(file.path().as_os_str().to_owned());
+        let now = std::time::Instant::now();
+        let utc = chrono::DateTime::UNIX_EPOCH;
+        let mut cache = None;
+        let first = cached_local_at(&mut cache, utc, source.clone(), now).unwrap();
+        assert_eq!(first.offset().local_minus_utc(), 0);
+        std::fs::write(file.path(), file_bytes(3600)).unwrap();
+        let hot = cached_local_at(&mut cache, utc, source.clone(), now).unwrap();
+        assert_eq!(hot.offset().local_minus_utc(), 0);
+        let refreshed = cached_local_at(
+            &mut cache,
+            utc,
+            source.clone(),
+            now + std::time::Duration::from_secs(1),
+        )
+        .unwrap();
+        assert_eq!(refreshed.offset().local_minus_utc(), 3600);
+        std::fs::write(file.path(), b"broken").unwrap();
+        assert!(
+            cached_local_at(
+                &mut cache,
+                utc,
+                source,
+                now + std::time::Duration::from_secs(2)
+            )
+            .is_err()
+        );
+        let repaired = cached_local_at(
+            &mut cache,
+            utc,
+            Some("UTC0".into()),
+            now + std::time::Duration::from_secs(2),
+        )
+        .unwrap();
+        assert_eq!(repaired.offset().local_minus_utc(), 0);
     }
 }

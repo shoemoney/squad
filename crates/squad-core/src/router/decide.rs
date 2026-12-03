@@ -187,6 +187,11 @@ pub fn prepare(
             "A contest is already running. Stop it before starting another.",
         ));
     }
+    if !(3..=constants::MAX_MEMBERS).contains(&participants.len())
+        || !validation::unique(participants)
+    {
+        return Err(invalid());
+    }
     let config = a.config.ok_or_else(invalid)?;
     let pack = PromptPack::from_override_dir(config.prompts.directory.as_deref())
         .map_err(|_| invalid())?;

@@ -271,6 +271,12 @@ pub fn prepare(
             "A contest is already running",
         ));
     }
+    if entrants.len() > constants::MAX_MEMBERS {
+        return Err(StoreError::Domain(
+            ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
+            "Tournament supports at most 12 distinct entrants; remove extras and retry",
+        ));
+    }
     if entrants.len() < 3 || !validation::unique(entrants) {
         return Err(StoreError::DomainOwned(
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
