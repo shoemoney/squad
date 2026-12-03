@@ -265,3 +265,23 @@ fn insufficient_live_participants_preselects_an_explicit_cancel() {
         a.notice
     );
 }
+
+#[test]
+fn backing_out_of_attack_participants_restores_original_unwrapped_material() {
+    let mut a = app();
+    a.guided.screen = Some(squad_tui::guided::Screen::Input(
+        squad_tui::guided::Door::Break,
+        "$blow_it_up".into(),
+    ));
+    a.handle(
+        Event::Paste("Original editable plan".into()),
+        Duration::ZERO,
+    );
+    key(&mut a, KeyCode::Enter);
+    key(&mut a, KeyCode::Esc);
+    assert_eq!(a.input.text(), "Original editable plan");
+    assert!(matches!(
+        a.guided.screen,
+        Some(squad_tui::guided::Screen::Input(..))
+    ));
+}
