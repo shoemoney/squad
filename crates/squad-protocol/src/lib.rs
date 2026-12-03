@@ -15,6 +15,7 @@ pub use config::{Nick, ReasoningEffort, SquadConfig};
 pub use constants as limits;
 
 pub mod errors;
+pub mod free_quota;
 pub mod human;
 pub mod identities;
 pub mod parser;

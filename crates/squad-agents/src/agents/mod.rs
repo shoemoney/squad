@@ -516,6 +516,13 @@ pub async fn failed_detail(
     transport: Option<&TransportError>,
     detail: Option<&str>,
 ) -> Result<(), ReaderError> {
+    let code = if transport.and_then(TransportError::failure_kind)
+        == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
+    {
+        ErrorCode::RATE_LIMITED
+    } else {
+        code
+    };
     let (provider_status, provider_message) = match transport {
         Some(
             error @ (TransportError::Failure { .. }

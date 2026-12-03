@@ -192,6 +192,13 @@ pub fn failed(
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
+        if squad_protocol::free_quota::reset(&failure).is_some() {
+            failure.retryable = false;
+            failure.retry_action = None;
+            if super::failover::try_next(tx, group, id, &work, &failure)? { return Ok(group.accepted(id)); }
+            terminal(tx, group, id, &work, failure)?;
+            return Ok(group.accepted(id));
+        }
         // Request rejections cannot succeed unchanged. An executor may admit
         // a genuinely smaller input before reporting failure; never requeue it here.
         if matches!(failure.provider_status, Some(400 | 404 | 413 | 422)) || failure.code == ErrorCode::CONTEXT_TOO_LARGE {

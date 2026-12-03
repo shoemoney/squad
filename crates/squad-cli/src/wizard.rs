@@ -402,6 +402,7 @@ pub async fn run_with_min_context(
         minimum_context,
         false,
         &[],
+        1,
     )
     .await
 }
@@ -413,7 +414,17 @@ pub async fn run_prd_free_recovery(
     environment: &BTreeMap<String, String>,
     existing: &SquadConfig,
 ) -> Result<Option<SavedSetup>, String> {
-    run_with_recovery_class(options, environment, Some(existing), true, None, true, &[]).await
+    run_with_recovery_class(
+        options,
+        environment,
+        Some(existing),
+        true,
+        None,
+        true,
+        &[],
+        1,
+    )
+    .await
 }
 
 /// Recheck working models without defaulting to physical bindings that already
@@ -432,10 +443,31 @@ pub async fn run_patch_model_recovery(
         None,
         false,
         excluded,
+        1,
     )
     .await
 }
 
+pub async fn run_participant_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+    minimum_context: Option<u64>,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_class(
+        options,
+        environment,
+        Some(existing),
+        true,
+        minimum_context,
+        false,
+        &[],
+        4,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
 async fn run_with_recovery_class(
     options: &LoadOptions,
     environment: &BTreeMap<String, String>,
@@ -444,6 +476,7 @@ async fn run_with_recovery_class(
     minimum_context: Option<u64>,
     prd_free_recovery: bool,
     excluded_patch_models: &[String],
+    minimum_participants: usize,
 ) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
     let result = run_inner(
@@ -454,6 +487,7 @@ async fn run_with_recovery_class(
         minimum_context,
         prd_free_recovery,
         excluded_patch_models,
+        minimum_participants,
     )
     .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
@@ -461,6 +495,7 @@ async fn run_with_recovery_class(
     }
     result
 }
+#[allow(clippy::too_many_arguments)]
 async fn run_inner(
     options: &LoadOptions,
     environment: &BTreeMap<String, String>,
@@ -469,6 +504,7 @@ async fn run_inner(
     minimum_context: Option<u64>,
     prd_free_recovery: bool,
     excluded_patch_models: &[String],
+    minimum_participants: usize,
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -1109,6 +1145,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
             };
         }
+        prepare_participant_recovery(&mut picker, minimum_participants);
         let mut picker_help: Option<squad_tui::widgets::help::HelpState> = None;
         loop {
             let theme = setup_theme(guard.capabilities().background);
@@ -1266,6 +1303,10 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     bindings::FREE_MODELS=>picker.select_free(),
                     bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     bindings::ENTER if picker.valid()=>{
+                        if let Err(message) = participant_recovery_selection(&picker, minimum_participants) {
+                            picker.message = message;
+                            continue;
+                        }
                         if !excluded_patch_models.is_empty() && !fresh_patch_selection(&picker,excluded_patch_models) {
                             picker.message="Failed Patch bindings cannot be saved as replacements. Space unticks them; choose fresh ready models, r rescan, or Esc return with saved evidence.".into();
                             continue;
@@ -2810,6 +2851,35 @@ mod patch_recovery_tests {
             .collect();
         picker
     }
+    #[test]
+    fn participant_recovery_enter_requires_four_working_models_and_has_an_exit() {
+        for mode in ["negotiate", "probe"] {
+            let mut three = picker(1, 0);
+            three.checked.fill(true);
+            let message = participant_recovery_selection(&three, 4).unwrap_err();
+            assert!(
+                message.contains("No fourth working model"),
+                "{mode}: {message}"
+            );
+            assert!(message.contains("Esc to return"), "{message}");
+            let mut four = picker(2, 0);
+            prepare_participant_recovery(&mut four, 4);
+            assert!(participant_recovery_selection(&four, 4).is_ok());
+            four.checked[3] = false;
+            assert!(
+                participant_recovery_selection(&four, 4)
+                    .unwrap_err()
+                    .contains("Choose at least 4")
+            );
+            four.results[3].ok = false;
+            four.checked[3] = true;
+            assert!(
+                participant_recovery_selection(&four, 4)
+                    .unwrap_err()
+                    .contains("No fourth")
+            );
+        }
+    }
     fn excluded() -> Vec<String> {
         vec!["fixture/failed0".into(), "fixture/failed1".into()]
     }
@@ -2939,5 +3009,62 @@ mod patch_recovery_tests {
             picker.message, reason,
             "pressing Enter again must retain the available recovery paths"
         );
+    }
+}
+
+/// Admission recovery cannot save a roster that repeats the original refusal.
+pub fn participant_recovery_selection(picker: &Picker, minimum: usize) -> Result<(), String> {
+    let working = picker.ready_count();
+    let selected_working = picker
+        .results
+        .iter()
+        .zip(&picker.checked)
+        .filter(|(r, checked)| {
+            **checked
+                && r.ok
+                && r.price_known
+                && r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+        })
+        .count();
+    if working < minimum {
+        Err(format!(
+            "No fourth working model is available: {working} working models found; this mode needs {minimum} participants and a separate judge. Press r to rescan, or Esc to return with your brief."
+        ))
+    } else if selected_working < minimum {
+        Err(format!(
+            "Choose at least {minimum} working participants; the judge is separate. Space selects models; Esc returns with your brief."
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+/// Keep selected working members and add only the missing ready seats.
+fn prepare_participant_recovery(picker: &mut Picker, minimum: usize) {
+    if minimum <= 1 {
+        return;
+    }
+    let mut selected = std::collections::BTreeSet::new();
+    for (row, checked) in picker.results.iter().zip(&mut picker.checked) {
+        if *checked && row.ok && row.price_known {
+            selected.insert(row.model.clone());
+        }
+    }
+    for (row, checked) in picker.results.iter().zip(&mut picker.checked) {
+        if selected.len() >= minimum {
+            break;
+        }
+        if !*checked
+            && row.ok
+            && row.price_known
+            && (!picker.free_only || row.free)
+            && row.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+            && selected.insert(row.model.clone())
+        {
+            *checked = true;
+        }
+    }
+    if let Err(message) = participant_recovery_selection(picker, minimum) {
+        picker.message = message;
     }
 }

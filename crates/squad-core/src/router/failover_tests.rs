@@ -448,3 +448,225 @@ fn unpriceable_candidate_does_not_block_a_later_eligible_replacement() {
         }).unwrap();
     }
 }
+
+#[test]
+fn quota_mid_mode_keeps_every_isolated_step_and_resumes_only_after_reset() {
+    let names = validation::schema::<WorkKind>()["enum"]
+        .as_array()
+        .unwrap()
+        .clone();
+    for name in names {
+        let kind: WorkKind = serde_json::from_value(name.clone()).unwrap();
+        // These have dedicated native fixtures (ordinary Patch, debate/tournament
+        // judges, and Blow it up's special participant-ruler input projection).
+        if matches!(
+            kind,
+            WorkKind::Reply
+                | WorkKind::DebateTurn
+                | WorkKind::Judge
+                | WorkKind::JudgeRound
+                | WorkKind::JudgeTournament
+                | WorkKind::BlowItUpRule
+        ) {
+            continue;
+        }
+        {
+            let code = ErrorCode::RATE_LIMITED;
+            let store = squad_store::Store::open(":memory:").unwrap();
+            let kind = kind.clone();
+            store.call(move |db| {
+                let tx = db.transaction()?;
+                let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+                let id = EventId::new();
+                let event = super::super::envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {code:Text::new("FIXTURE").unwrap(),text:Text::new("fixture").unwrap(),work_id:None,debate_id:None,case_id:None,contest_id:None}));
+                let trigger = event.base.id;
+                let seq = group.push(&tx,event)?;
+                let contest = ContestId::new();
+                let step = StepId::new();
+                let case = CaseId::new();
+                let judge = kind.new_mode_judge() || kind.census_judge() || kind.is_crosscheck_judge() || matches!(kind,WorkKind::SurveyExtract|WorkKind::SurveyReport|WorkKind::ProbeReport);
+                let target = if judge { Target::Judge } else { Target::Member("alice".parse().unwrap()) };
+                let context = ContextId(if judge {format!("judge:{case}")} else {format!("contest:{contest}:{step}:alice")});
+                tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'rank',1,1,'{}',0)",[contest.to_string()])?;
+                tx.execute("INSERT INTO history(pos,context_id,event_seq,origin_event_id,projection_key,role,content,meta) VALUES (1,?,?,?,'fixture','user','EXACT_ADMITTED_PLAN_AND_FINDINGS','{}')",params![context.0,seq.get(),trigger.to_string()])?;
+                let composition = kind.new_mode_composition().or_else(||kind.grill_composition()).or_else(||kind.census_composition()).or_else(||kind.probe_composition());
+                let work = Work {work_id:WorkId::new(),message_id:MessageId::new(),in_reply_to_message_id:None,kind:kind.clone(),target:target.clone(),context_id:context.clone(),trigger_event_id:trigger,history_through:HistoryPosition::new(1).unwrap(),attempt:1,debate_id:None,round:kind.grill_composition().is_some().then_some(1),replay:None,case_id:judge.then_some(case),prompt_ref:composition.map(|c|PromptRef {template_id:Text::new(c).unwrap(),pack_version:Text::new("1.0.0").unwrap(),template_hash:Text::new("frozen").unwrap()}),max_output_tokens:Some(if kind==WorkKind::TuneExecute {1024}else{2048}),contest_id:Some(contest),step_id:Some(step)};
+                let assignment = ContestAssignment {target:target.clone(),context_id:context,payload_refs:vec![],work_id:Some(work.work_id)};
+                squad_store::contest_steps::insert(&tx,&ContestStep {contest_id:contest,step_id:step,ordinal:1,script_version:Text::new("fixture").unwrap(),move_name:ContestMove::Fanout,inputs:vec![],assignments:vec![assignment]},seq)?;
+                let binding = ExecutorBinding {model:Text::new("fixture/failed").unwrap(),effort:ReasoningEffort::Low};
+                if judge {tx.execute("INSERT INTO cases(case_id,context_id,epoch,contest_id,judge_model,material_json,opened_event_seq,state_json) VALUES (?,?,1,?,'fixture/failed','{}',?,'{}')",params![case.to_string(),work.context_id.0,contest.to_string(),seq.get()])?;}
+                squad_store::work::insert(&tx,&work,&binding,None)?;
+                squad_store::contest_steps::attach_work(&tx,step,&work)?;
+                tx.execute("INSERT INTO models VALUES ('bob','member',0,'fixture/alternate','fixture/alternate',1000000,'{\"prompt\":\"0\",\"completion\":\"0\"}',?)",[chrono::Utc::now().to_rfc3339()])?;
+                tx.execute("INSERT INTO catalog VALUES ('fixture/alternate',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[chrono::Utc::now().to_rfc3339()])?;
+                if kind.new_mode_kind()==Some(ContestKind::BassAckwardsPrd) {squad_store::bass_ackwards_prd::put(&tx,contest,&format!("work:{}",work.work_id),&serde_json::json!({"data":"EXACT_ADMITTED_PLAN_AND_FINDINGS"}))?;}
+                for prefix in ["grill.work:","crosscheck.input:","survey.work:"] {
+                    tx.execute("INSERT INTO contest_private_maps VALUES (?,?,'{\"material\":\"EXACT_ADMITTED_PLAN_AND_FINDINGS\"}')",params![contest.to_string(),format!("{prefix}{}",work.work_id)])?;
+                }
+                tx.execute("INSERT INTO census_work_inputs VALUES (?,'{\"material\":\"EXACT_ADMITTED_PLAN_AND_FINDINGS\"}')",[work.work_id.to_string()])?;
+                for table in ["forge_inputs","forecast_work_inputs","negotiate_inputs"] {
+                    tx.execute(&format!("INSERT INTO {table} VALUES (?,'{{\"material\":\"EXACT_ADMITTED_PLAN_AND_FINDINGS\"}}')"),[work.work_id.to_string()])?;
+                }
+                if kind.new_mode_kind()==Some(ContestKind::Tune) {
+                    tx.execute("INSERT INTO tune_runs VALUES (?,?)",params![contest.to_string(),serde_json::json!({"jobs":[{"workId":work.work_id}]}).to_string()])?;
+                }
+                if kind.census_composition().is_some() {
+                    let state=CensusState{contest_id:contest,state_version:1,status:CensusStatus::Merging,pass:1,plan_version:1,step_id:Some(step),artifact_event_ids:vec![],unfinished_work_ids:vec![work.work_id],terminal_reason:None};
+                    tx.execute("UPDATE contests SET kind='census',state_json=? WHERE contest_id=?",params![serde_json::to_string(&state)?,contest.to_string()])?;
+                }
+                if kind.new_mode_kind()==Some(ContestKind::Decide) {
+                    squad_store::decide::put(&tx,contest,&format!("input:{}",work.work_id),&serde_json::json!({"data":"EXACT_ADMITTED_PLAN_AND_FINDINGS"}))?;
+                }
+                let mut failure = super::super::error(code,"fixture exhausted repair or cut-off");
+                let reset = group.accepted_at + chrono::Duration::hours(12);
+                failure.provider_status = Some(429);
+                failure.provider_message = Some(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+                failure.work_id=Some(work.work_id);
+                failure.contest_id=Some(contest);
+                failure.case_id=work.case_id;
+                if kind == WorkKind::TuneExecute && code != ErrorCode::RATE_LIMITED {
+                    assert!(!try_next(&tx,&mut group,id,&work,&failure)?);
+                    let unchanged: String = tx.query_row("SELECT work_id FROM contest_assignments WHERE step_id=?", [step.to_string()], |r|r.get(0))?;
+                    assert_eq!(unchanged, work.work_id.to_string());
+                    let count: i64 = tx.query_row("SELECT COUNT(*) FROM work WHERE contest_id=?", [contest.to_string()], |r|r.get(0))?;
+                    assert_eq!(count, 1, "fixed executor cannot acquire replacement work");
+                    return Ok(());
+                }
+                assert!(try_next(&tx,&mut group,id,&work,&failure)?,"{kind:?}/{code:?}");
+                let next:String = tx.query_row("SELECT work_id FROM contest_assignments WHERE step_id=?",[step.to_string()],|r|r.get(0))?;
+                let next:WorkId = next.parse().unwrap();
+                assert_ne!(next,work.work_id);
+                let (replacement,binding)=squad_store::work::template(&tx,next)?.unwrap();
+                assert_eq!(replacement.target,work.target);
+                assert_eq!(replacement.context_id,work.context_id);
+                assert_eq!(replacement.history_through,work.history_through);
+                assert_eq!(binding.model.as_str(),"fixture/failed");
+                tx.execute("INSERT INTO catalog VALUES ('fixture/failed',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[group.accepted_at.to_rfc3339()])?;
+                assert!(squad_store::free_quota::blocked(&tx, "fixture/failed", group.accepted_at)?);
+                assert!(!squad_store::free_quota::blocked(&tx, "fixture/failed", reset + chrono::Duration::seconds(1))?);
+                assert!(!squad_store::leases::eligible_at(&tx, group.accepted_at)?.iter().any(|w| w.work_id == next));
+                assert!(squad_store::leases::eligible_at(&tx, reset + chrono::Duration::seconds(1))?.iter().any(|w| w.work_id == next));
+                let notices: i64 = tx.query_row("SELECT COUNT(*) FROM events WHERE json_extract(payload,'$.code')='MODEL_FAILOVER'", [], |r| r.get(0))?;
+                assert_eq!(notices, 0);
+                tx.execute("INSERT INTO catalog VALUES ('fixture/paid',1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000001\"}','[]',?)",[group.accepted_at.to_rfc3339()])?;
+                assert!(!squad_store::free_quota::blocked(&tx, "fixture/paid", group.accepted_at)?);
+                let grant = squad_store::leases::claim(&tx, next, &squad_store::work::owner(&replacement)?, reset + chrono::Duration::seconds(1), None)?.expect("saved step resumes after reset");
+                assert_eq!(grant.work.work_id, next);
+                assert_eq!(grant.work.target, work.target);
+                assert_eq!(grant.work.history_through, work.history_through);
+
+                assert_eq!(squad_store::work::record(&tx,work.work_id)?.unwrap().status,WorkStatus::Failed);
+                for prefix in ["grill.work:","crosscheck.input:","survey.work:"] {
+                    let material:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",params![contest.to_string(),format!("{prefix}{next}")],|r|r.get(0))?;
+                    assert!(material.contains("EXACT_ADMITTED_PLAN_AND_FINDINGS"));
+                }
+                assert!(squad_store::census::input(&tx,next)?["material"].contains("EXACT_ADMITTED_PLAN_AND_FINDINGS"));
+                for table in ["forge_inputs","forecast_work_inputs","negotiate_inputs"] {
+                    let material:String=tx.query_row(&format!("SELECT input_json FROM {table} WHERE work_id=?"),[next.to_string()],|r|r.get(0))?;
+                    assert!(material.contains("EXACT_ADMITTED_PLAN_AND_FINDINGS"));
+                }
+                if kind.new_mode_kind()==Some(ContestKind::Tune) {
+                    let raw:String=tx.query_row("SELECT run_json FROM tune_runs WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;
+                    let run:serde_json::Value=serde_json::from_str(&raw)?;
+                    assert_eq!(run["jobs"][0]["workId"],next.to_string());
+                }
+                if kind.census_composition().is_some() {
+                    assert_eq!(squad_store::census::state(&tx,contest)?.unfinished_work_ids,vec![next]);
+                }
+                if kind.new_mode_kind()==Some(ContestKind::Decide) {
+                    let input:serde_json::Value=squad_store::decide::get(&tx,contest,&format!("input:{next}"))?;
+                    assert_eq!(input["data"],"EXACT_ADMITTED_PLAN_AND_FINDINGS");
+                }
+                // Exhaustion is bounded by models tried, even when the failure
+                // was a cut-off/format error and a fresh work ID was allocated.
+                let notice_count: i64 = tx.query_row("SELECT COUNT(*) FROM events WHERE json_extract(payload,'$.code')='FREE_QUOTA_EXHAUSTED'", [], |r| r.get(0))?;
+                assert_eq!(notice_count, 1);
+                Ok(())
+            }).unwrap_or_else(|e|panic!("{name}/{code:?}: {e}"));
+        }
+    }
+}
+
+#[test]
+fn quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store.call(|db| {
+        let tx = db.transaction()?;
+        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+        let (id, work) = review_work(&tx, &mut group, WorkKind::ForgeRank)?;
+        let contest = work.contest_id.unwrap();
+        let plan_id = PlanId::new();
+        let now = group.accepted_at;
+        let reset = now + chrono::Duration::hours(12);
+        let mut failure = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+        failure.provider_status = Some(429);
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        tx.execute("UPDATE work SET error_json=?,scheduling_meta=json_set(scheduling_meta,'$.binding.model','fixture/model:free','$.planId',?) WHERE work_id=?", params![serde_json::to_string(&failure)?,plan_id.to_string(),work.work_id.to_string()])?;
+        for (model, pricing) in [("fixture/model:free", serde_json::json!({"prompt":"0","completion":"0"})), ("fixture/model", serde_json::json!({"prompt":"0.000001","completion":"0.000001"}))] {
+            tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
+        }
+        let plan = serde_json::json!({"planId":plan_id,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}});
+        tx.execute("UPDATE contests SET plan_json=? WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+        let pool = format!("plan:{plan_id}");
+        squad_store::accounting::reserve(&tx,&pool,None,&day,0,1_000_000)?;
+        tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",params![contest.to_string(),plan_id.to_string(),pool])?;
+        super::super::free_quota::paid(&tx,&mut group,id,None,1_000_000)?;
+        assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
+        assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,0);
+        let code: String = tx.query_row("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' ORDER BY seq DESC LIMIT 1",[],|r| r.get(0))?;
+        let quote: i64 = code.strip_prefix("FREE_QUOTA_PAID_QUOTE:").unwrap().parse().unwrap();
+        assert!(quote > 0);
+        assert!(super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote+1),1_000_000).is_err());
+        super::super::free_quota::paid(&tx,&mut group,EventId::new(),Some(quote),1_000_000)?;
+        assert_eq!(squad_store::accounting::daily(&tx,&day)?.reserved_micros,quote);
+        let owner = squad_store::work::owner(&work)?;
+        let grant = squad_store::leases::claim(&tx,work.work_id,&owner,now,None)?.unwrap();
+        assert_eq!(grant.binding.model.as_str(),"fixture/model");
+        assert_eq!(grant.work.target,work.target);
+        assert_eq!(grant.work.history_through,work.history_through);
+        squad_store::accounting::start_priced(&tx,&grant,now,&day,Some(16),1_000_000)?;
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn unsafe_parameter_retry_fails_over_without_changing_the_catalog() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store
+        .call(|db| {
+            let tx = db.transaction()?;
+            let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+            let (id, work) = review_work(&tx, &mut group, WorkKind::ForgeRank)?;
+            review_candidate(&tx, "bob", 0, "fixture/alternate")?;
+            let mut failure = super::super::error(
+                ErrorCode::PROVIDER_ERROR,
+                "This model cannot take this kind of request right now. Choose another model.",
+            );
+            failure.provider_status = Some(404);
+            failure.work_id = Some(work.work_id);
+            failure.contest_id = work.contest_id;
+            assert!(try_next(&tx, &mut group, id, &work, &failure)?);
+            let catalog: i64 = tx.query_row(
+                "SELECT COUNT(*) FROM catalog WHERE slug='fixture/alternate'",
+                [],
+                |r| r.get(0),
+            )?;
+            assert_eq!(catalog, 1);
+            let next: String = tx.query_row(
+                "SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",
+                [work.work_id.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                squad_store::work::template(&tx, next.parse().unwrap())?
+                    .unwrap()
+                    .1
+                    .model
+                    .as_str(),
+                "fixture/alternate"
+            );
+            Ok(())
+        })
+        .unwrap();
+}

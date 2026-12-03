@@ -578,6 +578,16 @@ impl OpenRouterClient {
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
         let retry_after = retry_delay(response.headers(), status);
+        let quota_remaining = response
+            .headers()
+            .get("x-ratelimit-remaining")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u64>().ok());
+        let quota_reset = response
+            .headers()
+            .get("x-ratelimit-reset")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<i64>().ok());
         // Keep a bounded, credential-redacted provider diagnostic, never headers.
         let mut bytes = response.bytes_stream();
         let mut body = Vec::new();
@@ -589,7 +599,21 @@ impl OpenRouterClient {
             }
         }
         let raw = String::from_utf8_lossy(&body);
-        let value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+        let mut value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+        // Retain only the numeric quota facts; never persist arbitrary headers.
+        if status == 429
+            && quota_remaining == Some(0)
+            && value
+                .pointer("/error/message")
+                .and_then(Value::as_str)
+                .is_some_and(|s| s.contains("free-models-per-day"))
+            && let Some(reset) = quota_reset
+        {
+            if !value["error"]["metadata"].is_object() {
+                value["error"]["metadata"] = json!({});
+            }
+            value["error"]["metadata"]["quota_reset_ms"] = json!(reset);
+        }
         let mut error = self.provider_error(&value, Some(status), &raw);
         if status == 402
             && retry_after.is_some()

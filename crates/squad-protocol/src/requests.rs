@@ -14,6 +14,11 @@ pub enum OpenMode {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum Request {
+    FreeQuotaPaid {
+        request_id: EventId,
+        /// Exact conservative quote shown before paid work may resume.
+        confirm_micros: Option<i64>,
+    },
     /// Engine-loaded canonical result parts. Human command byte limits are unchanged.
     RaiseDailyLimit {
         request_id: EventId,

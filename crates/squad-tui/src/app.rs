@@ -1691,6 +1691,9 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if crate::free_quota::handle(self, &event) {
+            return;
+        }
         self.retire_prd_stage_admissions();
         #[cfg(feature = "review-state")]
         let origin = crate::review_state::surface(self);

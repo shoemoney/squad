@@ -805,6 +805,22 @@ impl Runtime {
                         } else if prd_free_scan {
                             crate::wizard::run_prd_free_recovery(&options, environment, &config)
                                 .await
+                        } else if draft.as_ref().is_some_and(|draft| {
+                            draft.guided_origin.as_ref().is_some_and(|(_, mode, _, _)| {
+                                matches!(mode.as_str(), "$probe" | "$negotiate")
+                            }) || draft
+                                .input
+                                .text()
+                                .split_whitespace()
+                                .any(|word| matches!(word, "$probe" | "$negotiate"))
+                        }) {
+                            crate::wizard::run_participant_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                draft.as_ref().and_then(|draft| draft.minimum_model_context),
+                            )
+                            .await
                         } else {
                             crate::wizard::run_with_min_context(
                                 &options,

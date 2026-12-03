@@ -51,6 +51,9 @@ fn paint_theme_picker(
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
+    if crate::free_quota::render(app, frame) {
+        return;
+    }
     render_with_waits(app, frame, now, &squad_core::waiting_notices());
     crate::markdown::sanitize_buffer(frame.buffer_mut());
 }

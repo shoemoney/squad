@@ -552,3 +552,37 @@ async fn parameter_routing_retry_is_bounded_and_preserves_required_schema() {
     assert_eq!(first["provider"], second["provider"]);
     assert!(events.iter().any(|event| matches!(event,StreamEvent::AttemptFailed{error,..} if error.failure_kind()==Some(ProviderFailureKind::UnsupportedParameters))));
 }
+
+#[tokio::test]
+async fn explicit_role_parameters_are_preserved_when_no_safe_retry_exists() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST")).respond_with(ResponseTemplate::new(404).set_body_json(json!({"error":{"code":404,"message":"No endpoints found that can handle the requested parameters."}}))).expect(1).mount(&server).await;
+    let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+    let mut req = request();
+    req.supports_reasoning = true;
+    req.reasoning_explicit = true;
+    req.published_output_limit = 16384;
+    let events: Vec<_> = client.stream(req, CancellationToken::new()).collect().await;
+    let failure = events
+        .iter()
+        .find_map(|event| match event {
+            StreamEvent::AttemptFailed { error, .. } => Some(error),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(
+        failure.failure_kind(),
+        Some(ProviderFailureKind::UnsupportedParameters)
+    );
+    assert!(!failure.to_string().contains("missing or retired"));
+    assert_eq!(
+        failure.recovery_class(),
+        squad_agents::openrouter::RecoveryClass::SwitchModel
+    );
+    assert!(
+        serde_json::from_slice::<Value>(&server.received_requests().await.unwrap()[0].body)
+            .unwrap()
+            .get("reasoning")
+            .is_some()
+    );
+}

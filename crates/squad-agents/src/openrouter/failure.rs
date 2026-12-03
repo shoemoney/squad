@@ -41,6 +41,7 @@ pub enum ProviderFailureKind {
     UnsupportedParameters,
     ContextLength,
     RateLimited,
+    FreeQuotaExhausted,
     Timeout,
     Overloaded,
     Upstream,
@@ -56,6 +57,15 @@ impl ProviderFailureKind {
                 || message.contains("filtering by parameters"))
         {
             return Self::UnsupportedParameters;
+        }
+        if status == Some(429)
+            && (message.contains("free-models-per-day")
+                || error
+                    .pointer("/metadata/limit_source")
+                    .and_then(Value::as_str)
+                    == Some("openrouter_free_tier_daily"))
+        {
+            return Self::FreeQuotaExhausted;
         }
         let code = error
             .get("code")
@@ -168,6 +178,7 @@ impl ProviderFailureKind {
     }
     pub fn recovery(self) -> RecoveryClass {
         match self {
+            Self::FreeQuotaExhausted => RecoveryClass::ContactAdmin,
             Self::BadKey => RecoveryClass::FixKey,
             Self::NoCredits => RecoveryClass::AddCredits,
             Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,
@@ -258,6 +269,9 @@ impl ProviderFailureKind {
             Self::ModelUnavailable => "This model is missing or retired. Choose another model",
             Self::ContextLength => {
                 "The request exceeds the model's context limit. Shorten it or choose a model with a larger context"
+            }
+            Self::FreeQuotaExhausted => {
+                "The account daily free-request quota is exhausted. Completed work is saved; wait for the reset or review a paid roster quote"
             }
             Self::RateLimited => "Too many requests. Wait before retrying",
             Self::Timeout => "The provider timed out. Retry the request",
