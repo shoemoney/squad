@@ -246,3 +246,37 @@ fn replay_pages_reject_corrupt_commit_arithmetic_before_loading_payloads() {
         assert!(error.to_string().contains("commit group"), "{error}");
     }
 }
+
+#[test]
+fn saved_tune_setup_limits_and_rotation_are_validated_before_replay() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE tune_runs(contest_id TEXT, run_json TEXT)")
+        .unwrap();
+    let id = ContestId::new();
+    let original = serde_json::json!({
+        "setup":{"prompt":"Original prompt","task":"Write a plan","participants":["alice","bob","carol"],"executor":{"model":"test/model","effort":"low"},"generations":1,"lengthBudget":152,"rotation":["bob","carol","alice"],"seed":"seed"},
+        "proposals":{},"suite":null,"candidates":[],"champion":"original","champions":[],"generation":0,"generations":[],"sheets":[],"digests":[],"holdout":null,"report":null,"jobs":[],"maps":{},"finalists":[],"skipped":[],"redaction":[]
+    });
+    db.execute(
+        "INSERT INTO tune_runs VALUES (?,?)",
+        params![id.to_string(), original.to_string()],
+    )
+    .unwrap();
+    assert!(squad_store::tune::load(&db, id).is_ok());
+    for (field, value) in [
+        ("lengthBudget", serde_json::json!(0)),
+        ("lengthBudget", serde_json::json!(1801)),
+        ("lengthBudget", serde_json::json!(usize::MAX)),
+        ("participants", serde_json::json!([])),
+        ("rotation", serde_json::json!([])),
+        ("rotation", serde_json::json!(["alice", "alice", "carol"])),
+        ("generations", serde_json::json!(0)),
+    ] {
+        let mut damaged = original.clone();
+        damaged["setup"][field] = value;
+        db.execute("UPDATE tune_runs SET run_json=?", [damaged.to_string()])
+            .unwrap();
+        let error = squad_store::tune::load(&db, id).unwrap_err();
+        assert!(error.to_string().contains("Saved Tune setup"), "{error}");
+    }
+}

@@ -137,7 +137,7 @@ pub async fn execute(
             crate::orchestrator::tune::validate_word_budget(
                 input,
                 body,
-                invocation["roomWords"].as_u64().unwrap_or(300) as usize,
+                validation::usize_field(&invocation, "roomWords", Some(300))?,
             )
         },
         cancel,

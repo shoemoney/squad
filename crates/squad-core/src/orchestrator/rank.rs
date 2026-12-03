@@ -329,7 +329,7 @@ pub fn validate_output(
             e.validate(
                 &top,
                 &cycles,
-                data["wordLimit"].as_u64().unwrap_or(500) as usize,
+                validation::usize_field(data, "wordLimit", Some(500))?,
             )
         }
         _ => validation::ensure(false, "invalid rank work"),

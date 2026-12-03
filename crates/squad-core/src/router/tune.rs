@@ -518,9 +518,7 @@ pub fn accepted_work(
         math::validate_word_budget(
             &job.input,
             body,
-            plan(tx, state.contest_id)?.settings["roomWords"]
-                .as_u64()
-                .ok_or_else(invalid)? as usize,
+            super::bounds::saved_usize(&plan(tx, state.contest_id)?.settings, "roomWords", None)?,
         )
         .map_err(|_| invalid())?;
     }
@@ -1168,7 +1166,7 @@ fn allocate(
             input = serde_json::from_value(v)?;
         }
         let frozen = p.settings["prompts"][try_work_name(&kind).map_err(|_| invalid())?].clone();
-        let projection = serde_json::json!({"input":input,"frozen":frozen,"model":model,"candidateId":candidate,"caseLabel":case_label,"roomWords":p.settings["roomWords"],"stepWords":if kind==WorkKind::TuneMutate{run.setup.length_budget+150}else if kind==WorkKind::TuneScore{600}else{p.settings["roomWords"].as_u64().unwrap_or(300) as usize}});
+        let projection = serde_json::json!({"input":input,"frozen":frozen,"model":model,"candidateId":candidate,"caseLabel":case_label,"roomWords":p.settings["roomWords"],"stepWords":if kind==WorkKind::TuneMutate{run.setup.length_budget.checked_add(150).ok_or_else(invalid)?}else if kind==WorkKind::TuneScore{600}else{super::bounds::saved_usize(&p.settings,"roomWords",Some(300))?}});
         let w = Work {
             work_id: WorkId::new(),
             message_id: MessageId::new(),

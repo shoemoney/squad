@@ -23,6 +23,19 @@ pub(super) fn catalog_limit(value: i64) -> Result<u32> {
         .ok_or_else(|| invalid("Saved model token limit is outside the supported range"))
 }
 
+pub(super) fn saved_usize(
+    data: &serde_json::Value,
+    field: &str,
+    default: Option<usize>,
+) -> Result<usize> {
+    validation::usize_field(data, field, default).map_err(|error| {
+        StoreError::DomainOwned(
+            ErrorCode::INVALID_REFERENCE,
+            format!("Saved work input is invalid: {error}"),
+        )
+    })
+}
+
 /// Reconstruct a persisted reservation without signed casts or overflow.
 pub(super) fn reservation_cost(share: i64, calls: u64, attempts: i64) -> Result<i64> {
     if share < 0 || attempts < 0 {

@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.
+
 - Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.
 - Use readable explanation/check labels in Probe and preserve selected meanings in the offline Readback fixture.
 - Clarify Debug, Trace, Probe, Crosscheck, Readback and Tune input/help; render report reasons as readable text and keep Readback titles before open-item recaps.

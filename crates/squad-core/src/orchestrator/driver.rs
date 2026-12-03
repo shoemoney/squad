@@ -103,7 +103,15 @@ impl Router {
                 let phase=if record.status==WorkStatus::Cancelled {AttemptPhase::Cancelled}else if let Some(seq)=seq { let e=squad_store::events::at(db,seq)?; if matches!(e.content,EnvelopePayload::DebateTurn(_)|EnvelopePayload::DebateRoundScore(_)|EnvelopePayload::Verdict(_)){AttemptPhase::Accepted(e.base.id)}else{AttemptPhase::Exhausted} }else{match record.status {WorkStatus::Queued=>AttemptPhase::Queued,WorkStatus::Running=>AttemptPhase::Running,WorkStatus::Cancelled=>AttemptPhase::Cancelled,_=>AttemptPhase::Exhausted}};
                 work.push(AttemptState{work:item,deadline:record.deadline,phase,repair_used:false});
             }
-            let committed=events.iter().filter_map(|e|if let EnvelopePayload::ContestReport(r)=&e.content {r.data.get("round").and_then(|v|v.as_u64()).map(|r|r as u32)}else{None}).filter(|r|*r>0).collect();
+            let mut committed = Vec::new();
+            for event in &events {
+                if let EnvelopePayload::ContestReport(report) = &event.content
+                    && report.data.get("round").is_some()
+                {
+                    let round = validation::u32_field(&report.data, "round", None).map_err(|_| StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Saved debate round report is invalid"))?;
+                    if round > 0 { committed.push(round); }
+                }
+            }
             let scores=squad_store::round_scores::retained(db,id)?;
             let mut earlier=[false;2];
             for (i,n) in state.debaters.iter().enumerate(){earlier[i]=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get(0))?;}

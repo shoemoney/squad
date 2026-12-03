@@ -275,14 +275,17 @@ pub fn validate_output(
             let d = validation::decode::<ForgeDraft>(body)?;
             ensure(
                 !d.body.trim().is_empty()
-                    && words(&d.body) <= data["wordLimit"].as_u64().unwrap_or(1200) as usize,
+                    && words(&d.body) <= validation::usize_field(data, "wordLimit", Some(1200))?,
                 "draft word budget exceeded or empty",
             )
         }
         WorkKind::ForgeRank => validation::decode::<ForgeBallot>(body)?.validate_against(&supplied),
         WorkKind::ForgeFuse => {
             let f = validation::decode::<ForgeFusion>(body)?;
-            f.validate_against(&supplied, data["maxWords"].as_u64().unwrap_or(0) as usize)?;
+            f.validate_against(
+                &supplied,
+                validation::usize_field(data, "maxWords", Some(0))?,
+            )?;
             ensure(
                 f.handled_flaws.iter().all(|h| {
                     data["flaws"].as_array().is_some_and(|flaws| {
@@ -301,7 +304,7 @@ pub fn validate_output(
         _ => ensure(false, "invalid forge work"),
     }?;
     ensure(
-        prose_words(body) <= data["wordLimit"].as_u64().unwrap_or(1200) as usize,
+        prose_words(body) <= validation::usize_field(data, "wordLimit", Some(1200))?,
         "step prose budget exceeded",
     )
 }

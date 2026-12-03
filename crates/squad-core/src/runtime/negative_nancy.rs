@@ -69,12 +69,10 @@ pub async fn execute(
                 content: rendered.user,
             },
         ],
-        visible_ceiling: frozen["visibleTokens"]
-            .as_u64()
-            .ok_or(ReaderError::NotRunnable)? as u32,
-        published_output_limit: frozen["outputLimit"]
-            .as_u64()
-            .ok_or(ReaderError::NotRunnable)? as u32,
+        visible_ceiling: validation::u32_field(&frozen, "visibleTokens", None)
+            .map_err(|_| ReaderError::NotRunnable)?,
+        published_output_limit: validation::u32_field(&frozen, "outputLimit", None)
+            .map_err(|_| ReaderError::NotRunnable)?,
         supports_reasoning: frozen["supportsReasoning"].as_bool().unwrap_or(false),
         reasoning_effort: constants::effective_effort(&grant.work.kind, grant.binding.effort),
         reasoning_explicit: false,

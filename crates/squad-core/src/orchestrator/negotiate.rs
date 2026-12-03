@@ -75,8 +75,9 @@ pub fn unused_turns(tables: &[NegotiateTable], max: u32) -> u32 {
     tables
         .iter()
         .filter(|t| t.outcome.is_some())
-        .map(|t| max.saturating_sub(t.rounds_used))
-        .sum()
+        .fold(0u32, |sum, t| {
+            sum.saturating_add(max.saturating_sub(t.rounds_used))
+        })
 }
 pub fn blind(text: &str, setup: &NegotiateSetup) -> String {
     let mut tokens = setup.redaction_tokens.clone();
@@ -180,10 +181,13 @@ pub fn released_calls(ended: &[NegotiateTable], max: u32, counter_wave: bool) ->
     let skipped_replies = if counter_wave {
         0
     } else {
-        ended
-            .iter()
-            .filter(|t| t.outcome == Some(NegotiateOutcome::Abandoned))
-            .count() as u32
+        u32::try_from(
+            ended
+                .iter()
+                .filter(|t| t.outcome == Some(NegotiateOutcome::Abandoned))
+                .count(),
+        )
+        .unwrap_or(u32::MAX)
     };
-    (rounds, rounds + skipped_replies)
+    (rounds, rounds.saturating_add(skipped_replies))
 }

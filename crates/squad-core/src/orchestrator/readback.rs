@@ -250,8 +250,8 @@ pub fn validate_output(
             spec,
             &serde_json::from_value(data["ledger"].clone()).map_err(|_| err())?,
             &serde_json::from_value(data["choices"].clone()).map_err(|_| err())?,
-            data["firstBytes"].as_u64().ok_or_else(err)? as usize,
-            data["wordLimit"].as_u64().ok_or_else(err)? as usize,
+            validation::usize_field(data, "firstBytes", None)?,
+            validation::usize_field(data, "wordLimit", None)?,
         ),
         _ => Err(err()),
     }

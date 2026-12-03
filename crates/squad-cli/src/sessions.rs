@@ -829,8 +829,9 @@ pub struct Summary {
 /// Shortest prefix of at least 8 characters that no other id shares, so that
 /// `squad -r <short-id>` always selects exactly one session.
 pub fn short_id(id: &str, all: &[String]) -> String {
-    (8..id.len())
-        .map(|n| &id[..n])
+    id.char_indices()
+        .skip(8)
+        .map(|(n, _)| &id[..n])
         .find(|prefix| all.iter().filter(|other| other.starts_with(prefix)).count() == 1)
         .unwrap_or(id)
         .to_owned()

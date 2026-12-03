@@ -313,9 +313,12 @@ pub fn pick(
         [contest.to_string()],
         |r| r.get(0),
     )?;
-    let rounds = serde_json::from_str::<serde_json::Value>(&pending)?["rounds"]
-        .as_u64()
-        .ok_or_else(super::debates::invalid)? as u32;
+    let rounds = validation::u32_field(
+        &serde_json::from_str::<serde_json::Value>(&pending)?,
+        "rounds",
+        None,
+    )
+    .map_err(|_| super::debates::invalid())?;
     // Picking reuses the collection's committed answers. Freeze the same
     // admission shape consumed by direct debates, without emitting the question
     // again or sending another ordinary reply request.

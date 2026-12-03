@@ -33,6 +33,8 @@ The broader reproducible AST scan currently records 4,322 candidates with zero p
 
 - Bound successful non-streaming provider JSON to 16 MiB before parsing; reject non-object roots, invalid UTF-8 and malformed JSON. Oversized Content-Length and streamed-body overflow return a typed provider error with a clear size diagnostic; the extra byte is rejected before appending it.
 
+- Decode saved numeric fields without wrong-type defaults or narrowing casts; validate Tune setup limits and rotation on load. Saturate Negotiate release counts, reject missing cost/jury/member bindings, check forecast sample conversion, and preserve character boundaries in abbreviated saved session IDs.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -44,6 +46,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- The saved-count batch passed workspace Clippy, all protocol library tests, store malformed-row tests, cost forecast unit tests, seven CLI error tests, and Tune/Forge/Forecast/Negotiate/Readback/Rank/Decide/Nancy/BlowItUp workflows. A later focused pass covered Census workflows, tournament jury and Negotiate release-count boundaries.
 
 - The non-streaming JSON bounds passed workspace Clippy, all agent library tests, all core library tests with eight runner threads, and all 13 CLI doctor tests. New transport tests cover empty/truncated/scalar/array/invalid-UTF-8 responses, an oversized body and the exact byte boundary.
 

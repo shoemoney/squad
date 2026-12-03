@@ -12,6 +12,37 @@ impl std::fmt::Display for ValidationError {
     }
 }
 impl std::error::Error for ValidationError {}
+/// Read an application-owned JSON count. Only an absent key can use a default;
+/// a present wrong type or narrowing overflow is a damaged contract.
+pub fn u32_field(data: &Value, field: &str, default: Option<u32>) -> Result<u32, ValidationError> {
+    let object = data.as_object().ok_or_else(|| ValidationError {
+        message: format!("{field} requires a JSON object"),
+    })?;
+    match object.get(field) {
+        None => default,
+        Some(value) => value.as_u64().and_then(|v| u32::try_from(v).ok()),
+    }
+    .ok_or_else(|| ValidationError {
+        message: format!("{field} must be a nonnegative integer within u32 range"),
+    })
+}
+pub fn usize_field(
+    data: &Value,
+    field: &str,
+    default: Option<usize>,
+) -> Result<usize, ValidationError> {
+    let object = data.as_object().ok_or_else(|| ValidationError {
+        message: format!("{field} requires a JSON object"),
+    })?;
+    match object.get(field) {
+        None => default,
+        Some(value) => value.as_u64().and_then(|v| usize::try_from(v).ok()),
+    }
+    .ok_or_else(|| ValidationError {
+        message: format!("{field} must be a nonnegative integer within platform size range"),
+    })
+}
+
 /// Remove one Markdown code fence that wraps the whole reply (` ```json ... ``` `), the only
 /// reshaping the PRD allows before local validation. Anything else, including text around the
 /// fence or more than one fence, comes back unchanged and fails validation as before.
@@ -428,5 +459,54 @@ mod extraction_tests {
         let preferred =
             json_object("{\"example\":true}\nAnswer:\n```json\n{\"vectors\":[]}\n```").unwrap();
         assert_eq!(preferred, serde_json::json!({"vectors":[]}));
+    }
+}
+
+#[cfg(test)]
+mod count_field_tests {
+    #[test]
+    fn counts_distinguish_absence_invalid_types_and_range_boundaries() {
+        let empty = serde_json::json!({});
+        assert_eq!(super::u32_field(&empty, "budget", Some(0)).unwrap(), 0);
+        assert_eq!(super::usize_field(&empty, "budget", Some(1)).unwrap(), 1);
+        assert!(super::u32_field(&empty, "budget", None).is_err());
+        for value in [
+            serde_json::Value::Null,
+            serde_json::json!(-1),
+            serde_json::json!(1.5),
+            serde_json::json!(true),
+            serde_json::json!("1"),
+            serde_json::json!([]),
+            serde_json::json!({}),
+        ] {
+            let data = serde_json::json!({"budget":value});
+            assert!(
+                super::u32_field(&data, "budget", Some(10))
+                    .unwrap_err()
+                    .message
+                    .contains("budget")
+            );
+            assert!(super::usize_field(&data, "budget", Some(10)).is_err());
+        }
+        for root in [
+            serde_json::json!(null),
+            serde_json::json!([]),
+            serde_json::json!("bad"),
+            serde_json::json!(1),
+        ] {
+            assert!(super::u32_field(&root, "budget", Some(0)).is_err());
+            assert!(super::usize_field(&root, "budget", Some(0)).is_err());
+        }
+        for value in [0, 1, u64::from(u32::MAX)] {
+            assert_eq!(
+                super::u32_field(&serde_json::json!({"budget":value}), "budget", None).unwrap(),
+                u32::try_from(value).unwrap()
+            );
+        }
+        for value in [u64::from(u32::MAX) + 1, u64::MAX] {
+            assert!(
+                super::u32_field(&serde_json::json!({"budget":value}), "budget", None).is_err()
+            );
+        }
     }
 }

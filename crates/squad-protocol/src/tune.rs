@@ -80,6 +80,23 @@ pub struct TuneSetup {
     pub rotation: Vec<MemberNick>,
     pub seed: String,
 }
+impl TuneSetup {
+    pub fn validate(&self) -> ValidationResult {
+        ensure(
+            !self.prompt.trim().is_empty()
+                && !self.task.trim().is_empty()
+                && !self.seed.trim().is_empty()
+                && (3..=12).contains(&self.participants.len())
+                && unique(&self.participants)
+                && (1..=6).contains(&self.generations)
+                && (1..=1800).contains(&self.length_budget)
+                && self.rotation.len() == self.participants.len()
+                && unique(&self.rotation)
+                && self.rotation.iter().all(|n| self.participants.contains(n)),
+            "saved Tune setup has invalid limits, participants or rotation",
+        )
+    }
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TuneTestCase {

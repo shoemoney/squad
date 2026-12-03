@@ -442,7 +442,7 @@ pub fn accepted_work(
     let data = material(db, work)?;
     let output = artifact.body.as_ref().ok_or_else(invalid)?;
     script::validate_output(&work.kind, &data["data"], output).map_err(|_| invalid())?;
-    if readback::prose_words(output) > data["wordLimit"].as_u64().ok_or_else(invalid)? as usize {
+    if readback::prose_words(output) > super::bounds::saved_usize(&data, "wordLimit", None)? {
         return Err(invalid());
     }
     squad_store::contest_steps::artifact(db, artifact, seq)
