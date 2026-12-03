@@ -188,6 +188,8 @@ class Verification:
         self.data = dict(schema_version=1, tag=args.tag, method=args.method,
                          platform=platform.platform(), factory_path=FACTORY,
                          checks={}, suites={}, limitations=[], sandbox=str(self.work),
+                         execution_uid=os.getuid(),
+                         os_release=Path('/etc/os-release').read_text() if Path('/etc/os-release').is_file() else None,
                          controller_sha=sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip())
         self.data['tool_versions'] = dict(python=sys.version, bash=sp.check_output(
             ['/bin/bash', '--version'], env=self.env, text=True).splitlines()[0])
@@ -622,7 +624,9 @@ def container_run(args, report):
         'set +e; runuser -u verifier -- env PATH=/tools/bin:/usr/bin:/bin:/usr/sbin:/sbin '
         + ' '.join(shlex.quote(value) for value in exports) + ' '
         '/bin/bash scripts/release/verify-release.sh "$@"; result=$?; '
-        'cp -R /proof/. /report/; exit "$result"')
+        'cp -R /proof/. /report/; '
+        + 'chown -R ' + str(os.getuid()) + ':' + str(os.getgid()) + ' /report; '
+        + 'exit "$result"')
     cmd += [args.image, '/bin/bash', '-c', bootstrap,
             'verify-linux', args.tag, '--method', args.method, '--report', '/proof']
     started = time.monotonic()
