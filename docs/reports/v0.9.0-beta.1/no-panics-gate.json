@@ -1,0 +1,37 @@
+{
+  "gate_revision": "09f410cb14389f182333e4201a6b50d1c4bf5c90",
+  "product_source_revision": "f9876758",
+  "integration_revision": "a2440ddadd09730029e3b8ddd881074ebb2904ce",
+  "completed_at_utc": "2026-12-03T03:56:00.872314+00:00",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "environment": {
+    "CARGO_TARGET_DIR": "$HOME/squad-targets/no-panics",
+    "CARGO_BUILD_JOBS": "8",
+    "RUST_TEST_THREADS": "8"
+  },
+  "exit_code": 0,
+  "reported_test_summary_totals": {
+    "summaries": 411,
+    "passed": 3628,
+    "failed": 0,
+    "ignored": 14
+  },
+  "log_sha256": "3ef628f396d00721ae47316ec853d557ac7e594f1af1e912ea4fe89980a888c1",
+  "previous_gate": {
+    "source_revision": "89df369b",
+    "exit_code": 101,
+    "passed": 3587,
+    "failed": 1,
+    "ignored": 14,
+    "failure": "squad-store --test debugging: mode_snapshot_cascades_with_room_content",
+    "resolution": "Read historical snapshot round bounds separately from full live admission validation; unchanged failing test and expanded malformed-row table pass."
+  },
+  "source_hashes_match_inventory": true,
+  "protected_screen_paths_match_integration": true,
+  "assigned_target_directory_removed": true,
+  "help_contract_audit": {
+    "source_sites": 747,
+    "approved_contracts": 694,
+    "passed": true
+  }
+}
