@@ -390,6 +390,15 @@ class Verification:
             self.offline(fixture)
         else:
             self.check('offline-saved-result', 'needs dev build', 'Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export')
+        for setting, destination in (('TOOLS_MANIFEST', 'SQUAD_E2E_TOOLS_MANIFEST'),
+                                     ('MCP_TESTS', 'SQUAD_E2E_MCP_TESTS'),
+                                     ('PTY_HARNESS', 'SQUAD_E2E_PTY_HARNESS')):
+            source = os.environ.get('SQUAD_VERIFY_' + setting)
+            if source:
+                copied = self.work / ('supplied-' + setting.lower())
+                shutil.copy2(Path(source).resolve(strict=True), copied)
+                env[destination] = str(copied)
+                self.data.setdefault('supplied_test_tools', {})[setting] = digest(copied)
         for name, (_, runner, _) in SUITES.items():
             print('Running suite: ' + name, flush=True)
             tree = self.work / ('source-' + name)
