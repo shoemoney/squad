@@ -215,6 +215,21 @@ impl TournamentState {
     pub fn validate(&self) -> validation::ValidationResult {
         use validation::ensure;
         ensure(
+            self.state_version <= i64::MAX as u64,
+            "invalid tournament version",
+        )?;
+        let entrants = self
+            .survivors
+            .len()
+            .checked_add(self.eliminated.len())
+            .ok_or_else(|| validation::ValidationError {
+                message: "invalid tournament entrant count".into(),
+            })?;
+        ensure(
+            (3..=constants::MAX_MEMBERS).contains(&entrants) && (self.round as usize) < entrants,
+            "invalid tournament roster or round",
+        )?;
+        ensure(
             self.round > 0
                 && self.replay <= 1
                 && validation::unique(&self.survivors)

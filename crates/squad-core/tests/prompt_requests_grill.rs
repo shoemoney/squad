@@ -192,3 +192,35 @@ fn grill_compositions_never_register_a_judge_and_reject_misassigned_actors() {
         .is_err()
     );
 }
+
+#[test]
+fn damaged_word_limits_return_errors_and_large_shares_do_not_overflow() {
+    let pack = PromptPack::embedded().unwrap();
+    let cfg = config();
+    let mut saved = frozen();
+    let w = grill_work(WorkKind::GrillAnswer, "grill.answer", "alpha");
+    let st = state(GrillStatus::Answering);
+    for limit in [1, u32::MAX] {
+        saved.answer_words = limit;
+        let (_, input) = pack
+            .grill_inputs_with(&cfg, &w, &binding(), &saved, &st, &record())
+            .unwrap();
+        assert_eq!(
+            input["grill_answer_part_words"],
+            json!((u64::from(limit) * 4 / 30).max(1))
+        );
+    }
+    saved.answer_words = 0;
+    assert!(
+        pack.grill_inputs_with(&cfg, &w, &binding(), &saved, &st, &record())
+            .unwrap_err()
+            .to_string()
+            .contains("word limits must be positive")
+    );
+    saved.answer_words = 1;
+    saved.plan_words = 0;
+    assert!(
+        pack.grill_inputs_with(&cfg, &w, &binding(), &saved, &st, &record())
+            .is_err()
+    );
+}

@@ -26,6 +26,7 @@ impl CommitGroup {
             tx.query_row("SELECT epoch,next_event_seq FROM room_meta", [], |r| {
                 Ok((r.get(0)?, r.get(1)?))
             })?;
+        crate::error::sqlite_epoch(epoch)?;
         Ok(Self {
             accepted_at: chrono::Utc::now(),
             epoch,
@@ -106,6 +107,7 @@ pub fn commit(
     let (epoch, start) = tx.query_row("SELECT epoch,next_event_seq FROM room_meta", [], |r| {
         Ok((r.get(0)?, r.get(1)?))
     })?;
+    crate::error::sqlite_epoch(epoch)?;
     let mut group = CommitGroup {
         accepted_at: chrono::Utc::now(),
         epoch,

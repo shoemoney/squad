@@ -93,6 +93,26 @@ pub fn release_daily(db: &Connection, day: &str, amount: i64) -> Result<()> {
         .ok_or_else(|| invalid("Invalid stored reservation amount"))?;
     update_daily(db, day, 0, delta, 0)
 }
+/// Record a started identity probe using the same bounded daily counter as work.
+pub fn start_probe(db: &Connection, day: &str) -> Result<()> {
+    update_daily(db, day, 0, 0, 1)
+}
+/// Apply a probe receipt as checked signed micro-dollar and unknown-call deltas.
+pub fn settle_probe_receipt(
+    db: &Connection,
+    day: &str,
+    cost: i64,
+    old: i64,
+    unknown: bool,
+) -> Result<()> {
+    if cost < 0 || old < 0 {
+        return Err(invalid("Invalid stored probe cost"));
+    }
+    let difference = cost
+        .checked_sub(old)
+        .ok_or_else(|| invalid("Probe cost overflow"))?;
+    update_daily(db, day, difference, 0, -i64::from(unknown))
+}
 /// Settle a lost probe conservatively at its reserved price.
 pub fn settle_reserved_probe(db: &Connection, day: &str, amount: i64) -> Result<()> {
     let release = amount
@@ -1111,5 +1131,43 @@ mod corrupt_balance_tests {
         }
         assert!(nonnegative_difference(i64::MAX, -1).is_err());
         assert!(nonnegative_difference(0, 1).is_err());
+    }
+    #[test]
+    fn probe_receipts_check_signed_cost_and_counter_boundaries() {
+        for (spent, old, cost, expected) in [
+            (0, 0, 0, Some(0)),
+            (0, 0, 1, Some(1)),
+            (1, 1, 0, Some(0)),
+            (i64::MAX, i64::MAX, 0, Some(0)),
+            (1, 1, i64::MAX, Some(i64::MAX)),
+            (i64::MAX, 0, 1, None),
+            (0, 1, 0, None),
+            (0, i64::MIN, 0, None),
+        ] {
+            let db = ledger();
+            db.execute("UPDATE spend_daily SET spent_micros=?", [spent])
+                .unwrap();
+            let result = settle_probe_receipt(&db, DAY, cost, old, false);
+            match expected {
+                Some(value) => {
+                    result.unwrap();
+                    assert_eq!(daily(&db, DAY).unwrap().spent_micros, value);
+                }
+                None => {
+                    assert!(!result.unwrap_err().to_string().is_empty());
+                    assert_eq!(daily(&db, DAY).unwrap().spent_micros, spent);
+                }
+            }
+        }
+        let db = ledger();
+        db.execute("UPDATE spend_daily SET unknown_calls=?", [u32::MAX])
+            .unwrap();
+        assert!(
+            start_probe(&db, DAY)
+                .unwrap_err()
+                .to_string()
+                .contains("call count overflow")
+        );
+        assert_eq!(daily(&db, DAY).unwrap().unknown_calls, u32::MAX);
     }
 }

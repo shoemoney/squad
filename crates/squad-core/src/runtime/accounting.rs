@@ -37,10 +37,13 @@ fn pending(store: &Store) -> Result<Vec<(u64, UsageRecord)>, ReaderError> {
             let rows = query
                 .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
                 .collect::<Result<Vec<_>, _>>()?;
+            let rows = rows.into_iter().map(|(epoch, json)| {
+                Ok((squad_store::error::sqlite_epoch(epoch)?, json))
+            }).collect::<squad_store::Result<Vec<_>>>()?;
             Ok(rows
                 .into_iter()
                 .filter_map(|(epoch, json)| match serde_json::from_str(&json) {
-                    Ok(record) => Some((epoch as u64, record)),
+                    Ok(record) => Some((epoch, record)),
                     Err(e) => {
                         tracing::warn!(error=?e, "Billing reconciliation skipped an unreadable attempt row");
                         None

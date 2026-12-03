@@ -564,7 +564,7 @@ fn open_index(root: &Path, notices: &mut Vec<String>) -> Result<Connection, Room
                         &source,
                         root.join(format!(
                             "sessions.db{suffix}.damaged-{}",
-                            uuid::Uuid::now_v7()
+                            squad_protocol::EventId::new()
                         )),
                     )
                     .map_err(unavailable)?;
@@ -610,7 +610,7 @@ fn migrate(root: &Path, notices: &mut Vec<String>) -> Result<(), RoomError> {
     }
     let _lock = SessionLease::acquire(&root.join("main.lock")).map_err(unavailable)?;
     if !state.exists() {
-        marker(root, &uuid::Uuid::now_v7().to_string())?;
+        marker(root, &squad_protocol::EventId::new().to_string())?;
     }
     let value = std::fs::read_to_string(&state).map_err(unavailable)?;
     let id = value
@@ -792,7 +792,7 @@ fn rebuild(
 }
 
 fn allocate(root: &Path) -> Result<Session, RoomError> {
-    let id = uuid::Uuid::now_v7().to_string();
+    let id = squad_protocol::EventId::new().to_string();
     let data_dir = root.join("sessions").join(&id);
     private_dir(&root.join("sessions"))?;
     private_dir(&data_dir)?;
@@ -1285,7 +1285,7 @@ mod tests {
         for nonempty in [false, true] {
             let root = tempfile::tempdir().unwrap();
             drop(squad_store::open(root.path().join("squad.db.pre-sessions")).unwrap());
-            marker(root.path(), &uuid::Uuid::now_v7().to_string()).unwrap();
+            marker(root.path(), &squad_protocol::EventId::new().to_string()).unwrap();
             let bytes = if nonempty {
                 &b"uncheckpointed"[..]
             } else {
@@ -1344,7 +1344,7 @@ mod tests {
     #[test]
     fn missing_migration_source_is_never_created_empty() {
         let root = tempfile::tempdir().unwrap();
-        marker(root.path(), &uuid::Uuid::now_v7().to_string()).unwrap();
+        marker(root.path(), &squad_protocol::EventId::new().to_string()).unwrap();
         assert!(select(root.path(), Some(""), false).is_err());
         assert!(!root.path().join("squad.db.pre-sessions").exists());
     }
@@ -1352,7 +1352,7 @@ mod tests {
     fn interrupted_rename_reuses_migration_id() {
         let root = tempfile::tempdir().unwrap();
         drop(squad_store::open(root.path().join("squad.db.pre-sessions")).unwrap());
-        let id = uuid::Uuid::now_v7().to_string();
+        let id = squad_protocol::EventId::new().to_string();
         marker(root.path(), &id).unwrap();
         let session = select(root.path(), Some(""), false).unwrap();
         assert_eq!(session.id, id);

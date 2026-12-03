@@ -192,6 +192,13 @@ pub fn snapshot(
         })?
         .map(|row| {
             let (nick, role, order, requested, resolved, length, pricing, at) = row?;
+            let length = saved_count(length, "model context length")?;
+            if length == 0 {
+                return Err(StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Saved model context length must be positive",
+                ));
+            }
             Ok(Model {
                 nick: if role == "judge" {
                     Actor::Judge
@@ -201,7 +208,7 @@ pub fn snapshot(
                 requested_slug: Text::new(requested).map_err(|_| StoreError::Unavailable)?,
                 resolved_slug: Text::new(resolved).map_err(|_| StoreError::Unavailable)?,
                 roster_order: order,
-                context_length: length as u64,
+                context_length: length,
                 pricing: serde_json::from_str(&pricing)?,
                 resolved_at: at.parse().map_err(|_| StoreError::Unavailable)?,
             })
@@ -220,13 +227,16 @@ pub fn snapshot(
         ))
     })? {
         let (nick, wins, losses, count) = row?;
+        let wins = saved_count(wins, "win count")?;
+        let losses = saved_count(losses, "loss count")?;
+        let count = saved_count(count, "trophy count")?;
         let nick: MemberNick = nick.parse().map_err(|_| StoreError::Unavailable)?;
-        trophies.insert(nick.clone(), count as u64);
+        trophies.insert(nick.clone(), count);
         scoreboard.push(Score {
             nick,
-            wins: wins as u64,
-            losses: losses as u64,
-            trophies: count as u64,
+            wins,
+            losses,
+            trophies: count,
         });
     }
     let mut debates = Vec::new();
@@ -296,6 +306,12 @@ pub fn snapshot(
                     .or_else(|_| serde_json::from_str(&json).map(ContestState::Generic))
             }
         })?;
+        validate_room_projection(&state).map_err(|error| {
+            StoreError::DomainOwned(
+                ErrorCode::INVALID_REFERENCE,
+                format!("Saved contest state is invalid: {error}"),
+            )
+        })?;
         if let ContestState::Debate(debate) = &state {
             debates.push(debate.clone());
         }
@@ -364,4 +380,84 @@ pub fn snapshot(
             has_unreconciled_charges: spend.unknown_calls != 0,
         },
     })
+}
+
+// Legacy read-only snapshots can retain a partial roster or a floor cursor
+// between turns. Live mode loaders validate the full execution contract; these
+// projection checks bound numeric operations while preserving that evidence.
+fn validate_room_projection(state: &ContestState) -> validation::ValidationResult {
+    use validation::ensure;
+    match state {
+        ContestState::Tournament(s) => ensure(
+            s.state_version <= i64::MAX as u64
+                && (1..=12).contains(&s.round)
+                && s.replay <= 1
+                && s.survivors
+                    .len()
+                    .checked_add(s.eliminated.len())
+                    .is_some_and(|n| n <= constants::MAX_MEMBERS),
+            "invalid tournament projection progress",
+        ),
+        ContestState::Grill(s) => ensure(
+            s.state_version <= i64::MAX as u64
+                && (1..=10).contains(&s.round)
+                && (1..=10).contains(&s.total_rounds)
+                && s.turn < 12
+                && (1..=11).contains(&s.plan_version)
+                && s.questions_asked <= 110
+                && s.passed <= 110
+                && s.griller_order.len() < constants::MAX_MEMBERS,
+            "invalid grill projection progress",
+        ),
+        _ => state.validate(),
+    }
+}
+
+pub(crate) fn saved_count(value: i64, field: &str) -> Result<u64> {
+    u64::try_from(value).map_err(|_| {
+        StoreError::DomainOwned(
+            ErrorCode::INVALID_REFERENCE,
+            format!("Saved {field} must be nonnegative"),
+        )
+    })
+}
+
+#[cfg(test)]
+mod saved_count_tests {
+    use super::*;
+    #[test]
+    fn corrupted_model_and_score_counts_are_rejected_by_snapshot() {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store.call(|db| {
+            db.execute_batch("PRAGMA ignore_check_constraints=ON")?;
+            for (wins, losses, trophies) in [(-1,0,0),(0,-1,0),(0,0,-1)] {
+                db.execute("DELETE FROM scores", [])?;
+                db.execute("INSERT INTO scores(nick,wins,losses,trophies) VALUES('a',?,?,?)", rusqlite::params![wins,losses,trophies])?;
+                assert!(snapshot(db,&[],&BTreeMap::new(),"2026-01-01",1_000_000).is_err());
+            }
+            db.execute("DELETE FROM scores", [])?;
+            for length in [-1,0] {
+                db.execute("DELETE FROM models", [])?;
+                db.execute("INSERT INTO models VALUES('a','member',0,'fixture/model','fixture/model',?,'{}','2026-01-01T00:00:00Z')", [length])?;
+                assert!(snapshot(db,&[],&BTreeMap::new(),"2026-01-01",1_000_000).is_err());
+            }
+            Ok(())
+        }).unwrap();
+    }
+    #[test]
+    fn room_projection_rejects_semantically_corrupted_contest_state() {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store.call(|db| {
+            let id = ContestId::new();
+            for (version, round, status) in [(0,0,"DRAFTING"),(1,1,"DRAFTING"),(1,0,"COMPLETE")] {
+                let state = serde_json::json!({"contestId":id,"stateVersion":version,"state":status,
+                    "stepId":null,"round":round,"artifactEventIds":[],"terminalReason":null});
+                db.execute("DELETE FROM contests", [])?;
+                db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES(?,'forge',1,1,?,1)", rusqlite::params![id.to_string(),state.to_string()])?;
+                let error = snapshot(db,&[],&BTreeMap::new(),"2026-01-01",1_000_000).unwrap_err();
+                assert!(error.to_string().contains("Saved contest state is invalid"), "{error}");
+            }
+            Ok(())
+        }).unwrap();
+    }
 }

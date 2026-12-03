@@ -37,6 +37,10 @@ The broader reproducible AST scan currently records 4,255 candidates with zero p
 
 - Check saved catalog timestamps against signed SQLite and Chrono ranges before any catalog replacement, and reject unrepresentable dollar diagnostics instead of saturating float casts. Preserve the original actionable refusal when diagnostic amounts are damaged.
 
+- Reject unrepresentable saved human-answer versions before replay and provide a fallible restoration API; retain the screen-compatible fail-closed wrapper. Check epochs at commit/dispatch/recovery boundaries, bound executable attempts by kind, and reject negative saved score/model counters.
+- Validate live Debate/Tournament versions and progress, and limit saved Debugging/Grill counters before increments. Read-only legacy room projections retain bounded partial evidence while live loaders validate the full contract. Widen Grill answer labels, use numeric fallback labels for excess Readback readings, and widen Grill word-share products.
+- Create protocol and CLI session UUIDv7 identities through a clock-bounded constructor with poisoned-lock recovery. Probe receipt settlement and started-call counters now use the checked daily ledger; debate preflight admission compares checked integer micro-dollars.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -48,6 +52,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- The replay/epoch/clock/projection checkpoint passed workspace Clippy, all protocol library tests and Grill contracts, store unit/malformed-row/event replay tests, all 71 core unit tests, and export/Readback/Debugging/Grill prompt/workflow/room-state/clear/tournament deadline/export/jury/workflow suites. The read-only room projection test remains unchanged and passes with partial historical evidence.
 
 - After merging integration `409a17cc`, the required gate passed formatting and workspace Clippy. It was interrupted during test compilation to make the final timestamp/diagnostic fixes; it is not a completed test receipt. Those fixes passed workspace Clippy, both CLI dollar diagnostic tests and the catalog timestamp boundary test. The complete gate is being restarted against the resulting source.
 
@@ -80,3 +86,5 @@ The wizard had `debate_judge(&picker).expect("valid picker")` at current line 10
 An earlier integration introduced the formatter failure at `crates/squad-cli/src/wizard.rs:838` (`observe_setup("setup.scan", ...)` needs multiline formatting). That formatting issue is resolved in the current integration: the latest formatting gate passed. Both committed and working-tree diffs for `squad-tui` and `wizard.rs` against the merged integration revision are empty.
 
 The existing CLI output/drawing module was read without modification. Its generic `Output::record(Value)` assumes an object; current CLI call sites construct objects. No claim is made about arbitrary external callers or future drawing changes.
+
+Screen-owner follow-up: historical read-only snapshots may contain partial tournament rosters or a Grill turn between floor entries. Screen consumers must keep their existing defensive access to these projections; live execution now validates them separately. The existing `restore_pending_human` screen API restores no editable step for damaged evidence; `try_restore_pending_human` exposes the typed diagnostic, and persisted event replay already rejects that evidence before screen consumption.

@@ -294,7 +294,7 @@ fn mode_submission(result: RequestResult) -> Result<(), BackendError> {
 }
 
 async fn progress(ctx: &RequestContext<RoleServer>, n: &mut u64, message: String) {
-    *n += 1;
+    *n = n.saturating_add(1);
     if let Some(token) = ctx.meta.get_progress_token() {
         tokio::select! {
             biased;

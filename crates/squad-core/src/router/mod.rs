@@ -965,7 +965,7 @@ impl Router {
                         &owner,
                         record.attempt,
                         fence,
-                        epoch as u64,
+                        squad_store::error::sqlite_epoch(epoch)?,
                         chrono::Utc::now(),
                     )?;
                     let lease = chrono::Utc::now()

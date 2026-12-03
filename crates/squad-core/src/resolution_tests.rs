@@ -500,3 +500,37 @@ fn corrupted_catalog_timestamps_do_not_wrap_into_valid_dates() {
         assert!(catalog_timestamp(seconds).is_err());
     }
 }
+
+#[test]
+fn corrupted_probe_costs_reject_receipts_without_mutating_balances() {
+    for prior in [i64::MIN, -1] {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path().join("probe.db")).unwrap();
+        let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+        ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+        store
+            .call(move |db| {
+                db.execute_batch("PRAGMA ignore_check_constraints=ON")?;
+                db.execute("UPDATE attempts SET reported_cost_micros=?", [prior])?;
+                Ok(())
+            })
+            .unwrap();
+        let before = totals(&store);
+        let error = ledger
+            .after_probe(
+                "ping:a",
+                "paid/model",
+                1,
+                &ProbeAttempt {
+                    max_tokens: 16,
+                    generation_id: None,
+                    response_model: None,
+                    usage: None,
+                    error: None,
+                },
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("Invalid stored probe cost"));
+        assert_eq!(totals(&store), before);
+    }
+}

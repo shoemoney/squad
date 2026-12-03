@@ -48,7 +48,7 @@ pub fn eliminate(
                 && selection.outcomes.iter().any(|o| o.label == p.outcome)
             {
                 if p.outcome == result.outcome {
-                    h.consistent_results += 1;
+                    h.consistent_results = h.consistent_results.saturating_add(1);
                 } else {
                     h.status = DebuggingHypothesisStatus::Eliminated;
                     h.failed_prediction = Some(format!(

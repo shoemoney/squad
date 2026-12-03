@@ -56,7 +56,19 @@ pub fn run(db: &Connection, id: ContestId) -> Result<Run> {
         [id.to_string()],
         |r| r.get(0),
     )?;
-    Ok(serde_json::from_str(&s)?)
+    let run: Run = serde_json::from_str(&s)?;
+    let limit = u32::from(setup(db, id)?.rounds);
+    if run
+        .differential
+        .iter()
+        .any(|h| h.consistent_results > limit)
+    {
+        return Err(crate::StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved debugging result count exceeds its round limit",
+        ));
+    }
+    Ok(run)
 }
 pub fn save(db: &Connection, id: ContestId, run: &Run) -> Result<()> {
     db.execute(

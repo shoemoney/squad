@@ -425,7 +425,8 @@ impl DebatePreflight {
 impl DebateState {
     pub fn validate(&self) -> crate::validation::ValidationResult {
         crate::validation::ensure(
-            self.debaters[0] != self.debaters[1]
+            self.state_version <= i64::MAX as u64
+                && self.debaters[0] != self.debaters[1]
                 && (u32::from(constants::MIN_ROUNDS)..=u32::from(constants::MAX_ROUNDS))
                     .contains(&self.total_rounds)
                 && self.round <= self.total_rounds

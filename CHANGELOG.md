@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Reject corrupt replay versions, epochs, attempts and mode counters; check probe-ledger settlement, keep damaged export labels readable, and create UUIDv7 identities safely when the clock precedes the Unix epoch.
+
 - Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.
 
 - Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.

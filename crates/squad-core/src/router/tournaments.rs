@@ -1053,6 +1053,7 @@ pub(crate) fn finish(
             [champion.as_str()],
             |r| r.get(0),
         )?;
+        let trophies = crate::state::saved_count(trophies, "trophy count")?;
         let mut placements = vec![TournamentPlacement {
             nick: champion.clone(),
             placement: 1,
@@ -1073,7 +1074,7 @@ pub(crate) fn finish(
             contest_id: state.contest_id,
             champion,
             placements,
-            trophies: trophies as u64,
+            trophies,
         };
         let e = emit(
             tx,

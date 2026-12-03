@@ -27,9 +27,15 @@ pub fn propose(
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let spend = squad_store::accounting::daily(tx, &day)?;
     let used = spend.spent_micros.saturating_add(spend.reserved_micros);
-    let needed = (plan.estimate.reserved_usd * 1_000_000.0).ceil();
+    let needed =
+        squad_store::accounting::reservation_micros(plan.estimate.reserved_usd).map_err(|_| {
+            StoreError::Domain(
+                ErrorCode::COST_UNKNOWN,
+                "Debate reservation exceeds the micro-dollar range",
+            )
+        })?;
     // Zero-cost work remains available when the paid budget is exhausted.
-    if needed > 0.0 && (used >= daily_max || needed > daily_max.saturating_sub(used) as f64) {
+    if needed > 0 && (used >= daily_max || needed > daily_max.saturating_sub(used)) {
         let max = (daily_max as f64 / 1_000_000.0).to_string();
         let diagnostic = parser::errors::Rule::DailyMax
             .error(parser::Span { start: 0, end: 0 }, &[("max", &max)]);

@@ -12,7 +12,10 @@ pub use parser::{HELP_EXAMPLES, SLASH_COMMANDS, resolve_recipients};
 mod context;
 #[cfg(test)]
 use context::parse_fixture;
-pub use context::{ParseContext, RecordSummary, parse, restore_pending_human, validate_context};
+pub use context::{
+    ParseContext, RecordSummary, parse, restore_pending_human, try_restore_pending_human,
+    validate_context,
+};
 pub(crate) use context::{
     complete_crosscheck, continuation_plan, validate_control, waiting_census,
 };

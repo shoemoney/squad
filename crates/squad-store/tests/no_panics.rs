@@ -280,3 +280,166 @@ fn saved_tune_setup_limits_and_rotation_are_validated_before_replay() {
         assert!(error.to_string().contains("Saved Tune setup"), "{error}");
     }
 }
+
+#[test]
+fn invalid_room_epochs_fail_before_commit_operations() {
+    for epoch in [i64::MIN, -1, 0] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store
+            .call(move |db| {
+                db.execute_batch("PRAGMA ignore_check_constraints=ON")?;
+                db.execute("UPDATE room_meta SET epoch=?", [epoch])?;
+                let tx = db.transaction()?;
+                let error = CommitGroup::speculative(&tx).err().expect("invalid epoch");
+                assert!(error.to_string().contains("epoch must be positive"));
+                Ok(())
+            })
+            .unwrap();
+        let request = EventId::new();
+        let error = store
+            .commit(
+                request,
+                "fixture".into(),
+                request.to_string(),
+                move |tx, group| {
+                    tx.execute(
+                        "INSERT INTO scores(nick,wins,losses,trophies) VALUES('a',1,0,0)",
+                        [],
+                    )?;
+                    Ok(group.accepted(request))
+                },
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("epoch must be positive"));
+        store
+            .call(|db| {
+                let count: i64 = db.query_row("SELECT COUNT(*) FROM scores", [], |r| r.get(0))?;
+                assert_eq!(
+                    count, 0,
+                    "invalid epoch must be rejected before the operation"
+                );
+                Ok(())
+            })
+            .unwrap();
+    }
+}
+
+#[test]
+fn corrupt_debugging_consistency_counts_fail_at_load() {
+    use squad_protocol::debugging::*;
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE debugging_runs(contest_id TEXT,setup_json TEXT,data_json TEXT)")
+        .unwrap();
+    let id = ContestId::new();
+    let setup = DebuggingSetup {
+        brief: "A failure".into(),
+        limits: "Read only".into(),
+        participants: ["a", "b", "c"].map(|n| n.parse().unwrap()).to_vec(),
+        rounds: 1,
+        room_words: 300,
+        plan_words: 600,
+        models: ["a", "b", "c", "judge"]
+            .into_iter()
+            .map(|n| {
+                (
+                    n.to_string(),
+                    ExecutorBinding {
+                        model: Text::new("fixture/model").unwrap(),
+                        effort: ReasoningEffort::Low,
+                    },
+                )
+            })
+            .collect(),
+        prompt_refs: [
+            "debug.hypothesize",
+            "debug.merge",
+            "debug.test",
+            "debug.select",
+            "debug.report",
+        ]
+        .into_iter()
+        .map(|name| {
+            (
+                name.to_string(),
+                PromptRef {
+                    template_id: Text::new(name).unwrap(),
+                    pack_version: Text::new("test").unwrap(),
+                    template_hash: Text::new("hash").unwrap(),
+                },
+            )
+        })
+        .collect(),
+    };
+    squad_store::debugging::insert(&db, id, &setup).unwrap();
+    let mut run = squad_store::debugging::run(&db, id).unwrap();
+    run.differential.push(DebuggingLiveHypothesis {
+        hypothesis: DebuggingMergedHypothesis {
+            hypothesis_id: "H1".into(),
+            cause: "A cause".into(),
+            sources: vec!["A:h".into()],
+            supporting: vec![],
+            contradicting: vec![],
+            prior_spread: vec![DebuggingPrior::High],
+        },
+        status: DebuggingHypothesisStatus::Live,
+        consistent_results: 0,
+        failed_prediction: None,
+    });
+    for count in [0, 1, 2, u32::MAX] {
+        run.differential[0].consistent_results = count;
+        squad_store::debugging::save(&db, id, &run).unwrap();
+        let loaded = squad_store::debugging::run(&db, id);
+        if count <= 1 {
+            assert!(loaded.is_ok());
+        } else {
+            assert!(
+                loaded
+                    .unwrap_err()
+                    .to_string()
+                    .contains("result count exceeds")
+            );
+        }
+    }
+}
+
+#[test]
+fn legacy_debate_and_tournament_replay_reject_extreme_progress() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE room_meta(epoch INTEGER);INSERT INTO room_meta VALUES(1);CREATE TABLE contests(contest_id TEXT,kind TEXT,epoch INTEGER,state_json TEXT)").unwrap();
+    let id = ContestId::new();
+    let debate = serde_json::json!({"debateId":id,"state":"ROUND_RUNNING","debaters":["a","b"],"round":1,"totalRounds":3,
+        "judgeModel":"fixture/model","judgeRequested":true,"stateVersion":1,"terminalReason":null,"caseId":null,"caseIds":[]});
+    let tournament = serde_json::json!({"contestId":id,"state":"ANSWERING","stateVersion":1,"round":1,"replay":0,
+        "survivors":["a","b","c"],"eliminated":[],"terminalReason":null});
+    for (kind, valid) in [("debate", debate), ("tournament", tournament)] {
+        let load = || {
+            if kind == "debate" {
+                squad_store::contests::debate(&db, id).map(|_| ())
+            } else {
+                squad_store::tournaments::state(&db, id).map(|_| ())
+            }
+        };
+        db.execute("DELETE FROM contests", []).unwrap();
+        db.execute(
+            "INSERT INTO contests VALUES(?,?,1,?)",
+            params![id.to_string(), kind, valid.to_string()],
+        )
+        .unwrap();
+        load().unwrap();
+        for (field, value) in [
+            ("stateVersion", serde_json::json!(u64::MAX)),
+            ("round", serde_json::json!(u32::MAX)),
+        ] {
+            let mut bad = valid.clone();
+            bad[field] = value;
+            db.execute("UPDATE contests SET state_json=?", [bad.to_string()])
+                .unwrap();
+            assert!(
+                load()
+                    .unwrap_err()
+                    .to_string()
+                    .contains("Saved state is inconsistent")
+            );
+        }
+    }
+}

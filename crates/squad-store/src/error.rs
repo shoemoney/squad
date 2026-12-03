@@ -112,13 +112,24 @@ pub fn decode_state<T: serde::de::DeserializeOwned>(
 }
 
 /// Preserve unsigned protocol counters when binding SQLite's signed INTEGER.
-pub(crate) fn sqlite_integer(value: u64) -> Result<i64> {
+pub fn sqlite_integer(value: u64) -> Result<i64> {
     i64::try_from(value).map_err(|_| {
         StoreError::Domain(
             ErrorCode::INVALID_REFERENCE,
             "Counter exceeds the SQLite integer range",
         )
     })
+}
+
+/// Decode a saved room/attempt epoch without wrapping negative SQLite values.
+pub fn sqlite_epoch(value: i64) -> Result<u64> {
+    u64::try_from(value)
+        .ok()
+        .filter(|epoch| *epoch > 0)
+        .ok_or(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved room epoch must be positive",
+        ))
 }
 
 #[cfg(test)]

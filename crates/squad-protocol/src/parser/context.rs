@@ -410,8 +410,32 @@ pub(super) fn parse_fixture(raw: &str, snapshot: &ParserSnapshot) -> ParseResult
 
 /// Restore pending material from committed human-step events, without a timer.
 pub fn restore_pending_human(events: &[crate::CommittedEnvelope]) -> Option<PendingHuman> {
+    // Compatibility for screen consumers: damaged evidence restores no editable
+    // step. Store replay and callers needing diagnostics use the fallible API.
+    try_restore_pending_human(events).ok().flatten()
+}
+
+pub fn try_restore_pending_human(
+    events: &[crate::CommittedEnvelope],
+) -> Result<Option<PendingHuman>, crate::validation::ValidationError> {
+    let invalid = || crate::validation::ValidationError {
+        message: "Saved human answer has an invalid state version or answer count".into(),
+    };
     let mut pending: Option<PendingHuman> = None;
     for event in events {
+        match &event.content {
+            crate::EnvelopePayload::ContestHumanRequested(v)
+                if !(1..=i64::MAX as u64).contains(&v.pending.state_version) =>
+            {
+                return Err(invalid());
+            }
+            crate::EnvelopePayload::ContestHumanAnswered(v)
+                if !(1..i64::MAX as u64).contains(&v.expected_state_version) =>
+            {
+                return Err(invalid());
+            }
+            _ => {}
+        }
         match &event.content {
             crate::EnvelopePayload::ContestHumanRequested(v) => pending = Some(v.pending.clone()),
             crate::EnvelopePayload::ContestHumanAnswered(v)
@@ -422,10 +446,17 @@ pub fn restore_pending_human(events: &[crate::CommittedEnvelope]) -> Option<Pend
                 if v.complete {
                     pending = None;
                 } else if let Some(p) = pending.as_mut() {
-                    p.state_version = v.expected_state_version + 1;
+                    p.state_version = v
+                        .expected_state_version
+                        .checked_add(1)
+                        .ok_or_else(invalid)?;
                     if let Some(text) = &v.text {
                         if p.kind == ContestKind::BassAckwardsPrd {
-                            p.answers.insert(p.answers.len() as u32 + 1, text.clone());
+                            let number = u32::try_from(p.answers.len())
+                                .ok()
+                                .and_then(|n| n.checked_add(1))
+                                .ok_or_else(invalid)?;
+                            p.answers.insert(number, text.clone());
                         } else if let Some((number, reading)) = text.split_once(':') {
                             if let Ok(n) = number.trim().parse() {
                                 p.answers.insert(n, reading.trim().into());
@@ -475,5 +506,5 @@ pub fn restore_pending_human(events: &[crate::CommittedEnvelope]) -> Option<Pend
             _ => {}
         }
     }
-    pending
+    Ok(pending)
 }

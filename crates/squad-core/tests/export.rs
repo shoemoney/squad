@@ -500,3 +500,28 @@ fn typed_grill_export_retains_versions_and_attributed_appendix() {
         .is_err()
     );
 }
+
+#[test]
+fn damaged_grill_question_indices_remain_exportable_as_evidence() {
+    let snapshot = ExportSnapshot {
+        events: vec![
+            event(
+                1,
+                "grill.answer",
+                json!({"contestId":CONTEST,"round":1,"turn":0,"leader":"alpha",
+            "questionEventId":uuid(20),"answers":[{"questionIndex":255,"answer":"Raw answer","planChanges":"Keep evidence"}]}),
+            ),
+            event(
+                2,
+                "grill.complete",
+                json!({"contestId":CONTEST,"finalPlanEventId":uuid(21),"finalPlanVersion":1,
+            "reason":null,"appendix":[{"questionEventId":uuid(20),"questionIndex":255,"griller":"beta","question":"Raw question","answer":null,"planChanges":null}]}),
+            ),
+        ],
+        ..Default::default()
+    };
+    let text = render(&snapshot, ExportScope::Room, None).unwrap();
+    assert!(text.contains("Answer 256"));
+    assert!(text.contains("question 256"));
+    assert!(text.contains("Raw answer") && text.contains("Raw question"));
+}

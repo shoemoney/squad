@@ -225,6 +225,12 @@ impl GrillState {
                     .all(|n| n != &self.leader && seen.insert(n)),
             "invalid grill floor",
         )?;
+        // The floor and rounds were bounded above, so this product is <=110.
+        let total_turns = self.total_rounds * self.griller_order.len() as u32;
+        ensure(
+            self.questions_asked <= total_turns && self.passed <= total_turns,
+            "invalid grill question or pass count",
+        )?;
         ensure(
             (self.turn as usize) < self.griller_order.len(),
             "invalid grill turn",

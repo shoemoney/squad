@@ -101,3 +101,17 @@ fn quotes_are_retained_but_only_verbatim_spans_are_anchored() {
     assert!(checked[2].unanchored);
     assert_eq!(checked[1].quote, h.supporting[1]);
 }
+
+#[test]
+fn elimination_handles_extreme_retained_counts_without_overflow() {
+    let mut retained = rows();
+    retained[0].consistent_results = u32::MAX;
+    let result = DebuggingResult {
+        round: 1,
+        outcome: "O1".into(),
+        evidence: String::new(),
+        unexpected: false,
+    };
+    let next = eliminate(&retained, &selection("O1", "O2"), &result);
+    assert_eq!(next.hypotheses[0].consistent_results, u32::MAX);
+}

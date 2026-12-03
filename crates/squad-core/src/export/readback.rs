@@ -104,13 +104,11 @@ pub fn report_text(report: &ReadbackReport, details: bool) -> String {
                         .map(|n| format!("@{n}"))
                         .collect::<Vec<_>>()
                         .join(", ");
-                    let _ = writeln!(
-                        out,
-                        "- {}. {} — {}",
-                        (b'a' + index as u8) as char,
-                        reading.text,
-                        readers
-                    );
+                    let label = b"abcdefghijklmnopqrstuvwxyz"
+                        .get(index)
+                        .map(|letter| char::from(*letter).to_string())
+                        .unwrap_or_else(|| format!("#{}", index.saturating_add(1)));
+                    let _ = writeln!(out, "- {}. {} — {}", label, reading.text, readers);
                 }
                 let chosen = r.choices.as_ref().and_then(|c| c.answers.get(&e.entry_id));
                 let _ = writeln!(

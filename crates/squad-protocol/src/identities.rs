@@ -2,8 +2,35 @@
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::{fmt, str::FromStr};
+// Uuid::now_v7 uses UNIX_EPOCH.elapsed().expect in the pinned dependency.
+// Identity creation must also work while constructing an error under clock skew.
+// Preserve the shared monotonic v7 sequence, with clock bytes bounded to v7's
+// 48-bit millisecond field. Ordering within the store still uses commit cursors.
+fn bounded_v7_elapsed(elapsed: std::time::Duration) -> std::time::Duration {
+    elapsed.min(std::time::Duration::from_millis((1_u64 << 48) - 1))
+}
+fn v7_elapsed_at(time: std::time::SystemTime) -> std::time::Duration {
+    bounded_v7_elapsed(
+        time.duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default(),
+    )
+}
+fn new_v7() -> uuid::Uuid {
+    static CONTEXT: std::sync::Mutex<uuid::ContextV7> =
+        std::sync::Mutex::new(uuid::ContextV7::new());
+    let elapsed = v7_elapsed_at(std::time::SystemTime::now());
+    let context = CONTEXT
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    uuid::Uuid::new_v7(uuid::Timestamp::from_unix(
+        &*context,
+        elapsed.as_secs(),
+        elapsed.subsec_nanos(),
+    ))
+}
+
 macro_rules! identity {
-    ($name:ident, $version:literal, $new:ident) => {
+    ($name:ident, $version:literal, $new:path) => {
         #[derive(
             Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, JsonSchema,
         )]
@@ -11,7 +38,7 @@ macro_rules! identity {
         pub struct $name(uuid::Uuid);
         impl $name {
             pub fn new() -> Self {
-                Self(uuid::Uuid::$new())
+                Self($new())
             }
             pub fn as_uuid(&self) -> &uuid::Uuid {
                 &self.0
@@ -46,14 +73,14 @@ macro_rules! identity {
         }
     };
 }
-identity!(EventId, 7, now_v7);
-identity!(MessageId, 7, now_v7);
-identity!(WorkId, 7, now_v7);
-identity!(ContestId, 7, now_v7);
-identity!(CaseId, 7, now_v7);
-identity!(PlanId, 7, now_v7);
-identity!(StepId, 7, now_v7);
-identity!(CellId, 4, new_v4);
+identity!(EventId, 7, new_v7);
+identity!(MessageId, 7, new_v7);
+identity!(WorkId, 7, new_v7);
+identity!(ContestId, 7, new_v7);
+identity!(CaseId, 7, new_v7);
+identity!(PlanId, 7, new_v7);
+identity!(StepId, 7, new_v7);
+identity!(CellId, 4, uuid::Uuid::new_v4);
 pub type DebateId = ContestId;
 
 impl JsonSchema for crate::Nick {
@@ -137,5 +164,34 @@ impl JsonSchema for crate::VariableName {
 impl MessageId {
     pub fn from_event(event: EventId) -> Self {
         Self(event.0)
+    }
+}
+
+#[cfg(test)]
+mod clock_tests {
+    #[test]
+    fn uuid_clock_bounds_cover_zero_and_extreme_durations() {
+        use std::time::{Duration, UNIX_EPOCH};
+        assert_eq!(
+            super::v7_elapsed_at(UNIX_EPOCH - Duration::from_secs(1)),
+            Duration::ZERO
+        );
+        assert_eq!(
+            super::v7_elapsed_at(UNIX_EPOCH + Duration::from_nanos(1)),
+            Duration::from_nanos(1)
+        );
+        assert_eq!(super::bounded_v7_elapsed(Duration::ZERO), Duration::ZERO);
+        assert_eq!(
+            super::bounded_v7_elapsed(Duration::from_nanos(1)),
+            Duration::from_nanos(1)
+        );
+        let max = Duration::from_millis((1_u64 << 48) - 1);
+        assert_eq!(super::bounded_v7_elapsed(max), max);
+        assert_eq!(super::bounded_v7_elapsed(Duration::MAX), max);
+        for _ in 0..100 {
+            let id = super::EventId::new();
+            assert_eq!(id.as_uuid().get_version_num(), 7);
+            assert_eq!(id.to_string().parse::<super::EventId>().unwrap(), id);
+        }
     }
 }

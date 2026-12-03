@@ -40,6 +40,13 @@ impl PromptPack {
         let invalid =
             || PromptError::new("grill", None, "work differs from frozen grill assignment");
         frozen.setup.validate().map_err(|_| invalid())?;
+        if frozen.answer_words == 0 || frozen.plan_words == 0 {
+            return Err(PromptError::new(
+                "grill",
+                None,
+                "Saved Grill word limits must be positive",
+            ));
+        }
         state.validate().map_err(|_| invalid())?;
         work.validate().map_err(|_| invalid())?;
         let setup = &frozen.setup;
@@ -81,11 +88,11 @@ impl PromptPack {
             ("grill_answer_word_limit".into(), json!(frozen.answer_words)),
             (
                 "grill_answer_part_words".into(),
-                json!((frozen.answer_words * 4 / 30).max(1)),
+                json!((u64::from(frozen.answer_words) * 4 / 30).max(1)),
             ),
             (
                 "grill_changes_part_words".into(),
-                json!((frozen.answer_words * 3 / 30).max(1)),
+                json!((u64::from(frozen.answer_words) * 3 / 30).max(1)),
             ),
             ("plan_word_limit".into(), json!(frozen.plan_words)),
             (

@@ -261,3 +261,32 @@ fn generic_controls_artifacts_reports_and_budget_replay_without_private_maps() {
         })
         .unwrap();
 }
+
+#[test]
+fn corrupt_human_answer_versions_fail_before_replay_consumers() {
+    let store = Store::open(":memory:").unwrap();
+    let event = append(&store, 1).remove(0);
+    for version in [0, i64::MAX as u64, i64::MAX as u64 + 1, u64::MAX] {
+        let seq = event.commit.seq.get();
+        let payload = serde_json::to_string(&ContestHumanAnswered {
+            contest_id: ContestId::new(),
+            step_id: StepId::new(),
+            expected_state_version: version,
+            text: Some("1a".into()),
+            complete: false,
+        })
+        .unwrap();
+        store
+            .call(move |db| {
+                db.execute(
+                    "UPDATE events SET kind='contest.human_answered',payload=? WHERE seq=?",
+                    rusqlite::params![payload, seq],
+                )?;
+                let error = events::at(db, seq).unwrap_err();
+                assert!(error.to_string().contains("human answer"), "{error}");
+                assert!(error.to_string().contains("state version"), "{error}");
+                Ok(())
+            })
+            .unwrap();
+    }
+}

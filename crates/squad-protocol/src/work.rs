@@ -211,6 +211,10 @@ impl Work {
     pub fn validate(&self) -> crate::validation::ValidationResult {
         use crate::validation::ensure;
         ensure(self.attempt > 0, "executable attempt must be positive")?;
+        ensure(
+            self.attempt <= u32::from(constants::attempt_limit(&self.kind)),
+            "executable attempt exceeds its kind limit",
+        )?;
         ensure(self.replay.is_none_or(|r| r <= 1), "invalid replay index")?;
         ensure(
             self.debate_id.is_none() || self.contest_id.is_some(),
@@ -993,5 +997,26 @@ impl WorkKind {
         } else {
             constants::REPLY_VISIBLE_TOKENS
         })
+    }
+}
+
+#[cfg(test)]
+mod attempt_bound_tests {
+    use crate::*;
+    #[test]
+    fn damaged_saved_reply_attempts_are_rejected_before_retry_arithmetic() {
+        let mut work: Work = serde_json::from_value(serde_json::json!({
+            "workId":WorkId::new(),"messageId":MessageId::new(),"inReplyToMessageId":MessageId::new(),
+            "kind":"reply","target":"a","contextId":"a","triggerEventId":EventId::new(),
+            "historyThrough":"1","attempt":1
+        })).unwrap();
+        for attempt in [1, 2] {
+            work.attempt = attempt;
+            work.validate().unwrap();
+        }
+        for attempt in [0, 3, u32::MAX] {
+            work.attempt = attempt;
+            assert!(work.validate().unwrap_err().message.contains("attempt"));
+        }
     }
 }

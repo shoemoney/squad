@@ -21,6 +21,14 @@ pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
         value["causationId"] = cause.into();
     }
     let event: CommittedEnvelope = serde_json::from_value(value)?;
+    if matches!(
+        &event.content,
+        EnvelopePayload::ContestHumanRequested(_) | EnvelopePayload::ContestHumanAnswered(_)
+    ) {
+        parser::try_restore_pending_human(std::slice::from_ref(&event)).map_err(|error| {
+            crate::StoreError::DomainOwned(ErrorCode::INVALID_REFERENCE, error.to_string())
+        })?;
+    }
     commit_end(
         event.commit.seq.get(),
         event.commit.commit_index,

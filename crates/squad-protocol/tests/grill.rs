@@ -324,3 +324,34 @@ fn saved_rebuild_version_overflow_returns_a_validation_error() {
         .unwrap_err();
     assert!(error.message.contains("Invalid grill output"));
 }
+
+#[test]
+fn saved_question_and_pass_counts_cannot_exceed_the_floor() {
+    let mut state = GrillState {
+        contest_id: ContestId::new(),
+        state: GrillStatus::Questioning,
+        state_version: 1,
+        round: 1,
+        total_rounds: 2,
+        leader: "alpha".parse().unwrap(),
+        griller_order: vec!["beta".parse().unwrap()],
+        turn: 0,
+        plan_version: 1,
+        questions_asked: 0,
+        passed: 0,
+        terminal_reason: None,
+    };
+    for count in [0, 1, 2] {
+        state.questions_asked = count;
+        state.passed = count;
+        state.validate().unwrap();
+    }
+    for count in [3, u32::MAX] {
+        state.questions_asked = count;
+        state.passed = 0;
+        assert!(state.validate().unwrap_err().message.contains("count"));
+        state.questions_asked = 0;
+        state.passed = count;
+        assert!(state.validate().unwrap_err().message.contains("count"));
+    }
+}

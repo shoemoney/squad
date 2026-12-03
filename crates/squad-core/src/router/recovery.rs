@@ -47,7 +47,7 @@ pub fn recover_on_open_mode(
         let eligible=if mode==OpenMode::Interactive {squad_store::leases::eligible_at(&tx,now)?}else{Vec::new()};
         let cases=eligible.iter().map(|r|Ok(squad_store::work::template(&tx,r.work_id)?.and_then(|(w,_)|w.case_id))).collect::<Result<Vec<_>>>()?.into_iter().flatten().collect::<BTreeSet<_>>().into_iter().collect();
         tx.commit()?;
-        Ok(RecoveryReport {epoch:epoch as u64,boundaries,interrupted,eligible,cases})
+        Ok(RecoveryReport {epoch:squad_store::error::sqlite_epoch(epoch)?,boundaries,interrupted,eligible,cases})
     })?;
     tracing::info!(
         epoch = report.epoch,

@@ -97,9 +97,9 @@ pub fn announce(
         .map(|(nick, wins, losses, trophies)| {
             Ok(Score {
                 nick: MemberNick::new(&nick).map_err(|_| StoreError::Unavailable)?,
-                wins: wins as u64,
-                losses: losses as u64,
-                trophies: trophies as u64,
+                wins: crate::state::saved_count(wins, "win count")?,
+                losses: crate::state::saved_count(losses, "loss count")?,
+                trophies: crate::state::saved_count(trophies, "trophy count")?,
             })
         })
         .collect::<Result<Vec<_>>>()?;

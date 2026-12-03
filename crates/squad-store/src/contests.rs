@@ -2,7 +2,7 @@
 pub mod picks;
 use crate::{
     Result,
-    error::{decode, encode, invalid},
+    error::{encode, invalid},
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use squad_protocol::*;
@@ -56,10 +56,11 @@ pub fn save_debate(
 }
 pub fn debate(db: &Connection, id: DebateId) -> Result<DebateState> {
     let raw: Option<String> = db.query_row("SELECT state_json FROM contests WHERE contest_id=? AND kind='debate' AND epoch=(SELECT epoch FROM room_meta)",[id.to_string()],|r|r.get(0)).optional()?;
-    decode(raw.ok_or(crate::StoreError::Domain(
+    let raw = raw.ok_or(crate::StoreError::Domain(
         ErrorCode::DEBATE_NOT_FOUND,
         "Debate not found",
-    ))?)
+    ))?;
+    crate::error::decode_state(&raw, DebateState::validate)
 }
 pub fn associate(db: &Connection, id: ContestId, kind: ContestKind, seq: Cursor) -> Result<()> {
     if !crate::schema::validate_contest_kind(db, id, kind)? {

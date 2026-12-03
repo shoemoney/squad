@@ -194,8 +194,14 @@ fn launch_mode(
         },
     });
     let epoch = store
-        .call(|db| Ok(db.query_row("SELECT epoch FROM room_meta", [], |r| r.get::<_, i64>(0))?))
-        .map_err(|_| unavailable())? as u64;
+        .call(|db| {
+            squad_store::error::sqlite_epoch(db.query_row(
+                "SELECT epoch FROM room_meta",
+                [],
+                |r| r.get::<_, i64>(0),
+            )?)
+        })
+        .map_err(|_| unavailable())?;
     let cancel = CancellationToken::new();
     let scope = contexts::Scope {
         ids: Arc::new(std::sync::Mutex::new(Vec::new())),

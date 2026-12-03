@@ -1500,42 +1500,7 @@ fn validate_envelope(
             )?;
             preflight.estimate.validate()?;
         }
-        EnvelopePayload::ContestState(state) => match state {
-            ContestState::Forge(state) => state.validate()?,
-            ContestState::Tune(state) => state.validate()?,
-            ContestState::BassAckwardsPrd(state) => state.validate()?,
-            ContestState::Forecast(state) => state.validate()?,
-            ContestState::Decide(state) => state.validate()?,
-            ContestState::Negotiate(state) => state.validate()?,
-            ContestState::BlowItUp(state) => state.validate()?,
-            ContestState::NegativeNancy(state) => state.validate()?,
-            ContestState::Readback(state) => state.validate()?,
-            ContestState::Debugging(state) => state.validate()?,
-            ContestState::Trace(state) => state.validate()?,
-            ContestState::Rank(state) => state.validate()?,
-
-            #[cfg(feature = "mode-survey")]
-            ContestState::Survey(state) => state.validate()?,
-            ContestState::Probe(state) => state.validate()?,
-            ContestState::Grill(state) => state.validate()?,
-            ContestState::Debate(state) => state.validate()?,
-            ContestState::Tournament(state) => state.validate()?,
-            ContestState::Census(state) => state.validate()?,
-            ContestState::Generic(state) => ensure(
-                state.kind != ContestKind::Debate && unique(&state.artifact_event_ids),
-                "duplicate artifact references",
-            )?,
-            ContestState::Selection(state) => ensure(
-                distinct_members(&state.addressed)
-                    && (1..=2).contains(&state.required_picks)
-                    && state
-                        .answers
-                        .iter()
-                        .all(|a| state.addressed.contains(&a.nick))
-                    && unique(&state.answers.iter().map(|a| &a.nick).collect::<Vec<_>>()),
-                "invalid selection state",
-            )?,
-        },
+        EnvelopePayload::ContestState(state) => state.validate()?,
         EnvelopePayload::ContestTransition(submission) => {
             let kind = match &submission.transition {
                 ContestTransition::Forge(_) => ContestKind::Forge,
@@ -1808,6 +1773,59 @@ impl UsageRecord {
         .flatten()
         {
             ensure(cost.is_finite() && cost >= 0.0, "invalid accounting cost")?;
+        }
+        Ok(())
+    }
+}
+
+impl ContestState {
+    /// Validate the executable state contract used by admission and live loaders.
+    pub fn validate(&self) -> crate::validation::ValidationResult {
+        use crate::validation::{ensure, unique};
+        let legacy_version = match self {
+            ContestState::Generic(state) => Some(state.state_version),
+            ContestState::Selection(state) => Some(state.state_version),
+            _ => None,
+        };
+        ensure(
+            legacy_version.is_none_or(|version| version <= i64::MAX as u64),
+            "invalid contest state version",
+        )?;
+        match self {
+            ContestState::Forge(state) => state.validate()?,
+            ContestState::Tune(state) => state.validate()?,
+            ContestState::BassAckwardsPrd(state) => state.validate()?,
+            ContestState::Forecast(state) => state.validate()?,
+            ContestState::Decide(state) => state.validate()?,
+            ContestState::Negotiate(state) => state.validate()?,
+            ContestState::BlowItUp(state) => state.validate()?,
+            ContestState::NegativeNancy(state) => state.validate()?,
+            ContestState::Readback(state) => state.validate()?,
+            ContestState::Debugging(state) => state.validate()?,
+            ContestState::Trace(state) => state.validate()?,
+            ContestState::Rank(state) => state.validate()?,
+
+            #[cfg(feature = "mode-survey")]
+            ContestState::Survey(state) => state.validate()?,
+            ContestState::Probe(state) => state.validate()?,
+            ContestState::Grill(state) => state.validate()?,
+            ContestState::Debate(state) => state.validate()?,
+            ContestState::Tournament(state) => state.validate()?,
+            ContestState::Census(state) => state.validate()?,
+            ContestState::Generic(state) => ensure(
+                state.kind != ContestKind::Debate && unique(&state.artifact_event_ids),
+                "duplicate artifact references",
+            )?,
+            ContestState::Selection(state) => ensure(
+                distinct_members(&state.addressed)
+                    && (1..=2).contains(&state.required_picks)
+                    && state
+                        .answers
+                        .iter()
+                        .all(|a| state.addressed.contains(&a.nick))
+                    && unique(&state.answers.iter().map(|a| &a.nick).collect::<Vec<_>>()),
+                "invalid selection state",
+            )?,
         }
         Ok(())
     }

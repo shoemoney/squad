@@ -173,3 +173,72 @@ fn invalid_export_scope_suggests_without_dumping_grammar() {
     assert!(error.message.contains("Try: /export"));
     assert!(!error.message.contains('|'));
 }
+
+#[test]
+fn damaged_human_replay_versions_fail_without_unwinding() {
+    let id = ContestId::new();
+    let step = StepId::new();
+    let event = |content| CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::Me,
+            recipients: vec![Recipient::Me],
+            created_at: chrono::Utc::now(),
+        },
+        content,
+        commit: CommitFields {
+            seq: Cursor::new(1).unwrap(),
+            accepted_at: chrono::Utc::now(),
+            commit_index: 0,
+            commit_size: 1,
+        },
+    };
+    let requested = event(EnvelopePayload::ContestHumanRequested(
+        ContestHumanRequested {
+            pending: PendingHuman {
+                contest_id: id,
+                kind: ContestKind::Readback,
+                state_version: 1,
+                step_id: step,
+                prompt: "Choose".into(),
+                items: vec!["item".into()],
+                choices: vec![vec!["a".into()]],
+                outcome_labels: vec![],
+                answers: Default::default(),
+            },
+        },
+    ));
+    for version in [0, i64::MAX as u64, i64::MAX as u64 + 1, u64::MAX] {
+        let answered = event(EnvelopePayload::ContestHumanAnswered(
+            ContestHumanAnswered {
+                contest_id: id,
+                step_id: step,
+                expected_state_version: version,
+                text: Some("1a".into()),
+                complete: false,
+            },
+        ));
+        let events = [requested.clone(), answered];
+        let error = try_restore_pending_human(&events).unwrap_err();
+        assert!(error.message.contains("state version"));
+        assert!(restore_pending_human(&events).is_none());
+    }
+    let answered = event(EnvelopePayload::ContestHumanAnswered(
+        ContestHumanAnswered {
+            contest_id: id,
+            step_id: step,
+            expected_state_version: i64::MAX as u64 - 1,
+            text: Some("1a".into()),
+            complete: false,
+        },
+    ));
+    let restored = try_restore_pending_human(&[requested, answered])
+        .unwrap()
+        .unwrap();
+    assert_eq!(restored.state_version, i64::MAX as u64);
+    assert_eq!(restored.answers.get(&1).unwrap(), "a");
+}

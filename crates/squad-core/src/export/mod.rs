@@ -834,7 +834,7 @@ fn render_public(
                 for answer in &v.answers {
                     block(
                         &mut out,
-                        &format!("Answer {}", answer.question_index + 1),
+                        &format!("Answer {}", u16::from(answer.question_index) + 1),
                         &answer.answer,
                     );
                     block(&mut out, "Plan changes", &answer.plan_changes);
@@ -871,7 +871,11 @@ fn render_public(
                 for item in &v.appendix {
                     block(
                         &mut out,
-                        &format!("@{} · question {}", item.griller, item.question_index + 1),
+                        &format!(
+                            "@{} · question {}",
+                            item.griller,
+                            u16::from(item.question_index) + 1
+                        ),
                         &item.question,
                     );
                     if let Some(answer) = &item.answer {

@@ -63,3 +63,20 @@ fn open_items_follow_the_document_title() {
         assert!(document.contains("A spec"));
     }
 }
+
+#[test]
+fn corrupted_excess_reading_labels_keep_evidence_without_byte_overflow() {
+    let readings = (0..300)
+        .map(|i| serde_json::json!({"readingId":format!("r{i}"),"text":format!("reading {i}"),"sourceLabels":[]}))
+        .collect::<Vec<_>>();
+    let report: ReadbackReport = serde_json::from_value(serde_json::json!({
+        "rounds":[{"spec":"A spec","interpretations":{},"provenance":{},
+            "ledger":{"entries":[{"entryId":"one","passage":"A spec","question":"Which?",
+                "readings":readings,"behaviourChange":"Meaning"}]},"choices":null,"rewrite":null,"skipped":[]}],
+        "rawAnswers":[],"finalSpec":"A spec","reason":"no_readings_chosen",
+        "lastRewriteNotReadBack":false,"convergence":[]
+    })).unwrap();
+    let text = report_text(&report, true);
+    assert!(text.contains("- a. reading 0"));
+    assert!(text.contains("- #300. reading 299"));
+}
