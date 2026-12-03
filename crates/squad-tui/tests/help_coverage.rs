@@ -2426,6 +2426,8 @@ fn readiness_app() -> App {
     a.queue(Request::FollowupStart {
         request_id: EventId::new(),
         source: SavedFollowup {
+            prd_staged: false,
+            prd_free_roster: false,
             mode: FollowupMode::NegativeNancy,
             question: EventId::new(),
             plan: None,

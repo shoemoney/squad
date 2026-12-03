@@ -13,6 +13,78 @@ pub struct ChainReferences {
     pub final_entries: Vec<EventId>,
     pub findings: Vec<EventId>,
 }
+
+#[cfg(test)]
+mod prd_repeat_tests {
+    use super::*;
+    fn refused_prd() -> ResultPlan {
+        let question = EventId::new();
+        let plan = EventId::new();
+        let finding = EventId::new();
+        ResultPlan {
+            chain: Some(crate::plan_chain::PlanChain {
+                references: Some(ChainReferences {
+                    question,
+                    plan: Some(plan),
+                    final_entries: vec![],
+                    findings: vec![finding],
+                }),
+                id: EventId::new(),
+                question: "Original question".into(),
+                files: vec![],
+                plan: "Canonical plan".into(),
+                plan_label: "plan".into(),
+                findings: vec![],
+            }),
+            repeat: None,
+            id: ContestId::new(),
+            kind: ContestKind::BassAckwardsPrd,
+            question: "Original question".into(),
+            rematch_prompt: "Raw setup must not become a rematch".into(),
+            rematch_command: None,
+            plan: Some("Canonical plan".into()),
+            action: None,
+            champion: None,
+            members: vec!["a".into(), "b".into(), "c".into()],
+            saved: None,
+            root: None,
+            findings: Some("Canonical finding".into()),
+            status: crate::session::LifecycleStatus::Failed,
+            error: None,
+            can_save: false,
+        }
+    }
+    #[test]
+    fn refused_prd_rematch_retains_typed_canonical_plan_and_findings() {
+        let result = refused_prd();
+        let context = parser::ParseContext {
+            roster: ["a", "b", "c"].map(|n| n.parse().unwrap()).into(),
+            ..Default::default()
+        };
+        let source = source(&result, Action::Rematch, &context).unwrap();
+        let refs = result.chain.as_ref().unwrap().references.as_ref().unwrap();
+        assert_eq!(source.mode, FollowupMode::Prd);
+        assert_eq!(source.question, refs.question);
+        assert_eq!(source.plan, refs.plan);
+        assert_eq!(source.findings, refs.findings);
+    }
+    #[test]
+    fn write_prd_retry_preserves_the_explicit_summary_after_serde_resume() {
+        let mut result = refused_prd();
+        let context = parser::ParseContext {
+            roster: ["a", "b", "c"].map(|n| n.parse().unwrap()).into(),
+            ..Default::default()
+        };
+        let mut typed = source(&result, Action::Prd, &context).unwrap();
+        typed.summary = true;
+        typed.prd_staged = true;
+        typed.prd_free_roster = true;
+        result.repeat = Some(typed.clone());
+        let resumed: ResultPlan =
+            serde_json::from_str(&serde_json::to_string(&result).unwrap()).unwrap();
+        assert_eq!(source(&resumed, Action::Prd, &context).unwrap(), typed);
+    }
+}
 fn belongs(e: &EnvelopePayload, id: ContestId) -> bool {
     match e {
         EnvelopePayload::UserMessage(m) => {
@@ -176,6 +248,20 @@ impl App {
         action: Action,
     ) -> Result<(SavedFollowup, FollowupContent), String> {
         let mut source = source(result, action, &self.session.snapshot.context)?;
+        if source.mode == FollowupMode::Prd
+            && let Some(retained) = &self.now_what.prd_recovery.source
+            && (source.question == retained.question
+                && source.plan == retained.plan
+                && source.findings == retained.findings
+                || self.now_what.prd_recovery.rebind_participants
+                    && result.kind == ContestKind::BassAckwardsPrd)
+        {
+            source = retained.clone();
+        }
+        if source.mode == FollowupMode::Prd && self.now_what.prd_recovery.rebind_participants {
+            source.participants = self.session.snapshot.context.roster.clone();
+            source.leader = source.participants.first().cloned();
+        }
         self.apply_followup_overrides(action, &mut source);
         let content = resolve_saved_followup(&source, |id| {
             self.session
@@ -329,5 +415,7 @@ pub fn source(
         participants,
         leader,
         summary: false,
+        prd_staged: false,
+        prd_free_roster: false,
     })
 }

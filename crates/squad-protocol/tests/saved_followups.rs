@@ -39,6 +39,8 @@ fn source() -> (SavedFollowup, BTreeMap<EventId, EnvelopePayload>) {
     events.insert(plan,report(serde_json::json!({"finished":{"revisedPlan":format!("CHAMPION {}",vec!["secure";4999].join(" "))}})));
     (
         SavedFollowup {
+            prd_staged: false,
+            prd_free_roster: false,
             mode: FollowupMode::BlowItUp,
             question,
             plan: Some(plan),

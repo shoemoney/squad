@@ -31,7 +31,14 @@ pub struct SavedFollowup {
     pub leader: Option<MemberNick>,
     #[serde(default)]
     pub summary: bool,
+    /// Explicit smaller, separately generated PRD stages after a refusal.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub prd_staged: bool,
+    /// Use proven free room models, including the PRD judge; never changes the room.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub prd_free_roster: bool,
 }
+fn is_false(value: &bool) -> bool { !*value }
 #[derive(Clone, Debug)]
 pub struct FollowupContent {
     pub question: String,

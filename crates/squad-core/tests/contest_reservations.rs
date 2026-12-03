@@ -923,6 +923,8 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
     )
     .unwrap();
     let source = SavedFollowup {
+        prd_staged: false,
+        prd_free_roster: false,
         mode: FollowupMode::NegativeNancy,
         question: question.parse().unwrap(),
         plan: Some(plan.parse().unwrap()),
