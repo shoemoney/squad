@@ -18,7 +18,7 @@ No key yet and just want to look around? Skip to [Try it with no key](#try-it-wi
 
 ## 1. Install
 
-Run the one-line installer from the [README](../README.md#-install-in-one-line).
+Run the one-line installer from the [install guide](install.md#-installer--macos-arm64-and-linux-x64).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash

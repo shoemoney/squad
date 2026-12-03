@@ -28,4 +28,4 @@
 
 [Forge](forge.md) · [Forecast](forecast.md) · [Decide](decide.md) · [Negotiate](negotiate.md) · [Blow it up](blow_it_up.md) · [Negative Nancy](negative_nancy.md) · [Readback](readback.md) · [Debug](debug.md) · [Trace](trace.md) · [Rank](rank.md) · [Tune](tune.md) · [Bass Ackwards PRD](bass_ackwards_prd.md)
 
-For modes without a separate page, use `squad help modes` and the in-room F1 help. Guided setup supplies the required fields and participant checks. Modes can pause for human answers: a paused run is not a completed result.
+For modes without a separate page, use the in-room F1 help. Guided setup supplies the required fields and participant checks. Modes can pause for human answers: a paused run is not a completed result.

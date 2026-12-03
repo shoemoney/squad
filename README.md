@@ -118,7 +118,12 @@ Paid models spend your OpenRouter credit. A run can start and later stop at the 
 
 When an eligible step exhausts its attempts, Squad can replace the failed model with another room member, preserving the role and input. Paid replacements must fit the original call bound; free replacements stay free. Completed work is retained and recovery is disclosed.
 
-This is selective: a peer ballot stays with its assigned voter, and Tune keeps its frozen executor. An exhausted roster can still leave a failed or partial result. [Recovery details](docs/troubleshooting.md).
+<details>
+<summary>Where replacement stops</summary>
+
+A peer ballot stays with its assigned voter, and Tune keeps its frozen executor. An exhausted roster can still leave a failed or partial result. Multi-member stages can retain disclosed missing replies. [Recovery details](docs/troubleshooting.md).
+
+</details>
 
 ## 🔌 MCP server
 

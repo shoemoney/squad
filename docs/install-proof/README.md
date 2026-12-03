@@ -10,6 +10,7 @@ Each attempt uses a new temporary HOME and download directory, an explicit clean
 |:--|:--|:--|
 | Published installer, macOS arm64 | [Transcript](macos-installer.txt) | Installed v0.8.0; version and help ran |
 | Published archive, macOS arm64 | [Transcript](macos-archive.txt) | SHA-256 passed; installed v0.8.0; version and help ran |
+| Source build from pushed branch | [Transcript](source.txt) | Installed 0.9.0-beta.1 from a fresh clone; version/help passed (exit 0) |
 | Isolated Homebrew checkout | [Transcript](macos-homebrew.txt) | Failed: inherited sandbox restriction in Homebrew; the user's Homebrew was not changed |
 
 Linux execution could not run: the Docker client reports no daemon at `/var/run/docker.sock`. Linux instructions are based on installer/platform source and published asset checks, plus [earlier clean-container evidence](../reports/v0.9.0-catalog-install/README.md); they were not freshly executed on this Mac. No service was started or stopped. A published beta was not assumed to exist.
@@ -32,3 +33,25 @@ Linux execution could not run: the Docker client reports no daemon at `/var/run/
 ## 🎞️ Media
 
 The README reuses the existing v0.8.0 hero, chain and guided-start recordings. Captions describe only their demonstrated flow and identify synthetic offline responses. [Existing provenance](../reports/recordings-evidence/round-7/index.md). No new recording was made for this documentation work.
+
+## 🧩 Diagram
+
+The sole Mermaid block in README and docs was rendered with mermaid-cli 11.15.0, using the installed Chrome headless shell with a Puppeteer `executablePath` and `headless: true`. Rendering succeeded; the output was visually inspected. [Source](diagram-1.mmd) · [Rendered diagram](diagram-1.png).
+
+## 🧪 Offline branch checks
+
+Built the native `squad` binary and `mock_openrouter` example with `--features review-state`, `CARGO_BUILD_JOBS=8` and the dedicated `~/squad-targets/readme` directory. All runtime tests used a new HOME, `--env-file /dev/null`, and loopback fixture endpoints. No real provider generations were sent.
+
+| Check | Evidence | Result |
+|:--|:--|:--|
+| Version, help, flags, offline inventory and plain mode | [CLI transcript](branch-offline.txt), [build command and binary hash](build.json) | Branch identifies as 0.9.0-beta.1; inventory contains 19 modes |
+| Every mode name submitted to the fixture | [Commands, exits and terminal summaries](all-modes.json) | All admitted; Debug and Readback pause for human input with typed partial exit 1. Other exit-0 results can include an explicit selection or plan pause, not completion |
+| Setup, rejected credential repair, cost confirmation, failure-injected guided chain | [Journey results](offline-journeys.json) | Passed; Enter-only chaos chain saves a PRD, opens and leaves its reader |
+| F1, Ctrl+P, Ctrl+G, idle Ctrl+C | [Keys and first-screen text](keys.json) | Passed at 80×24 and 120×36 |
+| Local references, image alt text, external URLs | [Link results and exact scope](links.json) | No missing checked paths or image alt text; all checked URLs returned 200 |
+
+The review kit's process/state harness was reused with recording and raster capture disabled. These checks produce text/JSON transcripts, not new media. The first healthy-provider attempt at the chaos helper reached the saved PRD but could not satisfy the failure-injection assertion; the corrected `chaos-chain` fixture passed. An initial keyboard helper used the wrong structural state ID; the corrected surface assertions passed. Neither harness mismatch establishes an application defect.
+
+Coverage limits: no paid-provider calls, fresh Linux execution, successful isolated Homebrew installation, physical native-terminal capture or human screen-reader session. Runtime smoke uses bounded one-round/generation settings where supplied; it does not remeasure default-roster live prices. Published version checks use [latest release metadata](https://api.github.com/repos/shoemoney/squad/releases/latest) and the [published formula](https://raw.githubusercontent.com/shoemoney/homebrew-tap/main/Formula/squad.rb).
+
+The dedicated `~/squad-targets/readme` build directory and the fresh source clone were removed after verification. No service was stopped.
