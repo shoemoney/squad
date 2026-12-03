@@ -419,7 +419,15 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             sec.body.push_str(named.as_deref().unwrap_or(l));
             sec.body.push('\n');
         }
-        body.push_str(&sec_md(&sec, 0));
+        // Survey report fields are authored prose, including literal code.
+        // The generic transcript cleaner discards text fences as banner art.
+        let _ = write!(
+            body,
+            "{} {}\n\n{}\n\n",
+            "#".repeat(sec.level),
+            sec.title,
+            squeeze(&sec.body)
+        );
     }
     let mut body = format!("{status}\n\n{body}");
     let count = |name: &str| {
