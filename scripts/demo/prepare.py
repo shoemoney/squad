@@ -36,7 +36,7 @@ def launcher(binary, target, env, destination, cwd):
     settings.write_text(json.dumps({'binary': str(binary), 'data': str(target),
         'env': {k: v for k, v in env.items() if k != 'SQUAD_REVIEW_STATE'}, 'cwd': str(cwd), 'scenario': 'chaos-chain-paid'}, indent=2))
     settings.chmod(0o600)
-    command = [str(ROOT / 'scripts/demo/prepare-session.sh'), '--resume', str(settings)]
+    command = [sys.executable, str(Path(__file__).resolve()), '--resume', str(settings)]
     destination.write_text('#!/usr/bin/env bash\nset -euo pipefail\nexec ' + shlex.join(command) + '\n')
     destination.chmod(0o700)
 
@@ -51,6 +51,8 @@ def resume(settings):
     fixture = Fixture(binary.parent / 'examples/mock_openrouter', private, config.get('scenario', 'chaos-chain-paid'))
     try:
         env = config['env']
+        if channel := os.environ.get('SQUAD_REVIEW_STATE'):
+            env['SQUAD_REVIEW_STATE'] = channel
         env['OPENROUTER_BASE_URL'] = fixture.env['OPENROUTER_BASE_URL']
         return subprocess.call([str(binary), '--env-file', '/dev/null', '--data-dir', config['data'],
             '--no-ping', '--no-catalog-update', '--theme', 'dark', '-r'], env=env, cwd=config['cwd'])
@@ -148,8 +150,13 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
         target = checkpoint(r, 'finished')
         launcher(r.binary, target, r.env, r.out / 'resume.sh', r.results)
         # Startup still requires loopback metadata; never promise disconnected resume.
-        r.fixture.restart(scenario)
-        r.launch(resume=True)
+        r.fixture.close()
+        actual_binary = r.binary
+        r.binary = r.out / 'resume.sh'
+        try:
+            r.launch(resume=True)
+        finally:
+            r.binary = actual_binary
         r.wait(lambda s: s.get('id') in ('decision.ready', 'wizard.expert_offer', 'wizard.start', 'room.ready'))
         if r.state().get('id') == 'wizard.expert_offer':
             r.send('n', label='keep-guidance')
@@ -166,6 +173,27 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
         r.shot('daily-and-run-cost')
         r.send('Escape', label='close-status')
         r.quit()
+        for action in sorted(saved):
+            r.binary = r.out / ('resume-' + action + '.sh')
+            try:
+                r.launch(resume=True)
+            finally:
+                r.binary = actual_binary
+            r.wait(lambda s: s.get('id') == 'decision.ready' and not s.get('saving'))
+            if r.state().get('action') != action:
+                raise RuntimeError('Checkpoint did not restore its expected action')
+            r.shot('checkpoint-' + action)
+            if action == 'Nancy':
+                r.send('F7', label='member-failover-details')
+                r.wait('details.status')
+                r.shot('member-failover-details-hold')
+                r.send('Escape', label='close-failover-details')
+            if action == 'BlowUp':
+                r.send('v', label='read-tournament')
+                r.wait('reader.ready')
+                r.send('End', label='tournament-price')
+                r.send('Escape', label='leave-tournament-reader')
+            r.quit()
         for mode in ('models', 'mcp', 'install'):
             command = ['env', '-i', *[f'{k}={v}' for k, v in r.env.items()], sys.executable,
                        str(Path(__file__).resolve()), '--binary', str(r.binary), '--slate', mode]
@@ -216,7 +244,7 @@ def live(binary, out):
     settings = out / 'live-resume.json'
     settings.write_text(json.dumps({'env': env, 'binary': str(binary), 'data': str(out / 'data'), 'cwd': str(out)}, indent=2))
     settings.chmod(0o600)
-    command = [str(ROOT / 'scripts/demo/prepare-session.sh'), '--resume-live', str(settings)]
+    command = [sys.executable, str(Path(__file__).resolve()), '--resume-live', str(settings)]
     (out / 'resume.sh').write_text('#!/usr/bin/env bash\nset -euo pipefail\nexec ' + shlex.join(command) + '\n')
     (out / 'resume.sh').chmod(0o700)
     (out / 'demo.json').write_text(json.dumps({'kind': 'live free models', 'binary': str(binary),

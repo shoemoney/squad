@@ -3,6 +3,7 @@ import argparse
 from contextlib import closing
 from datetime import datetime
 import json
+import hashlib
 import math
 import os
 from pathlib import Path
@@ -102,6 +103,13 @@ def remaining(data, limit):
 
 def prepared(path):
     manifest = json.loads((path / 'demo.json').read_text())
+    binary = Path(manifest['binary'])
+    if not binary.is_file():
+        return False
+    if manifest.get('binary_sha256') and hashlib.sha256(binary.read_bytes()).hexdigest() != manifest['binary_sha256']:
+        return False
+    if manifest['kind'].startswith('offline') and not (binary.parent / 'examples/mock_openrouter').is_file():
+        return False
     data = Path(manifest['data'])
     sessions = list(data.glob('sessions/*/squad.db'))
     if len(sessions) != 1 or not Path(manifest['resume']).is_file() or not manifest['prd']:

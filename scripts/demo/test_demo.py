@@ -78,7 +78,7 @@ class DemoTests(unittest.TestCase):
             path = Path(tmp)
             with self.assertRaises(FileNotFoundError):
                 m.prepared(path)
-            (path / 'demo.json').write_text(json.dumps({'data': tmp, 'resume': str(path / 'absent'), 'prd': []}))
+            (path / 'demo.json').write_text(json.dumps({'data': tmp, 'binary': '/bin/true', 'kind': 'live free models', 'resume': str(path / 'absent'), 'prd': []}))
             self.assertFalse(m.prepared(path))
 
 
