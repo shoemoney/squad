@@ -1,0 +1,24 @@
+agree-reliable-deliv-1.md
+    • table: 2
+    • unrealistic concessions:
+  Supporting evidence
+  Role draw
+  Table │ Negotiator │ Counterpart │ Outcome    │ Rounds
+      1 │ @member0   │ @perplexity │ unfinished │      3
+      2 │ @member1   │ @member2    │ unfinished │      3
+  Outcome counts
+  • abandoned: 0
+  • deal: 0
+  • no deal: 0
+  • unfinished: 2
+  Packages
+  • member0:
+    • gets:
+      • Delivery reliability
+    • gives:
+      • Payment timing
+    • opener: Ask for schedule
+    • walk away: Prefer fallback
+  • member1:
+    • gets:
+82% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

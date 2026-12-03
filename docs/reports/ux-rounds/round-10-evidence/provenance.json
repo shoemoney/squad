@@ -1,15 +1,23 @@
 {
-  "status": "unverified-incomplete",
-  "source_commit": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
-  "required_ancestors": [
-    "4a178689",
-    "3df8ef34"
-  ],
-  "ancestry_verified": true,
+  "status": "verified-review-complete",
+  "application_commit": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
   "binary_sha256": "412351828ed9d6f8e12a5d062dbbe37a47e3c8f1d287f438ea564b4935051e5d",
-  "retained_store": "/Users/shoemoney/squad-review10-retained",
-  "retained_store_bytes": 31640772,
-  "native_pngs": 48,
-  "lost_store": "/tmp/squad-review10-full",
-  "lost_store_size": "unavailable; last observed 1.2 GiB while still growing"
+  "required_ancestors": {
+    "4a178689": true,
+    "3df8ef34": true
+  },
+  "application_code_changed": false,
+  "custom_journeys": 372,
+  "kit_journeys": 178,
+  "native_scored_custom_frames": 9147,
+  "full_archive": {
+    "path": "/Users/shoemoney/squad-review10-retained",
+    "bytes": 3623475701,
+    "files": 45465,
+    "native_pngs": 10850,
+    "measured_utc": "2026-12-03T07:32:50Z",
+    "includes_archived_attempts": true
+  },
+  "cargo_target_removed": true,
+  "excluded_attempts": "excluded-startup-overlap.json"
 }

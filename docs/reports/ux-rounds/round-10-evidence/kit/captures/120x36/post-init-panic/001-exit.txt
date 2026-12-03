@@ -1,0 +1,36 @@
+thread 'main' (811084) panicked at crates/squad-tui/src/review_state.rs:113:9:
+synthetic review fault after terminal initialization
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 101, Thu Dec  3 01:07:31 2026)
