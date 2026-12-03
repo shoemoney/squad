@@ -2,7 +2,6 @@
   "count_as_complete": false,
   "reason": "Operator interruption to strengthen inactivity guards: lease writes are not workflow progress",
   "interrupted_tests": [
-    "squad-cli::pty$guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
-    "squad-tui::ux_r4_speed$long_session_navigation_samples"
+    "squad-cli::pty$guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop"
   ]
 }
