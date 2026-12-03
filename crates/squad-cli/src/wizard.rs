@@ -1094,7 +1094,6 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             if action == 0 || action == 2 {
                                 if action == 2 {
                                     free_only = true;
-                                    include_paid = false;
                                 }
                                 force_scan = true;
                                 continue 'setup;

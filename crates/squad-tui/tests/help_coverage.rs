@@ -1498,7 +1498,8 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
         assert!(help::topic(phase.context).summary.contains("Choose it"));
         assert!(!phase.label.contains('_'));
         let mut a = app();
-        a.focus_input = false;
+        a.focus_input = true;
+        a.session.last_error = Some("Previous stage error".into());
         a.session.snapshot.context.active_contest = Some(squad_protocol::ContestState::Generic(
             squad_protocol::GenericContestState {
                 contest_id: squad_protocol::ContestId::new(),
@@ -1511,6 +1512,13 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
                 terminal_reason: None,
             },
         ));
+        let running = squad_tui::widgets::contest_status::outcome(
+            a.session.snapshot.context.active_contest.as_ref().unwrap(),
+        ) == squad_tui::widgets::contest_status::RunOutcome::Running;
+        if !running {
+            a.focus_input = false;
+            a.session.last_error = None;
+        }
         assert_eq!(a.help_context(), phase.context);
         press(&mut a, KeyCode::F(1));
         let h = a.help.as_ref().unwrap();
@@ -3292,4 +3300,60 @@ fn help_coverage_small_terminal_keeps_its_own_introduction() {
     let rendered = text(&terminal);
     assert!(rendered.contains("What can I do here?") && rendered.contains("Resize to at least 80"));
     assert!(!rendered.contains("Enter material for Terminal"));
+}
+
+#[test]
+fn printable_ascii_stays_in_palette_help_and_guided_fields() {
+    for byte in b' '..=b'~' {
+        let c = byte as char;
+        for field in ["palette", "help", "material", "participants"] {
+            let mut a = app();
+            match field {
+                "palette" => a.palette = Some(squad_tui::palette::Palette::from_app(&a)),
+                "help" => {
+                    let mut h = HelpState::new(HelpContext::Composer);
+                    h.filtering = true;
+                    h.index_open = true;
+                    a.help = Some(h);
+                }
+                "material" => {
+                    a.guided.screen = Some(squad_tui::guided::Screen::Input(
+                        squad_tui::guided::Door::Build,
+                        "tournament".into(),
+                    ))
+                }
+                _ => {
+                    a.guided.screen = Some(squad_tui::guided::Screen::Participants(
+                        squad_tui::guided::Door::Build,
+                        "tournament".into(),
+                        "brief".into(),
+                    ))
+                }
+            }
+            press(&mut a, KeyCode::Char(c));
+            assert!(!a.quit && a.pending.is_none(), "{field}: {c}");
+            let actual = match field {
+                "palette" => a.palette.as_ref().unwrap().query.clone(),
+                "help" => a.help.as_ref().unwrap().filter.clone(),
+                _ => a.input.text().to_owned(),
+            };
+            assert_eq!(actual, c.to_string(), "{field}");
+        }
+    }
+}
+
+#[test]
+fn empty_palette_enter_restores_actions_and_empty_sessions_enter_starts_work() {
+    let mut a = app();
+    let mut palette = squad_tui::palette::Palette::from_app(&a);
+    palette.query = "no-such-action-zzzz".into();
+    assert!(palette.matches().is_empty());
+    a.palette = Some(palette);
+    press(&mut a, KeyCode::Enter);
+    assert!(!a.palette.as_ref().unwrap().matches().is_empty());
+    a.palette = None;
+    a.session_picker = Some(Default::default());
+    press(&mut a, KeyCode::Enter);
+    assert!(a.session_picker.is_none());
+    assert_eq!(a.guided.screen, Some(squad_tui::guided::Screen::Start));
 }

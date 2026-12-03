@@ -295,7 +295,7 @@ pub fn terminal_explanation(reason: &str) -> String {
 }
 
 /// A safe presentation fallback for failures without a computed admission plan.
-/// It never submits work; dismissing is preselected and the original draft stays.
+/// It never submits work; editing is preselected and the original draft stays.
 pub fn fallback_decision() -> squad_protocol::RecoveryDecision {
     use squad_protocol::{RecoveryAction, RecoveryDecision, RecoveryOption};
     RecoveryDecision {
@@ -304,7 +304,7 @@ pub fn fallback_decision() -> squad_protocol::RecoveryDecision {
                 entry_tokens: None,
                 key: "Esc".into(),
                 label: "Close this notice; keep the draft".into(),
-                selected: true,
+                selected: false,
                 action: RecoveryAction::Cancel,
                 draft: None,
             },
@@ -312,7 +312,7 @@ pub fn fallback_decision() -> squad_protocol::RecoveryDecision {
                 entry_tokens: None,
                 key: "1".into(),
                 label: "Read the repair above, then edit the draft".into(),
-                selected: false,
+                selected: true,
                 action: RecoveryAction::Edit,
                 draft: None,
             },
