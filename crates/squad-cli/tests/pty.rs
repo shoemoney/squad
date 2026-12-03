@@ -2984,11 +2984,23 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
             120,
             36,
         );
+        // A blinking key cursor is decoration, not another user decision.
+        // Keep all other text so genuine repeated/error decisions still fail
+        // the choices assertions below.
+        let decision_text = |screen: &str| {
+            screen
+                .replace('▏', "")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
         let mut previous = None::<String>;
         let mut choices = std::collections::BTreeSet::new();
         for _ in 0..4 {
             pty.wait_for("fresh key-only recognized setup default", |screen| {
-                previous.as_ref().is_none_or(|last| screen != last)
+                previous
+                    .as_ref()
+                    .is_none_or(|last| decision_text(screen) != *last)
                     && ((screen.contains("Choose models") && screen.contains("Save and open"))
                         || (screen.contains("Check this key")
                             && screen.contains("•••")
@@ -3027,7 +3039,7 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
                 );
             }
             guided_pty::capture(&pty, &format!("first-run-{scenario}-recognized-default"));
-            previous = Some(screen);
+            previous = Some(decision_text(&screen));
             pty.send(b"\r");
         }
         pty.wait_for("fresh key-only native model setup", |screen| {
