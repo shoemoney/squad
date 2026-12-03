@@ -417,11 +417,18 @@ fn json_delete_never_prompts_on_a_terminal() {
     command.env_clear();
     command.env("HOME", root.path());
     command.env("PATH", "/usr/bin:/bin");
+    command.env("TERM", "xterm-256color");
     command.cwd(root.path());
     command.args(["--env-file", "/dev/null", "--data-dir"]);
     command.arg(root.path().join("data"));
     command.args(["sessions", "delete", &session.id, "--json"]);
     let mut child = pair.slave.spawn_command(command).unwrap();
+    let mut reader = pair.master.try_clone_reader().unwrap();
+    let capture = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = reader.read_to_end(&mut bytes);
+        bytes
+    });
     drop(pair.slave);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
     let status = loop {
@@ -436,14 +443,9 @@ fn json_delete_never_prompts_on_a_terminal() {
         std::thread::sleep(std::time::Duration::from_millis(10));
     };
     assert_eq!(status.exit_code(), 2);
-    let mut bytes = Vec::new();
-    let _ = pair
-        .master
-        .try_clone_reader()
-        .unwrap()
-        .read_to_end(&mut bytes);
+    let bytes = capture.join().unwrap();
     let text = String::from_utf8_lossy(&bytes);
-    assert!(text.contains("--yes"));
+    assert!(text.contains("--yes"), "{text:?}");
     assert!(!text.contains("Type delete to confirm"));
     assert!(session.data_dir.join("squad.db").exists());
 }
