@@ -1,6 +1,713 @@
 {
   "runs": [
     {
+      "name": "chain-diagnostic-02",
+      "complete_suite": false,
+      "threads": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "clock": "real clock; no interposition",
+      "started_epoch": 1796312944.875674,
+      "duration_s": 195.89920115470886,
+      "exit_code": 0,
+      "build_revision": "bec3ead9c5d1e145981443e096a5826598a0e2bb",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "16",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) | (binary_id(=squad-tui::now_what_workflows) & (test(=realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts) | test(=standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup)))"
+      ],
+      "counts": {
+        "ok": 56
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-diagnostic",
+      "complete_suite": false,
+      "threads": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "clock": "real clock; no interposition",
+      "started_epoch": 1796312358.3100822,
+      "duration_s": 211.16094708442688,
+      "exit_code": 100,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "16",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) | (binary_id(=squad-tui::now_what_workflows) & (test(=realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts) | test(=standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup)))"
+      ],
+      "counts": {
+        "ok": 55,
+        "failed": 1
+      },
+      "failures": [
+        {
+          "test": "squad-cli::pty$guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+          "output": "\nthread 'guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd' (3810926) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:\nPTY test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd failed under its scaled progress deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):\n\n\nrunning 1 test\n\nthread 'guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd' (3811012) panicked at crates/squad-cli/tests/pty.rs:253:13:\ntimed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; patch; screen was:\nChampion revision \u00b7 Failed                                                      \nAccepted findings are available. Review the partial result.                     \nNo result produced \u00b7 retry, change models or leave                              \nNow what?                                                                       \n                                                                                \nRecover                                                                         \n> [r] \u270e  Retry with Member0 \u00b7 priced when you start                             \n  [m] \u2699  Change models                                                          \n  [q] \u2192  Back to the room \u00b7 free                                                \n                                                                                \n    Run the admitted material with the current room members                     \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n                                                                                \n\u2193 Enter \u00b7 Tab more \u00b7 [q]/Esc \u00b7 Ctrl+C quit \u00b7 F1 \u00b7 $/@ normal prompt; result kept\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "infrastructure_interruption": false
+        }
+      ]
+    },
+    {
+      "name": "chain-series-01",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8220336,
+      "duration_s": 35.20329022407532,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-02",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8215468,
+      "duration_s": 34.29975700378418,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-03",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.821814,
+      "duration_s": 34.442750453948975,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-04",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8221517,
+      "duration_s": 34.99729871749878,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-05",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8228242,
+      "duration_s": 34.51282215118408,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-06",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8227046,
+      "duration_s": 35.03226280212402,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-07",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.823708,
+      "duration_s": 34.701481342315674,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-08",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8278632,
+      "duration_s": 35.03030204772949,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-09",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.828573,
+      "duration_s": 34.73206973075867,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-10",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8282166,
+      "duration_s": 34.49590730667114,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-11",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.828959,
+      "duration_s": 34.714383125305176,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-12",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.82886,
+      "duration_s": 34.48468589782715,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-13",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8299632,
+      "duration_s": 34.57475471496582,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-14",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.830531,
+      "duration_s": 34.41059875488281,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-15",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8304214,
+      "duration_s": 34.00408434867859,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
+      "name": "chain-series-16",
+      "complete_suite": false,
+      "threads": 1,
+      "concurrent_experiments": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796312586.8309934,
+      "duration_s": 34.172898054122925,
+      "exit_code": 0,
+      "build_revision": "eb0d3c5ad102cf644c9dbe2922c5c839a23d3181",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "-E",
+        "binary_id(=squad-cli::pty) & test(=guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd)"
+      ],
+      "counts": {
+        "ok": 1
+      },
+      "failures": []
+    },
+    {
       "name": "correct-clock-probe",
       "complete_suite": false,
       "threads": 16,
@@ -1972,6 +2679,282 @@
       ]
     },
     {
+      "name": "attempt-03-verification-01",
+      "complete_suite": false,
+      "threads": 1,
+      "timezone": "UTC",
+      "stress": false,
+      "external_stress": false,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796311278.6304803,
+      "duration_s": 585.913,
+      "exit_code": 100,
+      "head": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "build_revision": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus"
+      ],
+      "original_name": "verification-01",
+      "counts": {
+        "ok": 566,
+        "failed": 1
+      },
+      "failures": [
+        {
+          "test": "squad-store::mode_migrations$every_populated_mode_schema_upgrades_without_losing_events_work_or_indexes",
+          "output": "",
+          "infrastructure_interruption": true
+        }
+      ]
+    },
+    {
+      "name": "attempt-03-verification-02",
+      "complete_suite": true,
+      "threads": 16,
+      "timezone": "Pacific/Honolulu",
+      "stress": true,
+      "external_stress": true,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796311278.6866746,
+      "duration_s": 581.598,
+      "exit_code": 100,
+      "head": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "build_revision": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "16",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus"
+      ],
+      "original_name": "verification-02",
+      "counts": {
+        "ok": 3733,
+        "ignored": 10,
+        "failed": 1
+      },
+      "failures": [
+        {
+          "test": "squad-cli::pty$guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+          "output": "test guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd has been running for over 60 seconds\n\nthread 'guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd' (3707222) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:\nPTY test guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd failed under its scaled progress deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):\n\n\nrunning 1 test\ntest guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd has been running for over 60 seconds\n\nthread 'guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd' (3707249) panicked at crates/squad-test-support/src/lib.rs:68:9:\ntimed out waiting for 8192-token chain committed progress after 45s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; last observed state: \"Enter-only 8192-token chain did not finish:\\nChampion revision \u00b7 Failed                                                      \\nAccepted findings are available. Review the partial result.                     \\nNo result produced \u00b7 retry, change models or leave                              \\nNow what?                                                                       \\n                                                                                \\nRecover                                                                         \\n> [r] \u270e  Retry with Ultra \u00b7 free                                                \\n  [m] \u2699  Change models                                                          \\n  [q] \u2192  Back to the room \u00b7 free                                                \\n                                                                                \\n    Run the admitted material with the current room members                     \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n                                                                                \\n\u2193 Enter \u00b7 Tab more \u00b7 [q]/Esc \u00b7 Ctrl+C quit \u00b7 F1 \u00b7 $/@ normal prompt; result kept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+          "infrastructure_interruption": false
+        }
+      ]
+    },
+    {
+      "name": "attempt-03-verification-03",
+      "complete_suite": false,
+      "threads": 16,
+      "timezone": "Asia/Tokyo",
+      "stress": true,
+      "external_stress": true,
+      "slow_sync_ms": 2,
+      "midnight": false,
+      "temp_filesystem": "disk",
+      "started_epoch": 1796311860.3887758,
+      "duration_s": 4.313,
+      "exit_code": 100,
+      "head": "a0bfda5863306bdad04a0b540190e0862899cc7a",
+      "build_revision": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "16",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus"
+      ],
+      "original_name": "verification-03",
+      "counts": {
+        "ok": 44,
+        "failed": 16
+      },
+      "failures": [
+        {
+          "test": "squad-protocol::no_panics$bass_ackwards_prd_bass_ackwards_prd_saved",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::commands$unavailable_quoted_references_preserve_the_exact_error",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::pty$help_coverage_live_setup_topics_and_origin_roundtrip",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::ux_r4_recovery$stop_during_a_retry_then_resume_leaves_no_request_in_flight",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::commands$quoted_references_do_not_consume_the_message",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-protocol::no_panics$blow_it_up_blow_it_up_ruling",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::sessions$cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-core::e2e_room$admitted_debate_restarts_before_dispatch_and_finishes_without_duplicate_calls",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::offline_fixture$help_example_tune",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::attack_chain$singleton_decide",
+          "output": "faulted singleton smoke: decide\n",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::squad_cli$sessions::tests::normal_select_reuses_index_and_folder_changes_rebuild",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::save_artifacts$golden_tune",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-core::context_fit$tiny_context_offers_no_impossible_run_and_room_stays_unstarted",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-core::blow_it_up_workflows$stop_fences_late_results",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-core::tournament_scoped_stop$pending_tournament_confirmation_obeys_lower_cap_after_reopen",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::mcp$modes_file_text_redacts_provider_credential_before_prompting",
+          "output": "",
+          "infrastructure_interruption": true
+        }
+      ]
+    },
+    {
+      "name": "attempt-03-verification-04",
+      "complete_suite": false,
+      "threads": 4,
+      "timezone": "UTC",
+      "stress": true,
+      "external_stress": true,
+      "slow_sync_ms": 0,
+      "midnight": true,
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796311278.6840127,
+      "duration_s": 585.921,
+      "exit_code": 100,
+      "head": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "build_revision": "3142d5ab2e2ffb710eed911f34e3a0352ce1ab9c",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "4",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus"
+      ],
+      "original_name": "verification-04",
+      "counts": {
+        "ok": 1633,
+        "ignored": 4,
+        "failed": 4
+      },
+      "failures": [
+        {
+          "test": "squad-core::bass_ackwards_prd_workflows$invalid_member_output_repairs_once_then_fails_quorum_without_file",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-core::bass_ackwards_prd_workflows$every_stage_checkpoint_and_report_before_write_survive_reopen",
+          "output": "",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-tui::now_what_workflows$standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup",
+          "output": "test standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup has been running for over 60 seconds\n",
+          "infrastructure_interruption": true
+        },
+        {
+          "test": "squad-cli::mcp$conformance_stdio_every_direct_tool_schema_validity_and_refusals",
+          "output": "",
+          "infrastructure_interruption": true
+        }
+      ]
+    },
+    {
       "name": "ping-race-fix-02",
       "complete_suite": false,
       "threads": 16,
@@ -2100,6 +3083,255 @@
     }
   ],
   "flakes": {
+    "squad-cli::pty$wizard_paid_scan_needs_consent_and_defaults_to_free_seats": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "ok",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "ok",
+      "discovery-08": "ok",
+      "attempt-01-verification-01": "failed",
+      "attempt-01-verification-02": "ok",
+      "attempt-01-verification-04": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-cli::pty$canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "failed",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "failed",
+      "discovery-08": "failed",
+      "fixed-clock-probe-02": "failed",
+      "fixed-clock-probe-03": "ok",
+      "fixed-clock-probe": "failed",
+      "attempt-02-verification-01": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-02-verification-03": "ok",
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "failed"
+    },
+    "squad-cli::pty$signals_during_stream_leave_work_resumable": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "failed",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "ok",
+      "discovery-08": "failed",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-02-verification-03": "ok",
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-cli::pty$guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "ok",
+      "discovery-05": "failed",
+      "discovery-06": "ok",
+      "discovery-07": "failed",
+      "discovery-08": "ok",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-02-verification-03": "ok",
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-cli::pty$guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "ok",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "ok",
+      "discovery-08": "failed",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-01-verification-02": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-02-verification-03": "ok",
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-cli::pty$guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "failed",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "failed",
+      "discovery-08": "ok",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-01-verification-02": "ok",
+      "attempt-01-verification-04": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-02-verification-03": "ok",
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-cli::pty$guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "failed",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "failed",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "failed",
+      "discovery-08": "ok",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-02-verification-01": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-02-verification-03": "ok",
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-cli::pty$wizard_free_path_and_room_picker_work_at_both_sizes": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "ok",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "ok",
+      "discovery-08": "failed",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-02-verification-03": "ok",
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-cli::pty$guided_pty::enter_only_chaos_chain_is_the_v090_release_bar": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "failed",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "failed",
+      "discovery-08": "ok",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-cli::pty$guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "chain-series-01": "ok",
+      "chain-series-02": "ok",
+      "chain-series-03": "ok",
+      "chain-series-04": "ok",
+      "chain-series-05": "ok",
+      "chain-series-06": "ok",
+      "chain-series-07": "ok",
+      "chain-series-08": "ok",
+      "chain-series-09": "ok",
+      "chain-series-10": "ok",
+      "chain-series-11": "ok",
+      "chain-series-12": "ok",
+      "chain-series-13": "ok",
+      "chain-series-14": "ok",
+      "chain-series-15": "ok",
+      "chain-series-16": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "ok",
+      "discovery-02": "ok",
+      "discovery-03": "ok",
+      "discovery-04": "failed",
+      "discovery-05": "ok",
+      "discovery-06": "ok",
+      "discovery-07": "failed",
+      "discovery-08": "failed",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "failed",
+      "ping-race-fix-02": "ok",
+      "ping-race-fix": "ok"
+    },
+    "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts": {
+      "chain-diagnostic-02": "ok",
+      "chain-diagnostic": "ok",
+      "diagnostic-16": "ok",
+      "discovery-01": "failed",
+      "discovery-02": "ok",
+      "discovery-03": "failed",
+      "discovery-04": "ok",
+      "discovery-05": "ok",
+      "discovery-06": "failed",
+      "discovery-07": "ok",
+      "discovery-08": "ok",
+      "fixed-clock-probe-02": "ok",
+      "fixed-clock-probe": "ok",
+      "attempt-02-verification-02": "ok",
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
+    },
     "squad-tui::save$stopped_pick_saves_only_its_collected_answers_or_reports_none": {
       "correct-clock-probe": "failed",
       "diagnostic-16": "ok",
@@ -2113,7 +3345,8 @@
       "discovery-08": "failed",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-tui::save$stopped_contest_save_keeps_subject_and_labels_partial": {
       "correct-clock-probe": "failed",
@@ -2129,7 +3362,11 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-03": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-agents::isolation$executors_cannot_import_storage_or_bus": {
       "correct-clock-probe": "ok",
@@ -2144,7 +3381,9 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::dispatch_reservations$unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap": {
       "correct-clock-probe": "failed",
@@ -2166,7 +3405,9 @@
       "attempt-01-verification-04": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::agents_accounting$local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message": {
       "correct-clock-probe": "ok",
@@ -2185,7 +3426,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::e2e_room$room_full_debate": {
       "correct-clock-probe": "ok",
@@ -2204,7 +3446,8 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tune_workflows$complete_blind_tune_reuses_outputs_and_balances_ledger": {
       "correct-clock-probe": "ok",
@@ -2219,7 +3462,8 @@
       "discovery-08": "ok",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tournament_workflows$tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence": {
       "correct-clock-probe": "failed",
@@ -2236,7 +3480,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-cli::mcp$modes_free_default_needs_no_paid_authorization": {
       "diagnostic-16": "ok",
@@ -2254,7 +3499,10 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-cli::mcp$modes_stdio_nancy_progress_report_chain_and_refusals": {
       "diagnostic-16": "ok",
@@ -2268,7 +3516,8 @@
       "discovery-08": "ok",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-cli::mcp$modes_grill_preserves_native_ten_round_limit": {
       "diagnostic-16": "failed",
@@ -2287,7 +3536,9 @@
       "attempt-01-verification-04": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-cli::mcp$conformance_http_every_direct_tool_schema_validity_and_refusals": {
       "diagnostic-16": "failed",
@@ -2303,7 +3554,9 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-cli::mcp$stdio_peer_jury_argument_estimate_and_vote_export": {
       "diagnostic-16": "ok",
@@ -2317,7 +3570,9 @@
       "discovery-08": "failed",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-cli::mcp$modes_other_fronts_use_existing_engines": {
       "diagnostic-16": "ok",
@@ -2334,7 +3589,9 @@
       "attempt-01-verification-02": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-cli::mcp$conformance_stdio_every_direct_tool_schema_validity_and_refusals": {
       "diagnostic-16": "ok",
@@ -2348,188 +3605,8 @@
       "discovery-08": "failed",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
-    },
-    "squad-cli::pty$canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "failed",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "failed",
-      "discovery-08": "failed",
-      "fixed-clock-probe-02": "failed",
-      "fixed-clock-probe-03": "ok",
-      "fixed-clock-probe": "failed",
-      "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
-      "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "failed"
-    },
-    "squad-cli::pty$guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "ok",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "ok",
-      "discovery-08": "failed",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
-      "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok",
-      "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
-    },
-    "squad-cli::pty$guided_pty::enter_only_chaos_chain_is_the_v090_release_bar": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "failed",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "failed",
-      "discovery-08": "ok",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
-    },
-    "squad-cli::pty$guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "failed",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "failed",
-      "discovery-08": "ok",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
-      "attempt-01-verification-02": "ok",
-      "attempt-01-verification-04": "ok",
-      "attempt-02-verification-02": "ok",
-      "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
-    },
-    "squad-cli::pty$guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "failed",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "failed",
-      "discovery-08": "ok",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
-      "attempt-02-verification-01": "ok",
-      "attempt-02-verification-02": "ok",
-      "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
-    },
-    "squad-cli::pty$guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "failed",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "failed",
-      "discovery-08": "failed",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
-    },
-    "squad-cli::pty$signals_during_stream_leave_work_resumable": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "failed",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "ok",
-      "discovery-08": "failed",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok",
-      "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
-    },
-    "squad-cli::pty$wizard_paid_scan_needs_consent_and_defaults_to_free_seats": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "ok",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "ok",
-      "discovery-08": "ok",
-      "attempt-01-verification-01": "failed",
-      "attempt-01-verification-02": "ok",
-      "attempt-01-verification-04": "ok",
-      "attempt-02-verification-02": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
-    },
-    "squad-cli::pty$guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "ok",
-      "discovery-05": "failed",
-      "discovery-06": "ok",
-      "discovery-07": "failed",
-      "discovery-08": "ok",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok",
-      "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
-    },
-    "squad-cli::pty$wizard_free_path_and_room_picker_work_at_both_sizes": {
-      "diagnostic-16": "ok",
-      "discovery-01": "ok",
-      "discovery-02": "ok",
-      "discovery-03": "ok",
-      "discovery-04": "ok",
-      "discovery-05": "ok",
-      "discovery-06": "ok",
-      "discovery-07": "ok",
-      "discovery-08": "failed",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok",
-      "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok",
-      "ping-race-fix-02": "ok",
-      "ping-race-fix": "ok"
+      "attempt-03-verification-02": "ok"
     },
     "squad-cli::release$doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero": {
       "diagnostic-16": "ok",
@@ -2549,7 +3626,8 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-cli::sessions$concurrent_launches_serialize_session_index": {
       "diagnostic-16": "ok",
@@ -2567,7 +3645,8 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-cli::sessions$unknown_id_returns_stable_code_and_recent_prompt": {
       "diagnostic-16": "ok",
@@ -2583,7 +3662,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::agents_accounting$canonical_plan_reservation_splits_per_attempt_and_unknown_calls_survive_plan_release": {
       "diagnostic-16": "ok",
@@ -2601,7 +3681,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "failed",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::agents_integration$actual_inflight_stream_finishes_after_other_call_reaches_daily_max": {
       "diagnostic-16": "ok",
@@ -2617,7 +3698,8 @@
       "durable-day-tokyo": "ok",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::agents_worker$daily_limit_refuses_queued_calls_and_dispatched_calls_finish": {
       "diagnostic-16": "ok",
@@ -2635,7 +3717,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::agents_worker$full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work": {
       "diagnostic-16": "ok",
@@ -2653,7 +3736,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::context_fit$incident_roster_with_roomy_contexts_admits_without_a_recovery_decision": {
       "diagnostic-16": "ok",
@@ -2668,7 +3752,8 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::context_fit$completed_tournament_history_does_not_inflate_a_new_contest_bound": {
       "diagnostic-16": "ok",
@@ -2688,7 +3773,8 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::context_fit$largest_accepted_entries_cover_actual_later_round_requests_and_money_shares": {
       "diagnostic-16": "ok",
@@ -2703,7 +3789,8 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::context_fit$five_paid_models_get_computed_choices_and_each_run_choice_reprices_and_starts": {
       "diagnostic-16": "ok",
@@ -2718,7 +3805,10 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::dispatch_reservations$failure_stop_and_restart_release_only_unused_calls": {
       "diagnostic-16": "ok",
@@ -2736,7 +3826,10 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::dispatch_reservations$terminal_failure_releases_unused_reserve_and_publishes_balance": {
       "diagnostic-16": "ok",
@@ -2753,7 +3846,9 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe-03": "ok",
       "fixed-clock-probe": "failed",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::e2e_room$alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache": {
       "diagnostic-16": "ok",
@@ -2769,7 +3864,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::context_fit$every_round_replay_with_maximum_entries_stays_within_bounds_and_shares": {
       "diagnostic-16": "ok",
@@ -2785,7 +3881,8 @@
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
       "attempt-01-verification-04": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::isolation$tune_executor_requests_are_exempt_and_byte_exact_while_blind_requests_are_scrubbed": {
       "diagnostic-16": "ok",
@@ -2803,7 +3900,9 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::m6_debate_recovery$recovered_admitted_debate_accounts_scores_once_with_low_reasoning_ceiling": {
       "diagnostic-16": "ok",
@@ -2819,7 +3918,10 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::m6_operational$ordinary_missing_cost_must_retain_a_positive_priced_reservation": {
       "diagnostic-16": "ok",
@@ -2834,7 +3936,8 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::mode_recovery$rank_recovers_at_every_boundary": {
       "diagnostic-16": "ok",
@@ -2851,7 +3954,8 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::mode_recovery$decide_recovers_at_every_boundary": {
       "diagnostic-16": "ok",
@@ -2869,7 +3973,8 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::mode_recovery$trace_recovers_at_every_boundary": {
       "diagnostic-16": "ok",
@@ -2885,7 +3990,8 @@
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
       "attempt-01-verification-04": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::mode_recovery$readback_recovers_at_every_boundary_and_human_step": {
       "diagnostic-16": "ok",
@@ -2901,7 +4007,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::mode_recovery$tune_recovers_at_every_boundary_without_repeating_an_execution": {
       "diagnostic-16": "ok",
@@ -2918,7 +4025,9 @@
       "attempt-01-verification-01": "ok",
       "attempt-01-verification-02": "ok",
       "attempt-01-verification-04": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::provider_rejections$hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection": {
       "diagnostic-16": "failed",
@@ -2935,7 +4044,10 @@
       "attempt-01-verification-02": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::provider_rejections$size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact": {
       "diagnostic-16": "ok",
@@ -2951,7 +4063,8 @@
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::room_clear$clear_fences_streaming_text_and_stale_results_but_keeps_daily_accounting": {
       "diagnostic-16": "ok",
@@ -2968,7 +4081,9 @@
       "attempt-01-verification-02": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::mode_recovery$negotiate_recovers_at_every_boundary": {
       "diagnostic-16": "ok",
@@ -2984,7 +4099,10 @@
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
       "attempt-01-verification-04": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::room_state$contest_activity_counts_durable_starts_and_ledger_settlements_after_reopen": {
       "diagnostic-16": "ok",
@@ -3001,7 +4119,10 @@
       "fixed-clock-probe": "failed",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::room_state$collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate": {
       "diagnostic-16": "ok",
@@ -3017,7 +4138,8 @@
       "fixed-clock-probe-03": "ok",
       "fixed-clock-probe": "failed",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::survey_workflows$question_first_survey_runs_real_engine_and_private_fanouts": {
       "diagnostic-16": "ok",
@@ -3034,7 +4156,8 @@
       "attempt-01-verification-02": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::survey_workflows$failed_member_remains_missing_and_never_becomes_unsure_or_a_switch": {
       "diagnostic-16": "ok",
@@ -3050,7 +4173,8 @@
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
       "attempt-01-verification-04": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::survey_workflows$survey_preflight_survives_restart_and_confirmation_dispatches_once": {
       "diagnostic-16": "ok",
@@ -3067,7 +4191,10 @@
       "attempt-01-verification-02": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tournament_workflows$judge_http_failure_carries_sanitized_provider_status_and_message": {
       "diagnostic-16": "ok",
@@ -3081,7 +4208,8 @@
       "discovery-08": "failed",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tournament_workflows$peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives": {
       "diagnostic-16": "ok",
@@ -3100,7 +4228,10 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tournament_workflows$ballots_receive_complete_long_entries_and_end_with_strict_json_instructions": {
       "diagnostic-16": "ok",
@@ -3114,7 +4245,8 @@
       "discovery-08": "ok",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tournament_workflows$peer_below_quorum_is_labelled_as_judge_fallback": {
       "diagnostic-16": "ok",
@@ -3129,7 +4261,8 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tournament_workflows$peer_jury_keeps_eliminated_voters_and_delivers_private_critiques": {
       "diagnostic-16": "ok",
@@ -3146,7 +4279,8 @@
       "attempt-01-verification-02": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tournament_workflows$peer_tied_judge_unavailable_uses_roster_and_records_rule": {
       "diagnostic-16": "ok",
@@ -3165,7 +4299,8 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tournament_workflows$tournament_restart_during_replay_keeps_execution_identity_and_frozen_prompts": {
       "diagnostic-16": "ok",
@@ -3179,7 +4314,10 @@
       "discovery-08": "failed",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tune_workflows$named_executor_completes_without_proposing_or_mutating": {
       "diagnostic-16": "ok",
@@ -3196,7 +4334,8 @@
       "attempt-01-verification-02": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tune_workflows$preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls": {
       "diagnostic-16": "ok",
@@ -3214,7 +4353,10 @@
       "attempt-02-verification-01": "ok",
       "attempt-02-verification-02": "ok",
       "attempt-02-verification-03": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tune_workflows$one_shot_default_launcher_drives_tune_to_report": {
       "diagnostic-16": "ok",
@@ -3228,7 +4370,9 @@
       "discovery-08": "failed",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tune_workflows$report_commit_is_atomic_and_terminal_restart_makes_no_provider_call": {
       "diagnostic-16": "ok",
@@ -3242,7 +4386,8 @@
       "discovery-08": "ok",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::survey_workflows$revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles": {
       "diagnostic-16": "ok",
@@ -3257,7 +4402,8 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok"
     },
     "squad-core::tune_workflows$missing_case_is_dropped_consistently_without_discarding_the_pass": {
       "diagnostic-16": "ok",
@@ -3272,7 +4418,10 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tune_workflows$invalid_notes_repair_once_and_skipped_member_keeps_quorum": {
       "diagnostic-16": "ok",
@@ -3287,7 +4436,10 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tune_workflows$waiting_for_prior_member_work_survives_restart_and_can_stop": {
       "diagnostic-16": "ok",
@@ -3302,7 +4454,9 @@
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tune_workflows$stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservations": {
       "diagnostic-16": "ok",
@@ -3316,7 +4470,10 @@
       "discovery-08": "failed",
       "fixed-clock-probe-02": "ok",
       "fixed-clock-probe": "ok",
-      "attempt-02-verification-02": "ok"
+      "attempt-02-verification-02": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tune_workflows$early_ends_and_failures_are_explicit": {
       "diagnostic-16": "ok",
@@ -3332,7 +4489,10 @@
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
       "attempt-02-verification-02": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-02-verification-04": "ok",
+      "attempt-03-verification-01": "ok",
+      "attempt-03-verification-02": "ok",
+      "attempt-03-verification-04": "ok"
     },
     "squad-core::tune_workflows$restart_keeps_seed_suite_and_accepted_execution_pairs": {
       "diagnostic-16": "ok",
@@ -3348,25 +4508,12 @@
       "fixed-clock-probe": "ok",
       "attempt-01-verification-02": "ok",
       "attempt-01-verification-04": "ok",
-      "attempt-02-verification-02": "ok"
-    },
-    "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts": {
-      "diagnostic-16": "ok",
-      "discovery-01": "failed",
-      "discovery-02": "ok",
-      "discovery-03": "failed",
-      "discovery-04": "ok",
-      "discovery-05": "ok",
-      "discovery-06": "failed",
-      "discovery-07": "ok",
-      "discovery-08": "ok",
-      "fixed-clock-probe-02": "ok",
-      "fixed-clock-probe": "ok",
       "attempt-02-verification-02": "ok",
-      "attempt-02-verification-04": "ok"
+      "attempt-03-verification-02": "ok"
     },
     "squad-cli::onramp$duplicate_model_seats_share_one_fresh_check_and_accounting_charge": {
       "attempt-02-verification-02": "ok",
+      "attempt-03-verification-02": "ok",
       "ping-race-fix-02": "ok",
       "ping-race-fix": "ok",
       "ping-race-repro": "failed"
