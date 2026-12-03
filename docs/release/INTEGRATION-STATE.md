@@ -1,4 +1,4 @@
-# Integration state — 2026-12-03 21:48 UTC
+# Integration state — 2026-12-03 22:05 UTC
 
 ## Active checkpoint and push hold
 
@@ -244,3 +244,35 @@ Flakec68f82268 has bounded complete-workflow fixtures but still explicitly
 requires its final full-green evidence. First-runc293a7ff8 has no updated full
 green yet and still needs numeric Patch quotes and no-usable-model key saving.
 Keep these source lanes held; no timeout or assertion weakening is authorized.
+
+## Completed platform attempt and latest live report
+
+CI47193513601 attempt1 on4f completed: Linux3898/0/17 in5307.690s plus
+doctests; Mac3896/0/15 plus doctests. All other jobs succeeded except the
+confirmed-infrastructure Debian DNS failure. Full attempt1 metadata and Linux
+log were preserved before rerunning only Debian job144565170972. Its successor
+144634631947 is running. Keep the push hold until this rerun settles.
+
+Latest live report ba3dfb590 is cherry-picked **docs only** as981152a77. Its blob
+is identical and c293 first-run source is explicitly not an integration ancestor.
+Onc293, paid B saves its validated key and completes Survey after retry; Cheap
+intentional stop/backtrack/resize recovery saves PRD. Mid completes with t and a
+budget resume, so is not an Enter-only pass. Both PRDs cover the requested core
+build in these runs but have prose dependency gaps. Free zero-model setup still
+fails key persistence and numeric Patch quotes are absent on that tested head.
+Round-four spend1.285970USD, task total2.454352USD, pending/unknown0. No root
+provider calls. New8c5ddbf12 quote code is not yet final-gated or integrated.
+
+Static review follow-ups were relayed to the lane owners before final gates:
+- MCP source fingerprint now includes tracked inputs and SQL/prompt mutation
+  checks; newe858e089d honestly marks fresh preparation/suite/gate pending.
+- CLIc64f47f04 binds suite.py but not observations.py assertions or run-time
+  coverage/inventory mappings. Require complete driver/registry/coverage pins
+  and mutation refusal checks before accepting new-contract PASS rows.
+- Saved-documentsf992eaa5a still emits Forecast source-reference labels in body
+  and exempts them in its validator; generic text cleanup changes authored
+  MAX_RETRIES and M1.P2.L3 prose. The final Reference contains only the reopen
+  command; other machine labels belong only in explicit JSON/verbose output.
+  Limit readable projection to typed writer-owned references.
+These are static findings, not reproduced runtime failures; source lanes remain
+held for repairs and exact final green receipts.
