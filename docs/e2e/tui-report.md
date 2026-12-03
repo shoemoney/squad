@@ -25,28 +25,30 @@ These three rows require reachable product behavior or removal of dormant surfac
 
 | Item | Result |
 |---|---:|
-| Inventoried rows | 761 |
-| Proven by passing end-to-end evidence | 754 |
+| Inventoried rows | 765 |
+| Proven by passing end-to-end evidence | 758 |
 | Expected-failure feature rows | 4 |
 | GAP | 3 |
 | Unexpected failures / unrun mapped rows in collected evidence | 0 / 0 |
-| Passing / expected-failing journeys | 384 / 8 |
-| Complete frozen run | 1004.143 seconds (16 minutes 44 seconds) |
-| Complete run plus explicit corrections | 1009.514 seconds (16 minutes 50 seconds) |
-| Fast CI subset | 13 PASS journeys, 85.490 seconds, exit 0 |
+| Passing / expected-failing journeys | 392 / 8 |
+| Complete frozen run | 1004.458 seconds (16 minutes 44 seconds) |
+| Complete run plus empty-picker proof | 1014.604 seconds (16 minutes 55 seconds) |
+| Fast CI subset | 13 PASS journeys, 84.511 seconds, exit 0 |
 
-The complete runner and collector exit **1** for remaining XFAIL/GAP. Fast CI is explicitly incomplete and leaves other rows NOT_RUN. [features-tui.md](features-tui.md) lists every stable ID, source and candidate journey. [tui-results.json](tui-results.json) retains exact errors, manifests and diagnostic attempts, including both the original failures and the explicit corrections.
+The complete runner and collector exit **1** for remaining XFAIL/GAP. Fast CI is explicitly incomplete and leaves other rows NOT_RUN. [features-tui.md](features-tui.md) lists every stable ID, source and candidate journey. [tui-results.json](tui-results.json) retains exact errors, manifests and diagnostic attempts, including earlier full-run and correction diagnostics at their own source revisions.
 
 ## Frozen candidate and merges
 
-Product source: `0a1873ed3`. Binary SHA-256: `075f56475f60650fef5dee0518219a4b21ac24a5f0922536c1cf753289ff3539`.
+Product source: `7caf0a0c3`. Binary SHA-256: `79224a4cf12b79f2f2e684eb9a584ce506ce77f83e7f4cc99b7d231c87fc8f66`.
 Branch: `test/v1.0.0-e2e-tui`.
 
-Merged A through `b6e6b875c`, B through `4d6e34d18`, C through `8e37c389f`, session rename/delete through `6c073cf96`, product TUI fixes through `249f793c3`, and release-1.0.0 through `4f8298ff5`. Integration/v0.9.0-rc1 at `a8dfd6316` is an ancestor. Per-slice mapping support was pushed early as `38abab897`.
+Merged A through `b6e6b875c`, B through `4d6e34d18`, C through `8e37c389f`, session rename/delete through `6c073cf96`, product TUI fixes through `b2ad40400`, and release-1.0.0 through `2475c5981`. Integration/v0.9.0-rc1 at `a8dfd6316` is an ancestor. Per-slice mapping support was pushed early as `38abab897`.
 
-The real binary ran in real private tmux PTYs with synthetic credentials and loopback offline fixtures. The existing review-kit driver and Rust PTY support were reused. The complete run, both-size picker corrections, and fast subset use identical candidate, fixture and PTY-harness hashes. The installed-only hook classification added afterward does not change development execution. Earlier diagnostic kit hashes are retained separately. Six independent sessions keep the release suite below 25 minutes; Cargo builds are serialized.
+The coordinator reports that further single paid-follow-up approval work remains open upstream. This receipt pins the tested product at `b2ad40400`.
 
-Raw final evidence: `/tmp/squad-tui-round2-release-complete`, `/tmp/squad-tui-round2-final-frozen`, `/tmp/squad-tui-final-picker-and-capability-correction` and `/tmp/squad-tui-round2-release-fast`. Both full runs are preserved. A bounded rendered-state wait replaces a fixed 150 ms reader screenshot assumption; a separate delayed probe first showed the actual technical-details view and exact return to the result. The native navigation clamp now includes newly focusable case/report events while retaining its exact reply assertion. The shaky fixture uses a current unproven catalog model and checks actual readiness rows. A final use-ready correction requires exactly one ready model rather than an unrelated shaky model; include-shaky still requires an actual shaky result. The proxy accepts the concurrent reachability burst. Explicit both-size corrections use the same frozen binary, fixture and kit; the collector retains all original attempts. No product assertion was removed.
+The real binary ran in real private tmux PTYs with synthetic credentials and loopback offline fixtures. The existing review-kit driver and Rust PTY support were reused. The final complete run and fast subset use identical candidate, fixture and PTY-harness hashes. The source is pinned at the recorded upstream checkpoint. Earlier diagnostic kit hashes are retained separately. Six independent sessions keep the release suite below 25 minutes; Cargo builds are serialized.
+
+Raw final evidence: `/tmp/squad-tui-latest-release-complete`, `/tmp/squad-tui-round2-final-frozen`, `/tmp/squad-tui-empty-picker-proof` and `/tmp/squad-tui-latest-release-fast`. Earlier full runs are preserved. A bounded rendered-state wait replaces a fixed 150 ms reader screenshot assumption; a separate delayed probe first showed the actual technical-details view and exact return to the result. The native navigation clamp now includes newly focusable case/report events while retaining its exact reply assertion. The shaky fixture uses a current unproven catalog model and checks actual readiness rows. A final use-ready correction requires exactly one ready model rather than an unrelated shaky model; include-shaky still requires an actual shaky result. The proxy accepts the concurrent reachability burst. The current-session delete attempt is explicitly refused by the qualified branch. The empty-picker state is reached by temporarily moving only the run’s private data directory aside; help and Esc/q/Enter work, then the original events/files are restored and a healthy reply proves continued use. The final frozen run reexecutes all mapped journeys after merging the newer help/approval fixes. The new reader/debug overlay-help tests first failed on the older binary at both sizes and passed on the current one. No product assertion was removed.
 
 ## Proven scope
 
@@ -56,7 +58,7 @@ Raw final evidence: `/tmp/squad-tui-round2-release-complete`, `/tmp/squad-tui-ro
 - Probe and Negotiate small-roster repair: fewer than four participants, preserved material on Back, model picker, save, return to the same mode, completion and reader end at both sizes.
 - Session browse/resume, Unicode rename editing, empty-name refusal, cancellation, both delete choices, current-session protection, saved-file handling and retained spend-ledger rows.
 - Actual standalone judge failures expose OfflineMember and CancelledReply help. Provider/key repair leads to a healthy ruling, a follow-up on the same sealed case, and a saved/read result. Startup-invalid-model refusal has a separate no-work, help, clean-quit and repaired-result journey. Earlier TUI-D-004 was a wrong coverage assumption, not a product defect; previous attempts remain in history.
-- Case and report focus/help/paging, completed-grid F5, Patch help and focused-stream x now pass after the product worker's fixes. Streaming Enter opens Actions, then Enter Stop cancels work. Palette x/Enter have independent visible and persisted-cancellation proof.
+- Case and report focus/help/paging, completed-grid F5, Patch help and focused-stream x now pass after the product worker's fixes. Streaming Enter opens Actions, then Enter Stop cancels work. Palette x/Enter have independent visible and persisted-cancellation proof. [The nine reported product-fix rows](tui-product-fixes-proof.json) retain original assertions and pass at both sizes.
 
 ## Product and harness corrections
 
@@ -68,10 +70,10 @@ Drivers wait for rendered origins and semantic transitions, preserve exit receip
 
 | Installed public v0.9.0-beta.1 | PASS | FAIL | Needs dev build | GAP | Total |
 |---|---:|---:|---:|---:|---:|
-| Journeys | 10 | 6 | 376 | 0 | 392 |
-| Feature rows | 21 | 40 | 697 | 3 | 761 |
+| Journeys | 10 | 6 | 384 | 0 | 400 |
+| Feature rows | 21 | 40 | 701 | 3 | 765 |
 
-The installed check completed in 46.401 seconds and exited 1. All registered journeys are accounted for.
+The installed check completed in 46.474 seconds and exited 1. All registered journeys are accounted for.
 
 SQUAD_BIN selects the exact installed artifact; no development binary is substituted. Hook-dependent journeys are explicitly NEEDS_DEV_BUILD, counted and release-blocking. Older-beta behavior differences remain FAIL with their visible contract mismatch. [Installed-beta report](tui-installed-beta-report.md) and [JSON receipt](tui-installed-beta-results.json) record the public installer, checksum, candidate hash and every result. This host proves macOS execution; the Unix PTY runner supports a platform-native kit on Linux, which was not executed here.
 
@@ -79,7 +81,7 @@ SQUAD_BIN selects the exact installed artifact; no development binary is substit
 
 `cargo test -p squad-tui --test e2e_inventory` checks the generated table and conservative interactive-source lock. Negative checks for a new screen, binding, slash command and theme all reject the unregistered additions. [Runner instructions](tui-runner.md) cover fast/full/installed invocations; [slice contract](../../scripts/e2e/SLICE-CONTRACT.md) keeps mappings independently owned.
 
-The initial full gate at `f869e8c6f` passed formatting and Clippy but failed six TUI test targets. Its complete receipt is retained in [tui-workspace-gate.json](tui-workspace-gate.json). Newer upstream fixes and a fresh complete gate are pending; no green workspace result is claimed.
+The first full gate at `f869e8c6f` passed formatting and Clippy, then found seven failing assertions across six TUI targets. The incoming `b2ad40400` fixes and updated fixtures make all six targets pass under the required clean environment. The exact first receipt is retained in [tui-workspace-gate.json](tui-workspace-gate.json); the final full gate is pending.
 
 The coordinator moved the dedicated target to the external SSD through the same `~/squad-targets/e2e-tui` path. New runs and builds paused for the requested ten minutes; the existing run used preserved `/tmp` executables.
 

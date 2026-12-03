@@ -8,11 +8,11 @@ main-branch URL; its SHA-256 and the installed artifact hash are recorded in
 
 | Table | PASS | FAIL | Needs dev build | GAP | Total |
 |---|---:|---:|---:|---:|---:|
-| Journeys | 10 | 6 | 376 | 0 | 392 |
-| Feature rows | 21 | 40 | 697 | 3 | 761 |
+| Journeys | 10 | 6 | 384 | 0 | 400 |
+| Feature rows | 21 | 40 | 701 | 3 | 765 |
 
-Complete invocation: **46.401 seconds, exit 1**. All registered journeys are
-accounted for. Review-state is absent from the published binary, so 376 journeys
+Complete invocation: **46.474 seconds, exit 1**. All registered journeys are
+accounted for. Review-state is absent from the published binary, so 384 journeys
 that assert that channel are explicitly NEEDS_DEV_BUILD. Four of the 20 native
 PTY contracts also require that channel; the remaining 16 executed against the
 installed file. Ten passed, including setup, navigation, terminal restoration,
@@ -32,7 +32,7 @@ Six current contracts fail against this older beta:
 These are retained FAIL results, not expected passes. The first four are visible
 flow/contract differences; this run does not prove that the beta cannot finish a
 chain when driven according to its older interface. Exact assertions and rendered
-screens remain in `/tmp/squad-tui-beta-installed-release-final/pty-*.log`. The development
+screens remain in `/tmp/squad-tui-beta-installed-latest-final/pty-*.log`. The development
 candidate is checked separately against the same current contracts.
 
 The run used the existing prebuilt native PTY kit with SQUAD_E2E_BINARY pointing

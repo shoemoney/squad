@@ -14,7 +14,7 @@
       {
         "name": "the-public-status-pa-1.md",
         "bytes": 1959,
-        "sha256": "e8c050189c57f6bcc8789faad7422f5632a8cd3f4359a56d28f80307ef398643"
+        "sha256": "caa5f91c43981544c21dda656da8ff30398a1a847d769278cf08ce149721f781"
       }
     ]
   },
@@ -32,8 +32,8 @@
     "files": [
       {
         "name": "the-public-status-pa-1.md",
-        "bytes": 1959,
-        "sha256": "2df0ec653ef2b62c9b3c5b110c69dc351fa0764e2b8dc91e7f3a8c7b1e34a693"
+        "bytes": 1965,
+        "sha256": "e854700a1ed0509ef69dae6c1b09ef2b97562b85f8db9f002159f8af77f32994"
       }
     ]
   },
@@ -52,7 +52,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 1369,
-        "sha256": "3e8797506f0f0c6ae614c7ba3b46113614c4146c9b513f3eca2eceb5db2e501d"
+        "sha256": "ca56fbff22f4be4639e178249e38397a99b362fd2cc5b09033b0a7e386fa0985"
       }
     ]
   },
@@ -71,7 +71,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 1369,
-        "sha256": "8f610a07f7305b5052d93c78ff60d1d305eff2049839dff3874e4fd1a5bb8c45"
+        "sha256": "947348497f0a242f12cedc958b5e3850882dbdf69e0968fccf46ad139f4122c8"
       }
     ]
   },
@@ -90,7 +90,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 1769,
-        "sha256": "fabbae0823f2d0294994d8f9ccb4fe4311548c3cb1c2585cfc89386de0ac73a4"
+        "sha256": "3f20ed4eb46ccd772a3698ebcf1f5ec52a0bf9b490d699b97f46d5f0a01455f8"
       }
     ]
   },
@@ -109,7 +109,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 1769,
-        "sha256": "761282c75dc516f6965a599c91801d049b8d52e10e99263e27bd6a9679f029ba"
+        "sha256": "e68ca84be3c41bed390d8834735be4715498e372ed716061eea067921aa430b9"
       }
     ]
   },
@@ -127,8 +127,8 @@
     "files": [
       {
         "name": "keep-jobs-in-a-bound-1.md",
-        "bytes": 11535,
-        "sha256": "18028a4e03e94dc8f9e3c0e49036a1d6a5098bf477e27db3043e8f0125cdeb5c"
+        "bytes": 11475,
+        "sha256": "0936ed02493401f145ed571d487d9274da9fab408a77308897b06bd47332742a"
       }
     ]
   },
@@ -146,8 +146,8 @@
     "files": [
       {
         "name": "keep-jobs-in-a-bound-1.md",
-        "bytes": 11865,
-        "sha256": "9711e0fd05bfd7bfc19f1833d2f038d8cf83c8d797cf249dc0db86eb7d8d4437"
+        "bytes": 11625,
+        "sha256": "d613d3114b9ea65196c34dd56e3b2c3692554f0c41f9c53dd7b0e58f6ed8ba7b"
       }
     ]
   },
@@ -166,7 +166,7 @@
       {
         "name": "should-a-small-team-1.md",
         "bytes": 2275,
-        "sha256": "6a0821d1796129bc4bf7901519b6649ec9e24b22b4c8610d256562328f20542c"
+        "sha256": "bbe7fc8fac7f2799cfa556a35e56cf4e28ef4d63618128169c6df7634354be05"
       }
     ]
   },
@@ -185,7 +185,7 @@
       {
         "name": "should-a-small-team-1.md",
         "bytes": 2275,
-        "sha256": "ce20aa4d51636a461f069f8f19cf5b54c2eeb301f33154c8d5b9d76a4bd9cf90"
+        "sha256": "1fb92478000dbbe99375bdf3d24180a02ae2ede526a7257de55c37072e781480"
       }
     ]
   },
@@ -204,7 +204,7 @@
       {
         "name": "requests-stall-after-1.md",
         "bytes": 2472,
-        "sha256": "02f984dcf2b1b71892b8798693f65db0e5a5e332cc1c21b6a9442c0e8c6f4796"
+        "sha256": "64ea08cef97aad6efb5faf1cba51b47f765a526331e3685fa574f1c533f5531c"
       }
     ]
   },
@@ -223,7 +223,7 @@
       {
         "name": "requests-stall-after-1.md",
         "bytes": 2472,
-        "sha256": "32e3b0981366498a4605a9b4caf2589dfb78ca1c63ad2810ea5c20e16e685e9e"
+        "sha256": "fb8fa3131b5bea305ecf1577e45e85a0df9bcccdd2487afcdf54c178471da294"
       }
     ]
   },
@@ -242,7 +242,7 @@
       {
         "name": "build-or-buy-a-statu-1.md",
         "bytes": 1738,
-        "sha256": "a87f5fd121e24395b667a12694e0f07296de03fefc233c3f30219442ce81169d"
+        "sha256": "e70f348d0cf5816894b2bb3654b3c04a0bed983842580219daa4d264bc491133"
       }
     ]
   },
@@ -261,7 +261,7 @@
       {
         "name": "build-or-buy-a-statu-1.md",
         "bytes": 1738,
-        "sha256": "f2db7fd8acb87b60c9a7778b8e8bcba6a84267187dbdda14d90a510a889a4ec4"
+        "sha256": "fa87b39c21507c683773f663324cc3a7864f97bfbc45c18c4990256305f8a6cd"
       }
     ]
   },
@@ -280,7 +280,7 @@
       {
         "name": "will-the-public-stat-1.md",
         "bytes": 1813,
-        "sha256": "3da908f441ef747d464bb66c84c2e51d8acf687ead6971392990646a14532ba8"
+        "sha256": "bb364758bef52980ccbf678db1597cb47928584bde37e9b0438c20d1258e682d"
       }
     ]
   },
@@ -299,7 +299,7 @@
       {
         "name": "will-the-public-stat-1.md",
         "bytes": 1813,
-        "sha256": "13ece6773936f8d81cff09e1f3ccd7a372154ebce5e0da05780a6f51dd9cb5fc"
+        "sha256": "41fbc0b334b37c482fb8552e9812d0cd86937b6a9c34ff43f041be1ece7926e6"
       }
     ]
   },
@@ -318,7 +318,7 @@
       {
         "name": "write-a-launch-plan-1.md",
         "bytes": 1544,
-        "sha256": "43be8877c551f710b9f46e7f703be07dc8f626a172f64dca85e43d74dff2f1f5"
+        "sha256": "007e209d08f7087385ccd9cb2e7acd0e6eceaf626511c52a136ad37a5b3f8949"
       }
     ]
   },
@@ -337,7 +337,7 @@
       {
         "name": "write-a-launch-plan-1.md",
         "bytes": 1544,
-        "sha256": "a825a17dd4e5f66a9c931c74f9a3194044c2c91b8cdd0130b577e55bd1753d78"
+        "sha256": "c554fd0c0a87d68cd68b8530305b7a26df3c49b7d553f6501ef46c971e413a61"
       }
     ]
   },
@@ -356,7 +356,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 1778,
-        "sha256": "787d22cebfda54bb76a75ad23bc17e002190e79cad2c070241abfe947e00df9f"
+        "sha256": "1c5e3161497823215d0ce5c289c2bf6f14f81a060acc3b0515717d8ce7f9ff74"
       }
     ]
   },
@@ -375,7 +375,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 1778,
-        "sha256": "248873b0811549efec1cf7d8e2a78744ebcd4fee2ae782a5eb2afbd93fe41da2"
+        "sha256": "a0595dd7a61d17c67080568f83274b776c64a98271d0a783229c60f902c1a063"
       }
     ]
   },
@@ -394,7 +394,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 1657,
-        "sha256": "b78b1eecbe4f9235ab11bf029f4010ab6bc351d85345e8345e95b157bfaa6d5c"
+        "sha256": "32fd040b97631bfb099f9070f6b6333a9e141d4527a96da23b6993b49bb086c3"
       }
     ]
   },
@@ -413,7 +413,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 1657,
-        "sha256": "f80a2da95cdde6ffb0aa4d77016a30fd4f3a17746993b39e51006df7b00e2458"
+        "sha256": "d0e2dafbb1f2d168e031a838751eb91f0d5f7ae745813d7ec3e8cc3bc48ffdd7"
       }
     ]
   },
@@ -432,7 +432,7 @@
       {
         "name": "agree-reliable-suppl-1.md",
         "bytes": 2274,
-        "sha256": "72371ffac13792be42cd8bc2fc7fe64fc2cd24474986ab2a257e9650dcfd3944"
+        "sha256": "8af76b623202b192d60f42039ce965e832aea82e80db7ff3fcdf09d31408fba5"
       }
     ]
   },
@@ -450,8 +450,8 @@
     "files": [
       {
         "name": "agree-reliable-suppl-1.md",
-        "bytes": 2274,
-        "sha256": "7b08fc38b67b395b539459c9d8e1ab7550e025596869c0c2979e4bca564899bc"
+        "bytes": 2267,
+        "sha256": "08b572306f145e54f4cd13892c324ea1eb8cdf0680c177f0f765f62d94063644"
       }
     ]
   },
@@ -469,8 +469,8 @@
     "files": [
       {
         "name": "a-machine-rattles-af-1.md",
-        "bytes": 2218,
-        "sha256": "36e7df913904b85234fcaae93b715b6580970d840aa9687dfdcdb994ce65d9a8"
+        "bytes": 2232,
+        "sha256": "1a9c0756d63b756f74778d6c58cf6d1b9e739bde69dcdf5653a2182f3033ea11"
       }
     ]
   },
@@ -488,8 +488,8 @@
     "files": [
       {
         "name": "a-machine-rattles-af-1.md",
-        "bytes": 2224,
-        "sha256": "b002dc18ac92a24f8bb01c852d8022677f084865bf2d29fad820572f34b9b8d2"
+        "bytes": 2226,
+        "sha256": "eee818f1d48d16aef1c06615d68a0233b41917c1460cefa8b5c2cbab992665e0"
       }
     ]
   },
@@ -507,8 +507,8 @@
     "files": [
       {
         "name": "impact-for-effort-1.md",
-        "bytes": 2262,
-        "sha256": "3ecc62762a0fa3d3f00d25b3529e26fd1e8143606a3035a25fbc2518d2107f71"
+        "bytes": 2166,
+        "sha256": "4875fe9191cbf9b57473764e75f99ffcef263bc6a96571fba96c72379bc28228"
       }
     ]
   },
@@ -526,8 +526,8 @@
     "files": [
       {
         "name": "impact-for-effort-1.md",
-        "bytes": 2186,
-        "sha256": "b1a8c7616e9523bc68ddb48f2da808127a68a729b3c474ffbebfcbef5d53a459"
+        "bytes": 2168,
+        "sha256": "818f9cf3e588287ae01c0f0528c8cab710cf026998e3af12e90d4a86c6d567e2"
       }
     ]
   },
@@ -545,8 +545,8 @@
     "files": [
       {
         "name": "the-service-retains-1.md",
-        "bytes": 1577,
-        "sha256": "af599606c73bc8f1acc4f7248ce2a6eb6f05ca7686ac68a761189fca60f1764c"
+        "bytes": 1568,
+        "sha256": "474a8cc4602eebc4e5e001662a9144310cf5dbfa04e67cd81e79d3710961ff5b"
       }
     ]
   },
@@ -564,8 +564,8 @@
     "files": [
       {
         "name": "the-service-retains-1.md",
-        "bytes": 1568,
-        "sha256": "8c86953e8d6254df0d4dfbb0d1c828f459a06e556e9420ea55ccf846407e591c"
+        "bytes": 1577,
+        "sha256": "b93d02af9b1a56b7b189e49abdf7ec53db2a8ddaa800e8fc8d09004c524daf2e"
       }
     ]
   },
@@ -584,7 +584,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 2522,
-        "sha256": "6446eae881ceb8a888455340089ff487e15161b8c4f9ac9482185ab2cc31a790"
+        "sha256": "b98c594fd40694f292b95600bab1049ea9984ad4481570907da27a0363068ba5"
       }
     ]
   },
@@ -603,7 +603,7 @@
       {
         "name": "keep-jobs-in-a-bound-1.md",
         "bytes": 2522,
-        "sha256": "0bf3e7c6992a91d6d78a76451f262df544a32431999151988112ff173fd98eba"
+        "sha256": "64253b1f4737af921a9fa57c669e73502aa800d55d9a17b9cb300ea2aaaf2d48"
       }
     ]
   },
@@ -621,8 +621,8 @@
     "files": [
       {
         "name": "plan-a-public-status-1.md",
-        "bytes": 2053,
-        "sha256": "24fdaf85f5d94ccb726eaf3295229ce3f232d0c97bca0aa2c53446667ffec349"
+        "bytes": 2047,
+        "sha256": "ad540f6e4f9583b16a9c2d3a420bdc6b267a5a2ad4598fb971d1473599413b34"
       }
     ]
   },
@@ -640,8 +640,8 @@
     "files": [
       {
         "name": "plan-a-public-status-1.md",
-        "bytes": 2053,
-        "sha256": "5989393f46c10a3bb035920d9a1fb53f6270088dc6a14d6d743fc6f53709ea59"
+        "bytes": 2041,
+        "sha256": "f2103f06cfa1d635a52bfa6b97679a22621a2e17bd06ed1ed20329470de32dfb"
       }
     ]
   },
@@ -659,8 +659,8 @@
     "files": [
       {
         "name": "how-long-are-records-1.md",
-        "bytes": 1057,
-        "sha256": "322edef9db1e351997f6c803baaae9060367c8b5667e9fc691e8eb56d233e505"
+        "bytes": 1060,
+        "sha256": "801aa649c847500ba8ebbdc5e3531d46f68fa7840895af8d19cadd70c0338692"
       }
     ]
   },
@@ -678,8 +678,8 @@
     "files": [
       {
         "name": "how-long-are-records-1.md",
-        "bytes": 1057,
-        "sha256": "8e1d4596d8be8774a290fcdab40b9f4fc51325aad1ddaa456c1f2fcbffa326f3"
+        "bytes": 1060,
+        "sha256": "1b6caf8e01f8c5bd04b8e3d25906f4f4e38fceda6289ba4ded03f12cc320ae91"
       }
     ]
   },
@@ -698,7 +698,7 @@
       {
         "name": "answer-in-one-concis-1.md",
         "bytes": 2270,
-        "sha256": "0e582174c4172e6a89adc29c45a044f6a36d6492c49179dda5ed0f01d2e6b659"
+        "sha256": "bbd340bff6b1aadb88bfcf3a382118623e9e762aff4b91779c79e215cad3fab5"
       }
     ]
   },
@@ -717,7 +717,7 @@
       {
         "name": "answer-in-one-concis-1.md",
         "bytes": 2270,
-        "sha256": "f5c86618dba3a33345f283d12e77755e240e567111c4f9d909e471e41942ef11"
+        "sha256": "f579df71596137ba429de855d3f3891ff2c997afd9eff35ebb7f7d6694bf4044"
       }
     ]
   }

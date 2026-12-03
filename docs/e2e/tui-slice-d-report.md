@@ -30,6 +30,24 @@ product defect. Its failed attempts remain in earlier receipts and history. A
 separate positive journey now asserts the actual startup refusal, model-check
 help, no admitted work, clean quit, private model repair and saved/read result.
 
+## Session lifecycle and overlay proof
+
+The qualified rename/delete branch `6c073cf96` is merged. Both terminal sizes
+pass real picker rename editing, confirmation cancellation, both delete choices,
+current-session protection, file handling and retained spend-ledger assertions.
+The current room cannot be deleted by design; its visible refusal is tested.
+
+The empty saved-session view is exercised by temporarily removing only a run's
+private data directory. F1 returns to the same empty view; Esc, q and Enter act as
+advertised. Restoring the original directory preserves every stored event and
+saved-file byte, and a subsequent provider reply proves the room still works.
+This proves the empty view's real producer, not deletion of the protected room.
+
+Palette-over-reader, palette-over-debug and quit-over-debug help failed on the
+older frozen binary and pass after merging `b2ad40400`, at both sizes. They also
+assert return to the preserved reader/draft, unchanged saved files and SQLite
+integrity. These add three explicit overlay state rows.
+
 ## Stronger terminal-failure evidence
 
 Per-mode failure journeys now wait for the actual terminal Failed result and its
