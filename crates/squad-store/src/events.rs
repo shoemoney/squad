@@ -80,9 +80,19 @@ pub fn page(
             break;
         }
     }
+    let expected = after.saturating_add(1).max(floor.unwrap_or(1));
     let Some(start) = start else {
-        return Ok(Vec::new());
+        return if expected < next {
+            Err(invalid_group())
+        } else {
+            Ok(Vec::new())
+        };
     };
+    // Deleted whole groups have no surviving sibling to validate. The durable
+    // counter and clear floor distinguish a missing prefix/tail from valid EOF.
+    if start > expected {
+        return Err(invalid_group());
+    }
     complete_range(db, start, end)
 }
 
@@ -231,18 +241,40 @@ pub fn before(
             "Cursor belongs to cleared history",
         ));
     }
-    let end = before.map_or(i64::MAX, Cursor::get);
+    let (next, floor): (i64, Option<i64>) = db.query_row(
+        "SELECT next_event_seq,replay_floor FROM room_meta",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    let floor = floor.unwrap_or(1);
+    let end = before.map_or(next, Cursor::get);
     let start: Option<i64> = db.query_row("SELECT MIN(commit_start_seq) FROM (SELECT commit_start_seq FROM events WHERE seq<?1 ORDER BY seq DESC LIMIT ?2)",params![end,i64::try_from(limit).unwrap_or(i64::MAX)],|r|r.get(0))?;
     let Some(start) = start else {
-        return Ok(Vec::new());
+        return if end > floor {
+            Err(invalid_group())
+        } else {
+            Ok(Vec::new())
+        };
     };
+    let earlier: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM events WHERE seq<?)",
+        [start],
+        |row| row.get(0),
+    )?;
+    if !earlier && start > floor {
+        return Err(invalid_group());
+    }
     // A cursor inside a group requests that entire group, including its tail.
     let (last_start, last_size): (i64, i64) = db.query_row(
         "SELECT commit_start_seq,commit_size FROM events WHERE seq<? ORDER BY seq DESC LIMIT 1",
         [end],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    complete_range(db, start, group_end(last_start, last_size)?)
+    let last = group_end(last_start, last_size)?;
+    if last < end.saturating_sub(1) {
+        return Err(invalid_group());
+    }
+    complete_range(db, start, last)
 }
 
 /// Tracks only the last complete durable group. Ephemeral items never advance it.

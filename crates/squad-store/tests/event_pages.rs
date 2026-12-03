@@ -101,6 +101,8 @@ fn malformed_future_and_cleared_cursors_require_explicit_reset() {
             let tx = db.transaction()?;
             squad_store::clear::content(&tx)?;
             tx.commit()?;
+            assert!(events::page(db, None, 1)?.is_empty());
+            assert!(events::before(db, None, 1)?.is_empty());
             Ok(())
         })
         .unwrap();
@@ -302,5 +304,64 @@ fn incomplete_or_inconsistent_groups_never_advance_replay() {
                 Ok(())
             })
             .unwrap();
+    }
+}
+
+#[test]
+fn entirely_missing_groups_cannot_be_skipped_as_end_of_history() {
+    for damage in [
+        "DELETE FROM events WHERE seq BETWEEN 1 AND 2",
+        "DELETE FROM events WHERE seq BETWEEN 3 AND 5",
+        "DELETE FROM events WHERE seq=6",
+        "DELETE FROM events",
+    ] {
+        for limit in [1, 100] {
+            let store = Store::open(":memory:").unwrap();
+            append(&store, 2);
+            append(&store, 3);
+            append(&store, 1);
+            store
+                .call(move |db| {
+                    db.pragma_update(None, "foreign_keys", false)?;
+                    db.execute(damage, [])?;
+                    db.pragma_update(None, "foreign_keys", true)?;
+                    let mut replay = events::FeedReplay::default();
+                    let mut detected = false;
+                    for _ in 0..4 {
+                        let previous = replay.after;
+                        match replay.catch_up(db, limit) {
+                            Ok(page) => {
+                                assert!(!page.is_empty(), "missing group became EOF: {damage}")
+                            }
+                            Err(_) => {
+                                assert_eq!(replay.after, previous);
+                                detected = true;
+                                break;
+                            }
+                        }
+                    }
+                    assert!(detected, "forward replay skipped missing group: {damage}");
+                    let mut before = None;
+                    let mut detected = false;
+                    for _ in 0..4 {
+                        match events::before(db, before, limit) {
+                            Ok(page) => {
+                                assert!(
+                                    !page.is_empty(),
+                                    "missing group became backward EOF: {damage}"
+                                );
+                                before = page.first().map(|event| event.commit.seq);
+                            }
+                            Err(_) => {
+                                detected = true;
+                                break;
+                            }
+                        }
+                    }
+                    assert!(detected, "backward paging skipped missing group: {damage}");
+                    Ok(())
+                })
+                .unwrap();
+        }
     }
 }
