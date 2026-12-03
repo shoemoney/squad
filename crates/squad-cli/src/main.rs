@@ -463,10 +463,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 squad_cli::sessions::rename(&root, id, name).map(|()| format!("Renamed session {id} to {}.", name.trim()))
             }
             Some(SessionCommand::Delete { id, yes, with_files }) => {
-                let session = squad_cli::sessions::select(&root, Some(id), false).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                let session = squad_cli::sessions::select_named(&root, id).map_err(|e| CliFailure { code: e.code, message: e.message })?;
                 if !yes {
-                    if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
-                        return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Deletion needs confirmation. Run again with --yes, or use an interactive terminal.".into() });
+                    if *json || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+                        return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Deletion needs confirmation. Use --yes (required with --json or without a terminal), or omit --json and confirm in a terminal.".into() });
                     }
                     let rows = squad_cli::sessions::list(&root).map_err(|e| CliFailure { code: e.code, message: e.message })?;
                     let name = rows.iter().find(|r| r.id == session.id).map(|r| r.name.as_str()).unwrap_or(id);
@@ -490,7 +490,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     serde_json::json!({"schemaVersion":1,"type":"session.updated","message":outcome})
                 );
             } else {
-                println!("{}", human_text(&outcome));
+                emit(false, cli.quiet, "session.updated", &outcome)?;
             }
             return Ok(0);
         }

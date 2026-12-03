@@ -32,10 +32,16 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0)", []).unwrap();
     drop(db);
     std::fs::write(first.data_dir.join("result.md"), "saved result").unwrap();
+    std::fs::write(
+        second.data_dir.join("owned-result.md"),
+        "remove only with --with-files",
+    )
+    .unwrap();
     std::fs::write(root.path().join("export.md"), "external result").unwrap();
+    let prefix = squad_cli::sessions::short_id(&first.id, &[first.id.clone(), second.id.clone()]);
     let renamed = cli(
         root.path(),
-        &["sessions", "rename", &first.id, "New name λ", "--json"],
+        &["sessions", "rename", &prefix, "New name λ", "--json"],
     );
     assert!(
         renamed.status.success(),
@@ -46,6 +52,12 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
         serde_json::from_slice::<serde_json::Value>(&renamed.stdout).unwrap()["type"],
         "session.updated"
     );
+    let quiet = cli(
+        root.path(),
+        &["sessions", "rename", &first.id, "New name λ", "--quiet"],
+    );
+    assert!(quiet.status.success());
+    assert!(quiet.stdout.is_empty());
     let unchanged = rusqlite::Connection::open(first.data_dir.join("squad.db")).unwrap();
     assert_eq!(
         unchanged
@@ -140,6 +152,10 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
             .code(),
         Some(4)
     );
+    assert_eq!(
+        cli(root.path(), &["-r", &first.id, "mcp"]).status.code(),
+        Some(4)
+    );
     assert!(
         cli(
             root.path(),
@@ -164,16 +180,39 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
 fn unknown_ambiguous_short_prefix_and_busy_room_are_refused() {
     let root = tempfile::tempdir().unwrap();
     let first = create(root.path());
-    let _second = create(root.path());
+    let second = create(root.path());
+    // UUID v7's eight-character timestamp prefix changes every 65 seconds.
+    // Build an explicit collision so this contract never depends on the clock.
+    let mut second_id = first.id.clone();
+    second_id.pop();
+    second_id.push(if first.id.ends_with('0') { '1' } else { '0' });
+    let second_dir = root.path().join("data/sessions").join(&second_id);
+    std::fs::rename(&second.data_dir, &second_dir).unwrap();
+    let db = rusqlite::Connection::open(second_dir.join("squad.db")).unwrap();
+    db.execute("UPDATE session_meta SET id=?", [&second_id])
+        .unwrap();
+    drop(db);
     for (id, reason) in [
+        ("", "No session id supplied"),
         ("missing-session", "No such session"),
         (&first.id[..8], "Ambiguous session"),
         (&first.id[..3], "at least 8"),
     ] {
         let out = cli(root.path(), &["sessions", "rename", id, "Oops", "--json"]);
-        assert_eq!(out.status.code(), Some(4));
+        assert_eq!(
+            out.status.code(),
+            Some(4),
+            "id={id:?}, expected={reason}, stdout={}",
+            String::from_utf8_lossy(&out.stdout)
+        );
         assert!(String::from_utf8_lossy(&out.stdout).contains(reason));
     }
+    assert_eq!(
+        cli(root.path(), &["sessions", "delete", "", "--yes"])
+            .status
+            .code(),
+        Some(4)
+    );
     let _lock =
         squad_store::room_lock::RoomLock::acquire(&first.data_dir.join("main.lock")).unwrap();
     let out = cli(root.path(), &["sessions", "delete", &first.id, "--yes"]);
@@ -196,4 +235,217 @@ fn committed_tombstone_stays_hidden_after_interrupted_cleanup() {
     assert!(
         squad_cli::sessions::select(&root.path().join("data"), Some(&session.id), false).is_err()
     );
+}
+
+#[test]
+fn picker_mode_comes_from_contest_kind_and_returns_to_chat() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+    db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(1,'mode','main',1,1,'contest.setup','request','system','[\"me\"]','{\"kind\":\"forge\"}','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z',1,0,1)", []).unwrap();
+    assert_eq!(
+        squad_cli::sessions::list(&root.path().join("data")).unwrap()[0].mode,
+        "forge"
+    );
+    db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(2,'chat','main',1,1,'user.message','request','me','[\"me\"]','{\"text\":\"Back to chat\"}','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z',2,0,1)", []).unwrap();
+    assert_eq!(
+        squad_cli::sessions::list(&root.path().join("data")).unwrap()[0].mode,
+        "chat"
+    );
+}
+
+#[tokio::test]
+async fn stale_selection_cannot_recreate_a_deleted_room() {
+    for with_files in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let session = create(root.path());
+        let config = squad_protocol::SquadConfig::load_with_env(
+            &squad_protocol::config::LoadOptions {
+                env_file: Some("/dev/null".into()),
+                data_dir: Some(session.data_dir.clone()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: session.data_dir.clone(),
+            },
+            &std::collections::BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                ("SQUAD_MODEL_A".into(), "fixture/member0".into()),
+                ("SQUAD_JUDGE_MODEL".into(), "fixture/judge".into()),
+            ]),
+        )
+        .unwrap();
+        squad_cli::sessions::delete(&root.path().join("data"), &session.id, with_files).unwrap();
+        // Reproduce the selection/open gap deterministically. Any request to
+        // this closed local port would fail; retirement must precede resolution.
+        let client = squad_agents::openrouter::OpenRouterClient::new(
+            "http://127.0.0.1:9/api/v1/",
+            "fixture-key",
+        )
+        .unwrap();
+        let result = squad_core::room::RoomHandle::open_with_client(
+            config,
+            "main",
+            squad_protocol::OpenMode::OneShot,
+            client,
+        )
+        .await;
+        let error = match result {
+            Err(error) => error,
+            Ok(room) => {
+                room.shutdown().await.unwrap();
+                panic!("retired session reopened");
+            }
+        };
+        assert_eq!(error.code, squad_protocol::ErrorCode::SESSION_NOT_FOUND);
+        assert!(!session.data_dir.join("squad.db").exists());
+    }
+}
+
+#[test]
+fn held_export_reader_cannot_make_retirement_discard_uncheckpointed_ledger() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+    db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',56789,0,0)",[]).unwrap();
+    let reader = rusqlite::Connection::open_with_flags(
+        session.data_dir.join("squad.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    reader.execute_batch("BEGIN").unwrap();
+    assert_eq!(
+        reader
+            .query_row("SELECT spent_micros FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        56789
+    );
+    let error =
+        squad_cli::sessions::delete(&root.path().join("data"), &session.id, true).unwrap_err();
+    assert!(
+        error
+            .message
+            .contains("ledger cleanup is waiting for readers")
+    );
+    assert!(session.data_dir.join("squad.db").exists());
+    assert!(
+        !root
+            .path()
+            .join("data/deleted-sessions")
+            .join(&session.id)
+            .join("ledger.db")
+            .exists()
+    );
+    let current = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+    assert_eq!(
+        current
+            .query_row("SELECT deleted FROM session_lifecycle", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        current
+            .query_row("SELECT spent_micros FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        56789
+    );
+    reader.execute_batch("COMMIT").unwrap();
+    assert!(
+        squad_cli::sessions::list(&root.path().join("data"))
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn mutators_preserve_session_data_when_writer_metadata_is_invalid() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let marker = root.path().join("data/writer-version.json");
+    std::fs::write(&marker, "invalid marker").unwrap();
+    for args in [
+        vec!["sessions", "rename", &session.id, "Changed"],
+        vec!["sessions", "delete", &session.id, "--yes"],
+    ] {
+        let out = cli(root.path(), &args);
+        assert_eq!(out.status.code(), Some(4));
+        assert!(
+            String::from_utf8_lossy(&out.stderr)
+                .contains("Could not save data directory writer version")
+        );
+        assert!(session.data_dir.join("squad.db").exists());
+    }
+    assert_eq!(std::fs::read_to_string(marker).unwrap(), "invalid marker");
+    let rows = squad_cli::sessions::list(&root.path().join("data")).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_ne!(rows[0].name, "Changed");
+}
+
+#[test]
+fn session_command_help_and_versions_are_offline_without_allocating_data() {
+    let root = tempfile::tempdir().unwrap();
+    for command in ["list", "rename", "delete"] {
+        for flag in ["--help", "--version"] {
+            let out = cli(root.path(), &["sessions", command, flag]);
+            assert!(
+                out.status.success(),
+                "{command} {flag}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            assert!(!out.stdout.is_empty());
+            assert!(!root.path().join("data").exists());
+        }
+    }
+}
+#[test]
+fn json_delete_never_prompts_on_a_terminal() {
+    use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+    use std::io::Read;
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let pair = native_pty_system()
+        .openpty(PtySize {
+            rows: 24,
+            cols: 80,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+    command.env_clear();
+    command.env("HOME", root.path());
+    command.env("PATH", "/usr/bin:/bin");
+    command.env("TERM", "xterm-256color");
+    command.cwd(root.path());
+    command.args(["--env-file", "/dev/null", "--data-dir"]);
+    command.arg(root.path().join("data"));
+    command.args(["sessions", "delete", &session.id, "--json"]);
+    let mut child = pair.slave.spawn_command(command).unwrap();
+    let mut reader = pair.master.try_clone_reader().unwrap();
+    let capture = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = reader.read_to_end(&mut bytes);
+        bytes
+    });
+    drop(pair.slave);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if std::time::Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("JSON deletion waited for terminal confirmation");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    assert_eq!(status.exit_code(), 2);
+    let bytes = capture.join().unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("--yes"), "{text:?}");
+    assert!(!text.contains("Type delete to confirm"));
+    assert!(session.data_dir.join("squad.db").exists());
 }

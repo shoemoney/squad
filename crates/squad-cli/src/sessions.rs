@@ -955,18 +955,7 @@ fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> 
 }
 
 fn is_deleted(dir: &Path) -> bool {
-    if dir.join(".deleted").exists() {
-        return true;
-    }
-    crate::export::open_readonly(dir)
-        .and_then(|db| {
-            db.query_row(
-                "SELECT deleted FROM session_lifecycle WHERE singleton=1",
-                [],
-                |r| r.get::<_, bool>(0),
-            )
-        })
-        .unwrap_or(false)
+    squad_store::session_lifecycle::is_deleted(dir)
 }
 fn custom_name(dir: &Path) -> Option<String> {
     crate::export::open_readonly(dir)
@@ -986,7 +975,7 @@ fn session_name(dir: &Path) -> String {
 }
 fn session_mode(dir: &Path) -> String {
     crate::export::open_readonly(dir).and_then(|db| db.query_row(
-        "SELECT json_extract(payload,'$.mode') FROM events WHERE json_extract(payload,'$.mode') IS NOT NULL ORDER BY seq DESC LIMIT 1", [], |r| r.get::<_, String>(0)
+        "SELECT CASE kind WHEN 'contest.setup' THEN json_extract(payload,'$.kind') WHEN 'debate.setup' THEN 'debate' WHEN 'tournament.setup' THEN 'tournament' ELSE 'chat' END FROM events WHERE kind IN ('contest.setup','debate.setup','tournament.setup','user.message') ORDER BY seq DESC LIMIT 1", [], |r| r.get::<_, String>(0)
     )).unwrap_or_else(|_| "chat".into())
 }
 fn session_cost(dir: &Path) -> i64 {
@@ -1006,14 +995,40 @@ pub fn files_location(root: &Path, id: &str) -> String {
         root.join("sessions").join(id).display()
     )
 }
+/// Management commands require an explicit id; an empty shell variable must
+/// never inherit the resume selector's intentional "newest session" shortcut.
+pub fn select_named(root: &Path, prefix: &str) -> Result<Session, RoomError> {
+    if prefix.is_empty() {
+        return Err(RoomError::new(
+            ErrorCode::SESSION_NOT_FOUND,
+            "No session id supplied. Run squad sessions list and choose a UUID or unique prefix of at least 8 characters.",
+        ));
+    }
+    select(root, Some(prefix), false)
+}
+fn prepare_writer(root: &Path) -> Result<(), RoomError> {
+    crate::writer_version::observe(root, env!("CARGO_PKG_VERSION"), true)
+        .map(|_| ())
+        .map_err(|error| {
+            RoomError::new(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                format!(
+                    "Could not save data directory writer version. Session data was kept: {error}"
+                ),
+            )
+        })
+}
 pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
-    if name.trim().is_empty() || name.chars().any(char::is_control) || name.chars().count() > 256 {
+    if name.trim().is_empty()
+        || name.chars().any(char::is_control)
+        || name.trim().chars().count() > 256
+    {
         return Err(RoomError::new(
             ErrorCode::INVALID_COMMAND,
             "Session name must contain 1 to 256 characters and no control characters.",
         ));
     }
-    let session = select(root, Some(prefix), false)?;
+    let session = select_named(root, prefix)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     if is_deleted(&session.data_dir) || !session.data_dir.join("squad.db").exists() {
         return Err(RoomError::new(
@@ -1021,6 +1036,7 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
             "No such session.",
         ));
     }
+    prepare_writer(root)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
     squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::rename(&db, name).map_err(unavailable)
@@ -1028,21 +1044,36 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
-    let session = select(root, Some(prefix), false)?;
+    let session = select_named(root, prefix)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     let _room_lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
         .map_err(|_| unavailable("Session is open in another room. Close it before deleting."))?;
+    prepare_writer(root)?;
     let archive = root.join("deleted-sessions").join(&session.id);
     private_dir(&archive)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
     squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
-    db.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
+    let busy: i64 = db
+        .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
         .map_err(unavailable)?;
+    if busy != 0 {
+        return Err(unavailable(format!(
+            "Session was deleted, but ledger cleanup is waiting for readers. Ledger and saved files are retained at {}.",
+            session.data_dir.display()
+        )));
+    }
     drop(db);
-    std::fs::write(session.data_dir.join(".deleted"), []).map_err(unavailable)?;
+    let receipt = session.data_dir.join(".deleted");
+    std::fs::write(&receipt, []).map_err(unavailable)?;
+    sync(&receipt)?;
+    sync(&session.data_dir)?;
+    sync(&root.join("deleted-sessions"))?;
+    sync(root)?;
     std::fs::rename(session.data_dir.join("squad.db"), archive.join("ledger.db"))
         .map_err(unavailable)?;
+    sync(&archive)?;
+    sync(&session.data_dir)?;
     // Remove sidecars only after the final connection was closed and checkpointed.
     for name in ["squad.db-wal", "squad.db-shm"] {
         let path = session.data_dir.join(name);

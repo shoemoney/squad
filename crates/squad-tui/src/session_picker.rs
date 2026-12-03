@@ -327,7 +327,7 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     Clear.render(area, buffer);
     let block = Block::bordered()
         .title("Sessions · Esc / q close")
-        .title_bottom("↑/↓ choose · Enter switch · r rename · d delete · F1 help");
+        .title_bottom("↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit");
     let inner = block.inner(rect);
     block.render(rect, buffer);
     if let PickerEdit::Rename { text, cursor } = &picker.edit {
