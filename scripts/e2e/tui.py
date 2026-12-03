@@ -365,7 +365,7 @@ def main():
     parser.add_argument('binary', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--source-commit', help='Caller-supplied candidate revision; never inferred from the workspace')
-    parser.add_argument('--workers', type=int, choices=(1,2,3), default=3, help='Independent owned PTY journeys; builds remain serialized')
+    parser.add_argument('--workers', type=int, choices=(1,2,3,4,5,6), default=6, help='Independent owned PTY journeys; builds remain serialized')
     parser.add_argument('--fast', action='store_true', help='Only tournament at 80x24 and navigation; omitted rows remain NOT_RUN')
     parser.add_argument('--pty-harness', type=Path, help='Prebuilt squad-cli pty test executable; SQUAD_E2E_BINARY overrides its candidate')
     parser.add_argument('--only', nargs='+', help='Diagnostic journey-name prefixes; unselected features remain NOT_RUN')

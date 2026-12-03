@@ -86,8 +86,6 @@ pub fn snapshot(app: &App) -> Value {
         "recovery_menu":app.recovery_menu_view.is_some(),
         "readiness_pending":app.readiness_admission.pending.is_some(),
         "stop_confirmation":app.stop_confirmation.is_some(),
-        "pending_pick":app.session.snapshot.context.pending_pick.is_some(),
-        "pending_human":app.session.snapshot.context.pending_human.is_some(),
         "quit":app.quit,"error":app.session.last_error.is_some(),
         "saving":app.now_what.saving,"save_failed":app.now_what.retry_save.is_some(),
         "outcome":app.now_what.result.as_ref().map(|r|r.status.label())})

@@ -212,6 +212,35 @@ def alias(r):
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
 
 
+def save_action(r):
+    r.launch();r.wait('wizard.start');r.results.chmod(0o500)
+    try:
+        result=r.contest();assert result.get('save_failed'),result
+    finally:r.results.chmod(0o700)
+    if '[s]' not in r.tm('capture-pane','-p','-t','review'):r.send('Tab',label='expand-save-action')
+    assert '[s]' in r.tm('capture-pane','-p','-t','review')
+    r.send('s',label='retry-result-save')
+    r.wait(lambda s:not s.get('saving') and not s.get('save_failed'),15)
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='read-repaired-save');r.wait('reader.ready')
+    r.send('End',label='saved-reader-end');assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+
+
+def error_actions(r):
+    r.launch();r.wait('wizard.start');r.contest()
+    result=r.wait(lambda s:s.get('id')=='decision.ready' and not s.get('saving'),30)
+    assert (result.get('outcome') or '').startswith('Failed'),result
+    for key,marker in (('e','Full error'),('c','Repair the OpenRouter key')):
+        if '['+key+']' not in r.tm('capture-pane','-p','-t','review'):r.send('Tab',label='expand-failed-actions')
+        assert '['+key+']' in r.tm('capture-pane','-p','-t','review')
+        r.send(key,label='failed-action-'+key);r.wait('details.status')
+        assert marker in r.tm('capture-pane','-p','-t','review')
+        r.send('Escape',label='return-from-error-details');r.wait('decision.ready')
+    r.send('m',label='choose-model-repair');r.wait('setup.picker',35)
+    assert 'member' in r.tm('capture-pane','-p','-t','review').lower()
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+
+
 def chain_corruption(r):
     r.launch();r.wait('wizard.start');r.contest()
     r.quit()
@@ -219,7 +248,8 @@ def chain_corruption(r):
     assert len(paths)==1,paths
     path=paths[0];bad=b'{corrupt chain fixture'
     path.write_bytes(bad)
-    r.launch(resume=True);r.wait('decision.ready')
+    r.launch(resume=True);r.wait(lambda s:s.get('action')=='FreshChain')
+    if r.state().get('id')=='wizard.start':r.send('c',label='show-restored-chain-recovery')
     until=time.monotonic()+8
     while 'could not be loaded' not in r.tm('capture-pane','-p','-t','review') and time.monotonic()<until:time.sleep(.05)
     assert 'could not be loaded' in r.tm('capture-pane','-p','-t','review')
@@ -236,11 +266,11 @@ def chain_corruption(r):
 
 def input_recovery(r):
     r.launch();r.wait('wizard.start');r.send('c',label='composer')
-    for command in ('/not_a_command','@absent hello','@all $rank only one candidate'):
+    for command in ('/not_a_command','@absent hello','@all $rank only one candidate','@member0 $tournament Design a bounded queue'):
         r.command(command)
         r.wait(lambda s:s.get('error'),10)
         text=r.tm('capture-pane','-p','-t','review')
-        assert any(word in text.lower() for word in ('unknown','recipient','rank','candidate','need','invalid')),text
+        assert any(word in text.lower() for word in ('unknown','recipient','rank','candidate','need','invalid','entrant','participant')),text
         r.send('F1',label='input-error-help');r.wait(lambda s:bool(s.get('help')))
         r.send('Escape',label='input-error-help-close')
         r.send('Escape',label='dismiss-and-repair');r.wait(lambda s:not s.get('error'))
@@ -257,6 +287,8 @@ def input_recovery(r):
 
 
 def register(add):
+    add('save-action',save_action)
+    add('error-actions',error_actions,scenario='auth-401')
     add('chain-corruption',chain_corruption)
     add('input-recovery',input_recovery,fast=True)
     add('alias',alias)
