@@ -1,4 +1,4 @@
-# Integration state — 2026-12-03 20:14 UTC
+# Integration state — 2026-12-03 20:23 UTC
 
 ## Active checkpoint and push hold
 
@@ -67,7 +67,11 @@ Merge only when the worker's final commit/report records its full green gate. Re
 - `chore/v1.0.0-release-mechanics`: stable-path rehearsal, notes/checklist and **`scripts/release/bump-version.sh`**. Use its verified bump tool for the final 1.0.0 bump.
 - MCP/data round **three** closes seven gaps and adds installed-binary mode. Take the final consolidated gated head.
 - `test/v1.0.0-live-modes-rerun`: real free-model 19-mode docs evidence; remaining failures return to the live-mode source lane before tagging.
-- `docs/ux-round-11`: fresh report-only review of `3d8b4ab8`.
+- Round11 `718abfbb1` is merged locally as `a4ac58f6b`:9.2/10 on assessed native-fixture coverage at3d, five findings, no new real-provider/assistive-technology certification. All357 selected manifest entries match hash/size;277 relative report references exist; report hash matches delivery receipt. Full36.2MB selected evidence retained.
+- Round11 F2/F3/F5 and remaining TUI expected failures arrive only through consolidated `test/v1.0.0-e2e-tui`, incorporating `fix/v1.0.0-tui-expected-failures`.
+- Round11 F4 standalone document navigation/empty headings: `fix/v1.0.0-saved-documents` for1.0; wait for full-green report.
+- Round11 F1 interactive plain mode: **explicitly owner-deferred after1.0**, via `feat/v1.0.x-plain-interactive`, unless green early. Do not hold the1.0 tag for this accepted deferral. Keep the limitation visible.
+- `docs/ux-round-11b`: second independent report on4f, pending.
 - All three E2E runners add `SQUAD_BIN=<installed binary>` for shipped-artifact checks. Historical beta artifact compatibility does not prove final 1.0 source coverage.
 - Hueb is available for development again (28 cores, 96 GB); retain host restore/resource rules.
 
