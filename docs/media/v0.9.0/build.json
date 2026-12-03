@@ -1,0 +1,9 @@
+{
+  "source_commit": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
+  "binary_version": "squad 0.9.0-beta.1",
+  "binary_sha256": "996e39f59ee40bd30e1643801ca620687e5a2de42edf43438fba5f7db00b8380",
+  "fixture_sha256": "618f015bdc089036e1fd7878497d55f0edcad47d45b4868d28aa552a2fd6620c",
+  "fixture": true,
+  "live_provider_calls": false,
+  "build_jobs": 6
+}

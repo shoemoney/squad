@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='squad-r6-camera-') as tmp:
   offset=len(kept);kept+=list(range(start,start+count));end=len(kept)
   if shots:
    previous=shots[-1];removed=start-previous['raw_end'];assert removed>=0,(name,m,'overlapping real-time excerpts')
-   if removed:cuts.append(dict(start_frame=previous['raw_end'],end_frame=start,removed_seconds=removed/fps,kind=('wait' if any('wait-start' in k and a['raw_frame']<start and old['anchors'].get(k.replace('wait-start','wait-end'),a)['raw_frame']>previous['raw_end'] for k,a in old['anchors'].items()) else 'editorial'),reason='Reading budget: navigation or excess source hold omitted',output_frame=offset))
+   if removed:cuts.append(dict(start_frame=previous['raw_end'],end_frame=start,removed_seconds=removed/fps,kind=s.get('cut_kind',('wait' if any('wait-start' in k and a['raw_frame']<start and old['anchors'].get(k.replace('wait-start','wait-end'),a)['raw_frame']>previous['raw_end'] for k,a in old['anchors'].items()) else 'editorial')),reason='Reading budget: navigation or excess source hold omitted',output_frame=offset))
   shot=dict(moment=m,source_anchor=s['source'],raw_start=start,raw_end=start+count,output_start=offset,output_end=end,kind=kind,words=wc,stable_seconds=stable,context_y=s.get('context_y',0));shots.append(shot)
   if panels:
    cw=round(W*(.38 if kind=='inset' else .9));inner=cw-pad*2;pos=pad

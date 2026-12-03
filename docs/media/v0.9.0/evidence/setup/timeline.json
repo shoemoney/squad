@@ -1,0 +1,238 @@
+{
+  "schema": 7,
+  "source_width": 1312,
+  "source_height": 900,
+  "published_body_height": 420,
+  "fps": 10,
+  "raw_frame_count": 214,
+  "output_frame_count": 97,
+  "anchors": {
+    "masked": {
+      "raw_frame": 25,
+      "tape_line": 29,
+      "match_error": 0.3412698412698413,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "masked",
+      "spotlight_box": [
+        65,
+        184,
+        1181,
+        180
+      ],
+      "render_cell_px": 19.68736108695652,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            196,
+            1157,
+            156
+          ],
+          "render_cell_px": 19.68736108695652
+        }
+      ]
+    },
+    "free-roster": {
+      "raw_frame": 153,
+      "tape_line": 39,
+      "match_error": 0.562049062049062,
+      "key_moment": true,
+      "output_frame": 51,
+      "source_anchor": "picker",
+      "spotlight_box": [
+        65,
+        202,
+        1181,
+        143
+      ],
+      "render_cell_px": 15.480659999999999,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            214,
+            1157,
+            119
+          ],
+          "render_cell_px": 15.480659999999999
+        }
+      ]
+    },
+    "key-screen": {
+      "raw_frame": 0,
+      "tape_line": 25,
+      "match_error": 0.3416305916305916,
+      "key_moment": true,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "free-scan": {
+      "raw_frame": 87,
+      "tape_line": 34,
+      "match_error": 0.2564935064935065,
+      "key_moment": true,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "picker": {
+      "raw_frame": 153,
+      "tape_line": 39,
+      "match_error": 0.562049062049062,
+      "key_moment": true,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 68,
+      "end_frame": 153,
+      "removed_seconds": 8.5,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 43
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "masked",
+      "start": 0.0,
+      "end": 4.3,
+      "stable_start": 0.4,
+      "stable_end": 3.9,
+      "stable_seconds": 3.5,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 8,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            75,
+            249,
+            920,
+            124
+          ],
+          "source_anchor": "masked",
+          "source_frame": 25,
+          "ocr_text": "; Key: paste it here\n> [Enter] Check this key",
+          "words": 8,
+          "scale_width": 920,
+          "dynamic": true,
+          "scale": 1.257608695652174,
+          "top": 12,
+          "height": 156,
+          "render_cell_px": 19.68736108695652
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 19.68736108695652,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 180,
+      "card_box": [
+        65,
+        120,
+        1181,
+        180
+      ]
+    },
+    {
+      "moment": "free-roster",
+      "start": 4.3,
+      "end": 9.7,
+      "stable_start": 4.7,
+      "stable_end": 9.7,
+      "stable_seconds": 5,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 33,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 5,
+      "panel_layout": [
+        {
+          "box": [
+            65,
+            101,
+            1170,
+            120
+          ],
+          "source_anchor": "picker",
+          "source_frame": 153,
+          "ocr_text": "FREE no cost; limited and not always reliable\n\n> [x] super FREE v proven reads images and video\n[x] ultra FREE v proven large open model\n[x] nano FREE v proven small open model",
+          "words": 33,
+          "scale_width": 1170,
+          "dynamic": true,
+          "scale": 0.9888888888888889,
+          "top": 12,
+          "height": 119,
+          "render_cell_px": 15.480659999999999
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 15.480659999999999,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 143,
+      "card_box": [
+        65,
+        138,
+        1181,
+        143
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 4.3,
+      "text": "Masked key"
+    },
+    {
+      "start": 4.3,
+      "end": 9.7,
+      "text": "Free roster"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "masked",
+      "source_anchor": "masked",
+      "raw_start": 25,
+      "raw_end": 68,
+      "output_start": 0,
+      "output_end": 43,
+      "kind": "spotlight",
+      "words": 8,
+      "stable_seconds": 3.5,
+      "context_y": 0
+    },
+    {
+      "moment": "free-roster",
+      "source_anchor": "picker",
+      "raw_start": 153,
+      "raw_end": 207,
+      "output_start": 43,
+      "output_end": 97,
+      "kind": "spotlight",
+      "words": 33,
+      "stable_seconds": 5,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "free-roster",
+    "description": "free-roster",
+    "begins": 4.7
+  },
+  "source_capture_sha256": "605599f9a08edba13365f09d06d3d2c7a5f6ec5f4dd65c0d8fc009aeaa14de84",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

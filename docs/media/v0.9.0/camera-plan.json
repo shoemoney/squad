@@ -1,0 +1,175 @@
+{
+  "hero": {
+    "payoff": "elimination",
+    "canvas_height": 480,
+    "shots": [
+      {
+        "moment": "question",
+        "source": "question",
+        "panels": [
+          {
+            "anchor": "question",
+            "box": [
+              45,
+              774,
+              1215,
+              64
+            ]
+          }
+        ],
+        "seconds": 3.2
+      },
+      {
+        "moment": "entry-a",
+        "source": "entry-a",
+        "panels": [
+          {
+            "anchor": "entry-a",
+            "box": [
+              60,
+              527,
+              1050,
+              123
+            ]
+          }
+        ],
+        "seconds": 5.5
+      },
+      {
+        "moment": "entry-b",
+        "source": "entry-b",
+        "panels": [
+          {
+            "anchor": "entry-b",
+            "box": [
+              60,
+              225,
+              1050,
+              123
+            ]
+          }
+        ],
+        "seconds": 5.5
+      },
+      {
+        "moment": "elimination",
+        "source": "elimination",
+        "panels": [
+          {
+            "anchor": "elimination",
+            "box": [
+              60,
+              496,
+              1070,
+              121
+            ]
+          }
+        ],
+        "seconds": 6,
+        "cut_kind": "wait"
+      },
+      {
+        "moment": "champion",
+        "source": "champion",
+        "panels": [
+          {
+            "anchor": "champion",
+            "box": [
+              45,
+              65,
+              1200,
+              94
+            ]
+          }
+        ],
+        "seconds": 5,
+        "cut_kind": "wait"
+      }
+    ]
+  },
+  "start-menu": {
+    "payoff": "preview",
+    "canvas_height": 780,
+    "shots": [
+      {
+        "moment": "preview",
+        "source": "start",
+        "panels": [
+          {
+            "anchor": "start",
+            "box": [
+              65,
+              275,
+              1180,
+              322
+            ]
+          }
+        ],
+        "seconds": 5,
+        "offset": 0,
+        "badge": "Start + preview"
+      },
+      {
+        "moment": "modes",
+        "source": "modes",
+        "panels": [
+          {
+            "anchor": "modes",
+            "box": [
+              65,
+              230,
+              1180,
+              450
+            ]
+          }
+        ],
+        "seconds": 5,
+        "offset": 0,
+        "badge": "Mode list"
+      }
+    ]
+  },
+  "setup": {
+    "payoff": "free-roster",
+    "canvas_height": 420,
+    "shots": [
+      {
+        "moment": "masked",
+        "source": "masked",
+        "panels": [
+          {
+            "anchor": "masked",
+            "box": [
+              75,
+              249,
+              920,
+              124
+            ]
+          }
+        ],
+        "seconds": 3.5,
+        "offset": 0,
+        "badge": "Masked key"
+      },
+      {
+        "moment": "free-roster",
+        "source": "picker",
+        "panels": [
+          {
+            "anchor": "picker",
+            "box": [
+              65,
+              101,
+              1170,
+              120
+            ]
+          }
+        ],
+        "seconds": 5,
+        "offset": 0,
+        "badge": "Free roster",
+        "cut_kind": "wait"
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@ Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
 Set LetterSpacing 0
-Set Width 1320
+Set Width 1312
 Set Height 900
 Set Padding 40
 Set Theme "Catppuccin Mocha"
@@ -23,6 +23,8 @@ Type "@all $tournament Design a job queue that survives a crash @peers"
 Escape
 Show
 Sleep 200ms
+Screenshot "{{EVIDENCE}}/hero/marks/question.png"
+Sleep 4s
 Enter
 Sleep 1s
 Ctrl+T

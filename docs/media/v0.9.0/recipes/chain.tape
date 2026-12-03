@@ -4,7 +4,7 @@ Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
 Set LetterSpacing 0
-Set Width 1320
+Set Width 1312
 Set Height 1120
 Set LineHeight 1.35
 Set Padding 40
