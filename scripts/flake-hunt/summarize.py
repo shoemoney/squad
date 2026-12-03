@@ -11,6 +11,12 @@ observations = defaultdict(dict)
 runs = []
 for path in sorted(folder.glob('*.meta.json')):
     meta = json.loads(path.read_text())
+    if 'name' not in meta:
+        continue
+    infrastructure_path = folder / (meta['name']+'.infrastructure.json')
+    infrastructure = json.loads(infrastructure_path.read_text()) if infrastructure_path.exists() else {}
+    meta['complete_suite'] = meta.get('complete_suite', True) and infrastructure.get('count_as_complete', True)
+    interrupted = set(infrastructure.get('interrupted_tests', []))
     statuses = defaultdict(int)
     failures = []
     with gzip.open(folder / (meta['name']+'.jsonl.gz'), 'rt') as stream:
@@ -20,9 +26,10 @@ for path in sorted(folder.glob('*.meta.json')):
                 continue
             status = item['event']
             statuses[status] += 1
-            observations[item['name']][meta['name']] = status
+            if item['name'] not in interrupted:
+                observations[item['name']][meta['name']] = status
             if status == 'failed':
-                failures.append({'test': item['name'], 'output': item.get('stdout', '')})
+                failures.append({'test': item['name'], 'output': item.get('stdout', ''), 'infrastructure_interruption': item['name'] in interrupted})
     runs.append({**meta, 'counts': dict(statuses), 'failures': failures})
 flakes = {name: status for name, status in observations.items()
           if 'failed' in status.values() and 'ok' in status.values()}

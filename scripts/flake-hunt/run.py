@@ -86,7 +86,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
                 load.terminate()
         for load in loads:
             load.wait()
-    meta = dict(name=name, threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
+    meta = dict(name=name, complete_suite=True, threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
                 slow_sync_ms=2 if slow else 0, midnight=midnight, temp_filesystem='disk' if slow else 'tmpfs',
                 started_epoch=start, duration_s=round(time.time()-start, 3), exit_code=code,
                 head=revision, build_revision=build_revision, command=command)
