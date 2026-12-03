@@ -45,6 +45,7 @@ Do not merge `docs/v1.0.0-readme` or recordings separately; they are folded into
 
 Merge only when the worker's final commit/report records its full green gate. Resolve conflicts by keeping each lane's intent; read diffs before snapshot regeneration. Fix small handed-off defects here and identify larger ones explicitly.
 
+- **`fix/v1.0.0-first-run-and-attack-recovery` — blocker:** coordinator-assigned follow-up for retained PRD trees/prompts, failed physical identity without usage, exact roster/judge repair, strict quote/wire authority, retry picker selection and stale review retirement. Partial `8c5017683` is explicitly not final-gated; keep real-session evidence separate from D-shaped offline reconstruction.
 - **`fix/v1.0.0-live-modes` — blocker:** Census/Negotiate/Probe admission, structured boundaries, headline counts, Survey and Nancy exports.
 - `feat/v1.0.0-session-rename-delete` — picker and CLI management; retain accounting and deletion tombstones.
 - **`test/v1.0.0-e2e-tui` again:** take only the owner's consolidated final table/branch. Never merge its slice branches independently.
@@ -57,6 +58,8 @@ Merge only when the worker's final commit/report records its full green gate. Re
 - Installer acceptance is integrated locally from the owner's main commit `9b334e4ac`, not its feature branch. Focus: 41 offline contracts / 18 native acceptance cases / one Rust README-installer contract pass, plus setup/Homebrew/ShellCheck. The original host-only run retains seven skips; a separate full matrix now passes 25/0/0, including clean Debian/Ubuntu/Fedora curl/wget installs and Alpine refusal.
 
 Leave `feat/v1.0.x-linux-arm64` for after 1.0.0.
+
+MCP/data `6230be228` completed a final red gate: 3,872 passing lines, five failed help/reference/examples/picker/inventory tests across sibling CLI/TUI targets, no core/store/MCP/deadline failure. Its target was removed. Hold it until sibling fixes and a refreshed full-green receipt; the coordinator is settling those on the session lane before MCP re-gating.
 
 ## Review handoffs requiring final-head checks
 
