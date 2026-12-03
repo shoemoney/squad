@@ -508,6 +508,40 @@ pub(super) fn document(markdown: &str) -> String {
     output.trim_end().to_owned() + "\n"
 }
 
+/// Read a displayed column from either a narrow table or its labelled-list form.
+pub(super) fn table_column(markdown: &str, column: &str) -> Vec<String> {
+    let mut values = Vec::new();
+    let mut index = None;
+    let mut in_table = false;
+    for line in markdown.lines() {
+        if line.trim_start().starts_with('|') {
+            let cells = table_cells(line);
+            if !in_table {
+                index = cells
+                    .iter()
+                    .position(|cell| cell.eq_ignore_ascii_case(column));
+                in_table = true;
+            } else if !separator(&cells)
+                && let Some(value) = index.and_then(|i| cells.get(i))
+            {
+                values.push(value.clone());
+            }
+        } else {
+            index = None;
+            in_table = false;
+            if let Some((label, value)) = line
+                .trim_start()
+                .strip_prefix("- **")
+                .and_then(|line| line.split_once(":**"))
+                && label.eq_ignore_ascii_case(column)
+            {
+                values.push(value.trim().to_owned());
+            }
+        }
+    }
+    values
+}
+
 fn table_cells(row: &str) -> Vec<String> {
     let mut cells = vec![String::new()];
     let mut escaped = false;

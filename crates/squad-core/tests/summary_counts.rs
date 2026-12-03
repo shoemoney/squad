@@ -264,3 +264,48 @@ fn probe_counts_distinct_possibilities_across_branches() {
         "{saved}"
     );
 }
+
+#[test]
+fn wide_score_tables_keep_their_counts_after_conversion_to_lists() {
+    let cases = [
+        (
+            ContestKind::Tune,
+            "# TUNE\n\nTuned on held-out cases.\n\n## Winning prompt\n\nBe precise.\n\n## Held-out scores\n\n- **Case:** Held-out case 1\n- **Criterion:** A long criterion\n- **Original:** 2\n- **Winner:** 4\n\n- **Case:** Held-out case 1\n- **Criterion:** Another long criterion\n- **Original:** 1\n- **Winner:** 4\n",
+            "1 held-out case scored",
+        ),
+        (
+            ContestKind::Decide,
+            "# DECIDE\n\nWinner: Build a service with a long descriptive name\nrobust\n\n- **Option:** Build a service with a long descriptive name\n- **Total points:** 8.00\n\n- **Option:** Buy an existing service with another long name\n- **Total points:** 5.00\n\nSCORES (* contested)\n",
+            "2 options ranked",
+        ),
+        (
+            ContestKind::Forecast,
+            "# FORECAST\n\nWill service launch?\n\nPooled probability: **55%**\n\n- **Member:** alice\n- **First:** 40%\n- **Final:** 55%\n",
+            "1 member forecast pooled",
+        ),
+        (
+            ContestKind::Debugging,
+            "# DEBUG\n\nResult: A cause remains.\n\n## DIFFERENTIAL\n\n- **ID:** Hypothesis 1\n- **Cause:** A long cause\n- **Status:** live\n",
+            "1 hypothesis assessed",
+        ),
+    ];
+    for (kind, full, expected) in cases {
+        let saved = result::render(full, kind, &ResultMeta::default());
+        assert!(
+            result::outcome_summary(&saved).unwrap().contains(expected),
+            "{saved}"
+        );
+    }
+}
+
+#[test]
+fn an_option_named_option_is_data_rather_than_another_table_header() {
+    let full = "# DECIDE\n\nWinner: Option\nrobust\n\n| Option | Total points |\n|---|---:|\n| Option | 8.00 |\n| Buy | 5.00 |\n\nSCORES\n";
+    let saved = result::render(full, ContestKind::Decide, &ResultMeta::default());
+    assert!(
+        result::outcome_summary(&saved)
+            .unwrap()
+            .contains("2 options ranked"),
+        "{saved}"
+    );
+}

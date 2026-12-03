@@ -1012,18 +1012,7 @@ fn forecast(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         summary: format!(
             "{} pooled. {question} {pooled}. {spread}",
             plural(
-                doc.secs
-                    .iter()
-                    .map(|s| s.body.as_str())
-                    .chain(std::iter::once(doc.preamble.as_str()))
-                    .flat_map(str::lines)
-                    .filter(|line| line.starts_with('|')
-                        && line.split('|').nth(1).is_some_and(|cell| cell
-                            .trim()
-                            .parse::<squad_protocol::MemberNick>()
-                            .is_ok())
-                        && line.contains('%'))
-                    .count(),
+                super::readable::table_column(&h1.body, "Member").len(),
                 "member forecast",
                 "member forecasts"
             )
@@ -1086,17 +1075,15 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         summary: format!(
             "{} ranked. Winner: {label}. {how}",
             plural(
-                doc.secs
-                    .iter()
-                    .flat_map(|s| s.body.lines())
-                    .chain(doc.preamble.lines())
-                    .take_while(|line| !line.starts_with("SCORES"))
-                    .filter(|line| line.starts_with('|')
-                        && line
-                            .split('|')
-                            .nth(2)
-                            .is_some_and(|cell| cell.trim().parse::<f64>().is_ok()))
-                    .count(),
+                super::readable::table_column(
+                    &h1.body
+                        .lines()
+                        .take_while(|line| !line.starts_with("SCORES"))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                    "Option"
+                )
+                .len(),
                 "option",
                 "options"
             )
@@ -1447,14 +1434,12 @@ fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         summary: format!(
             "{} assessed. Result: {result}. {report}",
             plural(
-                doc.find("DIFFERENTIAL").map_or(0, |section| section
-                    .body
-                    .lines()
-                    .filter(|line| line.starts_with("- **ID:**")
-                        || (line.starts_with('|')
-                            && !line.contains("---")
-                            && !line.contains("Cause")))
-                    .count()),
+                doc.find("DIFFERENTIAL")
+                    .map_or(0, |section| super::readable::table_column(
+                        &section.body,
+                        "ID"
+                    )
+                    .len()),
                 "hypothesis",
                 "hypotheses"
             )
@@ -1534,14 +1519,12 @@ fn tune(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         summary: format!(
             "{} scored. {headline}",
             plural(
-                doc.find("Held-out scores").map_or(0, |section| section
-                    .body
-                    .lines()
-                    .filter(|line| line.starts_with('|')
-                        && !line.contains("---")
-                        && !line.contains("Criterion"))
-                    .filter_map(|line| line.split('|').nth(1))
-                    .map(str::trim)
+                doc.find("Held-out scores")
+                    .map_or(0, |section| super::readable::table_column(
+                        &section.body,
+                        "Case"
+                    )
+                    .into_iter()
                     .collect::<std::collections::BTreeSet<_>>()
                     .len()),
                 "held-out case",
