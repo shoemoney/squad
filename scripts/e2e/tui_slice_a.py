@@ -562,10 +562,9 @@ def register(execute, kit_case, sizes):
         case('slice-a-' + kind, lambda r, k=kind: setup_wait(r, k),
              'wizard-paid' if kind == 'catalogwait' else 'wizard-free', setup=True)
     for mode, topic in (('debate', 'case'), ('census', 'censusreport'), ('crosscheck', 'crosscheckreport')):
-        case('slice-a-report-' + mode, lambda r, m=mode, t=topic: report(r, m, t),
-             defect='TUI-A-CASE-FOCUS' if mode == 'debate' else None)
+        case('slice-a-report-' + mode, lambda r, m=mode, t=topic: report(r, m, t))
     case('slice-a-detail', lambda r: panel(r, 'debate', 'F7'))
-    case('slice-a-grid', lambda r: panel(r, 'crosscheck', 'F5'), defect='TUI-A-GRID-COMPLETE')
+    case('slice-a-grid', lambda r: panel(r, 'crosscheck', 'F5'))
     case('slice-a-human', human)
     case('slice-a-modelcheck', modelcheck)
     case('slice-a-credits', credits)

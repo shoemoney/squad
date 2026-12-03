@@ -628,8 +628,6 @@ report_case('survey', ['surveyreport'], 'tui-help-detail')
 report_case('probe', ['probereport'])
 report_case('census', ['censusreport'])
 report_case('tournament', ['reports'])
-# Generic contest reports are rendered but absent from the live focus list.
-CASES[-1] = (*CASES[-1][:5], 'TUI-C-002: generic report cards are not selectable in the live transcript', CASES[-1][-1])
 report_case('trace', [], 'tui-help-traceclaim tui-binding-global-f9-trace')
 
 
@@ -652,7 +650,7 @@ def human_step(r):
     help_at(r, 'humanstep')
 
 
-@case('case-card', 'tui-help-case', defect='TUI-C-001: case cards cannot receive transcript focus (app.rs selectable_records excludes case events)')
+@case('case-card', 'tui-help-case')
 def case_card(r):
     room(r)
     command(r, '@all $tournament Design a synthetic bounded queue')
@@ -666,7 +664,7 @@ def case_card(r):
     enter_help(r,'case',palette=True)
 
 
-@case('grid-collapse','tui-binding-global-f5-grid',defect='TUI-A-GRID-COMPLETE')
+@case('grid-collapse','tui-binding-global-f5-grid')
 def completed_grid_collapse(r):
     from tui import MATERIAL
     room(r);command(r,'@all $crosscheck '+MATERIAL['crosscheck'])
@@ -796,8 +794,7 @@ def stop_stream(r, control):
     frame(r,'stopped-stream-'+control)
 
 
-@case('stop-reply', 'tui-binding-global-x-stop', scenario='stream-barrier',
-      defect='TUI-C-004: arrow focus skips in-flight replies, so x cannot stop the rendered stream')
+@case('stop-reply', 'tui-binding-global-x-stop', scenario='stream-barrier')
 def stop_reply(r):
     stop_stream(r,'x')
 

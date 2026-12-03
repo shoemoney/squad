@@ -540,5 +540,4 @@ def register(execute, binary, output, sizes):
             name = 'slice-b-'+case
             ids = [key for key, value in mapping.items() if value == name]
             execute(name+'-'+str(size), ids,
-                    lambda n=name, z=size, s=scenario, f=fn, u=setup: owned_case(n, z, s, f, u),
-                    'TUI-B001' if case == 'stop' else None)
+                    lambda n=name, z=size, s=scenario, f=fn, u=setup: owned_case(n, z, s, f, u))
