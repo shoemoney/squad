@@ -75,7 +75,7 @@ pub fn snapshot(app: &App) -> Value {
         .map(|o| o.action);
     json!({"schema":1,"id":id,"surface":surface(app),"mode":mode,
         "selected":app.guided.selected,"action":action,"help":help,
-        "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(),
+        "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(), "awaiting_ack":app.awaiting_ack,"focus_input":app.focus_input, "completion_open":app.completion_open,"completion_selected":app.completion.selected, "message_focus":app.msg_focus,"action_menu":app.action_menu, "search_current":app.search.current,"search_matches":app.search.matches.len(), "transcript_follow":app.session.transcript.follow,
         "menu_selected":app.now_what.menu.as_ref().map(|menu| menu.selected),
         "palette_selected":app.palette.as_ref().map(|palette| palette.selected),
         "palette_filter_length":app.palette.as_ref().map(|palette| palette.query.chars().count()),
