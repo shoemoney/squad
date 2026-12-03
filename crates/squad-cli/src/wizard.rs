@@ -1266,7 +1266,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     bindings::ENTER if picker.valid()=>{
                         if !excluded_patch_models.is_empty() && !fresh_patch_selection(&picker,excluded_patch_models) {
-                            picker.message="These selected bindings already failed this Patch. Select an untried ready model, r rescan, or Esc return with the saved evidence.".into();
+                            picker.message="Failed Patch bindings cannot be saved as replacements. Space unticks them; choose fresh ready models, r rescan, or Esc return with saved evidence.".into();
                             continue;
                         }
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
@@ -1511,14 +1511,21 @@ fn apply_context_repair(
 }
 
 fn fresh_patch_selection(picker: &Picker, excluded: &[String]) -> bool {
-    picker
+    let mut any = false;
+    for ((candidate, result), checked) in picker
         .candidates
         .iter()
         .zip(&picker.results)
         .zip(&picker.checked)
-        .any(|((candidate, result), checked)| {
-            *checked && !excluded.contains(&candidate.id) && !excluded.contains(&result.model)
-        })
+    {
+        if *checked {
+            any = true;
+            if excluded.contains(&candidate.id) || excluded.contains(&result.model) {
+                return false;
+            }
+        }
+    }
+    any
 }
 
 fn apply_patch_recovery_selection(picker: &mut Picker, excluded: &[String]) {
@@ -2900,6 +2907,16 @@ mod patch_recovery_tests {
         assert!(
             !fresh_patch_selection(&picker, &excluded()),
             "manual rechecking cannot save the identical exhausted bindings"
+        );
+        let fresh = picker
+            .results
+            .iter()
+            .position(|result| result.model == "fixture/paid0")
+            .unwrap();
+        picker.checked[fresh] = true;
+        assert!(
+            !fresh_patch_selection(&picker, &excluded()),
+            "mixing a fresh model with failed bindings must not resave the unchanged exhausted room"
         );
     }
     #[test]
