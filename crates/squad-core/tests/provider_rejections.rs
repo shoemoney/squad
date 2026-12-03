@@ -296,7 +296,14 @@ impl Respond for HiddenProviderLimit {
             if size > 64000 {
                 return ResponseTemplate::new(400).set_body_json(serde_json::json!({"error":{"code":400,"message":"Provider returned error","metadata":{"provider_name":"LimitedFixtureCloud","raw":format!("prompt too long for this provider (fixture limit 64,000 input units; received {size})")}}}));
             }
-            return streaming(&format!("OWN_PLAN_{}", "p".repeat(28000)), "stop");
+            // This fixture measures context growth, not single-character SSE
+            // fragmentation. Batch deltas without changing the full answer;
+            // the shared streaming helper still exercises character-sized frames.
+            return raw_sse(stream_body_chunked(
+                &format!("OWN_PLAN_{}", "p".repeat(28000)),
+                "stop",
+                1024,
+            ));
         }
         Rejected {
             status: 400,
@@ -360,6 +367,22 @@ async fn hidden_lower_provider_limit_reproduces_round_one_success_then_round_two
     let first = estimated_input(round_one);
     let second = estimated_input(round_two[0]);
     assert!(first <= 64000 && second > 64000);
+    let full_answer = format!("OWN_PLAN_{}", "p".repeat(28000));
+    for (round, request) in [(1, round_one), (2, round_two[0])] {
+        assert!(
+            request["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|message| {
+                    message["content"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .contains(&full_answer)
+                }),
+            "round {round} must retain the complete 28,009-character answer"
+        );
+    }
     eprintln!(
         "Hidden provider context reproduction: round 1 input {first}; round 2 input {second}; upstream limit 64000; catalog 1000000; round 2 HTTP requests 1."
     );

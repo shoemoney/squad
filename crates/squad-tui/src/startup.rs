@@ -1181,6 +1181,7 @@ pub fn path_line(path: &std::path::Path, width: usize) -> String {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let tidy = tidy_path(path);
     let label = if tidy.starts_with("~/")
+        && !path.starts_with(std::env::temp_dir())
         && !tidy.contains("/Caches/")
         && !tidy.contains("/cache/")
         && !tidy.contains("/.cache/")
