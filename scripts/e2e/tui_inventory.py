@@ -235,12 +235,16 @@ def inventory():
         rows['tui-recovery-'+identifier]['test']=test
     path='crates/squad-cli/src/wizard.rs'; text=source(path)
     setup_tests={'setup.key':'kit:setup-good-key','setup.consent':'kit:paid-scan','setup.picker':'kit:paid-scan','setup.quit':'pty:keyboard_contract_setup_root_routes_and_terminal_restoration'}
-    for match in re.finditer(r'"(setup\.[a-z_]+)"',text):
-        add('state-'+slug(match[1]),'Setup structural step '+match[1],path,match.start(),setup_tests.get(match[1],'GAP'))
+    setup_paths=[ROOT/path]+sorted((ROOT/'crates/squad-cli/src/wizard').rglob('*.rs'))
+    for setup_path in setup_paths:
+        path=str(setup_path.relative_to(ROOT)); text=source(path)
+        for match in re.finditer(r'"(setup\.[a-z_]+)"',text):
+            add('state-'+slug(match[1]),'Setup structural step '+match[1],path,match.start(),setup_tests.get(match[1],'GAP'))
     return sorted(rows.values(),key=lambda r:r['id'])
 
 def lock():
     paths=list((ROOT/'crates/squad-tui/src').rglob('*.rs'))
+    paths += list((ROOT/'crates/squad-cli/src/wizard').rglob('*.rs'))
     paths += [ROOT/p for p in ['crates/squad-protocol/src/parser/parser.rs','crates/squad-cli/src/wizard.rs','crates/squad-cli/src/onboarding.rs','crates/squad-cli/src/models.rs','crates/squad-cli/src/cli.rs','crates/squad-cli/src/sessions.rs','crates/squad-cli/src/main.rs','crates/squad-cli/src/lib.rs'] if (ROOT/p).exists()]
     return {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 

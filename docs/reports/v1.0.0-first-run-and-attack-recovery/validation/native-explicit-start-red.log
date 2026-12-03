@@ -1,0 +1,134 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/pty.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/pty-55a56b308ca5848f)
+
+running 2 tests
+test guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only ... FAILED
+test guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only ... FAILED
+
+failures:
+
+---- guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only stdout ----
+
+thread 'guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only' (3916923) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only' (3916928) panicked at crates/squad-cli/tests/pty.rs:253:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; captured normal next step; screen was:
+ SQUAD / Design a public status page for · Resumed: 3 messages · FREE: Member0, Member1, Member2    
+Free models: no charge                                                                              
+member0 · FREE       >[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode                           
+ready                   Can run in parallel:                                                        
+member1 · FREE          • Level 1: Task 1                                                           
+ready                   • Level 2: Task 2                                                           
+member2 · FREE          Milestones                                                                  
+ready                   Milestone 1 — Foundation                                                    
+                        Goal: Serve status                                                          
+                        Serves: Done item 1                                                         
+                        Phase 1 of milestone 1 — Build                                              
+                        • [ ] Task 1 — Deploy the public status page (owner: Developer; needs:      
+                          Host available; after: No prerequisites; done: Done item 1; risk: Host    
+                          outage)                                                                   
+                        Milestone 2 — Alerts                                                        
+                        Goal: Notify operators                                                      
+                        Serves: Done item 2                                                         
+                        Phase 1 of milestone 2 — Notify                                             
+                        • [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page          
+                          available; after: Task 1; done: Done item 2; risk: Delivery failure)      
+                        Appendix                                                                    
+                        Checks                                                                      
+                        • Every line maps to DoD: true                                              
+                        • Every DoD item served: false                                              
+                        • No missing dependency: true                                               
+                        • No dependency cycle: true                                                 
+                        • Uncovered DoD: Done item 3                                                
+                        PRD saved to status-page-01a23d3…-91076cf4cf6f-prd.md                       
+                        /save · /export bass_ackwards_prd · F7 details                              
+                                                                                                    
+bass_ackwards_prd · Complete · Saved spec available                                                 
+/save · /export bass_ackwards_prd · F7 details · Esc dismiss                                        
+Your terminal did not report its background colour, so the dark theme is i… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                               
+                                                                                                    
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only ... FAILED
+
+failures:
+
+failures:
+    guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 62 filtered out; finished in 35.79s
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only stdout ----
+
+thread 'guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only' (3919478) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+PTY test guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+running 1 test
+
+thread 'guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only' (3919494) panicked at crates/squad-cli/tests/pty.rs:253:13:
+timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; captured normal next step; screen was:
+ SQUAD / Design a public status page for · Resumed: 3 messages · FREE: Member0, Member1, Member2    
+Free models: no charge                                                                              
+member0 · FREE       >[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode                           
+ready                   Can run in parallel:                                                        
+member1 · FREE          • Level 1: Task 1                                                           
+ready                   • Level 2: Task 2                                                           
+member2 · FREE          Milestones                                                                  
+ready                   Milestone 1 — Foundation                                                    
+                        Goal: Serve status                                                          
+                        Serves: Done item 1                                                         
+                        Phase 1 of milestone 1 — Build                                              
+                        • [ ] Task 1 — Deploy the public status page (owner: Developer; needs:      
+                          Host available; after: No prerequisites; done: Done item 1; risk: Host    
+                          outage)                                                                   
+                        Milestone 2 — Alerts                                                        
+                        Goal: Notify operators                                                      
+                        Serves: Done item 2                                                         
+                        Phase 1 of milestone 2 — Notify                                             
+                        • [ ] Task 2 — Deliver outage alerts (owner: Operator; needs: Page          
+                          available; after: Task 1; done: Done item 2; risk: Delivery failure)      
+                        Appendix                                                                    
+                        Checks                                                                      
+                        • Every line maps to DoD: true                                              
+                        • Every DoD item served: false                                              
+                        • No missing dependency: true                                               
+                        • No dependency cycle: true                                                 
+                        • Uncovered DoD: Done item 3                                                
+                        PRD saved to status-page-01a23d3…-932d7effc62f-prd.md                       
+                        /save · /export bass_ackwards_prd · F7 details                              
+                                                                                                    
+bass_ackwards_prd · Complete · Saved spec available                                                 
+/save · /export bass_ackwards_prd · F7 details · Esc dismiss                                        
+Your terminal did not report its background colour, so the dark theme is i… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…                                                                               
+                                                                                                    
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only ... FAILED
+
+failures:
+
+failures:
+    guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 62 filtered out; finished in 36.12s
+
+
+
+
+failures:
+    guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only
+    guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_enter_only
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 61 filtered out; finished in 71.98s
+
+error: test failed, to rerun pass `-p squad-cli --test pty`

@@ -9,7 +9,8 @@ use ratatui::{
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 use squad_protocol::{
-    EventId, RecoveryAction, RecoveryDecision, Request, SavedFollowup, constants,
+    EventId, FollowupQuoteAuthority, RecoveryAction, RecoveryDecision, Request, SavedFollowup,
+    constants,
 };
 
 /// Keep computed options intact. Ordinary work failures use their reply actions;
@@ -217,6 +218,11 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 || app.now_what.blocked_action == Some(crate::now_what::Action::Prd)
                 || app.now_what.confirmation == Some(crate::now_what::Action::Prd);
             let prd_free_scan = recovery.details["prdFreeScan"] == true;
+            let authority = recovery.details["stageQuoteApprovals"]
+                .get(&option.key)
+                .cloned()
+                .and_then(|value| serde_json::from_value::<FollowupQuoteAuthority>(value).ok());
+
             if option.action == RecoveryAction::Models && !prd_refusal {
                 app.recovery_min_context = recovery.details["contextFailures"]
                     .as_array()
@@ -336,11 +342,21 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                                 app.now_what.lineage = Some((prior, action));
                             }
                             app.remember_prd_source(&source);
-                            let request = Request::FollowupStart {
-                                request_id: EventId::new(),
-                                source,
+                            let request_id = EventId::new();
+                            let request = if let Some(authority) = authority {
+                                Request::FollowupApprove {
+                                    request_id,
+                                    quote_request_id: authority.quote_request_id,
+                                    fingerprint: authority.fingerprint,
+                                    source,
+                                }
+                            } else {
+                                Request::FollowupStart { request_id, source }
                             };
-                            if let Request::FollowupStart { request_id, source } = &request
+                            if let Request::FollowupStart { request_id, source }
+                            | Request::FollowupApprove {
+                                request_id, source, ..
+                            } = &request
                                 && matches!(
                                     source.mode,
                                     squad_protocol::FollowupMode::Patch
@@ -396,9 +412,15 @@ fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
     app.recovery_dispatching = true;
     let handled = key(app, &event_key);
     app.recovery_dispatching = false;
-    // Selecting the computed, priced shorter plan is the guided confirmation.
-    // Preserve it through submission rather than opening an Enter-to-cancel prompt.
-    if origin.is_some()
+    // A context repair approves the smaller entry allowance. A paid first
+    // tournament still needs its whole-chain financial forecast before dispatch.
+    // Free repairs retain their existing single guided confirmation.
+    let needs_chain_review = app
+        .pending
+        .as_ref()
+        .is_some_and(|request| app.guided_chain_forecast_required(request));
+    if !needs_chain_review
+        && origin.is_some()
         && option.action == RecoveryAction::Submit
         && option.entry_tokens.is_some()
         && let Some(Request::UserMessage { preconfirmed, .. }) = &mut app.pending
@@ -464,7 +486,13 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
                 key: o.key.chars().next().unwrap_or('q'),
                 label,
                 compact_label: None,
-                description: format!("Currently selected: {}", o.label),
+                description: recovery.details["stageQuoteApprovals"]
+                    .get(&o.key)
+                    .and_then(|authority| authority["disclosure"].as_str())
+                    .map_or_else(
+                        || format!("Currently selected: {}", o.label),
+                        |disclosure| format!("Currently selected: {}. {disclosure}", o.label),
+                    ),
                 price,
                 action: i,
             }
@@ -569,6 +597,17 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
                 .join("\n\n")
         })
         .unwrap_or_default();
+    let selected_disclosure = recovery
+        .options
+        .iter()
+        .find(|option| option.selected)
+        .and_then(|option| recovery.details["stageQuoteApprovals"].get(&option.key))
+        .and_then(|authority| authority["disclosure"].as_str());
+    let text = if let Some(disclosure) = selected_disclosure {
+        std::borrow::Cow::Owned(format!("{disclosure}\n\n{text}"))
+    } else {
+        text
+    };
     let text = if unavailable.is_empty() {
         text
     } else {

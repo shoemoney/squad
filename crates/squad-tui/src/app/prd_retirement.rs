@@ -4,7 +4,9 @@ use crate::session::PrdStageRetirement;
 impl App {
     fn prd_request_owner(&self, request: &Request) -> Option<Option<ContestId>> {
         match request {
-            Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. }
+            Request::FollowupStart { source, .. }
+            | Request::FollowupApprove { source, .. }
+            | Request::FollowupQuote { source, .. }
                 if source.mode == FollowupMode::Prd =>
             {
                 Some(None)
@@ -45,9 +47,9 @@ impl App {
                     .max();
             }
             self.prd_admission_source = match request {
-                Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. } => {
-                    Some(source.clone())
-                }
+                Request::FollowupStart { source, .. }
+                | Request::FollowupApprove { source, .. }
+                | Request::FollowupQuote { source, .. } => Some(source.clone()),
                 _ => None,
             };
             self.prd_admission_request = Some((id, owner));
@@ -180,6 +182,7 @@ impl App {
             ) {
                 self.now_what.confirmation = None;
                 self.now_what.quote_pending = false;
+                self.now_what.quoted_stage = None;
                 self.now_what.menu = None;
             }
             self.recovery_review = false;

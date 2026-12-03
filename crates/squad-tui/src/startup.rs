@@ -896,6 +896,8 @@ pub fn render_ping_failure_themed(
                         "retry"
                     } else if kind == FailureKind::CheckBlocked {
                         "run squad doctor"
+                    } else if kind == FailureKind::PriceUnavailable {
+                        "refresh prices"
                     } else if kind == FailureKind::Connection {
                         "check connection"
                     } else if kind.temporary() {

@@ -276,14 +276,14 @@ pub enum EffectsMode {
 | `OPENROUTER_API_KEY` | None | Required nonempty credential for generation and online model checks |
 | `SQUAD_ROUNDS` | `10` | Integer from 1 through 20; seeds `ROUNDS` only when no room value is stored |
 | `SQUAD_MODEL_<NICK>` | Seven defaults below when none are set | One member per variable; valid unique nick and nonempty OpenRouter slug |
-| `SQUAD_MODEL_CLAUDE` | `~anthropic/claude-opus-latest` | Default `claude` selection |
-| `SQUAD_MODEL_FABLE` | `~anthropic/claude-fable-latest` | Default `fable` selection |
-| `SQUAD_MODEL_OPENAI` | `~openai/gpt-sol-latest` | Default `openai` selection |
+| `SQUAD_MODEL_CLAUDE` | `anthropic/claude-opus-5.5` | Default `claude` selection |
+| `SQUAD_MODEL_FABLE` | `anthropic/claude-fable-5.2` | Default `fable` selection |
+| `SQUAD_MODEL_OPENAI` | `openai/gpt-6.2-sol` | Default `openai` selection |
 | `SQUAD_MODEL_GEMINI` | `google/gemini-4-neon` | Default `gemini` selection |
-| `SQUAD_MODEL_GROK` | `~x-ai/grok-latest` | Default `grok` selection |
+| `SQUAD_MODEL_GROK` | `x-ai/grok-4.7` | Default `grok` selection |
 | `SQUAD_MODEL_MUSE` | `meta/muse-wonder` | Default `muse` selection |
 | `SQUAD_MODEL_PERPLEXITY` | `perplexity/sonar-pro-search` | Default `perplexity` selection |
-| `SQUAD_JUDGE_MODEL` | `~anthropic/claude-fable-latest` | Separate summoned judge model; never creates a member; default selection is independent of custom member selections |
+| `SQUAD_JUDGE_MODEL` | `baidu/ernie-5.5-flash-preview:free` | Separate summoned judge model; never creates a member; default selection is independent of custom member selections |
 | `SQUAD_USER_NAME` | `the user` | Nonempty text supplied to prompts; the human remains `me` in the interface |
 | `SQUAD_PERSONA_<NICK>` | Empty string | Persona for a configured member; appended after the shared room system prompt |
 | `SQUAD_DAILY_MAX_USD` | `150` | Nonnegative finite number; zero permits zero-price calls only |
@@ -391,18 +391,18 @@ SQUAD_GRILL_ROUNDS=2
 
 # The room. One line per member: SQUAD_MODEL_<NICK>=<OpenRouter model slug>.
 # The nick is the lowercase of <NICK> and is what you type after @.
-# Slugs starting with ~ are OpenRouter "latest" aliases and follow new releases automatically.
+# Defaults use concrete IDs. Explicit ~ aliases remain available for model discovery.
 # Add a line to add a member (up to 12), delete a line to remove one.
-SQUAD_MODEL_CLAUDE=~anthropic/claude-opus-latest
-SQUAD_MODEL_FABLE=~anthropic/claude-fable-latest
-SQUAD_MODEL_OPENAI=~openai/gpt-sol-latest
+SQUAD_MODEL_CLAUDE=anthropic/claude-opus-5.5
+SQUAD_MODEL_FABLE=anthropic/claude-fable-5.2
+SQUAD_MODEL_OPENAI=openai/gpt-6.2-sol
 SQUAD_MODEL_GEMINI=google/gemini-4-neon
-SQUAD_MODEL_GROK=~x-ai/grok-latest
+SQUAD_MODEL_GROK=x-ai/grok-4.7
 SQUAD_MODEL_MUSE=meta/muse-wonder
 SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
 
-# The judge is summoned, never a room member. Uses Fable by default.
-SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest
+# The judge is summoned, never a room member. Uses the recommended free Ernie binding.
+SQUAD_JUDGE_MODEL=baidu/ernie-5.5-flash-preview:free
 
 # Startup reachability: on, off (skip), or force (ignore cached passes).
 SQUAD_PING=on

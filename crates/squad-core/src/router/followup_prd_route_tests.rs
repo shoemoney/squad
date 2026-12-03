@@ -265,12 +265,27 @@ fn direct_prd_entry_routes_case(human_review: bool) {
                 )))
                 .collect();
             let models = bindings.clone();
-            store.call(move|db| {
-                for binding in models.values() {
-                    db.execute("INSERT INTO catalog VALUES (?,?,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]',?)",rusqlite::params![binding.model.as_str(),context,chrono::Utc::now().to_rfc3339()])?;
-                }
-                Ok(())
-            }).unwrap();
+            store
+                .call(move |db| {
+                    let pricing = if budget == 1_000_000 {
+                        r#"{"prompt":"0.000005","completion":"0.000002"}"#
+                    } else {
+                        r#"{"prompt":"0.000001","completion":"0.000002"}"#
+                    };
+                    for binding in models.values() {
+                        db.execute(
+                            "INSERT INTO catalog VALUES (?,?,65536,?,'[]',?)",
+                            rusqlite::params![
+                                binding.model.as_str(),
+                                context,
+                                pricing,
+                                chrono::Utc::now().to_rfc3339()
+                            ],
+                        )?;
+                    }
+                    Ok(())
+                })
+                .unwrap();
             let mut router = super::Router::new(store, roster.clone(), bindings, budget).unwrap();
             router.engine_config = Some(config);
             let text = format!(
@@ -280,7 +295,22 @@ fn direct_prd_entry_routes_case(human_review: bool) {
                 } else {
                     ""
                 },
-                "Retain requirements and bound rollout. ".repeat(100)
+                // The budget case must exceed the likely forecast, not merely
+                // its hard worst case: a likely-affordable original is correctly
+                // admitted with a remaining-budget cap. At 31,200 goal bytes
+                // and $5/M synthetic input price, the blinded-input-bound
+                // contribution to the cold likely forecast exceeds $1.24 across
+                // 16 calls. This is not actual usage or a charge. The checked
+                // 8,192-byte summary with smaller stages remains affordable.
+                "Retain requirements and bound rollout. ".repeat(if budget == 1_000_000 {
+                    800
+                } else {
+                    100
+                })
+            );
+            assert!(
+                text.len() <= constants::MAX_MESSAGE_BYTES,
+                "direct PRD fixture must fit the native input limit"
             );
             let meta = parser::SubmissionMeta::default();
             let parsed = parse(
@@ -292,6 +322,21 @@ fn direct_prd_entry_routes_case(human_review: bool) {
                 },
             )
             .unwrap();
+            if budget == 1_000_000 {
+                let ParsedInput::BassAckwardsPrd { end_result, .. } = &parsed else {
+                    panic!("budget fixture must be a native PRD");
+                };
+                // Each of 16 planned calls includes the blinded goal bound
+                // (twice its JSON bytes). The cold likely forecast uses that
+                // bound / 4 at the fixture's $5/M input price, not actual tokens
+                // or charges; templates, schemas and output add to the forecast.
+                let input_only_lower_bound_micros =
+                    super::bounds::blinded(end_result).div_ceil(4) * 16 * 5;
+                assert!(
+                    input_only_lower_bound_micros > u64::try_from(budget).unwrap(),
+                    "the original must exceed the likely budget before refusal is asserted: lower_bound_micros={input_only_lower_bound_micros}, budget_micros={budget}"
+                );
+            }
             let input = UserMessageInput {
                 message_id: MessageId::new(),
                 text: Text::new(text).unwrap(),
@@ -318,6 +363,14 @@ fn direct_prd_entry_routes_case(human_review: bool) {
                     _ => None,
                 })
             {
+                assert!(
+                    matches!(&result, RequestResult::Rejected { .. }),
+                    "{route}/{context}/{budget} must exercise refusal; published plan likely={} reserved={} cap={} calls={}",
+                    plan.estimate.estimated_usd,
+                    plan.estimate.reserved_usd,
+                    plan.settings["remainingBudgetCapMicros"],
+                    plan.estimate.model_calls,
+                );
                 assert!(outcome.events.iter().any(|event| matches!(&event.content, EnvelopePayload::ContestPreflightResult(result) if result.plan_id == plan.plan_id && result.contest_id == plan.contest_id && result.status == PreflightStatus::Rejected)), "published refused PRD preflight must have its durable rejection");
                 let contest = plan.contest_id;
                 let plan_id = plan.plan_id;
@@ -414,7 +467,10 @@ fn direct_prd_entry_routes_case(human_review: bool) {
                     )
                     .unwrap()
                     .result;
-                let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote
+                let RequestResult::Internal(InternalResult::FollowupQuote {
+                    estimate,
+                    approval: Some(_),
+                }) = quote
                 else {
                     panic!("checked submission must quote: {quote:?}")
                 };
@@ -422,6 +478,12 @@ fn direct_prd_entry_routes_case(human_review: bool) {
                 checked.push((option.selected, source, estimate.reserved_usd));
             }
             if error.code == ErrorCode::DAILY_MAX_REACHED {
+                assert!(
+                    checked
+                        .iter()
+                        .any(|(selected, source, _)| *selected && source.summary),
+                    "the genuinely unaffordable original must retain an affordable selected summary"
+                );
                 assert!(
                     error.text.as_str().contains("requires up to $")
                         && error.text.as_str().contains("is available"),
@@ -668,7 +730,11 @@ fn free_budget_recovery_case(tiny_unused_seat: bool) {
             )
             .unwrap()
             .result;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(_),
+        }) = quote
+        else {
             panic!("enabled row {index} must quote: {quote:?}")
         };
         assert!(estimate.reserved_usd >= 0.);
@@ -686,7 +752,11 @@ fn free_budget_recovery_case(tiny_unused_seat: bool) {
         )
         .unwrap()
         .result;
-    let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+    let RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate,
+        approval: Some(_),
+    }) = quote
+    else {
         panic!("free source quote failed: {quote:?}")
     };
     assert_eq!(estimate.reserved_usd, 0.);
@@ -870,7 +940,11 @@ fn paid_prd_budget_recovery_checks_cheaper_room_spares_when_current_roster_has_t
             )
             .unwrap()
             .result;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(_),
+        }) = quote
+        else {
             panic!("enabled row {index} must quote: {quote:?}")
         };
         assert!(estimate.reserved_usd > 0. && estimate.reserved_usd <= estimate.remaining_usd);
@@ -1057,7 +1131,11 @@ fn context_recovery_prefers_larger_same_price_room_members_before_staging_alone(
             )
             .unwrap()
             .result;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(_),
+        }) = quote
+        else {
             panic!("checked contender must quote: {quote:?}")
         };
         assert!(estimate.reserved_usd <= estimate.remaining_usd);
