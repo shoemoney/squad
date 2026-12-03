@@ -47,6 +47,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Keep the chosen paid roster on Enter when the projected whole-chain worst case exceeds the limit; default to stage-by-stage quotes and leave class changes explicit.
+
 - Save validated credentials privately before model scans; keep settings intact and offer a working try-later, paid-consent or quit choice when no free model is usable, with explicit account-quota reset times.
 - Show numeric likely and maximum prices before every paid chain stage, including Patch and repaired rosters; include eligible automatic Patch replacements in its maximum.
 
