@@ -1,4 +1,4 @@
-# Integration state — 2026-12-03 19:13 UTC
+# Integration state — 2026-12-03 20:09 UTC
 
 ## Active checkpoint and push hold
 
@@ -47,16 +47,28 @@ Do not merge `docs/v1.0.0-readme` or recordings separately; they are folded into
 Merge only when the worker's final commit/report records its full green gate. Resolve conflicts by keeping each lane's intent; read diffs before snapshot regeneration. Fix small handed-off defects here and identify larger ones explicitly.
 
 - **`fix/v1.0.0-first-run-and-attack-recovery` — blocker:** coordinator-assigned follow-up for retained PRD trees/prompts, failed physical identity without usage, exact roster/judge repair, strict quote/wire authority, retry picker selection and stale review retirement. Partial `8c5017683` is explicitly not final-gated; keep real-session evidence separate from D-shaped offline reconstruction.
-- Live modes `242939d7a` is merged locally as `75132d8`: worker full gate passed on `b2807a215`, documentation-only changes followed. Parent repaired remaining Survey literal/reference rewriting and colonless Nancy stage labels: 160 focused passes, strict workspace all-target Clippy green on `c5ec4b0`; exact combined gate pending. This does not establish new real-model completion.
+- Live modes `242939d7a` is merged locally as `75132d8`: worker full gate passed on `b2807a215`, documentation-only changes followed. Parent repaired remaining Survey literal/reference rewriting and colonless Nancy stage labels: 160 focused passes, strict workspace all-target Clippy green on `c5ec4b0`; exact combined gate at `76a3d58` passes 3,900/0/17 plus four required scripts. This does not establish new real-model completion.
 - `feat/v1.0.0-session-rename-delete` — picker and CLI management; retain accounting and deletion tombstones.
 - **`test/v1.0.0-e2e-tui` again:** take only the owner's consolidated final table/branch. Never merge its slice branches independently.
 - `test/v1.0.0-e2e-mcp-data` round two — migration-index E2E-DATA-001 and gap closure.
 - `test/v1.0.0-e2e-inventory-cli` — provenance/assertion repairs plus two unsupported Windows rows marked N/A.
 - `test/v1.0.0-property-tests` — restore existing parser 256 / Unicode 128 default cases while honoring explicit overrides; retain domains/seeds/oracles.
-- Flake-hunt `02b9e90a8` is integrated locally as `41ff906`, with restored original total deadlines and bounded session-index locking. All 152 focused checks pass; exact combined gate pending. Worker green is beta-based `59ebbab86`; later `52d01395d` is not final-revalidated and is held.
+- Flake-hunt `02b9e90a8` is integrated locally as `41ff906`, with restored original total deadlines and bounded session-index locking. All 152 focused checks pass; exact combined gate at `76a3d58` passes 3,900/0/17 plus four required scripts. Worker green is beta-based `59ebbab86`; later `52d01395d` is not final-revalidated and is held.
 - `fix/v0.9.0-r10b-flow` — no exact final green receipt found yet.
 - `ci/v1.0.0-faster` — three actual full green runs required before early integration/push. Verify complete job/step inventory, not a report label.
 - Installer acceptance is integrated locally from the owner's main commit `9b334e4ac`, not its feature branch. Focus: 41 offline contracts / 18 native acceptance cases / one Rust README-installer contract pass, plus setup/Homebrew/ShellCheck. The original host-only run retains seven skips; a separate full matrix now passes 25/0/0, including clean Debian/Ubuntu/Fedora curl/wget installs and Alpine refusal.
+
+### New coordinator inputs (received during batch-six gate)
+
+- Merge main `17e5b92db` at the next batch boundary: stock Mac tar reads xz archives without an external xz command. Keep consolidated install documentation.
+- `fix/v1.0.0-tui-expected-failures` arrives **only through** consolidated `test/v1.0.0-e2e-tui`; never merge it directly.
+- `fix/v1.0.0-stock-machine` arrives via coordinator main merge; `fix/v1.0.0-stock-machine-demo` is trunk-based `scripts/demo/` only. Wait for their gates.
+- `chore/v1.0.0-release-mechanics`: stable-path rehearsal, notes/checklist and **`scripts/release/bump-version.sh`**. Use its verified bump tool for the final 1.0.0 bump.
+- MCP/data round **three** closes seven gaps and adds installed-binary mode. Take the final consolidated gated head.
+- `test/v1.0.0-live-modes-rerun`: real free-model 19-mode docs evidence; remaining failures return to the live-mode source lane before tagging.
+- `docs/ux-round-11`: fresh report-only review of `3d8b4ab8`.
+- All three E2E runners add `SQUAD_BIN=<installed binary>` for shipped-artifact checks. Historical beta artifact compatibility does not prove final 1.0 source coverage.
+- Hueb is available for development again (28 cores, 96 GB); retain host restore/resource rules.
 
 Leave `feat/v1.0.x-linux-arm64` for after 1.0.0.
 
@@ -88,12 +100,19 @@ A further local follow-up settles valid cost-only receipts independently of miss
 | `018808f97` | 3,810/1/17 | Reserved-money wording fixed in production by `51fe10bf4`; 104 focused passes |
 | `700cf9f9c` | 3,855/5/17 | Two README contracts and three human/full-export test assumptions repaired by `68ee08194`; six focused passes; no audit assertions removed |
 | **`3d8b4ab8b`** | **3,869/0/17; four scripts green** | Current pushed checkpoint; CI 47164382717 running |
+| **Local `76a3d58`** | **3,900/0/17; 424 targets; four required scripts green** | Live modes and bounded flake integration; remote still held at 3d |
 | Local `d45eed774` | 3,870/0/17; four scripts green | Includes charge preservation and main installer; unpublished while 3d CI runs |
 
 Prior completed CI 47141883961 on `2ba7d618`: Linux 3,806/1/17, Mac 3,804/1/15; both failed only the repaired reserved-money wording, all five setup/shell jobs green. It was allowed to finish. No cancelled run is a green receipt. The 17 ignores are 16 prior Linux ignores plus the newly introduced manual perf benchmark, not weakened existing tests.
 
 ## Final version, receipts and cleanup
 
-After all required inputs and evidence settle, bump seven root manifest strings and seven application lock entries to **1.0.0**; all seven crate manifests inherit the workspace version. Leave the independent no-panics audit tool's 0.1 version and historical proofs/media unchanged. Update current README/status/What's-new, docs, generated CLI/man/completions, assertions/snapshots, demo preflight version handling and a dated 2026-12-03 CHANGELOG section. Validate strict release notes/dist plan. Run the exact final gate and Linux/macOS CI on the actual final head before sending its hash; owner publishes/tags.
+After all required inputs and evidence settle, use the verified release-mechanics bump tool to update seven root manifest strings and seven application lock entries to **1.0.0**; all seven crate manifests inherit the workspace version. Leave the independent no-panics audit tool's 0.1 version and historical proofs/media unchanged. Update current README/status/What's-new, docs, generated CLI/man/completions, assertions/snapshots, demo preflight version handling and a dated 2026-12-03 CHANGELOG section. Validate strict release notes/dist plan. Run the exact final gate and Linux/macOS CI on the actual final head before sending its hash; owner publishes/tags.
 
 Logs: `/data/cache/targets/rc09/integration-logs`. Wiki checkpoint: `/data/cache/targets/rc09/wiki-checkpoint`, branch `docs/squad-v090-beta-integration`. Canonical `/data/wiki` has unrelated index/log conflicts: do not touch them. Archive immutable gzip receipts with explicit source/scope, update the compiled page/index/log, lint and push. Remove the clean wiki worktree properly before deleting the entire rc09 target after all release integration work finishes. Preserve the owner's filming artifacts outside that target.
+
+Batch-six extra lint scope: an accidental all-tracked-shell invocation includes
+historical docs/demo, media fixture and round-four capture helpers and exits 1
+(SC2086/SC2012/SC1091/SC2155/SC2164/SC2016/SC2015). The unchanged historical
+scripts remain explicit follow-up; the exact required CI shell glob passes under
+0.12.0. Both receipts are retained. This does not change the 3,900/0 Rust gate.
