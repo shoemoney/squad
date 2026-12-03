@@ -133,6 +133,13 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             .render(&mut page)
             .map_err(|_| "Cannot write manual page.")?;
         let page = String::from_utf8(page).map_err(|_| "Cannot encode manual page.")?;
+        let page = format!(
+            "{}\n",
+            page.lines()
+                .map(str::trim_end)
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
         emit(cli.json, cli.quiet, "man", &page)?;
         return Ok(0);
     }

@@ -401,7 +401,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--yes[Approve the proposed run without prompting]' \
-'--verbose[Print each usage update instead of combined call summaries]' \
+'--verbose[Print diagnostic event payloads and raw accounting updates]' \
 '--no-wait[Save the message and exit before replies finish (default\: wait for replies)]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
 '--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \

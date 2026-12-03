@@ -246,7 +246,7 @@ complete -c squad -n "__fish_squad_using_subcommand send" -l env-file -d 'Load t
 complete -c squad -n "__fish_squad_using_subcommand send" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l yes -d 'Approve the proposed run without prompting'
-complete -c squad -n "__fish_squad_using_subcommand send" -l verbose -d 'Print each usage update instead of combined call summaries'
+complete -c squad -n "__fish_squad_using_subcommand send" -l verbose -d 'Print diagnostic event payloads and raw accounting updates'
 complete -c squad -n "__fish_squad_using_subcommand send" -l no-wait -d 'Save the message and exit before replies finish (default: wait for replies)'
 complete -c squad -n "__fish_squad_using_subcommand send" -l json -d 'Emit versioned JSON for programs; never prompt'
 complete -c squad -n "__fish_squad_using_subcommand send" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'

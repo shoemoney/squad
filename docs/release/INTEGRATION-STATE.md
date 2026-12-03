@@ -35,7 +35,7 @@ Use the verified beta commit as the base. Gate after roughly three merges and CI
 
 - Merged provider-fit `43abae8c3` with security-preserving conflict repairs; `d33c15c7` plus module-name repair `8e6ade670`, 127 focused tests pass, formatting green.
 - Code review `d3506f40f` merged as `973c6628f`, retaining both appended test sets and replacement structured-output capability. Initial focused core gate 102 passed / one failed: stricter replay validation rejected the old speculative saved-source fixture. Fixture now seeds actual complete commits without weakening any pricing/history/material assertions; focused rerun passed all 196 tests.
-- CLI surface `932cbe244` merging third: safe JSON argument diagnostics omit arbitrary values, retaining known suggestions and command-specific help. Generated help/manual/completion assets need checked reconciliation.
+- CLI surface `932cbe244` merging third: safe JSON argument diagnostics omit arbitrary values, retaining known suggestions and command-specific help. All 52 focused CLI/help/doctor/config/release tests pass. Generated help/manual/completions preserve actual verbose semantics, with reviewed snapshot and roff whitespace repairs. Build metadata revision watches are narrowed to this checkout; cache probe follows.
 - `perf/v1.0.0`
 - `test/v1.0.0-newcomer`
 - The rest of `docs/v0.9.0-demo-walkthrough`
@@ -86,4 +86,4 @@ Latest future-lane rechecks: faster CI `36a28a22a` still lacks three green runs;
 
 ## Release runner reservation
 
-Owner cancelled stable preparation CI `47128276822` deliberately to free the macOS release runner; this is not a failed candidate. Until Release `47128787698` finishes both `build-local-artifacts` jobs, do not start CI or push a stable ref that auto-triggers it. Continue local integration and gates. Re-trigger stable CI after those two jobs finish. Beta ref stays frozen; owner merges it to main after publication.
+Owner cancelled stable preparation CI `47128276822` deliberately to free the macOS release runner; this is not a failed candidate. Both `build-local-artifacts` jobs in Release `47128787698` are now green (checked 14:51 UTC), so the CI hold is lifted. Continue local integration and gates. Re-trigger stable CI after those two jobs finish. Beta ref stays frozen; owner merges it to main after publication.

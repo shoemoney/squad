@@ -514,7 +514,7 @@ Options:
       --expert
           Use compact decision menus (default: saved preference)
       --verbose
-          Print each usage update instead of combined call summaries
+          Print diagnostic event payloads and raw accounting updates
       --guided
           Show guided decision menus (default: saved preference)
       --no-wait
