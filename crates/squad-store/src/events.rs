@@ -10,17 +10,12 @@ pub fn by_id(db: &Connection, id: EventId) -> Result<Option<CommittedEnvelope>> 
         .optional()?;
     seq.map(|seq| at(db, seq)).transpose()
 }
-pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
-    let value = db.query_row("SELECT json_object('version',version,'id',id,'roomId',room_id,'correlationId',correlation_id,'sender',sender,'recipients',json(recipients),'createdAt',created_at,'seq',CAST(seq AS TEXT),'acceptedAt',accepted_at,'commitIndex',commit_index,'commitSize',commit_size,'kind',kind,'payload',json(payload)) FROM events WHERE seq=?", [seq], |row| row.get::<_, String>(0))?;
-    let mut value: serde_json::Value = decode(value)?;
-    let cause: Option<String> =
-        db.query_row("SELECT causation_id FROM events WHERE seq=?", [seq], |r| {
-            r.get(0)
-        })?;
-    if let Some(cause) = cause {
-        value["causationId"] = cause.into();
-    }
-    let event: CommittedEnvelope = serde_json::from_value(value)?;
+// Keep the complete envelope in the range query: replay must not prepare two
+// additional statements or build an intermediate JSON tree for every event.
+const EVENT_JSON: &str = "json_object('version',version,'id',id,'roomId',room_id,'correlationId',correlation_id,'causationId',causation_id,'sender',sender,'recipients',json(recipients),'createdAt',created_at,'seq',CAST(seq AS TEXT),'acceptedAt',accepted_at,'commitIndex',commit_index,'commitSize',commit_size,'kind',kind,'payload',json(payload))";
+
+fn decode_event(value: String) -> Result<CommittedEnvelope> {
+    let event: CommittedEnvelope = decode(value)?;
     commit_end(
         event.commit.seq.get(),
         event.commit.commit_index,
@@ -28,6 +23,26 @@ pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
     )?;
     Ok(event)
 }
+
+pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
+    let value = db.query_row(
+        &format!("SELECT {EVENT_JSON} FROM events WHERE seq=?"),
+        [seq],
+        |row| row.get::<_, String>(0),
+    )?;
+    decode_event(value)
+}
+
+fn range(db: &Connection, start: i64, end: i64) -> Result<Vec<CommittedEnvelope>> {
+    let mut statement = db.prepare(&format!(
+        "SELECT {EVENT_JSON} FROM events WHERE seq BETWEEN ? AND ? ORDER BY seq"
+    ))?;
+    statement
+        .query_map(params![start, end], |row| row.get::<_, String>(0))?
+        .map(|row| decode_event(row?))
+        .collect()
+}
+
 pub fn page(
     db: &Connection,
     after: Option<Cursor>,
@@ -79,12 +94,7 @@ pub fn page(
     let Some(start) = start else {
         return Ok(Vec::new());
     };
-    let mut statement =
-        db.prepare("SELECT seq FROM events WHERE seq BETWEEN ? AND ? ORDER BY seq")?;
-    statement
-        .query_map(params![start, end], |r| r.get::<_, i64>(0))?
-        .map(|seq| at(db, seq?))
-        .collect()
+    range(db, start, end)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,11 +220,7 @@ pub fn before(
         [end],
         |r| r.get(0),
     )?;
-    let mut query = db.prepare("SELECT seq FROM events WHERE seq BETWEEN ? AND ? ORDER BY seq")?;
-    query
-        .query_map(params![start, last], |r| r.get::<_, i64>(0))?
-        .map(|r| at(db, r?))
-        .collect()
+    range(db, start, last)
 }
 
 /// Tracks only the last complete durable group. Ephemeral items never advance it.

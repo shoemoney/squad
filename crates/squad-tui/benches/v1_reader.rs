@@ -8,9 +8,9 @@ use std::time::{Duration, Instant};
 fn main() {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
     app.guided.screen = None;
-    let source = (0..5000)
+    let source = (0..1250)
         .map(|i| {
-            format!("## Section {i}\n\nA **bounded** queue preserves evidence and ordering.\n\n")
+            format!("## Section {i}\n\nA **bounded** queue preserves evidence and ordering. A worker keeps the original request, records its progress, and retries failed work while preserving accepted results and a clear explanation of every decision.\n\n")
         })
         .collect::<String>();
     app.now_what.result = Some(ResultPlan {

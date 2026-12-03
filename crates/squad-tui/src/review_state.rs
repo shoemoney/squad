@@ -195,3 +195,32 @@ mod tests {
         assert_eq!(snapshot(&app)["help"]["filter_length"], 14);
     }
 }
+
+/// Optional completed-frame timings for the offline release measurement driver.
+/// Compiled out of ordinary builds; no content or typed input is recorded.
+pub fn frame(draws: u64, elapsed: std::time::Duration) {
+    #[cfg(feature = "review-state")]
+    {
+        static FRAMES: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
+        let file = FRAMES.get_or_init(|| {
+            let path = std::env::var_os("SQUAD_REVIEW_FRAMES")?;
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .ok()
+                .map(Mutex::new)
+        });
+        if let Some(file) = file
+            && let Ok(mut file) = file.lock()
+        {
+            let _ = writeln!(
+                file,
+                "{{\"draw\":{draws},\"elapsed_us\":{}}}",
+                elapsed.as_micros()
+            );
+        }
+    }
+    #[cfg(not(feature = "review-state"))]
+    let _ = (draws, elapsed);
+}

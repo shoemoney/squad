@@ -369,6 +369,7 @@ where
                     }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
                     app.draws += 1; app.dirty = false; input_pending = false; input_batch = 0; effect_at = None; last_draw = Some(app.now());
+                    crate::review_state::frame(app.draws, started.elapsed());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
                 },
                 signal = &mut exit_signal, if signalled.is_none() => { signalled = Some(signal); app.quit = true; },

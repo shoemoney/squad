@@ -1,0 +1,897 @@
+Analysis of sampling v1_reader-bb43b64d5049afbb (pid 23649) every 1 millisecond
+Process:         v1_reader-bb43b64d5049afbb [23649]
+Path:            /Users/USER/*/v1_reader-bb43b64d5049afbb
+Load Address:    0x1040fc000
+Identifier:      v1_reader-bb43b64d5049afbb
+Version:         0
+Code Type:       ARM64
+Platform:        macOS
+Parent Process:  Python [23644]
+Target Type:     live task
+
+Date/Time:       2026-12-02 22:36:20.864 -0600
+Launch Time:     2026-12-02 22:36:20.818 -0600
+OS Version:      macOS 27.2.1 (26B131)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+
+Physical footprint:         9.8M
+Physical footprint (peak):  9.8M
+Idle exit:                  untracked
+----
+
+Call graph:
+    3838 Thread_6942778   DispatchQueue_1: com.apple.main-thread  (serial)
+      3838 start  (in dyld) + 6652  [0x199fb0d7c]
+        3838 main  (in v1_reader-bb43b64d5049afbb) + 52  [0x104120e90]
+          3838 _RNvNtCs37W43jpYuZ6_3std2rt19lang_start_internal  (in v1_reader-bb43b64d5049afbb) + 952  [0x104bf94e0]
+            3838 _RNCINvNtCs37W43jpYuZ6_3std2rt10lang_startuE0CsIOh3E9649C_9v1_reader  (in v1_reader-bb43b64d5049afbb) + 16  [0x1041217ac]
+              3838 _RINvNtNtCs37W43jpYuZ6_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECsIOh3E9649C_9v1_reader  (in v1_reader-bb43b64d5049afbb) + 12  [0x104121284]
+                3820 _RNvCsIOh3E9649C_9v1_reader4main  (in v1_reader-bb43b64d5049afbb) + 2300  [0x104120774]
+                + 3819 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui6render  (in v1_reader-bb43b64d5049afbb) + 80  [0x1044af5dc]
+                + ! 3704 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 39932  [0x1044ad1fc]
+                + ! : 3616 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer6update  (in v1_reader-bb43b64d5049afbb) + 2000  [0x10418a518]
+                + ! : | 3616 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown12layout_block  (in v1_reader-bb43b64d5049afbb) + 176  [0x10418c8f8]
+                + ! : |   1126 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1152  [0x104194544]
+                + ! : |   + 1055 _RNvXs2_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_9GraphemesNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 1700,1588,...  [0x1041a30a4,0x1041a3034,...]
+                + ! : |   + 71 _RNvXs2_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_9GraphemesNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 940  [0x1041a2dac]
+                + ! : |   +   71 _RNvMs4_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_14GraphemeCursor17grapheme_category  (in v1_reader-bb43b64d5049afbb) + 368,0,...  [0x104bdb1b0,0x104bdb040,...]
+                + ! : |   1037 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 4848,3496,...  [0x1041953b4,0x104194e6c,...]
+                + ! : |   856 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1220  [0x104194588]
+                + ! : |   + 515 _RNvXs5_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBoundsNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 2020,580,...  [0x1041a4674,0x1041a40d4,...]
+                + ! : |   + 293 _RNvXs5_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBoundsNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 1924  [0x1041a4614]
+                + ! : |   + ! 293 _RNvNtNtCsFAOGe9O6Az_20unicode_segmentation6tables4word13word_category  (in v1_reader-bb43b64d5049afbb) + 172,188,...  [0x104bdb7cc,0x104bdb7dc,...]
+                + ! : |   + 29 _RNvXs5_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBoundsNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 2268  [0x1041a476c]
+                + ! : |   + ! 29 _RNvNtNtCsFAOGe9O6Az_20unicode_segmentation6tables4word13word_category  (in v1_reader-bb43b64d5049afbb) + 172,76,...  [0x104bdb7cc,0x104bdb76c,...]
+                + ! : |   + 10 _RNvXs5_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBoundsNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 1496  [0x1041a4468]
+                + ! : |   + ! 6 _RNvMs7_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBounds12get_next_cat  (in v1_reader-bb43b64d5049afbb) + 380  [0x104188b88]
+                + ! : |   + ! : 6 _RNvNtNtCsFAOGe9O6Az_20unicode_segmentation6tables4word13word_category  (in v1_reader-bb43b64d5049afbb) + 172,0,...  [0x104bdb7cc,0x104bdb720,...]
+                + ! : |   + ! 4 _RNvMs7_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBounds12get_next_cat  (in v1_reader-bb43b64d5049afbb) + 384,92,...  [0x104188b8c,0x104188a68,...]
+                + ! : |   + 4 _RNvXs5_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBoundsNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 120  [0x1041a3f08]
+                + ! : |   + ! 4 _RNvNtNtCsFAOGe9O6Az_20unicode_segmentation6tables4word13word_category  (in v1_reader-bb43b64d5049afbb) + 172,292  [0x104bdb7cc,0x104bdb844]
+                + ! : |   + 3 _RNvXs5_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBoundsNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 256  [0x1041a3f90]
+                + ! : |   + ! 3 _RNvNtNtCsFAOGe9O6Az_20unicode_segmentation6tables4word13word_category  (in v1_reader-bb43b64d5049afbb) + 172,176,...  [0x104bdb7cc,0x104bdb7d0,...]
+                + ! : |   + 2 _RNvNtNtCsFAOGe9O6Az_20unicode_segmentation6tables4word13word_category  (in v1_reader-bb43b64d5049afbb) + 296  [0x104bdb848]
+                + ! : |   159 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 7724  [0x104195ef0]
+                + ! : |   + 147 _RINvNvMs5_NtCsaRwDh9w30GV_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 108  [0x104c209c8]
+                + ! : |   + ! 143 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 92  [0x104c212b4]
+                + ! : |   + ! : 96 _realloc  (in libsystem_malloc.dylib) + 456  [0x19b9b15c4]
+                + ! : |   + ! : | 89 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 148  [0x19b9b0d98]
+                + ! : |   + ! : | + 25 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 996  [0x19b9a1734]
+                + ! : |   + ! : | + ! 25 _platform_memmove  (in libsystem_platform.dylib) + 24,420,...  [0x19f04dd78,0x19f04df04,...]
+                + ! : |   + ! : | + 25 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 856,876,...  [0x19b9a16a8,0x19b9a16bc,...]
+                + ! : |   + ! : | + 15 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 896  [0x19b9a16d0]
+                + ! : |   + ! : | + ! 15 _xzm_malloc  (in libsystem_malloc.dylib) + 312,108,...  [0x19b9a42c0,0x19b9a41f4,...]
+                + ! : |   + ! : | + 14 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 1028  [0x19b9a1754]
+                + ! : |   + ! : | + ! 14 _xzm_free  (in libsystem_malloc.dylib) + 720,28,...  [0x19b9a8c04,0x19b9a8950,...]
+                + ! : |   + ! : | + 7 xzm_malloc_zone_realloc  (in libsystem_malloc.dylib) + 0  [0x19b9a09a8]
+                + ! : |   + ! : | + 3 default_zone_realloc  (in libsystem_malloc.dylib) + 0  [0x19b974d34]
+                + ! : |   + ! : | 5 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 44,140,...  [0x19b9b0d30,0x19b9b0d90,...]
+                + ! : |   + ! : | 2 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 1036  [0x19b9a175c]
+                + ! : |   + ! : 23 _realloc  (in libsystem_malloc.dylib) + 252  [0x19b9b14f8]
+                + ! : |   + ! : | 23 xzm_malloc_zone_size  (in libsystem_malloc.dylib) + 48,580,...  [0x19b9a0564,0x19b9a0778,...]
+                + ! : |   + ! : 18 _realloc  (in libsystem_malloc.dylib) + 96,232,...  [0x19b9b145c,0x19b9b14e4,...]
+                + ! : |   + ! : 3 _RNvCseezLBI7Bd6S_7___rustc13___rdl_realloc  (in v1_reader-bb43b64d5049afbb) + 0  [0x104be7a60]
+                + ! : |   + ! : 2 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 212  [0x19b9b0dd8]
+                + ! : |   + ! : 1 DYLD-STUB$$realloc  (in v1_reader-bb43b64d5049afbb) + 4  [0x104c4d70c]
+                + ! : |   + ! 3 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 36,44,...  [0x104c2127c,0x104c21284,...]
+                + ! : |   + ! 1 _realloc  (in libsystem_malloc.dylib) + 504  [0x19b9b15f4]
+                + ! : |   + 11 _RINvNvMs5_NtCsaRwDh9w30GV_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 96,8,...  [0x104c209bc,0x104c20964,...]
+                + ! : |   + 1 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 168  [0x104c21300]
+                + ! : |   91 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 7608  [0x104195e7c]
+                + ! : |   + 65 _platform_memmove  (in libsystem_platform.dylib) + 460,12,...  [0x19f04df2c,0x19f04dd6c,...]
+                + ! : |   + 26 DYLD-STUB$$memcpy  (in v1_reader-bb43b64d5049afbb) + 4  [0x104c4d508]
+                + ! : |   88 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1652  [0x104194738]
+                + ! : |   + 79 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1652  [0x104194738]
+                + ! : |   + ! 79 _RNvNtCscGJo5hjk9Q7_9squad_tui4text13display_width  (in v1_reader-bb43b64d5049afbb) + 1472,672,...  [0x1045173b8,0x104517098,...]
+                + ! : |   + 9 _RNvNtCscGJo5hjk9Q7_9squad_tui4text13display_width  (in v1_reader-bb43b64d5049afbb) + 1528,32,...  [0x1045173f0,0x104516e18,...]
+                + ! : |   67 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1780  [0x1041947b8]
+                + ! : |   + 67 _RNvNtNtCsk48DxYEM99b_4core5slice6memchr14memchr_aligned  (in v1_reader-bb43b64d5049afbb) + 64,184,...  [0x104c16a2c,0x104c16aa4,...]
+                + ! : |   45 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 356  [0x104194228]
+                + ! : |   + 39 _RINvNvMs5_NtCsaRwDh9w30GV_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 108  [0x104c209c8]
+                + ! : |   + ! 36 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 92  [0x104c212b4]
+                + ! : |   + ! : 27 _realloc  (in libsystem_malloc.dylib) + 252  [0x19b9b14f8]
+                + ! : |   + ! : | 27 xzm_malloc_zone_size  (in libsystem_malloc.dylib) + 468,460,...  [0x19b9a0708,0x19b9a0700,...]
+                + ! : |   + ! : 6 _realloc  (in libsystem_malloc.dylib) + 456  [0x19b9b15c4]
+                + ! : |   + ! : | 3 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 148  [0x19b9b0d98]
+                + ! : |   + ! : | + 1 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 896  [0x19b9a16d0]
+                + ! : |   + ! : | + ! 1 _xzm_malloc  (in libsystem_malloc.dylib) + 208  [0x19b9a4258]
+                + ! : |   + ! : | + 1 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 1248  [0x19b9a1830]
+                + ! : |   + ! : | + 1 xzm_malloc_zone_realloc  (in libsystem_malloc.dylib) + 4  [0x19b9a09ac]
+                + ! : |   + ! : | 3 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 44,140  [0x19b9b0d30,0x19b9b0d90]
+                + ! : |   + ! : 2 _realloc  (in libsystem_malloc.dylib) + 48  [0x19b9b142c]
+                + ! : |   + ! : 1 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 212  [0x19b9b0dd8]
+                + ! : |   + ! 3 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 40,64,...  [0x104c21280,0x104c21298,...]
+                + ! : |   + 6 _RINvNvMs5_NtCsaRwDh9w30GV_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 8,32,...  [0x104c20964,0x104c2097c,...]
+                + ! : |   25 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 3612  [0x104194ee0]
+                + ! : |   + 11 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 184  [0x104196344]
+                + ! : |   + ! 6 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 124  [0x104435d1c]
+                + ! : |   + ! : 3 _malloc_zone_malloc  (in libsystem_malloc.dylib) + 12,100  [0x19b9b0768,0x19b9b07c0]
+                + ! : |   + ! : 2 _xzm_malloc_tc  (in libsystem_malloc.dylib) + 276  [0x19b9abd08]
+                + ! : |   + ! : 1 malloc  (in libsystem_malloc.dylib) + 0  [0x19b971ce8]
+                + ! : |   + ! 3 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 176  [0x104435d50]
+                + ! : |   + ! : 3 DYLD-STUB$$memcpy  (in v1_reader-bb43b64d5049afbb) + 4  [0x104c4d508]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 212  [0x104435d74]
+                + ! : |   + ! : 1 _platform_memmove  (in libsystem_platform.dylib) + 0  [0x19f04dd60]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 224  [0x104435d80]
+                + ! : |   + 6 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 216  [0x104196364]
+                + ! : |   + ! 5 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanE8grow_oneBS_  (in v1_reader-bb43b64d5049afbb) + 60  [0x104c465bc]
+                + ! : |   + ! : 5 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsgaTH29FwuTk_12ratatui_core  (in v1_reader-bb43b64d5049afbb) + 92  [0x104c46648]
+                + ! : |   + ! :   5 _realloc  (in libsystem_malloc.dylib) + 456  [0x19b9b15c4]
+                + ! : |   + ! :     4 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 148  [0x19b9b0d98]
+                + ! : |   + ! :     | 3 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 896  [0x19b9a16d0]
+                + ! : |   + ! :     | + 1 _xzm_xzone_malloc_freelist_outlined  (in libsystem_malloc.dylib) + 324  [0x19b9a6318]
+                + ! : |   + ! :     | + ! 1 _xzm_xzone_malloc_from_freelist_chunk  (in libsystem_malloc.dylib) + 684  [0x19b9a696c]
+                + ! : |   + ! :     | + 1 _xzm_xzone_malloc_freelist_outlined  (in libsystem_malloc.dylib) + 572  [0x19b9a6410]
+                + ! : |   + ! :     | + 1 _xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib) + 104  [0x19b9a4cd4]
+                + ! : |   + ! :     | 1 xzm_malloc_zone_realloc  (in libsystem_malloc.dylib) + 0  [0x19b9a09a8]
+                + ! : |   + ! :     1 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 1048  [0x19b9a1768]
+                + ! : |   + ! 1 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsgaTH29FwuTk_12ratatui_core  (in v1_reader-bb43b64d5049afbb) + 168  [0x104c46694]
+                + ! : |   + 3 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 124  [0x104196308]
+                + ! : |   + ! 3 _platform_memmove  (in libsystem_platform.dylib) + 0,436,...  [0x19f04dd60,0x19f04df14,...]
+                + ! : |   + 2 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 64  [0x1041962cc]
+                + ! : |   + ! 2 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 176  [0x104435d50]
+                + ! : |   + !   2 _platform_memmove  (in libsystem_platform.dylib) + 0,460  [0x19f04dd60,0x19f04df2c]
+                + ! : |   + 2 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 40,156  [0x1041962b4,0x104196328]
+                + ! : |   + 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 280  [0x104435db8]
+                + ! : |   15 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1820  [0x1041947e0]
+                + ! : |   + 8 _xzm_malloc_tc  (in libsystem_malloc.dylib) + 92,276,...  [0x19b9abc50,0x19b9abd08,...]
+                + ! : |   + 5 _malloc_zone_malloc  (in libsystem_malloc.dylib) + 80,100,...  [0x19b9b07ac,0x19b9b07c0,...]
+                + ! : |   + 1 DYLD-STUB$$malloc  (in v1_reader-bb43b64d5049afbb) + 4  [0x104c4d4f0]
+                + ! : |   + 1 malloc  (in libsystem_malloc.dylib) + 0  [0x19b971ce8]
+                + ! : |   15 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 4944  [0x104195414]
+                + ! : |   + 7 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 216  [0x104196364]
+                + ! : |   + ! 5 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanE8grow_oneBS_  (in v1_reader-bb43b64d5049afbb) + 60  [0x104c465bc]
+                + ! : |   + ! : 5 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsgaTH29FwuTk_12ratatui_core  (in v1_reader-bb43b64d5049afbb) + 92  [0x104c46648]
+                + ! : |   + ! :   5 _realloc  (in libsystem_malloc.dylib) + 456  [0x19b9b15c4]
+                + ! : |   + ! :     5 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 148  [0x19b9b0d98]
+                + ! : |   + ! :       2 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 896  [0x19b9a16d0]
+                + ! : |   + ! :       | 1 _xzm_malloc  (in libsystem_malloc.dylib) + 456  [0x19b9a4350]
+                + ! : |   + ! :       | 1 _xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib) + 452  [0x19b9a4e30]
+                + ! : |   + ! :       2 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 748,904  [0x19b9a163c,0x19b9a16d8]
+                + ! : |   + ! :       1 xzm_malloc_zone_realloc  (in libsystem_malloc.dylib) + 0  [0x19b9a09a8]
+                + ! : |   + ! 2 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanE8grow_oneBS_  (in v1_reader-bb43b64d5049afbb) + 60  [0x104c465bc]
+                + ! : |   + 4 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 64  [0x1041962cc]
+                + ! : |   + ! 2 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 0,104  [0x104435ca0,0x104435d08]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 124  [0x104435d1c]
+                + ! : |   + ! : 1 _xzm_malloc_tc  (in libsystem_malloc.dylib) + 116  [0x19b9abc68]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 212  [0x104435d74]
+                + ! : |   + !   1 _platform_memmove  (in libsystem_platform.dylib) + 436  [0x19f04df14]
+                + ! : |   + 3 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 184  [0x104196344]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 108  [0x104435d0c]
+                + ! : |   + ! : 1 _RNvCseezLBI7Bd6S_7___rustc35___rust_no_alloc_shim_is_unstable_v2  (in v1_reader-bb43b64d5049afbb) + 0  [0x10412392c]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 124  [0x104435d1c]
+                + ! : |   + ! : 1 _malloc_zone_malloc  (in libsystem_malloc.dylib) + 12  [0x19b9b0768]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 96  [0x104435d00]
+                + ! : |   + 1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 40  [0x1041962b4]
+                + ! : |   15 _RNvXs2_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_9GraphemesNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 3120,3112  [0x1041a3630,0x1041a3628]
+                + ! : |   14 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 6440  [0x1041959ec]
+                + ! : |   + 8 _xzm_malloc_tc  (in libsystem_malloc.dylib) + 276,192,...  [0x19b9abd08,0x19b9abcb4,...]
+                + ! : |   + 6 _malloc_zone_malloc  (in libsystem_malloc.dylib) + 100,12,...  [0x19b9b07c0,0x19b9b0768,...]
+                + ! : |   12 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 6512  [0x104195a34]
+                + ! : |   + 11 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanE8grow_oneBS_  (in v1_reader-bb43b64d5049afbb) + 60  [0x104c465bc]
+                + ! : |   + ! 9 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsgaTH29FwuTk_12ratatui_core  (in v1_reader-bb43b64d5049afbb) + 120  [0x104c46664]
+                + ! : |   + ! : 8 _xzm_malloc_tc  (in libsystem_malloc.dylib) + 276,92,...  [0x19b9abd08,0x19b9abc50,...]
+                + ! : |   + ! : 1 _malloc_zone_malloc  (in libsystem_malloc.dylib) + 100  [0x19b9b07c0]
+                + ! : |   + ! 2 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsgaTH29FwuTk_12ratatui_core  (in v1_reader-bb43b64d5049afbb) + 36,64  [0x104c46610,0x104c4662c]
+                + ! : |   + 1 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanE8grow_oneBS_  (in v1_reader-bb43b64d5049afbb) + 0  [0x104c46580]
+                + ! : |   12 _RNvXs5_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBoundsNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 3352  [0x1041a4ba8]
+                + ! : |   11 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 3560  [0x104194eac]
+                + ! : |   + 8 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown15trim_delimiters  (in v1_reader-bb43b64d5049afbb) + 196  [0x1041903b8]
+                + ! : |   + ! 6 _RNvMs4_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_14GraphemeCursor13prev_boundary  (in v1_reader-bb43b64d5049afbb) + 36,332,...  [0x104bda4e4,0x104bda60c,...]
+                + ! : |   + ! 2 _RNvMs4_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_14GraphemeCursor13prev_boundary  (in v1_reader-bb43b64d5049afbb) + 1176  [0x104bda958]
+                + ! : |   + !   2 _RNvMs4_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_14GraphemeCursor17grapheme_category  (in v1_reader-bb43b64d5049afbb) + 368  [0x104bdb1b0]
+                + ! : |   + 3 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown15trim_delimiters  (in v1_reader-bb43b64d5049afbb) + 104,204,...  [0x10419035c,0x1041903c0,...]
+                + ! : |   8 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 7880  [0x104195f8c]
+                + ! : |   + 4 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 184  [0x104196344]
+                + ! : |   + ! 3 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 124  [0x104435d1c]
+                + ! : |   + ! : 2 _xzm_malloc_tc  (in libsystem_malloc.dylib) + 92,192  [0x19b9abc50,0x19b9abcb4]
+                + ! : |   + ! : 1 _malloc_zone_malloc  (in libsystem_malloc.dylib) + 100  [0x19b9b07c0]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 108  [0x104435d0c]
+                + ! : |   + 3 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 64  [0x1041962cc]
+                + ! : |   + ! 2 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 124  [0x104435d1c]
+                + ! : |   + ! : 1 _malloc_zone_malloc  (in libsystem_malloc.dylib) + 100  [0x19b9b07c0]
+                + ! : |   + ! : 1 _xzm_malloc_tc  (in libsystem_malloc.dylib) + 192  [0x19b9abcb4]
+                + ! : |   + ! 1 _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 212  [0x104435d74]
+                + ! : |   + !   1 DYLD-STUB$$memcpy  (in v1_reader-bb43b64d5049afbb) + 4  [0x104c4d508]
+                + ! : |   + 1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown6padded  (in v1_reader-bb43b64d5049afbb) + 232  [0x104196374]
+                + ! : |   4 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1872  [0x104194814]
+                + ! : |   + 2 _free  (in libsystem_malloc.dylib) + 0  [0x19b9b137c]
+                + ! : |   + 1 _xzm_free_tc  (in libsystem_malloc.dylib) + 104  [0x19b9adb44]
+                + ! : |   + 1 free  (in libsystem_malloc.dylib) + 0  [0x19b9726f0]
+                + ! : |   3 _RINvNvMs5_NtCsaRwDh9w30GV_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 128  [0x104c209dc]
+                + ! : |   3 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1840  [0x1041947f4]
+                + ! : |   + 3 _platform_memmove  (in libsystem_platform.dylib) + 436  [0x19f04df14]
+                + ! : |   2 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 504  [0x1041942bc]
+                + ! : |   + 2 _RINvYINtNtNtCsk48DxYEM99b_4core3str4iter5SplitNtB8_12IsWhitespaceENtNtNtNtBa_4iter6traits8iterator8Iterator8try_folduNCINvNvB12_4find5checkReQNtB8_10IsNotEmptyE0INtNtNtBa_3ops12control_flow11ControlFlowB2d_EECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 64,256  [0x10416f420,0x10416f4e0]
+                + ! : |   2 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 4892  [0x1041953e0]
+                + ! : |   + 2 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown15trim_delimiters  (in v1_reader-bb43b64d5049afbb) + 196  [0x1041903b8]
+                + ! : |   +   2 _RNvMs4_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_14GraphemeCursor13prev_boundary  (in v1_reader-bb43b64d5049afbb) + 1280  [0x104bda9c0]
+                + ! : |   1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 388  [0x104194248]
+                + ! : |   + 1 _platform_memmove  (in libsystem_platform.dylib) + 188  [0x19f04de1c]
+                + ! : |   1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 464  [0x104194294]
+                + ! : |   + 1 _RINvMNtCsk48DxYEM99b_4core3stre18trim_start_matchesNvMNtNtB5_4char7methodsc13is_whitespaceECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 76  [0x1044f9408]
+                + ! : |   1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1808  [0x1041947d4]
+                + ! : |   + 1 _RNvCseezLBI7Bd6S_7___rustc35___rust_no_alloc_shim_is_unstable_v2  (in v1_reader-bb43b64d5049afbb) + 0  [0x10412392c]
+                + ! : |   1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 1852  [0x104194800]
+                + ! : |   + 1 _RNvNtCscGJo5hjk9Q7_9squad_tui4text13display_width  (in v1_reader-bb43b64d5049afbb) + 8  [0x104516e00]
+                + ! : |   1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 3636  [0x104194ef8]
+                + ! : |   + 1 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineE8grow_oneBS_  (in v1_reader-bb43b64d5049afbb) + 60  [0x104c46558]
+                + ! : |   +   1 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsgaTH29FwuTk_12ratatui_core  (in v1_reader-bb43b64d5049afbb) + 120  [0x104c46664]
+                + ! : |   +     1 _xzm_xzone_thread_cache_fill_and_malloc  (in libsystem_malloc.dylib) + 48  [0x19b9a4bec]
+                + ! : |   1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb) + 4968  [0x10419542c]
+                + ! : |     1 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineE8grow_oneBS_  (in v1_reader-bb43b64d5049afbb) + 44  [0x104c46548]
+                + ! : 58 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer6update  (in v1_reader-bb43b64d5049afbb) + 2092  [0x10418a574]
+                + ! : | 43 _xzm_free_tc  (in libsystem_malloc.dylib) + 308,32,...  [0x19b9adc10,0x19b9adafc,...]
+                + ! : | 11 _free  (in libsystem_malloc.dylib) + 44,96,...  [0x19b9b13a8,0x19b9b13dc,...]
+                + ! : | 3 _RNvCseezLBI7Bd6S_7___rustc13___rdl_dealloc  (in v1_reader-bb43b64d5049afbb) + 0  [0x104be7a5c]
+                + ! : | 1 DYLD-STUB$$free  (in v1_reader-bb43b64d5049afbb) + 4  [0x104c4d46c]
+                + ! : 14 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer6update  (in v1_reader-bb43b64d5049afbb) + 2124  [0x10418a594]
+                + ! : | 10 _xzm_free_tc  (in libsystem_malloc.dylib) + 32,176,...  [0x19b9adafc,0x19b9adb8c,...]
+                + ! : | 2 __xzm_xzone_free_to_freelist_chunk  (in libsystem_malloc.dylib) + 220,372  [0x19b9a9994,0x19b9a9a2c]
+                + ! : | 2 _free  (in libsystem_malloc.dylib) + 12,36  [0x19b9b1388,0x19b9b13a0]
+                + ! : 6 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer6update  (in v1_reader-bb43b64d5049afbb) + 2156  [0x10418a5b4]
+                + ! : | 2 _free  (in libsystem_malloc.dylib) + 0,104  [0x19b9b137c,0x19b9b13e4]
+                + ! : | 2 _xzm_free_tc  (in libsystem_malloc.dylib) + 0,308  [0x19b9adadc,0x19b9adc10]
+                + ! : | 1 _RNvCseezLBI7Bd6S_7___rustc14___rust_dealloc  (in v1_reader-bb43b64d5049afbb) + 0  [0x104123920]
+                + ! : | 1 __xzm_xzone_free_to_freelist_chunk  (in libsystem_malloc.dylib) + 576  [0x19b9a9af8]
+                + ! : 4 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer6update  (in v1_reader-bb43b64d5049afbb) + 1948,2020,...  [0x10418a4e4,0x10418a52c,...]
+                + ! : 3 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer6update  (in v1_reader-bb43b64d5049afbb) + 92  [0x104189da4]
+                + ! : | 3 _platform_memcmp  (in libsystem_platform.dylib) + 48,56  [0x19f04b1a0,0x19f04b1a8]
+                + ! : 2 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer6update  (in v1_reader-bb43b64d5049afbb) + 2412  [0x10418a6b4]
+                + ! : | 2 _platform_memcmp  (in libsystem_platform.dylib) + 48  [0x19f04b1a0]
+                + ! : 1 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer6update  (in v1_reader-bb43b64d5049afbb) + 532  [0x104189f5c]
+                + ! :   1 _platform_memcmp  (in libsystem_platform.dylib) + 56  [0x19f04b1a8]
+                + ! 29 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 42516  [0x1044adc14]
+                + ! : 20 _RNvMs0_NtNtCscGJo5hjk9Q7_9squad_tui5theme7paletteNtB5_7Palette13finish_buffer  (in v1_reader-bb43b64d5049afbb) + 988  [0x1042a7e58]
+                + ! : | 10 _RNvMNtCshTlJbJqnxmY_9hashbrown11rustc_entryINtNtB4_3map7HashMapNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorBZ_NtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateE11rustc_entryCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 48  [0x104493f20]
+                + ! : | + 6 _RINvYNtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateNtNtCsk48DxYEM99b_4core4hash11BuildHasher8hash_oneRNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 96  [0x1043d8840]
+                + ! : | + ! 6 _RNvXs3_NtNtCsk48DxYEM99b_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 0,68,...  [0x1043e8fbc,0x1043e9000,...]
+                + ! : | + 4 _RINvYNtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateNtNtCsk48DxYEM99b_4core4hash11BuildHasher8hash_oneRNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 60,68,...  [0x1043d881c,0x1043d8824,...]
+                + ! : | 6 _RNvMNtCshTlJbJqnxmY_9hashbrown11rustc_entryINtNtB4_3map7HashMapNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorBZ_NtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateE11rustc_entryCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 408,440,...  [0x104494088,0x1044940a8,...]
+                + ! : | 4 _RINvYNtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateNtNtCsk48DxYEM99b_4core4hash11BuildHasher8hash_oneRNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 380  [0x1043d895c]
+                + ! : 5 _RNvMs0_NtNtCscGJo5hjk9Q7_9squad_tui5theme7paletteNtB5_7Palette13finish_buffer  (in v1_reader-bb43b64d5049afbb) + 1456  [0x1042a802c]
+                + ! : | 3 _RINvYNtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateNtNtCsk48DxYEM99b_4core4hash11BuildHasher8hash_oneRTNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorB1G_EECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 500,504  [0x1043d8cdc,0x1043d8ce0]
+                + ! : | 2 _RNvMNtCshTlJbJqnxmY_9hashbrown11rustc_entryINtNtB4_3map7HashMapTNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorB10_EB10_NtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateE11rustc_entryCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 52  [0x104494178]
+                + ! : |   1 _RINvYNtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateNtNtCsk48DxYEM99b_4core4hash11BuildHasher8hash_oneRTNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorB1G_EECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 96  [0x1043d8b48]
+                + ! : |   ! 1 _RNvXs3_NtNtCsk48DxYEM99b_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 360  [0x1043e9124]
+                + ! : |   1 _RINvYNtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateNtNtCsk48DxYEM99b_4core4hash11BuildHasher8hash_oneRTNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorB1G_EECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 216  [0x1043d8bc0]
+                + ! : |     1 _RNvXs3_NtNtCsk48DxYEM99b_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 68  [0x1043e9000]
+                + ! : 4 _RNvMs0_NtNtCscGJo5hjk9Q7_9squad_tui5theme7paletteNtB5_7Palette13finish_buffer  (in v1_reader-bb43b64d5049afbb) + 860,1160,...  [0x1042a7dd8,0x1042a7f04,...]
+                + ! 25 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 40132  [0x1044ad2c4]
+                + ! : 22 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer18render_rows_themed  (in v1_reader-bb43b64d5049afbb) + 1072  [0x104189170]
+                + ! : | 17 _RNvNtNtCsgaTH29FwuTk_12ratatui_core4text4line12render_spans  (in v1_reader-bb43b64d5049afbb) + 644  [0x104bcdb44]
+                + ! : | + 13 _RNvXs5_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanRNtB5_4SpanNtNtNtB9_7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 2016,3792,...  [0x104bc5920,0x104bc6010,...]
+                + ! : | + 2 _RNvXs5_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanRNtB5_4SpanNtNtNtB9_7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 4348  [0x104bc623c]
+                + ! : | + ! 2 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB2_6Buffer7get_mut  (in v1_reader-bb43b64d5049afbb) + 68,148  [0x104bcf6c4,0x104bcf714]
+                + ! : | + 1 _RNvXs5_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanRNtB5_4SpanNtNtNtB9_7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 1360  [0x104bc5690]
+                + ! : | + ! 1 _RNvMs4_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_14GraphemeCursor17grapheme_category  (in v1_reader-bb43b64d5049afbb) + 368  [0x104bdb1b0]
+                + ! : | + 1 _RNvXs5_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanRNtB5_4SpanNtNtNtB9_7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 4176  [0x104bc6190]
+                + ! : | +   1 _RNvXNtNtCsgaTH29FwuTk_12ratatui_core6buffer10cell_widtheNtB2_9CellWidth10cell_width  (in v1_reader-bb43b64d5049afbb) + 8  [0x104bd3c08]
+                + ! : | 2 _RNvMsi_NtNtCsgaTH29FwuTk_12ratatui_core4text4lineNtB5_4Line21render_with_alignment  (in v1_reader-bb43b64d5049afbb) + 200  [0x104bcd788]
+                + ! : | + 2 _RNvXs0_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanNtB5_4SpanNtCs5sIlVw4GDEK_13unicode_width15UnicodeWidthStr5width  (in v1_reader-bb43b64d5049afbb) + 188,204  [0x104bc45bc,0x104bc45cc]
+                + ! : | 2 _RNvNtNtCsgaTH29FwuTk_12ratatui_core4text4line12render_spans  (in v1_reader-bb43b64d5049afbb) + 112  [0x104bcd930]
+                + ! : | + 2 _RNvXs0_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanNtB5_4SpanNtCs5sIlVw4GDEK_13unicode_width15UnicodeWidthStr5width  (in v1_reader-bb43b64d5049afbb) + 188,224  [0x104bc45bc,0x104bc45e0]
+                + ! : | 1 _RNvMsi_NtNtCsgaTH29FwuTk_12ratatui_core4text4lineNtB5_4Line21render_with_alignment  (in v1_reader-bb43b64d5049afbb) + 252  [0x104bcd7bc]
+                + ! : |   1 _RINvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB3_6Buffer9set_styleNtNtB7_5style5StyleEB7_  (in v1_reader-bb43b64d5049afbb) + 384  [0x104bcf000]
+                + ! : 3 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer18render_rows_themed  (in v1_reader-bb43b64d5049afbb) + 1052  [0x10418915c]
+                + ! :   3 _RINvXs0_NtNtNtCsk48DxYEM99b_4core4iter8adapters3mapINtB6_3MapINtNtNtBc_5slice4iter4IterNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanENCNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB2i_16MarkdownRenderer18render_rows_themeds1_0ENtNtNtBa_6traits8iterator8Iterator4folduNCINvNvB3E_8for_each4callB1n_NCINvMsk_NtCsaRwDh9w30GV_5alloc3vecINtB4U_3VecB1n_E14extend_trustedBN_E0E0EB2k_  (in v1_reader-bb43b64d5049afbb) + 144  [0x1041606f8]
+                + ! 12 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 15492  [0x1044a7284]
+                + ! : 11 _RNvNtCscGJo5hjk9Q7_9squad_tui9typeahead3tip  (in v1_reader-bb43b64d5049afbb) + 36  [0x10446a0d4]
+                + ! : | 11 _RNvNtCscGJo5hjk9Q7_9squad_tui9typeahead8examples  (in v1_reader-bb43b64d5049afbb) + 1740  [0x10446a8a0]
+                + ! : |   11 _RINvMs_NtCsaRwDh9w30GV_5alloc3vecINtB5_3VecNtNtB7_6string6StringE6retainNCNvNtCscGJo5hjk9Q7_9squad_tui9typeahead8examples0EB1e_  (in v1_reader-bb43b64d5049afbb) + 340  [0x1044b7c38]
+                + ! : |     11 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser7context5parse  (in v1_reader-bb43b64d5049afbb) + 76  [0x10497aba0]
+                + ! : |       8 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser6parser14parse_snapshot  (in v1_reader-bb43b64d5049afbb) + 644  [0x104908a04]
+                + ! : |       + 3 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser5lexer8tokenize  (in v1_reader-bb43b64d5049afbb) + 440  [0x104978dbc]
+                + ! : |       + ! 3 _RNvNtNtCsk48DxYEM99b_4core5slice6memchr15memrchr_aligned  (in v1_reader-bb43b64d5049afbb) + 24,84,...  [0x104c16ae0,0x104c16b1c,...]
+                + ! : |       + 2 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser5lexer8tokenize  (in v1_reader-bb43b64d5049afbb) + 616  [0x104978e6c]
+                + ! : |       + ! 2 _RNvNtNtCsk48DxYEM99b_4core5slice6memchr14memchr_aligned  (in v1_reader-bb43b64d5049afbb) + 116,184  [0x104c16a60,0x104c16aa4]
+                + ! : |       + 2 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser5lexer8tokenize  (in v1_reader-bb43b64d5049afbb) + 3104  [0x104979824]
+                + ! : |       + ! 1 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecINtNtCsk48DxYEM99b_4core6option6OptionTNtNtNtCs8LWA3cswZgQ_10serde_core7private7content7ContentB1p_EEE8grow_oneCs2gOKvgoTbly_14squad_protocol  (in v1_reader-bb43b64d5049afbb) + 60  [0x104c2ef40]
+                + ! : |       + ! : 1 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCs2gOKvgoTbly_14squad_protocol  (in v1_reader-bb43b64d5049afbb) + 92  [0x104c2f934]
+                + ! : |       + ! :   1 _realloc  (in libsystem_malloc.dylib) + 456  [0x19b9b15c4]
+                + ! : |       + ! :     1 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 148  [0x19b9b0d98]
+                + ! : |       + ! :       1 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 996  [0x19b9a1734]
+                + ! : |       + ! :         1 _platform_memmove  (in libsystem_platform.dylib) + 180  [0x19f04de14]
+                + ! : |       + ! 1 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecINtNtCsk48DxYEM99b_4core6option6OptionTNtNtNtCs8LWA3cswZgQ_10serde_core7private7content7ContentB1p_EEE8grow_oneCs2gOKvgoTbly_14squad_protocol  (in v1_reader-bb43b64d5049afbb) + 44  [0x104c2ef30]
+                + ! : |       + 1 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser5lexer8tokenize  (in v1_reader-bb43b64d5049afbb) + 120  [0x104978c7c]
+                + ! : |       1 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser6parser14parse_snapshot  (in v1_reader-bb43b64d5049afbb) + 4532  [0x104909934]
+                + ! : |       + 1 _RINvXs2J_NtNtCsk48DxYEM99b_4core5slice4iterINtB7_4IterNtNtNtCs2gOKvgoTbly_14squad_protocol6parser5lexer5TokenENtNtNtNtBb_4iter6traits8iterator8Iterator3anyNCNvNtBU_6parser14parse_snapshots3_0EBW_  (in v1_reader-bb43b64d5049afbb) + 60  [0x1048fc4f0]
+                + ! : |       1 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser6parser14parse_snapshot  (in v1_reader-bb43b64d5049afbb) + 5868  [0x104909e6c]
+                + ! : |       + 1 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser6parser6render  (in v1_reader-bb43b64d5049afbb) + 3388  [0x10490e484]
+                + ! : |       1 _RNvNtNtCs2gOKvgoTbly_14squad_protocol6parser6parser14parse_snapshot  (in v1_reader-bb43b64d5049afbb) + 1024  [0x104908b80]
+                + ! : 1 _RNvNtCscGJo5hjk9Q7_9squad_tui9typeahead3tip  (in v1_reader-bb43b64d5049afbb) + 0  [0x10446a0b0]
+                + ! 7 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 39592  [0x1044ad0a8]
+                + ! : 7 _platform_memcmp  (in libsystem_platform.dylib) + 48,56,...  [0x19f04b1a0,0x19f04b1a8,...]
+                + ! 6 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 35028  [0x1044abed4]
+                + ! : 3 _RNvMs_NtNtCscGJo5hjk9Q7_9squad_tui2fx4passNtB4_4Pass19process_with_policy  (in v1_reader-bb43b64d5049afbb) + 724,1592,...  [0x104512094,0x1045123f8,...]
+                + ! : 1 _RNvMs_NtNtCscGJo5hjk9Q7_9squad_tui2fx4passNtB4_4Pass19process_with_policy  (in v1_reader-bb43b64d5049afbb) + 916  [0x104512154]
+                + ! : | 1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB2_6Buffer8index_of  (in v1_reader-bb43b64d5049afbb) + 16  [0x104bcf790]
+                + ! : 1 _RNvMs_NtNtCscGJo5hjk9Q7_9squad_tui2fx4passNtB4_4Pass19process_with_policy  (in v1_reader-bb43b64d5049afbb) + 1412  [0x104512344]
+                + ! : | 1 _RINvYNtNtNtCsk48DxYEM99b_4core3str4iter5CharsNtNtNtNtB9_4iter6traits12double_ended19DoubleEndedIterator5rfoldTjNtNtCs5sIlVw4GDEK_13unicode_width10width_info9WidthInfoENCINvNtB1P_6lookup9str_widthB3_E0ECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 232  [0x10450b3a8]
+                + ! : 1 _RNvMs_NtNtCscGJo5hjk9Q7_9squad_tui2fx4passNtB4_4Pass19process_with_policy  (in v1_reader-bb43b64d5049afbb) + 1712  [0x104512470]
+                + ! :   1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB2_6Buffer8index_of  (in v1_reader-bb43b64d5049afbb) + 68  [0x104bcf7c4]
+                + ! 3 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 16440  [0x1044a7638]
+                + ! : 3 _RNvXs_NtCs4IWeDRSeOat_15ratatui_widgets9paragraphNtB4_9ParagraphNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 36  [0x104bc1cc8]
+                + ! :   2 _RNvXs0_NtCs4IWeDRSeOat_15ratatui_widgets9paragraphRNtB5_9ParagraphNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 612  [0x104bc1bdc]
+                + ! :   | 1 _RNvXs_NtCs4IWeDRSeOat_15ratatui_widgets6reflowINtB4_11WordWrapperINtNtNtNtCsk48DxYEM99b_4core4iter8adapters3map3MapINtNtNtB1a_5slice4iter4IterNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineENCNvMs1_NtB6_9paragraphNtB3c_9Paragraph16render_paragraph0EINtNtB16_7flatten7FlatMapIB1Q_NtNtB2k_4span4SpanEIB12_INtNtB16_6filter6FilterNtNtCsFAOGe9O6Az_20unicode_segmentation8grapheme9GraphemesNCINvMs_B4x_B4v_16styled_graphemesNtNtB2m_5style5StyleE0ENCB6e_s_0ENCINvMs_B2i_B2g_16styled_graphemesB6K_E0EENtB4_12LineComposer9next_lineB6_  (in v1_reader-bb43b64d5049afbb) + 656  [0x104bbd650]
+                + ! :   | + 1 _RNvXs2_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_9GraphemesNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 1588  [0x104bbc074]
+                + ! :   | 1 _RNvXs_NtCs4IWeDRSeOat_15ratatui_widgets6reflowINtB4_11WordWrapperINtNtNtNtCsk48DxYEM99b_4core4iter8adapters3map3MapINtNtNtB1a_5slice4iter4IterNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineENCNvMs1_NtB6_9paragraphNtB3c_9Paragraph16render_paragraph0EINtNtB16_7flatten7FlatMapIB1Q_NtNtB2k_4span4SpanEIB12_INtNtB16_6filter6FilterNtNtCsFAOGe9O6Az_20unicode_segmentation8grapheme9GraphemesNCINvMs_B4x_B4v_16styled_graphemesNtNtB2m_5style5StyleE0ENCB6e_s_0ENCINvMs_B2i_B2g_16styled_graphemesB6K_E0EENtB4_12LineComposer9next_lineB6_  (in v1_reader-bb43b64d5049afbb) + 1820  [0x104bbdadc]
+                + ! :   1 _RNvXs0_NtCs4IWeDRSeOat_15ratatui_widgets9paragraphRNtB5_9ParagraphNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 204  [0x104bc1a44]
+                + ! :     1 _RNvXs0_NtCs4IWeDRSeOat_15ratatui_widgets5blockRNtB5_5BlockNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 208  [0x104bbfad0]
+                + ! :       1 _RINvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB3_6Buffer9set_styleNtNtB7_5style5StyleECs4IWeDRSeOat_15ratatui_widgets  (in v1_reader-bb43b64d5049afbb) + 940  [0x104bc0c2c]
+                + ! 2 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 5364  [0x1044a4af4]
+                + ! : 2 _RNvMs_NtNtCsgaTH29FwuTk_12ratatui_core4text4lineNtB4_4Line5width  (in v1_reader-bb43b64d5049afbb) + 40  [0x104bcd668]
+                + ! :   2 _RNvXs0_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanNtB5_4SpanNtCs5sIlVw4GDEK_13unicode_width15UnicodeWidthStr5width  (in v1_reader-bb43b64d5049afbb) + 120,188  [0x104bc4578,0x104bc45bc]
+                + ! 2 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 25200  [0x1044a9870]
+                + ! : 2 _RNvXs_NtCs4IWeDRSeOat_15ratatui_widgets9paragraphNtB4_9ParagraphNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 36  [0x104bc1cc8]
+                + ! :   2 _RNvXs0_NtCs4IWeDRSeOat_15ratatui_widgets9paragraphRNtB5_9ParagraphNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 340  [0x104bc1acc]
+                + ! :     1 _RNvXs1_NtCs4IWeDRSeOat_15ratatui_widgets6reflowINtB5_13LineTruncatorINtNtNtNtCsk48DxYEM99b_4core4iter8adapters4skip4SkipINtNtB19_3map3MapINtNtNtB1d_5slice4iter4IterNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineENCNvMs1_NtB7_9paragraphNtB3y_9Paragraph16render_paragraph0EEINtNtB19_7flatten7FlatMapIB2c_NtNtB2G_4span4SpanEIB1V_INtNtB19_6filter6FilterNtNtCsFAOGe9O6Az_20unicode_segmentation8grapheme9GraphemesNCINvMs_B4U_B4S_16styled_graphemesNtNtB2I_5style5StyleE0ENCB6B_s_0ENCINvMs_B2E_B2C_16styled_graphemesB77_E0EENtB5_12LineComposer9next_lineB7_  (in v1_reader-bb43b64d5049afbb) + 768  [0x104bbb62c]
+                + ! :     | 1 _RNvMs7_NtCsaRwDh9w30GV_5alloc7raw_vecINtB5_6RawVecNtNtNtCsgaTH29FwuTk_12ratatui_core4text8grapheme14StyledGraphemeE8grow_oneCs4IWeDRSeOat_15ratatui_widgets  (in v1_reader-bb43b64d5049afbb) + 60  [0x104c433c8]
+                + ! :     |   1 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCs4IWeDRSeOat_15ratatui_widgets  (in v1_reader-bb43b64d5049afbb) + 92  [0x104c4344c]
+                + ! :     |     1 _realloc  (in libsystem_malloc.dylib) + 456  [0x19b9b15c4]
+                + ! :     |       1 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 148  [0x19b9b0d98]
+                + ! :     |         1 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 996  [0x19b9a1734]
+                + ! :     |           1 _platform_memmove  (in libsystem_platform.dylib) + 180  [0x19f04de14]
+                + ! :     1 _RNvXs1_NtCs4IWeDRSeOat_15ratatui_widgets6reflowINtB5_13LineTruncatorINtNtNtNtCsk48DxYEM99b_4core4iter8adapters4skip4SkipINtNtB19_3map3MapINtNtNtB1d_5slice4iter4IterNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineENCNvMs1_NtB7_9paragraphNtB3y_9Paragraph16render_paragraph0EEINtNtB19_7flatten7FlatMapIB2c_NtNtB2G_4span4SpanEIB1V_INtNtB19_6filter6FilterNtNtCsFAOGe9O6Az_20unicode_segmentation8grapheme9GraphemesNCINvMs_B4U_B4S_16styled_graphemesNtNtB2I_5style5StyleE0ENCB6B_s_0ENCINvMs_B2E_B2C_16styled_graphemesB77_E0EENtB5_12LineComposer9next_lineB7_  (in v1_reader-bb43b64d5049afbb) + 792  [0x104bbb644]
+                + ! 2 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 25624  [0x1044a9a18]
+                + ! : 1 _RNvMs1_NtNtCscGJo5hjk9Q7_9squad_tui7widgets5inputNtB5_11InputWidget16render_with_hint  (in v1_reader-bb43b64d5049afbb) + 400  [0x10442c2a4]
+                + ! : | 1 _RINvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB3_6Buffer11set_stringnReNtNtB7_5style5StyleECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 296  [0x1044244e8]
+                + ! : |   1 <deduplicated_symbol>  (in v1_reader-bb43b64d5049afbb) + 28  [0x10415ab20]
+                + ! : |     1 _RNvXs2_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_9GraphemesNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 1588  [0x1041a3034]
+                + ! : 1 _RNvMs1_NtNtCscGJo5hjk9Q7_9squad_tui7widgets5inputNtB5_11InputWidget16render_with_hint  (in v1_reader-bb43b64d5049afbb) + 1220  [0x10442c5d8]
+                + ! :   1 _RINvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB3_6Buffer11set_stringnNtNtCsaRwDh9w30GV_5alloc6string6StringNtNtB7_5style5StyleECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 296  [0x104423f68]
+                + ! :     1 <deduplicated_symbol>  (in v1_reader-bb43b64d5049afbb) + 28  [0x10415ab20]
+                + ! :       1 _RNvXs2_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_9GraphemesNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 3060  [0x1041a35f4]
+                + ! 2 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 39260  [0x1044acf5c]
+                + ! : 1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer4cellNtB2_4Cell5reset  (in v1_reader-bb43b64d5049afbb) + 56  [0x104bd52d4]
+                + ! : 1 _RNvXNtCs4IWeDRSeOat_15ratatui_widgets5clearNtB2_5ClearNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 272  [0x104bc0f50]
+                + ! 2 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 40004  [0x1044ad244]
+                + ! : 2 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui8markdownNtB4_16MarkdownRenderer16reader_row_count  (in v1_reader-bb43b64d5049afbb) + 232,248  [0x104188cb8,0x104188cc8]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 968  [0x1044a39c8]
+                + ! : 1 _RNvNtCscGJo5hjk9Q7_9squad_tui4help16recovery_message  (in v1_reader-bb43b64d5049afbb) + 1892  [0x104467088]
+                + ! :   1 _RNvNtCscGJo5hjk9Q7_9squad_tui4help11next_action  (in v1_reader-bb43b64d5049afbb) + 140  [0x10446620c]
+                + ! :     1 _RINvMs3_NtCsaRwDh9w30GV_5alloc3stre7replaceReECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 264  [0x104436488]
+                + ! :       1 _RNvMsu_NtNtCsk48DxYEM99b_4core3str7patternNtB5_11StrSearcher3new  (in v1_reader-bb43b64d5049afbb) + 112  [0x104c14e20]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 2768  [0x1044a40d0]
+                + ! : 1 _RNvXs5_NtCsaRwDh9w30GV_5alloc5sliceSNtNtB7_6string6StringINtB5_16SpecCloneIntoVecBy_NtNtB7_5alloc6GlobalE10clone_intoCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 116  [0x104522674]
+                + ! :   1 _xzm_free_tc  (in libsystem_malloc.dylib) + 188  [0x19b9adb98]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 3580  [0x1044a43fc]
+                + ! : 1 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui3appNtB4_3App13escape_action  (in v1_reader-bb43b64d5049afbb) + 316  [0x10449ac7c]
+                + ! :   1 _RNvMs_NtCscGJo5hjk9Q7_9squad_tui3appNtB4_3App15contest_running  (in v1_reader-bb43b64d5049afbb) + 8  [0x10449ae40]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 4412  [0x1044a473c]
+                + ! : 1 _RNvXNtNtCsaRwDh9w30GV_5alloc3vec21spec_from_iter_nestedINtB4_3VecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanEINtB2_18SpecFromIterNestedB11_INtNtNtNtCsk48DxYEM99b_4core4iter8adapters3map3MapNtNtNtB2s_3str4iter5LinesINvMs_B13_B11_3rawReEEE9from_iterCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 40  [0x1044dd218]
+                + ! :   1 _RNvXNtNtCsaRwDh9w30GV_5alloc3vec21spec_from_iter_nestedINtB4_3VecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanEINtB2_18SpecFromIterNestedB11_INtNtNtNtCsk48DxYEM99b_4core4iter8adapters3map3MapNtNtNtB2s_3str4iter5LinesINvMs_B13_B11_3rawReEEE9from_iterCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 40  [0x1044dd218]
+                + ! :     1 _RNvXss_NtNtCsk48DxYEM99b_4core3str4iterNtB5_5LinesNtNtNtNtB9_4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 324  [0x1044f7880]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 4912  [0x1044a4930]
+                + ! : 1 _free  (in libsystem_malloc.dylib) + 96  [0x19b9b13dc]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 5336  [0x1044a4ad8]
+                + ! : 1 _RNvXNtNtCsaRwDh9w30GV_5alloc3vec21spec_from_iter_nestedINtB4_3VecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4span4SpanEINtB2_18SpecFromIterNestedB11_INtNtNtNtCsk48DxYEM99b_4core4iter8adapters3map3MapNtNtNtB2s_3str4iter5LinesINvMs_B13_B11_3rawReEEE9from_iterCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 68  [0x1044dd234]
+                + ! :   1 _xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib) + 764  [0x19b9a4f68]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 7944  [0x1044a5508]
+                + ! : 1 _RNvMNtCscGJo5hjk9Q7_9squad_tui8composedNtB2_8Composed7prepare  (in v1_reader-bb43b64d5049afbb) + 4560  [0x10444dcc8]
+                + ! :   1 _RNvNtCscGJo5hjk9Q7_9squad_tui14failure_groups8collapse  (in v1_reader-bb43b64d5049afbb) + 3168  [0x1043e3ee0]
+                + ! :     1 _RINvNtCsk48DxYEM99b_4core3ptr9drop_glueINtNtNtNtCsaRwDh9w30GV_5alloc11collections5btree3map8IntoIterReINtNtBK_3vec3VecNtNtCs2gOKvgoTbly_14squad_protocol10identities9MessageIdEEECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 424  [0x1043c4c1c]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 8316  [0x1044a567c]
+                + ! : 1 _RNvXNtCs4IWeDRSeOat_15ratatui_widgets5clearNtB2_5ClearNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 232  [0x104bc0f28]
+                + ! :   1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB2_6Buffer8index_of  (in v1_reader-bb43b64d5049afbb) + 124  [0x104bcf7fc]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 8368  [0x1044a56b0]
+                + ! : 1 _RNvXs_NtNtCsaRwDh9w30GV_5alloc3vec21spec_from_iter_nestedINtB6_3VecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineEINtB4_18SpecFromIterNestedB13_INtNtNtNtCsk48DxYEM99b_4core4iter8adapters3map3MapINtNtB2q_9enumerate9EnumerateINtNtB2q_4take4TakeINtNtNtB2u_5slice4iter4IterNtNtB8_6string6StringEEENCNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waitssd_0EE9from_iterB4Q_  (in v1_reader-bb43b64d5049afbb) + 264  [0x1044e87a4]
+                + ! :   1 _RINvXs0_NtNtNtCsk48DxYEM99b_4core4iter8adapters3mapINtB6_3MapINtNtB8_9enumerate9EnumerateINtNtB8_4take4TakeINtNtNtBc_5slice4iter4IterNtNtCsaRwDh9w30GV_5alloc6string6StringEEENCNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waitssd_0ENtNtNtBa_6traits8iterator8Iterator4folduNCINvNvB3H_8for_each4callNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineNCINvMsk_NtB2b_3vecINtB5G_3VecB4K_E14extend_trustedBN_E0E0EB2S_  (in v1_reader-bb43b64d5049afbb) + 0  [0x10415ac60]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 11464  [0x1044a62c8]
+                + ! : 1 _RNvNtNtCscGJo5hjk9Q7_9squad_tui7widgets6budget13render_effect  (in v1_reader-bb43b64d5049afbb) + 256  [0x104432080]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 13072  [0x1044a6910]
+                + ! : 1 _RNvNtNtCscGJo5hjk9Q7_9squad_tui7widgets12participants6render  (in v1_reader-bb43b64d5049afbb) + 2272  [0x1044b1460]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 13932  [0x1044a6c6c]
+                + ! : 1 _RNvXNtCs4IWeDRSeOat_15ratatui_widgets5clearNtB2_5ClearNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 272  [0x104bc0f50]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 14464  [0x1044a6e80]
+                + ! : 1 _RNvXNtNtCsaRwDh9w30GV_5alloc3vec21spec_from_iter_nestedINtB4_3VecTReB12_EEINtB2_18SpecFromIterNestedB11_INtNtNtNtCsk48DxYEM99b_4core4iter8adapters6filter6FilterINtNtB1J_6copied6CopiedINtNtNtB1N_5slice4iter4IterB11_EENCNvNtCscGJo5hjk9Q7_9squad_tui6guided5modes0EE9from_iterB3y_  (in v1_reader-bb43b64d5049afbb) + 332  [0x1044e0260]
+                + ! :   1 _RNvNtCscGJo5hjk9Q7_9squad_tui6guided4door  (in v1_reader-bb43b64d5049afbb) + 504  [0x10442f4c0]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 15816  [0x1044a73c8]
+                + ! : 1 _RNvXNtNtCsaRwDh9w30GV_5alloc3vec21spec_from_iter_nestedINtB4_3VecNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineEINtB2_18SpecFromIterNestedB11_INtNtNtNtCsk48DxYEM99b_4core4iter8adapters3map3MapNtNtNtB2s_3str4iter5LinesNCNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waitssr_0EE9from_iterB3C_  (in v1_reader-bb43b64d5049afbb) + 192  [0x1044dc45c]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 15992  [0x1044a7478]
+                + ! : 1 _RNvMNtCs4IWeDRSeOat_15ratatui_widgets9paragraphNtB2_9Paragraph10line_count  (in v1_reader-bb43b64d5049afbb) + 156  [0x104bc15dc]
+                + ! :   1 _RNvXs_NtCs4IWeDRSeOat_15ratatui_widgets6reflowINtB4_11WordWrapperINtNtNtNtCsk48DxYEM99b_4core4iter8adapters3map3MapINtNtNtB1a_5slice4iter4IterNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineENCNvMNtB6_9paragraphNtB39_9Paragraph10line_count0EINtNtB16_7flatten7FlatMapIB1Q_NtNtB2k_4span4SpanEIB12_INtNtB16_6filter6FilterNtNtCsFAOGe9O6Az_20unicode_segmentation8grapheme9GraphemesNCINvMs_B4o_B4m_16styled_graphemesNtNtB2m_5style5StyleE0ENCB65_s_0ENCNCB36_00EENtB4_12LineComposer9next_lineB6_  (in v1_reader-bb43b64d5049afbb) + 1860  [0x104bbcef0]
+                + ! :     1 _RINvMsk_NtCsaRwDh9w30GV_5alloc3vecINtB6_3VecNtNtNtCsgaTH29FwuTk_12ratatui_core4text8grapheme14StyledGraphemeE16extend_desugaredINtNtNtNtB8_11collections9vec_deque5drain5DrainBG_EECs4IWeDRSeOat_15ratatui_widgets  (in v1_reader-bb43b64d5049afbb) + 212  [0x104bbaa94]
+                + ! :       1 _RINvNvMs5_NtCsaRwDh9w30GV_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECs4IWeDRSeOat_15ratatui_widgets  (in v1_reader-bb43b64d5049afbb) + 108  [0x104c432f0]
+                + ! :         1 _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCs4IWeDRSeOat_15ratatui_widgets  (in v1_reader-bb43b64d5049afbb) + 92  [0x104c4344c]
+                + ! :           1 _realloc  (in libsystem_malloc.dylib) + 456  [0x19b9b15c4]
+                + ! :             1 _malloc_zone_realloc  (in libsystem_malloc.dylib) + 148  [0x19b9b0d98]
+                + ! :               1 xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 508  [0x19b9a154c]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 22860  [0x1044a8f4c]
+                + ! : 1 _RNvNtCscGJo5hjk9Q7_9squad_tui5ui_fx6attach  (in v1_reader-bb43b64d5049afbb) + 0  [0x1043aef00]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 26800  [0x1044a9eb0]
+                + ! : 1 _RINvMs3_NtCsaRwDh9w30GV_5alloc3stre8replacenReECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 0  [0x1044f9b1c]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 27620  [0x1044aa1e4]
+                + ! : 1 _RNvNvNtCsaRwDh9w30GV_5alloc3fmt6format12format_inner  (in v1_reader-bb43b64d5049afbb) + 100  [0x104c0f354]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 40468  [0x1044ad414]
+                + ! : 1 _RNvNvNtCsaRwDh9w30GV_5alloc3fmt6format12format_inner  (in v1_reader-bb43b64d5049afbb) + 308  [0x104c0f424]
+                + ! :   1 _RNvNtCsk48DxYEM99b_4core3fmt5write  (in v1_reader-bb43b64d5049afbb) + 96  [0x104c157c0]
+                + ! :     1 _RNvXsd_NtNtNtCsk48DxYEM99b_4core3fmt3num3impyNtB9_7Display3fmt  (in v1_reader-bb43b64d5049afbb) + 280  [0x104c1ec60]
+                + ! :       1 _RNvXsZ_NtCsaRwDh9w30GV_5alloc6stringNtB5_6StringNtNtCsk48DxYEM99b_4core3fmt5Write9write_str  (in v1_reader-bb43b64d5049afbb) + 64  [0x104c0f7b4]
+                + ! :         1 _platform_memmove  (in libsystem_platform.dylib) + 436  [0x19f04df14]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 41128  [0x1044ad6a8]
+                + ! : 1 _RNvMNtNtCscGJo5hjk9Q7_9squad_tui7widgets4helpNtB2_9HelpState16prompt_available  (in v1_reader-bb43b64d5049afbb) + 124  [0x104511218]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 43636  [0x1044ae074]
+                + ! : 1 _RNvXs4_NtNtCsgaTH29FwuTk_12ratatui_core4text4textNtB5_4TextINtNtCsk48DxYEM99b_4core7convert4FromNtNtCsaRwDh9w30GV_5alloc6string6StringE4from  (in v1_reader-bb43b64d5049afbb) + 92  [0x104bd3260]
+                + ! :   1 <deduplicated_symbol>  (in v1_reader-bb43b64d5049afbb) + 148  [0x104bc6df8]
+                + ! :     1 _RNvXs4_NtNtCsgaTH29FwuTk_12ratatui_core4text4lineNtB5_4LineINtNtCsk48DxYEM99b_4core7convert4FromNtNtCsaRwDh9w30GV_5alloc6string6StringE4from  (in v1_reader-bb43b64d5049afbb) + 84  [0x104bcdc64]
+                + ! :       1 <deduplicated_symbol>  (in v1_reader-bb43b64d5049afbb) + 164  [0x104bc7084]
+                + ! :         1 _platform_memmove  (in libsystem_platform.dylib) + 428  [0x19f04df0c]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 43832  [0x1044ae138]
+                + ! : 1 _RNvXs_NtCs4IWeDRSeOat_15ratatui_widgets9paragraphNtB4_9ParagraphNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 36  [0x104bc1cc8]
+                + ! :   1 _RNvXs0_NtCs4IWeDRSeOat_15ratatui_widgets9paragraphRNtB5_9ParagraphNtNtNtCsgaTH29FwuTk_12ratatui_core7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb) + 340  [0x104bc1acc]
+                + ! :     1 _RNvXs1_NtCs4IWeDRSeOat_15ratatui_widgets6reflowINtB5_13LineTruncatorINtNtNtNtCsk48DxYEM99b_4core4iter8adapters4skip4SkipINtNtB19_3map3MapINtNtNtB1d_5slice4iter4IterNtNtNtCsgaTH29FwuTk_12ratatui_core4text4line4LineENCNvMs1_NtB7_9paragraphNtB3y_9Paragraph16render_paragraph0EEINtNtB19_7flatten7FlatMapIB2c_NtNtB2G_4span4SpanEIB1V_INtNtB19_6filter6FilterNtNtCsFAOGe9O6Az_20unicode_segmentation8grapheme9GraphemesNCINvMs_B4U_B4S_16styled_graphemesNtNtB2I_5style5StyleE0ENCB6B_s_0ENCINvMs_B2E_B2C_16styled_graphemesB77_E0EENtB5_12LineComposer9next_lineB7_  (in v1_reader-bb43b64d5049afbb) + 844  [0x104bbb678]
+                + ! :       1 _RNvXs2_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_9GraphemesNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 1364  [0x104bbbf94]
+                + ! 1 _RNvNtCscGJo5hjk9Q7_9squad_tui2ui17render_with_waits  (in v1_reader-bb43b64d5049afbb) + 17588  [0x1044a7ab4]
+                + 1 _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown15sanitize_buffer  (in v1_reader-bb43b64d5049afbb) + 124  [0x104190218]
+                15 _RNvCsIOh3E9649C_9v1_reader4main  (in v1_reader-bb43b64d5049afbb) + 2328  [0x104120790]
+                + 14 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core8terminal6renderINtB4_8TerminalNtNtNtB6_7backend4test11TestBackendE24apply_buffer_with_cursorCsIOh3E9649C_9v1_reader  (in v1_reader-bb43b64d5049afbb) + 112  [0x1041227c8]
+                + ! 9 _RINvXs0_NtNtCsgaTH29FwuTk_12ratatui_core7backend4testNtB6_11TestBackendNtB8_7Backend4drawINtNtNtNtCsk48DxYEM99b_4core4iter8adapters7inspect7InspectNtNtNtBa_6buffer4diff10BufferDiffNCNvMNtNtBa_8terminal7buffersINtB2Z_8TerminalBP_E5flush0EECsIOh3E9649C_9v1_reader  (in v1_reader-bb43b64d5049afbb) + 348  [0x104121708]
+                + ! : 5 _RNvXs_NtNtCsgaTH29FwuTk_12ratatui_core6buffer4diffNtB4_10BufferDiffNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 804,824,...  [0x104bd14cc,0x104bd14e0,...]
+                + ! : 3 _RNvXs_NtNtCsgaTH29FwuTk_12ratatui_core6buffer4diffNtB4_10BufferDiffNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 932  [0x104bd154c]
+                + ! : | 2 _RNvXs_NtNtCsgaTH29FwuTk_12ratatui_core6buffer4cellNtB4_4CellNtNtCsk48DxYEM99b_4core3cmp9PartialEq2eq  (in v1_reader-bb43b64d5049afbb) + 304,320  [0x104bd55b8,0x104bd55c8]
+                + ! : | 1 _RNvXs_NtNtCsgaTH29FwuTk_12ratatui_core6buffer4cellNtB4_4CellNtNtCsk48DxYEM99b_4core3cmp9PartialEq2eq  (in v1_reader-bb43b64d5049afbb) + 176  [0x104bd5538]
+                + ! : |   1 _platform_memcmp  (in libsystem_platform.dylib) + 280  [0x19f04b288]
+                + ! : 1 _RNvXs_NtNtCsgaTH29FwuTk_12ratatui_core6buffer4diffNtB4_10BufferDiffNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 908  [0x104bd1534]
+                + ! :   1 _RNvXNtNtCsgaTH29FwuTk_12ratatui_core6buffer10cell_widtheNtB2_9CellWidth10cell_width  (in v1_reader-bb43b64d5049afbb) + 8  [0x104bd3c08]
+                + ! 2 _RINvXs0_NtNtCsgaTH29FwuTk_12ratatui_core7backend4testNtB6_11TestBackendNtB8_7Backend4drawINtNtNtNtCsk48DxYEM99b_4core4iter8adapters7inspect7InspectNtNtNtBa_6buffer4diff10BufferDiffNCNvMNtNtBa_8terminal7buffersINtB2Z_8TerminalBP_E5flush0EECsIOh3E9649C_9v1_reader  (in v1_reader-bb43b64d5049afbb) + 288  [0x1041216cc]
+                + ! : 2 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB2_6Buffer8index_of  (in v1_reader-bb43b64d5049afbb) + 20,92  [0x104bcf794,0x104bcf7dc]
+                + ! 2 _RINvXs0_NtNtCsgaTH29FwuTk_12ratatui_core7backend4testNtB6_11TestBackendNtB8_7Backend4drawINtNtNtNtCsk48DxYEM99b_4core4iter8adapters7inspect7InspectNtNtNtBa_6buffer4diff10BufferDiffNCNvMNtNtBa_8terminal7buffersINtB2Z_8TerminalBP_E5flush0EECsIOh3E9649C_9v1_reader  (in v1_reader-bb43b64d5049afbb) + 236,308  [0x104121698,0x1041216e0]
+                + ! 1 _RNvXs_NtNtCsgaTH29FwuTk_12ratatui_core6buffer4diffNtB4_10BufferDiffNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb) + 1432  [0x104bd1740]
+                + 1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core8terminal6renderINtB4_8TerminalNtNtNtB6_7backend4test11TestBackendE24apply_buffer_with_cursorCsIOh3E9649C_9v1_reader  (in v1_reader-bb43b64d5049afbb) + 200  [0x104122820]
+                +   1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB2_6Buffer5reset  (in v1_reader-bb43b64d5049afbb) + 68  [0x104bcf508]
+                2 _RNvCsIOh3E9649C_9v1_reader4main  (in v1_reader-bb43b64d5049afbb) + 2156  [0x1041206e4]
+                + 1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core7backend4testNtB2_11TestBackend6resize  (in v1_reader-bb43b64d5049afbb) + 32  [0x104bce610]
+                + ! 1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB2_6Buffer6resize  (in v1_reader-bb43b64d5049afbb) + 164  [0x104bcf5f8]
+                + !   1 _RNvMs1_NtCsaRwDh9w30GV_5alloc3vecINtB5_3VecNtNtNtCsgaTH29FwuTk_12ratatui_core6buffer4cell4CellE6resizeBL_  (in v1_reader-bb43b64d5049afbb) + 64  [0x104bc696c]
+                + !     1 _RNvMs4_NtCsaRwDh9w30GV_5alloc3vecINtB5_3VecNtNtNtCsgaTH29FwuTk_12ratatui_core6buffer4cell4CellE11extend_withBL_  (in v1_reader-bb43b64d5049afbb) + 160  [0x104bc6af4]
+                + 1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core7backend4testNtB2_11TestBackend6resize  (in v1_reader-bb43b64d5049afbb) + 4  [0x104bce5f4]
+                1 _RNvCsIOh3E9649C_9v1_reader4main  (in v1_reader-bb43b64d5049afbb) + 2176  [0x1041206f8]
+                  1 _RNvMNtNtCsgaTH29FwuTk_12ratatui_core8terminal6resizeINtB4_8TerminalNtNtNtB6_7backend4test11TestBackendE6resizeCsIOh3E9649C_9v1_reader  (in v1_reader-bb43b64d5049afbb) + 384  [0x104122a40]
+                    1 _RNvXs0_NtNtCsgaTH29FwuTk_12ratatui_core7backend4testNtB5_11TestBackendNtB7_7Backend12clear_region  (in v1_reader-bb43b64d5049afbb) + 788  [0x104bcec54]
+
+Total number in stack (recursive counted multiple, when >=5):
+        12       _platform_memmove  (in libsystem_platform.dylib) + 0  [0x19f04dd60]
+        7       _malloc_zone_malloc  (in libsystem_malloc.dylib) + 0  [0x19b9b075c]
+        7       _malloc_zone_realloc  (in libsystem_malloc.dylib) + 148  [0x19b9b0d98]
+        7       _realloc  (in libsystem_malloc.dylib) + 456  [0x19b9b15c4]
+        7       _xzm_malloc_tc  (in libsystem_malloc.dylib) + 0  [0x19b9abbf4]
+        6       _RNvNtNtCsFAOGe9O6Az_20unicode_segmentation6tables4word13word_category  (in v1_reader-bb43b64d5049afbb) + 0  [0x104bdb720]
+        6       xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib) + 0  [0x19b9a1350]
+        5       _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 0  [0x104435ca0]
+        5       _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb) + 124  [0x104435d1c]
+        5       _free  (in libsystem_malloc.dylib) + 0  [0x19b9b137c]
+        5       _platform_memcmp  (in libsystem_platform.dylib) + 0  [0x19f04b170]
+        5       _xzm_free_tc  (in libsystem_malloc.dylib) + 0  [0x19b9adadc]
+
+Sort by top of stack, same collapsed (when >= 5):
+        _RNvXs2_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_9GraphemesNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb)        1074
+        _RNvNtCscGJo5hjk9Q7_9squad_tui8markdown23wrap_lines_with_padding  (in v1_reader-bb43b64d5049afbb)        1037
+        _RNvXs5_NtCsFAOGe9O6Az_20unicode_segmentation4wordNtB5_11UWordBoundsNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb)        527
+        _RNvNtNtCsFAOGe9O6Az_20unicode_segmentation6tables4word13word_category  (in v1_reader-bb43b64d5049afbb)        337
+        _platform_memmove  (in libsystem_platform.dylib)        105
+        _RNvNtCscGJo5hjk9Q7_9squad_tui4text13display_width  (in v1_reader-bb43b64d5049afbb)        89
+        _RNvMs4_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_14GraphemeCursor17grapheme_category  (in v1_reader-bb43b64d5049afbb)        74
+        _RNvNtNtCsk48DxYEM99b_4core5slice6memchr14memchr_aligned  (in v1_reader-bb43b64d5049afbb)        69
+        _xzm_free_tc  (in libsystem_malloc.dylib)        57
+        xzm_malloc_zone_size  (in libsystem_malloc.dylib)        50
+        xzm_malloc_zone_malloc_type_realloc  (in libsystem_malloc.dylib)        32
+        DYLD-STUB$$memcpy  (in v1_reader-bb43b64d5049afbb)        30
+        _xzm_malloc_tc  (in libsystem_malloc.dylib)        30
+        _realloc  (in libsystem_malloc.dylib)        21
+        _RINvNvMs5_NtCsaRwDh9w30GV_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb)        20
+        _free  (in libsystem_malloc.dylib)        18
+        _malloc_zone_malloc  (in libsystem_malloc.dylib)        18
+        _xzm_malloc  (in libsystem_malloc.dylib)        17
+        _platform_memcmp  (in libsystem_platform.dylib)        14
+        _xzm_free  (in libsystem_malloc.dylib)        14
+        _RNvXs5_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanRNtB5_4SpanNtNtNtB9_7widgets6widget6Widget6render  (in v1_reader-bb43b64d5049afbb)        13
+        _malloc_zone_realloc  (in libsystem_malloc.dylib)        11
+        xzm_malloc_zone_realloc  (in libsystem_malloc.dylib)        10
+        _RINvYNtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateNtNtCsk48DxYEM99b_4core4hash11BuildHasher8hash_oneRNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorECscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb)        8
+        _RNvMs4_NtCsFAOGe9O6Az_20unicode_segmentation8graphemeNtB5_14GraphemeCursor13prev_boundary  (in v1_reader-bb43b64d5049afbb)        8
+        _RNvXs3_NtNtCsk48DxYEM99b_4core4hash3sipINtB5_6HasherNtB5_11Sip13RoundsENtB7_6Hasher5writeCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb)        8
+        _RNvMs8_NtCsaRwDh9w30GV_5alloc7raw_vecNtB5_11RawVecInner11finish_growCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb)        7
+        _RNvMNtCsaRwDh9w30GV_5alloc5sliceSh6repeatCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb)        6
+        _RNvMNtCshTlJbJqnxmY_9hashbrown11rustc_entryINtNtB4_3map7HashMapNtNtNtCsgaTH29FwuTk_12ratatui_core5style5color5ColorBZ_NtNtNtCs37W43jpYuZ6_3std4hash6random11RandomStateE11rustc_entryCscGJo5hjk9Q7_9squad_tui  (in v1_reader-bb43b64d5049afbb)        6
+        _RNvXs0_NtNtCsgaTH29FwuTk_12ratatui_core4text4spanNtB5_4SpanNtCs5sIlVw4GDEK_13unicode_width15UnicodeWidthStr5width  (in v1_reader-bb43b64d5049afbb)        6
+        _RNvXs_NtNtCsgaTH29FwuTk_12ratatui_core6buffer4diffNtB4_10BufferDiffNtNtNtNtCsk48DxYEM99b_4core4iter6traits8iterator8Iterator4next  (in v1_reader-bb43b64d5049afbb)        6
+        _RNvMNtNtCsgaTH29FwuTk_12ratatui_core6buffer6bufferNtB2_6Buffer8index_of  (in v1_reader-bb43b64d5049afbb)        5
+
+Binary Images:
+       0x1040fc000 -        0x10504ec3f +v1_reader-bb43b64d5049afbb (0) <04CCB61B-538E-3241-AC6D-5307303E6B72> /Users/*/v1_reader-bb43b64d5049afbb
+       0x199efc000 -        0x199f4b657  libobjc.A.dylib (973.1) <1FF743DE-675D-30F9-82EC-A3B6801513D7> /usr/lib/libobjc.A.dylib
+       0x199f4c000 -        0x199f5623f  libsharedcache.dylib (0) <CC10ABDC-ED8D-3926-B9DE-AC253B79A2CD> /usr/lib/libsharedcache.dylib
+       0x199f57000 -        0x199f7ed23  libdyld.dylib (27104) <7ADDD814-2C61-3D07-B047-E6FDD97BA360> /usr/lib/system/libdyld.dylib
+       0x199f7f000 -        0x19a03ec83  dyld (1.0.0 - 27104) <D8104ED6-185E-3A2F-AD71-B91EDDBE2598> /usr/lib/dyld
+       0x19a03f000 -        0x19a07da5b  libsystem_kernel.dylib (13432.41.4) <F2BCEB9A-0FEC-3C92-B6EA-8E37157050A8> /usr/lib/system/libsystem_kernel.dylib
+       0x19a07e000 -        0x19a08a8ab  libsystem_pthread.dylib (553.40.2) <D5E656B3-84B5-368D-A6E7-CCC1A736FB75> /usr/lib/system/libsystem_pthread.dylib
+       0x19a08b000 -        0x19a09cb8b  libsystem_notify.dylib (368.40.2) <266B92EF-8350-347C-9086-B53BA04523CF> /usr/lib/system/libsystem_notify.dylib
+       0x19a09d000 -        0x19a11fcd3  libsystem_c.dylib (1786.40.6) <4BF47EBB-4CD0-3F4A-995A-717B8550CB12> /usr/lib/system/libsystem_c.dylib
+       0x19a120000 -        0x19a6b954f  libswiftCore.dylib (6.4.2 - 6.4.2.1.9) <EC0C27EC-C327-3027-80FA-2F2FF76C4D52> /usr/lib/swift/libswiftCore.dylib
+       0x19a6ba000 -        0x19b970177  com.apple.Foundation (6.9 - 5027.1.8) <3F6D1ACE-7756-3B52-A297-8E7ADA36194F> /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
+       0x19b971000 -        0x19b9c70ff  libsystem_malloc.dylib (886.41.1) <22C6E10E-C6CC-3475-BDE0-270D72950E6A> /usr/lib/system/libsystem_malloc.dylib
+       0x19b9c8000 -        0x19b9d1b13  libsystem_darwin.dylib (1786.40.6) <4EE808C0-2386-3971-804B-BB42288EE0C9> /usr/lib/system/libsystem_darwin.dylib
+       0x19b9d2000 -        0x19c18ac57  com.apple.CoreGraphics (2.0 - 2050.1.6) <72E77A2C-C0E6-3871-B1EF-EC3D728C74DE> /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics
+       0x19c18b000 -        0x19c7e76cf  com.apple.SkyLight (1.600.0 - 957.8.8) <1AD26AFB-B313-3086-95F0-43FC18B8FBCA> /System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight
+       0x19c7e8000 -        0x19dfed4ef  com.apple.Network (1.0 - 6681.41.1) <CBBC8712-32E8-3581-B565-D4B11037C680> /System/Library/Frameworks/Network.framework/Versions/A/Network
+       0x19dfee000 -        0x19e105afb  com.apple.CoreDisplay (291.4 - 291.4) <D513002D-AD2F-3CC1-A371-81B9162D9939> /System/Library/Frameworks/CoreDisplay.framework/Versions/A/CoreDisplay
+       0x19e106000 -        0x19e1266a7  com.apple.DebugSymbols (219 - 219) <97D4D9DE-BB98-3F8B-8950-C3F7DEC867E8> /System/Library/PrivateFrameworks/DebugSymbols.framework/Versions/A/DebugSymbols
+       0x19e127000 -        0x19e13a20b  com.apple.UniformTypeIdentifiers (709 - 709) <14C84928-B369-3755-83D2-795784BE6330> /System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers
+       0x19e13b000 -        0x19e1c79f7  libswift_Concurrency.dylib (6.4.2 - 6.4.2.1.9) <2249664D-2D56-3C9B-A6C9-CD03B6B6A793> /usr/lib/swift/libswift_Concurrency.dylib
+       0x19e1c8000 -        0x19e65b32f  com.apple.CoreFoundation (6.9 - 5027.1.8) <0E72BE04-5C19-3F5D-9809-94553E6A31F0> /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation
+       0x19e65c000 -        0x19e6b1127  libxpc.dylib (3298.40.28) <F6D8FB8F-6BA0-3857-B356-21C448C954A1> /usr/lib/system/libxpc.dylib
+       0x19e6b2000 -        0x19e7676b7  libcorecrypto.dylib (2109.40.22) <25AD16F2-2D5A-3301-A3FB-E77F118E4FE6> /usr/lib/system/libcorecrypto.dylib
+       0x19e768000 -        0x19e7969d3  libsystem_info.dylib (603.40.2) <840F592C-740F-3965-B23A-A11A234C6ABA> /usr/lib/system/libsystem_info.dylib
+       0x19e797000 -        0x19e7b0eff  libc++abi.dylib (2200.32) <E7646A85-5F12-349C-B17F-5DF0797F24A0> /usr/lib/libc++abi.dylib
+       0x19e7b1000 -        0x19e965c6f  com.apple.ColorSync (4.13.0 - 3929.1.5) <81DC556B-D4FD-35C4-80AA-9CD18B20A3E2> /System/Library/Frameworks/ColorSync.framework/Versions/A/ColorSync
+       0x19e966000 -        0x19ea4c19f  com.apple.framework.IOKit (2.0.2 - 100288.40.8.0.1) <67F14315-6B4D-34AE-B344-CE797235D252> /System/Library/Frameworks/IOKit.framework/Versions/A/IOKit
+       0x19ea4d000 -        0x19ee5dec3  com.apple.security (7.0 - 62460.40.78) <FD30C4EE-0826-377F-8791-F5C7797BBA75> /System/Library/Frameworks/Security.framework/Versions/A/Security
+       0x19ee5e000 -        0x19ee641e7  libsystem_coreservices.dylib (203.1.1) <2A95AE6D-9363-34F5-9890-BCC9810000D3> /usr/lib/system/libsystem_coreservices.dylib
+       0x19efde000 -        0x19effe05b  libsystem_trace.dylib (1966.40.15.0.2) <ED20A12C-9BCA-3037-B78A-4AFF3B6E7EC2> /usr/lib/system/libsystem_trace.dylib
+       0x19efff000 -        0x19f00201f  libsystem_blocks.dylib (98.1) <69165407-EE1A-37A4-BC82-29A711B02FE6> /usr/lib/system/libsystem_blocks.dylib
+       0x19f003000 -        0x19f0491df  libdispatch.dylib (1605.40.4) <6F5E8225-AD67-3644-AFEF-25A4A43BF604> /usr/lib/system/libdispatch.dylib
+       0x19f04a000 -        0x19f0534f3  libsystem_platform.dylib (402.40.3) <FDF30FD1-5E97-3348-BEE7-BA386574A75F> /usr/lib/system/libsystem_platform.dylib
+       0x19f054000 -        0x19f056d2b  libsystem_featureflags.dylib (111) <6B6117CF-AFA9-3118-89B8-847366A4B863> /usr/lib/system/libsystem_featureflags.dylib
+       0x19f057000 -        0x19f0ec033  libc++.1.dylib (2200.32) <29FF7149-AB23-3DEC-8DA3-39E2CB145F89> /usr/lib/libc++.1.dylib
+       0x19f0ed000 -        0x19f3d0085  libicucore.A.dylib (78138) <49ADAB49-FE29-36D1-A552-C4739F86BDD3> /usr/lib/libicucore.A.dylib
+       0x19f3d1000 -        0x19f6c1f6b  com.apple.CoreServices.CarbonCore (1333 - 1333) <69834482-DB1B-3471-8529-97C51064CBEB> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/CarbonCore.framework/Versions/A/CarbonCore
+       0x19f6c2000 -        0x19f7006a7  com.apple.CoreServicesInternal (505 - 505) <17073A93-E403-38FA-99D2-0EBFDDD7AF89> /System/Library/PrivateFrameworks/CoreServicesInternal.framework/Versions/A/CoreServicesInternal
+       0x19f701000 -        0x19fa04b97  com.apple.LaunchServices (1141.1 - 1141.1) <E81639F2-5C13-3103-83F2-D24B0689D3F4> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/LaunchServices
+       0x1a0797000 -        0x1a07ad21f  libswiftDispatch.dylib (1605.40.4) <F3FC740F-4CE6-361E-AD75-89F813C49949> /usr/lib/swift/libswiftDispatch.dylib
+       0x1a07ae000 -        0x1a080752f  com.apple.RunningBoardServices (1.0 - 1084.40.7) <26745A34-620A-3147-AD6C-8BB04DE69008> /System/Library/PrivateFrameworks/RunningBoardServices.framework/Versions/A/RunningBoardServices
+       0x1a0808000 -        0x1a08dcd1b  com.apple.BaseBoard (827.2.3 - 827.2.3) <18B1F0DB-C60B-36B1-814E-95BACE14A0CD> /System/Library/PrivateFrameworks/BaseBoard.framework/Versions/A/BaseBoard
+       0x1a08dd000 -        0x1a096911f  libMobileGestalt.dylib (1622.40.11) <D676D2F3-5017-3B9D-B44A-028B08B4A1D0> /usr/lib/libMobileGestalt.dylib
+       0x1a096a000 -        0x1a09a1127  com.apple.analyticsd (1.0 - 1) <36E5F5B9-E5E8-3E5D-936B-9DDE14C12CB1> /System/Library/PrivateFrameworks/CoreAnalytics.framework/Versions/A/CoreAnalytics
+       0x1a09a2000 -        0x1a0b9c0af  libsqlite3.dylib (408) <36AF1D09-C97F-3FD7-B948-67DDC28C0CBD> /usr/lib/libsqlite3.dylib
+       0x1a0b9d000 -        0x1a0bd8bdb  libsystem_containermanager.dylib (833.40.18.0.1) <BB240C3E-181D-3E64-81B5-FF7887CEA66A> /usr/lib/system/libsystem_containermanager.dylib
+       0x1a0bd9000 -        0x1a0be5af7  libCheckFix.dylib (33) <88C29213-DC29-3AF6-9F71-2F53309C8D4F> /usr/lib/libCheckFix.dylib
+       0x1a0be6000 -        0x1a0c1f507  com.apple.CSStore (1141.1 - 1141.1) <A55FB8BF-8B79-3DB4-9CAD-EBA8C6A9F11C> /System/Library/PrivateFrameworks/CoreServicesStore.framework/Versions/A/CoreServicesStore
+       0x1a111f000 -        0x1a11376af  com.apple.IOSurface (403.1 - 403.1) <63AECD4F-FCFB-360C-8B45-35F0F12E3BA9> /System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface
+       0x1a1138000 -        0x1a1154ae7  libswiftos.dylib (1090.40.3) <309CE1B1-E511-3672-A989-35EABD87C7D3> /usr/lib/swift/libswiftos.dylib
+       0x1a1155000 -        0x1a1158397  libswiftObjectiveC.dylib (973.1) <F8D80D8B-FAC5-31E3-8CD0-7EEAA5A60B53> /usr/lib/swift/libswiftObjectiveC.dylib
+       0x1a1159000 -        0x1a117f9ab  com.apple.TCC (1.0 - 1) <136DB379-BFEE-300A-89CF-3194402D1205> /System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC
+       0x1a1180000 -        0x1a1197277  libsystem_asl.dylib (409.40.3) <EEB736E2-F339-3BF3-9503-32C0418076B8> /usr/lib/system/libsystem_asl.dylib
+       0x1a11bd000 -        0x1a15fdd97  com.apple.CoreData (120 - 1634) <306C8852-1EEC-3DB1-9A39-AAE646F9CD7A> /System/Library/Frameworks/CoreData.framework/Versions/A/CoreData
+       0x1a15fe000 -        0x1a168f41f  com.apple.SystemConfiguration (1.21 - 1.21) <808BAD08-5FF7-353D-8B39-DDB742632BEF> /System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration
+       0x1a1690000 -        0x1a17e12c3  com.apple.CollectionsInternal (1.2.0 - 5027.1.6) <1245D76F-9C9C-33A8-A5CD-9390AF4126DF> /System/Library/PrivateFrameworks/CollectionsInternal.framework/Versions/A/CollectionsInternal
+       0x1a17e2000 -        0x1a17f3b9f  com.apple.AtomicsInternal (1.1.0 - 5027.1.6) <872B48D5-E50D-3633-8D9B-BEE4456C1D61> /System/Library/PrivateFrameworks/AtomicsInternal.framework/Versions/A/AtomicsInternal
+       0x1a185d000 -        0x1a18ea71f  com.apple.AppleKeyStore (1.0 - 1.0) <1036FB0E-E0D2-36E0-AEFE-022DA1150A2A> /System/Library/PrivateFrameworks/AppleKeyStore.framework/Versions/A/AppleKeyStore
+       0x1a18eb000 -        0x1a193308b  com.apple.biome.BiomeFoundation (1.0 - 259) <1EECC87F-C22F-303B-B283-42950DA22DBB> /System/Library/PrivateFrameworks/BiomeFoundation.framework/Versions/A/BiomeFoundation
+       0x1a1934000 -        0x1a19aa5c7  com.apple.proactive.support.ProactiveSupport (1.0 - 425) <C6AB626B-C582-38AA-BC81-FBF0029AD0F7> /System/Library/PrivateFrameworks/ProactiveSupport.framework/Versions/A/ProactiveSupport
+       0x1a19ab000 -        0x1a19c157f  com.apple.ProtocolBuffer (1 - 326.21.9.18.1) <2AD48F0D-E159-3501-8CF6-26BC10C8B279> /System/Library/PrivateFrameworks/ProtocolBuffer.framework/Versions/A/ProtocolBuffer
+       0x1a1a34000 -        0x1a1a5ae9f  com.apple.UserManagement (1.0 - 1) <C3070476-985F-3FE9-85B9-E9CF2513859A> /System/Library/PrivateFrameworks/UserManagement.framework/Versions/A/UserManagement
+       0x1a1a5b000 -        0x1a1a64713  com.apple.OpenDirectory (27.2 - 737.40.2) <36AD45FC-8578-3E27-B95E-08093928DA22> /System/Library/Frameworks/OpenDirectory.framework/Versions/A/OpenDirectory
+       0x1a1a65000 -        0x1a1ac94af  com.apple.CFOpenDirectory (27.2 - 737.40.2) <12433E73-1AA6-3D88-848E-5966211E46E2> /System/Library/Frameworks/OpenDirectory.framework/Versions/A/Frameworks/CFOpenDirectory.framework/Versions/A/CFOpenDirectory
+       0x1a1af8000 -        0x1a1af8f2f  libobjcMsgSend.dylib (973.1) <0B3C2D50-F0C7-3E78-8175-ADD879E8B1A1> /usr/lib/objc/libobjcMsgSend.dylib
+       0x1a557f000 -        0x1a58fa2e3  com.apple.CFNetwork (1.0 - 3896.200.61) <D01FA3A7-8925-3D70-A21C-EF2176DFC5AD> /System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork
+       0x1a58fb000 -        0x1a61e0a97  com.apple.IntelligencePlatformLibrary (441.26.3) <8C661F72-A9F0-328E-95D2-F47DF3CDF5CC> /System/Library/PrivateFrameworks/IntelligencePlatformLibrary.framework/Versions/A/IntelligencePlatformLibrary
+       0x1a661c000 -        0x1a676c42f  com.apple.ExtensionFoundation (97 - 97) <5B78DBC3-637A-3CB3-A966-CCC14C08603C> /System/Library/Frameworks/ExtensionFoundation.framework/Versions/A/ExtensionFoundation
+       0x1a676d000 -        0x1a6816c3f  com.apple.BoardServices (1.0 - 827.2.3) <D6CAB517-3BF3-393B-A52F-DF4E70F5D3F9> /System/Library/PrivateFrameworks/BoardServices.framework/Versions/A/BoardServices
+       0x1a7151000 -        0x1a719aa9f  libswiftXPC.dylib (167.0.2) <88295802-0089-3B7F-8AB2-6406B73A0720> /usr/lib/swift/libswiftXPC.dylib
+       0x1a719b000 -        0x1a722952f  libswift_StringProcessing.dylib (6.4.2 - 6.4.2.1.9) <41BE15D1-2323-37FC-BF67-8413FC453DD4> /usr/lib/swift/libswift_StringProcessing.dylib
+       0x1a722a000 -        0x1a7316367  com.apple.combine (1.0 - 3023) <0277BC95-39F7-3E5C-944E-A4209987ABDC> /System/Library/Frameworks/Combine.framework/Versions/A/Combine
+       0x1a7317000 -        0x1a77e565b  com.apple.ImageIO (3.3.0 - 2851.1.8) <B388581A-27D1-3631-8220-ADC787B1EC04> /System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO
+       0x1a77e6000 -        0x1a7c63917  com.apple.QuartzCore (1223.10.17.2 - 1223.10.17.2) <6564B206-0813-35D3-BDB4-91A27B734190> /System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore
+       0x1a7c9e000 -        0x1a7cee683  libFontRegistry.dylib (425) <D543CEBD-7AE4-375F-9CFA-7AD93F485F1D> /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/ATS.framework/Versions/A/Resources/libFontRegistry.dylib
+       0x1a7cef000 -        0x1a7f13917  com.apple.CoreText (910 - 910) <4E3218AC-BF14-36E8-9FF1-835A0DF3CF9E> /System/Library/Frameworks/CoreText.framework/Versions/A/CoreText
+       0x1a7f14000 -        0x1a7f868d7  com.apple.AE (944 - 944) <C25B391D-E297-3208-8A36-FCBE96A7F71A> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/AE.framework/Versions/A/AE
+       0x1a8861000 -        0x1a88e935b  com.apple.spotlight.metadata.utilities (1.0 - 2465.1.9.400) <187C1A3A-22BB-3A64-8B5C-0D5A2EB8DE5D> /System/Library/PrivateFrameworks/MetadataUtilities.framework/Versions/A/MetadataUtilities
+       0x1a8929000 -        0x1a8929ee7  libenergytrace.dylib (23) <B72A86A4-6E70-3837-8421-FAC9621509D2> /usr/lib/libenergytrace.dylib
+       0x1a8e5a000 -        0x1a8e7f483  com.apple.PowerLog (1.0 - 1) <23FFDE08-3E6D-383B-B162-32B3E6D68438> /System/Library/PrivateFrameworks/PowerLog.framework/Versions/A/PowerLog
+       0x1a8e80000 -        0x1a8eb722b  com.apple.biome.BiomeStorage (1.0 - 259) <8E881F9F-3E48-35BF-9644-A2789CD90072> /System/Library/PrivateFrameworks/BiomeStorage.framework/Versions/A/BiomeStorage
+       0x1a8eb8000 -        0x1a9406a87  com.apple.biome.BiomeStreams (1.0 - 259) <B087019C-347B-35B1-A1F4-E074F6F508EE> /System/Library/PrivateFrameworks/BiomeStreams.framework/Versions/A/BiomeStreams
+       0x1a9471000 -        0x1a94de383  libusrtcp.dylib (6681.41.1) <B9112E7D-7F38-3C23-88F3-12DC38C2E12B> /usr/lib/libusrtcp.dylib
+       0x1a94df000 -        0x1a95b4cff  libboringssl.dylib (583.40.6) <CBB37497-FF09-3D71-89B2-F7D8CB4C6869> /usr/lib/libboringssl.dylib
+       0x1a96d4000 -        0x1a96eee13  libsystem_networkextension.dylib (2365.40.3.0.2) <61ABFE3D-5B3B-3E48-9E91-3745FB6AD31E> /usr/lib/system/libsystem_networkextension.dylib
+       0x1a96ef000 -        0x1a9700877  libdns_services.dylib (3111.40.45) <441D088B-F006-373B-904A-43777D70E383> /usr/lib/libdns_services.dylib
+       0x1a9701000 -        0x1a97a68af  com.apple.security.CryptoKit (1.0 - 1) <E7C4045B-9A81-31A0-AABB-09293F8B48C6> /System/Library/Frameworks/CryptoKit.framework/Versions/A/CryptoKit
+       0x1a984e000 -        0x1a9911867  com.apple.MobileAssets (1.0 - 2215.41.3) <5151CA16-CE66-391E-8F5D-D3ADA0616BDC> /System/Library/PrivateFrameworks/MobileAsset.framework/Versions/A/MobileAsset
+       0x1a9912000 -        0x1a995c71b  com.apple.SoftwareUpdateCoreSupport (1.0 - 1) <C3B2E66E-2199-302A-9A44-7341A9B7474F> /System/Library/PrivateFrameworks/SoftwareUpdateCoreSupport.framework/Versions/A/SoftwareUpdateCoreSupport
+       0x1a995d000 -        0x1a9963e03  libsystem_sandbox.dylib (3051.41.1) <041A67C3-6F5D-3406-8F91-4E212953E967> /usr/lib/system/libsystem_sandbox.dylib
+       0x1a9af8000 -        0x1a9af8f2f  libobjcMsgSend1.dylib (973.1) <670BD0AE-0137-3BFE-A1FF-7072BFCBC81C> /usr/lib/objc/libobjcMsgSend1.dylib
+       0x1ab049000 -        0x1ab8a439f  com.apple.BiomeLibrary (441.26.3) <5EDD9EB7-B2ED-3572-8DE3-18A1B87B8EB5> /System/Library/PrivateFrameworks/BiomeLibrary.framework/Versions/A/BiomeLibrary
+       0x1ac286000 -        0x1ac29f14f  libswiftObservation.dylib (6.4.2 - 6.4.2.1.9) <F0004E17-04B0-3C4B-B2E5-7BE81E6A9454> /usr/lib/swift/libswiftObservation.dylib
+       0x1ac2a0000 -        0x1ac2b2f0f  libswiftSynchronization.dylib (6.4.2 - 6.4.2.1.9) <C4684805-FD40-37E4-B2D9-86E763C7D083> /usr/lib/swift/libswiftSynchronization.dylib
+       0x1ac2b3000 -        0x1ac3913ff  com.apple.biome.CascadeSets (1.0 - 259) <5C4061E4-8CBB-3F25-8DCD-C012EC09D2BA> /System/Library/PrivateFrameworks/CascadeSets.framework/Versions/A/CascadeSets
+       0x1acec4000 -        0x1acec9caf  libswiftCoreFoundation.dylib (2412) <9089145C-1294-3880-9DA4-A3F5CA934103> /usr/lib/swift/libswiftCoreFoundation.dylib
+       0x1acee5000 -        0x1ad329a03  com.apple.vImage (8.1 - 650.40.4) <D12DC73E-0B86-3344-92CD-E21B7B6B81AD> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vImage.framework/Versions/A/vImage
+       0x1ad631000 -        0x1ad638edf  libsystem_symptoms.dylib (2394.40.17) <DF6A7970-1174-31F7-AB3F-95CDB3D7473A> /usr/lib/system/libsystem_symptoms.dylib
+       0x1ad68d000 -        0x1ad7735bb  libxml2.2.dylib (40.1) <09DA402E-57F2-355A-8D1B-F7A29E89B36D> /usr/lib/libxml2.2.dylib
+       0x1ad774000 -        0x1ada1496f  libFontParser.dylib (463.1.0.1) <A2F1A0A0-7199-3E62-8CED-9ECA4A34C2E1> /System/Library/PrivateFrameworks/FontServices.framework/libFontParser.dylib
+       0x1ada51000 -        0x1adcd6f37  com.apple.Metal (383.1 - 383.1) <4309245A-A57C-32FE-A6F9-54918647F25D> /System/Library/Frameworks/Metal.framework/Versions/A/Metal
+       0x1adcd7000 -        0x1adce05c3  com.apple.IOAccelerator (491 - 491) <CDA19256-A8C3-3EF1-8665-570BDA3ED819> /System/Library/PrivateFrameworks/IOAccelerator.framework/Versions/A/IOAccelerator
+       0x1adce1000 -        0x1add85bc3  com.apple.CoreVideo (1.8 - 776.2) <1C19C4F7-99C8-3451-AC2E-60F3401E0BF4> /System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo
+       0x1add86000 -        0x1adfb7e6f  com.apple.CoreMedia (1.0 - 3385.14.5.2) <16BDEA63-5AAA-37B7-9669-63C61C70B14A> /System/Library/Frameworks/CoreMedia.framework/Versions/A/CoreMedia
+       0x1ae1db000 -        0x1ae20d193  com.apple.pluginkit.framework (1.0 - 1) <C9802865-AED4-3E7C-AB9E-ED8E8635C4E8> /System/Library/PrivateFrameworks/PlugInKit.framework/Versions/A/PlugInKit
+       0x1ae869000 -        0x1ae872513  com.apple.DiskArbitration (2.7 - 2.7) <E9E2E36E-753C-32D7-803F-25C6DC298772> /System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration
+       0x1ae873000 -        0x1ae8f341f  com.apple.Metadata (27.2 - 2465.1.9.400) <7482FA92-1739-300B-99BE-263C21EEB0D2> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Metadata
+       0x1af1d4000 -        0x1af1d6bab  com.apple.loginsupport (3.0 - 273.2.1) <145F1CC4-D9FC-3AF4-972F-E160E282BF4A> /System/Library/PrivateFrameworks/login.framework/Versions/A/Frameworks/loginsupport.framework/Versions/A/loginsupport
+       0x1af263000 -        0x1af29d3b3  com.apple.AppSupport (1.0.0 - 29) <D7681B85-234E-3789-B432-53201B5056AC> /System/Library/PrivateFrameworks/AppSupport.framework/Versions/A/AppSupport
+       0x1af399000 -        0x1af4b50bf  com.apple.CoreNLP (1.0 - 313) <19F446C8-C867-389E-9D6D-D897D7CE7338> /System/Library/PrivateFrameworks/CoreNLP.framework/Versions/A/CoreNLP
+       0x1af4b6000 -        0x1af4b735b  liblangid.dylib (140) <B249A067-5886-391C-BE8C-944EF4621CEA> /usr/lib/liblangid.dylib
+       0x1af6d9000 -        0x1af6e1023  com.apple.ReflectionInternal (1.0.0 - 5027.1.6) <0E25CCAF-FA8D-3596-95AB-C20303F3AA15> /System/Library/PrivateFrameworks/ReflectionInternal.framework/Versions/A/ReflectionInternal
+       0x1af6e2000 -        0x1af6f53c7  com.apple.RuntimeInternal (1.0.0 - 5027.1.6) <F691E9CF-A0F9-3691-AF9E-256E2E0702A8> /System/Library/PrivateFrameworks/RuntimeInternal.framework/Versions/A/RuntimeInternal
+       0x1af6f6000 -        0x1af78f23f  libswift_RegexParser.dylib (6.4.2 - 6.4.2.1.9) <7612189F-7775-3EF0-BEB7-7980E0914FD8> /usr/lib/swift/libswift_RegexParser.dylib
+       0x1af7bd000 -        0x1af7ce0a7  com.apple.CrashReporterSupport (10.13 - 15146) <8DD000DF-4854-342F-A190-241F19EF11FB> /System/Library/PrivateFrameworks/CrashReporterSupport.framework/Versions/A/CrashReporterSupport
+       0x1af7da000 -        0x1af80adb7  com.apple.CoreServices.OSServices (1141.1 - 1141.1) <EA675A4C-F2C4-30CC-8888-D9BF85CBFF47> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/OSServices.framework/Versions/A/OSServices
+       0x1afb49000 -        0x1afb9994f  com.apple.biome.BiomePubSub (1.0 - 259) <B3A0692D-244D-3E55-B333-F323A361CF42> /System/Library/PrivateFrameworks/BiomePubSub.framework/Versions/A/BiomePubSub
+       0x1aff37000 -        0x1affa976f  com.apple.BackBoardServices (1.0 - 1.0) <E1FFB48F-C528-32C9-AC84-E306890D32FA> /System/Library/PrivateFrameworks/BackBoardServices.framework/Versions/A/BackBoardServices
+       0x1affaa000 -        0x1affe84e7  com.apple.CoreAutoLayout (1.0 - 35) <98535763-3248-3164-B02A-24ED4924DCF1> /System/Library/PrivateFrameworks/CoreAutoLayout.framework/Versions/A/CoreAutoLayout
+       0x1affe9000 -        0x1affebe47  libapp_launch_measurement.dylib (17) <7D3281D7-2A1B-381E-AAFD-9A4F637BB569> /usr/lib/libapp_launch_measurement.dylib
+       0x1affec000 -        0x1b0549a47  com.apple.Gestures (9127.1.13.1.411 - 9127.1.13.1.411) <A072FD2C-FD04-364C-9408-B455111018AA> /System/Library/PrivateFrameworks/Gestures.framework/Versions/A/Gestures
+       0x1b06f5000 -        0x1b071654b  com.apple.coreservices.SharedFileList (225 - 225) <2950A0C8-0967-31FC-A34E-C76E8FF9E73A> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/SharedFileList.framework/Versions/A/SharedFileList
+       0x1b0717000 -        0x1b0ca1047  com.apple.VideoToolbox (1.0 - 3385.14.5.2) <5E3FA95F-B257-39A2-A7C6-97625AE6201D> /System/Library/Frameworks/VideoToolbox.framework/Versions/A/VideoToolbox
+       0x1b0ddb000 -        0x1b0f969ab  com.apple.SwiftData (1.0 - 187) <EE91B922-0705-3D19-8A65-D73A394D424F> /System/Library/Frameworks/SwiftData.framework/Versions/A/SwiftData
+       0x1b1116000 -        0x1b114009f  libPng.dylib (2851.1.8) <C48C0F31-29FA-3DC2-B846-D4CF8BF819BA> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libPng.dylib
+       0x1b1141000 -        0x1b117d6c7  com.apple.FramePacing (1.0 - 1) <34372500-1FBA-315F-A697-D2F689F60341> /System/Library/PrivateFrameworks/FramePacing.framework/Versions/A/FramePacing
+       0x1b117e000 -        0x1b173e7ef  com.apple.CoreImage (27.0.0 - 1667.40.6) <F87BA1EC-ADF3-31C4-B443-B67A9BA9D2F8> /System/Library/Frameworks/CoreImage.framework/Versions/A/CoreImage
+       0x1b18be000 -        0x1b18c9bdb  com.apple.CoreServices.FSEvents (1433 - 1433) <77EF40A2-7709-3B9E-BA82-4EF092989C86> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/FSEvents
+       0x1b1a83000 -        0x1b1a904e7  libswiftUniformTypeIdentifiers.dylib (917.1.12.406) <887BEA74-CB37-308F-9295-037A1104044E> /usr/lib/swift/libswiftUniformTypeIdentifiers.dylib
+       0x1b1a91000 -        0x1b1aa609f  com.apple.MobileKeyBag (2.0 - 1.0) <F8DABD00-4B39-37A7-A26F-D4A5A5846A42> /System/Library/PrivateFrameworks/MobileKeyBag.framework/Versions/A/MobileKeyBag
+       0x1b1aa7000 -        0x1b1aab27f  libsystem_configuration.dylib (1453.40.1) <A24B3482-14E6-31AC-98CC-5B791865EB7B> /usr/lib/system/libsystem_configuration.dylib
+       0x1b1af8000 -        0x1b1af8f2f  libobjcMsgSend2.dylib (973.1) <6EA207E5-CF66-3C48-8E3C-1AA3019AA361> /usr/lib/objc/libobjcMsgSend2.dylib
+       0x1b2d2d000 -        0x1b3f68a37  libBNNS.dylib (2212.41.1) <F8F9CAF6-A3C8-351A-9982-0ADCDB5BBF55> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBNNS.dylib
+       0x1b677c000 -        0x1b686acc7  libquic.dylib (6681.41.1) <287C45AB-3630-3C54-99AA-D3C2E9D56311> /usr/lib/libquic.dylib
+       0x1b7a4a000 -        0x1b7a5d893  com.apple.biome.BiomeDSL (1.0 - 259) <7F9E6B91-839B-37F0-BFC7-4978F813D877> /System/Library/PrivateFrameworks/BiomeDSL.framework/Versions/A/BiomeDSL
+       0x1b7ef0000 -        0x1b7ef1643  libDiagnosticMessagesClient.dylib (113) <0D6432D0-1600-3062-B496-1698F311F838> /usr/lib/libDiagnosticMessagesClient.dylib
+       0x1b8354000 -        0x1b872059f  com.apple.audio.AudioToolboxCore (1.0 - 1638.213) <F426D977-1E92-3495-85E2-58EB28678629> /System/Library/PrivateFrameworks/AudioToolboxCore.framework/Versions/A/AudioToolboxCore
+       0x1b92dd000 -        0x1b92e9437  com.apple.MallocStackLogging (1.0 - 65000) <443AB13E-0F90-3EBA-8F58-979368BB9280> /System/Library/PrivateFrameworks/MallocStackLogging.framework/Versions/A/MallocStackLogging
+       0x1b92ea000 -        0x1b9307ef3  libswiftSystem.dylib (5027.0.67) <2D57D177-1DF8-39BC-9423-72DB33053AEE> /usr/lib/swift/libswiftSystem.dylib
+       0x1b9308000 -        0x1b9312427  libswiftRegexBuilder.dylib (6.4.2 - 6.4.2.1.9) <E3BD2A01-80A5-36D1-84A6-8228A6799F40> /usr/lib/swift/libswiftRegexBuilder.dylib
+       0x1b932c000 -        0x1b94336cf  com.apple.InternalSwiftProtobuf (1.0 - 1.26.0) <F19A63B8-3684-3B24-BD0A-629A02B3269C> /System/Library/PrivateFrameworks/InternalSwiftProtobuf.framework/Versions/A/InternalSwiftProtobuf
+       0x1b9659000 -        0x1b9683053  com.apple.audio.caulk (1.0 - 247) <7C6CD256-F380-30CC-8C27-3C967B0A6592> /System/Library/PrivateFrameworks/caulk.framework/Versions/A/caulk
+       0x1b97c4000 -        0x1b984f3bf  com.apple.CryptoTokenKit (1.0 - 1) <3DC278C8-B2FB-324A-9E9C-78A0768BAF39> /System/Library/Frameworks/CryptoTokenKit.framework/Versions/A/CryptoTokenKit
+       0x1b99d9000 -        0x1b99e2a73  com.apple.CoreTime (340.0.14 - 340.0.14) <67193817-A482-3152-9B69-F668E44213CA> /System/Library/PrivateFrameworks/CoreTime.framework/Versions/A/CoreTime
+       0x1b9a5b000 -        0x1b9a6176f  libspindump.dylib (453.1) <32B5C218-8932-36DD-A38A-3F7ACDE374B7> /usr/lib/libspindump.dylib
+       0x1b9af8000 -        0x1b9af8f2f  libobjcMsgSend3.dylib (973.1) <BCB340D6-66C2-37A7-885E-389E166E39DF> /usr/lib/objc/libobjcMsgSend3.dylib
+       0x1bd595000 -        0x1bdd68347  libBLAS.dylib (1617.40.9) <7BA53698-3FCA-38CB-9112-35BAD3260015> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib
+       0x1bdd69000 -        0x1be50b833  com.apple.audio.CoreAudio (5.0 - 5.0) <4BCFC5E5-8A5D-3DC5-B980-CBB672593BA6> /System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio
+       0x1c0fc2000 -        0x1c0fd722b  com.apple.RemoteServiceDiscovery (1.0 - 245.40.9) <B8E8539D-38D6-38C5-A877-A4507B76ED2C> /System/Library/PrivateFrameworks/RemoteServiceDiscovery.framework/Versions/A/RemoteServiceDiscovery
+       0x1c0fd8000 -        0x1c0fe4b13  com.apple.SymptomDiagnosticReporter (1.0 - 469.40.3) <C83FC41A-5635-3D5C-BB89-5861E8CA50EE> /System/Library/PrivateFrameworks/SymptomDiagnosticReporter.framework/Versions/A/SymptomDiagnosticReporter
+       0x1c0fe5000 -        0x1c10286b7  com.apple.MultitouchSupport.framework (10410.4 - 10410.4) <0FD84E7D-CCDF-3970-8DE9-AE757F76A79C> /System/Library/PrivateFrameworks/MultitouchSupport.framework/Versions/A/MultitouchSupport
+       0x1c1427000 -        0x1c1484eb7  com.apple.osanalytics.OSAnalytics (1.0 - 1) <C57C5263-F47F-3309-808C-6F99A30CB176> /System/Library/PrivateFrameworks/OSAnalytics.framework/Versions/A/OSAnalytics
+       0x1c19ea000 -        0x1c19ee5c7  com.apple.IOSurfaceAccelerator (1.0.0 - 1.0.0) <7B3643D7-868B-3365-8436-33970DC93F66> /System/Library/PrivateFrameworks/IOSurfaceAccelerator.framework/Versions/A/IOSurfaceAccelerator
+       0x1c19ef000 -        0x1c19f00ff  com.apple.VideoToolboxParavirtualizationSupport (71.0.14 - 71.0.14) <A1C75A23-9332-3448-B23B-FC60CE1F10C7> /System/Library/PrivateFrameworks/VideoToolboxParavirtualizationSupport.framework/Versions/A/VideoToolboxParavirtualizationSupport
+       0x1c1a9f000 -        0x1c1aa4d6b  com.apple.LinguisticData (1.0 - 483.10) <3031E4D7-4556-3A37-BEEB-C206E50D991E> /System/Library/PrivateFrameworks/LinguisticData.framework/Versions/A/LinguisticData
+       0x1c1af8000 -        0x1c1af8f2f  libobjcMsgSend4.dylib (973.1) <CBCE5322-7B74-37F3-AECE-7B6CFC07E0D8> /usr/lib/objc/libobjcMsgSend4.dylib
+       0x1c77e2000 -        0x1c79c3fe7  com.apple.audio.toolbox.AudioToolbox (1.14 - 1.14) <2396A6D2-B5C2-31CE-A4D7-2C74C2110B0E> /System/Library/Frameworks/AudioToolbox.framework/Versions/A/AudioToolbox
+       0x1c7d5e000 -        0x1c7e21dfb  com.apple.MediaExperience (1.0 - 1) <170A83AC-1F3A-34A6-8AFC-14F6B9CFAAFA> /System/Library/PrivateFrameworks/MediaExperience.framework/Versions/A/MediaExperience
+       0x1c97b8000 -        0x1c97c6ef7  com.apple.CorePhoneNumbers (1.0 - 1) <3736732A-9911-34F6-A432-DA347CD751DA> /System/Library/PrivateFrameworks/CorePhoneNumbers.framework/Versions/A/CorePhoneNumbers
+       0x1c9af8000 -        0x1c9af8f2f  libobjcMsgSend5.dylib (973.1) <F928C2E1-E53A-3FEA-A87D-9E08A74C5185> /usr/lib/objc/libobjcMsgSend5.dylib
+       0x1cbcca000 -        0x1cbccf71b  com.apple.MSUDataAccessor (1.0 - 1) <CFF37B67-D8E4-3BA0-ACF9-8596A72755EB> /System/Library/PrivateFrameworks/MSUDataAccessor.framework/Versions/A/MSUDataAccessor
+       0x1cbcd0000 -        0x1cbce0cf7  com.apple.SoftwareUpdateCoreConnect (1.0 - 1) <D8552062-54BF-396E-8EE2-27288CC438AF> /System/Library/PrivateFrameworks/SoftwareUpdateCoreConnect.framework/Versions/A/SoftwareUpdateCoreConnect
+       0x1cbd3b000 -        0x1cbe4c493  com.apple.Lexicon-framework (1.0 - 219) <AE47ADF8-E952-3441-9E04-08FC37C17AF0> /System/Library/PrivateFrameworks/Lexicon.framework/Versions/A/Lexicon
+       0x1cd3c8000 -        0x1cd3d235b  com.apple.AssertionServices (1.0 - 1084.40.7) <39465A9F-2C4A-371B-B67C-E9A3186B8D3A> /System/Library/PrivateFrameworks/AssertionServices.framework/Versions/A/AssertionServices
+       0x1ce142000 -        0x1ce18704f  com.apple.AppleJPEG (1.0 - 1) <94E6AAB8-CEF6-320C-A3D4-C55660C8ACEB> /System/Library/PrivateFrameworks/AppleJPEG.framework/Versions/A/AppleJPEG
+       0x1ceb34000 -        0x1ceb40c0f  com.apple.GraphicsServices (1.0 - 1.0) <5AA704A0-0D83-3C33-86DF-B03D4058877C> /System/Library/PrivateFrameworks/GraphicsServices.framework/Versions/A/GraphicsServices
+       0x1ceb41000 -        0x1ceb5d923  com.apple.StreamingZip (1.0 - 1) <79C15905-AF13-3C8F-95E3-0BBD08C3432B> /System/Library/PrivateFrameworks/StreamingZip.framework/Versions/A/StreamingZip
+       0x1cece7000 -        0x1ceceb0a7  com.apple.AppleSystemInfo (3.1.5 - 3.1.5) <B3FB13A8-5C5F-3BB6-B51E-19E53DD04972> /System/Library/PrivateFrameworks/AppleSystemInfo.framework/Versions/A/AppleSystemInfo
+       0x1cf2e7000 -        0x1cf2e9fe3  com.apple.security.CryptoKit-C-Bridging (1.0 - 1) <A20C089D-34D7-3BB7-8D9F-DC6BC8E524E5> /System/Library/PrivateFrameworks/CryptoKitCBridging.framework/Versions/A/CryptoKitCBridging
+       0x1cf571000 -        0x1cf5b8c6f  com.apple.IOMobileFramebuffer (343.0.0 - 343.0.0) <2053D536-5C18-3B12-A969-D08686CBE478> /System/Library/PrivateFrameworks/IOMobileFramebuffer.framework/Versions/A/IOMobileFramebuffer
+       0x1cf90b000 -        0x1cf9840d3  com.apple.LoggingSupport (1.0 - 1966.40.15.0.2) <251A2507-9CBA-3FB0-A602-AB2435558B82> /System/Library/PrivateFrameworks/LoggingSupport.framework/Versions/A/LoggingSupport
+       0x1cfa3b000 -        0x1cfa41fe5  liboah.dylib (385) <5C834D15-B729-3F75-AFDA-30B19B63DC44> /usr/lib/liboah.dylib
+       0x1cfb2f000 -        0x1cfb4651f  com.apple.DeviceRecovery (1.0 - 1) <7F31C0B3-EB22-3CC7-B98F-9A93684CD28D> /System/Library/PrivateFrameworks/DeviceRecovery.framework/Versions/A/DeviceRecovery
+       0x1cfdb8000 -        0x1cfe789a3  com.apple.Heimdal (4.0 - 2.0) <C8994BBA-44F2-3DE7-9067-E21884F3B5DA> /System/Library/PrivateFrameworks/Heimdal.framework/Versions/A/Heimdal
+       0x1d0101000 -        0x1d01b0787  com.apple.MetalPerformanceShaders.MPSCore (1.0 - 130.1.4) <814D202D-0D25-393F-8037-6D92CBA6C199> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSCore.framework/Versions/A/MPSCore
+       0x1d01b1000 -        0x1d02ed4eb  libvDSP.dylib (1155) <79FFEC1C-BD65-3324-907A-7FEFC636A526> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libvDSP.dylib
+       0x1d02ee000 -        0x1d034099b  libSessionUtility.dylib (449.205) <2C2EFC3A-82D3-3FBB-8C9A-DFC9B37C6BE3> /System/Library/PrivateFrameworks/AudioSession.framework/libSessionUtility.dylib
+       0x1d0341000 -        0x1d035f64f  com.apple.imgaudio.AudioAnalytics (1.0 - 1) <A8E8CE8C-2697-3DBF-A0AE-3C7F99A96F0B> /System/Library/PrivateFrameworks/AudioAnalytics.framework/Versions/A/AudioAnalytics
+       0x1d0e74000 -        0x1d0ed54b3  libTIFF.dylib (2851.1.8) <A951139A-A168-3FF3-ABEE-830AB76A5294> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libTIFF.dylib
+       0x1d197b000 -        0x1d1983af7  libsystem_dnssd.dylib (3111.40.45) <B45D8BC6-6E29-33AA-8A81-11F69B4A4809> /usr/lib/system/libsystem_dnssd.dylib
+       0x1d1984000 -        0x1d19cb2cf  libbootpolicy.dylib (304.40.3) <8CF45201-BEEF-37B4-A2A9-1A42969CB342> /usr/lib/libbootpolicy.dylib
+       0x1d1af8000 -        0x1d1af8f2f  libobjcMsgSend6.dylib (973.1) <2D3B1A7D-6831-374A-8B66-40B27CB9A62D> /usr/lib/objc/libobjcMsgSend6.dylib
+       0x1d7906000 -        0x1d7a6d523  com.apple.CoreSymbolication (64578.104.1) <D4EA4C18-86AA-3355-9B8E-DD7ABFAE4D8D> /System/Library/PrivateFrameworks/CoreSymbolication.framework/Versions/A/CoreSymbolication
+       0x1d7a6e000 -        0x1d7aed307  com.apple.securityfoundation (6.0 - 55294.0.2) <6A844A4D-126E-3183-8EE0-80DDCEA1F606> /System/Library/Frameworks/SecurityFoundation.framework/Versions/A/SecurityFoundation
+       0x1d7b46000 -        0x1d7c3db67  libarchive.2.dylib (182.40.6) <B8FB8B01-F0DE-35A4-A2D0-01DFD9A14932> /usr/lib/libarchive.2.dylib
+       0x1d7e89000 -        0x1d7e8bf73  libquarantine.dylib (217.40.5) <2ECF6314-D521-331B-9916-2E960002EC0D> /usr/lib/system/libquarantine.dylib
+       0x1d82ba000 -        0x1d82bb043  com.apple.AggregateDictionary (1.0 - 1) <484B4633-8A25-37C4-9D80-FA5E24C06055> /System/Library/PrivateFrameworks/AggregateDictionary.framework/Versions/A/AggregateDictionary
+       0x1d843d000 -        0x1d8464743  com.apple.coreservices.BackgroundTaskManagement (1.0 - 104) <E97C57B3-5906-3060-94B1-48DC3DC85974> /System/Library/PrivateFrameworks/BackgroundTaskManagement.framework/Versions/A/BackgroundTaskManagement
+       0x1d8465000 -        0x1d847016f  com.apple.xpc.AppServerSupport (1.0 - 3298.40.28) <5890BF53-8D39-3EF4-9E4C-7C94E642DDBA> /System/Library/PrivateFrameworks/AppServerSupport.framework/Versions/A/AppServerSupport
+       0x1d8471000 -        0x1d84dc15f  com.apple.audio.AudioSession (1.0 - 449.205) <CC060428-EAE4-3DBE-9EA2-98F3E0CF5113> /System/Library/PrivateFrameworks/AudioSession.framework/Versions/A/AudioSession
+       0x1d84dd000 -        0x1d86f9e0f  com.apple.MetalPerformanceShaders.MPSNeuralNetwork (1.0 - 130.1.4) <78B1C2DB-808E-3E8F-B7E7-24226650EC7F> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSNeuralNetwork.framework/Versions/A/MPSNeuralNetwork
+       0x1d8f21000 -        0x1d8f23943  com.apple.InternationalTextSearch (1.0 - 1) <BFA8CED7-C60C-338F-BD3E-611A4F6D4D6C> /System/Library/PrivateFrameworks/InternationalTextSearch.framework/Versions/A/InternationalTextSearch
+       0x1d991a000 -        0x1d9924837  libcopyfile.dylib (260.40.4) <6EE8B677-06A9-37C5-AC08-7767D5EF5BBE> /usr/lib/system/libcopyfile.dylib
+       0x1d9af8000 -        0x1d9af8f2f  libobjcMsgSend7.dylib (973.1) <AF8B3B4F-4E02-3956-9060-D971ECF3FF75> /usr/lib/objc/libobjcMsgSend7.dylib
+       0x1db6c5000 -        0x1db6d1977  libperfcheck.dylib (46.40.2) <68A6E980-C496-303E-A186-7311E1EA6B9D> /usr/lib/libperfcheck.dylib
+       0x1dca29000 -        0x1dca3a677  libswiftDistributed.dylib (6.4.2 - 6.4.2.1.9) <12ED3E54-D13A-377B-8F73-1CDE6DB02EF7> /usr/lib/swift/libswiftDistributed.dylib
+       0x1dd3a9000 -        0x1dd3ab277  libAudioStatistics.dylib (300.205) <3A78DABE-D31A-399C-8CE9-49D7AD6AA5BE> /usr/lib/libAudioStatistics.dylib
+       0x1dd3ac000 -        0x1dd43a4df  com.apple.MetalPerformanceShaders.MPSImage (1.0 - 130.1.4) <AE7BE7B0-C70B-3CE0-90F6-C54125A8B108> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSImage.framework/Versions/A/MPSImage
+       0x1dd43b000 -        0x1dd498a97  com.apple.MessageSecurity (1.0 - 341.40.12) <21576D9F-FDC8-31C1-BA0D-8EE100B0340E> /System/Library/PrivateFrameworks/MessageSecurity.framework/Versions/A/MessageSecurity
+       0x1dd499000 -        0x1dd4ac887  com.apple.xpc.RemoteXPC (1.0 - 3298.40.28) <1BA51B7B-B1DC-3BD2-A812-33DC91F61ED4> /System/Library/PrivateFrameworks/RemoteXPC.framework/Versions/A/RemoteXPC
+       0x1dda6e000 -        0x1dda74fe5  libRosetta.dylib (385) <5C834D15-B729-3F75-AFDA-30B19B63DC44> /usr/lib/libRosetta.dylib
+       0x1ddbbe000 -        0x1ddbcbd1b  com.apple.NetFS (6.0 - 4.0) <85BECA3B-9B7E-3837-A2D7-ED83775F3FF2> /System/Library/Frameworks/NetFS.framework/Versions/A/NetFS
+       0x1ddbe2000 -        0x1ddbfc157  com.apple.HID (1.0 - 1) <72694B22-372F-3D82-B48B-7D39969DAF95> /System/Library/PrivateFrameworks/HID.framework/Versions/A/HID
+       0x1dfd7c000 -        0x1dfd81633  com.apple.biome.BiomeSync (1.0 - 259) <F9B1BAF7-D771-3B64-977E-C2B37E017195> /System/Library/PrivateFrameworks/BiomeSync.framework/Versions/A/BiomeSync
+       0x1dfd82000 -        0x1dfda2647  com.apple.private.SystemPolicy (1.0 - 1) <E257A732-0E78-3097-BF7E-3E6D842F641D> /System/Library/PrivateFrameworks/SystemPolicy.framework/Versions/A/SystemPolicy
+       0x1e09d4000 -        0x1e0a075f7  com.apple.PoirotUDFs (1.0 - 1) <C9A1DCB5-27B8-3D96-8243-2065E8B72879> /System/Library/PrivateFrameworks/PoirotUDFs.framework/Versions/A/PoirotUDFs
+       0x1e1af8000 -        0x1e1af8f2f  libobjcMsgSend8.dylib (973.1) <658E3612-5716-3180-9EE8-83D96DE6E7F2> /usr/lib/objc/libobjcMsgSend8.dylib
+       0x1e2e3c000 -        0x1e2eef4bf  libFDR.dylib (1636.40.11) <3C53BDC9-27C7-3AB9-A637-1787BC1EA4EB> /usr/lib/libFDR.dylib
+       0x1e3010000 -        0x1e3108ba7  com.apple.InstalledContentLibrary (1.0 - 1.0) <A0DDFC17-1142-3E5E-9BB4-9CA9A663E242> /System/Library/PrivateFrameworks/InstalledContentLibrary.framework/Versions/A/InstalledContentLibrary
+       0x1e6092000 -        0x1e6093c67  com.apple.WatchdogClient.framework (1.0 - 334.40.4) <98F30D02-5595-39DC-A4DD-F3582DA7DFEA> /System/Library/PrivateFrameworks/WatchdogClient.framework/Versions/A/WatchdogClient
+       0x1e6100000 -        0x1e617ad9f  com.apple.PoirotSchematizer (1.0 - 1) <04F354D7-252A-34FB-A92F-460FB385A344> /System/Library/PrivateFrameworks/PoirotSchematizer.framework/Versions/A/PoirotSchematizer
+       0x1e617b000 -        0x1e618e3c7  com.apple.accessibility.PhotosensitivityProcessing (1.0 - 1) <0F617782-E7C3-3A54-8D5C-823A5120BFA0> /System/Library/PrivateFrameworks/PhotosensitivityProcessing.framework/Versions/A/PhotosensitivityProcessing
+       0x1e6e31000 -        0x1e6e3917f  libGFXShared.dylib (24.0.2) <A4EA00BC-40EF-3740-A90C-9CD6BCD49736> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGFXShared.dylib
+       0x1e6f9c000 -        0x1e6fab857  com.apple.opengl (24.0.2 - 24.0.2) <DBF7BA57-873A-31FE-9755-128C0EE18D2A> /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL
+       0x1e6fcf000 -        0x1e6fd8bc7  libGL.dylib (24.0.2) <0D8E00AC-7451-3DB8-BEB3-B31E5DF03E20> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGL.dylib
+       0x1e6fd9000 -        0x1e6fde2ef  libCoreVMClient.dylib (405) <60DCB2F5-BB7A-3241-B255-748B8675DB35> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCoreVMClient.dylib
+       0x1e6fdf000 -        0x1e6fe169f  libCVMSPluginSupport.dylib (24.0.2) <B23FE68F-3E7A-337D-A21C-776EE6F1A961> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCVMSPluginSupport.dylib
+       0x1e7112000 -        0x1e71199fb  com.apple.IOAccelMemoryInfo (1.0 - 1) <015EA53F-CD90-33A6-9E63-29998A4B204F> /System/Library/PrivateFrameworks/IOAccelMemoryInfo.framework/Versions/A/IOAccelMemoryInfo
+       0x1e711a000 -        0x1e71e2e27  com.apple.audio.midi.CoreMIDI (2.0 - 88) <6B69FBB6-9826-3C3B-9872-94907ADE7CC3> /System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI
+       0x1e7bbe000 -        0x1e7bbf3d3  com.apple.MetalPerformanceShaders.MetalPerformanceShaders (1.0 - 130.1.4) <7FD94842-2FBA-3A08-9B75-EE546ACD6359> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/MetalPerformanceShaders
+       0x1e8124000 -        0x1e81262fb  libgermantok.dylib (31) <1EF4248D-3893-30A1-8298-508BD0427080> /usr/lib/libgermantok.dylib
+       0x1e8b58000 -        0x1e8c440f7  com.apple.Symbolication (64578.132.1) <F73A7C69-3FE2-362E-B6DF-FDAEFDB12BF4> /System/Library/PrivateFrameworks/Symbolication.framework/Versions/A/Symbolication
+       0x1e8c45000 -        0x1e8d0500b  libswiftAccelerate.dylib (82) <2E0E3E31-C048-3F80-8661-07997BFCA1B1> /usr/lib/swift/libswiftAccelerate.dylib
+       0x1e932f000 -        0x1e9334d0f  libpam.2.dylib (35) <85539581-5859-3541-B57A-E60C81747303> /usr/lib/libpam.2.dylib
+       0x1e9335000 -        0x1e9364c2f  com.apple.security.SwiftASN1Internal (1.0 - 1) <B989D425-8E9D-3318-9BD8-4FABA2ED7571> /System/Library/PrivateFrameworks/SwiftASN1Internal.framework/Versions/A/SwiftASN1Internal
+       0x1e9365000 -        0x1e936dad3  libTLE.dylib (94) <C6D98367-24E0-321E-84BA-0E36509EC88B> /usr/lib/libTLE.dylib
+       0x1e9af8000 -        0x1e9af8f2f  libobjcMsgSend9.dylib (973.1) <AD31DFEA-A911-3B57-AB36-83C141C0D8BF> /usr/lib/objc/libobjcMsgSend9.dylib
+       0x1f19c5000 -        0x1f1a553a7  libate.dylib (3.0.11) <6B40FA0A-C0FD-3EC8-A5DE-DE825AEF96F1> /usr/lib/libate.dylib
+       0x1f1af8000 -        0x1f1af8f2f  libobjcMsgSend10.dylib (973.1) <23386B45-C079-3D2E-BAED-B398BF97A29F> /usr/lib/objc/libobjcMsgSend10.dylib
+       0x1f655d000 -        0x1f6566ceb  com.apple.AFKUser (1) <308552B4-34C6-39CE-A9FE-8699E99C83F0> /System/Library/PrivateFrameworks/AFKUser.framework/Versions/A/AFKUser
+       0x1f6567000 -        0x1f65e710f  com.apple.SILManager (68.8.4 - 68.8.4) <DAC7604B-10CF-328E-9C4B-9FD8A0BBE427> /System/Library/PrivateFrameworks/SILManager.framework/Versions/A/SILManager
+       0x1f65e8000 -        0x1f6745133  com.apple.ProDisplayLibrary (11.1.2 - 11.1.2) <522B08F2-2848-3177-A862-E0808EDAF000> /System/Library/PrivateFrameworks/ProDisplayLibrary.framework/Versions/A/ProDisplayLibrary
+       0x1f6746000 -        0x1f679734f  com.apple.BackBoardHIDEventFoundation (1.0 - 1) <E58C02A6-F741-309A-93B0-6491AD89758D> /System/Library/PrivateFrameworks/BackBoardHIDEventFoundation.framework/Versions/A/BackBoardHIDEventFoundation
+       0x1f6798000 -        0x1f67bd6b3  libamsupport.dylib (475.40.7) <273658C0-26C0-372D-ABBD-EB29E0C9D4BA> /usr/lib/libamsupport.dylib
+       0x1f6a9b000 -        0x1f6a9dab3  libswift_DarwinFoundation1.dylib (428.40.1) <53AA2D81-3447-36C2-B48D-9A92C579BD7F> /usr/lib/swift/libswift_DarwinFoundation1.dylib
+       0x1f6d23000 -        0x1f6d9403b  com.apple.APFS (3288.41.1 - 3288.41.1) <FBCD3B25-D56E-367E-B101-83CA8C2D52DE> /System/Library/PrivateFrameworks/APFS.framework/Versions/A/APFS
+       0x1f6de8000 -        0x1f6e282f7  com.apple.LightweightCodeRequirements (1.0 - 1) <634C4541-F5D2-334A-9E97-DC0EEEE58966> /System/Library/Frameworks/LightweightCodeRequirements.framework/Versions/A/LightweightCodeRequirements
+       0x1f6e29000 -        0x1f6e2f6df  libswiftCompression.dylib (18) <42490112-C37E-3A8E-AF30-295917CAC69D> /usr/lib/swift/libswiftCompression.dylib
+       0x1f6e30000 -        0x1f6e91dd3  libmis.dylib (487.0.2) <51441FC5-F2D8-311E-B24C-555D39987FDF> /usr/lib/libmis.dylib
+       0x1f6e92000 -        0x1f6fa43bf  libcrypto.46.dylib (111.41.2) <43218186-B657-3423-B8B8-9660BEECB690> /usr/lib/libcrypto.46.dylib
+       0x1f6fa5000 -        0x1f6fb3f53  libpartition2_dynamic.dylib (3696.40.14.0.1) <33B207F5-AAF7-337F-8EE2-5C7C30508090> /usr/lib/libpartition2_dynamic.dylib
+       0x1f761b000 -        0x1f763216b  libcoretls.dylib (189.40.2) <DF9C6175-7BEB-30EA-9771-61DC9C51EE24> /usr/lib/libcoretls.dylib
+       0x1f9af8000 -        0x1f9af8f2f  libobjcMsgSend11.dylib (973.1) <82969568-5718-3C22-B36A-B348DF322515> /usr/lib/objc/libobjcMsgSend11.dylib
+       0x21e0af000 -        0x21e0b0deb  libswiftQuartzCore.dylib (5) <135AA1F9-C596-3F9B-A1AC-15BF2BE99279> /usr/lib/swift/libswiftQuartzCore.dylib
+       0x21e8d2000 -        0x21e8e0207  libxar.1.dylib (516.40.4) <E46D4F63-8FBA-3C6B-BABA-FF9BD7952929> /usr/lib/libxar.1.dylib
+       0x21fe94000 -        0x21fea4fb3  libbsm.0.dylib (91.40.2) <A01677AB-BD20-3C62-8B0F-C805062F95BD> /usr/lib/libbsm.0.dylib
+       0x21fea5000 -        0x21fea82bb  libutil.dylib (78) <91A2A977-92D4-345D-AD81-55A0A9253378> /usr/lib/libutil.dylib
+       0x220fe1000 -        0x220ff38f7  com.apple.AppleDeviceQuerySupport (1.0 - 459.40.2) <66A96471-EC77-39EA-9E02-E3238565691B> /System/Library/PrivateFrameworks/AppleDeviceQuerySupport.framework/Versions/A/AppleDeviceQuerySupport
+       0x220ff4000 -        0x22104476f  com.apple.tightbeam (1.0 - 631.40.4) <7DFFDE18-2139-3C35-A46D-4C8722D1AE16> /System/Library/PrivateFrameworks/Tightbeam.framework/Versions/A/Tightbeam
+       0x221045000 -        0x22104ddc7  libswiftCoreMIDI.dylib (6) <148A1129-01BD-35F4-B9A4-DB91B84552A0> /usr/lib/swift/libswiftCoreMIDI.dylib
+       0x22104e000 -        0x22106cc13  libswiftCoreAudio.dylib (482.208) <339F9DDE-7D0A-3CB2-A582-6B6FC19DAB53> /usr/lib/swift/libswiftCoreAudio.dylib
+       0x22106d000 -        0x2210a9bd7  com.apple.PoirotSQLite (1.0 - 1) <5DA70CCB-64B2-3B99-AA6E-E448563B33D2> /System/Library/PrivateFrameworks/PoirotSQLite.framework/Versions/A/PoirotSQLite
+       0x2210aa000 -        0x2210c4aff  libhvf.dylib (14) <387F7BB0-25EF-39DB-99CF-24144CF6E0FE> /usr/lib/libhvf.dylib
+       0x221af8000 -        0x221af8f2f  libobjcMsgSend12.dylib (973.1) <17C2F368-D514-3BD8-B246-BC090B818B06> /usr/lib/objc/libobjcMsgSend12.dylib
+       0x2242f7000 -        0x22434c9df  com.apple.DictionaryServices (1.2 - 383.8) <B9391B08-6C8B-3395-8AB4-1A8982756F7C> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/DictionaryServices.framework/Versions/A/DictionaryServices
+       0x229af8000 -        0x229af8f2f  libobjcMsgSend13.dylib (973.1) <C332A9C4-E29E-32B8-97D4-29A70A65D4F8> /usr/lib/objc/libobjcMsgSend13.dylib
+       0x22d68d000 -        0x22d68f857  libswiftDarwin.dylib (428.40.1) <D8ED1CC1-69DC-368C-9E7C-6B408E8403D8> /usr/lib/swift/libswiftDarwin.dylib
+       0x231af8000 -        0x231af8f2f  libobjcMsgSend14.dylib (973.1) <A497729E-0C57-35FC-B013-50AA706E031E> /usr/lib/objc/libobjcMsgSend14.dylib
+       0x233b8a000 -        0x233b9315f  com.apple.HIDDisplay (1.0 - 1) <53D3561C-19A3-3608-B4F5-63FC6293AE51> /System/Library/PrivateFrameworks/HIDDisplay.framework/Versions/A/HIDDisplay
+       0x233b94000 -        0x233be758f  com.apple.MetalPerformanceShaders.MPSRayIntersector (1.0 - 130.1.4) <C54743E6-A0C4-3C6D-9BC1-1D3D997F301E> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSRayIntersector.framework/Versions/A/MPSRayIntersector
+       0x233be8000 -        0x233bfba2b  libLinearAlgebra.dylib (1617.40.9) <20B11AEF-2043-3554-85D4-C9D53D8D4719> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libLinearAlgebra.dylib
+       0x233bfc000 -        0x233c10be3  com.apple.private.AppleMobileFileIntegrity-fmk (1.0 - 1) <E91C0C3B-523F-348F-B54A-78F059553185> /System/Library/PrivateFrameworks/AppleMobileFileIntegrity.framework/Versions/A/AppleMobileFileIntegrity
+       0x233c11000 -        0x233c1b6f7  com.apple.perfdata (1.0 - 135.40.4) <4664B4D3-AA8B-37BC-8034-3304C89FE87E> /System/Library/PrivateFrameworks/perfdata.framework/Versions/A/perfdata
+       0x233c1c000 -        0x233c1febf  com.apple.MobileSystemServices (1.0 - 1) <7E401808-689F-309D-87D9-1D42DE815BD4> /System/Library/PrivateFrameworks/MobileSystemServices.framework/Versions/A/MobileSystemServices
+       0x233c20000 -        0x233c47eef  com.apple.ASEProcessing (1.59.0 - 1.59.0) <27B73B8C-561E-3400-A625-627D6AE6C024> /System/Library/PrivateFrameworks/ASEProcessing.framework/Versions/A/ASEProcessing
+       0x233c48000 -        0x233c4e273  libReverseProxyDevice.dylib (114.40.2) <C62DEBC5-C634-3489-B5D6-D2CE4B2D8603> /usr/lib/libReverseProxyDevice.dylib
+       0x233c4f000 -        0x233e22727  com.apple.MetalPerformanceShaders.MPSNDArray (1.0 - 130.1.4) <259C0498-15CA-3784-B427-8654856634C9> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSNDArray.framework/Versions/A/MPSNDArray
+       0x233e23000 -        0x233e27c8b  com.apple.MPSHost (1.0 - 130.1.4) <31471C62-B99C-3B48-A638-D231CC6F7A1C> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSHost.framework/Versions/A/MPSHost
+       0x233e28000 -        0x233fd6543  com.apple.gpusw.MetalTools (1.0 - 1) <4D8FCD9B-05FF-3EDB-96DB-4CBB55CA3CBC> /System/Library/PrivateFrameworks/MetalTools.framework/Versions/A/MetalTools
+       0x233fd7000 -        0x233fe4b9f  com.apple.OSLog (1.0 - 1966.40.15.0.2) <A438A31D-AB89-3BDE-9448-27DD53315E67> /System/Library/Frameworks/OSLog.framework/Versions/A/OSLog
+       0x2345d6000 -        0x2345db66f  com.apple.kperf (1.0 - 1) <0DA1F57C-84BF-39E6-A769-0437E619995B> /System/Library/PrivateFrameworks/kperf.framework/Versions/A/kperf
+       0x237cc3000 -        0x237cdec33  libresolv.9.dylib (99) <E41E6899-C9E5-36BF-923E-471C48C14127> /usr/lib/libresolv.9.dylib
+       0x239af8000 -        0x239af8f2f  libobjcMsgSend15.dylib (973.1) <5156CA8E-B192-394C-A66D-4B47F4219FFC> /usr/lib/objc/libobjcMsgSend15.dylib
+       0x2419ea000 -        0x241a2a6bf  libllvm-flatbuffers.dylib (32023.922.4) <B7BA9B09-FA94-3170-BC8B-3E01975D7655> /System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libllvm-flatbuffers.dylib
+       0x241af8000 -        0x241af8f2f  libobjcMsgSend16.dylib (973.1) <C81F7E7F-1CD7-36DC-A83B-BCDFF4EEA863> /usr/lib/objc/libobjcMsgSend16.dylib
+       0x246c92000 -        0x246cc578b  libGLImage.dylib (24.0.2) <36CC1008-1528-3AD7-83C6-00DE4C8CAF35> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGLImage.dylib
+       0x248b6f000 -        0x248b99017  libxslt.1.dylib (22) <01A6452E-DA39-36D4-9BA2-15EBCA212BC4> /usr/lib/libxslt.1.dylib
+       0x249af8000 -        0x249af8f2f  libobjcMsgSend17.dylib (973.1) <6226B8A9-985F-3275-8A2E-D88F748F7B59> /usr/lib/objc/libobjcMsgSend17.dylib
+       0x24ffdd000 -        0x24ffed3f7  com.apple.Kerberos (3.0 - 1) <E5FDB96A-A87F-341B-8A79-2AF23B56EF9B> /System/Library/Frameworks/Kerberos.framework/Versions/A/Kerberos
+       0x25199a000 -        0x2519a12bb  com.apple.audio.IOKitten (300.1 - 300.1) <91318565-A98D-328D-ACA3-00E7F8A44342> /System/Library/PrivateFrameworks/IOKitten.framework/Versions/A/IOKitten
+       0x251af8000 -        0x251af8f2f  libobjcMsgSend18.dylib (973.1) <BF6781B2-12A7-3658-AC63-EC81A1879CAE> /usr/lib/objc/libobjcMsgSend18.dylib
+       0x252164000 -        0x25220d077  libSparseBLAS.dylib (196.0.1) <D3E8E9C5-320B-3DEF-859D-F9653F1EB82A> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libSparseBLAS.dylib
+       0x252559000 -        0x252560003  libiconv.2.dylib (123) <4FF0A750-C631-3959-8C50-030C5B02A61E> /usr/lib/libiconv.2.dylib
+       0x253f36000 -        0x253faad4f  com.apple.TimeSync (1.0 - 1510.9) <221BC358-FCBC-324B-A00F-0B2582331917> /System/Library/PrivateFrameworks/TimeSync.framework/Versions/A/TimeSync
+       0x25601a000 -        0x25607eca7  com.apple.SearchKit (1.4.2 - 1.4.2) <D60D2695-3522-3DF9-B5C2-51DEF25558C3> /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/SearchKit.framework/Versions/A/SearchKit
+       0x259af8000 -        0x259af8f2f  libobjcMsgSend19.dylib (973.1) <B2368B3C-7008-357E-B973-AD4D0F30F24B> /usr/lib/objc/libobjcMsgSend19.dylib
+       0x25cf9f000 -        0x25d0396fb  libAppleArchive.dylib (469.40.4) <84C95D5B-7B2A-3D24-A4EE-7F3DD8FC6A38> /usr/lib/libAppleArchive.dylib
+       0x25f450000 -        0x25f49fb6f  com.apple.GSS (4.0 - 2.0) <10F0AC0E-431A-376C-9B7A-255B47CB4F8F> /System/Library/Frameworks/GSS.framework/Versions/A/GSS
+       0x25f4a0000 -        0x25f4d0687  com.apple.MediaKit (16 - 944) <F90F6A9D-954A-3435-8F74-07720E5B2607> /System/Library/PrivateFrameworks/MediaKit.framework/Versions/A/MediaKit
+       0x260018000 -        0x260050e73  com.apple.OTSVG (1.0 - 910) <6168C154-1723-3584-B9B6-730BE82D8E5F> /System/Library/PrivateFrameworks/OTSVG.framework/Versions/A/OTSVG
+       0x2600fb000 -        0x2600fd88f  com.apple.gpusw.GPURawCounter (35 - 35) <0D42FD83-C351-3BFC-BA8A-985A75F1C178> /System/Library/PrivateFrameworks/GPURawCounter.framework/Versions/A/GPURawCounter
+       0x2600fe000 -        0x26011070f  com.apple.MPSFunctions (1.0 - 130.1.4) <58C1A79F-8E53-3E8F-8F24-46A4581F5484> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSFunctions.framework/Versions/A/MPSFunctions
+       0x260111000 -        0x26014800f  libssl.48.dylib (111.41.2) <EACC7867-BDF0-3D8A-BD4B-8A940DD2C5DA> /usr/lib/libssl.48.dylib
+       0x260149000 -        0x2601771b7  com.apple.MetalPerformanceShaders.MPSMatrix (1.0 - 130.1.4) <4F63853C-8AE2-34EB-9CAA-3A7710347641> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSMatrix.framework/Versions/A/MPSMatrix
+       0x2601ab000 -        0x260260f77  com.apple.DiskImagesFramework (710 - 710) <17561BC8-B994-33A4-94D3-3FD32339161B> /System/Library/PrivateFrameworks/DiskImages.framework/Versions/A/DiskImages
+       0x26026a000 -        0x260280c87  com.apple.GraphVisualizer (1.0 - 310) <E4D4184F-2EAC-39A7-B981-89B58BB0B7B0> /System/Library/PrivateFrameworks/GraphVisualizer.framework/Versions/A/GraphVisualizer
+       0x260281000 -        0x260292177  com.apple.MPSBenchmarkLoop (1.0 - 130.1.4) <9520C784-6D07-3FD9-A3C0-F2D339145463> /System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/Frameworks/MPSBenchmarkLoop.framework/Versions/A/MPSBenchmarkLoop
+       0x2618c4000 -        0x2618c4417  com.apple.Accelerate (1.11 - Accelerate 1.11) <58C5EB95-18CD-3B3A-8482-8BFB2BCFDDBC> /System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate
+       0x2618c5000 -        0x2618c9437  libQuadrature.dylib (10) <C3096057-51E7-3C4A-932D-5C24D343690C> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libQuadrature.dylib
+       0x2618ca000 -        0x261a36107  libSparse.dylib (196.0.1) <0244D260-08CA-3CF1-8054-3A1670966C91> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libSparse.dylib
+       0x261a37000 -        0x261ab0d07  libvMisc.dylib (1155) <03145896-A639-3106-877A-BA13B56119A0> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libvMisc.dylib
+       0x261ab1000 -        0x261ab186f  com.apple.Accelerate.vecLib (3.11 - vecLib 3.11) <1E7988DD-A468-3C1F-B856-0BC127E06D23> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/vecLib
+       0x261af8000 -        0x261af8f2f  libobjcMsgSend20.dylib (973.1) <FA79D27E-71FE-39C7-9379-8FA044F0E812> /usr/lib/objc/libobjcMsgSend20.dylib
+       0x269af8000 -        0x269af8f2f  libobjcMsgSend21.dylib (973.1) <B8FDD041-87E1-353B-871E-F960D33C8EFC> /usr/lib/objc/libobjcMsgSend21.dylib
+       0x26e186000 -        0x26f44792f  libLAPACK.dylib (1617.40.9) <D4E84ADB-45C1-3986-8308-306FE56A8F5E> /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libLAPACK.dylib
+       0x26f4a6000 -        0x26f4a698f  com.apple.CoreServices (1226 - 1226) <0EAAD9C0-EB23-3206-91E0-9EF09C9B1C1E> /System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices
+       0x26f6ba000 -        0x26f7638b3  com.apple.DiscRecording (9.0.3 - 9030.4.5) <681B4EF6-7490-3AE2-926D-76E4CCD4A13A> /System/Library/Frameworks/DiscRecording.framework/Versions/A/DiscRecording
+       0x2700b0000 -        0x2700b5b8f  libGIF.dylib (2851.1.8) <95E70748-64E5-387F-8C09-4A9416436EDE> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libGIF.dylib
+       0x2700b6000 -        0x2701bc737  libJP2.dylib (2851.1.8) <1DC11FE7-EDF5-36FE-951C-3FC614749A99> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libJP2.dylib
+       0x2701bd000 -        0x2701e7f47  libJPEG.dylib (2851.1.8) <F31D63D5-FA35-3C48-B5F4-54CF06B18335> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libJPEG.dylib
+       0x2701e8000 -        0x2701ea2cf  libRadiance.dylib (2851.1.8) <2E474646-8EF8-331C-B6CA-EC12A0D17D21> /System/Library/Frameworks/ImageIO.framework/Versions/A/Resources/libRadiance.dylib
+       0x2705af000 -        0x2705af3f7  libHeimdalProxy.dylib (88) <C469A947-F065-314F-8CF3-F30E15696ED7> /System/Library/Frameworks/Kerberos.framework/Versions/A/Libraries/libHeimdalProxy.dylib
+       0x2705b0000 -        0x2705eaa4f  com.apple.LDAPFramework (2.4.28 - 194.5) <66A489FE-10C4-3655-9614-6E5164BF1B81> /System/Library/Frameworks/LDAP.framework/Versions/A/LDAP
+       0x2717f7000 -        0x2717fdfc7  libCoreFSCache.dylib (405) <FE2E26CF-3130-361B-80B0-072990ED1D58> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libCoreFSCache.dylib
+       0x2717fe000 -        0x27183726f  libGLU.dylib (24.0.2) <506DBBEB-F5E9-3603-831D-5D6D95E5C843> /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGLU.dylib
+       0x271af8000 -        0x271af8f2f  libobjcMsgSend22.dylib (973.1) <6B1DA446-7FCF-36A1-9179-D1D824DDDB90> /usr/lib/objc/libobjcMsgSend22.dylib
+       0x279af8000 -        0x279af8f2f  libobjcMsgSend23.dylib (973.1) <60FB2667-7C9D-3311-8D3A-CCDE42F1C951> /usr/lib/objc/libobjcMsgSend23.dylib
+       0x27b0ca000 -        0x27b0d4eab  com.apple.AppleFSCompression (182.40.4 - 1.0) <BC2AD436-C368-3C40-A110-74AF9FB13BE7> /System/Library/PrivateFrameworks/AppleFSCompression.framework/Versions/A/AppleFSCompression
+       0x27b628000 -        0x27b641633  com.apple.AppleMSG (1.0 - 1) <6FD25218-F676-3395-BA24-04A3725BF5C3> /System/Library/PrivateFrameworks/AppleMSG.framework/Versions/A/AppleMSG
+       0x27b896000 -        0x27b8b952f  com.apple.applesauce (1.0 - 17.7) <52EA9498-6DCC-3F0F-BF77-9B43B506D1EE> /System/Library/PrivateFrameworks/AppleSauce.framework/Versions/A/AppleSauce
+       0x27b9a6000 -        0x27b9ef0cf  com.apple.AppleVAFramework (6.2.10 - 6.2.10) <C76A062A-859C-35BC-A8B2-E113C8D8BFC0> /System/Library/PrivateFrameworks/AppleVA.framework/Versions/A/AppleVA
+       0x27c80d000 -        0x27c8591c3  com.apple.BackBoardHIDTouchEventProcessor (1.0 - 1) <4C196C89-F1AF-3E74-BEB6-8DC1A1261E14> /System/Library/PrivateFrameworks/BackBoardHIDTouchEventProcessor.framework/Versions/A/BackBoardHIDTouchEventProcessor
+       0x27d143000 -        0x27d154f4b  com.apple.CMCaptureCore (1.0 - 764.41.11) <86E8D97E-C66D-3D10-AABE-337AB094384B> /System/Library/PrivateFrameworks/CMCaptureCore.framework/Versions/A/CMCaptureCore
+       0x27e1a7000 -        0x27e1b7ab7  com.apple.CommonAuth (4.0 - 2.0) <7DF5DBD8-3132-3E87-8BE9-659F43084CA3> /System/Library/PrivateFrameworks/CommonAuth.framework/Versions/A/CommonAuth
+       0x27e282000 -        0x27e284067  com.apple.ConfigProfileHelper (18.0 - 1800) <C35725AC-2396-34FB-B50B-54ECA81BE0F1> /System/Library/PrivateFrameworks/ConfigProfileHelper.framework/Versions/A/ConfigProfileHelper
+       0x27e302000 -        0x27e30f707  com.apple.ConnectedMode (1.0 - 1) <C5BD4205-A714-3DD0-842B-BBC9D3758760> /System/Library/PrivateFrameworks/ConnectedMode.framework/Versions/A/ConnectedMode
+       0x281af8000 -        0x281af8f2f  libobjcMsgSend24.dylib (973.1) <19CCC5A5-0A8B-36C0-8F48-0CECB87241A7> /usr/lib/objc/libobjcMsgSend24.dylib
+       0x2a1af8000 -        0x2a1af8f2f  libobjcMsgSend25.dylib (973.1) <2A8B86D1-94AD-3956-AB1A-2B05E082FF00> /usr/lib/objc/libobjcMsgSend25.dylib
+       0x2a2aae000 -        0x2a2ab2b13  com.apple.DSExternalDisplay (3.1 - 380) <2BA997E1-6E2F-3F7A-B9A2-C35E864B145F> /System/Library/PrivateFrameworks/DSExternalDisplay.framework/Versions/A/DSExternalDisplay
+       0x2a448e000 -        0x2a448eae3  com.apple.FeatureFlags (1.0 - 111) <88E13DD9-F0B6-3A32-8A40-CE766A51D67C> /System/Library/PrivateFrameworks/FeatureFlags.framework/Versions/A/FeatureFlags
+       0x2a4d2a000 -        0x2a4d2cbaf  com.apple.FontServices (1.0 - 1) <143F7D4E-7BAB-3461-83A3-8586E56365DE> /System/Library/PrivateFrameworks/FontServices.framework/Versions/A/FontServices
+       0x2a4d2d000 -        0x2a4e3ba5f  libXTFontStaticRegistryData.dylib (353) <DB8FD870-4351-3295-9C5A-EA80ED6A4F0D> /System/Library/PrivateFrameworks/FontServices.framework/libXTFontStaticRegistryData.dylib
+       0x2a530c000 -        0x2a5311fb7  libGPUCompilerUtils.dylib (32023.922.4) <1C2FF3A2-DBE8-31BF-ACAB-3455216445BC> /System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libGPUCompilerUtils.dylib
+       0x2a6e6e000 -        0x2a6e723a7  com.apple.GPUWrangler (8.1.12 - 8.1.12) <7F5A0D28-E703-3EF5-9BF9-2E6F61DE1028> /System/Library/PrivateFrameworks/GPUWrangler.framework/Versions/A/GPUWrangler
+       0x2a9af8000 -        0x2a9af8f2f  libobjcMsgSend26.dylib (973.1) <FC71F8AA-332D-37B3-8455-B0EE8A59CF5B> /usr/lib/objc/libobjcMsgSend26.dylib
+       0x2ae0d7000 -        0x2ae0f556f  com.apple.IOPresentment (67 - 67) <EFD32002-0A17-3A71-A241-890CCA57C28E> /System/Library/PrivateFrameworks/IOPresentment.framework/Versions/A/IOPresentment
+       0x2b01a0000 -        0x2b085d107  com.apple.MIL (3605.1 - 3605.1.1) <5CE8DCAA-CD7E-330D-BB98-7F91983CC410> /System/Library/PrivateFrameworks/MIL.framework/Versions/A/MIL
+       0x2b0c52000 -        0x2b0c5d32b  com.apple.gpusw.MTL3On4 (1.0 - 1) <F995CC88-A998-3CBD-8D0B-253A3DC12FB1> /System/Library/PrivateFrameworks/MTL3On4.framework/Versions/A/MTL3On4
+       0x2b1af8000 -        0x2b1af8f2f  libobjcMsgSend27.dylib (973.1) <FD74E202-C0E6-3368-9609-69DA09F23711> /usr/lib/objc/libobjcMsgSend27.dylib
+       0x2b811b000 -        0x2b812554f  com.apple.sear.NSPredicateSecurityPolicy (1.0 - 1) <DD1B063A-B729-3684-A29E-859AB58038A9> /System/Library/PrivateFrameworks/NSPredicateSecurityPolicy.framework/Versions/A/NSPredicateSecurityPolicy
+       0x2b839c000 -        0x2b83a8db7  com.apple.NetAuth (6.2 - 6.2) <0BAC7B53-E408-348B-BA2C-97C93319A342> /System/Library/PrivateFrameworks/NetAuth.framework/Versions/A/NetAuth
+       0x2b9905000 -        0x2b99305df  com.apple.OSEligibility (446.41.1) <A528B260-82B1-3309-9CC2-2789103588A8> /System/Library/PrivateFrameworks/OSEligibility.framework/Versions/A/OSEligibility
+       0x2b9af8000 -        0x2b9af8f2f  libobjcMsgSend28.dylib (973.1) <43791422-EA8E-34A9-B3FB-429DA1C13635> /usr/lib/objc/libobjcMsgSend28.dylib
+       0x2bb6fc000 -        0x2bb754357  com.apple.ParsingInternal (0.0.1 - 5027.1.6) <4B424CF3-7C6E-364E-A866-694B93790653> /System/Library/PrivateFrameworks/ParsingInternal.framework/Versions/A/ParsingInternal
+       0x2c1af8000 -        0x2c1af8f2f  libobjcMsgSend29.dylib (973.1) <0DEC0355-9D46-39AB-BA10-6D12BC54E809> /usr/lib/objc/libobjcMsgSend29.dylib
+       0x2c7105000 -        0x2c7105963  com.apple.SoftLinking (1.0 - 72) <84A5BB8E-530A-3FE3-9649-6C15F4088AD6> /System/Library/PrivateFrameworks/SoftLinking.framework/Versions/A/SoftLinking
+       0x2c9af8000 -        0x2c9af8f2f  libobjcMsgSend30.dylib (973.1) <135A8216-EDAA-375D-9CFE-6D060E9B76FD> /usr/lib/objc/libobjcMsgSend30.dylib
+       0x2ca845000 -        0x2ca846637  com.apple.TrustEvaluationAgent (2.0 - 40.40.1) <86B6DE2B-D4C5-350D-964D-5CFF5F9F41BB> /System/Library/PrivateFrameworks/TrustEvaluationAgent.framework/Versions/A/TrustEvaluationAgent
+       0x2d1af8000 -        0x2d1af8f2f  libobjcMsgSend31.dylib (973.1) <B17E30B3-B38A-3606-8B49-06D5DD6340B8> /usr/lib/objc/libobjcMsgSend31.dylib
+       0x2d9af8000 -        0x2d9af8f2f  libobjcMsgSend32.dylib (973.1) <F3EF7513-6B57-3613-92EB-9A6CCE530CB1> /usr/lib/objc/libobjcMsgSend32.dylib
+       0x2e1af8000 -        0x2e1af8f2f  libobjcMsgSend33.dylib (973.1) <1B0D5975-9F13-30A1-B356-02C655CFE91A> /usr/lib/objc/libobjcMsgSend33.dylib
+       0x2e5727000 -        0x2e575b52f  libCRFSuite.dylib (55) <C229EAFB-28F7-3EDA-B5A6-62FBE0339DA3> /usr/lib/libCRFSuite.dylib
+       0x2e5763000 -        0x2e576d00b  libCoreEntitlements.dylib (94) <872AD98D-29A8-3572-9B06-AAA5E248A3E1> /usr/lib/libCoreEntitlements.dylib
+       0x2e5a73000 -        0x2e5b52eaf  libSMC.dylib (40) <964EF198-C38F-35A7-9F8F-9DD1BB3042F9> /usr/lib/libSMC.dylib
+       0x2e5b93000 -        0x2e5b948f3  libSystem.B.dylib (1359.40.3) <DEAF2098-8EDD-3E5D-A821-F63A14D6C055> /usr/lib/libSystem.B.dylib
+       0x2e5b98000 -        0x2e5b9fed7  libThaiTokenizer.dylib (28) <A091A4B0-4C7C-35D0-B621-F6510BC5ED68> /usr/lib/libThaiTokenizer.dylib
+       0x2e5bef000 -        0x2e5c077b3  libapple_nghttp2.dylib (43) <EA82898A-344D-3911-A249-294448415087> /usr/lib/libapple_nghttp2.dylib
+       0x2e6219000 -        0x2e622548b  libbz2.1.0.dylib (49) <57343F36-1BF6-3100-8DEA-9137C6808219> /usr/lib/libbz2.1.0.dylib
+       0x2e622b000 -        0x2e622bbdf  libcharset.1.dylib (123) <23686A9F-86A4-3E76-8638-C725A789C2F7> /usr/lib/libcharset.1.dylib
+       0x2e6243000 -        0x2e632024f  libcompression.dylib (212.41.1) <0003DDED-DD4E-3A6E-8F6D-949115215149> /usr/lib/libcompression.dylib
+       0x2e6321000 -        0x2e6322547  libcoretls_cfhelpers.dylib (189.40.2) <3E335AE0-24B6-3657-BDD5-4A19C7980C0A> /usr/lib/libcoretls_cfhelpers.dylib
+       0x2e6787000 -        0x2e680696b  libcurl.4.dylib (168.40.2) <171876D5-4FFE-300F-AB61-AB3A2B97E21A> /usr/lib/libcurl.4.dylib
+       0x2e688e000 -        0x2e68a8eb7  libexpat.1.dylib (49) <AAE16685-0830-3ACE-8F27-491FE1CDF99C> /usr/lib/libexpat.1.dylib
+       0x2e68b7000 -        0x2e68b8df7  libfakelink.dylib (5) <2A39BF2D-F4C8-3361-9FD0-3B9E29A8C49F> /usr/lib/libfakelink.dylib
+       0x2e68c3000 -        0x2e68ccb63  libheimdal-asn1.dylib (725.40.6) <E97B4437-1A63-34F0-BC8B-9F2C9A2017DA> /usr/lib/libheimdal-asn1.dylib
+       0x2e6d13000 -        0x2e6d31617  liblzma.5.dylib (21) <35F7F41E-9A23-36DA-A586-047B5D9B6EF1> /usr/lib/liblzma.5.dylib
+       0x2e6d8b000 -        0x2e6deb2ff  libmecab.dylib (1160.1.5) <49F443EF-2EF2-39B0-B017-A4694FD49978> /usr/lib/libmecab.dylib
+       0x2e7292000 -        0x2e72a457f  libsasl2.2.dylib (219) <5EF6D491-580C-3C83-A64B-286881435ABC> /usr/lib/libsasl2.2.dylib
+       0x2e73be000 -        0x2e73f74fa  libswiftPrespecialized.dylib (0) <B8297B8C-76C6-3647-9296-7969DB57DD67> /usr/lib/libswiftPrespecialized.dylib
+       0x2e75bd000 -        0x2e75cbb87  libz.1.dylib (105) <548B2469-4461-315F-A596-063ED214B073> /usr/lib/libz.1.dylib
+       0x2e76ab000 -        0x2e76c9287  libswiftAppleArchive.dylib (469.40.4) <E816FE2E-780A-3C4B-BBB3-0C840BAF168A> /usr/lib/swift/libswiftAppleArchive.dylib
+       0x2e7740000 -        0x2e77408a3  libswiftIOKit.dylib (1) <5E463932-B509-3BB9-8457-FBD9508E555E> /usr/lib/swift/libswiftIOKit.dylib
+       0x2e7752000 -        0x2e7759f5f  libswiftMetal.dylib (383.1) <A71B6AA7-2ECA-3013-BBEE-93F0074B741B> /usr/lib/swift/libswiftMetal.dylib
+       0x2e7760000 -        0x2e77618e7  libswiftOSLog.dylib (10) <0EC53025-044F-33F4-BCBA-7C49566C3F6B> /usr/lib/swift/libswiftOSLog.dylib
+       0x2e790a000 -        0x2e790a669  libswift_Builtin_float.dylib (6.4.2.1.9) <4310F8AA-3ADE-338B-A529-CC91AFF61D23> /usr/lib/swift/libswift_Builtin_float.dylib
+       0x2e790b000 -        0x2e790bd2b  libswift_DarwinFoundation2.dylib (428.40.1) <0A03E87E-8201-3B67-BDC0-DE44C10146D0> /usr/lib/swift/libswift_DarwinFoundation2.dylib
+       0x2e790c000 -        0x2e790c79f  libswift_DarwinFoundation3.dylib (428.40.1) <2229879C-EBD7-3D8B-AE2B-76420EAE9E48> /usr/lib/swift/libswift_DarwinFoundation3.dylib
+       0x2e7913000 -        0x2e792a4a3  libswiftsimd.dylib (25) <586A5524-9558-3952-B199-280B30E45F03> /usr/lib/swift/libswiftsimd.dylib
+       0x2e792d000 -        0x2e7931f1b  libcache.dylib (95) <F4C38893-98FF-369D-A029-12D5EB5F6EF3> /usr/lib/system/libcache.dylib
+       0x2e7932000 -        0x2e793e737  libcommonCrypto.dylib (600041.40.3) <EA957905-B0F9-37F1-A46A-709729B06F1D> /usr/lib/system/libcommonCrypto.dylib
+       0x2e793f000 -        0x2e79428bf  libcompiler_rt.dylib (103.4) <02546E21-E652-3DCC-AD99-D9E07DC6F9D5> /usr/lib/system/libcompiler_rt.dylib
+       0x2e7aac000 -        0x2e7aace27  libkeymgr.dylib (31) <03BA9BC5-4D21-368F-BF2E-18FDF0B8CB9B> /usr/lib/system/libkeymgr.dylib
+       0x2e7aad000 -        0x2e7ac5c4f  libkxld.dylib (13432.41.4) <3953BAFB-9F09-3229-8E01-5EBB882C47B6> /usr/lib/system/libkxld.dylib
+       0x2e7ac7000 -        0x2e7aca4f7  libmacho.dylib (27104) <7CEA0703-3291-3697-84A9-E127BF93D284> /usr/lib/system/libmacho.dylib
+       0x2e7acb000 -        0x2e7acd987  libremovefile.dylib (96.40.3) <C21865A5-BE38-3A53-BAC4-7077D66BCAA4> /usr/lib/system/libremovefile.dylib
+       0x2e7ace000 -        0x2e7ad307f  libsystem_collections.dylib (1786.40.6) <CF9D77A4-F719-3A57-ADE7-3077B28642ED> /usr/lib/system/libsystem_collections.dylib
+       0x2e7ad4000 -        0x2e7ad775b  libsystem_darwindirectory.dylib (129.0.1) <12774D59-1A1E-3B7C-BCDC-5A391B39BBD8> /usr/lib/system/libsystem_darwindirectory.dylib
+       0x2e7ad8000 -        0x2e7ae2f1b  libsystem_eligibility.dylib (446.41.1) <BF729533-95A7-3A1D-A13F-B95649FA3D88> /usr/lib/system/libsystem_eligibility.dylib
+       0x2e7ae3000 -        0x2e7b20b67  libsystem_m.dylib (3326.40.2) <CA94FD98-6F85-3A92-84CD-F7DCA12C11F7> /usr/lib/system/libsystem_m.dylib
+       0x2e7b21000 -        0x2e7b2a42b  libsystem_sanitizers.dylib (32) <18C1008F-4D9F-3736-ABF5-02B613F44A3A> /usr/lib/system/libsystem_sanitizers.dylib
+       0x2e7b2b000 -        0x2e7b2df1f  libsystem_secinit.dylib (182.40.2) <56FFB40F-A7BF-39F7-BB0D-D1D464E026FB> /usr/lib/system/libsystem_secinit.dylib
+       0x2e7b2e000 -        0x2e7b2ea1b  libsystem_trial.dylib (511.1.2) <AD4C6ADB-6566-3F9C-8F4D-2525BAAE2156> /usr/lib/system/libsystem_trial.dylib
+       0x2e7b30000 -        0x2e7b39c87  libunwind.dylib (2200.5) <C65DAC0C-6058-3F79-ABC3-06B7D1B54CD2> /usr/lib/system/libunwind.dylib
+       0x2e9af8000 -        0x2e9af8f2f  libobjcMsgSend34.dylib (973.1) <12502285-E2B1-3E0A-8475-278D2BF6DEB8> /usr/lib/objc/libobjcMsgSend34.dylib
+       0x2f1af8000 -        0x2f1af8f2f  libobjcMsgSend35.dylib (973.1) <3F84A789-91E0-36FF-8D95-884F84961AFE> /usr/lib/objc/libobjcMsgSend35.dylib
