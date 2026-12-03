@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Waiting for acknowledgement                                                                      ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the   ┃
+          ┃ default. Approval and editing keys are paused so the request cannot be sent twice. Ctrl+C exits; ┃
+          ┃ the request may already have been accepted.                                                      ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If the room stops responding, quit and reopen the same session with squad -r. Inspect its        ┃
+          ┃ history before sending again; do not assume an unacknowledged request was unbilled.              ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help confirm: Plan confirmation                                                                 ┃
+          ┃ /help sessions: Sessions                                                                         ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Waiting for acknowledgement · / search · Tab index                                       ┃
+          ┃ 1-15 of 15 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

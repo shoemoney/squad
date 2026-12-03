@@ -1,0 +1,36 @@
+🏆 Congratulations! Member2 is your champion.
+member2 won the tournament after 3 elimination rounds (3 accepted rankings, including replays). Champion's final answer:
+SOURCE_fixture/member2
+Saved to propose-a-service-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+> [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [p] ✎  Patch the holes · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

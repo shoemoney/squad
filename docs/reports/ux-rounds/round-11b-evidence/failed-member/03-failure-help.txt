@@ -1,0 +1,24 @@
+ SQUAD / Check this release plan.
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Errors and recovery                                                          ┃
+┃ What can I do here?                                                          ┃
+┃ Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or  ┃
+┃ ask another @member.                                                         ┃
+┃ Check model configuration with squad doctor. For a failed ordinary reply,    ┃
+┃ focus it before retrying; a contest must be started again after it ends.     ┃
+┃ @member0 failed: The model could not finish this step (HTTP 503): Synthetic  ┃
+┃ fixture failure. No provider is available for this model and routing policy. ┃
+┃ Retry later or choose another model                                          ┃
+┃ Read the diagnostic before retrying. Only failed ordinary replies that have  ┃
+┃ not been retried offer t; cancelled replies: send again (Up recalls it);     ┃
+┃ contest work: wait while it runs, or rerun after it ends; /help lists        ┃
+┃ recovery topics.                                                             ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ F6: Focus                                                                    ┃
+┃ /help: Open contextual help                                                  ┃
+┃ Topics: Errors and recovery · / search · Tab index                           ┃
+┃ 1-18 of 33 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,36 @@
+┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad ne┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         ┃
+┃ Creating┃ Room key reference                                                                               ┃         ┃
+┃         ┃ Finish setup or close the current view before using room-only keys.                              ┃         ┃
+┃ Get one ┃ F1: Help                                                                                         ┃         ┃
+┃         ┃ ?: Help                                                                                          ┃         ┃
+┃ ╭ Key: p┃ Esc: Back one step; press twice to stop a contest                                                ┃         ┃
+┃ │ ▏     ┃ F6: Focus                                                                                        ┃         ┃
+┃ ╰───────┃ F8: Models                                                                                       ┃         ┃
+┃ > [Enter┃ F7: Details                                                                                      ┃         ┃
+┃ Saved on┃ F5: Grid                                                                                         ┃         ┃
+┃ ~/Librar┃ F9: Trace claim                                                                                  ┃         ┃
+┃         ┃ F12: Diagnostics                                                                                 ┃         ┃
+┃         ┃ PgUp: Page up                                                                                    ┃         ┃
+┃         ┃ PgDn: Page down                                                                                  ┃         ┃
+┃         ┃ End: Return live                                                                                 ┃         ┃
+┃         ┃ Ctrl+F: Search                                                                                   ┃         ┃
+┃         ┃ Ctrl+Y: Copy                                                                                     ┃         ┃
+┃         ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃         ┃
+┃         ┃ q: Close panel                                                                                   ┃         ┃
+┃         ┃ q: Close panel                                                                                   ┃         ┃
+┃         ┃ q: Close panel                                                                                   ┃         ┃
+┃         ┃ q: Close panel                                                                                   ┃         ┃
+┃         ┃ q: Quit from transcript                                                                          ┃         ┃
+┃         ┃ End: End of document                                                                             ┃         ┃
+┃         ┃ G: End of document                                                                               ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃ Topics: OpenRouter key · Tab index · key input stays private                                     ┃         ┃
+┃         ┃ 1-24 of 24 · end                                                                                 ┃         ┃
+┃ Alt+o Op┗ PgUp/PgDn scroll · Tab topics · ↑/↓ select · Enter open topic · g globals ━━━━━━━━━━━━━━━━━━━━━━━┛         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
