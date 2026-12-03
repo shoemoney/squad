@@ -35,6 +35,8 @@ if args.phase == 'verification':
     # Discovery already includes a complete one-thread suite. Confirm fixes
     # with four or sixteen workers, including both slow/midnight conditions.
     settings[0] = (4, 'UTC', False, False, False)
+    # Vary the timezone separately; the final case combines slow syncs and midnight.
+    settings[2] = (16, 'Asia/Tokyo', True, False, False)
 for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     if args.only and number not in {int(value) for value in args.only.split(',')}:
         continue

@@ -411,6 +411,39 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, "@member0 first")).await;
     f.wait(|| f.count("message.final") == 1).await;
+    // The refusal scenario needs a full budget on either side of midnight.
+    // Verify the real charge first, then seed a separate known next-day balance.
+    let db = f.db();
+    assert_eq!(
+        db.query_row("SELECT SUM(reported_cost_micros) FROM attempts", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .unwrap(),
+        45
+    );
+    let outstanding: (i64,i64) = db.query_row(
+        "SELECT COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+        [], |r| Ok((r.get(0)?,r.get(1)?))
+    ).unwrap();
+    assert_eq!(outstanding, (0, 0));
+    let paid_day: String = db
+        .query_row(
+            "SELECT day FROM spend_daily WHERE spent_micros=45",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let next = chrono::NaiveDate::parse_from_str(&paid_day, "%Y-%m-%d")
+        .unwrap()
+        .succ_opt()
+        .unwrap()
+        .to_string();
+    db.execute(
+        "INSERT INTO spend_daily VALUES (?,45,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=45",
+        [&next],
+    )
+    .unwrap();
+    drop(db);
     room.submit(request(&f.config, "@member0 over cap")).await;
     f.wait(|| {
         f.db()
@@ -442,7 +475,22 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
         "{result:?}"
     );
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000045);
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(reported_cost_micros) FROM attempts", [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap(),
+        45
+    );
+    assert_eq!(
+        f.db()
+            .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        90
+    );
+    assert_daily_projection(&f, &room.state().await);
     room.shutdown().await.unwrap();
 }
 

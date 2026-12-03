@@ -266,7 +266,8 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
 
 #[tokio::test]
 async fn dispatch_rechecks_outstanding_reservations_against_current_limit() {
-    let f = Fixture::new(2, 50).await;
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let f = Fixture::with_accounting_day(2, 50, day).await;
     f.use_paid_prices();
     let id = f.send("@member0 reserved before the limit changed").await[0];
     f.store
@@ -275,7 +276,7 @@ async fn dispatch_rechecks_outstanding_reservations_against_current_limit() {
                 db,
                 "over-current-limit",
                 Some(id),
-                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                &day.to_string(),
                 100,
                 20_000_000,
             )

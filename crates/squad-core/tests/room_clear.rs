@@ -171,7 +171,7 @@ async fn clear_fences_streaming_text_and_stale_results_but_keeps_daily_accountin
     let original_day_spent: i64 = f
         .db()
         .query_row(
-            "SELECT spent_micros FROM spend_daily WHERE day=?",
+            "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily WHERE day=?",
             [&before.day],
             |row| row.get(0),
         )

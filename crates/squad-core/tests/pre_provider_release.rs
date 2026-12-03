@@ -32,15 +32,14 @@ impl WorkExecutor for FailsBeforeProvider {
 }
 
 fn holds(f: &Fixture) -> (i64, u32, String) {
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     f.store
-        .call(move |db| {
-            let d = squad_store::accounting::daily(db, &day)?;
-            let status: String =
-                db.query_row("SELECT status FROM work ORDER BY rowid LIMIT 1", [], |r| {
-                    r.get(0)
-                })?;
-            Ok((d.reserved_micros, d.unknown_calls, status))
+        .call(|db| {
+            // The worker settles asynchronously after failing its work. A new
+            // calendar day's empty row cannot prove that old holds were released.
+            db.query_row(
+                "SELECT COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0),(SELECT status FROM work ORDER BY rowid LIMIT 1) FROM spend_daily",
+                [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))
+            ).map_err(Into::into)
         })
         .unwrap()
 }

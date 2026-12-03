@@ -200,45 +200,108 @@ async fn queue_roster_models_variables_and_wire_names_are_authoritative() {
 }
 #[tokio::test]
 async fn scores_trophies_and_unknown_daily_spend_do_not_change_on_observation() {
+    async fn current(room: &squad_core::RoomHandle) -> squad_core::RoomState {
+        let before = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let state = room.state().await;
+        let after = chrono::Local::now().format("%Y-%m-%d").to_string();
+        assert!(
+            state.daily_spend.day == before || state.daily_spend.day == after,
+            "snapshot must project the local day at observation"
+        );
+        state
+    }
     let root = tempfile::tempdir().unwrap();
     let launcher = Launcher::default();
     let (room, _) = open(root.path(), &launcher, OpenMode::OneShot).await;
+    let day = current(&room).await.daily_spend.day;
+    let next = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+        .unwrap()
+        .succ_opt()
+        .unwrap()
+        .to_string();
+    // Distinct adjacent-day balances make rollover observable without treating
+    // a new day's projection as a mutation of the durable ledger.
+    let expected = BTreeMap::from([
+        ("2000-01-01".to_owned(), (99_000_000_i64, 0_i64, 0_i64)),
+        (day, (1_250_000, 750_000, 2)),
+        (next, (4_500_000, 250_000, 1)),
+    ]);
+    let seeded = expected.clone();
     store(&launcher)
-        .call(|db| {
+        .call(move |db| {
             db.execute(
                 "INSERT INTO scores(nick,wins,losses,trophies) VALUES ('a',2,1,3)",
                 [],
             )?;
-            db.execute(
-                "INSERT INTO spend_daily VALUES (?,1250000,750000,2)",
-                [chrono::Local::now().format("%Y-%m-%d").to_string()],
-            )?;
-            db.execute(
-                "INSERT INTO spend_daily VALUES ('2000-01-01',99000000,0,0)",
-                [],
-            )?;
+            for (day, (spent, held, unknown)) in seeded {
+                db.execute(
+                    "INSERT INTO spend_daily VALUES (?,?,?,?)",
+                    rusqlite::params![day, spent, held, unknown],
+                )?;
+            }
             Ok(())
         })
         .unwrap();
+    let ledger = || {
+        store(&launcher)
+            .call(|db| {
+                let mut query = db.prepare(
+                    "SELECT day,spent_micros,reserved_micros,unknown_calls FROM spend_daily ORDER BY day",
+                )?;
+                let rows = query
+                    .query_map([], |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            (r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?),
+                        ))
+                    })?
+                    .collect::<rusqlite::Result<BTreeMap<_, _>>>()?;
+                Ok(rows)
+            })
+            .unwrap()
+    };
+    let assert_projection = |state: &squad_core::RoomState| {
+        let daily = &state.daily_spend;
+        let &(spent, held, unknown) = expected
+            .get(&daily.day)
+            .expect("snapshot uses one seeded local day");
+        assert_eq!(daily.spent_usd, spent as f64 / 1e6);
+        assert_eq!(daily.reserved_usd, held as f64 / 1e6);
+        assert_eq!(daily.unknown_calls, unknown as u64);
+        assert_eq!(daily.has_unreconciled_charges, unknown > 0);
+        assert_eq!(daily.limit_usd, 150.);
+    };
+    // Explicit projections retain every original amount/unknown assertion,
+    // including when the real room crosses midnight before its first read.
+    for day in expected.keys() {
+        let day = day.clone();
+        let state = store(&launcher)
+            .call(move |db| {
+                squad_core::state::snapshot(db, &[], &BTreeMap::new(), &day, 150_000_000)
+            })
+            .unwrap();
+        assert_projection(&state);
+    }
     for _ in 0..3 {
-        let state = room.state().await;
+        let state = current(&room).await;
         assert_eq!(state.scoreboard[0].wins, 2);
         assert_eq!(state.trophies[&nick("a")], 3);
-        assert_eq!(state.daily_spend.spent_usd, 1.25);
-        assert_eq!(state.daily_spend.reserved_usd, 0.75);
-        assert_eq!(state.daily_spend.unknown_calls, 2);
-        assert!(state.daily_spend.has_unreconciled_charges);
-        assert_eq!(state.daily_spend.limit_usd, 150.);
+        assert_projection(&state);
+        assert_eq!(ledger(), expected, "observation must not mutate any day");
     }
-    let old = room.state().await.daily_spend;
     accepted(
         room.submit(Request::Clear {
             request_id: EventId::new(),
         })
         .await,
     );
-    let state = room.state().await;
-    assert_eq!(state.daily_spend, old);
+    let state = current(&room).await;
+    assert_projection(&state);
+    assert_eq!(
+        ledger(),
+        expected,
+        "clear must preserve every daily ledger row"
+    );
     assert!(state.scoreboard.is_empty());
     assert!(state.trophies.is_empty());
     assert!(state.active_contest.is_none());

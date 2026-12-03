@@ -140,6 +140,38 @@ async fn real_room_daily_max_exact_message_restart_and_raised_max() {
     let room = f.open(OpenMode::Interactive).await;
     room.submit(f.request("@member0 paid")).await;
     f.finals(1).await;
+    // The refusal scenario needs a full budget on either side of midnight.
+    // Verify the real charge first, then seed a separate known next-day balance.
+    let db = f.db();
+    assert_eq!(
+        db.query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        45
+    );
+    let outstanding: (i64,i64) = db.query_row(
+        "SELECT COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+        [], |r| Ok((r.get(0)?,r.get(1)?))
+    ).unwrap();
+    assert_eq!(outstanding, (0, 0));
+    let paid_day: String = db
+        .query_row(
+            "SELECT day FROM spend_daily WHERE spent_micros=45",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let next = chrono::NaiveDate::parse_from_str(&paid_day, "%Y-%m-%d")
+        .unwrap()
+        .succ_opt()
+        .unwrap()
+        .to_string();
+    db.execute(
+        "INSERT INTO spend_daily VALUES (?,45,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=45",
+        [&next],
+    )
+    .unwrap();
+    drop(db);
     room.submit(f.request("@member0 refused")).await;
     f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
         .await;
@@ -149,10 +181,20 @@ async fn real_room_daily_max_exact_message_restart_and_raised_max() {
     room.shutdown().await.unwrap();
     f.config.budget.daily_max_usd = 1.;
     let room = f.open(OpenMode::Interactive).await;
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000045);
+    assert_eq!(
+        f.scalar("SELECT SUM(reported_cost_micros) FROM attempts"),
+        45
+    );
+    assert_eq!(f.scalar("SELECT SUM(spent_micros) FROM spend_daily"), 90);
+    f.assert_daily_projection(&room.state().await);
     room.submit(f.request("@member0 raised cap")).await;
     f.finals(2).await;
-    assert_eq!(room.state().await.daily_spend.spent_usd, 0.000090);
+    assert_eq!(
+        f.scalar("SELECT SUM(reported_cost_micros) FROM attempts"),
+        90
+    );
+    assert_eq!(f.scalar("SELECT SUM(spent_micros) FROM spend_daily"), 135);
+    f.assert_daily_projection(&room.state().await);
     let before = f.scalar("SELECT SUM(spent_micros) FROM spend_daily");
     room.submit(Request::Clear {
         request_id: EventId::new(),
@@ -172,14 +214,37 @@ async fn missing_cost_unknown_count_and_current_reservations_survive_restart() {
     let room = f.open(OpenMode::Interactive).await;
     room.submit(f.request("@member0 cost unknown")).await;
     f.finals(1).await;
-    let before = room.state().await.daily_spend;
-    assert_eq!(before.unknown_calls, 1);
-    assert_eq!(before.spent_usd, 0.);
+    let original: (String, i64, i64, i64) = f.db().query_row(
+        "SELECT day,spent_micros,reserved_micros,unknown_calls FROM spend_daily WHERE unknown_calls=1",
+        [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))
+    ).unwrap();
+    assert_eq!(original.1, 0);
+    assert_eq!(original.3, 1);
+    assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
+    assert_eq!(f.scalar("SELECT SUM(spent_micros) FROM spend_daily"), 0);
+    assert_eq!(
+        f.scalar("SELECT SUM(reserved_micros) FROM spend_daily"),
+        original.2
+    );
+    f.assert_daily_projection(&room.state().await);
     room.shutdown().await.unwrap();
     let room = f.open(OpenMode::Interactive).await;
-    let after = room.state().await.daily_spend;
-    assert_eq!(after.unknown_calls, before.unknown_calls);
-    assert_eq!(after.reserved_usd, before.reserved_usd);
+    let restored: (i64, i64, i64) = f
+        .db()
+        .query_row(
+            "SELECT spent_micros,reserved_micros,unknown_calls FROM spend_daily WHERE day=?",
+            [&original.0],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(restored, (original.1, original.2, original.3));
+    assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
+    assert_eq!(f.scalar("SELECT SUM(spent_micros) FROM spend_daily"), 0);
+    assert_eq!(
+        f.scalar("SELECT SUM(reserved_micros) FROM spend_daily"),
+        original.2
+    );
+    f.assert_daily_projection(&room.state().await);
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
     room.shutdown().await.unwrap();
 }
