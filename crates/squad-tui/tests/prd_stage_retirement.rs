@@ -7,7 +7,7 @@ use squad_tui::{
 };
 use std::time::Duration;
 
-fn event(seq: u64, request: EventId, content: EnvelopePayload) -> CommittedEnvelope {
+fn event(seq: i64, request: EventId, content: EnvelopePayload) -> CommittedEnvelope {
     let now = std::time::SystemTime::now().into();
     CommittedEnvelope {
         base: EnvelopeBase {
@@ -21,7 +21,7 @@ fn event(seq: u64, request: EventId, content: EnvelopePayload) -> CommittedEnvel
             created_at: now,
         },
         commit: CommitFields {
-            seq: Cursor::new(seq as i64).unwrap(),
+            seq: Cursor::new(seq).unwrap(),
             accepted_at: now,
             commit_index: 0,
             commit_size: 1,
@@ -33,7 +33,7 @@ fn state(contest: ContestId, state: BassAckwardsPrdStatus) -> BassAckwardsPrdSta
     BassAckwardsPrdState {
         contest_id: contest,
         state_version: 2,
-        state: state.clone(),
+        state,
         step_id: None,
         round: 0,
         artifact_event_ids: vec![],
@@ -332,4 +332,120 @@ fn completed_old_prd_preserves_unrelated_live_admission_and_recovery() {
         app.now_what.prd_recovery.current.as_deref(),
         Some("unrelated-live-refusal")
     );
+}
+
+#[test]
+fn late_completed_prd_does_not_dismiss_a_newer_live_prd_error() {
+    let history = history(true);
+    let complete = history.snapshot.events.iter().find(|event| matches!(&event.content, EnvelopePayload::BassAckwardsPrdState(state) if state.state == BassAckwardsPrdStatus::Complete)).unwrap().clone();
+    let mut session = Session::default();
+    for event in history
+        .snapshot
+        .events
+        .into_iter()
+        .filter(|event| event.base.id != complete.base.id)
+    {
+        session.reduce(
+            FeedItem::Committed(event),
+            FeedOrigin::Live,
+            Duration::ZERO,
+            &mut FxQueue::new(),
+        );
+    }
+    session.error_payload = Some(refusal(Some(history.live.contest_id), &history.live_source));
+    session.reduce(
+        FeedItem::Committed(complete),
+        FeedOrigin::Live,
+        Duration::ZERO,
+        &mut FxQueue::new(),
+    );
+    assert_eq!(
+        session.error_payload.as_ref().unwrap().contest_id,
+        Some(history.live.contest_id)
+    );
+    assert_eq!(ids(&session), [history.live.contest_id]);
+}
+
+#[test]
+fn newer_same_material_prd_request_survives_old_stage_retirement() {
+    let history = history(false);
+    let mut app = app();
+    app.session.restore(history.snapshot);
+    let request_id = EventId::new();
+    let request = Request::FollowupStart {
+        request_id,
+        source: history.source.clone(),
+    };
+    app.now_what.pending_request = Some(request.clone());
+    app.now_what.prd_recovery.source = Some(history.source);
+    app.now_what.prd_recovery.current = Some("explicit-new-attempt".into());
+    app.queue(request);
+    app.expire(Duration::ZERO);
+    assert!(app.awaiting_ack);
+    assert!(
+        matches!(app.pending, Some(Request::FollowupStart { request_id: id, .. }) if id == request_id)
+    );
+    assert!(
+        matches!(app.now_what.pending_request, Some(Request::FollowupStart { request_id: id, .. }) if id == request_id)
+    );
+    assert_eq!(
+        app.now_what.prd_recovery.current.as_deref(),
+        Some("explicit-new-attempt")
+    );
+}
+
+#[test]
+fn late_refused_prd_acknowledgement_does_not_resurrect_error_or_unlock_new_request() {
+    let history = history(false);
+    let mut app = app();
+    app.session.restore(history.snapshot);
+    let request_id = EventId::new();
+    let request = Request::FollowupStart {
+        request_id,
+        source: history.source.clone(),
+    };
+    app.now_what.pending_request = Some(request.clone());
+    app.queue(request);
+    app.acknowledge(RequestResult::Rejected {
+        request_id: history.original_request,
+        error: refusal(Some(history.original.contest_id), &history.source),
+    });
+    assert!(
+        app.awaiting_ack,
+        "an old failed admission cannot acknowledge the new request"
+    );
+    assert!(
+        app.session.error_payload.is_none(),
+        "the completed stage cannot reopen its old refusal"
+    );
+    assert!(
+        matches!(app.pending, Some(Request::FollowupStart { request_id: id, .. }) if id == request_id)
+    );
+}
+
+#[test]
+fn completed_prd_retires_inflight_quote_created_before_completion() {
+    let mut history = history(false);
+    let complete_index = history.snapshot.events.iter().position(|event| matches!(&event.content, EnvelopePayload::BassAckwardsPrdState(state) if state.state == BassAckwardsPrdStatus::Complete)).unwrap();
+    let complete = history.snapshot.events.remove(complete_index);
+    let mut app = app();
+    app.session.restore(history.snapshot);
+    app.now_what.prd_recovery.source = Some(history.source.clone());
+    app.now_what.confirmation = Some(Action::Prd);
+    app.now_what.quote_pending = true;
+    app.queue(Request::FollowupQuote {
+        request_id: EventId::new(),
+        source: history.source,
+    });
+    app.pending.take(); // The event loop already handed the quote to the room.
+    app.session.reduce(
+        FeedItem::Committed(complete),
+        FeedOrigin::Live,
+        Duration::ZERO,
+        &mut FxQueue::new(),
+    );
+    app.expire(Duration::ZERO);
+    assert!(!app.awaiting_ack && app.pending.is_none());
+    assert!(!app.now_what.quote_pending && app.now_what.confirmation.is_none());
+    assert!(app.now_what.prd_recovery.current.is_none());
 }

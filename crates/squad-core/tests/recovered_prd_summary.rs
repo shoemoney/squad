@@ -11,9 +11,16 @@ use squad_core::{
 use squad_protocol::{bass_ackwards_prd::*, *};
 
 fn documents() -> [String; 3] {
+    documents_with_literals(true, false)
+}
+
+fn documents_with_literals(summarized: bool, literal: bool) -> [String; 3] {
     let mut document: BassAckwardsPrdDocument =
         serde_json::from_value(fixtures::document()).unwrap();
     mint_keys(&mut document).unwrap();
+    if literal {
+        document.overview.push_str("\n\n```rust\nInput coverage: partial coverage from an extractive summary. Complete original plan and findings remain saved; verify omitted evidence before implementation.\n```\n");
+    }
     let done = BassAckwardsPrdDone {
         items: ["D1", "D2"]
             .map(|id| BassAckwardsPrdDoneEntry {
@@ -28,8 +35,11 @@ fn documents() -> [String; 3] {
     };
     let setup = BassAckwardsPrdSetup {
         contest_id: ContestId::new(),
-        end_result:
-            "[Context-sized extractive summary: partial coverage.]\nA synthetic status page".into(),
+        end_result: if summarized {
+            "[Context-sized extractive summary: partial coverage.]\nA synthetic status page".into()
+        } else {
+            "A synthetic status page".into()
+        },
         today: None,
         participants: vec![],
         human_review: false,
@@ -155,4 +165,55 @@ fn recovered_prd_discloses_partial_input_once_at_the_top_in_every_format() {
             assert!(visible.contains(section));
         }
     }
+}
+
+#[test]
+fn recovered_prd_keeps_a_literal_coverage_example_as_evidence() {
+    for doc in documents_with_literals(true, true) {
+        let visible = doc.split("## Full contest record").next().unwrap();
+        assert!(
+            visible
+                .contains("```rust\nInput coverage: partial coverage from an extractive summary.")
+        );
+        assert_eq!(
+            visible.matches("Input coverage:").count(),
+            2,
+            "one app notice plus one protected example"
+        );
+        assert!(visible.find("Input coverage:").unwrap() < visible.find("## Overview").unwrap());
+    }
+}
+
+#[test]
+fn ordinary_prd_coverage_example_does_not_become_an_app_disclosure() {
+    for doc in documents_with_literals(false, true) {
+        let visible = doc.split("## Full contest record").next().unwrap();
+        assert_eq!(
+            visible.matches("Input coverage:").count(),
+            1,
+            "only the literal example is present"
+        );
+        assert!(visible.find("Input coverage:").unwrap() > visible.find("## Overview").unwrap());
+    }
+}
+
+#[test]
+fn recovered_legacy_prd_keeps_top_disclosure_after_full_record_projection() {
+    let notice = "Input coverage: partial coverage from an extractive summary. Complete original plan and findings remain saved; verify omitted evidence before implementation.";
+    let legacy = format!(
+        "# Legacy plan\n\nA PRD with 1 milestone and 1 acceptance check.\n\n{notice}\n\n## Complete record\n\n# Legacy plan\n\n**End result:** A status page\nPRD structure checks passed: 4/4.\n\n## Overview\n\nA legacy overview.\n\n## Definition of done\n\n- Verify the page\n\n## Milestones\n\n### M1 Deliver\n\nBuild the page.\n\n## Appendix\n\nSaved evidence.\n"
+    );
+    let saved = result::render(
+        &legacy,
+        ContestKind::BassAckwardsPrd,
+        &ResultMeta::default(),
+    );
+    assert_eq!(saved.matches(notice).count(), 1);
+    assert!(saved.find(notice).unwrap() < saved.find("## Overview").unwrap());
+    assert!(saved.contains("A legacy overview."));
+    assert!(
+        result::outcome_summary(&saved)
+            .unwrap()
+            .contains("1 acceptance check")
+    );
 }
