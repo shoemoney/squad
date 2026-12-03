@@ -161,5 +161,34 @@ class StockMachine(unittest.TestCase):
         self.assertFalse(started.exists(), "build or capture ran before the prerequisite check")
 
 
+    def test_doctor_finds_cargo_home_without_hiding_missing_cargo(self):
+        for installed in (False, True):
+            with self.subTest(cargo_installed=installed):
+                base = self.root / ("cargo-present" if installed else "cargo-absent")
+                tools = base / "tools"
+                tools.mkdir(parents=True)
+                cargo_home = base / "cargo"
+                (cargo_home / "bin").mkdir(parents=True)
+                for name in ["dirname", "python3"]:
+                    (tools / name).symlink_to(sys.executable if name == "python3" else shutil.which(name, path=STOCK))
+                barrier = tools / "mktemp"
+                barrier.write_text('#!/bin/bash\necho "prerequisite barrier reached" >&2\nexit 73\n')
+                barrier.chmod(0o755)
+                if installed:
+                    cargo = cargo_home / "bin/cargo"
+                    cargo.write_text('#!/bin/bash\nexit 99\n')
+                    cargo.chmod(0o755)
+                result = self.run_script(ROOT / "scripts/test-setup-doctor.sh",
+                                         env=dict(self.env, PATH=str(tools), CARGO_HOME=str(cargo_home)))
+                if installed:
+                    self.assertEqual(result.returncode, 73, result.stdout)
+                    self.assertIn("prerequisite barrier reached", result.stdout)
+                    self.assertNotIn("Missing cargo", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 2, result.stdout)
+                    self.assertIn("Missing cargo", result.stdout)
+                    self.assertNotIn("prerequisite barrier reached", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
