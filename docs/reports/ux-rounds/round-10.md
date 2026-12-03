@@ -71,3 +71,8 @@ Retained replacement set: `/Users/shoemoney/squad-review10-retained` — **31,64
 The surviving release binary's SHA-256 is in [provenance](round-10-evidence/provenance.json). Replacement captures use the offline kit, private fixture homes, native Terminal.app and the same candidate binary. Only synthetic fixtures were used; user settings and real provider credentials were not used. Recording IDs in Terminal window titles belong to the harness, not the application.
 
 Durable storage for the entire run would have prevented this evidence loss. A physical clipboard and VoiceOver read-through would improve accessibility confidence. No additional provider account access is needed. The missing matrix and paid-approval/modal checks remain required before this report can be marked verified.
+
+## Durable resumed checkpoints
+
+The review is being resumed in priority order. Earlier provisional scores remain unverified until the final replacement report.
+- [Group 1 checkpoint](round-10-evidence/group1/index.md): 18 journeys recorded durably.

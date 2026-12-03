@@ -1,0 +1,24 @@
+design-a-bounded-req-1-prd.md
+  • Capacity can still fail under bursts: The supplied plan does not bound
+    demand or prove its release checks under load. Raised by flint, nano,
+    super, ultra. Raised after revision; not yet handled.
+  Validation checks
+  Checks
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Done item 3
+  Provenance
+  • Foundation: nano — From member tree
+  • Alerts: nano — From member tree
+  Run details
+  How this was produced
+  • Members: flint, nano, super, ultra
+  • Cost: $0.0004
+  • Date: 2026-12-03
+  • Session: not recorded
+  • Contest ID: 01a23a6c-2680-75d4-8586-76850d904851
+  • Complete transcript and evidence: in the original room, run /export
+    bass_ackwards_prd 01a23a6c-2680-75d4-8586-76850d904851.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1
