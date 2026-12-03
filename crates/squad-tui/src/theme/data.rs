@@ -411,9 +411,9 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
     } {
         let mut data = (*crate::fx::Palette::with_mode(ColorTier::TrueColor, mode).data).clone();
         let (bg, fg) = if mode == ThemeMode::Light {
-            (Color::White, Color::Black)
+            (Color::Rgb(255, 255, 255), Color::Rgb(0, 0, 0))
         } else {
-            (Color::Black, Color::White)
+            (Color::Rgb(0, 0, 0), Color::Rgb(255, 255, 255))
         };
         for role in ROLES {
             if data.color(role) == Color::Reset {
@@ -423,6 +423,7 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
                         "background" | "surface" => bg,
                         "selection" => fg,
                         "selection_text" => bg,
+                        "border" if mode == ThemeMode::Dark => data.color("dim_text"),
                         _ => fg,
                     },
                 );

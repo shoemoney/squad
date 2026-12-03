@@ -7,6 +7,8 @@ All notable changes to Squad will be documented in this file, following
 ## [0.9.0-beta.1] - Unreleased
 
 - Clamp saved-document scrolling to the final page with position and end cues; add Home/End and g/G navigation, readable HTML sections, aligned responsive tables, hanging lists and a bounded prose measure.
+- Give Dark and Light explicit foreground/background pairs, audit semantic contrast across all 19 themes and retain textual selection under NO_COLOR.
+- Explain plain-mode limitations before setup with copyable 80-column headless examples and an offline `squad modes` command.
 
 - Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.
 

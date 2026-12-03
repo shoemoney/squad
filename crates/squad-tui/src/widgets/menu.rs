@@ -548,7 +548,7 @@ impl<A: Clone> Menu<A> {
                 if self.unavailable.contains_key(&i) {
                     t.quiet_chrome()
                 } else if i == self.selected {
-                    t.focus_label()
+                    t.selected()
                 } else {
                     t.body()
                 }
