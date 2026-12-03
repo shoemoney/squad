@@ -1202,9 +1202,7 @@ impl App {
             }
             options.push(row(key, label, description, price(action), action));
         }
-        let retry = if !good && result.kind == ContestKind::BassAckwardsPrd {
-            Action::Prd
-        } else if !good {
+        let retry = if !good {
             result
                 .action
                 .filter(|a| matches!(a, Action::Ask | Action::Patch))
@@ -1308,6 +1306,8 @@ impl App {
             'w',
             if is_prd {
                 "Revise the PRD"
+            } else if result.kind == ContestKind::BassAckwardsPrd {
+                "Write PRD (build spec)"
             } else {
                 "Write the PRD (build spec)"
             },
@@ -1447,7 +1447,9 @@ impl App {
                     .insert(index, format!("Unavailable: {reason}"));
                 continue;
             }
-            if option.action == Action::Rematch {
+            if option.action == Action::Rematch
+                && !crate::followup_sources::prd_action(result, option.action)
+            {
                 if let Err(reason) =
                     followup_request(result, option.action, &self.session.snapshot.context)
                 {
@@ -1815,9 +1817,9 @@ impl App {
             {
                 self.remember_prd_source(&source);
                 if let Err(error) = self.persist_plan_chains() {
-                    self.notice = Some(error);
-                    self.dirty = true;
-                    return;
+                    self.notice = Some(format!(
+                        "Source not saved; this price check is read-only. Continue retries saving before any work starts. {error}"
+                    ));
                 }
                 self.pending = Some(Request::FollowupQuote {
                     request_id: EventId::new(),

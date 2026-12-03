@@ -126,7 +126,7 @@ impl Router {
         staged.prd_staged = true;
         let mut candidates = vec![
             (
-                "Use a context-sized extractive summary".to_owned(),
+                "Use an extractive summary sized to these models".to_owned(),
                 "summary",
                 summary,
             ),
@@ -189,11 +189,14 @@ impl Router {
         }
         if larger.participants != source.participants {
             larger.leader = larger.participants.first().cloned();
-            candidates.push((
-                "Use larger-context room members with bounded PRD stages".into(),
-                "staged",
-                larger,
-            ));
+            candidates.insert(
+                1,
+                (
+                    "Use larger-context room members with bounded PRD stages".into(),
+                    "staged",
+                    larger,
+                ),
+            );
         }
         let free_bindings = self.bindings.clone();
         let free_roster = self.roster.clone();

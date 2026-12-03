@@ -832,3 +832,202 @@ fn paid_prd_budget_recovery_checks_cheaper_room_spares_when_current_roster_has_t
     );
     assert_eq!(router.engine_bindings(), bindings);
 }
+// Summary uses 1,200-word documents with a 110K member; explicit staging uses
+// 600. A retained 45K-byte starting point makes summary fail that member's
+// must-have step while smaller stages still fit. The matching large room
+// spare also fits. Thus candidate ordering, rather than blanket refusal or
+// budget ordering, determines which checked context recovery Enter selects.
+#[test]
+fn context_recovery_prefers_larger_same_price_room_members_before_staging_alone() {
+    let root = tempfile::tempdir().unwrap();
+    let config = SquadConfig::load_with_env(
+        &config::LoadOptions {
+            env_file: None,
+            data_dir: Some(root.path().join("data")),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().join("data"),
+        },
+        &BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_DAILY_MAX_USD".into(), "200".into()),
+        ]),
+    )
+    .unwrap();
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let roster: Vec<MemberNick> = ["member0", "member1", "member2", "large_spare"]
+        .into_iter()
+        .map(|nick| nick.parse().unwrap())
+        .collect();
+    let participants = roster[..3].to_vec();
+    let bindings: BTreeMap<String, ExecutorBinding> = roster
+        .iter()
+        .map(|nick| {
+            (
+                nick.to_string(),
+                ExecutorBinding {
+                    model: Text::new(format!("fixture/{nick}")).unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            )
+        })
+        .chain(std::iter::once((
+            "judge".into(),
+            ExecutorBinding {
+                model: Text::new("fixture/judge").unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )))
+        .collect();
+    let today = "A".repeat(45_000);
+    let setup = envelope(
+        EventId::new(),
+        Actor::System,
+        vec![Recipient::Me],
+        EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+            contest_id: ContestId::new(),
+            kind: ContestKind::BassAckwardsPrd,
+            script_version: Text::new("fixture").unwrap(),
+            participants: participants.clone(),
+            source_event_ids: vec![],
+            settings: serde_json::json!({
+                "endResult":"A bounded service with authentication and tested restores.",
+                "today":today,
+            }),
+        }),
+    );
+    let question = setup.base.id;
+    let models = bindings.clone();
+    store.call(move|db| {
+        let tx=db.transaction()?;
+        let mut group=squad_store::commit::CommitGroup::speculative(&tx)?;
+        group.push(&tx,setup)?;
+        for (nick,binding) in models {
+            let context=if nick=="member0" {110_000} else {1_000_000};
+            tx.execute("INSERT INTO catalog VALUES (?,?,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]',?)",
+                rusqlite::params![binding.model.as_str(),context,chrono::Utc::now().to_rfc3339()])?;
+        }
+        tx.execute("UPDATE room_meta SET next_event_seq=2",[])?;
+        tx.commit()?;
+        Ok(())
+    }).unwrap();
+    let mut router = super::Router::new(store, roster, bindings.clone(), 200_000_000).unwrap();
+    router.engine_config = Some(config);
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: saved(question, &participants, FollowupMode::Prd, false),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!("the original full PRD must exercise context recovery: {result:?}")
+    };
+    assert_eq!(error.code, ErrorCode::CONTEXT_TOO_LARGE);
+    let recovery = error.recovery.unwrap();
+    let candidates = recovery
+        .options
+        .iter()
+        .enumerate()
+        .filter_map(|(index, option)| {
+            if option.action != RecoveryAction::Submit {
+                return None;
+            }
+            let source: SavedFollowup =
+                serde_json::from_str(option.draft.as_deref().unwrap()).unwrap();
+            Some((index, option, source))
+        })
+        .collect::<Vec<_>>();
+    let summary = candidates
+        .iter()
+        .find(|(_, _, source)| {
+            source.summary && !source.prd_staged && source.participants == participants
+        })
+        .expect("plain summary remains an explicit checked alternative");
+    let reason = recovery.details["disabled"]
+        .get(summary.0.to_string())
+        .and_then(|reason| reason.as_str())
+        .expect("plain summary must fail the 110K member");
+    assert!(!reason.is_empty() && summary.1.label.contains(reason));
+    let staged = candidates
+        .iter()
+        .find(|(_, _, source)| source.prd_staged && source.participants == participants)
+        .expect("staging alone remains offered");
+    let larger = candidates
+        .iter()
+        .find(|(_, _, source)| {
+            source.participants.len() == 3
+                && source
+                    .participants
+                    .iter()
+                    .any(|nick| nick.as_str() == "large_spare")
+                && !source
+                    .participants
+                    .iter()
+                    .any(|nick| nick.as_str() == "member0")
+        })
+        .expect("larger same-price room replacement must be offered");
+    for (index, _, source) in [staged, larger] {
+        assert!(
+            recovery.details["disabled"]
+                .get(index.to_string())
+                .is_none(),
+            "both contenders must fit, making this an ordering regression"
+        );
+        let quote = router
+            .process(
+                Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source: source.clone(),
+                },
+                None,
+            )
+            .unwrap()
+            .result;
+        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+            panic!("checked contender must quote: {quote:?}")
+        };
+        assert!(estimate.reserved_usd <= estimate.remaining_usd);
+    }
+    assert!(!staged.1.selected);
+    assert!(
+        larger.1.selected,
+        "after summary fails, Enter must prefer checked larger room members before staging on the limiting member"
+    );
+    assert_eq!(
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
+    let selected = larger.2.clone();
+    let start = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: selected.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(
+            start,
+            RequestResult::Accepted { .. } | RequestResult::PendingConfirmation { .. }
+        ),
+        "the selected checked configuration must admit: {start:?}"
+    );
+    assert_eq!(router.engine_bindings(), bindings);
+    let frozen=router.store.call(move|db| {
+        let contest:String=db.query_row("SELECT contest_id FROM contests WHERE kind='bass_ackwards_prd' ORDER BY rowid DESC LIMIT 1",[],|row|row.get(0))?;
+        squad_store::bass_ackwards_prd::setup(db,contest.parse().unwrap())
+    }).unwrap();
+    assert_eq!(frozen.participants, selected.participants);
+    assert_eq!(frozen.today.as_deref(), Some(today.as_str()));
+}

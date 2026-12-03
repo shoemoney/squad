@@ -674,6 +674,11 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                if matches!(&self.now_what.pending_request,
+                    Some(Request::FollowupStart { source, .. }) if source.mode == FollowupMode::Prd)
+                {
+                    self.recovery_review = false;
+                }
                 if std::mem::take(&mut self.now_what.quote_pending)
                     && let Some(action) = self.now_what.confirmation
                 {
@@ -724,7 +729,23 @@ impl App {
                 }
                 self.notice = None;
             }
-            RequestResult::PendingConfirmation { preflight, .. } => {
+            RequestResult::PendingConfirmation {
+                request_id,
+                preflight,
+                ..
+            } => {
+                if let Some(Request::FollowupStart {
+                    request_id: pending_id,
+                    source,
+                }) = self.now_what.pending_request.as_ref()
+                    && source.mode == FollowupMode::Prd
+                {
+                    // A checked PRD recovery still requires this visible review.
+                    // Its Enter default must approve only the matching PRD plan.
+                    self.recovery_review = *pending_id == request_id
+                        && matches!(&preflight, PendingPreflight::Contest(plan)
+                            if plan.kind == ContestKind::BassAckwardsPrd);
+                }
                 self.session.snapshot.preflights = vec![preflight];
                 self.notice = Some(bindings::admission_hint());
                 // The direct request and its draft remain pending until admission.

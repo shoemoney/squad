@@ -622,24 +622,102 @@ mod prd_repeat_tests {
         assert_eq!(prd_setup_source(&events, result.id, false).unwrap(), source);
     }
     #[test]
-    fn refused_prd_retry_is_labelled_write_prd_and_uses_the_prd_action() {
-        let mut app =
-            App::new(crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
-        app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
-        app.now_what.result = Some(refused_prd());
-        app.rebuild_now_what();
-        let retry = app
-            .now_what
-            .menu
-            .as_ref()
-            .unwrap()
-            .options
-            .iter()
-            .find(|option| option.key == 'r')
-            .unwrap();
-        assert_eq!(retry.action, Action::Prd);
-        assert!(retry.label.starts_with("Write PRD"));
-        assert!(!retry.label.contains("Rematch"));
+    fn refused_prd_keeps_write_and_retry_rows_with_typed_prd_quotes_and_starts() {
+        for action in [Action::Prd, Action::Rematch] {
+            let mut app = App::new(
+                crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+            );
+            app.session.snapshot.context.roster =
+                ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+            let mut result = refused_prd();
+            let question = committed(EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new("Original question").unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: "Original question".into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(result.id),
+            }));
+            let plan = committed(EnvelopePayload::ContestReport(ContestReport {
+                contest_id: result.id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"body":"Canonical plan"}),
+            }));
+            let findings = committed(EnvelopePayload::ContestReport(ContestReport {
+                contest_id: result.id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"findings":[{"finding":"Canonical finding"}]}),
+            }));
+            result.chain.as_mut().unwrap().references = Some(ChainReferences {
+                question: question.base.id,
+                plan: Some(plan.base.id),
+                final_entries: vec![],
+                findings: vec![findings.base.id],
+            });
+            let mut typed = source(&result, Action::Prd, &app.session.snapshot.context).unwrap();
+            typed.summary = true;
+            typed.prd_staged = true;
+            typed.prd_free_roster = true;
+            result.repeat = Some(typed.clone());
+            app.session
+                .snapshot
+                .events
+                .extend([question, plan, findings]);
+            app.now_what.result = Some(result);
+            app.rebuild_now_what();
+            let menu = app.now_what.menu.as_ref().unwrap();
+            let write = menu
+                .options
+                .iter()
+                .find(|option| option.action == Action::Prd)
+                .unwrap();
+            assert_eq!(write.action, Action::Prd);
+            assert_eq!(write.key, 'w');
+            assert!(write.label.starts_with("Write PRD"));
+            assert!(!write.label.contains("Rematch"));
+            let retry = menu
+                .options
+                .iter()
+                .find(|option| option.key == 'r')
+                .unwrap();
+            assert_eq!(retry.action, Action::Rematch);
+            assert!(retry.label.starts_with("Write PRD"));
+            assert!(!retry.label.contains("Rematch"));
+            app.choose_now_what(action);
+            let Some(Request::FollowupQuote { source: quoted, .. }) = app.pending.take() else {
+                panic!("{action:?} must quote its typed PRD source");
+            };
+            assert_eq!(quoted.mode, FollowupMode::Prd);
+            assert_eq!(quoted, typed);
+            app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+                estimate: DebateEstimate {
+                    estimated_usd: 0.,
+                    reserved_usd: 0.,
+                    remaining_usd: 10.,
+                    model_calls: 9,
+                },
+            }));
+            app.choose_now_what(action);
+            let Some(Request::FollowupStart {
+                source: started, ..
+            }) = app.pending.take()
+            else {
+                panic!("{action:?} must start the same typed PRD source");
+            };
+            assert_eq!(started.mode, FollowupMode::Prd);
+            assert_eq!(started, typed);
+            assert!(started.summary && started.prd_staged && started.prd_free_roster);
+        }
     }
     #[test]
     fn native_prd_original_word_count_uses_goal_instead_of_control_placeholder() {
