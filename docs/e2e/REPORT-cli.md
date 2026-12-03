@@ -1,98 +1,96 @@
-# CLI release evidence
+# CLI release evidence after merging the 1.0 trunk
 
-## Unresolved defects (expected failures)
+## Reproduced core defect
 
-| Defect | Actual failing test | Observation |
+**XFAIL `CORE-PROVIDER-LIMIT-DEADLINE-001`** — the unchanged test
+[`hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection`](../../crates/squad-core/tests/provider_rejections.rs#L310)
+failed alone after merging `origin/release-1.0.0` at `3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a`.
+The loopback fixture hit the 15-second completion deadline in
+[tournament_fixture.rs](../../crates/squad-core/tests/support/tournament_fixture.rs#L100)
+with three reply work rows completed and one still running, all at attempt 1.
+The context-limit outcome assertions were not reached. This is a reproduced
+core test/workflow failure; the observation alone does not identify its cause.
+The actual test remains failing, with its assertions and deadline unchanged.
+
+Exact reproduction (dedicated target, four build jobs, two test threads):
+
+```bash
+cargo test -p squad-core --test provider_rejections \
+  hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection \
+  -- --exact --nocapture
+```
+
+Exit **101**, test execution **30.17 seconds**, one failed and three filtered out.
+[Isolation evidence](cli-isolation-evidence.json.gz) contains all four exact
+commands, exit statuses, timings, host load and complete output.
+
+## Previous completion-deadline failures
+
+These three unchanged tests passed alone on the merged trunk. Per release
+ownership, they are load flakes owned by `test/v1.0.0-flake-hunt`; no test was
+edited or ignored here. [Validation metadata](cli-validation.json) records the
+commands, each ending with `-- --exact --nocapture`.
+
+| Target | Test | Isolation exit |
 | --- | --- | --- |
-| XFAIL `MCP-HTTP-DEADLINE-001` | [crates/squad-cli/tests/mcp.rs](../../crates/squad-cli/tests/mcp.rs)::conformance_http_every_direct_tool_schema_validity_and_refusals | MCP HTTP JSON-RPC body remained pending at the 5-second deadline. |
-| XFAIL `MCP-GRILL-DEADLINE-001` | [crates/squad-cli/tests/mcp.rs](../../crates/squad-cli/tests/mcp.rs)::modes_grill_preserves_native_ten_round_limit | tools/call remained pending at the 10-second deadline. |
-| XFAIL `CORE-TOURNAMENT-DEADLINE-001` | [crates/squad-core/tests/context_fit.rs](../../crates/squad-core/tests/context_fit.rs)::every_round_replay_with_maximum_entries_stays_within_bounds_and_shares | 15-second deadline; final reply still running, with earlier JUDGE_INVALID_VERDICT records. |
-| XFAIL `CORE-PROVIDER-LIMIT-DEADLINE-001` | [crates/squad-core/tests/provider_rejections.rs](../../crates/squad-core/tests/provider_rejections.rs)::hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection | 15-second deadline while waiting for the seed reply to complete; also reproduced standalone. |
+| `squad-cli --test mcp` | `conformance_http_every_direct_tool_schema_validity_and_refusals` | 0 |
+| `squad-cli --test mcp` | `modes_grill_preserves_native_ten_round_limit` | 0 |
+| `squad-core --test context_fit` | `every_round_replay_with_maximum_entries_stays_within_bounds_and_shares` | 0 |
 
-All four tests still fail the Cargo gate. These observations do not establish a
-root cause; MCP and core changes are outside this command-line repair scope.
+## Table counts and process proof
 
-The release remains unverified. Two Windows-only CLI branches need native
-Windows evidence, and the workspace gate has unresolved failures recorded in
-[the validation results](cli-validation.json). Failed tests are expected failures
-for this report, named by defect ID there; they still fail the actual Cargo gate.
-No assertion or deadline was weakened, and this work added no ignores or removals.
+The regenerated [master inventory](FEATURES.md) has **770 rows**:
+**361 CLI**, **318 TUI**, **91 MCP/data**. The current process evidence proves
+**359 CLI rows** with **44 passing cases**; **409 rows** delegate to
+[the TUI owner](features-tui.md) and
+[the MCP/data owner](features-mcp-data.md). There are **zero GAP rows**.
+`APPDATA` and `LOCALAPPDATA` are **not applicable: Windows is not a supported
+platform**. They select Windows-only paths and are excluded with that reason,
+never counted as passing tests.
 
-`env.APPDATA` and `env.LOCALAPPDATA` stay GAP because this Linux host has no
-Windows execution environment. Both the runner and evidence collector return
-failure for those gaps. The sibling owners retain all TUI and MCP/data evidence:
-[features-tui.md](features-tui.md) and
-[features-mcp-data.md](features-mcp-data.md). Delegated rows are never counted as
-passing CLI coverage.
+The suite includes all **19 modes** through saved terminal results and private
+Markdown exports, and the planning chain through goal/file/stdin inputs to
+byte-checked saved PRDs. JSON records, output channels, exit categories,
+doctor pass/fail, configuration precedence, budgets, model proofs, failover,
+resume and interruption cleanup have process assertions. Every subprocess has
+an isolated HOME and data directory and uses an owned offline loopback provider.
 
-## Inventory and process evidence
+New trunk coverage proves manual-page output, immutable embedded build identity,
+and human/JSON session listings followed by resume using the listed JSON ID.
+The assertions follow trunk's current contracts: human session listings direct
+the user to JSON for identifiers; doctor labels credential presence PASS/FAIL;
+missing catalog proof selectors and invalid budgets return usage exit 2.
+The source-derived stale-inventory tests pass with the regenerated parser snapshot.
 
-The [master inventory](FEATURES.md) has **762 code-derived rows**: **354 CLI**,
-**317 TUI**, and **91 MCP/data**. **352 CLI rows** have process-test evidence;
-**2 CLI gaps** and **408 delegated rows** remain. The compact
-[results](cli-results.json) contain per-feature status and executable SHA-256.
-The [compressed process evidence](cli-process-evidence.json.gz) preserves every
-command, stdout, stderr and exit status rather than only a success summary.
+[Compact results](cli-results.json) include executable SHA-256 and per-feature
+status. [Full process evidence](cli-process-evidence.json.gz) preserves the
+initial full sweep and focused reruns, including their earlier assertion failures;
+the latest result for each of the 44 cases passes. The supplied executable was
+the merged development binary. The runner supports arbitrary installed or release
+binaries without building them; see [runner instructions](../../scripts/e2e/README.md).
 
-The portable suite has **41 cases**, including all **19 modes**, each reaching
-its saved terminal result and a private Markdown export. Human pauses are
-continued through subsequent CLI processes. Debug, Readback, Census and
-Tournament use actual answer/selection paths. The planning chain runs from a
-goal argument, a file and stdin, checking saved PRD bytes. Isolated HOME, working
-and data directories plus an owned loopback provider keep each journey offline.
-JSON output is parsed; exit codes are deliberately produced; doctor pass/fail,
-config/environment precedence, roster/catalog proofs, budgets, failover, resume,
-interrupt cleanup and all five completion shells have process assertions.
+## Repairs retained from the CLI branch
 
-[Runner usage](../../scripts/e2e/README.md) describes testing any supplied
-executable without building it. The final evidence uses a copied optimized
-release artifact outside Cargo's target directory. The wrapper prints a feature
-table and writes JSON, returning nonzero for failures or gaps.
+The merge retains the seven tested CLI repairs: local slash JSON responses,
+Grill request lifetime, prompt-pack doctor validation, JSON progress suppression,
+theme usage errors, runtime thread-count validation, and tournament-token argument
+normalization. Five-shell completions and trunk's manual command share the live
+Clap parser. The duplicate token-flag match and duplicate completion dependency
+introduced by overlapping changes were removed during merge reconciliation.
 
-Two stale-inventory tests run in the workspace gate. One compares the live Clap
-parser and shared mode, slash, setting and key registries to the committed
-snapshot; the other rescans production configuration/environment, palette and
-MCP sources and compares the generated inventory. New surface entries require
-rows and deliberate evidence assignments. A mutation check in a throwaway copy
-confirmed that a new production `SQUAD_E2E_MUTATION_PROBE` read breaks inventory
-equality. No production source was changed for that check.
+## Final commit gate
 
-## Command-line defects repaired
+The full gate runs **after this evidence commit**, so the completion report can
+name its exact tested commit without a later documentation-only commit. Its raw
+output is retained at `/tmp/squad-e2e-release-trunk-gate.log`; the final completion
+message reports the actual exit status and test totals. It uses the exact
+format/Clippy/workspace-test command in [cli-validation.json](cli-validation.json),
+with `CARGO_BUILD_JOBS=4` and `RUST_TEST_THREADS=2` on the shared host.
+`uptime` is recorded before starting. No timeout multiplier is increased.
 
-| Defect | Repair | Process regression in `scripts/e2e/suite.py` |
-| --- | --- | --- |
-| `/set … --json` persisted a change, then returned `INVALID_ENVELOPE` | Encode local slash responses as versioned command results | `settings` |
-| Headless Grill could return during an active round | Track Grill state through request completion | `mode_grill` |
-| Doctor passed an invalid prompt directory | Validate the selected prompt pack independently | `environment` |
-| JSON commands emitted human progress | Suppress human progress for JSON plan, catalog proof, catalog and theme | `plan`, `catalog_proof`, `models_catalog`, `themes` |
-| Invalid theme arguments returned the generic failure category | Return the usage exit category | `themes` |
-| `TOKIO_WORKER_THREADS=0` panicked with exit 101 | Validate positive thread counts before constructing a runtime; return configuration exit 3 | `runtime_environment` |
-| `--tournament-entry-tokens VALUE --resume MESSAGE` consumed the wrong positional argument | Include the token flag in argument normalization | `mode_tournament` |
-
-Shell completions were absent from the parser. `squad completions SHELL` now
-walks the same live Clap tree for Bash, Zsh, Fish, PowerShell and Elvish, before
-configuration or credentials are needed. Parser help and examples are covered
-by the existing onboarding test as well as the process suite.
-
-## Validation
-
-See [cli-validation.json](cli-validation.json) for exact gate command, integration
-revision, expected failures and results. The final gate uses
-`CARGO_BUILD_JOBS=6`, the dedicated `squad-targets/e2e-cli` directory and
-`RUST_TEST_THREADS=6` to bound independent native harness cases on the shared
-host. Test deadlines remain unchanged (`SQUAD_TEST_TIMEOUT_MULTIPLIER=1`).
-The gate returned **101**: formatting and Clippy passed; four tests failed across
-three targets. Formatting, Clippy, tests and their actual failures are preserved in
-[the final gate log](cli-workspace-final.log.gz).
-
-The earlier gate was stopped after it had already failed and its pending native
-workflow tests exceeded 45 minutes. Its CLI completions documentation failure
-was repaired and the onboarding regression passed. A standalone existing core
-provider-limit test also reproduced its 15-second timeout. The complete final
-gate supersedes that partial run; [the initial log](cli-workspace-initial.log.gz)
-is retained for traceability. Only this task's owned test processes were stopped.
-
-ShellCheck **0.12.0** passes `scripts/e2e/run-all.sh`, including SC2337. The final
-source inventory check and `git diff --check` pass. No sibling evidence file was
-edited. The dedicated Cargo target and copied artifact are removed after the
-recorded validation; shared services and other workers' directories are untouched.
+ShellCheck **0.12.0**, the generated inventory check and `git diff --check` pass.
+The dedicated Cargo target is removed after validation. Shared services and
+other workers' directories are untouched. The pre-trunk gate is historical:
+[old validation](cli-validation-pre-trunk.json),
+[old complete gate log](cli-workspace-pre-trunk.log.gz),
+and [old partial gate log](cli-workspace-initial.log.gz).

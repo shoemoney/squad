@@ -146,6 +146,21 @@
   },
   {
     "area": "cli",
+    "feature": "squad man",
+    "id": "cli.command.squad.man"
+  },
+  {
+    "area": "cli",
+    "feature": "squad man --help / -h",
+    "id": "cli.arg.squad.man.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad man --version / -V",
+    "id": "cli.arg.squad.man.version"
+  },
+  {
+    "area": "cli",
     "feature": "squad modes",
     "id": "cli.command.squad.modes"
   },
@@ -431,7 +446,7 @@
   },
   {
     "area": "cli",
-    "feature": "squad export -o",
+    "feature": "squad export --output / -o",
     "id": "cli.arg.squad.export.output"
   },
   {
@@ -1088,6 +1103,11 @@
     "area": "cli",
     "feature": "squad help completions",
     "id": "cli.command.squad.help.completions"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help man",
+    "id": "cli.command.squad.help.man"
   },
   {
     "area": "cli",

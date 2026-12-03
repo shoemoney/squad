@@ -15,6 +15,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
+NOT_APPLICABLE = {
+    'env.APPDATA': 'Windows is not a supported platform; this variable selects Windows-only paths.',
+    'env.LOCALAPPDATA': 'Windows is not a supported platform; this variable selects Windows-only paths.',
+}
 
 
 def location(path, token):
@@ -229,6 +233,8 @@ def render(rows):
     coverage = json.loads((HERE / 'coverage.json').read_text())
     identities = {r['id'] for r in rows}
     assert not coverage.keys() - identities, f'coverage refers to removed features: {coverage.keys() - identities}'
+    assert not NOT_APPLICABLE.keys() - identities, 'platform exclusions refer to removed features'
+    assert not coverage.keys() & NOT_APPLICABLE.keys(), 'excluded features cannot claim test proof'
     from suite import CASES
     assert not set(coverage.values()) - CASES.keys(), 'coverage names a missing process test'
     lines = ['# End-to-end release feature inventory', '',
@@ -244,6 +250,8 @@ def render(rows):
         if area != 'cli':
             file = 'features-tui.md' if area == 'tui' else 'features-mcp-data.md'
             proof = f'[{area} owner evidence]({file})'
+        elif identity in NOT_APPLICABLE:
+            proof = 'not applicable: ' + NOT_APPLICABLE[identity]
         elif proof:
             proof = f'`scripts/e2e/suite.py::{proof}`'
         else:

@@ -36,7 +36,10 @@ def main():
     for row in inventory.derive():
         test = coverage.get(row['id'])
         status = 'DELEGATED' if row['area'] != 'cli' else tests.get(test, {}).get('status', 'GAP')
-        features.append(dict(row, test=test, status=status))
+        reason = inventory.NOT_APPLICABLE.get(row['id'])
+        if reason:
+            status = 'NOT_APPLICABLE'
+        features.append(dict(row, test=test, status=status, reason=reason))
     args.output.mkdir(parents=True, exist_ok=True)
     archive = args.output / 'cli-process-evidence.json.gz'
     archive.write_bytes(gzip.compress(json.dumps(dict(runs=runs), indent=2).encode(), mtime=0))

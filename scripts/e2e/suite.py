@@ -10,6 +10,7 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import shlex
 import signal
@@ -170,6 +171,59 @@ def completions(room):
     assert not room.data.exists()
 
 
+@case('manual')
+def manual(room):
+    out = room.invoke('man', env={'OPENROUTER_API_KEY': None})
+    assert '.TH' in out.stdout and 'squad' in out.stdout and not out.stderr
+    assert 'sessions' in out.stdout and 'completions' in out.stdout
+    records = room.invoke('--json', 'man', json_output=True)
+    assert records[0]['command'] == 'man' and '.TH' in records[0]['text']
+    out = room.invoke('--quiet', 'man')
+    assert not out.stdout and not out.stderr
+    room.invoke('man', 'unexpected', code=2)
+    assert not room.data.exists(), 'manual generation allocated session data'
+
+
+@case('version_identity')
+def version_identity(room):
+    out = room.invoke('--version')
+    assert re.fullmatch(r'squad \S+ \(commit (?:[0-9a-f]{40}|unknown); built [^;]+; target [^)]+\)\n', out.stdout), out.stdout
+    assert not out.stderr
+    embedded = room.invoke('--version', env={
+        'SQUAD_BUILD_COMMIT': 'runtime-spoof', 'SQUAD_BUILD_DATE': 'runtime-spoof',
+        'SQUAD_BUILD_TARGET': 'runtime-spoof'})
+    assert embedded.stdout == out.stdout and not embedded.stderr
+    records = room.invoke('--json', '--version', json_output=True)
+    assert records[0]['type'] == 'version' and out.stdout.strip() in records[0]['text']
+    assert not room.data.exists()
+
+
+@case('sessions')
+def sessions(room):
+    out = room.invoke('sessions', env={'OPENROUTER_API_KEY': None})
+    assert 'No sessions yet' in out.stdout and not out.stderr
+    records = room.invoke('sessions', '--json', json_output=True)
+    assert records == [{'schemaVersion': 1, 'type': 'sessions', 'sessions': []}]
+    assert not room.data.exists(), 'listing empty sessions allocated data'
+    room.invoke('send', '@member0 session inventory proof', '--json', json_output=True)
+    records = room.invoke('--json', 'sessions', json_output=True)
+    saved = records[0]['sessions']
+    assert len(saved) == 1 and saved[0]['messages'] >= 2 and not saved[0]['damaged'], saved
+    entry = saved[0]
+    assert entry['id'].startswith(entry['shortId']) and len(entry['shortId']) >= 8
+    assert entry['firstPrompt'] == '@member0 session inventory proof'
+    assert Path(entry['storePath']).is_file() and entry['lastOpened']
+    out = room.invoke('sessions')
+    assert 'session inventory proof' in out.stdout and '2 messages' in out.stdout and not out.stderr
+    assert 'squad sessions --json for selection identifiers' in out.stdout
+    room.invoke('-r', entry['shortId'], 'send', '@member0 resumed listed session', '--json', json_output=True)
+    updated = room.invoke('sessions', '--json', json_output=True)[0]['sessions']
+    assert len(updated) == 1 and updated[0]['id'] == entry['id'] and updated[0]['messages'] > entry['messages']
+    room.invoke('sessions', 'unexpected', code=2)
+    out = room.invoke('--quiet', 'sessions')
+    assert not out.stdout and not out.stderr
+
+
 @case('invalid_arguments')
 def invalid_arguments(room):
     for args in [('--unknown',), ('send',), ('send', '--quote', '0', '@all hi'),
@@ -212,7 +266,7 @@ def invalid_arguments(room):
 def doctor(room):
     out = room.invoke('doctor', '--env', '--setup-status')
     assert 'SQUAD_DOCTOR_STATUS=ready' in out.stdout and not out.stderr
-    assert 'Credential presence: present' in out.stdout
+    assert 'Credential presence: PASS - present' in out.stdout
     assert 'Prompt pack: PASS' in out.stdout
     if os.name == 'posix':
         assert 'Data directory mode: 0700' in out.stdout
@@ -224,7 +278,7 @@ def doctor(room):
     assert records[0]['command'] == 'doctor'
     out = room.invoke('doctor', '--setup-status', code=1, env={'OPENROUTER_API_KEY': None})
     assert 'SQUAD_DOCTOR_STATUS=missing_api_key' in out.stdout and not out.stderr
-    assert 'Credential presence: missing' in out.stdout
+    assert 'Credential presence: FAIL - missing' in out.stdout
     out = room.invoke('doctor', code=1, env={'SQUAD_ROUNDS': 'invalid'})
     assert 'Configuration: FAIL' in out.stdout and 'SQUAD_ROUNDS' in out.stdout
     bad_data = room.root / 'data-is-file'
@@ -486,9 +540,12 @@ def catalog_proof(room):
         out = room.invoke('catalog', 'prove', *selector)
         assert 'MODEL  BALLOT  ATTACK  RULING  REVISE' in out.stdout and 'Proof budget' in out.stdout
         assert 'Contest proof:' in out.stderr
-    for args in [(), ('--max-usd', 'NaN'), ('--cheap',), ('absent/model', '--max-usd', '0.01')]:
-        out = room.invoke('catalog', 'prove', *args, code=1)
+    for args, code in [((), 2), (('--free', '--max-usd', 'NaN'), 2),
+                       (('--cheap',), 1), (('absent/model', '--max-usd', '0.01'), 1)]:
+        out = room.invoke('catalog', 'prove', *args, code=code)
         assert out.stderr
+        if 'NaN' in args:
+            assert 'finite nonnegative' in out.stderr
     rows = room.invoke('catalog', 'prove', 'fixture/member0', '--max-usd', '0.05', '--json', json_output=True)
     assert rows[0]['command'] == 'catalog.prove' and 'BALLOT' in rows[0]['text']
     base = room.env['OPENROUTER_BASE_URL']
@@ -692,9 +749,12 @@ def main():
     for row in inventory.derive():
         test = coverage.get(row['id']) if row['area'] == 'cli' else None
         status = 'DELEGATED' if row['area'] != 'cli' else 'GAP'
+        reason = inventory.NOT_APPLICABLE.get(row['id'])
+        if reason:
+            status = 'NOT_APPLICABLE'
         if test:
             status = results.get(test, {}).get('status', 'NOT_RUN')
-        features.append(dict(row, test=test, status=status))
+        features.append(dict(row, test=test, status=status, reason=reason))
     print('\nFEATURE ID | OWNER | RESULT')
     for row in features:
         print(f'{row["id"]} | {row["area"]} | {row["status"]}')

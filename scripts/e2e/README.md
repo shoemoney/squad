@@ -26,8 +26,11 @@ terminal success, no hidden failed work, private Markdown exports, and real huma
 continuations for paused modes. The dedicated fallback case requires the two
 failed original judge attempts and a successful replacement model.
 
-The final table lists each stable feature ID and PASS, FAIL, GAP, NOT_RUN or
-DELEGATED. GAP makes the release gate fail. DELEGATED means evidence belongs to
+The final table lists each stable feature ID and PASS, FAIL, GAP, NOT_RUN,
+NOT_APPLICABLE or DELEGATED. GAP makes the release gate fail. NOT_APPLICABLE is
+limited to `APPDATA` and `LOCALAPPDATA`: Windows is not a supported platform,
+so their Windows-only path selection is excluded with that reason. These rows
+are not counted as passing tests. DELEGATED means evidence belongs to
 [the TUI owner](../../docs/e2e/features-tui.md) or
 [the MCP/data owner](../../docs/e2e/features-mcp-data.md); it is never counted as a
 passing CLI test. The JSON file includes the binary path, case durations, every

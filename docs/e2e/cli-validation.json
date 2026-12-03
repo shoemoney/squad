@@ -1,84 +1,110 @@
 {
-  "recordedAt": "2026-12-03T14:21:49.606669+00:00",
-  "testedSourceCommit": "a82265be7094a872b5056e0786a02291c39fc451",
-  "integrationCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
-  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
-  "environment": {
-    "CARGO_TARGET_DIR": "/home/shoemoney/squad-targets/e2e-cli",
-    "CARGO_BUILD_JOBS": "6",
-    "RUST_TEST_THREADS": "6"
+  "releaseTrunk": "3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a",
+  "counts": {
+    "PASS": 359,
+    "DELEGATED": 409,
+    "NOT_APPLICABLE": 2
   },
-  "gateExitCode": 101,
-  "format": "PASS",
-  "clippy": "PASS",
-  "workspaceTests": "FAIL",
-  "nativeTests": {
-    "passed": 3732,
-    "failed": 4,
-    "ignored": 16,
-    "completedTargets": 417
+  "processCases": {
+    "passed": 44,
+    "failed": 0
   },
-  "expectedFailures": [
+  "binary": "/home/shoemoney/squad-targets/e2e-cli/debug/squad",
+  "binarySha256": "dabb67083230a36085175f8505b43fdb093e8484c324ca707d620947d3d4e092",
+  "isolation": [
     {
-      "defect": "MCP-HTTP-DEADLINE-001",
-      "status": "XFAIL",
-      "actualStatus": "FAIL",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-cli",
+        "--test",
+        "mcp",
+        "conformance_http_every_direct_tool_schema_validity_and_refusals",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
       "test": "conformance_http_every_direct_tool_schema_validity_and_refusals",
-      "paths": [
-        "crates/squad-cli/tests/mcp.rs"
-      ],
-      "observation": "MCP HTTP JSON-RPC body remained pending at the 5-second deadline."
+      "exit": 0,
+      "seconds": 15.523,
+      "load": "11:47:13 up 14 days, 21:43,  1 user,  load average: 18.87, 21.14, 30.57",
+      "log": "/tmp/squad-e2e-isolation-conformance_http_every_direct_tool_schema_validity_and_refusals.log",
+      "classification": "PASS_IN_ISOLATION: owned by test/v1.0.0-flake-hunt"
     },
     {
-      "defect": "MCP-GRILL-DEADLINE-001",
-      "status": "XFAIL",
-      "actualStatus": "FAIL",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-cli",
+        "--test",
+        "mcp",
+        "modes_grill_preserves_native_ten_round_limit",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
       "test": "modes_grill_preserves_native_ten_round_limit",
-      "paths": [
-        "crates/squad-cli/tests/mcp.rs"
-      ],
-      "observation": "tools/call remained pending at the 10-second deadline."
+      "exit": 0,
+      "seconds": 7.791,
+      "load": "11:47:28 up 14 days, 21:43,  1 user,  load average: 18.57, 20.93, 30.30",
+      "log": "/tmp/squad-e2e-isolation-modes_grill_preserves_native_ten_round_limit.log",
+      "classification": "PASS_IN_ISOLATION: owned by test/v1.0.0-flake-hunt"
     },
     {
-      "defect": "CORE-TOURNAMENT-DEADLINE-001",
-      "status": "XFAIL",
-      "actualStatus": "FAIL",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-core",
+        "--test",
+        "context_fit",
+        "every_round_replay_with_maximum_entries_stays_within_bounds_and_shares",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
       "test": "every_round_replay_with_maximum_entries_stays_within_bounds_and_shares",
-      "paths": [
-        "crates/squad-core/tests/context_fit.rs"
-      ],
-      "observation": "15-second deadline; final reply still running, with earlier JUDGE_INVALID_VERDICT records."
+      "exit": 0,
+      "seconds": 115.051,
+      "load": "11:47:36 up 14 days, 21:43,  1 user,  load average: 20.29, 21.25, 30.36",
+      "log": "/tmp/squad-e2e-isolation-every_round_replay_with_maximum_entries_stays_within_bounds_and_shares.log",
+      "classification": "PASS_IN_ISOLATION: owned by test/v1.0.0-flake-hunt"
     },
     {
-      "defect": "CORE-PROVIDER-LIMIT-DEADLINE-001",
-      "status": "XFAIL",
-      "actualStatus": "FAIL",
-      "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
-      "paths": [
-        "crates/squad-core/tests/provider_rejections.rs"
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-core",
+        "--test",
+        "provider_rejections",
+        "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+        "--",
+        "--exact",
+        "--nocapture"
       ],
-      "observation": "15-second deadline while waiting for the seed reply to complete; also reproduced standalone."
+      "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+      "exit": 101,
+      "seconds": 34.753,
+      "load": "11:49:31 up 14 days, 21:45,  1 user,  load average: 26.34, 23.74, 30.23",
+      "log": "/tmp/squad-e2e-isolation-hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection.log",
+      "classification": "FAIL_IN_ISOLATION: CORE-PROVIDER-LIMIT-DEADLINE-001"
     }
   ],
-  "log": "cli-workspace-final.log.gz",
-  "logSha256": "77955143000c3ffb36e93d97aed98705761a232d904982036105186a1450bf4c",
-  "portableTests": {
-    "passed": 41,
-    "failed": 0,
-    "runnerExitCode": 1,
-    "featuresPassed": 352,
-    "featuresDelegated": 408,
-    "gaps": [
-      "env.APPDATA",
-      "env.LOCALAPPDATA"
-    ]
+  "isolationEvidence": "cli-isolation-evidence.json.gz",
+  "fullGate": {
+    "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+    "environment": {
+      "CARGO_TARGET_DIR": "/home/shoemoney/squad-targets/e2e-cli",
+      "CARGO_BUILD_JOBS": "4",
+      "RUST_TEST_THREADS": "2"
+    },
+    "log": "/tmp/squad-e2e-release-trunk-gate.log",
+    "result": "Run after this evidence commit; exact commit and outcome are reported in the completion message."
   },
-  "shellcheck": {
-    "version": "0.12.0",
-    "status": "PASS",
-    "file": "scripts/e2e/run-all.sh"
-  },
-  "inventoryCheck": "PASS",
-  "diffCheck": "PASS",
-  "targetCleanup": "PASS: dedicated target and copied artifact removed after all owned processes exited"
+  "inventory": "PASS: 770 code-derived rows",
+  "shellcheck": "PASS: 0.12.0",
+  "historicalValidation": "cli-validation-pre-trunk.json"
 }
