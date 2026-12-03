@@ -59,7 +59,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-global-esc-escape | Esc: Back one step; press twice to stop a contest | crates/squad-tui/src/help/bindings.rs:180 | mode:tournament |
 | tui-binding-global-f1-help | F1: Help | crates/squad-tui/src/help/bindings.rs:178 | mode:tournament |
 | tui-binding-global-f12-debug | F12: Diagnostics | crates/squad-tui/src/help/bindings.rs:192 | slice-c:room-help |
-| tui-binding-global-f5-grid | F5: Grid | crates/squad-tui/src/help/bindings.rs:190 | slice-c:report-crosscheck |
+| tui-binding-global-f5-grid | F5: Grid | crates/squad-tui/src/help/bindings.rs:190 | slice-c:grid-collapse |
 | tui-binding-global-f6-focus | F6: Focus | crates/squad-tui/src/help/bindings.rs:187 | editor |
 | tui-binding-global-f7-detail | F7: Details | crates/squad-tui/src/help/bindings.rs:189 | slice-c:details |
 | tui-binding-global-f8-participants | F8: Models | crates/squad-tui/src/help/bindings.rs:188 | slice-c:room-help |

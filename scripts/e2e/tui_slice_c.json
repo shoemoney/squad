@@ -13,7 +13,7 @@
   "tui-binding-global-ctrl-l-redraw": "slice-c:redraw",
   "tui-binding-global-ctrl-y-copy": "slice-c:actions",
   "tui-binding-global-f12-debug": "slice-c:room-help",
-  "tui-binding-global-f5-grid": "slice-c:report-crosscheck",
+  "tui-binding-global-f5-grid": "slice-c:grid-collapse",
   "tui-binding-global-f7-detail": "slice-c:details",
   "tui-binding-global-f8-participants": "slice-c:room-help",
   "tui-binding-global-f9-trace": "slice-c:report-trace",

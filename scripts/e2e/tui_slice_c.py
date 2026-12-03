@@ -81,6 +81,8 @@ def command(r, value):
 
 
 def help_at(r, topic):
+    if topic!='admission-wait':
+        r.wait(lambda s:'Waiting for acknowledgement…' not in r.tm('capture-pane','-p','-t','review'),8)
     before = r.state().copy()
     prior = frame(r, 'origin-' + topic)
     key(r, 'F1', lambda s: bool(s.get('help')))
@@ -585,17 +587,18 @@ def report_case(mode, topics, extra_ids=''):
             key(r, 'F6')
             shortcut, topic = {'crosscheck': ('F5', 'grid'), 'survey': ('F7', 'detail'),
                                'trace': ('F9', 'traceclaim')}[mode]
-            prior_card = frame(r, 'before-' + shortcut)
-            key(r, shortcut)
-            r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != prior_card)
-            frame(r, 'changed-' + shortcut)
+            if mode!='crosscheck':
+                prior_card = frame(r, 'before-' + shortcut)
+                key(r, shortcut)
+                r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != prior_card)
+                frame(r, 'changed-' + shortcut)
             help_at(r, topic)
         for topic in topics:
             seek_topic(r, topic)
     return run
 
 
-report_case('crosscheck', ['crosscheckreport'], 'tui-help-grid tui-binding-global-f5-grid')
+report_case('crosscheck', ['crosscheckreport'], 'tui-help-grid')
 report_case('survey', ['surveyreport'], 'tui-help-detail')
 report_case('probe', ['probereport'])
 report_case('census', ['censusreport'])
@@ -634,6 +637,18 @@ def case_card(r):
     with sqlite3.connect(dbpath) as db:
         assert db.execute("SELECT count(*) FROM events WHERE kind='case.opened'").fetchone()[0] > 0
     seek_topic(r, 'case')
+
+
+@case('grid-collapse','tui-binding-global-f5-grid',defect='TUI-A-GRID-COMPLETE')
+def completed_grid_collapse(r):
+    from tui import MATERIAL
+    room(r);command(r,'@all $crosscheck '+MATERIAL['crosscheck'])
+    finish(r);leave_result(r);key(r,'F6');help_at(r,'grid')
+    before=frame(r,'completed-grid-before-f5')
+    key(r,'F5')
+    try:r.wait(lambda s:r.tm('capture-pane','-p','-t','review')!=before,5)
+    except TimeoutError as exc:
+        raise AssertionError('Completed Crosscheck grid did not change after F5') from exc
 
 
 @case('patch-running', 'tui-help-patch-running')
@@ -974,6 +989,7 @@ def register(execute, binary, output, sizes):
                     f(r)
                 except AssertionError as error:
                     expected = {
+                        'TUI-A-GRID-COMPLETE': 'Completed Crosscheck grid did not change after F5',
                         'TUI-C-001': 'No selectable case origin',
                         'TUI-C-002': 'No selectable reports origin',
                         'TUI-C-003': 'Expected patch_running at its origin;',
