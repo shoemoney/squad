@@ -35,7 +35,7 @@ def apply_mappings(rows, directory):
             if journey=='GAP':continue
             if identifier in seen or identifier not in rows or not owns(owner, identifier):
                 raise ValueError('Unknown, duplicate or foreign slice row: '+identifier)
-            if isinstance(journey,str) and journey.startswith(('reference:','not-feature:')):
+            if isinstance(journey,str) and journey.startswith(('reference:','not-feature:','gap:')):
                 rows[identifier]['test']='GAP';rows[identifier]['gap_reason']=journey
                 seen.add(identifier)
                 continue
