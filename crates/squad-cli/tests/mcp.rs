@@ -1,5 +1,9 @@
 // The launcher fixture and the wiremock fixture intentionally share wire helpers.
 #![allow(clippy::duplicate_mod)]
+// Bulk mode matrices each run many engines against loopback providers. Avoid
+// overlapping those CPU-heavy fixtures on shared builders; per-RPC deadlines
+// and the dedicated concurrent-client tests retain their original contracts.
+static BULK_MODE_JOURNEY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 use std::{path::Path, process::Stdio, time::Duration};
 
 use serde::Deserialize;
@@ -1556,6 +1560,7 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
 
 #[tokio::test]
 async fn modes_other_fronts_use_existing_engines() {
+    let _journey = BULK_MODE_JOURNEY.lock().await;
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
@@ -2057,6 +2062,7 @@ async fn modes_http_generates_private_token_once_and_reuses_it() {
 
 #[tokio::test]
 async fn modes_grill_preserves_native_ten_round_limit() {
+    let _journey = BULK_MODE_JOURNEY.lock().await;
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
@@ -2530,6 +2536,7 @@ impl ConformanceHttp {
 
 #[tokio::test]
 async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
+    let _journey = BULK_MODE_JOURNEY.lock().await;
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
@@ -2594,6 +2601,7 @@ async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
 
 #[tokio::test]
 async fn conformance_http_every_direct_tool_schema_validity_and_refusals() {
+    let _journey = BULK_MODE_JOURNEY.lock().await;
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("oversized.md"), "x".repeat(1048577)).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
