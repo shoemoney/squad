@@ -49,7 +49,8 @@ static SHORT_ID: LazyLock<Regex> = LazyLock::new(|| {
 fn technical_heading(title: &str) -> bool {
     matches!(
         title,
-        "Audit reason"
+        "Saved follow-up raw evidence"
+            | "Audit reason"
             | "Reusable suite and full archive"
             | "Full contest record"
             | "Extraction and verification evidence"
@@ -249,7 +250,22 @@ pub(super) fn document(markdown: &str) -> String {
         caps[0].replace('<', "&lt;").replace('>', "&gt;")
     });
     let (body, details) = partition_details(&markdown);
-    let (body, quoted) = literal_source(&body);
+    let mut original_answers = Vec::new();
+    let mut lines = body.lines().peekable();
+    while let Some(line) = lines.next() {
+        if line == "**Answer**" {
+            let mut source = Vec::new();
+            while lines.peek().is_some_and(|line| line.starts_with("> ")) {
+                source.push(lines.next().unwrap().strip_prefix("> ").unwrap());
+            }
+            let source = source.join("\n");
+            if source.len() > 1024 && (CODE.is_match(&source) || OPAQUE.is_match(&source)) {
+                original_answers.push(format!("````markdown\n{source}\n````"));
+            }
+        }
+    }
+    let (body, mut quoted) = literal_source(&body);
+    quoted.extend(original_answers);
     let mut references = BTreeMap::<String, String>::new();
     // Older PRDs used compact milestone/phase/task addresses. Expand them before
     // the generic comparison label rule sees the phase's P prefix.

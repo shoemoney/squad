@@ -640,10 +640,13 @@ async fn rejected_entrant_is_published_immediately_with_provider_reason_and_no_r
             ContestKind::Tournament,
             &squad_core::export::result::ResultMeta::default(),
         );
+        let plain = report.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
-            report
-                .contains("{\"error\":\"unsupported message role\",\"provider_name\":\"fixture\"}")
+            plain.contains("provider fixture rejected the request: unsupported message role"),
+            "{report}"
         );
+        assert!(plain.contains("that reply did not contribute to the result"));
+        assert!(!report.contains("{\"error\":"));
     }
 }
 

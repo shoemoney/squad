@@ -23,9 +23,20 @@ fn degraded_survey_does_not_claim_every_roster_member_answered_and_voted() {
         ContestKind::Survey,
         &meta(),
     );
-    let summary = saved.split("## Full result").next().unwrap();
+    let summary = saved
+        .split("## Full result")
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     assert!(summary.contains("2 members on the survey roster."));
-    assert!(summary.contains("DEGRADED · missing first votes: beta"));
+    assert!(
+        summary.contains("beta did not provide a first vote"),
+        "{saved}"
+    );
+    assert!(summary.contains("it did not contribute to the result"));
+    assert!(summary.contains("Reduced participation."));
     assert!(!summary.contains("answered and voted"));
     assert!(summary.contains("Strongest consensus: “Testing catches regressions.”"));
     assert!(!summary.contains(".”."));
@@ -40,8 +51,14 @@ fn source_count_fallback_is_labelled_as_retained_answers_not_participation() {
         ContestKind::Survey,
         &meta,
     );
-    let summary = saved.split("## Full result").next().unwrap();
+    let summary = saved
+        .split("## Full result")
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     assert!(summary.contains("2 source answers retained."));
-    assert!(summary.contains("COMPLETE · all required survey participation accepted"));
+    assert!(summary.contains("Complete: all required survey participation accepted"));
     assert!(!summary.contains("answered and voted"));
 }

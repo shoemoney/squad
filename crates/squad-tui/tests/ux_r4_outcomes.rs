@@ -317,7 +317,18 @@ fn rank_details_have_one_mode_heading_and_readable_score_precision() {
                 .split(';')
                 .next()
                 .unwrap();
-            assert!(number.split('.').nth(1).unwrap().len() <= 2, "{line}");
+            assert!(
+                number
+                    .split_whitespace()
+                    .next()
+                    .unwrap()
+                    .split('.')
+                    .nth(1)
+                    .unwrap()
+                    .len()
+                    <= 2,
+                "{line}"
+            );
         }
     }
 }
@@ -582,7 +593,7 @@ fn decide_report_does_not_repeat_the_matrix_and_winner() {
     for details in [false, true] {
         let text =
             squad_tui::widgets::contest_status::terminal_report_details(&a, details).unwrap();
-        assert_eq!(text.matches("Winner: O1").count(), 1, "{text}");
+        assert_eq!(text.matches("Winner: Option 1").count(), 1, "{text}");
     }
 }
 

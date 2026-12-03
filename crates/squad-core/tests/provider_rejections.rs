@@ -184,8 +184,10 @@ async fn rejected_http_requests_are_not_requeued_unchanged_and_keep_provider_rea
                 ..Default::default()
             },
         );
+        let saved_plain = saved.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
-            saved.contains("FixtureCloud") && saved.contains("unsupported message role in request"),
+            saved_plain.contains("FixtureCloud")
+                && saved_plain.contains("unsupported message role in request"),
             "{saved}"
         );
     }

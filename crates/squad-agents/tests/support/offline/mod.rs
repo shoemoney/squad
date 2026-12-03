@@ -667,7 +667,9 @@ fn large_plan_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTe
     let v: Value = serde_json::from_slice(body).unwrap();
     let model = v["model"].as_str().unwrap_or("fixture/member");
     let mut words = vec![format!("LARGE_PLAN_{model}_REPLY_{nth}")];
-    words.extend((0..4999).map(|_| "safe".to_owned()));
+    // Exercise a saved result above 32 KiB while each plan stays within the
+    // 8,192-token entry ceiling, without relying on duplicated raw history.
+    words.extend((0..4999).map(|i| if i % 10 < 7 { "secure" } else { "safe" }.to_owned()));
     streaming(&words.join(" "), "stop")
 }
 async fn serve(

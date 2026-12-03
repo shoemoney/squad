@@ -303,7 +303,14 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
             ..Default::default()
         },
     );
-    assert!(saved.contains("entrants voted"), "{saved}");
+    assert!(
+        saved
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("entrants voted"),
+        "{saved}"
+    );
     assert!(!saved.contains("9.000"));
 }
 
