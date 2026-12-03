@@ -4,18 +4,20 @@ expression: output
 ---
 # Squad transcript
 
-## me · 01900000-0000-7000-8000-000000000001
+## me
+
+````markdown
+Question
+````
+
+## debate · question
 
 Question
 
-## debate 01900000-0000-7000-8000-000000000100 · question
+Pick 2: alpha, beta
 
-Question
+## Selection · stopped
 
-Pick 2 for 01900000-0000-7000-8000-000000000100: alpha, beta
-
-## Selection 01900000-0000-7000-8000-000000000100 · stopped
-
-## Answer · alpha · 01900000-0000-7000-8000-000000000006
+## Answer · alpha
 
 A solution

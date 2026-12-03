@@ -282,6 +282,18 @@ pub async fn standalone_chain_documents() -> Vec<(String, String)> {
     .await;
     f.finished("negative_nancy", "COMPLETE").await;
     documents.push(save(&f, "chain-nancy").await);
+    let EnvelopePayload::ContestArtifact(nancy_report) = f
+        .event("contest.artifact", Some("negative_nancy.report"))
+        .content
+    else {
+        panic!("Nancy report missing")
+    };
+    let native: squad_protocol::negative_nancy::NegativeNancyReport =
+        serde_json::from_value(nancy_report.body.unwrap()).unwrap();
+    documents.push((
+        "headless-nancy".into(),
+        std::fs::read_to_string(native.finished.saved_result_path.unwrap()).unwrap(),
+    ));
     let nancy = f.event("negative_nancy.state", None);
     f.follow(
         FollowupMode::Prd,

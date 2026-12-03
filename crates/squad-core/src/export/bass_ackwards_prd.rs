@@ -214,7 +214,7 @@ pub fn render_document(
             for l in &p.line_items {
                 let _ = writeln!(
                     out,
-                    "- [ ] {} — {} (owner: {}; needs: {}; after: {}; done: {}; risk: {})",
+                    "- [ ] {}\n\n  > {}\n\n  (owner: {}; needs: {}; after: {}; done: {}; risk: {})",
                     numbers[identity(&l.key, &l.local_id)],
                     prose(&l.text),
                     l.owner_role,
@@ -570,7 +570,7 @@ pub fn render(
                 "Could not save the PRD. Use /export bass_ackwards_prd {id}.\n{e}\n"
             );
         }
-        out.push_str(&r.markdown);
+        out.push_str(&stored_document(&r.markdown));
     }
     out.push_str("\n## Full contest record\n");
     for (kind, body) in records {
@@ -581,6 +581,29 @@ pub fn render(
         );
     }
     Ok(out)
+}
+
+/// Older committed reports retained the writer's task template as Markdown.
+/// Separate its authored task sentence from its generated metadata; never
+/// interpret or rename tokens inside that sentence.
+fn stored_document(markdown: &str) -> String {
+    let mut out = String::new();
+    for line in markdown.lines() {
+        if let Some(task) = line.strip_prefix("- [ ] Task ")
+            && let Some((number, rest)) = task.split_once(" — ")
+            && !number.is_empty()
+            && number.chars().all(|c| c.is_ascii_digit())
+            && let Some((sentence, metadata)) = rest.rsplit_once(" (owner: ")
+        {
+            let _ = writeln!(
+                out,
+                "- [ ] Task {number}\n\n  > {sentence}\n\n  (owner: {metadata}"
+            );
+        } else {
+            let _ = writeln!(out, "{line}");
+        }
+    }
+    out
 }
 
 /// Summarize retained findings once, without source IDs or repeated occurrences.

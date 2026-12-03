@@ -118,7 +118,7 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
                             prediction.outcome.as_deref().unwrap_or_else(|| prediction
                                 .cannot_predict_reason
                                 .as_deref()
-                                .unwrap_or("cannot_predict"))
+                                .unwrap_or("Cannot make a prediction"))
                         );
                     }
                 }
@@ -126,7 +126,11 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
         }
         if let Some(s) = &round.selection {
             for n in &s.not_selected {
-                let _ = writeln!(out, "Not selected {}: {}", test_name(&n.test_ref), n.why);
+                let _ = writeln!(out, "Not selected {}:\n", test_name(&n.test_ref));
+                for line in n.why.lines() {
+                    let _ = writeln!(out, "> {line}");
+                }
+                out.push('\n');
             }
         }
     }

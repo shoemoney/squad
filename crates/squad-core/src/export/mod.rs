@@ -271,7 +271,9 @@ fn document_metadata(
         &snapshot.events,
         id,
         kind,
-        topic.as_deref().unwrap_or_else(|| kind.as_str()),
+        topic
+            .as_deref()
+            .unwrap_or(&squad_protocol::human::label(&kind)),
         partial,
     ))
 }
@@ -764,13 +766,13 @@ fn render_public(
             out.push_str(&text);
             continue;
         }
-        let survey_claims = if let EnvelopePayload::SurveyReport(report) = &e.content {
+        let survey_claims = if let Some(current_contest) = contest_id(&e.content) {
             events
                 .iter()
                 .rev()
                 .find_map(|event| match &event.content {
                     EnvelopePayload::SurveyClaims(claims)
-                        if claims.contest_id == report.contest_id =>
+                        if claims.contest_id == current_contest =>
                     {
                         Some(claims.extraction.claims.as_slice())
                     }

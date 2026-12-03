@@ -454,6 +454,8 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             && s.body.trim_start().starts_with("Origins:")
         {
             claims.push((id.to_owned(), text.to_owned()));
+        } else if s.body.trim_start().starts_with("Origins:") {
+            claims.push((s.title.clone(), s.title.clone()));
         }
     }
     let status = doc.secs[map_at]
@@ -1023,8 +1025,13 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         if item.starts_with("Residual risk:") {
             continue;
         }
-        let Some((_, kind)) = item.split_once(" · ") else {
-            continue;
+        let kind = if ["gap:", "covered:", "inapplicable:", "risk:", "open:"]
+            .iter()
+            .any(|status| item.starts_with(status))
+        {
+            item
+        } else {
+            item.split_once(" · ").map_or(item, |(_, kind)| kind)
         };
         if !["gap:", "covered:", "inapplicable:", "risk:", "open:"]
             .iter()
@@ -1065,7 +1072,11 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         let _ = write!(body, "\n### Additions\n\n{extra}");
     }
     let tail = doc.secs[ledger_at].body.lines().filter(|l| {
-        !l.starts_with("- ") && !l.trim().starts_with("Proposed fix:") && !l.trim().is_empty()
+        !l.starts_with("- ")
+            && !l.trim().starts_with(['>'])
+            && !l.trim().starts_with("Acceptance:")
+            && !l.trim().starts_with("Proposed fix:")
+            && !l.trim().is_empty()
     });
     let tail: Vec<&str> = tail.collect();
     if !tail.is_empty() {
@@ -1444,9 +1455,11 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
     if open.is_empty() {
         open.push_str("- None recorded.\n");
     }
+    let mut quoted_plan = String::new();
+    super::readable::verbatim(&mut quoted_plan, plan);
     let body = format!(
         "### Revised plan\n\n{}\n\n### Risks the author proposes to address\n\n{addressed}\n### Risks still open\n\n{open}",
-        clean(plan)
+        quoted_plan
     );
     let appendix = doc
         .find("Target snapshot")
@@ -2650,7 +2663,7 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .strip_prefix("Original question:\n")
         .and_then(|text| text.split("\n\n").next())
         .unwrap_or(&meta.topic);
-    let topic = retain_identities(&topic.replace('\n', " "));
+    let topic = retain_identities(topic.lines().next().unwrap_or_default());
     let mut out = String::new();
     let prefix = if meta.partial && meta.scope == "decide" {
         "Partial result — "

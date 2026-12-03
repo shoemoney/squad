@@ -110,7 +110,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
 /// The native saved file uses the same human boundary as terminal Save.
 pub fn saved_report_text(report: &NegativeNancyReport) -> String {
     let full = report_text(report, true);
-    let mut saved = super::result::render(
+    super::result::render(
         &full,
         ContestKind::NegativeNancy,
         &super::result::ResultMeta {
@@ -119,10 +119,7 @@ pub fn saved_report_text(report: &NegativeNancyReport) -> String {
             topic: "Revision and remaining risks".into(),
             ..Default::default()
         },
-    );
-    saved.push_str("\n### Verbatim source\n\n");
-    super::readable::verbatim(&mut saved, &full);
-    saved
+    )
 }
 pub fn render(
     snapshot: &super::ExportSnapshot,

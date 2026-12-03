@@ -47,9 +47,14 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
             for c in &s.extraction.claims {
                 writeln!(
                     out,
-                    "### {}\n\nOrigins: {} sources\n",
+                    "### {}\n\nOrigins: {} {}\n",
                     c.claim,
-                    c.source_answer_ids.len()
+                    c.source_answer_ids.len(),
+                    if c.source_answer_ids.len() == 1 {
+                        "source"
+                    } else {
+                        "sources"
+                    }
                 )
                 .ok()?;
             }
@@ -120,7 +125,11 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
                         "- {}: {}\n  Settling question: {}",
                         claim_name(&e.claim_id),
                         e.explanation,
-                        e.settling_question
+                        if e.settling_question.trim().is_empty() {
+                            "None recorded"
+                        } else {
+                            &e.settling_question
+                        }
                     )
                     .ok()?;
                 }
@@ -152,7 +161,11 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
                     .ok()?;
                 }
             }
-            writeln!(out, "\nLimitations: {}\n", s.report.limitations).ok()?;
+            out.push_str("\nLimitations:\n\n");
+            for line in s.report.limitations.lines() {
+                writeln!(out, "> {line}").ok()?;
+            }
+            out.push('\n');
         }
         _ => return None,
     }

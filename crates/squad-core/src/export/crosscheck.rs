@@ -165,11 +165,14 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
         }
         EnvelopePayload::CrosscheckReport(r) => {
             let _ = writeln!(out, "### Coverage ledger\n");
-            for c in &r.ledger {
+            for (index, c) in r.ledger.iter().enumerate() {
+                let _ = writeln!(out, "- Case {}\n", index + 1);
+                for line in case_labels(&c.cell.items).lines() {
+                    let _ = writeln!(out, "  > {line}");
+                }
                 let _ = writeln!(
                     out,
-                    "- {} · acceptance {}",
-                    case_labels(&c.cell.items),
+                    "\n  Acceptance: {}",
                     c.acceptance_event_id
                         .map_or("none", |_| "explicitly recorded")
                 );
@@ -183,7 +186,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             for risk in &r.residual_risks {
                 let _ = writeln!(
                     out,
-                    "- Residual risk: {} · fix {}",
+                    "- Residual risk:\n\n  > {}\n\n  Proposed fix:\n\n  > {}",
                     risk.case,
                     if risk.case == risk.proposed_fix {
                         crate::orchestrator::crosscheck::MISSING_REMEDIATION
