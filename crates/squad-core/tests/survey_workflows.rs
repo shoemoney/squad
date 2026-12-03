@@ -104,16 +104,34 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        squad_test_support::timeout(
-            Duration::from_secs(15),
-            "survey_workflows.rs::wait",
-            async {
-                while !check() {
-                    self.assert_ledger();
-                    tokio::time::sleep(Duration::from_millis(20)).await;
+        let ledger = self.db();
+        async {
+            let budget = Duration::from_secs(15);
+            let mut deadline = squad_test_support::Deadline::new(
+                budget,
+                "survey_workflows.rs::wait committed progress",
+            );
+            let mut version: i64 = ledger
+                .query_row("PRAGMA data_version", [], |row| row.get(0))
+                .unwrap();
+            while !check() {
+                self.assert_ledger();
+                let observed: i64 = ledger
+                    .query_row("PRAGMA data_version", [], |row| row.get(0))
+                    .unwrap();
+                if observed != version {
+                    version = observed;
+                    deadline = squad_test_support::Deadline::new(
+                        budget,
+                        "survey_workflows.rs::wait committed progress",
+                    );
+                } else if deadline.expired() {
+                    return Err(deadline.error().clone());
                 }
-            },
-        )
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            Ok(())
+        }
         .await
         .unwrap_or_else(|timeout| {
             let db = self.db();
