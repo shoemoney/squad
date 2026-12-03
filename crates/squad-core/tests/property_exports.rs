@@ -8,7 +8,7 @@ proptest! {
     fn property_export_fixture_mutations(bytes in prop_oneof![
         squad_test_support::property::mutated(include_bytes!("snapshots/export__debate.snap")),
         squad_test_support::property::mutated(include_bytes!("snapshots/export__tournament.snap")),
-        squad_test_support::property::mutated(include_bytes!("snapshots/probe_export__committed_probe_export_snapshot_and_scope.snap"))
+        squad_test_support::property::mutated(include_bytes!("snapshots/probe_export__committed_probe_export_snapshot_and_scope_matching.snap"))
     ]) {
         let source = String::from_utf8_lossy(&bytes);
         for kind in [Tune,BassAckwardsPrd,Forge,Forecast,Decide,Negotiate,BlowItUp,NegativeNancy,

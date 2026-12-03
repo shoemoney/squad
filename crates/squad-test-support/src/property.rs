@@ -109,6 +109,41 @@ pub fn schema_json(schema: Value) -> BoxedStrategy<Value> {
                 (min..=max).prop_map(Value::from).boxed()
             }
             "string" => {
+                match node.get("format").and_then(Value::as_str) {
+                    Some("uuid") => {
+                        return any::<u128>()
+                            .prop_map(|n| {
+                                let hex = format!("{n:032x}");
+                                Value::String(format!(
+                                    "{}-{}-{}-{}-{}",
+                                    &hex[..8],
+                                    &hex[8..12],
+                                    &hex[12..16],
+                                    &hex[16..20],
+                                    &hex[20..]
+                                ))
+                            })
+                            .boxed();
+                    }
+                    Some("date-time") => {
+                        return (0u32..86400)
+                            .prop_map(|seconds| {
+                                Value::String(format!(
+                                    "2026-01-01T{:02}:{:02}:{:02}Z",
+                                    seconds / 3600,
+                                    seconds / 60 % 60,
+                                    seconds % 60
+                                ))
+                            })
+                            .boxed();
+                    }
+                    _ => {}
+                }
+                if let Some(pattern) = node.get("pattern").and_then(Value::as_str)
+                    && let Ok(strategy) = proptest::string::string_regex(pattern)
+                {
+                    return strategy.prop_map(Value::String).boxed();
+                }
                 let min = node
                     .get("minLength")
                     .and_then(Value::as_u64)
