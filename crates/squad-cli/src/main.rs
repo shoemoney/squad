@@ -398,6 +398,25 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     }
     let root = effective.data_dir(&options);
     let log_dir = root.as_ref().ok().cloned();
+    let writer_notice = match &root {
+        Ok(root) => {
+            let writing = config.is_ok()
+                && matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_)));
+            if writing {
+                squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
+                    code: error.code,
+                    message: error.message,
+                })?;
+            }
+            squad_cli::writer_version::observe(root, env!("CARGO_PKG_VERSION"), writing)
+                .map_err(|_| "Could not read or save data directory writer version.")?
+        }
+        _ => None,
+    };
+    if let Some(notice) = &writer_notice {
+        eprintln!("{}", human_text(notice));
+    }
+
     if let Some(Command::Sessions { json }) = &cli.command {
         let root = root.map_err(|error| error.to_string())?;
         let sessions = squad_cli::sessions::list(&root).map_err(|error| CliFailure {
@@ -497,29 +516,36 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
         }
     }
-    let upgrade_notice = if matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_))) {
-        if let Ok(config) = &config {
-            let default_roster = config
-                .agents
-                .iter()
-                .any(|a| a.nick.as_str() == "perplexity")
-                && effective.source("SQUAD_MODEL_PERPLEXITY")
-                    == squad_protocol::config::VariableSource::Default;
-            squad_cli::onboarding::perplexity_upgrade_notice(
-                log_dir.as_deref().unwrap_or(&config.data_dir),
-                default_roster,
-            )
-            .map_err(|_| "Could not save upgrade notice state.")?
+    let mut upgrade_notice =
+        if matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_))) {
+            if let Ok(config) = &config {
+                let default_roster = config
+                    .agents
+                    .iter()
+                    .any(|a| a.nick.as_str() == "perplexity")
+                    && effective.source("SQUAD_MODEL_PERPLEXITY")
+                        == squad_protocol::config::VariableSource::Default;
+                squad_cli::onboarding::perplexity_upgrade_notice(
+                    log_dir.as_deref().unwrap_or(&config.data_dir),
+                    default_roster,
+                )
+                .map_err(|_| "Could not save upgrade notice state.")?
+            } else {
+                None
+            }
         } else {
             None
-        }
-    } else {
-        None
-    };
+        };
     if let Some(notice) = &upgrade_notice
         && !cli.quiet
     {
         eprintln!("{}", human_text(notice));
+    }
+    if let Some(notice) = writer_notice {
+        upgrade_notice = Some(match upgrade_notice {
+            Some(existing) => format!("{notice}\n{existing}"),
+            None => notice,
+        });
     }
     if let Some(Command::Export(export)) = &cli.command {
         let data_dir = effective

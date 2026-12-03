@@ -9,6 +9,51 @@ use ratatui::{
 };
 use squad_protocol::{Actor, Model, Presence, PresenceStatus};
 
+/// Accounting updates replace the same attempt; contest replies need not emit
+/// an ordinary MessageFinal. Use durable usage records for the session totals.
+pub(crate) fn recorded_usage(
+    events: &[squad_protocol::CommittedEnvelope],
+    nick: &squad_protocol::MemberNick,
+) -> (Option<u64>, Option<f64>, u32) {
+    let mut attempts = std::collections::BTreeMap::new();
+    for event in events {
+        if let squad_protocol::EnvelopePayload::UsageRecord(record) = &event.content
+            && (record.target == squad_protocol::Target::Member(nick.clone())
+                || event.base.sender == Actor::Member(nick.clone()))
+        {
+            attempts.insert((record.work_id, record.attempt), record);
+        }
+    }
+    if attempts.is_empty() {
+        return (None, None, 0);
+    }
+    let tokens = attempts
+        .values()
+        .filter_map(|record| record.usage.as_ref())
+        .fold(None, |total, usage| {
+            Some(
+                total
+                    .unwrap_or(0u64)
+                    .saturating_add(usage.input_tokens.saturating_add(usage.output_tokens)),
+            )
+        });
+    let cost = attempts
+        .values()
+        .filter_map(|record| record.usage.as_ref().and_then(|usage| usage.cost_usd))
+        .filter(|cost| cost.is_finite() && *cost >= 0.0)
+        .fold(None, |total, cost| Some(total.unwrap_or(0.0) + cost));
+    let unreported = attempts
+        .values()
+        .filter(|record| {
+            record
+                .usage
+                .as_ref()
+                .is_none_or(|usage| usage.cost_usd.is_none())
+        })
+        .count() as u32;
+    (tokens, cost, unreported)
+}
+
 #[derive(Clone, Debug)]
 pub struct ParticipantView {
     pub nick: String,
@@ -20,6 +65,7 @@ pub struct ParticipantView {
     pub contest: Option<String>,
     pub tokens: Option<u64>,
     pub cost_usd: Option<f64>,
+    pub unreported_calls: u32,
     pub tokens_per_second: Option<f64>,
     pub wins: u32,
     pub losses: u32,
@@ -46,6 +92,7 @@ impl ParticipantView {
             contest: None,
             tokens: None,
             cost_usd: None,
+            unreported_calls: 0,
             tokens_per_second: None,
             wins: 0,
             losses: 0,
@@ -70,7 +117,7 @@ impl ParticipantView {
             PresenceStatus::Error => "reply failed",
             PresenceStatus::Offline => "offline",
         };
-        vec![
+        let mut lines = vec![
             Line::styled(
                 format!(
                     "{}{}",
@@ -129,14 +176,29 @@ impl ParticipantView {
                 Style::default().add_modifier(Modifier::ITALIC),
             ),
             Line::styled(
-                format!(
-                    "{} tok · {}",
-                    self.tokens.map_or("n/a".into(), |n| n.to_string()),
-                    self.cost_usd.map_or("n/a".into(), |n| format!("${n:.3}"))
-                ),
+                if self.tokens.is_none() && self.cost_usd.is_none() {
+                    "Usage: not reported by the provider".into()
+                } else {
+                    format!(
+                        "Reported session tokens: {} · cost: {}",
+                        self.tokens
+                            .map_or("not reported by the provider".into(), |n| n.to_string()),
+                        self.cost_usd
+                            .map_or("not reported by the provider".into(), |n| format!(
+                                "${n:.6}"
+                            ))
+                    )
+                },
                 Style::default().add_modifier(Modifier::ITALIC),
             ),
-        ]
+        ];
+        if self.unreported_calls > 0 {
+            lines.push(Line::raw(format!(
+                "{} calls: usage/cost not reported by the provider",
+                self.unreported_calls
+            )));
+        }
+        lines
     }
     fn compact_rows(&self, width: u16, palette: &Palette) -> Vec<Line<'static>> {
         let status = match self.presence {
@@ -357,5 +419,123 @@ pub fn pick_marker(nick: &str, eligible: &[String]) -> &'static str {
         "eligible to pick"
     } else {
         ""
+    }
+}
+
+#[cfg(test)]
+mod usage_tests {
+    use super::*;
+    use squad_protocol::*;
+
+    fn usage(
+        work: WorkId,
+        attempt: u32,
+        target: &str,
+        reported: Option<Usage>,
+    ) -> CommittedEnvelope {
+        CommittedEnvelope {
+            base: EnvelopeBase {
+                version: 1,
+                id: EventId::new(),
+                room_id: MainRoom::Main,
+                correlation_id: EventId::new(),
+                causation_id: None,
+                sender: Actor::System,
+                recipients: vec![Recipient::Me],
+                created_at: std::time::SystemTime::now().into(),
+            },
+            content: EnvelopePayload::UsageRecord(UsageRecord {
+                work_id: work,
+                attempt,
+                target: Target::Member(target.parse().unwrap()),
+                context_id: ContextId("contest:fixture".into()),
+                provider_request_id: None,
+                provider_metadata: Default::default(),
+                model: Text::new("fixture/member").unwrap(),
+                started_at: std::time::SystemTime::now().into(),
+                ended_at: None,
+                outcome: UsageOutcome::Completed,
+                usage: reported,
+                estimated_cost_usd: None,
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(ContestId::new()),
+                response_model: None,
+                day: "2026-12-03".into(),
+            }),
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: std::time::SystemTime::now().into(),
+                commit_index: 0,
+                commit_size: 1,
+            },
+        }
+    }
+
+    #[test]
+    fn contest_usage_counts_attempts_once_and_late_settlement_replaces_unknown() {
+        let work = WorkId::new();
+        let nick = "member1".parse().unwrap();
+        let known = Some(Usage {
+            input_tokens: 11,
+            output_tokens: 17,
+            cost_usd: Some(0.000045),
+        });
+        let events = vec![
+            usage(work, 1, "member1", None),
+            usage(work, 1, "member1", known.clone()),
+            usage(work, 1, "member1", known.clone()),
+            usage(work, 2, "member1", known.clone()),
+            usage(WorkId::new(), 1, "member2", known),
+        ];
+        // No MessageFinal or AgentReply exists: contest calls still appear in F8.
+        assert_eq!(recorded_usage(&events, &nick), (Some(56), Some(0.00009), 0));
+        assert_eq!(
+            recorded_usage(&events, &"absent".parse().unwrap()),
+            (None, None, 0)
+        );
+        let missing_cost = usage(
+            WorkId::new(),
+            1,
+            "member1",
+            Some(Usage {
+                input_tokens: 1,
+                output_tokens: 1,
+                cost_usd: None,
+            }),
+        );
+        let mut incomplete = events;
+        incomplete.push(missing_cost);
+        assert_eq!(
+            recorded_usage(&incomplete, &nick),
+            (Some(58), Some(0.00009), 1)
+        );
+    }
+
+    #[test]
+    fn absent_provider_usage_is_written_in_words_and_subcent_cost_is_visible() {
+        let model = Model {
+            nick: Actor::Member("member1".parse().unwrap()),
+            requested_slug: Text::new("fixture/member").unwrap(),
+            resolved_slug: Text::new("fixture/member").unwrap(),
+            roster_order: Some(0),
+            context_length: 128000,
+            pricing: Default::default(),
+            resolved_at: std::time::SystemTime::now().into(),
+        };
+        let mut member = ParticipantView::from_model(&model, "test").unwrap();
+        let palette = Palette::new(crate::fx::ColorTier::NoColor);
+        let render = |member: &ParticipantView| {
+            member
+                .lines(&palette)
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        assert!(render(&member).contains("not reported by the provider"));
+        member.tokens = Some(28);
+        member.cost_usd = Some(0.000045);
+        assert!(render(&member).contains("Reported session tokens: 28 · cost: $0.000045"));
     }
 }
