@@ -1338,6 +1338,10 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_
         .unwrap();
     let root = tempfile::tempdir().unwrap();
     let mut env = environment(&server.base_url);
+    env.iter_mut()
+        .find(|(key, _)| *key == "SQUAD_DAILY_MAX_USD")
+        .unwrap()
+        .1 = "0";
     env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
     env.push(("SQUAD_MODEL_MEMBER4", "fixture/member4"));
     let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
@@ -1366,7 +1370,14 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_
                 let pending = work_statuses(root.path()).iter().any(|(_, status)| {
                     matches!(status.as_str(), "queued" | "running")
                 });
-                assert!(pending, "an eligible fifth Patch author must be tried automatically before offering a terminal Retry: {screen}");
+                if !pending {
+                    let db = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap();
+                    let diagnostic: Vec<(String, String, Option<String>, String)> = db.prepare(
+                        "SELECT status,json_extract(scheduling_meta,'$.binding.model'),json_extract(error_json,'$.code'),json_object('attemptReservationMicros',json_extract(scheduling_meta,'$.attemptReservationMicros'),'fallbackBudgetMicros',json_extract(scheduling_meta,'$.fallbackBudgetMicros'),'failedModels',json_extract(scheduling_meta,'$.failedModels'),'replacedBy',json_extract(scheduling_meta,'$.replacedBy')) FROM work WHERE kind='reply' AND context_id LIKE 'followup:%' ORDER BY rowid"
+                    ).unwrap().query_map([], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))
+                        .unwrap().collect::<Result<Vec<_>, _>>().unwrap();
+                    panic!("an eligible fifth free Patch author must be tried automatically before a terminal Retry; safe native binding/budget diagnostics: {diagnostic:?}; screen: {screen}");
+                }
             }
             screen.contains(saved)
                 && screen.contains("Now what?")
@@ -1391,6 +1402,20 @@ async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_
     }
     let session = super::session_dir(root.path());
     let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    let free_models: i64 = db.query_row(
+        "SELECT COUNT(*) FROM catalog WHERE slug LIKE 'fixture/%' AND CAST(json_extract(pricing_json,'$.prompt') AS REAL)=0 AND CAST(json_extract(pricing_json,'$.completion') AS REAL)=0",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(
+        free_models, 6,
+        "all five physical authors and the judge must actually be free"
+    );
+    let spend: (i64,i64) = db.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily", [], |row| Ok((row.get(0)?,row.get(1)?))).unwrap();
+    assert_eq!(
+        spend,
+        (0, 0),
+        "wire usage, catalog and settled native accounting must all remain free"
+    );
     let patch_work: Vec<(String,String,String,Option<String>)> = db.prepare(
         "SELECT status,json_extract(scheduling_meta,'$.binding.model'),trigger_event_id,json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE kind='reply' AND context_id LIKE 'followup:%' ORDER BY rowid"
     ).unwrap().query_map([], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))

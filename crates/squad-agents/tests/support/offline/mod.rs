@@ -820,6 +820,7 @@ async fn serve(
             if matches!(
                 scenario,
                 "ping-free"
+                    | "patch-five-failover"
                     | "chaos-chain"
                     | "nancy-all-format"
                     | "singleton-429"
@@ -837,6 +838,7 @@ async fn serve(
                     if matches!(
                         scenario,
                         "ping-free"
+                            | "patch-five-failover"
                             | "chaos-chain"
                             | "nancy-all-format"
                             | "singleton-429"
@@ -930,7 +932,7 @@ async fn serve(
         if scenario == "accounting-timeout" {
             tokio::time::sleep(Duration::from_secs(3600)).await;
         }
-        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":0.000045,"tokens_prompt":11,"tokens_completion":17}}))
+        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":if scenario == "patch-five-failover" {0.0}else{0.000045},"tokens_prompt":11,"tokens_completion":17}}))
     } else if path == "/api/v1/chat/completions" {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
         let model = v["model"].as_str().unwrap_or("").to_owned();
@@ -978,7 +980,11 @@ async fn serve(
             let mut ping_usage = usage();
             if matches!(
                 scenario,
-                "ping-free" | "mcp-free" | "recording-showcase" | "recording-compact"
+                "ping-free"
+                    | "patch-five-failover"
+                    | "mcp-free"
+                    | "recording-showcase"
+                    | "recording-compact"
             ) || (scenario == "ping-mixed" && target)
                 || model.ends_with(":free")
                 || model == "openrouter/free"
@@ -1045,6 +1051,7 @@ async fn serve(
                 matches!(
                     scenario,
                     "ping-free"
+                        | "patch-five-failover"
                         | "mcp-free"
                         | "chaos-chain"
                         | "run12-free-recovery"
