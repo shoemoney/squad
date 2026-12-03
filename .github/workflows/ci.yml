@@ -25,6 +25,12 @@ env:
   CARGO_TERM_COLOR: always
   OPENROUTER_API_KEY: ''
   CARGO_BUILD_JOBS: '4'
+  # Keep line-number backtraces while avoiding enormous full-debug test links.
+  # Baseline dispatch reproduces the original Cargo profile settings.
+  CARGO_PROFILE_DEV_DEBUG: ${{ inputs.baseline && '2' || 'line-tables-only' }}
+  CARGO_PROFILE_TEST_DEBUG: ${{ inputs.baseline && '2' || 'line-tables-only' }}
+  CARGO_PROFILE_DEV_INCREMENTAL: ${{ inputs.baseline && 'true' || 'false' }}
+  CARGO_PROFILE_TEST_INCREMENTAL: ${{ inputs.baseline && 'true' || 'false' }}
   # Rust harnesses stay serial; Nextest has two process slots per runner.
   # Each of the two OS partitions runs exactly once; no retries.
   RUST_TEST_THREADS: '1'
@@ -99,7 +105,7 @@ jobs:
         run: ./scripts/ci-prune-target.sh
 
   shellcheck:
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Check shell scripts
@@ -117,8 +123,9 @@ jobs:
           - os: ubuntu-latest
             runner_variable: CI_LINUX_RUNNER
     name: setup (${{ matrix.os }})
-    # Public PR code stays on hosted machines, including same-repository PRs.
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
+    # Installer checks use standard hosted runners, freeing both OS test slots.
+    # Baseline measurements retain the original self-hosted routing.
+    runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
     steps:
       - uses: actions/checkout@v4
       - name: Test installer without host changes
@@ -142,7 +149,7 @@ jobs:
         run: ./scripts/ci-prune-target.sh
 
   setup-containers:
-    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
     strategy:
       fail-fast: false
       matrix:

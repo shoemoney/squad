@@ -18,7 +18,7 @@ fi
 used_kib=$(du -sk "$target" | awk '{print $1}')
 free_kib=$(df -Pk "$target" | awk 'END {print $4}')
 printf 'Build target: %s; used=%s KiB; available=%s KiB\n' "$target" "$used_kib" "$free_kib"
-if (( used_kib > 104857600 || free_kib < 62914560 )); then
+if (( used_kib > 157286400 || free_kib < 62914560 )); then
     printf 'Disk limit reached; pruning Cargo artifacts. Next run rebuilds automatically.\n'
     cargo clean --offline
 else
