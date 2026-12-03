@@ -46,6 +46,7 @@ fn numbered(text: &str) -> usize {
 }
 fn check(name: &str, kind: ContestKind) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/results");
+    let ranking_rounds = Regex::new(r"Accepted ranking · round (\d+)").unwrap();
     for state in ["healthy", "failed"] {
         let input = std::fs::read_to_string(root.join(format!("{name}.{state}.md"))).unwrap();
         let meta: ResultMeta = serde_json::from_str(
@@ -82,8 +83,7 @@ fn check(name: &str, kind: ContestKind) {
                 r"(\d+) contributions? assessed",
             ),
             ContestKind::Tournament => (
-                Regex::new(r"Accepted ranking · round (\d+)")
-                    .unwrap()
+                ranking_rounds
                     .captures_iter(body)
                     .map(|c| c[1].to_owned())
                     .collect::<std::collections::BTreeSet<_>>()
