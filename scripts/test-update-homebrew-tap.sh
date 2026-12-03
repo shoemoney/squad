@@ -77,6 +77,8 @@ expect_failure_env() {
   if update_env "$assignment" "$@" > "$fixture/out" 2> "$fixture/error"; then
     echo "Expected failure: $*" >&2
     exit 1
+  else
+    failure_status=$?
   fi
 }
 expect_failure() {
@@ -112,7 +114,14 @@ expect_failure v0.5.0 --unknown
 # Missing token and an older release must not reach a tap clone or PR operation.
 : > "$fixture/gh.log"
 expect_failure_env GH_TOKEN= v0.5.0
+[[ $failure_status == 1 ]]
 grep -q 'Set GH_TOKEN to a token' "$fixture/error"
+(
+  unset GH_TOKEN
+  expect_failure_env MOCK_MODE=stable v0.5.0
+  [[ $failure_status == 1 ]]
+  grep -q 'Set GH_TOKEN to a token' "$fixture/error"
+)
 update_env MOCK_LATEST=v0.6.0 v0.5.0
 if grep -Eq 'repo clone|pr ' "$fixture/gh.log"; then exit 1; fi
 # Exercise real branch/commit/push behavior against a disposable local tap.
