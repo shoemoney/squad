@@ -445,7 +445,21 @@ async fn judge_repair_succeeds_and_exhaustion_fails_without_ballot_calls() {
         room.submit(request(&f.config, "@all $survey Which checks help?"))
             .await;
         if repair_succeeds {
-            f.wait(|| f.count("survey.report") == 1).await;
+            // The report is accepted before the orchestrator commits the
+            // terminal barrier, which releases the remaining reservation.
+            // Observe that committed lifecycle state before asserting accounting.
+            f.wait(|| {
+                f.count("survey.report") == 1
+                    && f.db()
+                        .query_row(
+                            "SELECT COUNT(*) FROM contests WHERE kind='survey' AND active=0 AND json_extract(state_json,'$.state')='COMPLETE'",
+                            [],
+                            |row| row.get::<_, i64>(0),
+                        )
+                        .unwrap()
+                        == 1
+            })
+            .await;
             assert_eq!(f.fake.captured_bodies().await.len(), 21);
             assert_eq!(
                 f.db()
