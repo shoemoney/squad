@@ -33,7 +33,7 @@ def mode_failure(r, mode):
     deadline=time.monotonic()+40
     while time.monotonic()<deadline:
         s=r.state();text=r.tm('capture-pane','-p','-t','review')
-        if s.get('error') or (s.get('outcome') or '').startswith('Failed'):
+        if (s.get('error') or (s.get('outcome') or '').startswith('Failed')) and any(word in text.lower() for word in ('rate','429','failed','limit')):
             break
         if '[Enter]' in text and ('CHOOSE' in text or 'waiting for you' in text):
             r.send('Enter',label='choose-default-participants')
@@ -51,7 +51,11 @@ def mode_failure(r, mode):
         current=r.state()
         if current.get('id') in ('contest.running','decision.admission','cost.confirmation') or current.get('recovery_menu') or current.get('readiness_pending') or 'This request needs attention' in r.tm('capture-pane','-p','-t','review'):break
         time.sleep(.04)
-    else:raise AssertionError('Retry neither dispatched nor exposed a repair route: '+mode)
+    else:
+        text=r.tm('capture-pane','-p','-t','review')
+        if mode in ('debug','trace','census') and 'Wait for the saved result' in text and any(p.stat().st_size for p in r.results.glob('*.md')):
+            raise AssertionError('TUI-D-001: saved partial '+mode+' report still has unavailable Retry')
+        raise AssertionError('Retry neither dispatched nor exposed a repair route: '+mode)
     if r.state().get('recovery_menu') or r.state().get('readiness_pending') or 'This request needs attention' in r.tm('capture-pane','-p','-t','review'):
         r.shot('visible-repair-route')
         r.send('Escape',label='follow-repair-edit-draft')
@@ -196,6 +200,7 @@ def human_pause(r, mode):
     try:
         result=settle(r)
     except TimeoutError as exc:
+        if not r.state().get('awaiting_ack') or r.state().get('pending_human') or not any(p.stat().st_size for p in r.state_dir.rglob('*.md')):raise
         raise AssertionError('TUI-D-002: PRD human review saved its result but never released acknowledgement: '+str(exc)) from exc
     assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
@@ -500,10 +505,19 @@ def input_recovery(r):
     assert 'SOURCE_fixture/member0' in r.tm('capture-pane','-p','-t','review')
 
 
+def named_failure(fn, marker):
+    def run(r):
+        try:fn(r)
+        except AssertionError as exc:
+            if marker not in str(exc):raise RuntimeError('Unexpected assertion before '+marker+': '+str(exc)) from exc
+            raise
+    return run
+
+
 def register(add):
     add('overlay-quits',overlay_quits,fast=True)
     add('session-controls',session_controls)
-    add('offline-member',offline_member_recovery,defect='TUI-D-004')
+    add('offline-member',named_failure(offline_member_recovery,'TUI-D-004'),defect='TUI-D-004')
     add('model-price',model_price_recovery)
     add('no-judge',no_judge_recovery)
     add('accounting',accounting_recovery,scenario='accounting-timeout')
@@ -514,11 +528,14 @@ def register(add):
     add('input-recovery',input_recovery,fast=True)
     add('alias',alias)
     for mode in ('debate','grill','bass_ackwards_prd'):
-        add('pause-'+mode,lambda r,m=mode:human_pause(r,m),scenario='human-steps',defect='TUI-D-002' if mode=='bass_ackwards_prd' else None)
+        fn=lambda r,m=mode:human_pause(r,m)
+        add('pause-'+mode,named_failure(fn,'TUI-D-002') if mode=='bass_ackwards_prd' else fn,scenario='human-steps',defect='TUI-D-002' if mode=='bass_ackwards_prd' else None)
     for action in ('Ask','Forge','Grill'):
         add('result-'+action.lower(),lambda r,a=action:result_followup(r,a))
     add('chain-resumes',chain_resumes)
     add('palette-actions',palette_actions,fast=True)
     add('overlays',overlays,fast=True)
     for mode in BUILD+BREAK:
-        add('failure-'+mode,lambda r,m=mode:mode_failure(r,m),scenario='rate-429',defect='TUI-D-001' if mode in ('debug','trace') else None)
+        fn=lambda r,m=mode:mode_failure(r,m)
+        known=mode in ('debug','trace','census')
+        add('failure-'+mode,named_failure(fn,'TUI-D-001') if known else fn,scenario='rate-429',defect='TUI-D-001' if known else None)

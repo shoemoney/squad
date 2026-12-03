@@ -386,7 +386,7 @@ def main():
     out = (args.output or Path('/tmp')/('squad-e2e-tui-'+time.strftime('%Y%m%d-%H%M%S'))).resolve()
     out.mkdir(parents=True, exist_ok=False)
     manifest = dict(pty_harness=str(args.pty_harness) if args.pty_harness else None, pty_harness_sha256=hashlib.sha256(args.pty_harness.read_bytes()).hexdigest() if args.pty_harness else None, binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest(), driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), inventory_sha256=hashlib.sha256((ROOT/'docs/e2e/features-tui.md').read_bytes()).hexdigest(), candidate_source=args.source_commit, workspace_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
-    manifest['suite_files_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(Path(__file__).parent.rglob('*')) if path.suffix in ('.py','.json','.sh')}
+    manifest['suite_files_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted([*Path(__file__).parent.rglob('*'),*(ROOT/'scripts/review-kit').rglob('*')]) if path.is_file() and path.suffix in ('.py','.json','.sh','.md')}
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
     import tui_inventory
     feature_registry=tui_inventory.inventory()

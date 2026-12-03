@@ -106,7 +106,7 @@ def help_at(r, topic):
         restored = frame(r, 'restored-' + topic)
         assert 'What can I do here?' not in restored
         for line in prior.splitlines():
-            if line.startswith('> '):
+            if before.get('input_length',0)>0 and line.startswith('> '):
                 assert line in restored, f'{topic} changed visible draft'
 
 
@@ -628,7 +628,7 @@ def case_card(r):
     seek_topic(r, 'case')
 
 
-@case('patch-running', 'tui-help-patch-running', defect='TUI-C-003: in-flight saved patch help routes to the composer')
+@case('patch-running', 'tui-help-patch-running')
 def patch_running(r):
     with hold(r, '/chat/completions') as (entered, release):
         release.set()
@@ -890,19 +890,25 @@ def guided_offer(r):
 @case('admission-wait', 'tui-help-admission-wait')
 def admission_wait(r):
     room(r)
-    text(r, '@all $tournament Synthetic acknowledgement queue')
-    # Queue both keys in one PTY write. Help is handled while the request awaits
-    # core acknowledgement, before a later feed batch admits the work.
-    r.tm('send-keys', '-t', 'review', 'Enter', 'F1')
-    r.wait(lambda s: bool(s.get('help')))
-    h = r.state()['help']
-    assert h['origin'] == 'admission-wait', h
-    visible(r, 'Waiting for acknowledgement')
-    before = r.state().copy()
-    key(r, 'Escape', lambda s: not s.get('help'))
-    assert r.state()['input_length'] == before['input_length'] == 0
+    text(r,'@all $tournament Synthetic acknowledgement queue')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as lock:
+        lock.execute('BEGIN IMMEDIATE')
+        try:
+            r.tm('send-keys','-t','review','Enter','F1')
+            r.wait(lambda s:bool(s.get('help')))
+            h=r.state()['help']
+            assert h['origin']=='admission-wait',h
+            assert r.state()['awaiting_ack']
+            visible(r,'Waiting for acknowledgement')
+        finally:lock.rollback()
+    r.wait(lambda s:not s.get('awaiting_ack'))
+    r.wait(lambda s:(s.get('help') or {}).get('topic')!='admission-wait')
+    before=r.state().copy()
+    key(r,'Escape',lambda s:not s.get('help'))
+    assert r.state()['input_length']==before['input_length']==0
     finish(r)
-    frame(r, 'acknowledged-once')
+    frame(r,'acknowledged-once')
 
 
 

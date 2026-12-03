@@ -375,6 +375,7 @@ def stop(r):
 
 
 def copy(r):
+    r.env['SSH_TTY']='/synthetic/e2e'
     chat(r)
     r.command('@member0 SLICE-B-COPY')
     durable(r, 'message.final')

@@ -76,10 +76,11 @@
     "TUI-D-001": {
       "features": [
         "tui-mode-debug-failure",
-        "tui-mode-trace-failure"
+        "tui-mode-trace-failure",
+        "tui-mode-census-failure"
       ],
       "source": "crates/squad-tui/src/followup_sources.rs:446",
-      "reason": "Failed standalone Debug/Trace have no chain references or repeat source, so Retry stays unavailable with Wait for the saved result even after the partial result is saved. The test still requires dispatch and completion."
+      "reason": "Failed standalone Debug, Trace and Census save a partial report but retain no usable repeat source. Retry remains unavailable with Wait for the saved result even after the file is saved. The test still requires dispatch and completion."
     },
     "TUI-D-002": {
       "features": [

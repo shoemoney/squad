@@ -226,10 +226,13 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
 pub static AdmissionWaiting: HelpTopic = HelpTopic {
     id: "admission-wait",
     title: "Waiting for acknowledgement",
-    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Approval and editing keys are paused so the request cannot be sent twice. Ctrl+C exits; the request may already have been accepted.",
+    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Approval and editing keys are paused so the request cannot be sent twice. Ctrl+C cancels the pending request and keeps this room open for its result and recovery choices.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
-        super::super::bindings::hint(super::super::bindings::Action::Quit),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Quit).0,
+            "Cancel pending request; keep the room open",
+        ),
     ],
     commands: &[],
     tips: &[

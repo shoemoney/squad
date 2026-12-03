@@ -157,14 +157,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-negotiate | Help topic negotiate opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:298 | mode:negotiate |
 | tui-help-palette | Help topic palette opens and returns to origin | crates/squad-tui/src/help/content/palette.rs:7 | slice-c:room-help |
 | tui-help-participants | Help topic participants opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:4 | slice-c:room-help |
-| tui-help-patch-running | Help topic patch_running opens and returns to origin | crates/squad-tui/src/help/content/room.rs:310 | slice-c:patch-running |
+| tui-help-patch-running | Help topic patch_running opens and returns to origin | crates/squad-tui/src/help/content/room.rs:313 | slice-c:patch-running |
 | tui-help-pick | Help topic pick opens and returns to origin | crates/squad-tui/src/help/content/room.rs:132 | slice-c:pick |
 | tui-help-ping | Help topic ping opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:92 | commands |
 | tui-help-probe | Help topic probe opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:181 | mode:probe |
 | tui-help-probereport | Help topic probereport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:187 | slice-c:report-probe |
 | tui-help-quit-confirm | Help topic quit-confirm opens and returns to origin | crates/squad-tui/src/help/content/room.rs:83 | slice-c:room-help |
 | tui-help-rank | Help topic rank opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:481 | mode:rank |
-| tui-help-read-result | Help topic read-result opens and returns to origin | crates/squad-tui/src/help/content/room.rs:243 | mode:tournament |
+| tui-help-read-result | Help topic read-result opens and returns to origin | crates/squad-tui/src/help/content/room.rs:246 | mode:tournament |
 | tui-help-readback | Help topic readback opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:391 | mode:readback |
 | tui-help-reports | Help topic reports opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:81 | slice-c:report-tournament |
 | tui-help-result-menu | Help topic result-menu opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:118 | mode:tournament |
@@ -176,10 +176,10 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-settings | Help topic settings opens and returns to origin | crates/squad-tui/src/help/content/room.rs:178 | slice-c:room-help |
 | tui-help-setup-key | Help topic setup-key opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:56 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
 | tui-help-startup | Help topic startup opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:4 | slice-c:startup-credits |
-| tui-help-status-details | Help topic status-details opens and returns to origin | crates/squad-tui/src/help/content/room.rs:290 | slice-c:room-help |
+| tui-help-status-details | Help topic status-details opens and returns to origin | crates/squad-tui/src/help/content/room.rs:293 | slice-c:room-help |
 | tui-help-survey | Help topic survey opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:152 | mode:survey |
 | tui-help-surveyreport | Help topic surveyreport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:167 | slice-c:report-survey |
-| tui-help-theme-picker | Help topic theme-picker opens and returns to origin | crates/squad-tui/src/help/content/room.rs:270 | slice-c:room-help |
+| tui-help-theme-picker | Help topic theme-picker opens and returns to origin | crates/squad-tui/src/help/content/room.rs:273 | slice-c:room-help |
 | tui-help-toosmall | Help topic toosmall opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:30 | slice-c:small |
 | tui-help-tournament | Help topic tournament opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:63 | mode:tournament |
 | tui-help-trace | Help topic trace opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:451 | mode:trace |
@@ -302,10 +302,10 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-participants-down | Participants: canonical Down binding | crates/squad-tui/src/help/content/panels.rs:3 | slice-b:participants |
 | tui-hint-participants-participants | Participants: canonical Participants binding | crates/squad-tui/src/help/content/panels.rs:3 | slice-b:participants |
 | tui-hint-participants-up | Participants: canonical Up binding | crates/squad-tui/src/help/content/panels.rs:3 | slice-b:participants |
-| tui-hint-patchrunning-ctrl-c | Ctrl+C: Cancel active work | crates/squad-tui/src/help/content/room.rs:309 | slice-b:patch-interrupt |
-| tui-hint-patchrunning-enter | Enter: Keep waiting | crates/squad-tui/src/help/content/room.rs:309 | slice-b:patch |
-| tui-hint-patchrunning-esc | Esc: Stop active work | crates/squad-tui/src/help/content/room.rs:309 | slice-b:patch |
-| tui-hint-patchrunning-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:309 | slice-b:patch |
+| tui-hint-patchrunning-ctrl-c | Ctrl+C: Cancel active work | crates/squad-tui/src/help/content/room.rs:312 | slice-b:patch-interrupt |
+| tui-hint-patchrunning-enter | Enter: Keep waiting | crates/squad-tui/src/help/content/room.rs:312 | slice-b:patch |
+| tui-hint-patchrunning-esc | Esc: Stop active work | crates/squad-tui/src/help/content/room.rs:312 | slice-b:patch |
+| tui-hint-patchrunning-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:312 | slice-b:patch |
 | tui-hint-pick-help | Pick: canonical Help binding | crates/squad-tui/src/help/content/room.rs:131 | slice-b:pick |
 | tui-hint-probe-escape | Probe: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:180 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-probe-help | Probe: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:180 | pty:help_coverage_live_topics_and_origin_roundtrip |
@@ -335,17 +335,17 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-reports-pagedown | Reports: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:80 | slice-b:paging-probe |
 | tui-hint-reports-pageup | Reports: canonical PageUp binding | crates/squad-tui/src/help/content/panels.rs:80 | slice-b:paging-probe |
 | tui-hint-reports-search | Reports: canonical Search binding | crates/squad-tui/src/help/content/panels.rs:80 | slice-b:paging-probe |
-| tui-hint-resultreader-ctrl-c | Ctrl+C: Exit Squad | crates/squad-tui/src/help/content/room.rs:242 | slice-b:exit-reader |
-| tui-hint-resultreader-down | Down: Read later lines | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
-| tui-hint-resultreader-end | End: End of document (also G) | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
-| tui-hint-resultreader-esc | Esc: Back to result options | crates/squad-tui/src/help/content/room.rs:242 | mode:tournament |
-| tui-hint-resultreader-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:242 | mode:tournament |
-| tui-hint-resultreader-g | G: End of document | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
-| tui-hint-resultreader-home | Home: Start of document (also g) | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
-| tui-hint-resultreader-pgdn | PgDn: Read the next page | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
-| tui-hint-resultreader-pgup | PgUp: Read the previous page | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
-| tui-hint-resultreader-resultdetails | ResultReader: canonical ResultDetails binding | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
-| tui-hint-resultreader-up | Up: Read earlier lines | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
+| tui-hint-resultreader-ctrl-c | Ctrl+C: Exit Squad | crates/squad-tui/src/help/content/room.rs:245 | slice-b:exit-reader |
+| tui-hint-resultreader-down | Down: Read later lines | crates/squad-tui/src/help/content/room.rs:245 | reader-controls |
+| tui-hint-resultreader-end | End: End of document (also G) | crates/squad-tui/src/help/content/room.rs:245 | reader-controls |
+| tui-hint-resultreader-esc | Esc: Back to result options | crates/squad-tui/src/help/content/room.rs:245 | mode:tournament |
+| tui-hint-resultreader-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:245 | mode:tournament |
+| tui-hint-resultreader-g | G: End of document | crates/squad-tui/src/help/content/room.rs:245 | reader-controls |
+| tui-hint-resultreader-home | Home: Start of document (also g) | crates/squad-tui/src/help/content/room.rs:245 | reader-controls |
+| tui-hint-resultreader-pgdn | PgDn: Read the next page | crates/squad-tui/src/help/content/room.rs:245 | reader-controls |
+| tui-hint-resultreader-pgup | PgUp: Read the previous page | crates/squad-tui/src/help/content/room.rs:245 | reader-controls |
+| tui-hint-resultreader-resultdetails | ResultReader: canonical ResultDetails binding | crates/squad-tui/src/help/content/room.rs:245 | reader-controls |
+| tui-hint-resultreader-up | Up: Read earlier lines | crates/squad-tui/src/help/content/room.rs:245 | reader-controls |
 | tui-hint-retry-down | Retry: canonical Down binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b:retry |
 | tui-hint-retry-focus | Retry: canonical Focus binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b:retry |
 | tui-hint-retry-retry | Retry: canonical Retry binding | crates/squad-tui/src/help/content/errors.rs:25 | slice-b:retry |
@@ -367,24 +367,24 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-settings-f1 | Settings: F1 | crates/squad-tui/src/help/content/room.rs:177 | slice-d:overlay-quits |
 | tui-hint-startup-help | Startup: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:3 | slice-b:startup |
 | tui-hint-startup-quit | Startup: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:3 | slice-b:startup |
-| tui-hint-statusdetails-down | Down: Scroll down | crates/squad-tui/src/help/content/room.rs:289 | slice-b:details |
-| tui-hint-statusdetails-esc | Esc: Close details | crates/squad-tui/src/help/content/room.rs:289 | slice-b:details |
-| tui-hint-statusdetails-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:289 | slice-b:details |
-| tui-hint-statusdetails-pgdn | PgDn: Next page | crates/squad-tui/src/help/content/room.rs:289 | slice-b:details |
-| tui-hint-statusdetails-pgup | PgUp: Previous page | crates/squad-tui/src/help/content/room.rs:289 | slice-b:details |
-| tui-hint-statusdetails-up | Up: Scroll up | crates/squad-tui/src/help/content/room.rs:289 | slice-b:details |
+| tui-hint-statusdetails-down | Down: Scroll down | crates/squad-tui/src/help/content/room.rs:292 | slice-b:details |
+| tui-hint-statusdetails-esc | Esc: Close details | crates/squad-tui/src/help/content/room.rs:292 | slice-b:details |
+| tui-hint-statusdetails-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:292 | slice-b:details |
+| tui-hint-statusdetails-pgdn | PgDn: Next page | crates/squad-tui/src/help/content/room.rs:292 | slice-b:details |
+| tui-hint-statusdetails-pgup | PgUp: Previous page | crates/squad-tui/src/help/content/room.rs:292 | slice-b:details |
+| tui-hint-statusdetails-up | Up: Scroll up | crates/squad-tui/src/help/content/room.rs:292 | slice-b:details |
 | tui-hint-survey-escape | Survey: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:151 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-survey-help | Survey: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:151 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-survey-pagedown | Survey: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:151 | slice-b:paging-survey |
 | tui-hint-survey-pageup | Survey: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:151 | slice-b:paging-survey |
 | tui-hint-surveyreport-help | SurveyReport: canonical Help binding | crates/squad-tui/src/help/content/panels.rs:166 | slice-b:paging-survey |
 | tui-hint-surveyreport-pagedown | SurveyReport: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:166 | slice-b:paging-survey |
-| tui-hint-themepicker-ctrl-c | Ctrl+C: Exit Squad | crates/squad-tui/src/help/content/room.rs:269 | slice-b:exit-theme |
-| tui-hint-themepicker-down | Down: Preview the next theme | crates/squad-tui/src/help/content/room.rs:269 | themes |
-| tui-hint-themepicker-enter | Enter: Keep the previewed theme | crates/squad-tui/src/help/content/room.rs:269 | themes |
-| tui-hint-themepicker-esc | Esc: Restore the previous theme | crates/squad-tui/src/help/content/room.rs:269 | navigation |
-| tui-hint-themepicker-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:269 | themes |
-| tui-hint-themepicker-up | Up: Preview the previous theme | crates/squad-tui/src/help/content/room.rs:269 | themes |
+| tui-hint-themepicker-ctrl-c | Ctrl+C: Exit Squad | crates/squad-tui/src/help/content/room.rs:272 | slice-b:exit-theme |
+| tui-hint-themepicker-down | Down: Preview the next theme | crates/squad-tui/src/help/content/room.rs:272 | themes |
+| tui-hint-themepicker-enter | Enter: Keep the previewed theme | crates/squad-tui/src/help/content/room.rs:272 | themes |
+| tui-hint-themepicker-esc | Esc: Restore the previous theme | crates/squad-tui/src/help/content/room.rs:272 | navigation |
+| tui-hint-themepicker-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:272 | themes |
+| tui-hint-themepicker-up | Up: Preview the previous theme | crates/squad-tui/src/help/content/room.rs:272 | themes |
 | tui-hint-toosmall-quit | TooSmall: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:29 | slice-b:exit-small |
 | tui-hint-tournament-escape | Tournament: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:62 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-tournament-help | Tournament: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:62 | pty:help_coverage_live_topics_and_origin_roundtrip |

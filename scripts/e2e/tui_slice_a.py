@@ -446,15 +446,29 @@ def credits(r):
 def admission(r):
     chat(r)
     r.send(text='@member0 SLICE-A-ADMISSION', label='admission-draft')
-    # Queue help with submission so it observes the real pre-acknowledgement
-    # state even when the local database acknowledges in less than one frame.
-    r.journal.emit('dispatch', key='Enter F1', before=r.state())
-    r.tm('send-keys', '-t', 'review', 'Enter', 'F1')
-    state = r.wait(lambda s: bool(s.get('help')))
-    assert state['help']['origin'] == 'admission-wait', state
-    visible(r, lambda t: 'Waiting for acknowledgement' in t, 'admission-help-rendered')
-    r.send('C-c', label='quit-awaiting-admission')
-    r.wait(lambda s: s.get('quit') is True)
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    # Hold a real writer transaction, without changing rows, so admission cannot
+    # acknowledge before its waiting help is drawn in the owned terminal.
+    with sqlite3.connect(database) as lock:
+        lock.execute('BEGIN IMMEDIATE')
+        try:
+            r.tm('send-keys','-t','review','Enter','F1')
+            state=r.wait(lambda s:bool(s.get('help')))
+            assert state['help']['origin']=='admission-wait',state
+            assert state['awaiting_ack'],state
+            visible(r,lambda t:'Waiting for acknowledgement' in t,'admission-help-rendered')
+            assert 'Cancel pending request' in screen(r),screen(r)
+            r.send('C-c',label='cancel-awaiting-admission')
+            assert not r.state().get('quit') and not r.state().get('help'),r.state()
+        finally:lock.rollback()
+    def cancelled(_):
+        with sqlite3.connect(database) as db:return db.execute("SELECT count(*) FROM work WHERE status='cancelled'").fetchone()[0]>0
+    r.wait(cancelled,15)
+    visible(r,lambda t:'cancel' in t.lower(),'admission-cancelled')
+    assert not r.state().get('quit')
+    durable(r)
+    r.send('C-c',label='quit-after-admission-cancellation')
+    r.wait(lambda s:s.get('quit') is True)
 
 
 def register(execute, kit_case, sizes):
@@ -485,7 +499,7 @@ def register(execute, kit_case, sizes):
 
     for mode in ('bass_ackwards_prd', 'blow_it_up', 'census', 'crosscheck', 'debate', 'debug', 'decide', 'forecast', 'forge', 'grill'):
         case('slice-a-paging-' + mode, lambda r, m=mode: paging(r, m))
-    case('slice-a-controls', controls)
+    case('slice-a-controls', controls, extra={'SSH_TTY':'/synthetic/e2e'})
     case('slice-a-confirm', confirm, extra={'SQUAD_DEBATE_CONFIRM_USD': '0.000001'})
     for key in ('Enter', 'y', 'C-c'):
         case('slice-a-followup-' + key, lambda r, k=key: followup(r, k))
@@ -501,7 +515,7 @@ def register(execute, kit_case, sizes):
     case('slice-a-human', human)
     case('slice-a-modelcheck', modelcheck)
     case('slice-a-credits', credits)
-    case('slice-a-admission', admission)
+    case('slice-a-admission', admission, 'stream-barrier')
 
 
 def main():

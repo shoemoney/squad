@@ -192,10 +192,10 @@ class Run:
             time.sleep(.03)
         raise TimeoutError('Contest did not reach structural decision: '+json.dumps(self.state()))
     def quit(self):
-        if not (self.out/'exit-code').exists():
+        if not (self.out/'exit-code').exists() and not self.state().get('quit'):
             self.send('C-c',label='interrupt')
             if self.state().get('id')=='contest.running': self.wait(lambda s:s.get('id')!='contest.running',10)
-            if not (self.out/'exit-code').exists(): self.send('C-c',label='quit')
+            if not (self.out/'exit-code').exists() and not self.state().get('quit'): self.send('C-c',label='quit')
         end=time.monotonic()+5
         while not (self.out/'exit-code').exists() and time.monotonic()<end: time.sleep(.02)
     def restore(self):
