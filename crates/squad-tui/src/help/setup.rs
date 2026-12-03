@@ -1,6 +1,34 @@
 //! Specific repairs for every setup failure construction site.
 pub const REPAIRS: &[(&str, &str)] = &[
     (
+        "Cannot draw judge recovery choices.",
+        "Use a working interactive terminal at least 80 columns by 24 rows. Your saved room, members and retained trees remain available. Resume with squad -r, then reopen the recovery choice. After reopening, Enter chooses the highlighted action; Esc or q returns without changing the saved room.",
+    ),
+    (
+        "Cannot draw exhausted member recovery.",
+        "Use a working interactive terminal at least 80 columns by 24 rows. Your saved room, members and retained trees remain available. Resume with squad -r, then reopen the recovery choice. After reopening, Enter chooses the highlighted action; Esc or q returns without changing the saved room.",
+    ),
+    (
+        "Cannot draw judge selection.",
+        "Use a working interactive terminal at least 80 columns by 24 rows. Your saved room, members and retained trees remain available. Resume with squad -r, then reopen the recovery choice. After reopening, Enter chooses the highlighted action; Esc or q returns without changing the saved room.",
+    ),
+    (
+        "Cannot read exhausted recovery input.",
+        "Check terminal input in a working interactive terminal at least 80 columns by 24 rows. Your saved room, members and retained trees remain available. Resume with squad -r, then reopen the recovery choice. After reopening, Enter chooses the highlighted action; Esc or q returns without changing the saved room.",
+    ),
+    (
+        "Cannot read judge selection.",
+        "Check terminal input in a working interactive terminal at least 80 columns by 24 rows. Your saved room, members and retained trees remain available. Resume with squad -r, then reopen the recovery choice. After reopening, Enter chooses the highlighted action; Esc or q returns without changing the saved room.",
+    ),
+    (
+        "Cannot read judge recovery choices.",
+        "Check terminal input in a working interactive terminal at least 80 columns by 24 rows. Your saved room, members and retained trees remain available. Resume with squad -r, then reopen the recovery choice. After reopening, Enter chooses the highlighted action; Esc or q returns without changing the saved room.",
+    ),
+    (
+        "Judge repair requires an active room.",
+        "Resume an active saved room with squad -r <session-id>, then choose Change the judge from its failed PRD. The existing members and saved trees are kept; Esc or q returns without changing the judge.",
+    ),
+    (
         "Cannot draw setup choices.",
         "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. No changes were saved; Continue setup is the safe default when the choices can be displayed.",
     ),

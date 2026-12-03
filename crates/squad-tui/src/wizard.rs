@@ -661,7 +661,27 @@ impl Picker {
             .iter()
             .position(|r| self.tickable(r))
             .unwrap_or(0);
-        if self.paid_scanned() && !self.reply_prices.is_empty() {
+        // An automatic three-model preset must not erase a valid smaller
+        // selection: chat can use one healthy proven model.
+        let priced_paid = self
+            .results
+            .iter()
+            .filter(|result| {
+                !result.free
+                    && result.ok
+                    && result.price_known
+                    && self.proven.contains(&result.model)
+                    && result.contest_readiness()
+                        != squad_core::ping::readiness::Readiness::NotReady
+                    && self
+                        .reply_prices
+                        .get(&result.nick)
+                        .is_some_and(|price| price.is_finite() && *price > 0.)
+            })
+            .map(|result| &result.model)
+            .collect::<std::collections::BTreeSet<_>>()
+            .len();
+        if self.paid_scanned() && priced_paid >= 3 {
             self.apply_paid_price_class(PaidPriceClass::Mid);
         }
     }
@@ -917,9 +937,6 @@ impl Picker {
         }
         title.push_str(" · F1 Help");
         let mut footer = vec![("Space", "Tick")];
-        if self.paid_scanned() {
-            footer.extend([("1", "Cheap"), ("2", "Mid-price"), ("3", "Premium")]);
-        }
         if self.count() > 0 {
             footer.push(("Enter", "Save and open"));
         }
@@ -951,7 +968,7 @@ impl Picker {
         if self.paid_scanned() {
             bottom.push(Line::styled(
                 format!(
-                    "Paid preset: {} · cheapest / middle / highest three proven models",
+                    "Paid preset: {} · 1 Cheap · 2 Mid-price · 3 Premium · f Free",
                     self.paid_price_class
                         .map_or("Custom", PaidPriceClass::label)
                 ),

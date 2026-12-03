@@ -1288,10 +1288,21 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             let current = existing.ok_or("Judge repair requires an active room.")?;
             let choices = judge_recovery_choices(&picker, current, failed);
             let mut menu = judge_recovery_menu(&picker, current, &choices, 0);
+            let mut recovery_help = None;
             loop {
                 let theme = setup_theme(guard.capabilities().background);
                 terminal
-                    .draw(|f| menu.render(f.area(), f.buffer_mut(), &theme, false))
+                    .draw(|f| {
+                        menu.render(f.area(), f.buffer_mut(), &theme, false);
+                        if let Some(help) = &recovery_help {
+                            squad_tui::widgets::help::render_themed(
+                                help,
+                                f.area(),
+                                f.buffer_mut(),
+                                &theme,
+                            );
+                        }
+                    })
                     .map_err(|_| "Cannot draw judge selection.")?;
                 let event = next_event(&mut guard, &mut pending)
                     .await
@@ -1300,6 +1311,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
                         return Ok(None);
                     }
+                    continue;
+                }
+                if member_recovery_help_event(&mut recovery_help, &event, &menu, &picker) {
                     continue;
                 }
                 if stopped(&event) {
@@ -1351,10 +1365,21 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             if available < required {
                 let mut menu =
                     member_recovery_exhausted_menu(member_recovery_task, available, required);
+                let mut recovery_help = None;
                 loop {
                     let theme = setup_theme(guard.capabilities().background);
                     terminal
-                        .draw(|frame| menu.render(frame.area(), frame.buffer_mut(), &theme, false))
+                        .draw(|frame| {
+                            menu.render(frame.area(), frame.buffer_mut(), &theme, false);
+                            if let Some(help) = &recovery_help {
+                                squad_tui::widgets::help::render_themed(
+                                    help,
+                                    frame.area(),
+                                    frame.buffer_mut(),
+                                    &theme,
+                                );
+                            }
+                        })
                         .map_err(|_| "Cannot draw exhausted member recovery.")?;
                     let event = next_event(&mut guard, &mut pending)
                         .await
@@ -1363,6 +1388,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         if confirm_quit_setup(&mut terminal, &mut guard, &mut pending).await? {
                             return Ok(None);
                         }
+                        continue;
+                    }
+                    if member_recovery_help_event(&mut recovery_help, &event, &menu, &picker) {
                         continue;
                     }
                     if stopped(&event) {
@@ -1565,14 +1593,19 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             if !excluded_patch_models.is_empty() {
                                 let mut menu=member_recovery_exhausted_menu(member_recovery_task,0,1);
                                 menu.title=vec![format!("No working {member_recovery_task} judge is ready"),"The scan found no eligible judge; saved work is kept.".into()];
+                                let mut recovery_help = None;
                                 loop {
                                     let theme=setup_theme(guard.capabilities().background);
-                                    terminal.draw(|frame|menu.render(frame.area(),frame.buffer_mut(),&theme,false)).map_err(|_|"Cannot draw judge recovery choices.")?;
+                                    terminal.draw(|frame| {
+                                        menu.render(frame.area(),frame.buffer_mut(),&theme,false);
+                                        if let Some(help)=&recovery_help {squad_tui::widgets::help::render_themed(help,frame.area(),frame.buffer_mut(),&theme);}
+                                    }).map_err(|_|"Cannot draw judge recovery choices.")?;
                                     let event=next_event(&mut guard,&mut pending).await.map_err(|_|"Cannot read judge recovery choices.")?;
                                     if interrupted(&event) {
                                         if confirm_quit_setup(&mut terminal,&mut guard,&mut pending).await? {return Ok(None);}
                                         continue;
                                     }
+                                    if member_recovery_help_event(&mut recovery_help,&event,&menu,&picker) {continue;}
                                     if stopped(&event) {return Ok(None);}
                                     if let Event::Key(event)=event && event.kind!=KeyEventKind::Release
                                         && let squad_tui::widgets::menu::Choice::Selected(action)=menu.key(event) {
@@ -2079,6 +2112,55 @@ fn required_member_recovery_count(task: &str) -> usize {
         1
     }
 }
+fn member_recovery_help_event<A: Clone>(
+    help: &mut Option<squad_tui::widgets::help::HelpState>,
+    event: &Event,
+    menu: &squad_tui::widgets::menu::Menu<A>,
+    picker: &Picker,
+) -> bool {
+    if let Event::Paste(text) = event
+        && let Some(help) = help
+    {
+        help.paste(text);
+        return true;
+    }
+    let Event::Key(key) = event else {
+        return false;
+    };
+    if key.kind == KeyEventKind::Release {
+        return false;
+    }
+    if let Some(open) = help {
+        if open.key(key) {
+            *help = None;
+        }
+        return true;
+    }
+    if !matches!(key.code, KeyCode::F(1) | KeyCode::Char('?')) {
+        return false;
+    }
+    let mut open = picker.help();
+    let mut explanation = menu.title.join("\n");
+    explanation.push_str(&format!(
+        "\nEnter chooses {} (preselected).",
+        menu.options[menu.selected].label
+    ));
+    for option in &menu.options {
+        explanation.push_str(&format!(
+            "\n{}: {}. {}",
+            option.key, option.label, option.description
+        ));
+    }
+    explanation.push_str("\nFailed physical bindings remain excluded. No provider work or configuration change starts while reading help. Esc closes help and restores this decision.");
+    if let Some(detail) = open.notice.take() {
+        explanation.push('\n');
+        explanation.push_str(&detail);
+    }
+    open.notice = Some(explanation);
+    *help = Some(open);
+    true
+}
+
 fn member_recovery_exhausted_menu(
     task: &str,
     available: usize,
@@ -2215,13 +2297,18 @@ fn scan_estimate(
     catalog: &squad_agents::resolver::Catalog,
     budget: f64,
 ) -> Option<(f64, usize, usize)> {
+    scan_estimate_for_candidates(catalog, budget, squad_protocol::roster::picker_candidates())
+}
+
+fn scan_estimate_for_candidates(
+    catalog: &squad_agents::resolver::Catalog,
+    budget: f64,
+    candidates: impl IntoIterator<Item = PickerCandidate>,
+) -> Option<(f64, usize, usize)> {
     let mut total = 0.0;
     let mut priced = 0;
     let mut unpriced = 0;
-    for candidate in squad_protocol::roster::picker_candidates()
-        .into_iter()
-        .filter(|c| !c.free && !c.hidden)
-    {
+    for candidate in candidates.into_iter().filter(|c| !c.free && !c.hidden) {
         let model = catalog.get(candidate.id.trim_start_matches('~'));
         let prices = model.and_then(|m| {
             squad_store::accounting::CatalogPrices::for_model(
@@ -2309,6 +2396,17 @@ fn debate_judge_with_existing(
                 .any(|r| r.nick == c.nick && r.model == id)
     };
     let outside = |id: &str| !selected.iter().any(|c| matches(c, id));
+    // A live result explicitly assigned the default judge role preserves
+    // that recommendation without claiming full catalog proof.
+    let role_default = |r: &PingResult| {
+        r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE
+            && picker.judge.as_ref().is_some_and(|judge| {
+                judge.model == r.model
+                    && judge.ok
+                    && judge.price_known
+                    && judge.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+            })
+    };
     let eligible = |r: &&PingResult| {
         let preset = picker.free_only || picker.paid_price_class.is_some();
         let retained_ready = preserve_judge
@@ -2323,6 +2421,7 @@ fn debate_judge_with_existing(
                 || (r.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
                     && (picker.proven.contains(&r.model)
                         || retained_ready
+                        || role_default(r)
                         || picker.preferred_judge.as_deref() == Some(r.model.as_str()))))
     };
     let recommended = picker.judge.as_ref().filter(eligible);
@@ -2344,7 +2443,8 @@ fn debate_judge_with_existing(
                         .find(|r| {
                             r.model == squad_protocol::roster::DEFAULT_FREE_JUDGE
                                 && outside(&r.model)
-                                && picker.preferred_judge.as_deref() == Some(r.model.as_str())
+                                && (role_default(r)
+                                    || picker.preferred_judge.as_deref() == Some(r.model.as_str()))
                         })
                 })
                 .flatten()
@@ -3012,6 +3112,25 @@ mod scan_price_tests {
     }
 
     #[test]
+    fn concrete_default_scan_prices_one_ping_and_ballot_repair_without_alias_requests() {
+        let id = squad_protocol::config::DEFAULT_MODELS[0].1;
+        assert!(!id.starts_with('~'));
+        let model = squad_agents::resolver::Model {
+            id: id.into(),
+            context_length: 10000,
+            output_limit: 4096,
+            supported_parameters: vec![],
+            reasoning_efforts: vec![],
+            pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
+        };
+        let catalog = BTreeMap::from([(model.id.clone(), model)]);
+        let expected = (32.0 + 2.0 * 1024.0) * 0.000001 + (2048.0 + 2.0 * 512.0) * 0.000002 + 0.003;
+        let (actual, priced, unpriced) = scan_estimate(&catalog, 150.0).unwrap();
+        assert!((actual - expected).abs() < 1e-9);
+        assert_eq!((priced, unpriced), (1, 6));
+    }
+
+    #[test]
     fn estimate_covers_identity_retry_ping_ballot_repair_and_fixed_fees() {
         let model = squad_agents::resolver::Model {
             id: "anthropic/claude-opus-latest".into(),
@@ -3022,11 +3141,29 @@ mod scan_price_tests {
             pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
         };
         let catalog = BTreeMap::from([(model.id.clone(), model)]);
+        // Alias recovery remains supported for saved rooms, even though new
+        // rooms now use concrete default model IDs.
+        let mut candidates = squad_protocol::roster::picker_candidates();
+        candidates
+            .iter_mut()
+            .find(|candidate| candidate.nick == "claude")
+            .unwrap()
+            .id = "~anthropic/claude-opus-latest".into();
         // Existing alias retry + ping, plus a 1024-input/512-output ballot and repair.
         // Every one of the five requests also incurs its fixed fee.
         let expected = (96.0 + 2.0 * 1024.0) * 0.000001 + (4112.0 + 2.0 * 512.0) * 0.000002 + 0.005;
-        assert!((scan_estimate(&catalog, 150.0).unwrap().0 - expected).abs() < 1e-9);
-        assert_eq!(scan_estimate(&catalog, 0.01), Some((0.01, 1, 6)));
+        assert!(
+            (scan_estimate_for_candidates(&catalog, 150.0, candidates.clone())
+                .unwrap()
+                .0
+                - expected)
+                .abs()
+                < 1e-9
+        );
+        assert_eq!(
+            scan_estimate_for_candidates(&catalog, 0.01, candidates),
+            Some((0.01, 1, 6))
+        );
         assert_eq!(scan_estimate(&BTreeMap::new(), 150.0), None);
     }
 }
@@ -3325,6 +3462,63 @@ mod ernie_default_tests {
 }
 #[cfg(test)]
 mod patch_recovery_tests {
+    #[test]
+    fn exhausted_member_and_judge_decisions_open_and_close_real_help_before_returning() {
+        for judge_missing in [false, true] {
+            let picker = picker(0, 0);
+            let mut menu = member_recovery_exhausted_menu("attack", 0, 3);
+            if judge_missing {
+                menu.title = vec![
+                    "No working attack judge is ready".into(),
+                    "The scan found no eligible judge; saved work is kept.".into(),
+                ];
+            }
+            for code in [KeyCode::F(1), KeyCode::Char('?')] {
+                let mut help = None;
+                let key =
+                    |code| Event::Key(crossterm::event::KeyEvent::new(code, KeyModifiers::NONE));
+                assert!(member_recovery_help_event(
+                    &mut help,
+                    &key(code),
+                    &menu,
+                    &picker
+                ));
+                let opened = help.as_ref().unwrap();
+                assert_eq!(
+                    opened.opened_from(),
+                    squad_tui::help::HelpContext::ModelPicker
+                );
+                let notice = opened.notice.as_deref().unwrap();
+                assert!(notice.contains(&menu.title[0]));
+                assert!(notice.contains("Enter chooses Return to saved recovery (preselected)"));
+                assert!(notice.contains("Paid checks may be billed"));
+                assert!(notice.contains("Failed physical bindings remain excluded"));
+                assert_eq!(menu.selected, 0);
+                assert!(member_recovery_help_event(
+                    &mut help,
+                    &key(KeyCode::Esc),
+                    &menu,
+                    &picker
+                ));
+                assert!(help.is_none());
+                assert!(!member_recovery_help_event(
+                    &mut help,
+                    &key(KeyCode::Enter),
+                    &menu,
+                    &picker
+                ));
+                assert_eq!(
+                    menu.key(crossterm::event::KeyEvent::new(
+                        KeyCode::Enter,
+                        KeyModifiers::NONE
+                    )),
+                    squad_tui::widgets::menu::Choice::Selected(
+                        MemberRecoveryExhaustedAction::Return
+                    )
+                );
+            }
+        }
+    }
     #[test]
     fn saved_free_judge_alias_retains_its_actual_resolved_price_class() {
         let root = tempfile::tempdir().unwrap();
@@ -3671,6 +3865,77 @@ mod patch_recovery_tests {
 
 #[cfg(test)]
 mod session_c_judge_tests {
+    #[test]
+    fn judge_recovery_decision_help_preserves_selected_judge_and_saved_tree_choices() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let result = ready("fresh", "fixture/fresh-judge", false);
+        let picker = Picker::new(
+            vec![PickerCandidate {
+                id: result.model.clone(),
+                nick: result.nick.clone(),
+                free: false,
+                note: None,
+                order: 0,
+                hidden: false,
+            }],
+            squad_core::ping::PingReport {
+                models: vec![result],
+                notice: None,
+            },
+            false,
+        );
+        for empty in [false, true] {
+            let choices = if empty {
+                vec![]
+            } else {
+                vec![&picker.results[0]]
+            };
+            let mut menu = judge_recovery_menu(&picker, &config, &choices, 0);
+            for code in [KeyCode::F(1), KeyCode::Char('?')] {
+                let key =
+                    |code| Event::Key(crossterm::event::KeyEvent::new(code, KeyModifiers::NONE));
+                let mut help = None;
+                assert!(member_recovery_help_event(
+                    &mut help,
+                    &key(code),
+                    &menu,
+                    &picker
+                ));
+                let notice = help.as_ref().unwrap().notice.as_deref().unwrap();
+                assert!(notice.contains("Change the judge"));
+                assert!(notice.contains("Back to the failed PRD"));
+                assert!(notice.contains("No judge, member or saved tree changes"));
+                assert!(notice.contains(&format!(
+                    "Enter chooses {} (preselected)",
+                    menu.options[0].label
+                )));
+                assert!(member_recovery_help_event(
+                    &mut help,
+                    &key(KeyCode::Esc),
+                    &menu,
+                    &picker
+                ));
+                assert!(help.is_none());
+                assert_eq!(menu.selected, 0);
+                let chosen = menu.key(crossterm::event::KeyEvent::new(
+                    KeyCode::Enter,
+                    KeyModifiers::NONE,
+                ));
+                if empty {
+                    assert!(matches!(
+                        chosen,
+                        squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Rescan)
+                    ));
+                } else {
+                    assert!(matches!(
+                        chosen,
+                        squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Model(0))
+                    ));
+                }
+            }
+        }
+    }
     use super::*;
 
     fn room(root: &Path) -> (LoadOptions, SquadConfig) {

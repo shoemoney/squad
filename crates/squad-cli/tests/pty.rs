@@ -1323,6 +1323,55 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod onramp_provider;
 
+fn finish_recognized_populated_setup_key_check(pty: &mut Pty) {
+    pty.wait_for(
+        "recognized populated-key check or next setup step",
+        |screen| {
+            screen.contains("Choose models")
+                || screen.contains("Free scan: $0.00")
+                || (screen.contains("Check this key")
+                    && screen.contains("•••")
+                    && !screen.contains("Checking your key")
+                    && !screen.contains("Checking saved key"))
+        },
+    );
+    let screen = pty.contents();
+    if screen.contains("Check this key")
+        && !screen.contains("Free scan: $0.00")
+        && !screen.contains("Choose models")
+    {
+        assert!(
+            screen.contains("•••"),
+            "a recognized key must stay populated and masked"
+        );
+        assert!(
+            !screen.contains("fixture-key"),
+            "credential text must not appear in setup"
+        );
+        let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains("> [Enter] Check this key"),
+            "only the displayed preselected key check may advance: {screen}"
+        );
+        pty.send(b"\r");
+    }
+}
+fn finish_recognized_free_scan_to_picker(pty: &mut Pty) {
+    finish_recognized_populated_setup_key_check(pty);
+    pty.wait_for("explicit free scan choice or model picker", |screen| {
+        screen.contains("Choose models") || screen.contains("Free scan: $0.00")
+    });
+    let screen = pty.contents();
+    if !screen.contains("Choose models") {
+        let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains("> Free scan: $0.00"),
+            "only the preselected free scan may advance: {screen}"
+        );
+        pty.send(b"\r");
+    }
+}
+
 fn onramp_capture(name: &str, pty: &Pty) {
     if let Some(directory) = std::env::var_os("SQUAD_ONRAMP_EVIDENCE") {
         let path = std::path::PathBuf::from(directory);
@@ -1517,23 +1566,63 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
-    if pty_deadline::run_test("wizard_paid_scan_needs_consent_and_defaults_to_free_seats") {
+async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
+    if pty_deadline::run_test("wizard_paid_scan_needs_consent_and_explicit_free_fallback") {
         return;
     }
     let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
         .await
         .unwrap();
     let root = tempfile::tempdir().unwrap();
+    let channel = root.path().join("paid-scan-review.jsonl");
+    // setup_catalog exposes all packaged free IDs with tools; the packaged
+    // hint deliberately hides Liquid. Explicit All free selects these nine.
+    let expected_free = std::collections::BTreeSet::from([
+        "baidu/ernie-5.5-flash-preview:free".to_owned(),
+        "particle-ai/particle-1:free".to_owned(),
+        "recursive/flint-v1.0:free".to_owned(),
+        "nvidia/nemotron-3.5-super-vl:free".to_owned(),
+        "nvidia/nemotron-3.5-lightning:free".to_owned(),
+        "nvidia/nemotron-3-ultra-550b-a55b:free".to_owned(),
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free".to_owned(),
+        "google/gemma-4-26b-a4b-it:free".to_owned(),
+        "google/gemma-4-31b-it:free".to_owned(),
+    ]);
+    let inventory: serde_json::Value = serde_json::from_str(include_str!(
+        "../../squad-agents/src/catalog/builtin-models.json"
+    ))
+    .unwrap();
+    let hints: serde_json::Value = serde_json::from_str(include_str!(
+        "../../squad-agents/src/catalog/builtin-catalog.json"
+    ))
+    .unwrap();
+    let eligible = inventory["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|model| {
+            squad_protocol::pricing_is_free(&model["pricing"])
+                && hints["models"][model["id"].as_str().unwrap()]["hidden"] != true
+        })
+        .map(|model| model["id"].as_str().unwrap().to_owned())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        eligible, expected_free,
+        "the expanded synthetic All free selection must have an explicit reviewed physical-ID set"
+    );
     let mut pty = Pty::spawn_sized(
         root.path(),
         None,
-        &[("OPENROUTER_BASE_URL", &server.base_url)],
+        &[
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
+        ],
         80,
         24,
     );
     pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
     pty.send(b"fixture-key\r");
+    finish_recognized_populated_setup_key_check(&mut pty);
     pty.wait_for("paid scan consent", |s| {
         s.contains("Free scan: $0.00")
             && s.contains("Optional paid scan (billed)")
@@ -1583,10 +1672,30 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     pty.wait_for("paid candidates", |s| {
         s.contains("Choose models") && s.contains("PAID")
     });
+    assert!(
+        pty.contents()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("Paid preset: Mid-price"),
+        "a paid scan must initially preselect the explicit Mid-price preset"
+    );
+    // Paid scanning and paid chat selection are separate choices. Retain this
+    // test's original free-room contract explicitly under the new Mid preset.
+    pty.send(b"f");
     pty.wait_for("free-only default selection", |s| {
-        s.contains("7 ticked.") && s.contains("tick up to 12")
+        s.contains("9 ticked.") && s.contains("tick up to 12")
     });
-    assert_eq!(pty.contents().matches("[x]").count(), 7);
+    assert_eq!(
+        review_latest(&channel)["checked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|checked| checked.as_bool() == Some(true))
+            .count(),
+        expected_free.len(),
+        "count every selected row, including free models above the visible paid rows"
+    );
     onramp_capture("paid-default-free-only-80x24", &pty);
     let probes_before_retry = server.probe_requests().len();
     pty.send(b"r");
@@ -1600,10 +1709,24 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
         "retry waits for renewed consent"
     );
     pty.send(b"a");
+    pty.wait_for(
+        "paid retry scan completed before explicit free choice",
+        |s| s.contains("Choose models") && server.probe_requests().len() == 2 * probes_before_retry,
+    );
+    pty.send(b"f");
     pty.wait_for("fresh readiness after explicit retry", |s| {
-        s.contains("7 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+        s.contains("9 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
     });
-    assert_eq!(pty.contents().matches("[x]").count(), 7);
+    assert_eq!(
+        review_latest(&channel)["checked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|checked| checked.as_bool() == Some(true))
+            .count(),
+        expected_free.len(),
+        "count every selected row, including free models above the visible paid rows"
+    );
     // Enter on the untouched default must work; no unticking workaround.
     pty.send(b"\r");
     pty.wait_for("free room after approved paid scan", |s| {
@@ -1615,7 +1738,16 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
             .lines()
             .filter(|l| l.starts_with("SQUAD_MODEL_"))
             .count(),
-        7
+        expected_free.len()
+    );
+    let saved_ids = saved
+        .lines()
+        .filter(|line| line.starts_with("SQUAD_MODEL_"))
+        .map(|line| line.split_once('=').unwrap().1.to_owned())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        saved_ids, expected_free,
+        "saving the explicit free fallback must preserve every reviewed physical ID and no paid member"
     );
     assert!(
         saved
@@ -1647,6 +1779,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     );
     quit.wait_for("key", |s| s.contains("Creating a key is free"));
     quit.send(b"fixture-key\r");
+    finish_recognized_populated_setup_key_check(&mut quit);
     quit.wait_for("consent", |s| {
         s.contains("Optional paid scan (billed)")
             && s.contains("No paid model is called unless you choose a.")
@@ -1764,6 +1897,7 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
         80,
         24,
     );
+    finish_recognized_free_scan_to_picker(&mut pty);
     pty.wait_for("CLI model picker", |s| {
         s.contains("Choose models") && s.contains("FREE")
     });
@@ -2576,6 +2710,7 @@ async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
     assert!(!pty.contents().contains("F1/?"));
     live_help_contract(&mut pty, &channel, "setup-key", "OpenRouter key", b"\x1bOP");
     pty.send(b"\x7ffixture-key\r");
+    finish_recognized_populated_setup_key_check(&mut pty);
     pty.wait_for("scan consent", |_| {
         review_latest(&channel)["id"] == "setup.consent"
     });
@@ -2594,10 +2729,18 @@ async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
     pty.wait_for("model roster", |_| {
         review_latest(&channel)["id"] == "setup.picker"
     });
+    let before_move = review_latest(&channel);
+    let selected = before_move["selected"].as_u64().unwrap();
     pty.send(b"\x1b[B");
     pty.wait_for("roster selection", |_| {
-        review_latest(&channel)["selected"] == 1
+        let current = review_latest(&channel);
+        current["id"] == "setup.picker" && current["selected"] == selected + 1
     });
+    assert_eq!(
+        review_latest(&channel)["checked"],
+        before_move["checked"],
+        "moving from the Mid preset must preserve its checked models"
+    );
     live_help_contract(&mut pty, &channel, "models", "Choose models", b"\x1bOP");
     pty.send(b"\x03");
     pty.wait_for("quit setup confirmation", |screen| {
@@ -2633,6 +2776,27 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             review_latest(&channel)["id"] == "wizard.participants"
         });
         pty.send(b"\r");
+        pty.wait_for("result or first whole-chain financial review", |screen| {
+            (review_latest(&channel)["id"] == "decision.ready"
+                && !screen.contains("Saving result")
+                && (scenario != "happy" || screen.contains("Saved to")))
+                || screen.contains("Whole guided path")
+        });
+        if pty.contents().contains("Whole guided path") {
+            let screen = pty.contents();
+            let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(
+                flat.contains("> 3/t Continue to the paid tournament"),
+                "only a covered preselected forward review may advance: {screen}"
+            );
+            assert!(
+                screen.contains("Cancel")
+                    && screen.contains("all attempts")
+                    && screen.contains("first-pass bound"),
+                "the whole-chain bounds and exit must be visible"
+            );
+            pty.send(b"\r");
+        }
         pty.wait_for("result decision", |screen| {
             review_latest(&channel)["id"] == "decision.ready"
                 && !screen.contains("Saving result")

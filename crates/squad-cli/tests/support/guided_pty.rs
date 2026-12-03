@@ -28,6 +28,53 @@ pub(super) fn capture(pty: &Pty, name: &str) {
         std::fs::write(path.join(format!("{name}.ansi")), pty.raw()).unwrap();
     }
 }
+// Accept only the explicit, affordable whole-path review. Keep all ordinary
+// wait predicates intact: a native confirmation or a failure is never approved
+// merely because the driver is waiting for a result.
+fn assert_forward_whole_path_review(screen: &str) {
+    assert!(screen.contains("Whole guided path · before paid work"));
+    assert!(
+        screen
+            .lines()
+            .any(|line| { line.contains("> 3/t Continue to the paid tournament") }),
+        "whole-path review must preselect its forward row:\n{screen}"
+    );
+    assert!(screen.contains("4/q Cancel · keep the brief"));
+    assert!(screen.contains("Enter Use selected"));
+    assert!(screen.contains("Planned full-attempt bounds:"));
+}
+
+fn wait_for_after_whole_path_review(
+    pty: &Pty,
+    what: &str,
+    first_stage: bool,
+    ready: impl Fn(&str) -> bool,
+) {
+    let approved = std::cell::Cell::new(false);
+    let left_review = std::cell::Cell::new(false);
+    pty.wait_for(what, |screen| {
+        if screen.contains("Whole guided path · before paid work") {
+            assert!(
+                first_stage,
+                "whole-path review repeated at a later stage: {what}"
+            );
+            assert_forward_whole_path_review(screen);
+            assert!(
+                !left_review.get(),
+                "whole-path review repeated after approval"
+            );
+            if !approved.replace(true) {
+                pty.send(b"\r");
+            }
+            return false;
+        }
+        if approved.get() {
+            left_review.set(true);
+        }
+        ready(screen)
+    });
+}
+
 fn normal_idle_room(screen: &str) -> bool {
     !screen.contains("Run this step")
         && !screen.contains("Now what?")
@@ -64,7 +111,7 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
         pty.send(b"\r");
         pty.wait_for("participants", |s| s.contains("Who takes part"));
         pty.send(b"\r");
-        pty.wait_for("contest admitted", |_| {
+        wait_for_after_whole_path_review(&pty, "contest admitted", true, |_| {
             !work_statuses(root.path()).is_empty() && !server.chat_log().is_empty()
         });
         assert!(!server.chat_log().is_empty());
@@ -168,7 +215,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.send(b"Design a useful offline marketplace\r");
         pty.wait_for("participants", |s| s.contains("Who takes part"));
         pty.send(b"\r");
-        pty.wait_for("saved tournament decision", |s| {
+        wait_for_after_whole_path_review(&pty, "saved tournament decision", true, |s| {
             if expert {
                 s.contains("Congratulations!")
                     && s.contains("[b]")
@@ -361,7 +408,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         // The first menu frame can precede the asynchronous save. Expert mode
         // omits the acknowledgement, so use the persisted result in both forms.
         let manifest = super::session_dir(root.path()).join("plan-chains.json");
-        pty.wait_for("saved tournament has PRD option", |s| {
+        wait_for_after_whole_path_review(&pty, "saved tournament has PRD option", true, |s| {
             let saved = std::fs::read(&manifest)
                 .ok()
                 .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
@@ -456,7 +503,7 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
         ("enter-05-nancy", "-nancy.md"),
         ("enter-06-prd", "PRD saved:"),
     ] {
-        pty.wait_for(name, |s| {
+        wait_for_after_whole_path_review(&pty, name, name == "enter-02-tournament", |s| {
             s.contains(saved)
                 && (s.contains("Saved to") || s.contains("PRD saved:"))
                 && s.contains("Now what?")
@@ -562,9 +609,12 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         "Champion patched the plan",
         "-nancy.md",
     ] {
-        pty.wait_for("ordinary paid chain result", |s| {
-            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
-        });
+        wait_for_after_whole_path_review(
+            &pty,
+            "ordinary paid chain result",
+            saved == "Congratulations!",
+            |s| s.contains(saved) && s.contains("Saved to") && s.contains("Now what?"),
+        );
         if saved != "-nancy.md" {
             pty.send(b"\r");
             pty.wait_for("next paid chain quote", |s| s.contains("Run this step"));
@@ -602,7 +652,10 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         })
         .collect();
     config.judge.model = "fixture/judge".into();
-    config.budget.daily_max_usd = 4.12;
+    // Capped admission now correctly fits the cheapest three-member summary
+    // at the historical $4.12 balance (observed likely $3.60). Use $1 here so
+    // the Enter-only regression still exercises genuine model recovery.
+    config.budget.daily_max_usd = 1.0;
     config.budget.debate_confirm_usd = 200.;
     let room = squad_core::room::RoomHandle::open_with_client(
         config.clone(),
@@ -692,7 +745,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
                     &squad_core::router::NewModeAdmission {
                         bindings: &bindings,
                         config: Some(&native_config),
-                        daily_max: 4_120_000,
+                        daily_max: 1_000_000,
                         confirmation_threshold: 200.,
                         preconfirmed: true,
                     },
@@ -765,7 +818,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         .iter_mut()
         .find(|(k, _)| *k == "SQUAD_DAILY_MAX_USD")
         .unwrap()
-        .1 = "4.12";
+        .1 = "1.00";
     let mut repair = Pty::spawn_sized(root.path(), None, &refused_env, 80, 24);
     repair.wait_for("resumed refused PRD result", |s| {
         s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD"))
@@ -852,7 +905,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         .iter_mut()
         .find(|(k, _)| *k == "SQUAD_DAILY_MAX_USD")
         .unwrap()
-        .1 = "4.12";
+        .1 = "1.00";
     let mut resumed = Pty::spawn_sized(root.path(), None, &free_env, 80, 24);
     resumed.wait_for("free roster resumed Retry or checked quote", |s| {
         (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
@@ -1080,9 +1133,12 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
     pty.wait_for("participants", |s| s.contains("Who takes part"));
     pty.send(b"\r");
     for saved in ["Congratulations!", "-blown-up.md"] {
-        pty.wait_for("saved chain stage", |s| {
-            s.contains(saved) && s.contains("Saved to") && s.contains("Now what?")
-        });
+        wait_for_after_whole_path_review(
+            &pty,
+            "saved chain stage",
+            saved == "Congratulations!",
+            |s| s.contains(saved) && s.contains("Saved to") && s.contains("Now what?"),
+        );
         pty.send(b"\r");
         pty.wait_for("next stage quote", |s| s.contains("Run this step"));
         pty.send(b"\r");
@@ -1560,6 +1616,7 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
                     && screen.contains("3/t Continue to the paid tournament")
             },
         );
+        assert_forward_whole_path_review(&pty.contents());
         capture(&pty, "chaos-paid-whole-chain-forecast");
         pty.send(b"\r");
     }
@@ -1823,6 +1880,9 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
     let mut previous = String::new();
     let mut last_dispatched = String::new();
     let mut disclosed_price_change = false;
+    let mut price_change_frames = Vec::new();
+    let mut whole_path_approved = false;
+    let mut left_whole_path_review = false;
     loop {
         let screen = pty.contents();
         if screen != previous {
@@ -1831,6 +1891,14 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             previous = screen.clone();
         }
         capture(&pty, "8192-current");
+        if screen.contains("Choose models")
+            && price_change_frames.last() != Some(&screen)
+        {
+            price_change_frames.push(screen.clone());
+            if price_change_frames.len() > 4 {
+                price_change_frames.remove(0);
+            }
+        }
         disclosed_price_change |=
             screen.contains("replacing the paid roster") && screen.contains("$0");
         if screen.contains("PRD saved:") && screen.contains("Now what?") {
@@ -1840,14 +1908,28 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             std::time::Instant::now() < deadline,
             "Enter-only 8192-token chain did not finish:\n{screen}"
         );
-        let forward = screen.contains("Currently selected:")
-            || screen.contains("Scan models before choosing")
-            || (screen.contains("Choose models") && screen.contains("Save and open"))
-            || screen.contains("Type below")
-            || screen.contains("Who takes part")
-            || (screen.contains("Now what?") && screen.contains("Saved to"))
-            || screen.contains("Run this step")
-            || screen.contains("[Enter/Y Confirm]");
+        if screen.contains("Whole guided path · before paid work") {
+            assert_forward_whole_path_review(&screen);
+            assert!(
+                !left_whole_path_review,
+                "whole-path review repeated after approval: {screen}"
+            );
+            if !whole_path_approved {
+                pty.send(b"\r");
+                whole_path_approved = true;
+            }
+        } else if whole_path_approved {
+            left_whole_path_review = true;
+        }
+        let forward = !screen.contains("Whole guided path · before paid work")
+            && (screen.contains("Currently selected:")
+                || screen.contains("Scan models before choosing")
+                || (screen.contains("Choose models") && screen.contains("Save and open"))
+                || screen.contains("Type below")
+                || screen.contains("Who takes part")
+                || (screen.contains("Now what?") && screen.contains("Saved to"))
+                || screen.contains("Run this step")
+                || screen.contains("[Enter/Y Confirm]"));
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
             pty.send(b"\r");
             last_dispatched = screen;
@@ -1856,7 +1938,8 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
     }
     assert!(
         disclosed_price_change,
-        "the switch from paid to free must be stated before saving"
+        "the switch from paid to free must be stated before saving; observed picker frames:\n{}",
+        price_change_frames.join("\n\n")
     );
     let manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();

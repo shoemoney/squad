@@ -1092,6 +1092,15 @@ impl App {
             return;
         };
         let saving = self.now_what.saving || self.now_what.retry_save_requested;
+        let retained_input = result
+            .plan
+            .as_ref()
+            .is_some_and(|plan| !plan.trim().is_empty())
+            || result.repeat.is_some()
+            || result
+                .chain
+                .as_ref()
+                .is_some_and(|chain| chain.references.is_some());
         let good = matches!(
             result.status,
             LifecycleStatus::Complete
@@ -1717,13 +1726,16 @@ impl App {
             menu.trail = None;
         }
         self.apply_stage_failure_progress(&mut menu);
-        // Saving is an in-flight operation, not an invitation to abandon the
-        // stage. Keep Enter on its waiting forward row until the save completes.
-        if !saving && menu.unavailable.contains_key(&menu.selected) {
-            let fallback = if good {
-                [Action::Prd, Action::Read, Action::Leave]
+        // Admitted material keeps its waiting forward row while saving. An
+        // empty historical terminal state cannot gain a follow-up from its
+        // diagnostic export; its default returns to working room choices.
+        if !(saving && retained_input) && menu.unavailable.contains_key(&menu.selected) {
+            let fallback: &[Action] = if !retained_input {
+                &[Action::Leave]
+            } else if good {
+                &[Action::Prd, Action::Read, Action::Leave]
             } else {
-                [Action::Models, Action::EditPlan, Action::Leave]
+                &[Action::Models, Action::EditPlan, Action::Leave]
             };
             menu.selected = fallback
                 .iter()
