@@ -1119,9 +1119,8 @@ impl App {
                 result
                     .saved
                     .as_ref()
-                    .and_then(|s| s.path.file_name())
+                    .map(|s| s.location())
                     .unwrap_or_default()
-                    .to_string_lossy()
             )
         } else if good && result.action == Some(Action::Patch) {
             "Champion patched the plan".into()
@@ -1166,10 +1165,7 @@ impl App {
         let save_line = if saving {
             "Saving result".into()
         } else if let Some(saved) = &result.saved {
-            format!(
-                "Saved to {}",
-                saved.path.file_name().unwrap_or_default().to_string_lossy()
-            )
+            format!("Saved to {}", saved.location())
         } else if save_failed {
             "Save failed. Choose Save what exists to retry.".into()
         } else if result.can_save {

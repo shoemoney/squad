@@ -750,3 +750,27 @@ async fn guided_autosave_reuses_a_manual_save_by_exact_contest_provenance() {
     assert_eq!(saved.markdown, again.markdown);
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }
+
+#[test]
+fn saved_location_survives_resume_in_another_directory_and_reports_missing_files() {
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    let path = save::write_numbered(a.path(), "plan", "# Plan\n\nComplete plan.\n").unwrap();
+    assert!(path.is_absolute());
+    let saved = save::SavedResult {
+        path: path.clone(),
+        markdown: "Complete plan.".into(),
+        acknowledgement: String::new(),
+    };
+    let encoded = serde_json::to_vec(&saved).unwrap();
+    // Resume uses directory B without changing process-global cwd in parallel tests.
+    let resumed: save::SavedResult = serde_json::from_slice(&encoded).unwrap();
+    assert_eq!(b.path().join(&resumed.path), path);
+    assert!(resumed.location().contains(&a.path().display().to_string()));
+    std::fs::remove_file(&path).unwrap();
+    assert!(
+        resumed
+            .location()
+            .contains("file missing; use /save to save a fresh copy here")
+    );
+}
