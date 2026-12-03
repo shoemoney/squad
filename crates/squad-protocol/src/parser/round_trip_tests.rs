@@ -322,7 +322,7 @@ fn generated(case: u8, text: &str, rounds: u8, grills: u8, passes: u8) -> (Strin
     )
 }
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(256))]
+    #![proptest_config(squad_test_support::property::config())]
     #[test]
     fn arbitrary_input_never_panics_and_spans_are_valid(raw in proptest::collection::vec(any::<char>(),0..2048).prop_map(|v|v.into_iter().collect::<String>())) {
         let mut ctx=context();ctx.pending_pick=Some(pending(QuestionFirstMode::Debate));

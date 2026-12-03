@@ -127,3 +127,47 @@ mod hostile_bytes_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    fn chunked(bytes: &[u8], size: usize) -> Result<Vec<SseEvent>, String> {
+        let mut parser = SseParser::default();
+        let mut output = Vec::new();
+        for chunk in bytes.chunks(size) {
+            output.extend(parser.push(chunk).map_err(|e| e.to_string())?);
+        }
+        Ok(output)
+    }
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_sse_chunk_invariance(
+            bytes in prop_oneof![prop::collection::vec(any::<u8>(), 0..4096),
+                squad_test_support::property::mutated(b"data: {\"choices\":[{\"delta\":{\"content\":\"hello\"}}]}\r\n\r\ndata: [DONE]\n\n")],
+            size in 1usize..128
+        ) {
+            prop_assert_eq!(chunked(&bytes, size), chunked(&bytes, bytes.len().max(1)));
+        }
+        #[test]
+        fn property_sse_valid_payload(payloads in prop::collection::vec("[^\r\n]{0,96}", 0..20), size in 1usize..64) {
+            let bytes = payloads.iter().map(|p| format!("data: {p}\r\n\r\n")).collect::<String>();
+            let events = chunked(bytes.as_bytes(), size).unwrap();
+            prop_assert_eq!(events.iter().map(|e| e.data.clone()).collect::<Vec<_>>(), payloads);
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn property_sse_size_scaled_runtime() {
+    squad_test_support::property::assert_linear(
+        |size| {
+            let source = b"data: {}\n\n".repeat(size / 10);
+            std::hint::black_box(SseParser::default().push(&source).unwrap());
+        },
+        8192,
+    );
+}
