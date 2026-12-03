@@ -8,6 +8,7 @@ import http.client
 import http.server
 import json
 from pathlib import Path
+import re
 import sqlite3
 import sys
 import threading
@@ -21,6 +22,10 @@ MAPPING = Path(__file__).with_name('tui_slice_a.json')
 
 def screen(r):
     return r.tm('capture-pane', '-p', '-t', 'review')
+
+
+def transcript_body(text):
+    return '\n'.join(text.splitlines()[3:-4])
 
 
 def visible(r, predicate, label, timeout=10):
@@ -138,11 +143,12 @@ def paging(r, mode):
     try:
         chat(r)
         material = '\n'.join(f'SLICE-A-{i:03d} authenticate requests and retain backups.' for i in range(90))
-        if mode == 'debug':
+        if mode in ('debug', 'forge', 'forecast', 'decide', 'bass_ackwards_prd'):
             gate.release.set()
             paste_command(r, '@member0 ' + material)
             visible(r, lambda t: 'member0 · complete' in t, 'preceding-scrollable-reply', 25)
             gate.release.clear()
+        if mode == 'debug':
             material = 'Requests stall after deployment\n--\nInspect local logs only'
         if mode == 'decide':
             material += '\n--\nBuild\nBuy'
@@ -153,10 +159,21 @@ def paging(r, mode):
         assert gate.reached.wait(10), 'No offline completion reached the gate'
         help_at(r, mode)
         before = screen(r)
+
+        def positions(text):
+            # Titles, timers and return-live hints cannot count as document
+            # movement. Compare only numbered material in the transcript body.
+            body = transcript_body(text)
+            return [int(value) for value in re.findall(r'SLICE-A-(\d+)', body)]
+
+        before_positions = positions(before)
         r.send('PPage', label='mode-page-up')
-        up = visible(r, lambda t: t != before and 'SLICE-A-' in t, 'earlier-material')
+        up = visible(r, lambda t: positions(t) and
+                     (not before_positions or max(positions(t)) < max(before_positions)), 'earlier-material')
+        up_positions = positions(up)
         r.send('NPage', label='mode-page-down')
-        visible(r, lambda t: t != up and 'SLICE-A-' in t, 'later-material')
+        visible(r, lambda t: (positions(t) and max(positions(t)) > max(up_positions)) or
+                (not positions(t) and not before_positions), 'later-material')
         gate.release.set()
         r.command('/stop')
         r.wait(lambda s: s.get('id') != 'contest.running')
@@ -177,21 +194,33 @@ def controls(r):
         r.send('Down', label='latest-message')
     r.send('Space', label='select-message')
     visible(r, lambda t: '[x] member0' in t, 'selection-visible')
+    r.send('Up', label='focus-original-request')
+    r.send('Space', label='select-second-message')
+    r.send('Enter', label='message-actions')
+    visible(r, lambda t: 'Actions' in t and '(2 selected)' in t, 'actions-open')
+    help_at(r, 'actions')
+    r.send('Space', label='actions-deselect-request')
+    visible(r, lambda t: 'Actions' in t and '(1 selected)' in t, 'actions-selection-changed')
     r.send('C-y', label='copy-selected')
     visible(r, lambda t: 'Copy requested' in t or 'Copied' in t or 'Copy not confirmed' in t, 'copy-feedback')
-    r.wait(lambda s: any('\u001b]52;c;' in json.loads(line)[2]
+    import base64
+    with sqlite3.connect(database(r)) as db:
+        content = db.execute("SELECT json_extract(payload,'$.content') FROM events WHERE kind='message.final' ORDER BY seq DESC LIMIT 1").fetchone()[0]
+    sequence = '\u001b]52;c;' + base64.b64encode(content.encode()).decode() + '\u0007'
+    r.wait(lambda s: any(sequence in json.loads(line)[2]
                          for path in r.out.glob('segment-*.cast')
                          for line in path.read_text().splitlines()[1:]))
-    r.send('Enter', label='message-actions')
-    visible(r, lambda t: 'Actions' in t and 'Quote' in t, 'actions-open')
-    help_at(r, 'actions')
-    r.send('Escape', label='actions-close')
+    r.send('Enter', label='actions-quote')
+    visible(r, lambda t: 'Quoted 1' in t or '1 quoted reply' in t, 'quote-attached')
+    r.command('@member1 SLICE-A-QUOTED')
+    visible(r, lambda t: 'member1 · complete' in t, 'quoted-reply-complete', 25)
+    with sqlite3.connect(database(r)) as db:
+        assert db.execute("SELECT json_array_length(json_extract(payload,'$.resolvedQuotes')) FROM events WHERE kind='user.message' AND json_extract(payload,'$.body') LIKE '%SLICE-A-QUOTED%'").fetchone() == (1,)
     r.send('F12', label='debug-open')
     visible(r, lambda t: 'draws' in t or 'Diagnostics' in t, 'debug-visible')
     help_at(r, 'debug-panel')
     r.send('F12', label='debug-close')
     visible(r, lambda t: 'draws' not in t, 'debug-closed')
-    r.send('F6', label='composer-focus')
     r.command('/export room')
     visible(r, lambda t: 'Export' in t and '.md' in t, 'export-path')
     r.send('Escape', label='export-cancel')
@@ -200,6 +229,7 @@ def controls(r):
     r.send('Enter', label='export-write')
     r.wait(lambda s: (r.results / 'squad-export.md').exists())
     assert 'SLICE-A-COPY' in (r.results / 'squad-export.md').read_text()
+    assert 'SLICE-A-QUOTED' in (r.results / 'squad-export.md').read_text()
     visible(r, lambda t: 'export' in t.lower(), 'export-written')
     durable(r)
 
@@ -221,6 +251,10 @@ def confirm(r):
             r.wait(lambda s: s.get('id') != 'cost.confirmation')
             visible(r, lambda t: 'Approve' not in t, 'plan-cancelled')
             visible(r, lambda t: 'Waiting for acknowledgement' not in t, 'cancellation-acknowledged')
+            with sqlite3.connect(database(r)) as db:
+                assert db.execute('SELECT count(*) FROM work').fetchone() == (0,), 'Cancelled admission dispatched work'
+                assert db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone() == (0,)
+            assert not list(r.results.glob('*.md')), 'Cancelled admission saved a result'
     durable(r)
 
 
@@ -334,6 +368,9 @@ def finish(r):
 def report(r, mode, topic):
     from modes_c import MATERIAL
     chat(r)
+    material = '\n'.join(f'REPORT-A-{i:03d} retain an auditable record of the decision.' for i in range(90))
+    paste_command(r, '@member0 ' + material)
+    visible(r, lambda t: 'member0 · complete' in t, 'report-scrollable-history', 25)
     r.command('@all $' + mode + ' ' + MATERIAL.get(mode, 'Design a synthetic bounded queue'))
     result = finish(r)
     assert result.get('outcome', '').startswith('Complete'), result
@@ -341,13 +378,10 @@ def report(r, mode, topic):
     if r.state().get('id') == 'wizard.start':
         r.send('c', label='report-chat')
     r.send('F6', label='report-focus')
-    for _ in range(8):
-        r.send('PPage', label='report-earlier')
-    before = screen(r)
-    r.send('NPage', label='report-page-down')
-    visible(r, lambda t: t != before, 'report-later')
+    if topic == 'case':
+        r.send('NPage', label='case-page-attempt')
     found = False
-    for _ in range(16):
+    for _ in range(16 if topic == 'case' else 64):
         r.send('F1', label='focused-topic')
         s = r.wait(lambda s: bool(s.get('help')))
         found = s['help']['topic'] == topic
@@ -356,6 +390,17 @@ def report(r, mode, topic):
             break
         r.send('Down', label='next-report-row')
     assert found, 'Could not focus ' + topic
+
+    def positions(text):
+        return [int(value) for value in re.findall(r'REPORT-A-(\d+)', transcript_body(text))]
+
+    r.journal.emit('dispatch', key='PPage', repeat=1000, before=r.state())
+    r.tm('send-keys', '-t', 'review', '-N', '1000', 'PPage')
+    help_at(r, topic)  # Input-order barrier after the queued paging keys.
+    first = visible(r, lambda t: 0 in positions(t), 'report-first-page')
+    before = max(positions(first))
+    r.send('NPage', label='report-page-down')
+    visible(r, lambda t: positions(t) and max(positions(t)) > before, 'report-body-later')
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     durable(r)
 
@@ -375,16 +420,16 @@ def panel(r, mode, key):
         help_at(r, 'grid')
         before = screen(r)
         r.send(key, label='grid-collapse')
-        visible(r, lambda t: t != before, 'completed-grid-collapsed', 2)
+        visible(r, lambda t: transcript_body(t) != transcript_body(before), 'completed-grid-collapsed', 2)
         r.send(key, label='grid-expand')
         visible(r, lambda t: t == before, 'grid-restored')
         durable(r)
         return
     before = screen(r)
     r.send(key, label='panel-toggle')
-    changed = visible(r, lambda t: t != before, 'panel-changed')
+    changed = visible(r, lambda t: transcript_body(t) != transcript_body(before), 'panel-changed')
     r.send(key, label='panel-restore')
-    visible(r, lambda t: t != changed, 'panel-restored')
+    visible(r, lambda t: transcript_body(t) != transcript_body(changed), 'panel-restored')
     durable(r)
 
 
