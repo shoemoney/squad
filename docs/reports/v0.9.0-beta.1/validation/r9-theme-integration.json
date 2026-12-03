@@ -1,0 +1,14 @@
+{
+  "source": "ce9317d64635cfca9b2fff18d37cfa388f1dd7b2",
+  "incoming": "92debe6a0cb7b52c0e771522970e04fa2a8dc2da",
+  "worker_gate": "docs/reports/ux-rounds/round-9-theme-plain-evidence/workspace-gate.json",
+  "exit_code": 0,
+  "harness_summaries": 9,
+  "raw_passed": 145,
+  "failed": 0,
+  "ignored": 4,
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "snapshot_review": "Decoded snapshot differences inspected: explicit pairs for colored Dark/Light; Mono and NO_COLOR decoded values unchanged. No parent regeneration.",
+  "limits": "Native Terminal profile rendering unverified in worker evidence; ANSI pairs audited. Interactive plain menus remain explicitly unavailable. Final updated-source workspace gate and CI still required."
+}
