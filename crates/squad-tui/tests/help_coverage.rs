@@ -1880,7 +1880,7 @@ fn representative_help_frames_answer_before_the_fold() {
         }
         if context == HelpContext::Participants {
             assert!(prose.contains("FREE models cost $0"));
-            assert!(prose.contains("The daily limit is per session"));
+            assert!(prose.contains("The daily budget is per session"));
         }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);
