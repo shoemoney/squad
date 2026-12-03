@@ -802,7 +802,11 @@ async fn guided_chain_output_contract() {
         } else {
             assert_human_contract(&output.stdout);
             assert_human_contract(&output.stderr);
-            assert!(String::from_utf8_lossy(&output.stdout).contains("Saved PRD: service-prd.md"));
+            let text = String::from_utf8_lossy(&output.stdout);
+            assert!(text.contains("Saved PRD: service-prd.md"));
+            assert!(text.contains("Completed."));
+            assert!(text.contains("known cost $"));
+            assert!(String::from_utf8_lossy(&output.stderr).contains("Participants:"));
         }
     }
 }

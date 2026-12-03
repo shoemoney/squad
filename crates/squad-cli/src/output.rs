@@ -334,17 +334,17 @@ impl Output<'_> {
                 payload["requiredPicks"].as_u64().unwrap_or(1)
             ));
         }
-        if kind == "contest.picked" {
-            if let Some(names) = payload["nicks"].as_array() {
-                return self.human_line(&format!(
-                    "Selected: {}",
-                    names
-                        .iter()
-                        .filter_map(Value::as_str)
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ));
-            }
+        if kind == "contest.picked"
+            && let Some(names) = payload["nicks"].as_array()
+        {
+            return self.human_line(&format!(
+                "Selected: {}",
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
         }
         if let EnvelopePayload::TournamentChampion(champion) = &event.content {
             return self.human_line(&format!("Champion: {}", champion.champion));
