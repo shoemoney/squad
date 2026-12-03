@@ -3,6 +3,7 @@ import argparse
 from contextlib import closing
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import shutil
@@ -14,8 +15,6 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/review-kit/v2'))
-from harness import Run
-from journeys import setup_ready
 from preflight import file_hash
 
 
@@ -36,29 +35,47 @@ def launcher(binary, target, env, destination, cwd):
     settings.write_text(json.dumps({'binary': str(binary), 'data': str(target),
         'env': {k: v for k, v in env.items() if k != 'SQUAD_REVIEW_STATE'}, 'cwd': str(cwd), 'scenario': 'chaos-chain-paid'}, indent=2))
     settings.chmod(0o600)
-    command = [sys.executable, str(Path(__file__).resolve()), '--resume', str(settings)]
+    command = [str(Path(getattr(sys, '_base_executable', sys.executable)).resolve()), str(Path(__file__).resolve()), '--resume', str(settings)]
     destination.write_text('#!/usr/bin/env bash\nset -euo pipefail\nexec ' + shlex.join(command) + '\n')
     destination.chmod(0o700)
 
 
 def resume(settings):
-    from harness import Fixture
+    # Resume needs only the standard library, not uv's temporary capture venv.
     config = json.loads(settings.read_text())
     binary = Path(config['binary'])
-    # A fresh owned loopback fixture is needed for model metadata at startup,
-    # even with --no-ping. It is closed when the app exits.
-    private = Path(tempfile.mkdtemp(prefix='squad-demo-provider-'))
-    fixture = Fixture(binary.parent / 'examples/mock_openrouter', private, config.get('scenario', 'chaos-chain-paid'))
-    try:
-        env = config['env']
-        if channel := os.environ.get('SQUAD_REVIEW_STATE'):
-            env['SQUAD_REVIEW_STATE'] = channel
-        env['OPENROUTER_BASE_URL'] = fixture.env['OPENROUTER_BASE_URL']
-        return subprocess.call([str(binary), '--env-file', '/dev/null', '--data-dir', config['data'],
-            '--no-ping', '--no-catalog-update', '--theme', 'dark', '-r'], env=env, cwd=config['cwd'])
-    finally:
-        fixture.close()
-        shutil.rmtree(private)
+    with tempfile.TemporaryDirectory(prefix='squad-demo-provider-') as temporary:
+        with (Path(temporary) / 'fixture.private').open('w+') as log:
+            provider = subprocess.Popen([str(binary.parent / 'examples/mock_openrouter'),
+                '--scenario', config.get('scenario', 'chaos-chain-paid'), '--members', '4',
+                '--delay-ms', '50', '--port', '0'], stdout=log, stderr=subprocess.DEVNULL,
+                env={'PATH': os.environ['PATH']})
+            try:
+                deadline = time.monotonic() + 10
+                while time.monotonic() < deadline:
+                    log.seek(0)
+                    match = re.search(r'http://127\.0\.0\.1:\d+/api/v1/', log.read())
+                    if match:
+                        break
+                    if provider.poll() is not None:
+                        raise RuntimeError('Owned fixture exited during startup')
+                    time.sleep(.02)
+                else:
+                    raise TimeoutError('Owned fixture startup')
+                env = config['env']
+                if channel := os.environ.get('SQUAD_REVIEW_STATE'):
+                    env['SQUAD_REVIEW_STATE'] = channel
+                env['OPENROUTER_BASE_URL'] = match.group()
+                return subprocess.call([str(binary), '--env-file', '/dev/null', '--data-dir', config['data'],
+                    '--no-ping', '--no-catalog-update', '--theme', 'dark', '-r'], env=env, cwd=config['cwd'])
+            finally:
+                if provider.poll() is None:
+                    provider.terminate()
+                try:
+                    provider.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    provider.kill()
+                    provider.wait(timeout=5)
 
 
 def chain(r):
@@ -139,6 +156,7 @@ def chain(r):
     r.send('Enter', label='default-leave-reader')
 
 def offline(binary, out, size, scenario='chaos-chain-paid'):
+    from harness import Run
     with_run = Run(binary, out, size, scenario, extra={'SQUAD_THEME': 'dark'})
     r = with_run
     r.env.pop('SQUAD_MODEL_PERPLEXITY', None)
@@ -265,7 +283,7 @@ def live(binary, out):
     settings = out / 'live-resume.json'
     settings.write_text(json.dumps({'env': env, 'binary': str(binary), 'data': str(out / 'data'), 'cwd': str(out)}, indent=2))
     settings.chmod(0o600)
-    command = [sys.executable, str(Path(__file__).resolve()), '--resume-live', str(settings)]
+    command = [str(Path(getattr(sys, '_base_executable', sys.executable)).resolve()), str(Path(__file__).resolve()), '--resume-live', str(settings)]
     (out / 'resume.sh').write_text('#!/usr/bin/env bash\nset -euo pipefail\nexec ' + shlex.join(command) + '\n')
     (out / 'resume.sh').chmod(0o700)
     (out / 'demo.json').write_text(json.dumps({'kind': 'live free models', 'binary': str(binary),
@@ -325,6 +343,8 @@ def main():
             p.error('--capture is offline only')
         live(binary, out)
     elif a.capture:
+        from harness import Run
+        from journeys import setup_ready
         out.mkdir(mode=0o700, parents=True)
         for size in ((120, 36), (100, 30)):
             suffix = f'{size[0]}x{size[1]}'

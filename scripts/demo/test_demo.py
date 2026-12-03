@@ -37,6 +37,30 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(m.selected_free_roster({**env, 'DEMO_FREE_JUDGE': 'd/d:free'}),
                          (['a/a:free', 'b/b:free', 'c/c:free'], 'd/d:free'))
 
+    def test_resume_cleans_its_owned_provider_on_success_and_app_error(self):
+        prepare_spec = importlib.util.spec_from_file_location('demo_prepare', Path(__file__).with_name('prepare.py'))
+        prepare = importlib.util.module_from_spec(prepare_spec)
+        prepare_spec.loader.exec_module(prepare)
+        for failed in (False, True):
+            with self.subTest(app_error=failed), tempfile.TemporaryDirectory() as tmp:
+                settings = Path(tmp) / 'resume.json'
+                settings.write_text(json.dumps({'binary': '/unused/squad', 'data': tmp, 'cwd': tmp,
+                                                'env': {'PATH': '/usr/bin'}}))
+                provider = unittest.mock.Mock()
+                provider.poll.return_value = None
+                def start(*args, **kwargs):
+                    kwargs['stdout'].write('export OPENROUTER_BASE_URL=http://127.0.0.1:32123/api/v1/\n')
+                    kwargs['stdout'].flush()
+                    return provider
+                with patch.object(prepare.subprocess, 'Popen', side_effect=start), patch.object(prepare.subprocess, 'call', side_effect=OSError('synthetic') if failed else None, return_value=0):
+                    if failed:
+                        with self.assertRaises(OSError):
+                            prepare.resume(settings)
+                    else:
+                        self.assertEqual(prepare.resume(settings), 0)
+                provider.terminate.assert_called_once()
+                provider.wait.assert_called_once()
+
     def test_missing_models_and_key_make_no_requests(self):
         rows = []
         with patch.object(m, 'request', side_effect=AssertionError('network forbidden')):
