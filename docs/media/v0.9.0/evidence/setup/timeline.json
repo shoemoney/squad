@@ -16,18 +16,18 @@
       "source_anchor": "masked",
       "spotlight_box": [
         65,
-        184,
+        182,
         1181,
-        180
+        184
       ],
       "render_cell_px": 19.68736108695652,
       "spotlight_panels": [
         {
           "box": [
             77,
-            196,
+            194,
             1157,
-            156
+            160
           ],
           "render_cell_px": 19.68736108695652
         }
@@ -116,7 +116,7 @@
             75,
             249,
             920,
-            124
+            127
           ],
           "source_anchor": "masked",
           "source_frame": 25,
@@ -126,7 +126,7 @@
           "dynamic": true,
           "scale": 1.257608695652174,
           "top": 12,
-          "height": 156,
+          "height": 160,
           "render_cell_px": 19.68736108695652
         }
       ],
@@ -134,12 +134,12 @@
       "render_cell_px": 19.68736108695652,
       "kind": "spotlight",
       "card_width": 1181,
-      "card_height": 180,
+      "card_height": 184,
       "card_box": [
         65,
-        120,
+        118,
         1181,
-        180
+        184
       ]
     },
     {

@@ -5,5 +5,8 @@
   "fixture_sha256": "618f015bdc089036e1fd7878497d55f0edcad47d45b4868d28aa552a2fd6620c",
   "fixture": true,
   "live_provider_calls": false,
-  "build_jobs": 6
+  "build_jobs": 6,
+  "fixture_variants": [
+    "618f015bdc089036e1fd7878497d55f0edcad47d45b4868d28aa552a2fd6620c"
+  ]
 }

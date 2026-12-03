@@ -183,7 +183,7 @@
       "start_frame": 40,
       "end_frame": 62,
       "removed_seconds": 2.2,
-      "kind": "editorial",
+      "kind": "wait",
       "reason": "Reading budget: navigation or excess source hold omitted",
       "output_frame": 40
     },

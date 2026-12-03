@@ -35,7 +35,8 @@
           }
         ],
         "seconds": 5.5,
-        "badge": "Blind entries"
+        "badge": "Blind entries",
+        "cut_kind": "wait"
       },
       {
         "moment": "entry-b",
@@ -148,7 +149,7 @@
               75,
               249,
               920,
-              124
+              127
             ]
           }
         ],
@@ -434,6 +435,77 @@
         ],
         "seconds": 5.4,
         "badge": "PgDn \u00b7 Evidence"
+      }
+    ]
+  },
+  "member-failover": {
+    "payoff": "takeover",
+    "canvas_height": 420,
+    "shots": [
+      {
+        "moment": "cost",
+        "source": "cost",
+        "panels": [
+          {
+            "anchor": "cost",
+            "box": [
+              45,
+              132,
+              800,
+              30
+            ]
+          }
+        ],
+        "seconds": 2.8,
+        "badge": "Cost preview"
+      },
+      {
+        "moment": "takeover",
+        "source": "progress-03",
+        "panels": [
+          {
+            "anchor": "progress-03",
+            "box": [
+              45,
+              739,
+              235,
+              34
+            ],
+            "scale_width": 700
+          },
+          {
+            "anchor": "progress-03",
+            "box": [
+              45,
+              708,
+              295,
+              34
+            ],
+            "scale_width": 700
+          }
+        ],
+        "seconds": 3,
+        "badge": "Replacement model",
+        "cut_kind": "wait"
+      },
+      {
+        "moment": "saved",
+        "source": "tail",
+        "panels": [
+          {
+            "anchor": "tail",
+            "box": [
+              45,
+              65,
+              900,
+              68
+            ]
+          }
+        ],
+        "seconds": 3.8,
+        "badge": "Patch complete",
+        "cut_kind": "wait",
+        "offset": -0.6
       }
     ]
   }

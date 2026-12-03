@@ -8,5 +8,7 @@
     ".gif": "72b01d1d51113f38fabc308aaf5d31dabdd65b367fbf9c351d4444fe5616730a",
     ".mp4": "2aebc72c9f786bde9ef69d2ff30b0fa1fb32d5103001d261f7e15a46bfc61055"
   },
-  "findings": "Saved filename, champion, answer and supporting evidence are readable. Tightened answer crop to remove partial next bullet; no unexpected blank/error frames or flicker; cut labelled."
+  "findings": "Saved filename, champion, answer and supporting evidence are readable. Tightened answer crop to remove partial next bullet; no unexpected blank/error frames or flicker; cut labelled.",
+  "decoded_gif_reviewed": true,
+  "gif_800_sha256": "0913f4edc109d160af96ddc68777209e73c62251e4daa771fff9a22b8223dd4d"
 }

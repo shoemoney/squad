@@ -62,12 +62,13 @@ Sleep 1s
 Screenshot "{{EVIDENCE}}/member-failover/marks/progress-11.png"
 Sleep 1s
 Screenshot "{{EVIDENCE}}/member-failover/marks/progress-12.png"
-Wait+Screen@45s /Champion patched the plan/
-Wait+Screen@15s /Now what\?/
-Sleep 500ms
-Screenshot "{{EVIDENCE}}/member-failover/marks/done.png"
-Sleep 6s
+Ctrl+T
+Sleep 2s
+Screenshot "{{EVIDENCE}}/member-failover/marks/tail.png"
+Sleep 4s
 Hide
+Ctrl+C
+Sleep 300ms
 Ctrl+C
 Sleep 500ms
 Type `python3 "$REC_REPO/docs/media/v0.9.0/save-failover.py" "$REC_ROOT/data" "{{EVIDENCE}}/member-failover/events.json"`

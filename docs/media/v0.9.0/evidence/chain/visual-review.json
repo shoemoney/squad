@@ -8,5 +8,7 @@
     ".gif": "60ad4db35b65d13a46673d2aa8d73e98991cabe7b4375045322479c82fcfea13",
     ".mp4": "35f57d228af08c9817a3f524907411a107c998dced786f5baefa98808066704d"
   },
-  "findings": "Readable stage outcomes, recommended Enter actions, saved PRD filename, Overview and Definition of done. Tightened crops to preserve full filename and heading glyphs. No unexpected blank/error frames or flicker; all cuts labelled."
+  "findings": "Readable stage outcomes, recommended Enter actions, saved PRD filename, Overview and Definition of done. Tightened crops to preserve full filename and heading glyphs. No unexpected blank/error frames or flicker; all cuts labelled.",
+  "decoded_gif_reviewed": true,
+  "gif_800_sha256": "8c8c2bbd182c9f119b071031b71b879ef815c97d2950013a175bd127a1f3e0ee"
 }
