@@ -57,6 +57,9 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     for key in list(env):
         if key.endswith('_API_KEY') or key in ('NO_COLOR', 'COLORTERM', 'SQUAD_THEME', 'COLORFGBG', 'SQUAD_TEST_TIMEOUT_MULTIPLIER'):
             env.pop(key)
+    realtime_root = Path('/dev/shm') / ('squad-flakes-realtime-' + root.name.rsplit('-', 1)[-1])
+    realtime_root.mkdir(exist_ok=True)
+    env['SQUAD_REALTIME_FIXTURE_ROOT'] = str(realtime_root)
     env.update(CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS='8', TZ=tz,
                TMPDIR=str(temp), NEXTEST_EXPERIMENTAL_LIBTEST_JSON='1', SQUAD_FLAKE_HUNT='1')
     preload = []
@@ -104,7 +107,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
         for load in loads:
             load.wait()
     meta = dict(name=name, complete_suite=not bool(args.filter), threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
-                slow_sync_ms=2 if slow else 0, midnight=midnight, temp_filesystem='disk' if slow else 'tmpfs',
+                slow_sync_ms=2 if slow else 0, midnight=midnight, realtime_fixture_root=str(realtime_root), temp_filesystem='disk' if slow else 'tmpfs',
                 started_epoch=start, duration_s=round(time.time()-start, 3), exit_code=code,
                 head=revision, build_revision=build_revision, config_sha256=config_hash, command=command)
     (results / f'{name}.meta.json').write_text(json.dumps(meta, indent=2)+'\n')

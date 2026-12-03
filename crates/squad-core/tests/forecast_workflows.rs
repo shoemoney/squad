@@ -18,7 +18,7 @@ struct Fixture {
 }
 impl Fixture {
     async fn new() -> Self {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let options = config::LoadOptions {
             env_file: None,
             data_dir: Some(dir.path().join("data")),

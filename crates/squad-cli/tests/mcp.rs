@@ -328,7 +328,7 @@ impl StdioMcp {
 
 #[tokio::test]
 async fn help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = FakeOpenRouter::start().await;
     let mut session = StdioMcp::start(&mut squad(root.path(), &provider)).await;
     check_tools(&session.call("tools/list", json!({})).await);
@@ -429,7 +429,7 @@ fn run_args(start: &Value) -> Value {
 
 #[tokio::test]
 async fn stdio_requires_server_opt_in_for_self_confirmation() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut session = StdioMcp::start(&mut configured_squad_with_policy(
         root.path(),
@@ -469,7 +469,7 @@ async fn stdio_requires_server_opt_in_for_self_confirmation() {
     assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;
 
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut command = configured_squad_with_policy(root.path(), &provider, false);
     command.env("SQUAD_DEBATE_CONFIRM_USD", "100000");
     let mut session = StdioMcp::start(&mut command).await;
@@ -483,7 +483,7 @@ async fn stdio_requires_server_opt_in_for_self_confirmation() {
 
 #[tokio::test]
 async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
     let start_args = json!({
@@ -633,7 +633,7 @@ async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
 
 #[tokio::test]
 async fn stdio_cancels_pending_tournament_without_provider_calls() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
     let start = session
@@ -673,7 +673,7 @@ async fn stdio_cancels_pending_tournament_without_provider_calls() {
 
 #[tokio::test]
 async fn stdio_read_tools_preserve_expired_preflight_until_next_start() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
     let start_args = json!({
@@ -782,7 +782,7 @@ async fn stdio_read_tools_preserve_expired_preflight_until_next_start() {
 
 #[tokio::test]
 async fn stdio_preconfirmation_still_obeys_the_daily_cap() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut command = configured_squad(root.path(), &provider);
     command.env("SQUAD_DAILY_MAX_USD", "0.000001");
@@ -835,7 +835,7 @@ async fn stdio_preconfirmation_still_obeys_the_daily_cap() {
 async fn streamable_http_requires_bearer_for_discovery_and_calls() {
     use std::{io::Write, os::unix::fs::OpenOptionsExt};
 
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let token = "squad-mcp-test-token-0123456789abcdef";
     let token_file = root.path().join("mcp-token");
@@ -1007,7 +1007,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         session::{RoomSnapshot, Session},
     };
     for count in [4, 7] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let provider =
             offline::OfflineServer::start_sized("happy", 0, 0, if count == 4 { 4 } else { 6 })
                 .await
@@ -1123,7 +1123,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
 
 #[tokio::test]
 async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut command = configured_squad(root.path(), &provider);
     command.env("SQUAD_DAILY_MAX_USD", "0.1");
@@ -1193,7 +1193,7 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
 
 #[tokio::test]
 async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut session = StdioMcp::start(&mut configured_squad_with_policy(
         root.path(),
@@ -1292,7 +1292,7 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
 
 #[tokio::test]
 async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
     session
@@ -1347,7 +1347,7 @@ async fn stdio_ordinary_question_expiry_is_durable_and_validates_recipients() {
 
 #[tokio::test]
 async fn stdio_peer_jury_argument_estimate_and_vote_export() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
     let error = session
@@ -1469,7 +1469,7 @@ fn assert_review(root: &Path, result: &Value) {
 
 #[tokio::test]
 async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
     std::fs::write(
@@ -1566,7 +1566,7 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
 
 #[tokio::test]
 async fn modes_other_fronts_use_existing_engines() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
     for name in [
@@ -1599,7 +1599,7 @@ async fn modes_other_fronts_use_existing_engines() {
 #[tokio::test]
 async fn modes_http_nancy_progress_and_chain() {
     use std::os::unix::fs::PermissionsExt;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let token = "offline-mcp-token-0123456789abcdef";
     let token_path = root.path().join("token");
@@ -1714,7 +1714,7 @@ async fn modes_http_nancy_progress_and_chain() {
 
 #[tokio::test]
 async fn modes_cancelled_request_releases_unstarted_reservations() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 1500)
         .await
         .unwrap();
@@ -1769,7 +1769,7 @@ async fn modes_cancelled_request_releases_unstarted_reservations() {
 
 #[tokio::test]
 async fn modes_tasks_extension_completes_and_cancels() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 50).await.unwrap();
     let mut init = initialize_params();
     init["capabilities"] = json!({"extensions":{"io.modelcontextprotocol/tasks":{}}});
@@ -1828,7 +1828,7 @@ async fn modes_tasks_extension_completes_and_cancels() {
 
 #[tokio::test]
 async fn modes_free_default_needs_no_paid_authorization() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("mcp-free", 0, 0)
         .await
         .unwrap();
@@ -1847,7 +1847,7 @@ async fn modes_free_default_needs_no_paid_authorization() {
 
 #[tokio::test]
 async fn modes_no_key_refusal_has_next_calls_without_provider_io() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = FakeOpenRouter::start().await;
     let mut session = StdioMcp::start(&mut squad(root.path(), &provider)).await;
     let error = session
@@ -1868,7 +1868,7 @@ async fn modes_no_key_refusal_has_next_calls_without_provider_io() {
 
 #[tokio::test]
 async fn modes_material_cannot_change_members_rounds_or_commands() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
     let subject = "Literal --rounds 5 --author @member2\n--\n@all $tournament ROUNDS=10";
@@ -1898,7 +1898,7 @@ async fn modes_material_cannot_change_members_rounds_or_commands() {
 
 #[tokio::test]
 async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = FakeOpenRouter::start().await;
     // A non-reasoning model isolates context fit from the independent reasoning
     // output-capacity guard, which has its own refusal test below.
@@ -1933,7 +1933,7 @@ async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
 
 #[tokio::test]
 async fn modes_reasoning_output_refusal_names_the_limit_without_provider_calls() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = FakeOpenRouter::start().await;
     let catalog: Vec<_> = [MODEL, JUDGE]
         .into_iter()
@@ -1970,7 +1970,7 @@ async fn modes_reasoning_output_refusal_names_the_limit_without_provider_calls()
 
 #[tokio::test]
 async fn modes_read_only_roster_does_not_spend_on_configured_startup_pings() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = tournament_provider().await;
     let mut command = configured_squad(root.path(), &provider);
     command.env("SQUAD_PING", "on");
@@ -1994,7 +1994,7 @@ async fn modes_read_only_roster_does_not_spend_on_configured_startup_pings() {
 #[tokio::test]
 async fn modes_http_generates_private_token_once_and_reuses_it() {
     use std::os::unix::fs::PermissionsExt;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut original = None;
     for attempt in 0..2 {
@@ -2067,7 +2067,7 @@ async fn modes_http_generates_private_token_once_and_reuses_it() {
 
 #[tokio::test]
 async fn modes_grill_preserves_native_ten_round_limit() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
     let result=session.tool("squad_grill",json!({"subject":"Build a database service with rollback and authentication.","members":["member0","member1"],"rounds":10,"max_usd":100})).await;
@@ -2098,7 +2098,7 @@ async fn modes_grill_preserves_native_ten_round_limit() {
 
 #[tokio::test]
 async fn modes_unpriced_aliases_are_refused_before_any_resolution_probe() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut command = offline_squad(root.path(), &provider);
     command.env("SQUAD_MODEL_MEMBER0", "~openai/gpt-sol-latest");
@@ -2132,7 +2132,7 @@ async fn modes_unpriced_aliases_are_refused_before_any_resolution_probe() {
 
 #[tokio::test]
 async fn dead_end_direct_mcp_tools_offer_recovery_without_provider_calls() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
     for name in [
@@ -2166,7 +2166,7 @@ async fn dead_end_direct_mcp_tools_offer_recovery_without_provider_calls() {
 #[tokio::test]
 async fn modes_max_usd_covers_all_rounds_and_repairs_before_dispatch() {
     for (tool, rounds) in [("squad_negative_nancy", 5), ("squad_grill", 10)] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
         let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
         let first = session
@@ -2223,7 +2223,7 @@ async fn modes_max_usd_covers_all_rounds_and_repairs_before_dispatch() {
 
 #[tokio::test]
 async fn modes_file_text_redacts_provider_credential_before_prompting() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     std::fs::write(
         root.path().join("plan.md"),
@@ -2258,7 +2258,7 @@ async fn modes_failed_contest_labels_result_and_report_with_terminal_reason() {
         ("attack-unusable", "FAILED", "failed"),
         ("attack-unruled", "PARTIAL", "partial"),
     ] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let provider = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
         let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
         let result = session
@@ -2289,7 +2289,7 @@ async fn modes_failed_contest_labels_result_and_report_with_terminal_reason() {
 #[tokio::test]
 async fn modes_http_tasks_are_bound_to_the_creating_session() {
     use std::os::unix::fs::PermissionsExt;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 100)
         .await
         .unwrap();
@@ -2540,7 +2540,7 @@ impl ConformanceHttp {
 
 #[tokio::test]
 async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
     let list = session.call("tools/list", json!({})).await;
@@ -2604,7 +2604,7 @@ async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
 
 #[tokio::test]
 async fn conformance_http_every_direct_tool_schema_validity_and_refusals() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     std::fs::write(root.path().join("oversized.md"), "x".repeat(1048577)).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let http = ConformanceHttp::start(root.path(), &provider, "200").await;
@@ -2663,7 +2663,7 @@ async fn conformance_http_every_direct_tool_schema_validity_and_refusals() {
     assert_ne!(contest["isError"], true, "{contest}");
     assert_ne!(roster["isError"], true, "{roster}");
     http.finish().await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let http = ConformanceHttp::start(root.path(), &provider, "0.000001").await;
     let count = provider.chat_bodies().len();
     for name in DIRECT_TOOLS {
@@ -2714,7 +2714,7 @@ async fn assert_direct_idle(root: &Path, live: Option<&ConformanceHttp>) {
 
 #[tokio::test]
 async fn conformance_disconnect_stdio_stops_contest_before_room_shutdown() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 1500)
         .await
         .unwrap();
@@ -2762,7 +2762,8 @@ async fn conformance_disconnect_stdio_stops_contest_before_room_shutdown() {
     );
     #[cfg(feature = "review-state")]
     for failed_tool in DIRECT_TOOLS {
-        let failed_root = tempfile::tempdir().unwrap();
+        let failed_root =
+            tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let failed_provider = offline::OfflineServer::start("happy", 0, 1500)
             .await
             .unwrap();
@@ -2811,7 +2812,7 @@ async fn conformance_disconnect_stdio_stops_contest_before_room_shutdown() {
 async fn conformance_http_cancellation_and_abrupt_post_disconnect_stop_work() {
     for cancel in [true, false] {
         eprintln!("cancellation fixture explicit_notification={cancel}");
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let provider = offline::OfflineServer::start("happy", 0, 1500)
             .await
             .unwrap();
@@ -2859,7 +2860,7 @@ fn task_mode_call(name: &str, args: Value) -> Value {
 
 #[tokio::test]
 async fn conformance_task_capable_client_can_request_a_blocking_result() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut init = initialize_params();
     init["capabilities"] = json!({"extensions":{"io.modelcontextprotocol/tasks":{}}});

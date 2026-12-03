@@ -1,0 +1,9 @@
+{
+  "count_as_complete": false,
+  "interrupted_tests": [
+    "squad-cli::pty$guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd"
+  ],
+  "reason": "Stopped owned diagnostic after original-cap failures proved serialization alone insufficient; proceeding to fixture filesystem isolation.",
+  "owned_probe_root": 2258885,
+  "signaled_nextest_root": 2258898
+}

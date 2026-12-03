@@ -132,7 +132,7 @@ fn assert_blind(mode: &str, out: &str) {
 }
 
 fn started(mode: &str) -> (squad_store::Store, ContestId) {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let (store, mut router) = mode_starts::room_with(dir.path(), &roster(), JUDGE);
     let (_, text) = mode_starts::STARTS
         .iter()

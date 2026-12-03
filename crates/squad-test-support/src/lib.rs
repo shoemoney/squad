@@ -104,12 +104,14 @@ pub async fn wait_until<S: fmt::Debug>(
     }
 }
 
-/// Preserve explicit hunt controls when a fixture clears its child's environment.
+/// Preserve fixture resource/TZ controls and explicit hunt interposition in children.
 /// Application settings and credentials are still supplied by each fixture.
 pub fn isolated_process_environment() -> Vec<(&'static str, std::ffi::OsString)> {
     let mut controls = Vec::new();
-    if let Some(zone) = std::env::var_os("TZ") {
-        controls.push(("TZ", zone));
+    for name in ["TZ", "SQUAD_REALTIME_FIXTURE_ROOT"] {
+        if let Some(value) = std::env::var_os(name) {
+            controls.push((name, value));
+        }
     }
     if std::env::var_os("SQUAD_FLAKE_HUNT").as_deref() != Some(std::ffi::OsStr::new("1")) {
         return controls;
@@ -130,4 +132,27 @@ pub fn isolated_process_environment() -> Vec<(&'static str, std::ffi::OsString)>
         .filter_map(|name| std::env::var_os(name).map(|value| (name, value))),
     );
     controls
+}
+
+/// Private fixture directories for tests with hard real-time completion caps.
+///
+/// These protocol/UI tests assert durable SQLite state across process restarts,
+/// not physical storage latency. On Linux, keep their files off the shared disk
+/// fsync queue; each caller still creates its own TempDir with normal WAL and
+/// synchronous settings. Do not change global TMPDIR: durability/latency tests
+/// must continue using the runner-selected filesystem.
+pub fn realtime_fixture_root() -> std::path::PathBuf {
+    if let Some(root) = std::env::var_os("SQUAD_REALTIME_FIXTURE_ROOT") {
+        let root = std::path::PathBuf::from(root);
+        assert!(root.is_dir(), "real-time fixture root must already exist");
+        return root;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let memory = std::path::Path::new("/dev/shm");
+        if memory.is_dir() {
+            return memory.to_owned();
+        }
+    }
+    std::env::temp_dir()
 }

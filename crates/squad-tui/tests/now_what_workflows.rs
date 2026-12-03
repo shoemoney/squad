@@ -300,7 +300,7 @@ async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
 }
 #[tokio::test]
 async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let room = open(root.path(), &server).await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -455,7 +455,7 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
 }
 #[tokio::test]
 async fn offline_debate_rematch_collects_fresh_answers_from_the_same_models() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let room = open(root.path(), &server).await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -555,7 +555,7 @@ async fn offline_debate_rematch_collects_fresh_answers_from_the_same_models() {
 
 #[tokio::test]
 async fn failed_offline_contest_has_recovery_menu_and_no_impossible_save_option() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("auth-401", 0, 0)
         .await
         .unwrap();
@@ -601,7 +601,7 @@ async fn failed_offline_contest_has_recovery_menu_and_no_impossible_save_option(
 
 #[tokio::test]
 async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let room = open(root.path(), &server).await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -674,7 +674,7 @@ async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
 #[tokio::test]
 async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() {
     for full in [false, true] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
         let room = open(root.path(), &server).await;
         let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -834,7 +834,7 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
 
 #[tokio::test]
 async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("large-plans", 0, 0)
         .await
         .unwrap();
@@ -990,7 +990,7 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
 
 #[tokio::test]
 async fn standalone_native_prd_can_be_revised_and_admitted_intent_survives_resume() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let room = open(root.path(), &server).await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -1128,7 +1128,7 @@ async fn standalone_native_prd_can_be_revised_and_admitted_intent_survives_resum
 
 #[tokio::test]
 async fn cancelled_rematch_keeps_original_final_entries_for_forge() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let room = open(root.path(), &server).await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -1214,7 +1214,7 @@ async fn standalone_scripted_results_can_rematch_and_write_prd_from_canonical_se
             "STANDALONE_NEGOTIATE_GOAL",
         ),
     ] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
         let room = open(root.path(), &server).await;
         let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -1298,7 +1298,7 @@ async fn standalone_scripted_results_can_rematch_and_write_prd_from_canonical_se
 
 #[tokio::test]
 async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("patch-champion-429", 0, 0)
         .await
         .unwrap();
@@ -1344,7 +1344,7 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
 
 #[tokio::test]
 async fn every_patch_member_rate_limited_returns_to_failure_menu() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("patch-all-429", 0, 0)
         .await
         .unwrap();
@@ -1376,7 +1376,7 @@ async fn every_patch_member_rate_limited_returns_to_failure_menu() {
 
 #[tokio::test]
 async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let room = open(root.path(), &server).await;
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
@@ -1488,7 +1488,7 @@ async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
 
 #[tokio::test]
 async fn unavailable_free_tournament_judge_is_replaced_in_the_same_round_slot() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("judge-429", 0, 0)
         .await
         .unwrap();
@@ -1526,7 +1526,7 @@ async fn unavailable_free_tournament_judge_is_replaced_in_the_same_round_slot() 
 
 #[tokio::test]
 async fn failed_nancy_retry_recovers_the_committed_admission_without_pending_ui_state() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let server = offline::OfflineServer::start("nancy-all-format", 0, 0)
         .await
         .unwrap();

@@ -1,0 +1,207 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID a5c6f569-c467-4cbf-9b00-04d09b63f0ee with nextest profile: ci
+    Starting 52 tests across 13 binaries (182 tests and 394 binaries skipped)
+        FAIL [  15.642s] ( 1/52) squad-cli::mcp conformance_http_every_direct_tool_schema_validity_and_refusals
+  output ───
+
+    running 1 test
+
+    thread 'conformance_http_every_direct_tool_schema_validity_and_refusals' (2259009) panicked at crates/squad-cli/tests/mcp.rs:964:6:
+    called `Result::unwrap()` on an `Err` value: timed out waiting for MCP HTTP JSON-RPC response body after 5s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test conformance_http_every_direct_tool_schema_validity_and_refusals ... FAILED
+
+    failures:
+
+    failures:
+        conformance_http_every_direct_tool_schema_validity_and_refusals
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 15.62s
+
+
+        FAIL [  20.283s] ( 2/52) squad-cli::mcp conformance_stdio_every_direct_tool_schema_validity_and_refusals
+  output ───
+
+    running 1 test
+
+    thread 'conformance_stdio_every_direct_tool_schema_validity_and_refusals' (2260875) panicked at crates/squad-cli/tests/mcp.rs:268:35:
+    timed out waiting for mcp.rs::call after 10s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; RPC method: tools/call
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test conformance_stdio_every_direct_tool_schema_validity_and_refusals ... FAILED
+
+    failures:
+
+    failures:
+        conformance_stdio_every_direct_tool_schema_validity_and_refusals
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 20.25s
+
+
+        FAIL [  10.724s] ( 3/52) squad-cli::mcp modes_free_default_needs_no_paid_authorization
+  output ───
+
+    running 1 test
+
+    thread 'modes_free_default_needs_no_paid_authorization' (2263158) panicked at crates/squad-cli/tests/mcp.rs:268:35:
+    timed out waiting for mcp.rs::call after 10s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; RPC method: tools/call
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test modes_free_default_needs_no_paid_authorization ... FAILED
+
+    failures:
+
+    failures:
+        modes_free_default_needs_no_paid_authorization
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 10.68s
+
+
+        FAIL [  11.296s] ( 4/52) squad-cli::mcp modes_grill_preserves_native_ten_round_limit
+  output ───
+
+    running 1 test
+
+    thread 'modes_grill_preserves_native_ten_round_limit' (2264424) panicked at crates/squad-cli/tests/mcp.rs:268:35:
+    timed out waiting for mcp.rs::call after 10s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; RPC method: tools/call
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test modes_grill_preserves_native_ten_round_limit ... FAILED
+
+    failures:
+
+    failures:
+        modes_grill_preserves_native_ten_round_limit
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 11.23s
+
+
+        FAIL [  30.621s] ( 5/52) squad-cli::mcp modes_other_fronts_use_existing_engines
+  output ───
+
+    running 1 test
+
+    thread 'modes_other_fronts_use_existing_engines' (2265722) panicked at crates/squad-cli/tests/mcp.rs:268:35:
+    timed out waiting for mcp.rs::call after 10s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; RPC method: tools/call
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test modes_other_fronts_use_existing_engines ... FAILED
+
+    failures:
+
+    failures:
+        modes_other_fronts_use_existing_engines
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 30.54s
+
+
+        PASS [  16.376s] ( 6/52) squad-cli::mcp modes_stdio_nancy_progress_report_chain_and_refusals
+        FAIL [  17.049s] ( 7/52) squad-cli::mcp stdio_peer_jury_argument_estimate_and_vote_export
+  output ───
+
+    running 1 test
+
+    thread 'stdio_peer_jury_argument_estimate_and_vote_export' (2270245) panicked at crates/squad-cli/tests/mcp.rs:1402:6:
+    called `Result::unwrap()` on an `Err` value: timed out waiting for mcp.rs::stdio_peer_jury_argument_estimate_and_vote_export after 15s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test stdio_peer_jury_argument_estimate_and_vote_export ... FAILED
+
+    failures:
+
+    failures:
+        stdio_peer_jury_argument_estimate_and_vote_export
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 17.02s
+
+
+        FAIL [  48.448s] ( 8/52) squad-cli::pty guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+  output ───
+
+    running 1 test
+
+    thread 'guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd' (2272040) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+    PTY test guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+    running 1 test
+
+    thread 'guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd' (2272050) panicked at crates/squad-cli/tests/support/guided_pty.rs:1290:9:
+    Enter-only 8192-token chain did not finish:
+     SQUAD / Design an authenticated bounded offline marketplace · FREE: super, ultr
+    Free models: no charge · 3 replies in progress                                  
+    Members · super · ultra · nano · flint                                          
+       Champion: @super                                                             
+       Champion's final answer: CHAOS_PREFERRED_PLAN: use bounded queues,           
+       authenticated requests and measurable recovery checks.                       
+       Final placements                                                             
+       1. @super                                                                    
+       2. @ultra                                                                    
+       3. @nano                                                                     
+       4. @flint                                                                    
+       /save · /export tournament · F7 details                                      
+                                                                                    
+     me · complete                                                                  
+       Blow it up: using the saved plan and original question                       
+       Saved plan · F7 to view                                                      
+                                                                                    
+     BLOW IT UP                                                                     
+     challenging                                                                    
+                                                                                    
+      ultra: this attempt 0:03 / 3 min · ▶ Wait · /stop cancels                     
+    ─ Input · To squad ─────────────────────────────────────────────────────────────
+    > @all your question…                                                           
+    INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands      
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd ... FAILED
+
+    failures:
+
+    failures:
+        guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 48.38s
+
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd ... FAILED
+
+    failures:
+
+    failures:
+        guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 48.42s
+
+
+        SLOW [> 60.000s] (─────) squad-cli::pty guided_pty::enter_only_chaos_chain_is_the_v090_release_bar
+        FAIL [  60.386s] ( 9/52) squad-cli::pty guided_pty::enter_only_chaos_chain_is_the_v090_release_bar
+  output ───
+
+    running 1 test
+    test guided_pty::enter_only_chaos_chain_is_the_v090_release_bar has been running for over 60 seconds
+
+    thread 'guided_pty::enter_only_chaos_chain_is_the_v090_release_bar' (2282702) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:38:5:
+    PTY test guided_pty::enter_only_chaos_chain_is_the_v090_release_bar failed under its scaled overall deadline (multiplier=1, ExitStatus(unix_wait_status(31744))):
+
+    PTY overall deadline exceeded: timed out waiting for PTY test completion (60.0s; multiplier=1); state: child still running, pid=2282966; command=['/home/shoemoney/squad-targets/flakes/debug/deps/pty-4532018998a6f6e0', '--exact', 'guided_pty::enter_only_chaos_chain_is_the_v090_release_bar', '--nocapture']
+    Owned PTY processes (pid, parent, group, state): [(2282966, 2282705, 2282966, 'Ssl'), (2282970, 2282966, 2282970, 'Ssl+')]
+    Killing owned PTY process groups: [2282966, 2282970]
+
+    running 1 test
+    test guided_pty::enter_only_chaos_chain_is_the_v090_release_bar has been running for over 60 seconds
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test guided_pty::enter_only_chaos_chain_is_the_v090_release_bar ... FAILED
+
+    failures:
+
+    failures:
+        guided_pty::enter_only_chaos_chain_is_the_v090_release_bar
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 60.16s
+
+
+        PASS [  30.088s] (10/52) squad-cli::pty guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves
+  Cancelling due to interrupt: 1 test still running
+      SIGINT [  41.983s] (11/52) squad-cli::pty guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+────────────
+     Summary [ 303.061s] 11/52 tests run: 2 passed, 9 failed, 182 skipped
+warning: 41/52 tests were not run due to interrupt
+error: test run failed

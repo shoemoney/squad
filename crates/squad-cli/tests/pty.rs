@@ -381,7 +381,7 @@ async fn master_close_idle_and_overlay_exit_without_a_signal() {
     }
     for overlay in [false, true] {
         let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 4]).await;
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
         pty.wait_for("room", ready_screen);
         if !overlay && std::env::var_os("SQUAD_TEST_IDLE_CPU").is_some() {
@@ -427,7 +427,7 @@ async fn master_close_during_startup_exits() {
         )
         .mount(&server.server)
         .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
     pty.wait_for("startup", |s| {
         s.contains("Checking that each model answers")
@@ -443,7 +443,7 @@ async fn terminating_signals_after_master_close_are_bounded() {
     }
     for (name, code) in [("TERM", 143), ("HUP", 129), ("QUIT", 131), ("INT", 130)] {
         let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 4]).await;
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
         pty.wait_for("room", ready_screen);
         pty.close_master();
@@ -451,7 +451,7 @@ async fn terminating_signals_after_master_close_are_bounded() {
         let status = pty.wait_hangup().exit_code();
         assert!(status == code || status == 129, "{name}: {status}");
         // With a live terminal the exact conventional signal status is required.
-        let other = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut live = Pty::spawn(other.path(), Some(&server), &[]);
         live.wait_for("room", ready_screen);
         live.signal(name);
@@ -480,7 +480,7 @@ async fn startup_signals_discard_empty_new_sessions() {
         .mount(&server.server)
         .await;
     for (signal, code) in [("TERM", 143), ("HUP", 129), ("QUIT", 131), ("INT", 130)] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
         pty.wait_for("startup", |s| {
             s.contains("Checking that each model answers")
@@ -504,7 +504,7 @@ async fn signals_during_stream_leave_work_resumable() {
     }
     for (signal, code) in [("TERM", 143), ("HUP", 129), ("QUIT", 131), ("INT", 130)] {
         let server = provider(vec![fake_openrouter::delayed(Duration::from_secs(120)); 2]).await;
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
         pty.wait_for("room", ready_screen);
         pty.send(b"@all interrupted work\r");
@@ -540,7 +540,7 @@ fn stdin_eof_from_start_exits() {
     if pty_deadline::run_test("stdin_eof_from_start_exits") {
         return;
     }
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
         .envs(squad_test_support::isolated_process_environment())
@@ -644,7 +644,7 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
         fake_openrouter::streaming("Beta fixture answer", "stop"),
     ])
     .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_LOG_LEVEL", "debug")]);
     pty.wait_for("the room to render", ready_screen);
     let session = squad_cli::sessions::select(&root.path().join("data"), Some(""), false).unwrap();
@@ -755,7 +755,7 @@ async fn sigint_exits_130_after_restoring_the_terminal() {
         return;
     }
     let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 4]).await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
     pty.wait_for("the room to render", ready_screen);
     pty.signal("INT");
@@ -777,7 +777,7 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
         fake_openrouter::delayed(Duration::from_secs(120)),
     ])
     .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
     pty.wait_for("the room to render", ready_screen);
     pty.send(b"@all hello\r");
@@ -868,7 +868,7 @@ fn missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving() 
     ) {
         return;
     }
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn_sized(root.path(), None, &[], 80, 24);
     pty.wait_for("setup key screen", |screen| {
         screen.contains("Creating a key is free") && screen.contains("Esc Quit")
@@ -907,7 +907,7 @@ async fn too_small_terminal_shows_the_resize_message_and_recovers_on_resize() {
         return;
     }
     let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 4]).await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn_sized(root.path(), Some(&server), &[], 60, 15);
     pty.wait_for("the too-small notice", |s| {
         s.contains("Terminal too small: needs 80×24, has 60×15.")
@@ -966,7 +966,7 @@ async fn no_color_renders_without_colour_and_colour_is_the_default() {
         fake_openrouter::streaming("Beta fixture answer", "stop"),
     ])
     .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut plain = Pty::spawn(root.path(), Some(&server), &[("NO_COLOR", "1")]);
     plain.wait_for("the room to render", ready_screen);
     plain.send(b"@all hello\r");
@@ -1005,7 +1005,7 @@ async fn no_color_renders_without_colour_and_colour_is_the_default() {
 
     // Same room, colour allowed: the control run must actually use colour,
     // otherwise the NO_COLOR assertion above proves nothing.
-    let other = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut coloured = Pty::spawn(other.path(), Some(&server), &[("COLORTERM", "truecolor")]);
     coloured.wait_for("the room to render", ready_screen);
     assert!(
@@ -1036,7 +1036,7 @@ async fn startup_draws_before_catalog_and_ctrl_c_cancels_and_restores() {
         )
         .mount(&provider.server)
         .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let started = Instant::now();
     let mut pty = Pty::spawn(root.path(), Some(&provider), &[]);
     pty.wait_for("startup checklist", |s| {
@@ -1076,7 +1076,7 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
             .mount(&provider.server)
             .await;
     }
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(
         root.path(),
         Some(&provider),
@@ -1134,7 +1134,7 @@ async fn a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_
         return;
     }
     let server = provider(vec![]).await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let silent = Answers {
         attributes: false,
         background: None,
@@ -1175,7 +1175,7 @@ async fn an_explicit_theme_or_no_color_never_asks_the_terminal_anything() {
         vec![("SQUAD_THEME", "mono")],
         vec![("NO_COLOR", "1")],
     ] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn(root.path(), Some(&server), &vars);
         pty.wait_for("the room to render", ready_screen);
         assert!(
@@ -1208,7 +1208,7 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
             dark_accent,
         ),
     ] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn_answering(root.path(), Some(&server), &extra, 100, 32, white);
         pty.wait_for("the room to render", ready_screen);
         // The guided root owns focus, so its composer is deliberately muted.
@@ -1286,7 +1286,7 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
             });
         }
     });
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let url = format!("http://{address}/api/v1/");
     let mut pty = Pty::spawn(
         root.path(),
@@ -1387,7 +1387,7 @@ async fn wizard_free_path_and_room_picker_work_at_both_sizes() {
         let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
             .await
             .unwrap();
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn_sized(
             root.path(),
             None,
@@ -1463,7 +1463,7 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
     let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(
         root.path(),
         None,
@@ -1511,7 +1511,7 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
     let server = onramp_provider::OfflineServer::start("wizard-all-fail", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn_sized(
         root.path(),
         None,
@@ -1555,7 +1555,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn_sized(
         root.path(),
         None,
@@ -1668,7 +1668,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     );
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
-    let fresh = tempfile::tempdir().unwrap();
+    let fresh = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut quit = Pty::spawn_sized(
         fresh.path(),
         None,
@@ -1709,7 +1709,7 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
             let server = onramp_provider::OfflineServer::start(scenario, 0, 0)
                 .await
                 .unwrap();
-            let root = tempfile::tempdir().unwrap();
+            let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
             let mut owned = server
                 .environment()
                 .lines()
@@ -1783,7 +1783,7 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
     let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn_sized(
         root.path(),
         None,
@@ -1827,7 +1827,7 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
         return;
     }
     let server = provider(vec![]).await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let base = server.base_url();
     let mut pty = Pty::spawn(
         root.path(),
@@ -1868,7 +1868,7 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(
         root.path(),
         None,
@@ -1940,7 +1940,7 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
         return;
     }
     use std::os::unix::fs::PermissionsExt;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let bin = root.path().join("bin");
     std::fs::create_dir(&bin).unwrap();
     let pidfile = root.path().join("opener.pid");
@@ -2026,7 +2026,7 @@ async fn keyboard_contract_interrupt_retains_completed_sibling_output() {
         fake_openrouter::delayed(Duration::from_secs(120)),
     ])
     .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn_sized(root.path(), Some(&server), &[], 80, 24);
     pty.wait_for("room", ready_screen);
     pty.send(b"@all hello\r");
@@ -2061,7 +2061,7 @@ fn keyboard_contract_setup_root_routes_and_terminal_restoration() {
         ("question", b"?"),
         ("function-help", b"\x1bOP"),
     ] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn_sized(root.path(), None, &[], 80, 24);
         pty.wait_for("setup root", |s| s.contains("Creating a key is free"));
         pty.send(bytes);
@@ -2147,7 +2147,7 @@ async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
         let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
             .await
             .unwrap();
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn_sized(
             root.path(),
             None,
@@ -2241,7 +2241,7 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     let server = onramp_provider::OfflineServer::start("ping-member-failed", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut owned = server
         .environment()
         .lines()
@@ -2290,7 +2290,7 @@ async fn key_validation_finishes_inside_help_without_dismissing_the_answer() {
         .expect(1)
         .mount(&server)
         .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(
         root.path(),
         None,
@@ -2387,7 +2387,7 @@ async fn help_coverage_live_topics_and_origin_roundtrip() {
     let server = guided_offline::OfflineServer::start("happy", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let channel = root.path().join("review.jsonl");
     let channel_arg = channel.to_str().unwrap();
     let mut environment = guided_pty::environment(&server.base_url);
@@ -2580,7 +2580,7 @@ async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
     let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let channel = root.path().join("review.jsonl");
     let mut pty = Pty::spawn_sized(
         root.path(),
@@ -2644,7 +2644,7 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
         let server = guided_offline::OfflineServer::start(scenario, 0, 0)
             .await
             .unwrap();
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let channel = root.path().join("review.jsonl");
         let mut environment = guided_pty::environment(&server.base_url);
         environment.push(("SQUAD_REVIEW_STATE", channel.to_str().unwrap()));
@@ -2704,7 +2704,7 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
 
 #[test]
 fn dumb_terminal_refuses_fullscreen_before_configuration() {
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[("TERM", "dumb")]);
     assert_eq!(pty.wait_exit().exit_code(), 0);
     let raw = pty.raw();
@@ -2729,7 +2729,7 @@ async fn c_locale_tui_draws_only_ascii_glyphs() {
         2
     ])
     .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(
         root.path(),
         Some(&server),

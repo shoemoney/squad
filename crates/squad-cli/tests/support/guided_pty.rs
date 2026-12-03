@@ -44,7 +44,7 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
         let server = guided_offline::OfflineServer::start("happy", 0, 3000)
             .await
             .unwrap();
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
         pty.wait_for("start menu", |s| s.contains("What are you here to do?"));
         capture(&pty, "start");
@@ -86,7 +86,7 @@ async fn guided_pty_back_escape_expert_and_saved_offer() {
     let server = guided_offline::OfflineServer::start("happy", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here"));
     pty.send(b"p");
@@ -141,7 +141,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         let server = guided_offline::OfflineServer::start("happy", 0, 0)
             .await
             .unwrap();
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
         pty.wait_for("start menu", |s| s.contains("What are you here to do?"));
         if expert {
@@ -337,7 +337,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         let server = guided_offline::OfflineServer::start("happy", 0, 0)
             .await
             .unwrap();
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
         pty.wait_for("start", |s| s.contains("What are you here to do?"));
         if expert {
@@ -430,7 +430,7 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
     let server = guided_offline::OfflineServer::start("happy", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
     capture(&pty, "enter-01-start");
@@ -534,7 +534,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         return;
     }
     use squad_protocol::*;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let chain = guided_offline::OfflineServer::start("happy", 0, 0)
         .await
         .unwrap();
@@ -988,7 +988,7 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
     let server = guided_offline::OfflineServer::start(scenario, 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut env = environment(&server.base_url);
     // The deterministic chaos contract rotates across four concrete members.
     env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
@@ -1192,7 +1192,7 @@ async fn keyboard_contract_root_exits_restore_terminal() {
         "discard-draft",
         "sigterm",
     ] {
-        let root = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
         pty.wait_for("root", |s| s.contains("What are you here"));
         match route {
@@ -1245,7 +1245,7 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
     let server = guided_offline::OfflineServer::start("chain-paid-8192", 0, 0)
         .await
         .unwrap();
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut env = environment(&server.base_url);
     env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
     let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);

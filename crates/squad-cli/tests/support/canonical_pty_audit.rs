@@ -139,7 +139,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         })
         .mount(&server.server)
         .await;
-    let root = tempfile::tempdir().unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let channel = root.path().join("canonical-review.jsonl");
     let extra = [
         ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),

@@ -37,7 +37,7 @@ impl Fixture {
         Self::build(count, max, Some(day)).await
     }
     async fn build(count: usize, max: i64, day: Option<chrono::NaiveDate>) -> Self {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "SENTINEL-PRIVATE-KEY".into())]);
         let options = config::LoadOptions {
             env_file: None,
