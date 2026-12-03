@@ -816,7 +816,7 @@ fn help_help_flag_is_successful_without_configuration() {
 fn assert_only_progress(bytes: &[u8]) {
     let text = std::str::from_utf8(bytes).unwrap();
     assert_eq!(
-        text, "Collecting results. Press Ctrl+C to cancel.\n",
+        text, "Accepted.\nCollecting results. Press Ctrl+C to cancel.\n",
         "human progress must be present once, with no internal event objects or metadata"
     );
 }
