@@ -42,7 +42,7 @@ impl Fixture {
         config.budget.daily_max_usd = 200.;
         config.budget.debate_confirm_usd = 100.;
         let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))

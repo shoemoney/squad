@@ -122,7 +122,7 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
     config.budget.daily_max_usd = 150.;
     config.budget.debate_confirm_usd = 0.;
     let fake = FakeOpenRouter::start().await;
-    let models = config.agents.iter().map(|a| a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id| json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+    let models = config.agents.iter().map(|a| a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id| json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
     fake.catalog(json!({"data":models})).await;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
