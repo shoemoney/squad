@@ -319,6 +319,17 @@ fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportE
 }
 
 /// Render only accepted human-visible fields. Input order is canonicalized by cursor.
+/// Retain a typed controller reason for explicit archive/JSON output only.
+fn terminal_reason_archive(out: &mut String, reason: &impl serde::Serialize) {
+    use std::fmt::Write;
+    let record = serde_json::json!({"terminalReason": reason});
+    let _ = writeln!(
+        out,
+        "\n```squad-archive\n{}\n```\n",
+        serde_json::to_string_pretty(&record).expect("terminal reason serialization")
+    );
+}
+
 fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
     use unicode_segmentation::UnicodeSegmentation;
     let first = text
@@ -887,8 +898,14 @@ fn render_public(
                     block(
                         &mut out,
                         &format!("Debate · {}", squad_protocol::human::label(&s.state)),
-                        s.terminal_reason.as_deref().unwrap_or(""),
+                        &s.terminal_reason
+                            .as_ref()
+                            .map(squad_protocol::human::label)
+                            .unwrap_or_default(),
                     );
+                    if let Some(reason) = &s.terminal_reason {
+                        terminal_reason_archive(&mut out, reason);
+                    }
                 }
             }
             EnvelopePayload::DebateTurn(s) => {
@@ -1073,7 +1090,8 @@ fn render_public(
                     ),
                 );
                 if let Some(reason) = &s.terminal_reason {
-                    paragraph(&mut out, reason.as_str());
+                    paragraph(&mut out, &squad_protocol::human::label(reason));
+                    terminal_reason_archive(&mut out, reason);
                 }
             }
             EnvelopePayload::ContestArtifact(_) | EnvelopePayload::ContestReport(_) => {
@@ -1107,6 +1125,7 @@ fn render_public(
                     ),
                 );
                 if let Some(reason) = &v.terminal_reason {
+                    let readable = squad_protocol::human::label(reason);
                     paragraph(
                         &mut out,
                         match reason.as_str() {
@@ -1115,9 +1134,10 @@ fn render_public(
                             "grillers_exhausted" => "No more questioners are available.",
                             "survived" => "The plan survived the questions.",
                             "stopped" => "Stopped at the user's request.",
-                            _ => reason,
+                            _ => &readable,
                         },
                     );
+                    terminal_reason_archive(&mut out, reason);
                 }
             }
             EnvelopePayload::GrillPlan(v) => block(

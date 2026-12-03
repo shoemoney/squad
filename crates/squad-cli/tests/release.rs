@@ -1576,7 +1576,10 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
                 "{markdown}"
             ),
             Some(reason) => assert!(
-                markdown.contains(&format!("· stopped · {reason}")),
+                markdown.contains(&format!(
+                    "· stopped · {}",
+                    squad_protocol::human::humanize(reason)
+                )) && markdown.contains(&format!("\"terminalReason\": \"{reason}\"")),
                 "{markdown}"
             ),
         }

@@ -184,9 +184,12 @@ pub fn render(
             squad_protocol::human::label(&s.state),
             s.terminal_reason
                 .as_ref()
-                .map(|r| format!(" ({r})"))
+                .map(|r| format!(" ({})", squad_protocol::human::label(r)))
                 .unwrap_or_default()
         );
+        if let Some(reason) = &s.terminal_reason {
+            super::terminal_reason_archive(&mut out, reason);
+        }
     }
     for a in artifacts {
         if a.artifact_kind.as_str() == "forge.report" {

@@ -66,7 +66,12 @@ fn render_named(
             if let Some(c) = &s.completeness {
                 writeln!(out, "{}\n", c.summary()).ok()?;
             } else if let Some(reason) = &s.terminal_reason {
-                writeln!(out, "{reason}\n").ok()?;
+                if document {
+                    writeln!(out, "{}\n", squad_protocol::human::label(reason)).ok()?;
+                    super::terminal_reason_archive(&mut out, reason);
+                } else {
+                    writeln!(out, "{reason}\n").ok()?;
+                }
             }
         }
         EnvelopePayload::SurveyClaims(s) => {

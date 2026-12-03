@@ -92,7 +92,8 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 ),
             );
             if let Some(reason) = &s.terminal_reason {
-                paragraph(out, reason);
+                paragraph(out, &squad_protocol::human::label(reason));
+                super::terminal_reason_archive(out, reason);
             }
         }
         EnvelopePayload::TournamentEntry(e) => {

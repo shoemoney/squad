@@ -36,7 +36,8 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 &format!("Probe · {}", squad_protocol::human::label(&s.state)),
             );
             if let Some(reason) = &s.terminal_reason {
-                paragraph(out, reason.as_str());
+                paragraph(out, &squad_protocol::human::label(reason));
+                super::terminal_reason_archive(out, reason);
             }
             for n in &s.skipped_members {
                 block(out, "Skipped member", n.as_str());

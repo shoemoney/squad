@@ -197,9 +197,11 @@ pub fn render(
                 if let Some(reason) = &s.terminal_reason {
                     let _ = writeln!(
                         out,
-                        "\nOutcome: {} ({reason})",
-                        squad_protocol::human::label(&s.state)
+                        "\nOutcome: {} ({})",
+                        squad_protocol::human::label(&s.state),
+                        squad_protocol::human::label(reason)
                     );
+                    super::terminal_reason_archive(&mut out, reason);
                 }
             }
             EnvelopePayload::ContestArtifact(a)

@@ -562,8 +562,14 @@ pub fn render(
             out,
             "# Bass ackwards PRD\n\nNo PRD saved. State: {}; result: {}.\n",
             squad_protocol::human::label(&s.state),
-            s.terminal_reason.as_ref().map_or("pending", |r| r.as_str())
+            s.terminal_reason
+                .as_ref()
+                .map(squad_protocol::human::label)
+                .unwrap_or_else(|| "pending".into())
         );
+        if let Some(reason) = &s.terminal_reason {
+            super::terminal_reason_archive(&mut out, reason);
+        }
     }
 
     if let Some(saved) = saved {

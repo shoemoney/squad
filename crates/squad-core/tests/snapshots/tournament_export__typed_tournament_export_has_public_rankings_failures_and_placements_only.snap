@@ -1,6 +1,5 @@
 ---
 source: crates/squad-core/tests/tournament_export.rs
-assertion_line: 112
 expression: output
 ---
 # Squad transcript
@@ -21,7 +20,14 @@ Entrants: fable, grok, gemini · judge fixture/judge · 2 rounds
 
 ## Tournament failed · round 1 · replay 0
 
-Judging exhausted; retained failed evidence
+judging exhausted; retained failed evidence
+
+
+```squad-archive
+{
+  "terminalReason": "Judging exhausted; retained failed evidence"
+}
+```
 
 ## Accepted ranking · round 1 · replay 1
 

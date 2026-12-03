@@ -140,19 +140,24 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
         EnvelopePayload::CensusPlan(p) => {
             super::block(out, &format!("Plan version {}", p.version), p.text.as_str())
         }
-        EnvelopePayload::CensusState(s) => super::paragraph(
-            out,
-            &format!(
-                "Pass {} · plan {} · {}{}",
-                s.pass,
-                s.plan_version,
-                squad_protocol::human::label(&s.status),
-                s.terminal_reason
-                    .as_ref()
-                    .map(|r| format!(" · {}", squad_protocol::human::label(r)))
-                    .unwrap_or_default()
-            ),
-        ),
+        EnvelopePayload::CensusState(s) => {
+            super::paragraph(
+                out,
+                &format!(
+                    "Pass {} · plan {} · {}{}",
+                    s.pass,
+                    s.plan_version,
+                    squad_protocol::human::label(&s.status),
+                    s.terminal_reason
+                        .as_ref()
+                        .map(|r| format!(" · {}", squad_protocol::human::label(r)))
+                        .unwrap_or_default()
+                ),
+            );
+            if let Some(reason) = &s.terminal_reason {
+                super::terminal_reason_archive(out, reason);
+            }
+        }
         EnvelopePayload::CensusHunt(h) => {
             super::heading(
                 out,

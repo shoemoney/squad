@@ -155,6 +155,9 @@ pub fn render(
             EnvelopePayload::BlowItUpState(s) if s.contest_id == id => {
                 found = true;
                 status = Some(status_text(s));
+                if let Some(reason) = &s.terminal_reason {
+                    super::terminal_reason_archive(&mut evidence, reason);
+                }
             }
             EnvelopePayload::ContestArtifact(a)
                 if a.contest_id == id && a.kind == Some(ContestKind::BlowItUp) =>
