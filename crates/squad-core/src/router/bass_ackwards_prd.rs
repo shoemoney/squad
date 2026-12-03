@@ -348,6 +348,7 @@ pub fn prepare(
             .chain(std::iter::once(config.judge.model.clone()))
             .collect(),
     };
+    setup.validate().map_err(|_| invalid())?;
     let priced = super::bounds::price(tx, &setup.models, &steps(&setup, &pack)?)?;
     let daily = squad_store::accounting::daily(
         tx,
@@ -722,17 +723,18 @@ fn allocate(
             WorkKind::BassAckwardsPrdMerge
             | WorkKind::BassAckwardsPrdRevise
             | WorkKind::BassAckwardsPrdFinalize
-            | WorkKind::BassAckwardsPrdApply => {
-                setup.prd_words
-                    + if matches!(
-                        kind,
-                        WorkKind::BassAckwardsPrdRevise | WorkKind::BassAckwardsPrdFinalize
-                    ) {
-                        25 * data["sourceIds"].as_array().map_or(0, |a| a.len() as u32)
-                    } else {
-                        0
-                    }
-            }
+            | WorkKind::BassAckwardsPrdApply => setup.prd_words.saturating_add(
+                if matches!(
+                    kind,
+                    WorkKind::BassAckwardsPrdRevise | WorkKind::BassAckwardsPrdFinalize
+                ) {
+                    u32::try_from(data["sourceIds"].as_array().map_or(0, Vec::len))
+                        .unwrap_or(u32::MAX)
+                        .saturating_mul(25)
+                } else {
+                    0
+                },
+            ),
             _ => setup.room_words,
         };
         let work = Work {

@@ -41,7 +41,14 @@ pub fn optional<T: DeserializeOwned>(
     raw.map(|r| Ok(serde_json::from_str(&r)?)).transpose()
 }
 pub fn setup(db: &Connection, id: ContestId) -> Result<BassAckwardsPrdSetup> {
-    get(db, id, "setup")
+    let setup: BassAckwardsPrdSetup = get(db, id, "setup")?;
+    setup.validate().map_err(|error| {
+        StoreError::DomainOwned(
+            ErrorCode::INVALID_REFERENCE,
+            format!("Invalid saved PRD setup: {error}"),
+        )
+    })?;
+    Ok(setup)
 }
 pub fn save(
     db: &Connection,

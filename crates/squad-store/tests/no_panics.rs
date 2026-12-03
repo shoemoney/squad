@@ -455,3 +455,48 @@ fn legacy_debate_and_tournament_replay_reject_extreme_progress() {
         }
     }
 }
+
+#[test]
+fn saved_prd_setup_rejects_overflowing_word_limits_and_broken_rotations() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        "CREATE TABLE bass_ackwards_prd_records(contest_id TEXT,record_key TEXT,body TEXT)",
+    )
+    .unwrap();
+    let id = ContestId::new();
+    let binding = serde_json::json!({"model":"fixture/model","effort":"low"});
+    let prompts: serde_json::Map<String, serde_json::Value> = ["done", "freeze", "tree", "merge", "review", "revise", "must_have", "finalize", "apply"]
+        .into_iter().map(|suffix| (format!("bass_ackwards_prd.{suffix}"), serde_json::json!({"packVersion":"fixture","templateId":"fixture","templateHash":"fixture"}))).collect();
+    let original = serde_json::json!({
+        "contestId":id,"endResult":"A useful plan","today":null,"participants":["a","b","c"],"humanReview":false,
+        "rotation":["b","a","c"],"models":{"a":binding,"b":binding,"c":binding,"judge":binding},"promptRefs":prompts,
+        "roomWords":300,"planWords":600,"prdWords":2400,"dataDir":"/unused-fixture","redactionTokens":[]
+    });
+    db.execute(
+        "INSERT INTO bass_ackwards_prd_records VALUES (?,'setup',?)",
+        params![id.to_string(), original.to_string()],
+    )
+    .unwrap();
+    assert!(squad_store::bass_ackwards_prd::setup(&db, id).is_ok());
+    for (field, value) in [
+        ("prdWords", serde_json::json!(u32::MAX)),
+        ("prdWords", serde_json::json!(0)),
+        ("planWords", serde_json::json!(2401)),
+        ("roomWords", serde_json::json!(0)),
+        ("rotation", serde_json::json!([])),
+        ("rotation", serde_json::json!(["a", "a", "b"])),
+        ("participants", serde_json::json!(["a"])),
+        ("models", serde_json::json!({})),
+        ("promptRefs", serde_json::json!({})),
+    ] {
+        let mut damaged = original.clone();
+        damaged[field] = value;
+        db.execute(
+            "UPDATE bass_ackwards_prd_records SET body=?",
+            [damaged.to_string()],
+        )
+        .unwrap();
+        let error = squad_store::bass_ackwards_prd::setup(&db, id).unwrap_err();
+        assert!(error.to_string().contains("saved PRD setup"), "{error}");
+    }
+}

@@ -97,6 +97,49 @@ pub struct BassAckwardsPrdSetup {
     pub data_dir: String,
     pub redaction_tokens: Vec<String>,
 }
+impl BassAckwardsPrdSetup {
+    pub fn validate(&self) -> ValidationResult {
+        ensure(
+            !self.end_result.trim().is_empty()
+                && (3..=12).contains(&self.participants.len())
+                && unique(&self.participants)
+                && self.rotation.len() == self.participants.len()
+                && unique(&self.rotation)
+                && self
+                    .rotation
+                    .iter()
+                    .all(|nick| self.participants.contains(nick))
+                && self.room_words > 0
+                && (1..=2400).contains(&self.prd_words)
+                && (1..=self.prd_words).contains(&self.plan_words),
+            "saved PRD setup has invalid limits, participants or rotation",
+        )?;
+        ensure(
+            self.models.contains_key("judge")
+                && self
+                    .participants
+                    .iter()
+                    .all(|nick| self.models.contains_key(nick.as_str()))
+                && [
+                    "done",
+                    "freeze",
+                    "tree",
+                    "merge",
+                    "review",
+                    "revise",
+                    "must_have",
+                    "finalize",
+                    "apply",
+                ]
+                .iter()
+                .all(|suffix| {
+                    self.prompt_refs
+                        .contains_key(&format!("bass_ackwards_prd.{suffix}"))
+                }),
+            "saved PRD setup is missing a frozen model or prompt",
+        )
+    }
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BassAckwardsPrdDoneItem {
