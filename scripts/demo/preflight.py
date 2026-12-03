@@ -94,7 +94,7 @@ def remaining(data, limit):
         day = datetime.now().strftime('%Y-%m-%d')
         prefix = 'DAILY_LIMIT_OVERRIDE:' + day + ':'
         override = db.execute("SELECT json_extract(payload,'$.code') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code') LIKE ? ORDER BY seq DESC LIMIT 1", [prefix + '%']).fetchone()
-        if override:
+        if override and override[0].startswith(prefix):
             try:
                 micros = int(override[0][len(prefix):])
                 if micros >= 0:
