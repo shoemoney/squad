@@ -242,7 +242,7 @@ You should see key setup if no key is configured, then the model picker and guid
 
 </details>
 
-Generated from the branch binary's `--help`; [captured output](docs/install-proof/branch-offline.txt). Use `squad <command> --help` for flags.
+Generated from the branch binary's `--help`; [captured output](docs/install-proof/refresh-branch-offline.txt). Use `squad <command> --help` for flags.
 
 ## 📦 Platform grid
 
@@ -292,7 +292,7 @@ flowchart LR
 
 | State | Work |
 |:--|:--|
-| ✅ Done | Guided chain and saved PRD — [green offline journey](docs/install-proof/offline-journeys.json); [scoped integration checks](docs/reports/v0.9.0-beta.1/report.md) |
+| ✅ Done | Guided chain and saved PRD — [green offline journey](docs/install-proof/refresh-offline-journeys.json); [scoped integration checks](docs/reports/v0.9.0-beta.1/report.md) |
 | 🔨 In progress | v0.9.0-beta.1 validation: readable results, checked recovery and member fail-over |
 | ⬜ Planned | 1.0 release after validation; broader platform and human accessibility verification |
 
