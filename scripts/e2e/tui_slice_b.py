@@ -299,7 +299,8 @@ def readiness(r, exit_key=False):
     r.send('Up', label='readiness-previous'); visible(r, lambda t: t != after)
     r.send('Escape', label='cancel-contest-request')
     visible(r, lambda t: 'Not ready for contests' not in t)
-    assert count(r, 'contest.started') == 0
+    with db(r) as conn:
+        assert conn.execute('SELECT count(*) FROM contests').fetchone()[0] == 0
     r.command(command); visible(r, 'Not ready for contests')
     if exit_key:
         r.send('C-c', label='readiness-exit')
@@ -308,7 +309,8 @@ def readiness(r, exit_key=False):
         r.send('Down', label='run-anyway'); r.send('Down', label='select-cancel')
         r.send('Enter', label='choose-cancel')
         visible(r, lambda t: 'Not ready for contests' not in t)
-        assert count(r, 'contest.started') == 0
+        with db(r) as conn:
+            assert conn.execute('SELECT count(*) FROM contests').fetchone()[0] == 0
 
 
 def pick(r):
