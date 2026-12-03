@@ -362,7 +362,9 @@ def no_color(r):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('binary', type=Path)
+    parser.add_argument('binary', type=Path, nargs='?')
+    parser.add_argument('--installed', action='store_true', help='Installed artifact: explicitly report journeys requiring unavailable review hooks')
+    parser.add_argument('--provider', type=Path, help='Offline fixture executable; also SQUAD_E2E_PROVIDER')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--source-commit', help='Caller-supplied candidate revision; never inferred from the workspace')
     parser.add_argument('--workers', type=int, choices=(1,2,3,4,5,6), default=6, help='Independent owned PTY journeys; builds remain serialized')
@@ -371,8 +373,15 @@ def main():
     parser.add_argument('--only', nargs='+', help='Diagnostic journey-name prefixes; unselected features remain NOT_RUN')
     parser.add_argument('--modes', nargs='+', choices=MODES)
     args = parser.parse_args()
-    binary = args.binary.resolve()
-    provider = binary.parent/'examples/mock_openrouter'
+    supplied_binary=os.environ.get('SQUAD_BIN')
+    args.installed=args.installed or bool(supplied_binary)
+    if supplied_binary and not Path(supplied_binary).is_absolute():
+        parser.error('SQUAD_BIN must be an absolute path')
+    if not supplied_binary and args.binary is None:
+        parser.error('Supply BINARY or SQUAD_BIN=/absolute/path/to/squad')
+    binary = Path(supplied_binary or args.binary).resolve()
+    provider = (args.provider or Path(os.environ.get('SQUAD_E2E_PROVIDER',binary.parent/'examples/mock_openrouter'))).resolve()
+    os.environ['SQUAD_E2E_PROVIDER']=str(provider)
     if args.pty_harness is None:
         supplied=os.environ.get('SQUAD_E2E_PTY_HARNESS')
         candidates=[Path(supplied)] if supplied else [binary.parent/'e2e-pty',*binary.parent.glob('build/squad-cli/*/out/pty-*'),*binary.parent.glob('deps/pty-*')]
@@ -380,12 +389,22 @@ def main():
         args.pty_harness=next((p for p in candidates if b'SQUAD_E2E_BINARY' in p.read_bytes()),None)
     if args.pty_harness is not None and not args.pty_harness.is_file():
         parser.error('The supplied PTY harness does not exist')
-    if not binary.is_file() or not provider.is_file():
-        parser.error('Build squad with review-state and example mock_openrouter beside it')
+    if not binary.is_file():
+        parser.error('Candidate binary does not exist')
+    review_capable=b'SQUAD_REVIEW_STATE' in binary.read_bytes()
+    if not provider.is_file() and (review_capable or not args.installed):
+        parser.error('Offline fixture missing; use --provider or SQUAD_E2E_PROVIDER')
     subprocess.run([sys.executable, str(Path(__file__).with_name('tui_inventory.py')), '--check'], check=True)
     out = (args.output or Path('/tmp')/('squad-e2e-tui-'+time.strftime('%Y%m%d-%H%M%S'))).resolve()
     out.mkdir(parents=True, exist_ok=False)
-    manifest = dict(pty_harness=str(args.pty_harness) if args.pty_harness else None, pty_harness_sha256=hashlib.sha256(args.pty_harness.read_bytes()).hexdigest() if args.pty_harness else None, binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest(), driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), inventory_sha256=hashlib.sha256((ROOT/'docs/e2e/features-tui.md').read_bytes()).hexdigest(), candidate_source=args.source_commit, workspace_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
+    manifest = dict(pty_harness=str(args.pty_harness) if args.pty_harness else None, pty_harness_sha256=hashlib.sha256(args.pty_harness.read_bytes()).hexdigest() if args.pty_harness else None, binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest() if provider.is_file() else None, driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), inventory_sha256=hashlib.sha256((ROOT/'docs/e2e/features-tui.md').read_bytes()).hexdigest(), candidate_source=args.source_commit, workspace_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
+    # The hook name is compiled only with review-state. Absence proves these
+    # structured-state journeys need a different build; never guess their state.
+    if not review_capable and not args.installed:
+        parser.error('Candidate has no review-state hook; use SQUAD_BIN or --installed to report required development journeys')
+    manifest.update(installed=args.installed,review_state_compiled=review_capable,
+        review_capability_detection='compiled SQUAD_REVIEW_STATE literal',
+        candidate_version=subprocess.check_output([str(binary),'--version'],text=True).strip())
     manifest['suite_files_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted([*Path(__file__).parent.rglob('*'),*(ROOT/'scripts/review-kit').rglob('*')]) if path.is_file() and path.suffix in ('.py','.json','.sh','.md')}
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
     import tui_inventory
@@ -406,6 +425,18 @@ def main():
         if defect:test_groups.add('expected:'+defect)
         ids=sorted(set(ids)|{f['id'] for f in feature_registry if f['test'] in test_groups})
         begin=time.monotonic()
+        requires_review=(not name.startswith('pty:') or name[4:] in {
+            'help_coverage_live_topics_and_origin_roundtrip',
+            'help_coverage_live_setup_topics_and_origin_roundtrip',
+            'help_coverage_live_results_and_reader_roundtrip'})
+        if args.installed and not review_capable and requires_review:
+            with result_lock:
+                rows.append(dict(journey=name,feature_ids=ids,status='NEEDS_DEV_BUILD',
+                    error='needs dev build: this journey asserts the review-state channel, absent from the installed artifact',
+                    defect=None,seconds=0))
+                print('NEEDS_DEV_BUILD',name,'needs dev build',flush=True)
+                (out/'journeys.json').write_text(json.dumps(rows,indent=2))
+            return
         try:
             if begin-started > 24*60: raise TimeoutError('24 minute suite launch budget exhausted')
             fn(); status='XPASS' if defect else 'PASS'; error=None
@@ -460,18 +491,27 @@ def main():
                 text=r.tm('capture-pane','-p','-t','review')
                 assert action in text.lower(), 'Session picker has no '+action+' action'
             execute('session-'+action,['tui-session-'+action],lambda a=action,f=session_action:kit_case('session-'+a,(80,24),'happy',f))
-    if not args.fast and args.pty_harness:
+    if not args.fast:
         contracts={}
         for feature in tui_inventory.inventory():
             if feature['test'].startswith('pty:'):
                 contracts.setdefault(feature['test'][4:],[]).append(feature['id'])
+        contract_jobs=[]
         for name,ids in contracts.items():
             def run_contract(n=name):
+                if args.pty_harness is None:
+                    raise RuntimeError('Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted')
                 result=subprocess.run([str(args.pty_harness.resolve()),'--exact',n,'--nocapture'],env={**os.environ,'SQUAD_E2E_BINARY':str(binary),'SQUAD_M3_CAPTURE_DIR':str(out/'pty-frames'),'SQUAD_ONRAMP_EVIDENCE':str(out/'pty-frames')},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=100)
                 (out/('pty-'+n.replace('::','-')+'.log')).write_text(result.stdout)
                 assert result.returncode==0, 'Existing PTY contract failed: '+n
                 assert '1 passed' in result.stdout, 'PTY harness did not execute the named test: '+n
-            execute('pty:'+name,ids,run_contract)
+            contract_jobs.append(('pty:'+name,ids,run_contract))
+        if args.installed:
+            with ThreadPoolExecutor(max_workers=args.workers) as pool:
+                futures=[pool.submit(execute,name,ids,fn) for name,ids,fn in contract_jobs]
+                for future in futures:future.result()
+        else:
+            for name,ids,fn in contract_jobs:execute(name,ids,fn)
     from tui_slices import registrations, legacy_jobs
     slice_jobs=registrations(Path(__file__).parent)
     legacy=legacy_jobs(Path(__file__).parent,kit_case,binary,out,sizes)
@@ -502,14 +542,17 @@ def main():
         status='GAP' if feature['test']=='GAP' else 'NOT_RUN'
         if evidence:
             statuses={r['status'] for r in evidence}
-            status='PASS' if statuses=={'PASS'} else ('XFAIL' if statuses=={'XFAIL'} else 'FAIL')
+            status='PASS' if statuses=={'PASS'} else ('NEEDS_DEV_BUILD' if statuses <= {'PASS','NEEDS_DEV_BUILD'} else 'XFAIL' if statuses=={'XFAIL'} else 'FAIL')
         features.append(dict(**feature,status=status,journeys=[r['journey'] for r in evidence]))
-    result=dict(manifest=manifest,seconds=round(time.monotonic()-started,3),features=features,journeys=rows)
+    from collections import Counter
+    summary=dict(features=dict(Counter(f['status'] for f in features)),journeys=dict(Counter(r['status'] for r in rows)))
+    result=dict(summary=summary,manifest=manifest,seconds=round(time.monotonic()-started,3),features=features,journeys=rows)
     (out/'results.json').write_text(json.dumps(result,indent=2))
     print('FEATURE ID | STATUS')
     for feature in features: print(feature['id']+' | '+feature['status'])
+    print('TOTALS: '+json.dumps(summary,sort_keys=True))
     print('JSON: '+str(out/'results.json'))
-    return int(any(r['status'] in ('FAIL','XPASS','XFAIL') for r in rows) or (not args.fast and not args.modes and not args.only and any(f['status'] in ('GAP','NOT_RUN') for f in features)))
+    return int(any(r['status'] in ('FAIL','XPASS','XFAIL','NEEDS_DEV_BUILD') for r in rows) or (not args.fast and not args.modes and not args.only and any(f['status'] in ('GAP','NOT_RUN') for f in features)))
 
 if __name__ == '__main__':
     sys.exit(main())

@@ -44,3 +44,35 @@ with its reason until a real journey demonstrates it.
 
 After the frozen full run, run the complete workspace gate without inherited
 terminal/theme overrides. Remove only the dedicated build target when done.
+
+## Testing an installed artifact
+
+`SQUAD_BIN` overrides the positional candidate and must be an absolute path. It
+never falls back to the development binary. Supply the prebuilt native PTY test
+kit from this checkout (built on the same OS/architecture):
+
+```sh
+SQUAD_BIN=/absolute/path/to/installed/squad \
+SQUAD_E2E_PTY_HARNESS=/absolute/path/to/pty-test-executable \
+  scripts/e2e/run-tui.sh --output /tmp/squad-installed-proof
+```
+
+The fixture servers used by these Rust contracts are embedded in the test kit;
+they bind loopback and use synthetic credentials. A missing kit explicitly fails
+each affected contract. For an installed binary compiled with `review-state`,
+also supply `SQUAD_E2E_PROVIDER=/absolute/path/to/mock_openrouter` (or `--provider`)
+to enable the entire structured-state suite without relocating the candidate.
+
+A published binary normally omits the development review channel. Every journey
+that asserts that channel is reported as **NEEDS_DEV_BUILD / needs dev build**,
+including its feature IDs and the aggregate count. The other PTY contracts still
+execute against the installed artifact. The run cannot pass while any journey
+needs a development build; omitted hooks never become successful tests. This is
+a capability limitation distinct from a FAIL caused by an older release's
+behavior. JSON records the exact installed binary hash/version, hook detection,
+kit hash, all statuses and totals.
+
+The runner and kit use Unix PTYs on macOS and Linux; no Terminal.app or macOS-only
+clipboard integration is required. Build the test kit on each platform rather
+than copying a macOS executable to Linux. `--fast` and `--only` remain explicitly
+incomplete diagnostics in installed mode as well.

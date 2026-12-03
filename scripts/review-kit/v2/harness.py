@@ -107,7 +107,7 @@ class Run:
             self.state_dir=self.out/"private"; self.state_dir.mkdir(mode=0o700)
             self.results=self.state_dir/"results"; self.results.mkdir()
             self.home=self.state_dir/"home"; self.home.mkdir()
-            self.fixture=Fixture(self.binary.parent/"examples/mock_openrouter",self.state_dir,scenario,members)
+            self.fixture=Fixture(Path(os.environ.get("SQUAD_E2E_PROVIDER",self.binary.parent/"examples/mock_openrouter")),self.state_dir,scenario,members)
             self.w,self.h=size; self.n=0
             self.journal=Journal(self.out/"events.jsonl"); self.segments=Segments(self.journal,self.out,self.tm,self.w,self.h)
             self.env={"PATH":os.environ["PATH"],"HOME":str(self.home),"XDG_CONFIG_HOME":str(self.home/"config"),"XDG_DATA_HOME":str(self.home/"data"),"TERM":"xterm-256color","LANG":"en_US.UTF-8","COLORTERM":"truecolor","SQUAD_REVIEW_STATE":str(self.out/"states.jsonl"),"SQUAD_FX":"off",**self.fixture.env,**(extra or {})}
