@@ -823,6 +823,18 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if fallback == HelpContext::TooSmall {
         return fallback;
     }
+    if app.quit_confirmation {
+        return HelpContext::QuitConfirm;
+    }
+    if app.readiness_admission.pending.is_some() {
+        return HelpContext::ReadinessGate;
+    }
+    if app.palette.is_some() {
+        return HelpContext::Palette;
+    }
+    if app.theme_picker.is_some() {
+        return HelpContext::ThemePicker;
+    }
     if app.debug_open {
         return HelpContext::Debug;
     }
@@ -838,18 +850,6 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
         return HelpContext::StatusDetails;
     }
 
-    if app.quit_confirmation {
-        return HelpContext::QuitConfirm;
-    }
-    if app.readiness_admission.pending.is_some() {
-        return HelpContext::ReadinessGate;
-    }
-    if app.palette.is_some() {
-        return HelpContext::Palette;
-    }
-    if app.theme_picker.is_some() {
-        return HelpContext::ThemePicker;
-    }
     if app.scrollable_details() {
         return HelpContext::StatusDetails;
     }
