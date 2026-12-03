@@ -200,3 +200,23 @@ layout is retained, with main's operational recovery guidance in docs/install.md
 Installer and offline-room launcher bytes match main exactly. The coordinator's
 bare-PATH real beta install/uninstall passed on Linux and Mac; root's new checks
 are separately scoped offline contracts, not fresh native-Mac execution.
+
+## Mechanics integration condition and CI wiring
+
+Hold mechanics508984c58: tool/stable-plan/formula checks are verified, but its
+exact scratch gate is red on Tournament peer-tied and two Tune timeouts. Those
+failures are assigned to flake-hunt with **no hard-limit changes**. Use the bump
+tool only after a green head including the fixes or a proven-unrelated receipt.
+
+When eligible, apply docs/release/rehearsal/ci-bump-version.patch to CI in the
+same integration so the tool's fixture/check runs from the first containing
+commit. The coordinator explicitly authorizes using root's workflow-capable
+credential. If the push is refused, hand exactly that patch to the CI lane on
+dev2 and tell the coordinator; do not request new scope or claim CI wiring done.
+
+Main00808ea82 Cargo discovery fix is merged, with reduced-PATH tests for both
+installed and genuinely absent Cargo. Root also corrected ci-ensure-nextest's
+check-before-PATH ordering in d35fd68; mainf87199d21 now contains the same script
+change and merges as27104012b with an identical tree. Retain root's test additions:
+stock-machine suite8/0, ShellCheck0.12 clean. These local changes are not pushed
+while47193513601 is active.
