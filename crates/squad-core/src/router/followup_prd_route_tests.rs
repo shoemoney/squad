@@ -414,7 +414,10 @@ fn direct_prd_entry_routes_case(human_review: bool) {
                     )
                     .unwrap()
                     .result;
-                let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote
+                let RequestResult::Internal(InternalResult::FollowupQuote {
+                    estimate,
+                    approval: Some(_),
+                }) = quote
                 else {
                     panic!("checked submission must quote: {quote:?}")
                 };
@@ -668,7 +671,11 @@ fn free_budget_recovery_case(tiny_unused_seat: bool) {
             )
             .unwrap()
             .result;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(_),
+        }) = quote
+        else {
             panic!("enabled row {index} must quote: {quote:?}")
         };
         assert!(estimate.reserved_usd >= 0.);
@@ -686,7 +693,11 @@ fn free_budget_recovery_case(tiny_unused_seat: bool) {
         )
         .unwrap()
         .result;
-    let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+    let RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate,
+        approval: Some(_),
+    }) = quote
+    else {
         panic!("free source quote failed: {quote:?}")
     };
     assert_eq!(estimate.reserved_usd, 0.);
@@ -870,7 +881,11 @@ fn paid_prd_budget_recovery_checks_cheaper_room_spares_when_current_roster_has_t
             )
             .unwrap()
             .result;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(_),
+        }) = quote
+        else {
             panic!("enabled row {index} must quote: {quote:?}")
         };
         assert!(estimate.reserved_usd > 0. && estimate.reserved_usd <= estimate.remaining_usd);
@@ -1057,7 +1072,11 @@ fn context_recovery_prefers_larger_same_price_room_members_before_staging_alone(
             )
             .unwrap()
             .result;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(_),
+        }) = quote
+        else {
             panic!("checked contender must quote: {quote:?}")
         };
         assert!(estimate.reserved_usd <= estimate.remaining_usd);

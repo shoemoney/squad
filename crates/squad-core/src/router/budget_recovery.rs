@@ -13,7 +13,7 @@ impl Router {
             )?
             .result
         {
-            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => Ok(estimate),
+            RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) => Ok(estimate),
             RequestResult::Rejected { error, .. } => Err(StoreError::Refusal(Box::new(error))),
             _ => Err(StoreError::Unavailable),
         }

@@ -505,6 +505,57 @@ async fn run_with_recovery_class(
     paid_class: Option<squad_tui::wizard::PaidPriceClass>,
     judge_recovery: Option<&[String]>,
 ) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_task(
+        options,
+        environment,
+        existing,
+        reuse_session,
+        minimum_context,
+        prd_free_recovery,
+        excluded_patch_models,
+        paid_class,
+        judge_recovery,
+        "Patch",
+    )
+    .await
+}
+
+/// Recheck physical bindings for a failed member stage without altering readiness facts.
+pub async fn run_member_model_recovery(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: &SquadConfig,
+    excluded: &[String],
+    task: &str,
+) -> Result<Option<SavedSetup>, String> {
+    run_with_recovery_task(
+        options,
+        environment,
+        Some(existing),
+        true,
+        None,
+        false,
+        excluded,
+        None,
+        None,
+        task,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn run_with_recovery_task(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+    reuse_session: bool,
+    minimum_context: Option<u64>,
+    prd_free_recovery: bool,
+    excluded_patch_models: &[String],
+    paid_class: Option<squad_tui::wizard::PaidPriceClass>,
+    judge_recovery: Option<&[String]>,
+    member_recovery_task: &str,
+) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
     let result = run_inner(
         options,
@@ -516,6 +567,7 @@ async fn run_with_recovery_class(
         excluded_patch_models,
         paid_class,
         judge_recovery,
+        member_recovery_task,
     )
     .await;
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
@@ -534,6 +586,7 @@ async fn run_inner(
     excluded_patch_models: &[String],
     paid_class: Option<squad_tui::wizard::PaidPriceClass>,
     judge_recovery: Option<&[String]>,
+    member_recovery_task: &str,
 ) -> Result<Option<SavedSetup>, String> {
     if let Some(config) = existing {
         crate::sessions::remember_config(config).map_err(|error| error.message)?;
@@ -1131,7 +1184,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             .map(|candidate| candidate.model_id.clone());
         restore_picker_selection(&mut picker, existing);
         picker.apply_proven(catalog.proven.clone());
-        apply_patch_recovery_selection(&mut picker, excluded_patch_models);
+        apply_member_recovery_selection(&mut picker, excluded_patch_models, member_recovery_task);
         if picker.nothing_works() {
             picker.selected = 0;
         }
@@ -1430,7 +1483,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     KeyCode::Char('1'|'2'|'3') if picker.paid_scanned()=> {
                         let class=match event.code {KeyCode::Char('1')=>squad_tui::wizard::PaidPriceClass::Cheap,KeyCode::Char('3')=>squad_tui::wizard::PaidPriceClass::Premium,_=>squad_tui::wizard::PaidPriceClass::Mid};
                         picker.apply_paid_price_class(class);
-                        apply_patch_recovery_selection(&mut picker,excluded_patch_models);
+                        apply_member_recovery_selection(&mut picker,excluded_patch_models,member_recovery_task);
                     },
                     bindings::EXPERT=>{picker.toggle_expert();},
                     bindings::QUIT_LETTER=>{if reuse_session {return Ok(None);} validated= !free_only; continue 'setup;},
@@ -1442,7 +1495,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     bindings::ENTER if picker.valid()=>{
                         if !excluded_patch_models.is_empty() && !fresh_patch_selection(&picker,excluded_patch_models) {
-                            picker.message="Failed Patch bindings cannot be saved as replacements. Space unticks them; choose fresh ready models, r rescan, or Esc return with saved evidence.".into();
+                            picker.message=format!("Failed {member_recovery_task} bindings cannot be saved as replacements. Space unticks them; choose fresh ready models, r rescan, or Esc return with saved evidence.");
                             continue;
                         }
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
@@ -1904,7 +1957,11 @@ fn fresh_patch_selection(picker: &Picker, excluded: &[String]) -> bool {
     any
 }
 
+#[cfg(test)]
 fn apply_patch_recovery_selection(picker: &mut Picker, excluded: &[String]) {
+    apply_member_recovery_selection(picker, excluded, "Patch");
+}
+fn apply_member_recovery_selection(picker: &mut Picker, excluded: &[String], task: &str) {
     if excluded.is_empty() {
         return;
     }
@@ -1967,10 +2024,12 @@ fn apply_patch_recovery_selection(picker: &mut Picker, excluded: &[String]) {
     }
     let class = preferred.map(|free| if free { "free" } else { "paid" });
     picker.message = if count == 0 {
-        "These bindings already failed this Patch. No untried ready model is available. r rescans; Space reviews another selection; Esc returns with the saved plan and findings.".into()
+        format!(
+            "These bindings already failed this {task}. No untried ready model is available. r rescans; Space reviews another selection; Esc returns with the saved plan and findings."
+        )
     } else if preserve {
         format!(
-            "{count} fresh {} Patch replacements selected; failed bindings are unticked. Enter saves; Space changes a tick; r rescans; Esc returns with saved evidence.",
+            "{count} fresh {} {task} replacements selected; failed bindings are unticked. Enter saves; Space changes a tick; r rescans; Esc returns with saved evidence.",
             class.expect("preserved class")
         )
     } else {

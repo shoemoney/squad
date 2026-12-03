@@ -201,6 +201,54 @@ pub(crate) fn terminal(
                 .ok_or(StoreError::Unavailable)?
                 .into();
     }
+    if matches!(work.target, Target::Member(_))
+        && work.kind.new_mode_kind().is_some()
+        && (failure.provider_status.is_some()
+            || matches!(
+                failure.code,
+                ErrorCode::PROVIDER_TIMEOUT
+                    | ErrorCode::RATE_LIMITED
+                    | ErrorCode::PROVIDER_ERROR
+                    | ErrorCode::PROVIDER_NETWORK_ERROR
+                    | ErrorCode::CONTEXT_TOO_LARGE
+                    | ErrorCode::MODE_INVALID_OUTPUT
+                    | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
+                    | ErrorCode::JUDGE_INVALID_VERDICT
+            ))
+    {
+        let model = meta["binding"]["model"]
+            .as_str()
+            .ok_or(StoreError::Unavailable)?;
+        let recovery = failure.recovery.get_or_insert_with(|| RecoveryDecision {
+            options: vec![
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "m".into(),
+                    label: "Choose different models".into(),
+                    selected: true,
+                    action: RecoveryAction::Models,
+                    draft: None,
+                },
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "q".into(),
+                    label: "Keep the saved work and return".into(),
+                    selected: false,
+                    action: RecoveryAction::Cancel,
+                    draft: None,
+                },
+            ],
+            details: serde_json::json!({}),
+        });
+        if !recovery.details.is_object() {
+            let previous = std::mem::replace(&mut recovery.details, serde_json::json!({}));
+            if !previous.is_null() {
+                recovery.details["previousDetails"] = previous;
+            }
+        }
+        recovery.details["failedModel"] = model.into();
+        recovery.details["failedStage"] = serde_json::to_value(&work.kind)?;
+    }
     let seq = group.push(
         tx,
         envelope(

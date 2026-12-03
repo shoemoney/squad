@@ -336,11 +336,27 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                                 app.now_what.lineage = Some((prior, action));
                             }
                             app.remember_prd_source(&source);
-                            let request = Request::FollowupStart {
-                                request_id: EventId::new(),
-                                source,
+                            let request_id = EventId::new();
+                            let authority = recovery.details["stageQuoteApprovals"]
+                                .get(&option.key)
+                                .cloned()
+                                .and_then(|value| {
+                                    serde_json::from_value::<FollowupQuoteAuthority>(value).ok()
+                                });
+                            let request = if let Some(authority) = authority {
+                                Request::FollowupApprove {
+                                    request_id,
+                                    quote_request_id: authority.quote_request_id,
+                                    fingerprint: authority.fingerprint,
+                                    source,
+                                }
+                            } else {
+                                Request::FollowupStart { request_id, source }
                             };
-                            if let Request::FollowupStart { request_id, source } = &request
+                            if let Request::FollowupStart { request_id, source }
+                            | Request::FollowupApprove {
+                                request_id, source, ..
+                            } = &request
                                 && matches!(
                                     source.mode,
                                     squad_protocol::FollowupMode::Patch

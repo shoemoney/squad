@@ -1,0 +1,562 @@
+//! A quoted stage has one explicit human approval, bound to its frozen contract.
+use super::*;
+use rusqlite::{OptionalExtension, Transaction};
+use squad_store::commit::CommitGroup;
+use std::collections::VecDeque;
+
+#[derive(Clone)]
+pub(super) struct Context {
+    source: SavedFollowup,
+    material: String,
+    execution: String,
+}
+#[derive(Clone)]
+pub(super) struct Receipt {
+    context: Context,
+    plan: String,
+    ceiling: i64,
+    calls: u32,
+    expires: DateTime,
+}
+pub(super) struct Approval {
+    pub receipt: Option<Receipt>,
+    pub fingerprint: String,
+}
+
+#[derive(Default)]
+pub(super) struct Receipts(VecDeque<(EventId, Receipt)>);
+impl Receipts {
+    pub fn insert(&mut self, id: EventId, receipt: Receipt) {
+        self.0
+            .retain(|(key, prior)| *key != id && prior.expires > chrono::Utc::now());
+        while self.0.len() >= 256 {
+            self.0.pop_front();
+        }
+        self.0.push_back((id, receipt));
+    }
+    pub fn attach_recovery(&self, error: &mut ErrorPayload) -> Result<()> {
+        let Some(recovery) = &mut error.recovery else {
+            return Ok(());
+        };
+        let mut approvals = serde_json::Map::new();
+        for option in &recovery.options {
+            if option.action != RecoveryAction::Submit {
+                continue;
+            }
+            let Some(source) = option
+                .draft
+                .as_deref()
+                .and_then(|draft| serde_json::from_str::<SavedFollowup>(draft).ok())
+            else {
+                continue;
+            };
+            if let Some((id, receipt)) = self.0.iter().rev().find(|(_, receipt)| {
+                receipt.expires > chrono::Utc::now() && receipt.context.source == source
+            }) {
+                approvals.insert(
+                    option.key.clone(),
+                    serde_json::to_value(FollowupQuoteAuthority {
+                        quote_request_id: *id,
+                        fingerprint: receipt.fingerprint()?,
+                    })?,
+                );
+            }
+        }
+        if !approvals.is_empty() {
+            recovery.details["stageQuoteApprovals"] = approvals.into();
+        }
+        Ok(())
+    }
+    pub fn take(&mut self, id: EventId) -> Option<Receipt> {
+        let index = self.0.iter().position(|(key, _)| *key == id)?;
+        let (_, receipt) = self.0.remove(index)?;
+        (receipt.expires > chrono::Utc::now()).then_some(receipt)
+    }
+}
+
+pub(super) fn supported(resolved: &followups::Resolved) -> bool {
+    resolved.grill.is_some()
+        || resolved.parsed.as_ref().is_some_and(|parsed| {
+            new_mode_parsed_kind(parsed).is_some()
+                || matches!(parsed, ParsedInput::Tournament { .. })
+        })
+}
+
+pub(super) fn context(
+    db: &rusqlite::Connection,
+    source: SavedFollowup,
+    resolved: &followups::Resolved,
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    config: Option<&SquadConfig>,
+) -> Result<Context> {
+    let mut grill = serde_json::to_value(&resolved.grill)?;
+    if let Some(grill) = grill.as_object_mut() {
+        grill.remove("contestId");
+    }
+    let material = squad_store::commit::digest(
+        &serde_json::json!({"parsed":resolved.parsed,"grill":grill,"entryTokens":resolved.input.tournament_entry_tokens}),
+    )?;
+    let mut catalog = BTreeMap::new();
+    for binding in bindings.values() {
+        let row: Option<(i64, Option<i64>, String, String)> = db.query_row("SELECT context_length,max_output,pricing_json,supported_params_json FROM catalog WHERE slug=?",[binding.model.as_str()],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?))).optional()?;
+        let metadata = if let Some(row) = row {
+            serde_json::json!({"context":row.0,"maxOutput":row.1,"prices":serde_json::from_str::<serde_json::Value>(&row.2)?,"supported":serde_json::from_str::<serde_json::Value>(&row.3)?})
+        } else {
+            serde_json::Value::Null
+        };
+        catalog.insert(binding.model.to_string(), metadata);
+    }
+    let pack = crate::prompts::PromptPack::from_override_dir(
+        config.and_then(|config| config.prompts.directory.as_deref()),
+    )
+    .map_err(|_| StoreError::Unavailable)?;
+    let settings = config.map(|config|serde_json::json!({"user":config.user.name,"personas":config.agents.iter().map(|agent|(agent.nick.as_str(),&agent.persona,agent.reasoning_effort)).collect::<Vec<_>>(),"limits":[config.prompts.limits.room_words,config.prompts.limits.turn_words,config.prompts.limits.final_turn_words,config.prompts.limits.plan_words]}));
+    let execution = squad_store::commit::digest(&(bindings, catalog, pack, settings))?;
+    Ok(Context {
+        source,
+        material,
+        execution,
+    })
+}
+
+pub(super) fn freeze_context(
+    db: &rusqlite::Connection,
+    mut context: Context,
+    plan: &ContestPreflight,
+) -> Result<Context> {
+    let mut frozen = match plan.kind {
+        ContestKind::BassAckwardsPrd => {
+            serde_json::to_value(squad_store::bass_ackwards_prd::get::<
+                squad_protocol::bass_ackwards_prd::BassAckwardsPrdSetup,
+            >(db, plan.contest_id, "setup")?)?
+        }
+        ContestKind::Forge => {
+            serde_json::to_value(squad_store::forge::setup(db, plan.contest_id)?)?
+        }
+        ContestKind::Tournament => {
+            let raw:Option<String>=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.member_prompts'",[plan.contest_id.to_string()],|row|row.get(0)).optional()?;
+            raw.map(|raw| serde_json::from_str::<serde_json::Value>(&raw))
+                .transpose()?
+                .unwrap_or_default()
+        }
+        _ => serde_json::Value::Null,
+    };
+    if let Some(object) = frozen.as_object_mut() {
+        object.remove("contestId");
+        if plan.kind == ContestKind::BassAckwardsPrd {
+            object.remove("rotation");
+        }
+    }
+    normalize_allocations(&mut frozen, plan);
+    // PRD may select a different affordable retained-merge judge during
+    // preparation. Freeze that actual choice, not merely the outer room map.
+    context.execution = squad_store::commit::digest(&(context.execution, frozen))?;
+    Ok(context)
+}
+
+fn normalize_allocations(value: &mut serde_json::Value, plan: &ContestPreflight) {
+    match value {
+        serde_json::Value::String(value) => {
+            *value = value
+                .replace(&plan.contest_id.to_string(), "<contest allocation>")
+                .replace(&plan.plan_id.to_string(), "<plan allocation>")
+        }
+        serde_json::Value::Array(values) => {
+            for value in values {
+                normalize_allocations(value, plan);
+            }
+        }
+        serde_json::Value::Object(values) => {
+            for value in values.values_mut() {
+                normalize_allocations(value, plan);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn plan_digest(plan: &ContestPreflight) -> Result<String> {
+    let mut settings = plan.settings.clone();
+    if let Some(settings) = settings.as_object_mut() {
+        // Available balance is rechecked at admission. It does not change an
+        // already approved hard ceiling when that same ceiling still fits.
+        settings.remove("admissionMaxMicros");
+        settings.remove("approvalReviewReason");
+        settings.remove("guidedChain");
+        if let Some(setup) = settings
+            .get_mut("setup")
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            setup.remove("contestId");
+        }
+    }
+    normalize_allocations(&mut settings, plan);
+    squad_store::commit::digest(&(plan.kind, &plan.participants, settings))
+}
+impl Receipt {
+    pub fn fingerprint(&self) -> Result<String> {
+        squad_store::commit::digest(&(
+            &self.context.source,
+            &self.context.material,
+            &self.context.execution,
+            &self.plan,
+            self.ceiling,
+            self.calls,
+            self.expires,
+        ))
+    }
+    pub fn new(context: Context, plan: &ContestPreflight) -> Result<Self> {
+        Ok(Self {
+            context,
+            plan: plan_digest(plan)?,
+            ceiling: squad_store::accounting::reported_micros(plan.estimate.reserved_usd)
+                .map_err(|_| StoreError::Unavailable)?,
+            calls: plan.estimate.model_calls,
+            expires: plan.expires_at,
+        })
+    }
+    fn changed(&self, context: &Context, plan: &ContestPreflight) -> Result<Option<&'static str>> {
+        Ok(
+            if self.context.source != context.source || self.context.material != context.material {
+                Some("The saved material or stage options changed after the first quote.")
+            } else if self.context.execution != context.execution {
+                Some(
+                    "The physical models, context/output limits, prices or prompt settings changed after the first quote.",
+                )
+            } else if self.plan != plan_digest(plan)? {
+                Some(
+                    "The frozen per-attempt caps, output budget or planner settings changed after the first quote.",
+                )
+            } else if self.ceiling
+                != squad_store::accounting::reported_micros(plan.estimate.reserved_usd)
+                    .map_err(|_| StoreError::Unavailable)?
+                || self.calls != plan.estimate.model_calls
+            {
+                Some("The bounded maximum or number of calls changed after the first quote.")
+            } else {
+                None
+            },
+        )
+    }
+}
+
+pub(super) fn quote(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    resolved: followups::Resolved,
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    config: Option<&SquadConfig>,
+) -> Result<ContestPreflight> {
+    let result = if let Some(setup) = resolved.grill {
+        grill::prepare(
+            tx,
+            group,
+            id,
+            resolved.input,
+            setup,
+            bindings,
+            i64::MAX,
+            -1.0,
+            false,
+            config.ok_or(StoreError::Unavailable)?,
+            false,
+        )?
+    } else {
+        let parsed = resolved.parsed.ok_or(StoreError::Unavailable)?;
+        if let Some(kind) = new_mode_parsed_kind(&parsed) {
+            new_mode_prepare(
+                kind,
+                tx,
+                group,
+                id,
+                &resolved.input,
+                &parsed,
+                &NewModeAdmission {
+                    bindings,
+                    config,
+                    daily_max: i64::MAX,
+                    confirmation_threshold: -1.0,
+                    preconfirmed: false,
+                },
+            )?
+        } else if let ParsedInput::Tournament {
+            input,
+            entrants,
+            prompt,
+        } = &parsed
+        {
+            tournaments::prepare(
+                tx,
+                group,
+                id,
+                resolved.input,
+                input,
+                entrants,
+                prompt,
+                bindings,
+                i64::MAX,
+                -1.0,
+                config,
+                false,
+                true,
+            )?
+        } else {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_COMMAND,
+                "This action needs its own checked admission review; no authoritative stage quote is available.",
+            ));
+        }
+    };
+    match result {
+        RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(plan),
+            ..
+        } => Ok(plan),
+        RequestResult::Rejected { error, .. } => Err(StoreError::Refusal(Box::new(error))),
+        _ => Err(StoreError::Unavailable),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn finish(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    result: RequestResult,
+    context: Option<&Context>,
+    approval: &Option<Approval>,
+    saved_followup: bool,
+    max: i64,
+) -> Result<RequestResult> {
+    if approval.is_none() && !saved_followup {
+        return Ok(result);
+    }
+    let RequestResult::PendingConfirmation {
+        request_id,
+        preflight: PendingPreflight::Contest(mut plan),
+        cursor,
+    } = result
+    else {
+        return Ok(result);
+    };
+    let frozen_context = context
+        .map(|context| freeze_context(tx, context.clone(), &plan))
+        .transpose()?;
+    let reason = if let Some(approval) = approval {
+        if let (Some(receipt), Some(context)) = (approval.receipt.as_ref(), frozen_context.as_ref())
+        {
+            if receipt.fingerprint()? != approval.fingerprint {
+                Some("The approval fingerprint does not match the authoritative quote.")
+            } else {
+                receipt.changed(context, &plan)?
+            }
+        } else {
+            Some(
+                "The prior authoritative quote is missing or expired, for example after a restart.",
+            )
+        }
+    } else {
+        Some("No earlier authoritative bounded quote approval was supplied for this stage.")
+    };
+    if reason.is_none() {
+        return match plan.kind {
+            ContestKind::Tournament => {
+                tournaments::resolve(tx, group, id, plan.contest_id, plan.plan_id, false, max)
+            }
+            ContestKind::Grill => {
+                grill::resolve(tx, group, id, plan.contest_id, plan.plan_id, false, max)
+            }
+            _ => preflight::resolve(tx, group, id, plan.contest_id, plan.plan_id, false),
+        };
+    }
+    let reason = format!(
+        "{} Review this current frozen plan; Enter confirms, Esc cancels.",
+        reason.unwrap()
+    );
+    let warning = plan
+        .warning
+        .as_ref()
+        .map_or_else(|| reason.clone(), |warning| format!("{warning} {reason}"));
+    plan.warning = Some(Text::diagnostic(warning));
+    plan.settings["approvalReviewReason"] = serde_json::json!(reason);
+    let raw: String = tx.query_row(
+        "SELECT plan_json FROM contests WHERE contest_id=?",
+        [plan.contest_id.to_string()],
+        |row| row.get(0),
+    )?;
+    let mut frozen: serde_json::Value = serde_json::from_str(&raw)?;
+    let target = if frozen.get("base").is_some() {
+        &mut frozen["base"]
+    } else {
+        &mut frozen
+    };
+    target["warning"] = serde_json::to_value(&plan.warning)?;
+    target["settings"]["approvalReviewReason"] = plan.settings["approvalReviewReason"].clone();
+    tx.execute(
+        "UPDATE contests SET plan_json=? WHERE contest_id=? AND plan_id=?",
+        params![
+            frozen.to_string(),
+            plan.contest_id.to_string(),
+            plan.plan_id.to_string()
+        ],
+    )?;
+    Ok(RequestResult::PendingConfirmation {
+        request_id,
+        preflight: PendingPreflight::Contest(plan),
+        cursor,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn source() -> SavedFollowup {
+        SavedFollowup {
+            mode: FollowupMode::NegativeNancy,
+            question: EventId::new(),
+            plan: Some(EventId::new()),
+            final_entries: vec![],
+            findings: vec![],
+            participants: vec![
+                "member0".parse().unwrap(),
+                "member1".parse().unwrap(),
+                "member2".parse().unwrap(),
+            ],
+            leader: Some("member0".parse().unwrap()),
+            summary: false,
+            prd_staged: false,
+            prd_free_roster: false,
+        }
+    }
+    fn plan() -> ContestPreflight {
+        ContestPreflight {
+            contest_id: ContestId::new(),
+            kind: ContestKind::NegativeNancy,
+            plan_id: PlanId::new(),
+            expires_at: chrono::Utc::now() + chrono::Duration::minutes(5),
+            estimate: DebateEstimate {
+                estimated_usd: 4.68,
+                reserved_usd: 10.38,
+                remaining_usd: 18.84,
+                model_calls: 31,
+            },
+            participants: source().participants,
+            confirmation_required: true,
+            warning: None,
+            settings: serde_json::json!({"attemptShares":{"attack":100000},"stepInputBounds":{"attack":12000},"outputTokens":2048,"planWords":1200,"prompts":{"attack":"frozen prompt"},"admissionMaxMicros":20000000}),
+        }
+    }
+    #[test]
+    fn approval_contract_rejects_changed_source_material_models_cap_shape_and_output_quality() {
+        let original = Context {
+            source: source(),
+            material: "material-v1".into(),
+            execution: "physical-models-and-current-catalog-v1".into(),
+        };
+        let original_plan = plan();
+        let receipt = Receipt::new(original.clone(), &original_plan).unwrap();
+        assert!(
+            receipt
+                .changed(&original, &original_plan)
+                .unwrap()
+                .is_none()
+        );
+        let mut material = original.clone();
+        material.material = "same-size-different-material".into();
+        assert!(
+            receipt
+                .changed(&material, &original_plan)
+                .unwrap()
+                .unwrap()
+                .contains("material")
+        );
+        let mut models = original.clone();
+        models.execution = "another-physical-judge-or-context-limit".into();
+        assert!(
+            receipt
+                .changed(&models, &original_plan)
+                .unwrap()
+                .unwrap()
+                .contains("physical models")
+        );
+        let mut source = original.clone();
+        source.source.summary = true;
+        assert!(receipt.changed(&source, &original_plan).unwrap().is_some());
+        for (key, value) in [
+            ("remainingBudgetCapMicros", serde_json::json!(10380000)),
+            ("outputTokens", serde_json::json!(1024)),
+            ("planWords", serde_json::json!(600)),
+            ("attemptShares", serde_json::json!({"attack":50000})),
+            ("stepInputBounds", serde_json::json!({"attack":24000})),
+        ] {
+            let mut changed = original_plan.clone();
+            changed.settings[key] = value;
+            assert!(
+                receipt.changed(&original, &changed).unwrap().is_some(),
+                "{key}: same price alone cannot approve changed caps/quality/context"
+            );
+        }
+        let mut changed = original_plan.clone();
+        changed.estimate.reserved_usd = 10.39;
+        assert!(receipt.changed(&original, &changed).unwrap().is_some());
+        let mut changed = original_plan.clone();
+        changed.estimate.model_calls += 1;
+        assert!(receipt.changed(&original, &changed).unwrap().is_some());
+        let mut balance = original_plan.clone();
+        balance.estimate.remaining_usd = 17.0;
+        balance.settings["admissionMaxMicros"] = serde_json::json!(19000000);
+        assert!(
+            receipt.changed(&original, &balance).unwrap().is_none(),
+            "an unchanged bound may remain approved when current admission still covers it"
+        );
+    }
+    #[test]
+    fn quote_capability_is_exact_one_use_expiring_and_not_durable() {
+        let context = Context {
+            source: source(),
+            material: "material".into(),
+            execution: "execution".into(),
+        };
+        let mut receipts = Receipts::default();
+        let quote = EventId::new();
+        let receipt = Receipt::new(context.clone(), &plan()).unwrap();
+        let fingerprint = receipt.fingerprint().unwrap();
+        receipts.insert(quote, receipt);
+        assert!(receipts.take(EventId::new()).is_none());
+        assert_eq!(
+            receipts.take(quote).unwrap().fingerprint().unwrap(),
+            fingerprint
+        );
+        assert!(receipts.take(quote).is_none());
+        let mut expired = plan();
+        expired.expires_at = chrono::Utc::now() - chrono::Duration::seconds(1);
+        receipts.insert(quote, Receipt::new(context, &expired).unwrap());
+        assert!(receipts.take(quote).is_none());
+        assert!(
+            Receipts::default().take(quote).is_none(),
+            "a reopened router needs a visible checked review, never a replayed approval"
+        );
+    }
+    #[test]
+    fn material_and_physical_context_digest_reads_real_catalog_and_current_prompt_pack() {
+        let store = Store::open(":memory:").unwrap();
+        store.call(|db| {
+            for model in ["fixture/old","fixture/new"] { db.execute("INSERT INTO catalog VALUES (?,128000,8192,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]',?)",params![model,chrono::Utc::now().to_rfc3339()])?; }
+            let source=source();
+            let mut resolved=followups::Resolved {patch_validation:None,input:UserMessageInput {message_id:MessageId::new(),text:Text::new("synthetic source").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},parsed:None,grill:Some(GrillSetup {contest_id:ContestId::new(),leader:source.participants[0].clone(),grillers:source.participants[1..].to_vec(),source_message_id:MessageId::new(),initial_plan:"old material".into(),focus:"capacity".into(),total_rounds:1})};
+            let mut bindings=BTreeMap::from([("judge".into(),ExecutorBinding {model:Text::new("fixture/old").unwrap(),effort:ReasoningEffort::Low})]);
+            let first=context(db,source.clone(),&resolved,&bindings,None)?;
+            resolved.grill.as_mut().unwrap().contest_id=ContestId::new();
+            assert_eq!(context(db,source.clone(),&resolved,&bindings,None)?.material,first.material,"allocated attempt IDs do not change admitted material");
+            resolved.grill.as_mut().unwrap().initial_plan="new material".into();
+            assert_ne!(context(db,source.clone(),&resolved,&bindings,None)?.material,first.material);
+            bindings.get_mut("judge").unwrap().model=Text::new("fixture/new").unwrap();
+            let changed=context(db,source.clone(),&resolved,&bindings,None)?;
+            assert_ne!(changed.execution,first.execution,"physical model changes must change the authority fingerprint");
+            db.execute("UPDATE catalog SET max_output=4096 WHERE slug='fixture/new'",[])?;
+            assert_ne!(context(db,source,&resolved,&bindings,None)?.execution,changed.execution,"context/output changes must invalidate prior approval even when prices stay identical");
+            Ok(())
+        }).unwrap();
+    }
+}

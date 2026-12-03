@@ -1905,6 +1905,22 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         .unwrap();
     let root = tempfile::tempdir().unwrap();
     let mut env = environment(&server.base_url);
+    // Credential-free discovery must use the same loopback inventory as the provider.
+    // Without these explicit local URLs, catalog=off only has bundled public IDs.
+    let models_url = format!("{}/models", server.base_url.trim_end_matches('/'));
+    let hints_url = server
+        .base_url
+        .trim_end_matches('/')
+        .trim_end_matches("/api/v1")
+        .to_owned()
+        + "/fixture/catalog-hints";
+    env.iter_mut()
+        .find(|(key, _)| *key == "SQUAD_CATALOG")
+        .unwrap()
+        .1 = "on";
+    env.push(("SQUAD_TEST_CATALOG_MODELS_URL", models_url.as_str()));
+    env.push(("SQUAD_TEST_CATALOG_HINTS_URL", hints_url.as_str()));
+
     env.iter_mut()
         .find(|(key, _)| *key == "SQUAD_DAILY_MAX_USD")
         .unwrap()
@@ -1927,6 +1943,24 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
     pty.wait_for("captured-demo saved tournament", |s| {
         s.contains("Congratulations!") && s.contains("Now what?") && s.contains("Saved to")
     });
+    {
+        let db =
+            rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap();
+        let initial: Vec<String> = db
+            .prepare("SELECT resolved_slug FROM models WHERE role='member' ORDER BY roster_order")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            initial,
+            (0..3)
+                .map(|i| format!("fixture/member{i}"))
+                .collect::<Vec<_>>(),
+            "discovery may offer fresh members for recovery but cannot alter the captured initial three"
+        );
+    }
     pty.send(b"\r");
     pty.wait_for("captured-demo attack quote", |s| {
         s.contains("Run this step")

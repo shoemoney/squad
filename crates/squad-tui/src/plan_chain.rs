@@ -535,12 +535,23 @@ impl App {
     pub fn restore_plan_chain_intent(&mut self) {
         let message_id = match self.now_what.pending_request.as_ref() {
             Some(Request::FreshMessage { input, .. }) => input.message_id,
-            Some(Request::FollowupStart { request_id, .. }) => {
-                request_id.to_string().parse().expect("same UUID")
-            }
+            Some(
+                Request::FollowupStart { request_id, .. }
+                | Request::FollowupApprove { request_id, .. },
+            ) => request_id.to_string().parse().expect("same UUID"),
             _ => return,
         };
         let request_id: EventId = message_id.to_string().parse().expect("same UUID");
+        if self
+            .session
+            .snapshot
+            .preflights
+            .iter()
+            .any(|plan| self.restored_followup_review_matches(plan))
+        {
+            self.recovery_review = true;
+            return;
+        }
         if self.session.snapshot.events.iter().any(|e| {
             matches!(&e.content, EnvelopePayload::UserMessage(m) if m.input.message_id == message_id)
                 || e.base.correlation_id == request_id && matches!(&e.content,

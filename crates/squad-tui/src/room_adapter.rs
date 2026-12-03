@@ -250,7 +250,9 @@ pub struct RoomDraft {
     pub prd_judge_repair: Option<Vec<String>>,
     pub accepted_explicit_prd_judge: bool,
     pub paid_price_class: Option<crate::wizard::PaidPriceClass>,
+    /// Legacy field name retained for Patch compatibility; carries shared failed-member bindings.
     pub exhausted_patch_models: Vec<String>,
+    pub member_recovery_task: Option<String>,
     pub minimum_model_context: Option<u64>,
     pub recovery_review: bool,
     pub repair_brief: Option<String>,
@@ -271,23 +273,52 @@ impl RoomDraft {
             prd_judge_repair: app.prd_judge_repair.clone(),
             accepted_explicit_prd_judge: false,
             paid_price_class: app.guided_chain_price_class,
-            exhausted_patch_models: app
-                .now_what
-                .result
-                .as_ref()
-                .filter(|result| {
-                    app.recovery_review && result.action == Some(crate::now_what::Action::Patch)
-                })
-                .and_then(|result| {
-                    crate::followup_sources::source(
-                        result,
-                        crate::now_what::Action::Patch,
-                        &app.session.snapshot.context,
-                    )
-                    .ok()
-                })
-                .map(|source| app.failed_patch_bindings(&source).into_iter().collect())
-                .unwrap_or_default(),
+            exhausted_patch_models: if app.recovery_review
+                && app.now_what.result.as_ref().is_some_and(|result| {
+                    result.kind == ContestKind::BlowItUp
+                        && result.status == crate::session::LifecycleStatus::Failed
+                        && matches!(
+                            result.action,
+                            None | Some(
+                                crate::now_what::Action::BlowUp | crate::now_what::Action::Rematch
+                            )
+                        )
+                }) {
+                app.now_what
+                    .result
+                    .as_ref()
+                    .map(|result| app.failed_attack_bindings(result.id).into_iter().collect())
+                    .unwrap_or_default()
+            } else {
+                app.now_what
+                    .result
+                    .as_ref()
+                    .filter(|result| {
+                        app.recovery_review && result.action == Some(crate::now_what::Action::Patch)
+                    })
+                    .and_then(|result| {
+                        crate::followup_sources::source(
+                            result,
+                            crate::now_what::Action::Patch,
+                            &app.session.snapshot.context,
+                        )
+                        .ok()
+                    })
+                    .map(|source| app.failed_patch_bindings(&source).into_iter().collect())
+                    .unwrap_or_default()
+            },
+            member_recovery_task: (app.recovery_review
+                && app.now_what.result.as_ref().is_some_and(|result| {
+                    result.kind == ContestKind::BlowItUp
+                        && result.status == crate::session::LifecycleStatus::Failed
+                        && matches!(
+                            result.action,
+                            None | Some(
+                                crate::now_what::Action::BlowUp | crate::now_what::Action::Rematch
+                            )
+                        )
+                }))
+            .then(|| "attack".to_owned()),
             minimum_model_context: app.recovery_min_context,
             recovery_review: app.recovery_review,
             editing_repair: false,

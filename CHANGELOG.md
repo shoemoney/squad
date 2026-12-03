@@ -23,6 +23,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Consume one exact checked stage approval across admission, explain changed-plan reviews, retire resolved confirmation overlays, and keep superseded refusals from offering obsolete retries.
+- Persist failed physical attacker bindings independently of usage records and exclude them from replacement selection while preserving truthful readiness checks.
+
 - Accept formatting-only evidence quotations through one source-span matcher while rejecting invented, paraphrased or incomplete replies; make attack retries change their input and retain usable partial findings.
 - Preserve successful PRD trees across judge repair and resume; try remaining eligible judges and save an explicitly disclosed local assembly when merge judges are exhausted.
 - Review the complete paid chain before its first stage, offer proven relative price presets, restore exact session seats, and support judge-only repair without writing isolated settings to a global file.

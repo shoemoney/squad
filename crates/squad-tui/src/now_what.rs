@@ -96,6 +96,13 @@ pub struct ResultPlan {
     pub error: Option<String>,
     pub can_save: bool,
 }
+#[derive(Clone)]
+pub(crate) struct QuotedStage {
+    pub request_id: EventId,
+    pub source: SavedFollowup,
+    pub authority: Option<FollowupQuoteAuthority>,
+}
+
 #[derive(Default)]
 pub struct NowWhat {
     pub failure_progress: crate::stage_failure_progress::FailureProgress,
@@ -115,6 +122,7 @@ pub struct NowWhat {
     pub pending_request: Option<Request>,
     pub confirmation: Option<Action>,
     pub quote_pending: bool,
+    pub(crate) quoted_stage: Option<QuotedStage>,
     pub saving: bool,
     pub reading: bool,
     pub read_scroll: usize,
@@ -655,7 +663,9 @@ impl App {
                 })
                 .or_else(|| {
                     self.now_what.pending_request.as_ref().and_then(|r| {
-                        if let Request::FollowupStart { source, .. } = r {
+                        if let Request::FollowupStart { source, .. }
+                        | Request::FollowupApprove { source, .. } = r
+                        {
                             Some(source.clone())
                         } else {
                             None
@@ -1845,6 +1855,82 @@ impl App {
             }
         }
     }
+    pub(crate) fn followup_review_matches(
+        &self,
+        request_id: EventId,
+        plan: &PendingPreflight,
+    ) -> bool {
+        let Some(
+            Request::FollowupStart {
+                request_id: pending,
+                source,
+            }
+            | Request::FollowupApprove {
+                request_id: pending,
+                source,
+                ..
+            },
+        ) = &self.now_what.pending_request
+        else {
+            return false;
+        };
+        if *pending != request_id {
+            return false;
+        }
+        let kind = match plan {
+            PendingPreflight::Debate(_) => ContestKind::Debate,
+            PendingPreflight::Contest(plan) => plan.kind,
+        };
+        let expected = match source.mode {
+            FollowupMode::BlowItUp => Some(ContestKind::BlowItUp),
+            FollowupMode::NegativeNancy => Some(ContestKind::NegativeNancy),
+            FollowupMode::Grill => Some(ContestKind::Grill),
+            FollowupMode::Forge => Some(ContestKind::Forge),
+            FollowupMode::Prd => Some(ContestKind::BassAckwardsPrd),
+            FollowupMode::TournamentRematch => Some(ContestKind::Tournament),
+            FollowupMode::DebateRematch => Some(ContestKind::Debate),
+            FollowupMode::RepeatOriginal => self.now_what.result.as_ref().map(|result| result.kind),
+            FollowupMode::Patch | FollowupMode::Ask => None,
+        };
+        expected == Some(kind)
+    }
+
+    pub(crate) fn restored_followup_review_matches(&self, plan: &PendingPreflight) -> bool {
+        let Some(request) = &self.now_what.pending_request else {
+            return false;
+        };
+        let request_id = squad_core::router::request_id(request);
+        if !self.followup_review_matches(request_id, plan) {
+            return false;
+        }
+        let plan_id = match plan {
+            PendingPreflight::Debate(plan) => plan.plan_id,
+            PendingPreflight::Contest(plan) => plan.plan_id,
+        };
+        let expected = serde_json::json!(plan_id);
+        self.session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .filter(|event| event.base.correlation_id == request_id)
+            .any(|event| {
+                serde_json::to_value(&event.content)
+                    .ok()
+                    .and_then(|value| {
+                        value.as_object().map(|object| {
+                            object.iter().any(|(kind, body)| {
+                                kind.ends_with(".preflight")
+                                    && (body.get("planId") == Some(&expected)
+                                        || body.get("base").and_then(|base| base.get("planId"))
+                                            == Some(&expected))
+                            })
+                        })
+                    })
+                    .unwrap_or(false)
+            })
+    }
+
     pub(crate) fn choose_now_what(&mut self, action: Action) {
         if self.now_what.chain_error.is_some() {
             self.recover_plan_chain(action);
@@ -1911,6 +1997,7 @@ impl App {
             self.now_what.overrides = None;
             self.now_what.confirmation = None;
             self.now_what.quote_pending = false;
+            self.now_what.quoted_stage = None;
             if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
                 self.pending = None;
             }
@@ -1953,7 +2040,9 @@ impl App {
         }
 
         if matches!(action, Action::Back | Action::Leave) {
+            self.now_what.quoted_stage = None;
             self.now_what.quote_pending = false;
+            self.now_what.quoted_stage = None;
             if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
                 self.pending = None;
             }
@@ -2101,6 +2190,7 @@ impl App {
             self.now_what.result.as_mut().unwrap().error = Some(message);
             self.now_what.confirmation = None;
             self.now_what.quote_pending = false;
+            self.now_what.quoted_stage = None;
             if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
                 self.pending = None;
             }
@@ -2137,9 +2227,11 @@ impl App {
             self.now_what.confirmation = Some(action);
             if (matches!(
                 action,
-                Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
+                Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge | Action::Grill
             ) || prd_action
-                || shorter_attack)
+                || shorter_attack
+                || action == Action::Rematch
+                    && result_supports_stage_quote(self.now_what.result.as_ref().unwrap()))
                 && let Some(result) = &self.now_what.result
                 && let Ok((source, _)) = self.followup_preview(result, action)
             {
@@ -2149,10 +2241,13 @@ impl App {
                         "Source not saved; this price check is read-only. Continue retries saving before any work starts. {error}"
                     ));
                 }
-                self.pending = Some(Request::FollowupQuote {
-                    request_id: EventId::new(),
-                    source,
+                let request_id = EventId::new();
+                self.now_what.quoted_stage = Some(QuotedStage {
+                    request_id,
+                    source: source.clone(),
+                    authority: None,
                 });
+                self.pending = Some(Request::FollowupQuote { request_id, source });
                 self.now_what.quote_pending = true;
             }
             self.now_what.menu = Some(Menu::new(
@@ -2307,9 +2402,24 @@ impl App {
                 source,
             }) {
             Ok(mut request) => {
-                if let Request::FollowupStart { source, .. } = &mut request {
+                if let Request::FollowupStart { source, .. }
+                | Request::FollowupApprove { source, .. } = &mut request
+                {
                     self.apply_followup_overrides(action, source);
                     self.remember_prd_source(source);
+                }
+                if let Request::FollowupStart { request_id, source } = &request
+                    && let Some(quoted) = self.now_what.quoted_stage.take()
+                    && quoted.source == *source
+                    && let Some(authority) = quoted.authority
+                    && authority.quote_request_id == quoted.request_id
+                {
+                    request = Request::FollowupApprove {
+                        request_id: *request_id,
+                        quote_request_id: authority.quote_request_id,
+                        fingerprint: authority.fingerprint,
+                        source: source.clone(),
+                    };
                 }
                 if let Request::FreshMessage {
                     input,
@@ -2321,7 +2431,10 @@ impl App {
                         input.message_id.to_string().parse().expect("same UUID"),
                     ));
                 }
-                if let Request::FollowupStart { request_id, source } = &request
+                if let Request::FollowupStart { request_id, source }
+                | Request::FollowupApprove {
+                    request_id, source, ..
+                } = &request
                     && matches!(source.mode, FollowupMode::Patch | FollowupMode::Ask)
                 {
                     self.now_what.pending_reply = Some((
@@ -2351,6 +2464,29 @@ impl App {
         }
     }
 }
+// Every native script with a direct frozen preflight, plus saved tournament
+// replay, can use an authoritative quote. Question-first collection is a new
+// stage; Patch/Ask are ordinary replies with no second contest preflight.
+fn result_supports_stage_quote(result: &ResultPlan) -> bool {
+    matches!(
+        result.kind,
+        ContestKind::Tune
+            | ContestKind::BassAckwardsPrd
+            | ContestKind::Forge
+            | ContestKind::Forecast
+            | ContestKind::Decide
+            | ContestKind::Negotiate
+            | ContestKind::BlowItUp
+            | ContestKind::NegativeNancy
+            | ContestKind::Readback
+            | ContestKind::Debugging
+            | ContestKind::Trace
+            | ContestKind::Rank
+            | ContestKind::Tournament
+            | ContestKind::Grill
+    )
+}
+
 /// Carry stored identities; the engine loads only the selected parts in fresh context.
 pub fn followup_request(
     result: &ResultPlan,

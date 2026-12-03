@@ -687,6 +687,19 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        if let RequestResult::Internal(InternalResult::FollowupQuote {
+            approval: Some(authority),
+            ..
+        }) = &result
+            && !self.now_what.quoted_stage.as_ref().is_some_and(|quoted| {
+                self.now_what.quote_pending && quoted.request_id == authority.quote_request_id
+            })
+        {
+            // A late/cancelled quote cannot acknowledge a newer request or
+            // resurrect its old price panel, even after PRD completion.
+            return;
+        }
+
         self.finish_guided_chain_change(&result);
         if self.retired_prd_result(&result) {
             return;
@@ -714,7 +727,7 @@ impl App {
         match result {
             RequestResult::Rejected { error, .. } => {
                 if matches!(&self.now_what.pending_request,
-                    Some(Request::FollowupStart { source, .. }) if source.mode == FollowupMode::Prd)
+                    Some(Request::FollowupStart { source, .. } | Request::FollowupApprove {source,..}) if source.mode == FollowupMode::Prd)
                 {
                     self.recovery_review = false;
                 }
@@ -780,21 +793,16 @@ impl App {
                 preflight,
                 ..
             } => {
-                if let Some(Request::FollowupStart {
-                    request_id: pending_id,
-                    source,
-                }) = self.now_what.pending_request.as_ref()
-                    && source.mode == FollowupMode::Prd
-                {
-                    // A checked PRD recovery still requires this visible review.
-                    // Its Enter default must approve only the matching PRD plan.
-                    self.recovery_review = *pending_id == request_id
-                        && matches!(&preflight, PendingPreflight::Contest(plan)
-                            if plan.kind == ContestKind::BassAckwardsPrd);
-                }
+                // A genuine second review stays forward only for the exact
+                // followup already approved. Native/unrelated plans keep No.
+                self.recovery_review = self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
-                self.notice = Some(bindings::admission_hint());
+                self.notice = Some(if self.recovery_review {
+                    "Review the changed frozen stage plan · Enter/y confirms (selected) · Esc/n cancels".into()
+                } else {
+                    bindings::admission_hint()
+                });
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
                 if std::mem::take(&mut self.interrupt_pending) {
@@ -807,7 +815,14 @@ impl App {
                 }
                 return;
             }
-            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
+            RequestResult::Internal(InternalResult::FollowupQuote { estimate, approval }) => {
+                if self.now_what.quote_pending
+                    && let Some(quoted) = &mut self.now_what.quoted_stage
+                    && let Some(authority) = approval
+                    && authority.quote_request_id == quoted.request_id
+                {
+                    quoted.authority = Some(authority);
+                }
                 self.now_what.quote_pending = false;
                 if let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu

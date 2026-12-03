@@ -348,5 +348,9 @@ fn captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_car
         "old cached failure must be retired: {text}"
     );
     assert!(!text.lines().any(|line| line.trim() == "Failed"), "{text}");
+    assert!(
+        !text.to_ascii_lowercase().contains("retry"),
+        "a superseded refusal must not offer another retry: {text}"
+    );
     assert!(app.composed.terminal_exports > before.unwrap());
 }

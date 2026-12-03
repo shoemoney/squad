@@ -108,3 +108,59 @@ fn guided_paid_tournament_requires_preview_even_below_the_normal_confirmation_th
         );
     }
 }
+
+#[test]
+fn completed_external_confirmation_retires_only_its_stale_chain_review() {
+    let mut app = app();
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: paid_plan(),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    assert!(app.guided_chain_review.is_some());
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        app.guided_chain_review.is_some(),
+        "a matching live admission still owns keys until it is decided"
+    );
+    assert!(app.pending.is_none());
+    // Confirmation can come from another valid client surface; the next room
+    // snapshot is authoritative even when this UI did not queue that request.
+    app.acknowledge(RequestResult::Accepted {
+        request_id: EventId::new(),
+        event_ids: vec![],
+        cursor: None,
+    });
+    app.session.snapshot.preflights.clear();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        app.guided_chain_review.is_none(),
+        "a completed rematch must not swallow the next saved-menu action"
+    );
+
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: paid_plan(),
+        cursor: Cursor::new(2).unwrap(),
+    });
+    let newer = paid_plan();
+    let PendingPreflight::Contest(plan) = &newer else {
+        unreachable!()
+    };
+    let (new_contest, new_plan) = (plan.contest_id, plan.plan_id);
+    app.session.snapshot.preflights = vec![newer];
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        matches!(app.pending,Some(Request::ContestCancel{contest_id,plan_id,..}) if contest_id==new_contest&&plan_id==new_plan),
+        "an unrelated newer live preflight retains its own explicit review and default action"
+    );
+}

@@ -280,6 +280,67 @@ impl App {
                     .map(str::to_owned)
             })
     }
+    /// Failed physical attackers for the current material only; probe health stays unchanged.
+    pub(crate) fn failed_attack_bindings(
+        &self,
+        contest: ContestId,
+    ) -> std::collections::BTreeSet<String> {
+        let mut states = BTreeMap::new();
+        let mut models = BTreeMap::<WorkId, std::collections::BTreeSet<String>>::new();
+        let mut attack_work = std::collections::BTreeSet::new();
+        for event in &self.session.snapshot.events {
+            match &event.content {
+                EnvelopePayload::WorkState(work) if work.contest_id == Some(contest) => {
+                    states.insert(work.work_id, work);
+                }
+                EnvelopePayload::UsageRecord(usage) => {
+                    models
+                        .entry(usage.work_id)
+                        .or_default()
+                        .insert(usage.model.to_string());
+                }
+                EnvelopePayload::ContestStep(step)
+                    if step.contest_id == contest
+                        && step.ordinal == 1
+                        && step.script_version.as_str() == "blow_it_up-v1" =>
+                {
+                    attack_work.extend(
+                        step.assignments
+                            .iter()
+                            .filter_map(|assignment| assignment.work_id),
+                    );
+                }
+                _ => {}
+            }
+        }
+        let mut failed = std::collections::BTreeSet::new();
+        for work in states.values().filter(|work| {
+            work.status == WorkStatus::Failed && matches!(work.target, Target::Member(_))
+        }) {
+            let details = work
+                .error
+                .as_ref()
+                .and_then(|error| error.recovery.as_ref())
+                .map(|recovery| &recovery.details);
+            let stage = details
+                .and_then(|details| details.get("failedStage"))
+                .and_then(|stage| stage.as_str());
+            if stage != Some("blow_it_up.attack")
+                && !(stage.is_none() && attack_work.contains(&work.work_id))
+            {
+                continue;
+            }
+            if let Some(model) = details
+                .and_then(|details| details.get("failedModel"))
+                .and_then(|model| model.as_str())
+            {
+                failed.insert(model.to_owned());
+            } else {
+                failed.extend(models.get(&work.work_id).into_iter().flatten().cloned());
+            }
+        }
+        failed
+    }
     pub(crate) fn failed_patch_bindings(
         &self,
         source: &SavedFollowup,
@@ -861,12 +922,20 @@ mod prd_repeat_tests {
             assert!(retry.label.starts_with("Write PRD"));
             assert!(!retry.label.contains("Rematch"));
             app.choose_now_what(action);
-            let Some(Request::FollowupQuote { source: quoted, .. }) = app.pending.take() else {
+            let Some(Request::FollowupQuote {
+                request_id: quote_id,
+                source: quoted,
+            }) = app.pending.take()
+            else {
                 panic!("{action:?} must quote its typed PRD source");
             };
             assert_eq!(quoted.mode, FollowupMode::Prd);
             assert_eq!(quoted, typed);
             app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+                approval: Some(FollowupQuoteAuthority {
+                    quote_request_id: quote_id,
+                    fingerprint: "ab".repeat(32),
+                }),
                 estimate: DebateEstimate {
                     estimated_usd: 0.,
                     reserved_usd: 0.,
@@ -875,12 +944,17 @@ mod prd_repeat_tests {
                 },
             }));
             app.choose_now_what(action);
-            let Some(Request::FollowupStart {
-                source: started, ..
+            let Some(Request::FollowupApprove {
+                source: started,
+                quote_request_id,
+                fingerprint,
+                ..
             }) = app.pending.take()
             else {
                 panic!("{action:?} must start the same typed PRD source");
             };
+            assert_eq!(quote_request_id, quote_id);
+            assert_eq!(fingerprint, "ab".repeat(32));
             assert_eq!(started.mode, FollowupMode::Prd);
             assert_eq!(started, typed);
             assert!(started.summary && started.prd_staged && started.prd_free_roster);

@@ -1565,7 +1565,11 @@ async fn retained_explicit_failed_free_judge_never_selects_paid_room_alternative
         )
         .unwrap()
         .result;
-    let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+    let RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate,
+        approval: Some(_),
+    }) = quote
+    else {
         panic!("expected a checked retained quote: {quote:?}")
     };
     assert_eq!(

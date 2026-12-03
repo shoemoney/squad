@@ -940,7 +940,11 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
             source: source.clone(),
         })
         .await;
-    let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+    let RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate,
+        approval: Some(_),
+    }) = quote
+    else {
         panic!("{quote:?}")
     };
     eprintln!(
@@ -970,7 +974,11 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
                 source,
             })
             .await;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = quote else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(_),
+        }) = quote
+        else {
             panic!("{quote:?}")
         };
         eprintln!(

@@ -62,7 +62,7 @@ impl App {
             source.prd_free_roster = false;
             self.remember_prd_source(&source);
             self.now_what.prd_recovery.rebind_participants = true;
-            if matches!(&self.now_what.pending_request, Some(Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. }) if source.mode == FollowupMode::Prd)
+            if matches!(&self.now_what.pending_request, Some(Request::FollowupStart { source, .. } | Request::FollowupApprove {source,..} | Request::FollowupQuote { source, .. }) if source.mode == FollowupMode::Prd)
             {
                 self.now_what.pending_request = None;
             }
@@ -98,7 +98,7 @@ impl App {
         }
         // Replacing the judge cannot change the paid subset that already wrote trees.
         self.now_what.prd_recovery.rebind_participants = false;
-        if matches!(&self.pending, Some(Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. }) if source.mode == FollowupMode::Prd)
+        if matches!(&self.pending, Some(Request::FollowupStart { source, .. } | Request::FollowupApprove {source,..} | Request::FollowupQuote { source, .. }) if source.mode == FollowupMode::Prd)
         {
             self.pending = None;
         }
@@ -153,7 +153,7 @@ impl App {
             .is_some_and(|recovery| recovery.details["prdProgression"].is_object())
             && self.now_what.blocked_action != Some(Action::Prd)
             && self.now_what.confirmation != Some(Action::Prd)
-            && !matches!(&self.now_what.pending_request, Some(Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. }) if source.mode == FollowupMode::Prd)
+            && !matches!(&self.now_what.pending_request, Some(Request::FollowupStart { source, .. } | Request::FollowupApprove {source,..} | Request::FollowupQuote { source, .. }) if source.mode == FollowupMode::Prd)
         {
             return;
         }
@@ -170,6 +170,7 @@ impl App {
                     .as_ref()
                     .and_then(|request| match request {
                         Request::FollowupStart { source, .. }
+                        | Request::FollowupApprove { source, .. }
                         | Request::FollowupQuote { source, .. }
                             if source.mode == FollowupMode::Prd =>
                         {

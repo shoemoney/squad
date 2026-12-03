@@ -815,6 +815,8 @@ async fn serve(
         ResponseTemplate::new(200).set_body_json(
             json!({"reached":contracts.barrier_reached.load(std::sync::atomic::Ordering::SeqCst)}),
         )
+    } else if path == "/fixture/catalog-hints" && scenario.starts_with("demo-captured-") {
+        ResponseTemplate::new(200).set_body_json(json!({"schema_version":1,"models":{}}))
     } else if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
             let mut catalog = if scenario.starts_with("wizard-")
@@ -872,6 +874,16 @@ async fn serve(
                     {
                         model["pricing"] =
                             json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
+                    }
+                }
+            }
+            if scenario.starts_with("demo-captured-") {
+                // Honest discovery of the six loopback member models. Setup still starts
+                // with the explicitly configured three; this adds no roster seats.
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if model["id"].as_str().is_some_and(|id|id.starts_with("fixture/member")) {
+                        let params=model["supported_parameters"].as_array_mut().unwrap();
+                        if !params.iter().any(|param|param=="tools") {params.push(json!("tools"));}
                     }
                 }
             }

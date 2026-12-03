@@ -687,7 +687,7 @@ impl Session {
     pub fn begin_request(&mut self, request: &Request) {
         if matches!(
             request,
-            Request::Retry { .. } | Request::FollowupStart { .. }
+            Request::Retry { .. } | Request::FollowupStart { .. } | Request::FollowupApprove { .. }
         ) {
             self.dismiss_error();
         }

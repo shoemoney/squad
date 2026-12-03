@@ -20,13 +20,17 @@ fn app() -> App {
     ];
     app
 }
-fn resolve_cost_quote(a: &mut App) {
+fn resolve_cost_quote(a: &mut App) -> FollowupQuoteAuthority {
     assert!(a.now_what.quote_pending);
-    assert!(matches!(
-        a.pending.take(),
-        Some(Request::FollowupQuote { .. })
-    ));
+    let Some(Request::FollowupQuote { request_id, .. }) = a.pending.take() else {
+        panic!("expected authoritative quote")
+    };
+    let authority = FollowupQuoteAuthority {
+        quote_request_id: request_id,
+        fingerprint: "ab".repeat(32),
+    };
     a.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        approval: Some(authority.clone()),
         estimate: DebateEstimate {
             estimated_usd: 0.,
             reserved_usd: 0.,
@@ -35,6 +39,7 @@ fn resolve_cost_quote(a: &mut App) {
         },
     }));
     assert!(a.pending.is_none(), "pricing must never admit a follow-up");
+    authority
 }
 
 fn result(path: &std::path::Path) -> ResultPlan {
@@ -747,12 +752,18 @@ fn corrupt_chain_menu_preserves_file_and_restores_followups() {
         assert!(a.persist_plan_chains().is_ok());
         key(&mut a, 'n');
         assert_eq!(a.now_what.confirmation, Some(Action::Nancy));
-        resolve_cost_quote(&mut a);
+        let quote = resolve_cost_quote(&mut a);
         key(&mut a, 'y');
-        assert!(
-            matches!(a.pending, Some(Request::FollowupStart { .. })),
-            "fresh chain must admit a follow-up"
-        );
+        let Some(Request::FollowupApprove {
+            quote_request_id,
+            fingerprint,
+            ..
+        }) = &a.pending
+        else {
+            panic!("fresh chain must explicitly approve the quoted follow-up")
+        };
+        assert_eq!(*quote_request_id, quote.quote_request_id);
+        assert_eq!(*fingerprint, quote.fingerprint);
     }
 }
 

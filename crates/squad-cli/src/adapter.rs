@@ -786,6 +786,7 @@ impl Runtime {
                         let prd_judge_repair = final_draft.prd_judge_repair.clone();
                         let paid_price_class = final_draft.paid_price_class;
                         let exhausted_patch_models = final_draft.exhausted_patch_models.clone();
+                        let member_recovery_task = final_draft.member_recovery_task.clone();
                         draft = Some(final_draft);
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
                             code: ErrorCode::UNAVAILABLE,
@@ -805,11 +806,12 @@ impl Runtime {
                             )
                             .await
                         } else if !exhausted_patch_models.is_empty() {
-                            crate::wizard::run_patch_model_recovery(
+                            crate::wizard::run_member_model_recovery(
                                 &options,
                                 environment,
                                 &config,
                                 &exhausted_patch_models,
+                                member_recovery_task.as_deref().unwrap_or("Patch"),
                             )
                             .await
                         } else if let Some(class) = paid_price_class {

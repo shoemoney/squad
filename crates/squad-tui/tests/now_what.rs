@@ -35,12 +35,16 @@ fn catalog(template: Model) -> Vec<Model> {
         })
         .collect()
 }
-fn complete_cost_quote(app: &mut App) {
-    assert!(matches!(
-        app.pending.take(),
-        Some(Request::FollowupQuote { .. })
-    ));
+fn complete_cost_quote(app: &mut App) -> FollowupQuoteAuthority {
+    let Some(Request::FollowupQuote { request_id, .. }) = app.pending.take() else {
+        panic!("expected an authoritative stage quote")
+    };
+    let authority = FollowupQuoteAuthority {
+        quote_request_id: request_id,
+        fingerprint: "ab".repeat(32),
+    };
     app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        approval: Some(authority.clone()),
         estimate: DebateEstimate {
             estimated_usd: 0.5,
             reserved_usd: 1.25,
@@ -48,6 +52,7 @@ fn complete_cost_quote(app: &mut App) {
             model_calls: 9,
         },
     }));
+    authority
 }
 
 fn assert_menu_selection_is_visible(menu: &Menu<Action>) {
@@ -514,6 +519,7 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
     );
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        approval: None,
         estimate: DebateEstimate {
             estimated_usd: 0.0,
             reserved_usd: 0.0,
@@ -773,14 +779,23 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
     app.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
     assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
-    complete_cost_quote(&mut app);
+    let quoted = complete_cost_quote(&mut app);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.compact().contains("[y]Run this step"));
     assert!(!menu.unavailable.contains_key(&0));
     assert_eq!(menu.options[0].price.as_deref(), Some("at most $1.25"));
     assert!(app.pending.is_none());
     app.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
-    assert!(matches!(app.pending, Some(Request::FollowupStart { .. })));
+    let Some(Request::FollowupApprove {
+        quote_request_id,
+        fingerprint,
+        ..
+    }) = &app.pending
+    else {
+        panic!("Run this step must approve the exact authoritative quote")
+    };
+    assert_eq!(*quote_request_id, quoted.quote_request_id);
+    assert_eq!(*fingerprint, quoted.fingerprint);
 }
 
 #[path = "support/nancy_view.rs"]
@@ -1931,6 +1946,7 @@ fn a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu() {
     app.handle(key(KeyCode::Char('q')), std::time::Duration::ZERO);
     let before = app.now_what.menu.as_ref().unwrap().compact();
     app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        approval: None,
         estimate: DebateEstimate {
             estimated_usd: 0.5,
             reserved_usd: 1.25,
@@ -2327,6 +2343,7 @@ fn interrupting_an_idle_cost_quote_never_stops_provider_work_or_defers_a_stop() 
         assert_eq!(app.quit, !with_draft);
         assert_eq!(app.quit_confirmation, with_draft);
         app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+            approval: None,
             estimate: DebateEstimate {
                 estimated_usd: 0.0,
                 reserved_usd: 0.0,

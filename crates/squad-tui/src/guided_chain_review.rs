@@ -37,6 +37,19 @@ impl App {
         }
     }
     pub(crate) fn ensure_guided_chain_review(&mut self) {
+        // A confirmation may be completed outside this overlay. Retire its
+        // local presentation once the authoritative snapshot no longer offers
+        // that exact plan, before it can intercept another saved-menu action.
+        if self.guided_chain_review.as_ref().is_some_and(|review| {
+            review.changing.is_none()
+                && !self.session.snapshot.preflights.iter().any(|pending| {
+                    matches!((&review.plan,pending),
+                    (PendingPreflight::Contest(review),PendingPreflight::Contest(live))
+                    if review.contest_id==live.contest_id && review.plan_id==live.plan_id)
+                })
+        }) {
+            self.guided_chain_review = None;
+        }
         if self.guided_chain_review.is_some() || self.awaiting_ack {
             return;
         }

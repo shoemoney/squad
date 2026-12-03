@@ -144,24 +144,61 @@ async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
     }
 }
 async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request) {
+    let quoted_approval = matches!(request, Request::FollowupApprove { .. });
     let mut result = room.submit(request).await;
     if let RequestResult::PendingConfirmation {
         preflight: PendingPreflight::Contest(plan),
         ..
     } = &result
     {
-        // Exercise the normal second admission decision for a frozen rematch ceiling.
+        // A changed frozen bound needs one new explained review; a matching
+        // quote approval is covered by the dedicated one-confirmation replay.
         assert!(plan.confirmation_required);
         assert!(
             plan.estimate.estimated_usd.is_finite()
                 && plan.estimate.reserved_usd >= plan.estimate.estimated_usd
         );
-        let confirm = Request::ContestConfirm {
-            request_id: EventId::new(),
-            contest_id: plan.contest_id,
-            plan_id: plan.plan_id,
+        let contest_id = plan.contest_id;
+        let plan_id = plan.plan_id;
+        let reason = plan.settings["approvalReviewReason"]
+            .as_str()
+            .map(str::to_owned);
+        let confirm = if quoted_approval {
+            assert!(
+                reason.is_some(),
+                "a repeated review must explain the changed quote: kind={:?} calls={} max={:.6}",
+                plan.kind,
+                plan.estimate.model_calls,
+                plan.estimate.reserved_usd
+            );
+            app.acknowledge(result);
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            let Some(Request::ContestConfirm {
+                contest_id: actual,
+                plan_id: actual_plan,
+                request_id,
+            }) = app.pending.take()
+            else {
+                panic!("a correlated changed-bound review must preselect forward")
+            };
+            assert_eq!(actual, contest_id);
+            assert_eq!(actual_plan, plan_id);
+            Request::ContestConfirm {
+                request_id,
+                contest_id: actual,
+                plan_id: actual_plan,
+            }
+        } else {
+            app.acknowledge(result);
+            Request::ContestConfirm {
+                request_id: EventId::new(),
+                contest_id,
+                plan_id,
+            }
         };
-        app.acknowledge(result);
         result = room.submit(confirm).await;
     }
     assert!(
@@ -170,46 +207,76 @@ async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request)
     );
     app.acknowledge(result);
 }
-async fn resolve_cost_quote(app: &mut App, room: &RoomHandle) {
+async fn resolve_cost_quote(app: &mut App, room: &RoomHandle) -> Option<FollowupQuoteAuthority> {
     if matches!(app.pending, Some(Request::FollowupQuote { .. })) {
-        let result = room.submit(app.pending.take().unwrap()).await;
-        assert!(
-            matches!(
-                result,
-                RequestResult::Internal(InternalResult::FollowupQuote { .. })
-            ),
-            "{result:?}"
-        );
+        let quote_request = app.pending.take().unwrap();
+        let Request::FollowupQuote { request_id, .. } = &quote_request else {
+            unreachable!()
+        };
+        let expected = *request_id;
+        let result = room.submit(quote_request).await;
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            approval: Some(authority),
+            ..
+        }) = &result
+        else {
+            panic!("expected authoritative quote: {result:?}")
+        };
+        assert_eq!(authority.quote_request_id, expected);
+        let authority = authority.clone();
         app.acknowledge(result);
+        Some(authority)
+    } else {
+        None
     }
 }
 async fn select(app: &mut App, room: &RoomHandle, letter: char) -> EventId {
     key(app, letter);
-    let quote = if matches!(app.pending, Some(Request::FollowupQuote { .. })) {
+    let (quote, authority) = if matches!(app.pending, Some(Request::FollowupQuote { .. })) {
         let before = room.page_events(None, 500).await.unwrap().len();
         let result = room.submit(app.pending.take().unwrap()).await;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = &result else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(authority),
+        }) = &result
+        else {
             panic!("{result:?}");
         };
         let estimate = estimate.clone();
+        let authority = authority.clone();
         assert_eq!(
             room.page_events(None, 500).await.unwrap().len(),
             before,
             "quote commits no events"
         );
         app.acknowledge(result);
-        Some(estimate)
+        (Some(estimate), Some(authority))
     } else {
-        None
+        (None, None)
     };
     if app.now_what.confirmation.is_some() {
         key(app, 'y');
     }
     let request = app.pending.take().unwrap_or_else(|| panic!("menu action {letter} queues request; menu={:?}; notice={:?}; confirmation={:?}; reading={}", app.now_what.menu.as_ref().map(|menu| (&menu.title, menu.selected, &menu.unavailable)),app.notice,app.now_what.confirmation,app.now_what.reading));
-    let Request::FollowupStart { request_id, .. } = &request else {
-        panic!("saved-reference follow-up");
+    let request_id = if let Some(authority) = authority {
+        let Request::FollowupApprove {
+            request_id,
+            quote_request_id,
+            fingerprint,
+            ..
+        } = &request
+        else {
+            panic!("a quoted action must approve its exact authoritative plan")
+        };
+        assert_eq!(*quote_request_id, authority.quote_request_id);
+        assert_eq!(*fingerprint, authority.fingerprint);
+        *request_id
+    } else {
+        let Request::FollowupStart { request_id, .. } = &request else {
+            panic!("an unquoted sample cannot manufacture authority")
+        };
+        *request_id
     };
-    let request_id = *request_id;
     accept_menu_request(app, room, request).await;
     if let Some(quote) = quote {
         let admitted = room
@@ -846,7 +913,7 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
             }
         }
         key(&mut app, letter);
-        resolve_cost_quote(&mut app, &room).await;
+        let authority = resolve_cost_quote(&mut app, &room).await;
         if app.now_what.confirmation.is_some() {
             key(&mut app, 'y');
         }
@@ -855,8 +922,24 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
             serde_json::to_vec(&request).unwrap().len() < 4096,
             "wire must contain references, not report text"
         );
-        let Request::FollowupStart { source, .. } = &request else {
-            panic!("reference request");
+        let source = if let Some(authority) = authority {
+            let Request::FollowupApprove {
+                source,
+                quote_request_id,
+                fingerprint,
+                ..
+            } = &request
+            else {
+                panic!("quoted large action must retain its exact receipt")
+            };
+            assert_eq!(*quote_request_id, authority.quote_request_id);
+            assert_eq!(*fingerprint, authority.fingerprint);
+            source
+        } else {
+            let Request::FollowupStart { source, .. } = &request else {
+                panic!("unquoted large action remains an ordinary start")
+            };
+            source
         };
         let content = resolve_saved_followup(source, |id| {
             app.session
@@ -1008,7 +1091,7 @@ async fn standalone_native_prd_can_be_revised_and_admitted_intent_survives_resum
     assert_eq!(source.mode, FollowupMode::Prd);
     // Persist the exact reference intent, then recreate the UI before completion.
     key(&mut app, 'w');
-    resolve_cost_quote(&mut app, &room).await;
+    let _ = resolve_cost_quote(&mut app, &room).await;
     key(&mut app, 'y');
     let request = app.pending.take().unwrap();
     let accepted = room.submit(request).await;
@@ -1328,7 +1411,11 @@ async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
                 source,
             })
             .await;
-        let RequestResult::Internal(InternalResult::FollowupQuote { estimate }) = result else {
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate,
+            approval: Some(_),
+        }) = result
+        else {
             panic!("{result:?}");
         };
         estimate
