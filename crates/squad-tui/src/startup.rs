@@ -584,6 +584,22 @@ pub async fn wait<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn temp_under_home_retains_the_complete_saved_filename() {
+        let temp = std::path::Path::new(if cfg!(windows) {
+            r"C:\Users\fixture\very-long-temporary-root"
+        } else {
+            "/home/fixture/very-long-temporary-root"
+        });
+        let path = temp.join("private-run/write-a-launch-plan-partial-1.md");
+        let tidy = "~/very-long-temporary-root/private-run/write-a-launch-plan-partial-1.md";
+        assert_eq!(
+            path_line_with_temp(&path, 40, tidy, temp),
+            "write-a-launch-plan-partial-1.md"
+        );
+    }
+
     #[test]
     fn free_slug_has_no_tier_until_resolved_and_request_fee_is_paid() {
         let root = tempfile::tempdir().unwrap();
@@ -1178,17 +1194,26 @@ pub fn shorten_middle(text: &str, width: usize) -> String {
 
 /// Human locator: cache and temporary roots are implementation details.
 pub fn path_line(path: &std::path::Path, width: usize) -> String {
+    path_line_with_temp(path, width, &tidy_path(path), &std::env::temp_dir())
+}
+
+fn path_line_with_temp(
+    path: &std::path::Path,
+    width: usize,
+    tidy: &str,
+    temp: &std::path::Path,
+) -> String {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let tidy = tidy_path(path);
     let label = if tidy.starts_with("~/")
+        && !path.starts_with(temp)
         && !tidy.contains("/Caches/")
         && !tidy.contains("/cache/")
         && !tidy.contains("/.cache/")
         && !tidy.contains("/sessions/")
     {
-        tidy
+        tidy.to_owned()
     } else if path.is_absolute() {
-        let internal = path.starts_with(std::env::temp_dir())
+        let internal = path.starts_with(temp)
             || [
                 "/tmp/",
                 "/private/tmp/",
