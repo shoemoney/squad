@@ -309,6 +309,7 @@ def confirm_n(r):
     room(r)
     command(r, '@all $tournament Design a synthetic bounded queue')
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
+    visible(r,'PREFLIGHT')
     help_at(r, 'confirm')
     key(r, 'n', lambda s: s.get('id') != 'cost.confirmation')
     assert not list(r.results.glob('*.md')), 'Cancelled plan produced a report'
@@ -324,6 +325,7 @@ def confirm_q(r):
     room(r)
     command(r, '@all $tournament Design a synthetic bounded queue')
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
+    visible(r,'PREFLIGHT')
     key(r, 'q', lambda s: s.get('id') != 'cost.confirmation')
     assert not list(r.results.glob('*.md'))
     draft = '@all $tournament Design a synthetic bounded queue'
@@ -657,6 +659,7 @@ def pick(r):
     room(r)
     command(r, '@all $debate Design a bounded queue')
     r.wait(lambda s: s.get('pending_pick'), 20)
+    visible(r,'Choose participants')
     help_at(r, 'pick')
 
 
@@ -930,6 +933,7 @@ def register(execute, binary, output, sizes):
         from harness import Run
         r = Run(binary, output / (name + '-' + str(size[0]) + 'x' + str(size[1])),
                 size, scenario, setup, extra)
+        r.env['COLORFGBG']='15;0'
         try:
             fn(r)
             # Exit a synthetic unsaved draft through the UI so restoration can

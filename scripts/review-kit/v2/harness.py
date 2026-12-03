@@ -158,7 +158,12 @@ class Run:
         while time.monotonic()<end:
             state=self.state()
             if predicate(state): return state
-            if (self.out/'exit-code').exists(): raise RuntimeError('App exited before expected state; code '+(self.out/'exit-code').read_text())
+            if (self.out/'exit-code').exists():
+                # The receipt can appear between the predicate and exit check.
+                # Observe the final state once before declaring an early exit.
+                state=self.state()
+                if predicate(state): return state
+                raise RuntimeError('App exited before expected state; code '+(self.out/'exit-code').read_text())
             time.sleep(.02)
         raise TimeoutError('Structural state expectation missed; last='+json.dumps(self.state()))
     def send(self,key=None,text=None,label='input'):
