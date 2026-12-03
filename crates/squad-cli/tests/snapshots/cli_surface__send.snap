@@ -29,7 +29,7 @@ Options:
       --expert
           Use compact decision menus (default: saved preference)
       --verbose
-          Print diagnostic event payloads and raw accounting updates
+          Include additional progress; internal event payloads require --json
       --guided
           Show guided decision menus (default: saved preference)
       --no-wait

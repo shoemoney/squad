@@ -401,7 +401,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--yes[Approve the proposed run without prompting]' \
-'--verbose[Print diagnostic event payloads and raw accounting updates]' \
+'--verbose[Include additional progress; internal event payloads require --json]' \
 '--no-wait[Save the message and exit before replies finish (default\: wait for replies)]' \
 '--json[Emit versioned JSON for programs; never prompt]' \
 '--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
@@ -1532,7 +1532,7 @@ _squad_commands() {
 (( $+functions[_squad__subcmd__catalog_commands] )) ||
 _squad__subcmd__catalog_commands() {
     local commands; commands=(
-'prove:Test model responses and print a proposed catalog update' \
+'prove:Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
     _describe -t commands 'squad catalog commands' commands "$@"
@@ -1540,7 +1540,7 @@ _squad__subcmd__catalog_commands() {
 (( $+functions[_squad__subcmd__catalog__subcmd__help_commands] )) ||
 _squad__subcmd__catalog__subcmd__help_commands() {
     local commands; commands=(
-'prove:Test model responses and print a proposed catalog update' \
+'prove:Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
     _describe -t commands 'squad catalog help commands' commands "$@"
@@ -1852,7 +1852,7 @@ _squad__subcmd__help_commands() {
 (( $+functions[_squad__subcmd__help__subcmd__catalog_commands] )) ||
 _squad__subcmd__help__subcmd__catalog_commands() {
     local commands; commands=(
-'prove:Test model responses and print a proposed catalog update' \
+'prove:Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch' \
     )
     _describe -t commands 'squad help catalog commands' commands "$@"
 }

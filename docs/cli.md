@@ -514,7 +514,7 @@ Options:
       --expert
           Use compact decision menus (default: saved preference)
       --verbose
-          Print diagnostic event payloads and raw accounting updates
+          Include additional progress; internal event payloads require --json
       --guided
           Show guided decision menus (default: saved preference)
       --no-wait
@@ -1318,7 +1318,7 @@ List free models from the local cache or public catalog
 Usage: squad catalog [OPTIONS] [COMMAND]
 
 Commands:
-  prove  Test model responses and print a proposed catalog update
+  prove  Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch
   help   Print this message or the help of the given subcommand(s)
 
 Options:
@@ -1351,7 +1351,7 @@ Proven models passed recorded ballot, attack, ruling and revision checks. Ready 
 ## `squad catalog prove`
 
 ```text
-Test model responses and print a proposed catalog update
+Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch
 
 Usage: squad catalog prove [OPTIONS] <--free|--cheap|model-id>
 
@@ -1394,7 +1394,7 @@ List free models from the local cache or public catalog
 Usage: squad catalog [OPTIONS] [COMMAND]
 
 Commands:
-  prove  Test model responses and print a proposed catalog update
+  prove  Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch
   help   Print this message or the help of the given subcommand(s)
 
 Options:

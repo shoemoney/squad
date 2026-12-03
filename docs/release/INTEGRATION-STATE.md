@@ -1,5 +1,14 @@
 # Integration state — 2026-12-03
 
+## Active stable checkpoint — 16:35 UTC
+
+- Work locally on `release-1.0.0`; frozen beta ref stays at `a8dfd631` (published prerelease).
+- **Push hold:** remote stable is `2ba7d618`, CI https://github.com/shoemoney/squad/actions/runs/47141883961 is still running. Do not push another commit until it finishes. Future pushes happen only at chosen batch boundaries, then hold the tested ref through completion. Faster CI has no three-green receipt, so its exception does not apply.
+- Second stable gate at `018808f97`: formatting/strict Clippy passed; 3,810 tests passed, one failed, 17 ignored (16 existing plus one new manual performance benchmark). Sole failure was the reserved-money help wording; production repair `51fe10bf4` passes all 104 focused help tests. A new combined full gate is required; do not describe this gate as green.
+- Plain-output lane `f356c6b7f` is being integrated locally. Preserve authored export literals/markup, generated-details separation, safe JSON argument errors, and zero-cost accounting for catalog-priced free calls. Focused validation is in progress; no push.
+- Newly required `fix/v1.0.0-demo-release-binary` awaits its final gate. Installer acceptance is owner-owned: wait for the owner to merge it to main, then bring main's installer change into stable; do not merge that feature branch directly.
+- The older CI statuses below are historical checkpoints; cancelled runs are not successful stable verification.
+
 ## Current candidate and build slot
 
 - Frozen beta branch `integration/v0.9.0-rc1`, pushed beta head `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.

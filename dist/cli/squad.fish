@@ -246,7 +246,7 @@ complete -c squad -n "__fish_squad_using_subcommand send" -l env-file -d 'Load t
 complete -c squad -n "__fish_squad_using_subcommand send" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l yes -d 'Approve the proposed run without prompting'
-complete -c squad -n "__fish_squad_using_subcommand send" -l verbose -d 'Print diagnostic event payloads and raw accounting updates'
+complete -c squad -n "__fish_squad_using_subcommand send" -l verbose -d 'Include additional progress; internal event payloads require --json'
 complete -c squad -n "__fish_squad_using_subcommand send" -l no-wait -d 'Save the message and exit before replies finish (default: wait for replies)'
 complete -c squad -n "__fish_squad_using_subcommand send" -l json -d 'Emit versioned JSON for programs; never prompt'
 complete -c squad -n "__fish_squad_using_subcommand send" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
@@ -675,7 +675,7 @@ complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -f -a "prove" -d 'Test model responses and print a proposed catalog update'
+complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -f -a "prove" -d 'Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and not __fish_seen_subcommand_from prove help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l max-usd -d 'Maximum proof spend in USD (default: 0 for free models; required for paid models)' -r
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
@@ -696,7 +696,7 @@ complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_sub
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from prove" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from help" -f -a "prove" -d 'Test model responses and print a proposed catalog update'
+complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from help" -f -a "prove" -d 'Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch'
 complete -c squad -n "__fish_squad_using_subcommand catalog; and __fish_seen_subcommand_from help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
 complete -c squad -n "__fish_squad_using_subcommand models" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand models" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
@@ -786,4 +786,4 @@ complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcom
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from export" -f -a "debug" -d 'Save a debug result by run ID as Markdown'
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from export" -f -a "trace" -d 'Save a trace result by run ID as Markdown'
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from export" -f -a "rank" -d 'Save a rank result by run ID as Markdown'
-complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from catalog" -f -a "prove" -d 'Test model responses and print a proposed catalog update'
+complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from catalog" -f -a "prove" -d 'Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch'
