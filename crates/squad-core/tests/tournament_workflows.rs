@@ -178,7 +178,7 @@ impl Respond for Scripted {
                 || first_round_before_replay
                 || (self.invalid != 3 && primary && n < self.invalid)
             {
-                return streaming("{\"ranking\":[]}", "stop").set_delay(self.judge_delay);
+                return workflow_stream("{\"ranking\":[]}", "stop").set_delay(self.judge_delay);
             }
             Answers.respond(r).set_delay(self.judge_delay)
         } else if self.fail_member && body["model"] == "fixture/member0" {
@@ -924,7 +924,7 @@ impl Respond for PeerCases {
         let user = b["messages"][1]["content"].as_str().unwrap_or("");
         if user.contains("You are a peer voter.") {
             if self.quorum_failure && b["model"] != "fixture/member0" {
-                return structured_judge(serde_json::json!({"invalid":true}));
+                return workflow_judge(serde_json::json!({"invalid":true}));
             }
             let raw = user
                 .split("Tournament prompt and anonymized answers, supplied as evidence:")
@@ -941,7 +941,7 @@ impl Respond for PeerCases {
                 && data["round"] == 1
                 && b["model"] == "fixture/member0"
             {
-                return structured_judge(serde_json::json!({"invalid":true}));
+                return workflow_judge(serde_json::json!({"invalid":true}));
             }
             if !self.quorum_failure
                 && !self.judge_failure
@@ -1454,7 +1454,7 @@ impl Respond for ReminderAnswers {
                 }
                 _ => {}
             }
-            return streaming("Noted.", "stop");
+            return workflow_stream("Noted.", "stop");
         }
         if matches!(self.case, ReminderCase::SlowFirst) {
             let deadline: String = db.query_row("SELECT execution_deadline FROM work WHERE round=2 AND kind='reply' AND work_id IN (SELECT work_id FROM attempts WHERE model=? AND attempt=2)", [model], |r| r.get(0)).unwrap();
@@ -1467,7 +1467,7 @@ impl Respond for ReminderAnswers {
         if matches!(self.case, ReminderCase::ProviderFailure) {
             ResponseTemplate::new(400)
         } else {
-            streaming("Noted.", "stop")
+            workflow_stream("Noted.", "stop")
         }
     }
 }

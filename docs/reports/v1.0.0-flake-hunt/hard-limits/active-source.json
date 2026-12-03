@@ -1,0 +1,6 @@
+{
+  "revision": "c68f82268c9ba086a0c7970dc6ba7b2b8b0502fe",
+  "enabled_tests": 3735,
+  "fixture_capacity_per_process": 2,
+  "nextest_serial_tests": 2
+}

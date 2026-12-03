@@ -172,11 +172,11 @@ impl Respond for Answers {
                 .trim_start();
             let mut de = serde_json::Deserializer::from_str(data);
             let data: serde_json::Value = serde::Deserialize::deserialize(&mut de).unwrap();
-            structured_judge(
+            workflow_judge(
                 serde_json::json!({"ranking":data["entries"].as_array().unwrap().iter().map(|e|serde_json::json!({"label":e["label"],"score":8,"critique":"Supported proposal"})).collect::<Vec<_>>()}),
             )
         } else {
-            streaming(
+            workflow_stream(
                 &format!(
                     "ANSWER_{}: I am MEMBER0 from fixture/member0. PERSONA_0",
                     (0..6)
@@ -196,4 +196,15 @@ impl Fixture {
     pub(super) fn terminal(&self, status: &str) -> bool {
         self.db().query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE kind='tournament' AND json_extract(state_json,'$.state')=?)",[status],|r|r.get(0)).unwrap()
     }
+}
+
+// Workflow assertions concern complete prompts/results, not one-byte transport
+// fragmentation. Preserve all SSE metadata and response text while avoiding
+// hundreds of callbacks for each structured ballot/ranking. Fragmentation
+// coverage continues to use the shared one-character fixture explicitly.
+pub(super) fn workflow_stream(text: &str, finish: &str) -> ResponseTemplate {
+    raw_sse(stream_body_chunked(text, finish, 1024))
+}
+pub(super) fn workflow_judge(value: serde_json::Value) -> ResponseTemplate {
+    workflow_stream(&value.to_string(), "stop")
 }

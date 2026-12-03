@@ -1,0 +1,5 @@
+group: wall-clock-completion (max threads = 1)
+  * override for default profile with filter '(binary_id(=squad-tui::now_what_workflows) & test(=realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts)) | (binary_id(=squad-tui::now_what_workflows) & test(=offline_each_menu_option_chains_saves_and_uses_fresh_provider_context))' (from .config/nextest.toml):
+      squad-tui::now_what_workflows:
+          offline_each_menu_option_chains_saves_and_uses_fresh_provider_context
+          realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
