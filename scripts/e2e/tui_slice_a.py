@@ -275,6 +275,21 @@ def error_controls(r):
 def setup_wait(r, kind):
     suffix = '/key' if kind == 'keycheck' else '/models' if kind == 'catalogwait' else '/chat/completions'
     gate = Gate(r, suffix)
+    original_shot = r.shot
+
+    def wait_frame(label):
+        # Catalog requests have a three-second product deadline. Capture the
+        # actual PTY text/ANSI immediately; rasterizing each frame can consume
+        # that deadline on a loaded host before the cancellation key is sent.
+        r.n += 1
+        stem = f'{r.n:03d}-{label}'
+        (r.out / (stem + '.txt')).write_text(screen(r))
+        (r.out / (stem + '.ansi')).write_text(r.tm('capture-pane', '-p', '-e', '-t', 'review'))
+        state = r.state()
+        r.journal.emit('capture', frame=stem, state=state, backend='text-only PTY')
+        return state
+
+    r.shot = wait_frame
     try:
         r.launch()
         r.wait('setup.key')
@@ -295,6 +310,7 @@ def setup_wait(r, kind):
             visible(r, lambda t: 'Checking' not in t, 'scan-cancelled')
         assert not (r.home / 'review.settings').exists(), 'Cancelled setup saved settings'
     finally:
+        r.shot = original_shot
         gate.close()
 
 
@@ -411,7 +427,8 @@ def credits(r):
             r.send('a', label='credits-link')
             visible(r, lambda t: 'https://openrouter.ai/credits' in t, 'credits-link-visible')
             r.send('F1', label='credits-help')
-            visible(r, lambda t: 'Account credits' in t and 'What can I do here?' in t, 'credits-help-visible')
+            visible(r, lambda t: 'Account credits' in t and 'What can I do here?' in t
+                    and 'q: Back to recovery options' in t, 'credits-help-visible')
             r.send('Escape', label='credits-help-close')
             r.send(key, label='credits-back-' + key)
             visible(r, lambda t: 'https://openrouter.ai/credits' not in t and 'retry' in t.lower(), 'credits-recovery-restored')
@@ -501,6 +518,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('binary', type=Path)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--only', nargs='+', help='Journey prefixes; omitted slice rows remain NOT_RUN')
     args = parser.parse_args()
     binary, out = args.binary.resolve(), args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -514,11 +532,14 @@ def main():
         'fixture_sha256': hashlib.sha256((binary.parent / 'examples/mock_openrouter').read_bytes()).hexdigest(),
         'driver_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'mapping_sha256': hashlib.sha256(MAPPING.read_bytes()).hexdigest(),
+        'only': args.only,
         'inventory_check_exit': check.returncode,
         'inventory_check_output': check.stdout + check.stderr,
     }
 
     def execute(name, ids, fn, defect=None):
+        if args.only and not any(name.startswith(prefix) for prefix in args.only):
+            return
         begin = time.monotonic()
         try:
             fn()
