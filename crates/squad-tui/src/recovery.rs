@@ -340,15 +340,27 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                                 request_id: EventId::new(),
                                 source,
                             };
+                            if let Request::FollowupStart { request_id, source } = &request
+                                && matches!(
+                                    source.mode,
+                                    squad_protocol::FollowupMode::Patch
+                                        | squad_protocol::FollowupMode::Ask
+                                )
+                            {
+                                app.now_what.pending_reply = Some((
+                                    request_id.to_string().parse().expect("same UUID"),
+                                    *request_id,
+                                ));
+                            }
                             app.now_what.pending_request = Some(request.clone());
                             if let Err(error) = app.persist_plan_chains() {
                                 app.notice = Some(error);
                                 app.dirty = true;
                                 return true;
                             }
-                            app.pending = Some(request);
                             app.now_what.menu = None;
                             app.now_what.unavailable_actions.clear();
+                            app.queue(request);
                             app.dirty = true;
                             return true;
                         }
