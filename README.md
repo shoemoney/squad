@@ -202,7 +202,7 @@ The saved document leads with the result. Supporting evidence and Run details st
 
 Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the daily limit. [Full settings and explanations](docs/pricing-and-limits.md).
 
-Paid models spend your OpenRouter credit. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
+Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 
 ## 🛟 Member fail-over
 
@@ -245,7 +245,11 @@ squad
 
 The one-line installer selects the latest **published stable release**. Run `squad --version` and select its tag on GitHub for the matching documentation.
 
-The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, bare `squad` can open key setup automatically. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
+The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, a fresh interactive `squad` opens model setup even when your key is already in the environment. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
+
+Paid setup offers Cheap, Mid and Premium presets and defaults to Mid: three proven models around the middle of the available price range. The sets can overlap; their prices are shown. Before the first paid tournament, review the forecast for the whole five-stage chain.
+
+Concrete fallback IDs are listed in the [configuration example](.env.example). The default free judge is Ernie, selected from its recorded judging evidence; this does not claim complete catalog proof.
 
 ![Offline setup: masked fixture key followed by free model roster in the current beta](docs/media/v0.9.0/setup.gif)
 

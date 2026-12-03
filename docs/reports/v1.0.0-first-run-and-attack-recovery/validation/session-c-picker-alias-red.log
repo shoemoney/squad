@@ -1,0 +1,24 @@
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.37s
+     Running unittests src/lib.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/squad_cli-155e9efd52348535)
+
+running 1 test
+test wizard::session_c_roster_tests::session_c_picker_restores_exact_member_nicks_without_ticking_catalog_aliases ... FAILED
+
+failures:
+
+---- wizard::session_c_roster_tests::session_c_picker_restores_exact_member_nicks_without_ticking_catalog_aliases stdout ----
+
+thread 'wizard::session_c_roster_tests::session_c_picker_restores_exact_member_nicks_without_ticking_catalog_aliases' (3558018) panicked at crates/squad-cli/src/wizard.rs:3118:9:
+assertion `left == right` failed: each exact session seat must survive catalog aliases and proof sorting once
+  left: {"claude": "anthropic/claude-haiku-5.5", "flash": "deepseek/deepseek-v4.1-flash", "grok": "x-ai/grok-4.3", "haiku": "anthropic/claude-haiku-5.5", "neon": "google/gemini-4-neon", "openai": "openai/gpt-6.1-sol", "sol": "openai/gpt-6.1-sol"}
+ right: {"claude": "anthropic/claude-haiku-5.5", "deepseek": "deepseek/deepseek-v4.1-flash", "gemini": "google/gemini-4-neon", "grok": "x-ai/grok-4.3", "openai": "openai/gpt-6.1-sol"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    wizard::session_c_roster_tests::session_c_picker_restores_exact_member_nicks_without_ticking_catalog_aliases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-cli --lib`

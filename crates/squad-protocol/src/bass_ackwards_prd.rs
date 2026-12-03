@@ -1221,3 +1221,14 @@ pub fn prose_words(v: &serde_json::Value) -> usize {
         _ => 0,
     }
 }
+
+/// Native and projected PRDs use the same staged/summary output ceiling.
+pub fn context_word_limit(staged: bool, summary_context: i64) -> u32 {
+    if staged || summary_context < 100_000 {
+        600
+    } else if summary_context < 192_000 {
+        1200
+    } else {
+        2400
+    }
+}

@@ -7,7 +7,8 @@
       "file": "blow_it_up.attack.md",
       "placeholders": [
         "mode_data_json",
-        "mode_schema_json"
+        "mode_schema_json",
+        "mode_example_json"
       ]
     },
     {

@@ -12,6 +12,7 @@ pub const ACTIONS: &[Action] = &[
     Action::Rematch,
     Action::Ask,
     Action::Models,
+    Action::ChangeJudge,
     Action::CheckKey,
     Action::Save,
     Action::Leave,
@@ -20,6 +21,7 @@ pub const ACTIONS: &[Action] = &[
     Action::UseSummary,
     Action::FreshChain,
     Action::ChainFolder,
+    Action::EditPlan,
 ];
 pub fn action_label(action: Action) -> &'static str {
     match action {
@@ -34,6 +36,7 @@ pub fn action_label(action: Action) -> &'static str {
         Action::Rematch => "Run a rematch",
         Action::Ask => "Ask the champion",
         Action::Models => "Choose different models",
+        Action::ChangeJudge => "Change only the PRD judge; keep the room members and saved trees",
         Action::CheckKey => "Check or replace the key",
         Action::Save => "Save the result",
         Action::Leave => "Leave the result",
@@ -42,6 +45,7 @@ pub fn action_label(action: Action) -> &'static str {
         Action::UseSummary => "Use a shorter summary",
         Action::FreshChain => "Start a new plan chain",
         Action::ChainFolder => "Choose the plan folder",
+        Action::EditPlan => "Edit the plan or question before retrying",
     }
 }
 pub fn reference() -> String {

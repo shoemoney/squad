@@ -623,6 +623,7 @@ pub fn prepare(
             warning: Some(Text::new("Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the daily cap. Room history is frozen when you submit the brief.").expect("static warning")),
             settings: {
                 let mut settings = priced.settings();
+                settings["guidedChain"] = serde_json::to_value(super::guided_chain::forecast(tx,bindings,&pack,entrants,prompt,entry_tokens,&planned,(max.saturating_sub(used.spent_micros).saturating_sub(used.reserved_micros)).max(0) as f64/1e6,config)?)?;
                 settings["expectedSteps"] = expected_steps.into();
                 settings["worstCaseUsd"] = priced.reserved_usd().into();
                 settings["firstPassUpperBoundUsd"] = priced.estimated_usd.into();

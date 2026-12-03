@@ -1,0 +1,31 @@
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.99s
+     Running unittests src/lib.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/squad_cli-01e959c467bd75e3)
+
+running 2 tests
+test wizard::scan_price_tests::paid_scan_quote_uses_actual_catalog_prices_even_with_a_stale_free_hint ... FAILED
+test wizard::scan_price_tests::paid_scan_consent_prices_the_expanded_dispatched_catalog_instead_of_seven_defaults ... FAILED
+
+failures:
+
+---- wizard::scan_price_tests::paid_scan_quote_uses_actual_catalog_prices_even_with_a_stale_free_hint stdout ----
+
+thread 'wizard::scan_price_tests::paid_scan_quote_uses_actual_catalog_prices_even_with_a_stale_free_hint' (202482) panicked at crates/squad-cli/src/wizard.rs:3158:9:
+stale free hints must never omit a currently paid generation from consent: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- wizard::scan_price_tests::paid_scan_consent_prices_the_expanded_dispatched_catalog_instead_of_seven_defaults stdout ----
+
+thread 'wizard::scan_price_tests::paid_scan_consent_prices_the_expanded_dispatched_catalog_instead_of_seven_defaults' (202481) panicked at crates/squad-cli/src/wizard.rs:3130:9:
+assertion `left == right` failed: paid consent and generation dispatch must share one expanded resolved model list
+  left: 6
+ right: 12
+
+
+failures:
+    wizard::scan_price_tests::paid_scan_consent_prices_the_expanded_dispatched_catalog_instead_of_seven_defaults
+    wizard::scan_price_tests::paid_scan_quote_uses_actual_catalog_prices_even_with_a_stale_free_hint
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-cli --lib`

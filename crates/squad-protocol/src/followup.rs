@@ -768,3 +768,8 @@ pub fn readable_material(text: &str) -> String {
         crate::human::deduplicate_finding_descriptions(text)
     }
 }
+
+/// Shared byte ceiling for explicitly disclosed context-sized source summaries.
+pub fn context_summary_byte_budget(smallest_context: i64) -> usize {
+    (smallest_context / 32).clamp(512, 8192) as usize
+}
