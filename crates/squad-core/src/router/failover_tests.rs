@@ -377,7 +377,7 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         let third: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[replacement.work_id.to_string()],|r|r.get(0))?;
         let (third,third_binding)=squad_store::work::template(&tx,third.parse().unwrap())?.unwrap();
         assert_eq!(third_binding.model.as_str(),"fixture/carol");
-        tx.execute("UPDATE work SET status='running',attempt=1,lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[3].clone()))?,third.work_id.to_string()])?;
+        tx.execute("UPDATE work SET status='running',attempt=1,history_through=COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=work.context_id)),lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[3].clone()))?,third.work_id.to_string()])?;
         let third_grant = ExecutionGrant {work:third.clone(),binding:third_binding,owner:ExecutorKey::Member(roster[3].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
         squad_store::accounting::start_priced(&tx,&third_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
         settle_zero(&third_grant)?;
