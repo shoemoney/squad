@@ -51,7 +51,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     if midnight:
         preload.append(str(tools / 'usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1'))
         # Advance normally through midnight while leaving monotonic timers real.
-        env.update(FAKETIME='@2026-12-03 23:59:59', FAKETIME_DONT_FAKE_MONOTONIC='1', FAKETIME_NO_CACHE='1', FAKETIME_DONT_FAKE_STAT='1')
+        env.update(FAKETIME='@2026-12-03 23:59:59', FAKETIME_DONT_FAKE_MONOTONIC='1', FAKETIME_NO_CACHE='1', NO_FAKE_STAT='1')
         env['TZ'] = 'UTC'
     if preload:
         env['LD_PRELOAD'] = ':'.join(preload)
