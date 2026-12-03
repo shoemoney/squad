@@ -3,7 +3,8 @@ source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
 tournament · Failed                                                             
-Saved to shoe-marketplace-plan.md                                               
+Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy 
+here)                                                                           
 Now what?                                                                       
 Suggested path: Recover → Review result → Write the PRD                         
                                                                                 
@@ -14,7 +15,6 @@ Suggested path: Recover → Review result → Write the PRD
   More actions · Enter expands · Tab folds                                      
                                                                                 
     Run the admitted material with the current room members                     
-                                                                                
                                                                                 
                                                                                 
                                                                                 
