@@ -423,7 +423,7 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
                         "background" | "surface" => bg,
                         "selection" => fg,
                         "selection_text" => bg,
-                        "border" => data.color("dim_text"),
+                        "border" if mode == ThemeMode::Dark => data.color("dim_text"),
                         _ => fg,
                     },
                 );
