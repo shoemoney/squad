@@ -522,3 +522,33 @@ async fn streaming_json_without_error_redacts_metadata_before_rejecting_the_enve
         }
     )));
 }
+
+#[tokio::test]
+async fn parameter_routing_retry_is_bounded_and_preserves_required_schema() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let server = MockServer::start().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counter = calls.clone();
+    Mock::given(method("POST")).respond_with(move |_: &wiremock::Request| {
+        counter.fetch_add(1, Ordering::SeqCst);
+        ResponseTemplate::new(404).set_body_json(json!({"error":{"code":404,"message":"No endpoints found that can handle the requested parameters."}}))
+    }).mount(&server).await;
+    let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+    let mut req = request();
+    req.supports_reasoning = true;
+    req.published_output_limit = 16384;
+    req.supports_structured_output = true;
+    req.response_format = Some(
+        json!({"type":"json_schema","json_schema":{"name":"fixture","strict":true,"schema":{"type":"object"}}}),
+    );
+    let events: Vec<_> = client.stream(req, CancellationToken::new()).collect().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    let requests = server.received_requests().await.unwrap();
+    let first: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    let second: Value = serde_json::from_slice(&requests[1].body).unwrap();
+    assert!(first.get("reasoning").is_some());
+    assert!(second.get("reasoning").is_none());
+    assert_eq!(first["response_format"], second["response_format"]);
+    assert_eq!(first["provider"], second["provider"]);
+    assert!(events.iter().any(|event| matches!(event,StreamEvent::AttemptFailed{error,..} if error.failure_kind()==Some(ProviderFailureKind::UnsupportedParameters))));
+}

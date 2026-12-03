@@ -821,7 +821,7 @@ impl OpenRouterClient {
     ) -> EventStream {
         let this = self.clone();
         Box::pin(async_stream::stream! {
-            let body = match request.body() {
+            let mut body = match request.body() {
                 Ok(body) => body,
                 Err(error) => { yield StreamEvent::AttemptFailed { attempt: 0, error }; return; }
             };
@@ -835,6 +835,7 @@ impl OpenRouterClient {
             let mut credited_wait_ms = 0_u64;
             let mut attempt = 1;
             let mut rate_retries = 0;
+            let mut optional_parameters_removed = false;
             loop {
                 if cancel.is_cancelled() {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return;
@@ -923,6 +924,21 @@ impl OpenRouterClient {
                     }
                 };
                 drop(call);
+                if error.failure_kind() == Some(ProviderFailureKind::UnsupportedParameters)
+                    && !generation_started && !optional_parameters_removed
+                {
+                    // Keep the role's schema, tools and output budget. Only remove
+                    // optional sampling/reasoning hints; never relax required routing.
+                    let mut changed = false;
+                    for field in ["temperature", "top_p", "top_k", "frequency_penalty", "presence_penalty"] {
+                        changed |= body.as_object_mut().is_some_and(|body| body.remove(field).is_some());
+                    }
+                    if !request.reasoning_explicit {
+                        changed |= body.as_object_mut().is_some_and(|body| body.remove("reasoning").is_some());
+                    }
+                    optional_parameters_removed = true;
+                    if changed { continue; }
+                }
                 if error.missing_model()
                     && let Some(recovery) = &this.model_recovery {
                     tokio::select! {

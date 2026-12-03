@@ -38,6 +38,7 @@ pub enum ProviderFailureKind {
     InFlightBudget,
     Moderation,
     ModelUnavailable,
+    UnsupportedParameters,
     ContextLength,
     RateLimited,
     Timeout,
@@ -48,6 +49,14 @@ pub enum ProviderFailureKind {
 impl ProviderFailureKind {
     pub(super) fn classify(status: Option<u16>, error: &Value, message: &str) -> Self {
         let message = message.to_ascii_lowercase();
+        // Parameter routing is a capability mismatch, not catalog retirement.
+        if status == Some(404)
+            && (message.contains("requested parameters")
+                || message.contains("filter by parameters")
+                || message.contains("filtering by parameters"))
+        {
+            return Self::UnsupportedParameters;
+        }
         let code = error
             .get("code")
             .and_then(Value::as_str)
@@ -162,7 +171,7 @@ impl ProviderFailureKind {
             Self::BadKey => RecoveryClass::FixKey,
             Self::NoCredits => RecoveryClass::AddCredits,
             Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,
-            Self::ModelUnavailable => RecoveryClass::SwitchModel,
+            Self::ModelUnavailable | Self::UnsupportedParameters => RecoveryClass::SwitchModel,
             Self::InvalidPrompt
             | Self::MaxTokens
             | Self::TokenBudget
@@ -242,6 +251,9 @@ impl ProviderFailureKind {
             }
             Self::Moderation => {
                 "The request was blocked by permissions, a guardrail or moderation. Review the request and account policy"
+            }
+            Self::UnsupportedParameters => {
+                "This model cannot take this kind of request right now. Retry without optional parameters or choose another model"
             }
             Self::ModelUnavailable => "This model is missing or retired. Choose another model",
             Self::ContextLength => {
@@ -345,6 +357,33 @@ mod tests {
                 actual == ProviderFailureKind::ContextLength
             );
             assert!(!error.missing_model());
+        }
+    }
+}
+
+#[cfg(test)]
+mod parameter_routing_tests {
+    use super::*;
+    #[test]
+    fn routing_404_is_not_a_missing_catalog_model() {
+        for message in [
+            "No endpoints found that can handle the requested parameters. To learn more about provider routing, visit: https://openrouter.ai/docs/guides/routing/provider-selection",
+            "No endpoints found. Filter by Parameters",
+            "No endpoints found after filtering by parameters",
+        ] {
+            let error = serde_json::json!({"code":404,"message":message});
+            let kind = ProviderFailureKind::classify(Some(404), &error, message);
+            assert_eq!(kind, ProviderFailureKind::UnsupportedParameters);
+            let failure = TransportError::Failure {
+                kind,
+                status: Some(404),
+                message: message.into(),
+                raw: error.to_string(),
+            };
+            assert!(!failure.missing_model());
+            assert!(failure.request_rejected());
+            assert_eq!(failure.recovery_class(), RecoveryClass::SwitchModel);
+            assert!(!kind.message().contains("retired"));
         }
     }
 }

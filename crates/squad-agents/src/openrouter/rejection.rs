@@ -4,7 +4,11 @@ impl TransportError {
     pub fn request_rejected(&self) -> bool {
         if let Some(kind) = self.failure_kind() {
             return matches!(kind.recovery(), RecoveryClass::EditRequest)
-                || kind == ProviderFailureKind::ModelUnavailable;
+                || matches!(
+                    kind,
+                    ProviderFailureKind::ModelUnavailable
+                        | ProviderFailureKind::UnsupportedParameters
+                );
         }
         matches!(self.http_status(), Some(400 | 404 | 413 | 422))
     }
