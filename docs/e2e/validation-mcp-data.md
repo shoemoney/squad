@@ -1,31 +1,38 @@
-MCP/data evidence for integration base `a8dfd63161d32c83c863bd0e2d572dc7130d5efc` contains **468 feature rows: 438 PASS, 22 XFAIL and 8 GAP**. The [inventory](features-mcp-data.md) and [JSON evidence](results-mcp-data.json) agree on every ID. There are 129 distinct binary case IDs: 107 pass and 22 expose named defects. XFAIL and GAP both make the runner exit nonzero.
+Round-two evidence on merged release trunk `2ba7d61870950151927dd6108ac7de76f586b9fc` contains **471 feature rows: 462 PASS, 1 XFAIL, 7 GAP and 1 NOT_APPLICABLE**. The [inventory](features-mcp-data.md) and [JSON evidence](results-mcp-data.json) agree on every ID. There are 132 distinct binary cases: 131 PASS and the retained deletion-contract XFAIL. Every feature is accounted for; the release bar is not complete.
 
-Money and data failures remain release blockers:
+The original 22 expected failures are accounted for individually at the top of [the inventory](features-mcp-data.md). The migration defect is fixed: all 28 historical layouts (v1–v27 plus the alternate v24) compare full semantic sqlite_master definitions with a fresh database and preserve data plus custom indexes, triggers and views. The real checksummed v0.8.0 binary creates schema 26; this build migrates it to 27 and resumes real offline sessions. The released executable itself cannot acquire a better future-schema diagnostic retroactively; current-build refusal and the writer marker are the requirements.
 
-- E2E-DATA-001: migrations starting at v1–v19 drop a custom index on `work`. All 19 preservation assertions remain. Application and sentinel rows survive; versions v20–v26 and the alternate v24 layout pass.
-- E2E-DATA-002: the immutable released v0.8.0 executable gives a generic error for a newer database. The current build gives an upgrade instruction and leaves the database unchanged.
-- E2E-DATA-003 / E2E-DATA-004: session rename and delete workflows do not exist. Each test first creates a real session and retains its lifecycle success assertion.
+Rename passes the original test unchanged. The original unconfirmed-delete test remains XFAIL E2E-DATA-004 because the merged CLI requires `--yes`; its body and assertions remain unchanged. A separate confirmed-delete process test passes and verifies preserved daily spending in the retired ledger. This contract decision belongs to the CLI/session owner.
 
-The eight gaps cover four OAuth rows needing a trusted HTTPS issuer/JWKS fixture, a non-null presence error code, the SDK 30-minute task-error branch, a deterministic real-process directory-swap race, and a schema-changing upgrade from the actual released v0.8.0 executable. Both released and current executables use schema 26. Actual released sessions are preserved and resumed; 27 historical database layouts exercise schema-changing migrations separately. The directory-swap fix has helper-level proof, which is not credited as end-to-end evidence.
+Seven proof gaps are retained with precise causes and owner handoffs in the inventory: four OAuth rows requiring custom trust-root support, an unreachable non-null presence error, SDK-owned expiry without clock injection, and directory-swap interleaving without process synchronization. The former schema-changing-release gap is closed by the actual 26-to-27 pair.
 
-The recorded binary checks include every MCP tool with valid, invalid and hostile input on both transports; progress, concurrent calls and cancellation; cumulative daily admission; 84 seeded mixed ledger operations; full member exhaustion and judge fallback; catalog removal; all 20 Markdown export/save scopes; credential/config storage; and logs. Task retention and HTTP idle eviction use real five-minute waits. The 39-test native binary MCP matrix passes.
+The three previously deadline-sensitive tests were rerun individually, without changing assertions or timeouts:
 
-Merged security checks cover private permissions on existing exports and logs, structured-property credential redaction, safe fallback when scrubbing invalidates the MCP protocol, and provider-reflected credentials in streamed output and HTTP errors. The reflected credential never reaches durable events/history. Report fields are compared with stored artifact values while checking private-field omission and consistent public source aliases.
+| Target / exact test | Isolation result |
+| --- | --- |
+| tournament_workflows / peer_tied_judge_unavailable_uses_roster_and_records_rule | PASS, 3.01 seconds |
+| context_fit / every_round_replay_with_maximum_entries_stays_within_bounds_and_shares | PASS, 5.86 seconds |
+| provider_rejections / rejected_http_requests_are_not_requeued_unchanged_and_keep_provider_reason | PASS, 7.02 seconds |
 
-Every run freezes its executable. The complete runner and corrective supplements use the same binary digest: `a23da3b2267fad17d6001c0d1d19b42e4a081d4997e88448e4ced6b4984e5f61`. The JSON preserves input-run checksums, field observations, full historical schema definitions and the verified release receipt. One diagnostic run read a partially rendered roster footer and compared a file before save completion; the synchronization now waits for the count/footer and completed-save acknowledgment. All 22 export/storage reruns pass with the original byte/count assertions retained, and overwrite refusal is explicitly acknowledged.
+Logs: `/tmp/squad-round2-isolated-tournament.log`, `/tmp/squad-round2-isolated-context.log`, `/tmp/squad-round2-isolated-provider.log`. No flake-hunt implementation was duplicated.
 
-The inventory checker and mutation tests pass for added tools, input fields, projection fields, nested report fields, migrations, export-format options and budget settings without table rows.
-
-The final merged workspace gate exits 101. Formatting and Clippy pass. Tests report **3733 passing test lines and 1 failure**, in `squad-core::tournament_workflows`. `peer_tied_judge_unavailable_uses_roster_and_records_rule` exceeded the existing 15-second completion deadline at `crates/squad-core/tests/support/tournament_fixture.rs:130`. Its assertion and deadline are retained. The full gate command was:
+Initial gate attempts found two mechanical Clippy errors in the merged session code (nested conditional and nested formatting); both were fixed. The final exact gate uses:
 
 ```sh
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
 ```
 
-The gate uses `CARGO_TARGET_DIR="$HOME/squad-targets/e2e-data"` and `CARGO_BUILD_JOBS=6`. The merged Rust/Cargo sources have not changed during this gate. Python coverage extensions and table updates were checked independently. The full local log is `/tmp/squad-mcp-data-merged-gate.log`.
+Builds run one at a time using `CARGO_TARGET_DIR="$HOME/squad-targets/e2e-data"` and `CARGO_BUILD_JOBS=6`. No provider calls leave loopback fixtures, and no existing service is stopped. The migration staleness mutation now chooses the next migration number dynamically so adding schema 27 cannot turn its mutation into an already documented ID.
 
-Validation history is retained: before the latest integration merge, one full gate had 16 deadline failures across four targets, and another had 3,720 passing test lines and four tournament deadline failures. No assertion or deadline was relaxed. Those earlier results are not presented as coverage of the newly merged code.
+Latest executable supplement: [migration/lifecycle evidence](results-mcp-data-lifecycle.json) records 33 PASS and the retained unconfirmed-delete XFAIL. It repeats the real released upgrade, every historical layout, session listing, original rename/delete, confirmed deletion and writer marker. Rename and confirmed deletion both recreate an absent marker. This supplement has its own executable digest; it is not silently combined with the earlier executable's field observations.
 
-The final integration reference was fetched and checked before cleanup: it remains the tested, merged base a8dfd6316.
 
-The dedicated build target was removed after all owned test processes exited. No existing service was stopped.
+The complete suite and same-executable supplements use digest `06bb995c067c78d1410b999488f2d28ab5f876a07c13502b00f17b2f858f979d`. Supplements correct the credential assertion to the trunk's exact doctor text and read the deleted session ledger at its retired destination; persistence, redaction, spending and byte assertions are retained. Input report hashes and field observations are preserved in JSON. Actual five-minute task retention and HTTP idle eviction pass, as does the retained binary MCP regression matrix.
+
+The latest executable digest is `7d77b59c8588511aedef0e574832e141cf9160effa1e17c61b1cbfa04d650a8d`. Its separate supplement repeats the changed migration/lifecycle/writer paths after the final integration corrections. The intervening product differences are mechanical Clippy fixes, recording writer versions for lifecycle mutations, and preserving triggers on detached views; coverage from different digests is kept separate.
+
+CLI-owner handoff from the full gate: `cli_surface::every_help_output_is_snapshotted` has stale root/session help snapshots after the lifecycle merge, and `cli_surface::generated_reference_is_current` reports stale `dist/cli/squad.bash`. Regenerate the CLI reference using `scripts/generate-cli-reference.py --binary BINARY` and review help snapshots with `INSTA_UPDATE=always cargo test -p squad-cli --test cli_surface`; review all resulting new session subcommand artifacts. These are the sibling's owned files and were left untouched. Cross-machine delivery is unavailable because the supplied environment is not linked; the report is the durable handoff.
+
+Additional CLI-owner failure: `onboarding::every_command_has_descriptions_and_examples` rejects the new `sessions list` help, which has no required examples. Review all new lifecycle subcommands against that unchanged help contract.
+
+A final migration review found that detaching views also detaches their INSTEAD OF triggers. The preservation set now includes triggers on views and restores views first. Every historical fixture includes such a trigger in addition to the original custom index, work trigger and view; the optimized-binary migration supplement passes all 28 layouts after this correction.

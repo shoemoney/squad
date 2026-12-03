@@ -26,7 +26,7 @@
 | data-session-delete | E2E-DATA-004 | session lifecycle / feat/v1.0.0-session-rename-delete | XFAIL — original unconfirmed delete expects success; command requires --yes; confirmed delete passes |
 
 
-Release status: **not complete**. GAP, FAIL and XFAIL make the runner exit nonzero. Round-two totals and the full workspace gate are recorded in [validation details](validation-mcp-data.md) and [JSON evidence](results-mcp-data.json). The table above accounts for every one of the previous 22 expected failures.
+Release status: **not complete**. GAP, FAIL and XFAIL make the runner exit nonzero. **471 rows: 462 PASS, 1 XFAIL, 7 GAP, 1 NOT_APPLICABLE** (131 of 132 binary cases pass). The full workspace gate and executable provenance are recorded in [validation details](validation-mcp-data.md) and [JSON evidence](results-mcp-data.json). The table above accounts for every one of the previous 22 expected failures.
 
 Money/data defects and limitations come first:
 
@@ -530,7 +530,7 @@ Each run freezes a private executable copy before starting test processes. The r
 | `data-migration-27` | `crates/squad-store/migrations/0027_session_lifecycle.sql:1` | Session lifecycle schema; full migrated sqlite_master equals fresh | `migration_case(27)` |
 | `data-session-delete-confirmed` | `crates/squad-store/src/session_lifecycle.rs:22` | Confirmed deletion removes conversation and discovery, retaining spending and a tombstone | `confirmed_delete_case` |
 
-Round two: all 28 historical layouts now compare every semantic sqlite_master column (type, name, tbl_name, SQL; physical root pages are intentionally excluded) with a fresh database containing identical custom objects. Views are detached transactionally during rebuilds and restored, and local work indexes/triggers are restored if no migration replaced their name. The Nancy follow-up alteration is idempotent.
+Round two: all 28 historical layouts now compare every semantic sqlite_master column (type, name, tbl_name, SQL; physical root pages are intentionally excluded) with a fresh database containing identical custom objects. Views and their triggers are detached transactionally during rebuilds and restored in dependency order, and local work indexes/triggers are restored if no migration replaced their name. The Nancy follow-up alteration is idempotent.
 
 Released binaries that upgraded a schema below v20 could have dropped user-defined work indexes. Their arbitrary names/definitions were never recorded elsewhere; a later open cannot infer lost DDL. Recovery of an already-lost custom object requires the user database backup or its original CREATE statement. Application-defined indexes are compared against a fresh schema by every historical-layout test; no missing application index requiring a guessed repair has been identified. The new path prevents further losses rather than inventing user DDL.
 
