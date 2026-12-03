@@ -64,7 +64,7 @@ fn saved_title_opens_the_document_and_appendix_names_the_evidence_command() {
 }
 
 #[test]
-fn a_finished_run_has_no_partial_label_and_no_uuid_before_the_appendix() {
+fn a_finished_run_has_no_partial_label_and_preserves_authored_identity() {
     let export = "# FORGE\n\nFusion by @a beat the best draft.\n\nThe artifact 01a228a1-1f30-70dd-a385-6e9fd6dd5abd body.\n\n## Borda\n\n| Author |\n|---|\n| @a |\n";
     let m = ResultMeta {
         label: "Forge".into(),
@@ -75,18 +75,23 @@ fn a_finished_run_has_no_partial_label_and_no_uuid_before_the_appendix() {
     let saved = result::render(export, ContestKind::Forge, &m);
     assert!(!saved.contains("PARTIAL"));
     let main = saved.split("## Run details").next().unwrap();
-    assert!(main.contains("The artifact Reference 1 body."), "{main}");
+    assert!(
+        main.contains(
+            "````markdown\nThe artifact 01a228a1-1f30-70dd-a385-6e9fd6dd5abd body.\n````"
+        ),
+        "{main}"
+    );
     assert!(main.contains("Fusion by @a beat the best draft."), "{main}");
 }
 
 #[test]
-fn topic_title_names_uuid_references() {
+fn topic_title_preserves_authored_identity() {
     let mut m = meta(false);
     m.topic = "Review 01a228a1-1f30-70dd-a385-6e9fd6dd5abd".into();
     let saved = result::render_answers("## @a\n\nAnswer\n", &m);
     assert_eq!(
         saved.lines().next().unwrap(),
-        "# Forecast: Review Reference 1"
+        "# Forecast: Review 01a228a1-1f30-70dd-a385-6e9fd6dd5abd"
     );
 }
 

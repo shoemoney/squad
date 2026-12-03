@@ -1,5 +1,6 @@
 ---
 source: crates/squad-core/tests/tournament_export.rs
+assertion_line: 112
 expression: output
 ---
 # Squad transcript
@@ -12,7 +13,7 @@ expression: output
   |_| \___/ \___/|_| \_\_| \_/_/   \_\_|  |_|_____|_| \_| |_|
 ```
 
-## Tournament 01900000-0000-7000-8000-000000000001
+## Tournament
 
 Design a bridge.
 

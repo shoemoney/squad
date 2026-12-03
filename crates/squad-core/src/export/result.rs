@@ -133,6 +133,7 @@ pub fn metadata(
     }
 }
 
+#[derive(Clone)]
 struct Sec {
     level: usize,
     title: String,
@@ -1184,6 +1185,10 @@ fn forge(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             clean(&provenance.body)
         );
     }
+    let mut authored_artifact = String::new();
+    if !artifact.is_empty() {
+        super::readable::verbatim(&mut authored_artifact, &artifact);
+    }
     Some(Parts {
         summary: format!(
             "{} selected. {verdict}",
@@ -1193,7 +1198,7 @@ fn forge(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
                 "winning drafts"
             )
         ),
-        body: clean(&artifact),
+        body: authored_artifact,
         appendix,
     })
 }
@@ -1902,7 +1907,25 @@ fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
     let shift = 3usize.saturating_sub(min);
     let mut body = clean(&doc.preamble);
     let evidence_at = doc.index("Full contest record").unwrap_or(doc.secs.len());
-    for s in &doc.secs[..evidence_at] {
+    for section in &doc.secs[..evidence_at] {
+        let mut s = section.clone();
+        if s.title.starts_with("forecast.frame")
+            && let Some(raw) = s
+                .body
+                .trim()
+                .strip_prefix("```json")
+                .and_then(|raw| raw.trim().strip_suffix("```"))
+            && let Ok(Value::Object(mut frame)) = serde_json::from_str::<Value>(raw)
+        {
+            // This is the typed frame's transport provenance, not a source
+            // string that happens to resemble an identifier.
+            frame.remove("references");
+            s.body = format!(
+                "```json\n{}\n```",
+                serde_json::to_string(&frame).expect("frame serialization")
+            );
+        }
+        let s = &s;
         if s.title == "Squad transcript" {
             body.push_str("\n\n");
             body.push_str(&clean(&s.body));
@@ -1996,7 +2019,7 @@ fn parts(kind: ContestKind, doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
 }
 
 fn strip_note(full: &str) -> &str {
-    if full.starts_with(EXPORT_NOTE_PREFIX) {
+    if full.starts_with(EXPORT_NOTE_PREFIX) || full.starts_with("<!-- Squad /export · ") {
         full.split_once('\n').map_or("", |(_, rest)| rest)
     } else {
         full
