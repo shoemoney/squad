@@ -1573,12 +1573,14 @@ async def free_paid_case(transport):
 
 async def alias_pin_case(transport):
     with tempfile.TemporaryDirectory(prefix="squad-alias-pin-") as directory:
-        async with Provider() as provider, Server(directory, provider, transport,
-                SQUAD_MODEL_MEMBER0="~openai/gpt-sol-latest") as server:
-            result = await server.tool("squad_roster", {}, error=True)
-            check(result["code"] == "CONFIG_INVALID" and "pin" in result["message"].lower(), "unpriced alias was not refused")
-            check(any("steps" in option for option in result["options"]), "alias recovery lacks operator steps")
-            check(not await provider.traffic(), "unpriced alias resolution dispatched a generation probe")
+        async with Provider() as provider:
+            with BillingProxy(provider, charge=None) as wire:
+                async with Server(directory, provider, transport,
+                        SQUAD_MODEL_MEMBER0="~openai/gpt-sol-latest") as server:
+                    result = await server.tool("squad_roster", {}, error=True)
+                    check(result["code"] == "CONFIG_INVALID" and "pin" in result["message"].lower(), "unpriced alias was not refused")
+                    check(any("steps" in option for option in result["options"]), "alias recovery lacks operator steps")
+                    check(not wire.posts, "unpriced alias resolution dispatched a generation or readiness probe")
 
 
 async def startup_no_probes_case(transport):
@@ -2047,7 +2049,8 @@ ALIASES = {
     "mcp-path-rules": ["mcp-stdio-path-rules", "mcp-http-path-rules"],
     "mcp-progress": ["mcp-existing-binary-suite"],
     "mcp-tasks": ["mcp-existing-binary-suite"],
-    "mcp-limits": ["mcp-existing-binary-suite"],
+    "mcp-limits": ["mcp-existing-binary-suite", "mcp-stdio-running-task-limit", "mcp-http-running-task-limit",
+                   "mcp-stdio-retained-task-limit", "mcp-http-retained-task-limit"],
     "mcp-http-bind-defaults": ["mcp-http-bind-policy", "mcp-existing-binary-suite"],
     "data-money-price-display": ["mcp-stdio-roster", "mcp-http-roster"],
     "data-money-failover-property": ["data-money-stateful-property"],

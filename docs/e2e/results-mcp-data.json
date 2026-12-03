@@ -496,7 +496,7 @@
     },
     "mcp-stdio-alias-pin-refusal": {
       "status": "PASS",
-      "seconds": 0.12
+      "seconds": 2.086
     },
     "mcp-stdio-startup-no-probes": {
       "status": "PASS",
@@ -512,7 +512,7 @@
     },
     "mcp-http-alias-pin-refusal": {
       "status": "PASS",
-      "seconds": 0.205
+      "seconds": 0.518
     },
     "mcp-http-startup-no-probes": {
       "status": "PASS",
@@ -2580,7 +2580,11 @@
     "mcp-limits": {
       "status": "PASS",
       "evidence": [
-        "mcp-existing-binary-suite"
+        "mcp-existing-binary-suite",
+        "mcp-stdio-running-task-limit",
+        "mcp-http-running-task-limit",
+        "mcp-stdio-retained-task-limit",
+        "mcp-http-retained-task-limit"
       ]
     },
     "mcp-option-mcp-allow-self-confirm": {
@@ -23379,6 +23383,34 @@
       "file": "/tmp/squad-e2e-final-supplement.json",
       "sha256": "8d5388ec3cbf00b5c3cf2cd375f3e9dee203a53d7207b3a8cb19a805b9918eb2",
       "kind": "supplement after stronger assertions"
+    },
+    {
+      "file": "/tmp/squad-e2e-alias-final.json",
+      "sha256": "6344958749e57a4b72c8251dbea4cea55407420bbfb42b3a2b47b718779e249d",
+      "kind": "supplement after stronger assertions"
     }
-  ]
+  ],
+  "workspaceGate": {
+    "exitCode": 101,
+    "format": "PASS",
+    "clippy": "PASS",
+    "tests": "FAIL",
+    "passedTestLines": 3720,
+    "failedTests": [
+      "judge_http_failure_carries_sanitized_provider_status_and_message",
+      "peer_below_quorum_is_labelled_as_judge_fallback",
+      "six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result",
+      "peer_tied_judge_unavailable_uses_roster_and_records_rule"
+    ],
+    "failedTargets": [
+      "squad-core::tournament_workflows"
+    ],
+    "failure": "Four existing 15-second completion deadlines expired; assertions and deadlines retained.",
+    "logPath": "/tmp/squad-mcp-data-final-gate.log",
+    "logSha256": "3217cc874f6de203939a2de5327fecdf02d5a0c568e83fc28a5aa008fd751dde",
+    "integrationBase": "50f98d5eee32f1ca1011845906d881a807b91038",
+    "buildJobs": 6,
+    "targetDirectory": "/Users/shoemoney/squad-targets/e2e-data",
+    "targetRemoved": true
+  }
 }
