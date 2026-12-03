@@ -224,6 +224,30 @@ impl App {
                 .as_ref()
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
+    /// Only plans still requiring a user decision appear as a cost review.
+    pub fn cost_review(&self) -> Option<&PendingPreflight> {
+        self.session.snapshot.preflights.iter().find(|pending| {
+            let (id, reserve) = match pending {
+                PendingPreflight::Contest(plan) => (plan.plan_id, plan.estimate.reserved_usd),
+                PendingPreflight::Debate(plan) => (plan.plan_id, plan.estimate.reserved_usd),
+            };
+            if self.now_what.confirming_plan == Some(id) { return false; }
+            let authorized = self.now_what.authorized_cost.is_some_and(|(request_id, bound)| {
+                reserve <= bound
+                    && matches!(&self.now_what.pending_request, Some(Request::FollowupStart { request_id: active, .. }) if *active == request_id)
+                    && self.session.snapshot.events.iter().any(|event| {
+                        event.base.correlation_id == request_id
+                            && matches!(&event.content,
+                                EnvelopePayload::BlowItUpPreflight(plan)
+                                | EnvelopePayload::NegativeNancyPreflight(plan)
+                                | EnvelopePayload::ForgePreflight(plan)
+                                | EnvelopePayload::BassAckwardsPrdPreflight(plan)
+                                | EnvelopePayload::ContestPreflight(plan) if plan.plan_id == id)
+                    })
+            });
+            !authorized
+        })
+    }
     pub fn help_context(&self) -> crate::help::HelpContext {
         if self.viewport_size.width < crate::layout::MIN_WIDTH
             || self.viewport_size.height < crate::layout::MIN_HEIGHT
@@ -265,7 +289,7 @@ impl App {
         if self.completion_open {
             return H::Typeahead;
         }
-        if !self.session.snapshot.preflights.is_empty() || self.stop_confirmation.is_some() {
+        if self.cost_review().is_some() || self.stop_confirmation.is_some() {
             return H::Confirm;
         }
         if self.action_menu {
@@ -702,6 +726,8 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                self.now_what.confirming_plan = None;
+                self.now_what.authorized_cost = None;
                 if matches!(&self.now_what.pending_request,
                     Some(Request::FollowupStart { source, .. }) if source.mode == FollowupMode::Prd)
                 {
@@ -781,6 +807,7 @@ impl App {
                         }
                     };
                     if reserve <= bound {
+                        self.now_what.confirming_plan = Some(plan_id);
                         self.session
                             .snapshot
                             .preflights

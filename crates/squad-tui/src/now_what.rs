@@ -114,6 +114,7 @@ pub struct NowWhat {
     pub quote_pending: bool,
     pub quoted_cost: Option<DebateEstimate>,
     pub authorized_cost: Option<(EventId, f64)>,
+    pub confirming_plan: Option<PlanId>,
     pub saving: bool,
     pub reading: bool,
     pub read_scroll: usize,
