@@ -831,6 +831,16 @@ impl App {
                 {
                     quoted.authority = Some(authority);
                 }
+                let patch_alternates = self
+                    .now_what
+                    .quoted_stage
+                    .as_ref()
+                    .filter(|quote| quote.source.mode == FollowupMode::Patch)
+                    .map(|_| {
+                        estimate.model_calls
+                            / u32::from(constants::attempt_limit(&WorkKind::Reply)).max(1)
+                    })
+                    .map(|authors| authors.saturating_sub(1));
                 self.now_what.quote_pending = false;
                 if let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
@@ -856,6 +866,9 @@ impl App {
                             }
                         )
                     };
+                    if let Some(alternates) = patch_alternates {
+                        menu.title.push(format!("Maximum covers {alternates} alternate author{} with the existing bounded repair allowance.",if alternates==1 {""} else {"s"}));
+                    }
                     if let Some(disclosure) = disclosure
                         && !menu.title.contains(&disclosure)
                     {

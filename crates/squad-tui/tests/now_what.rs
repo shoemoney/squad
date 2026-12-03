@@ -3890,3 +3890,44 @@ fn every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and
         }
     }
 }
+
+#[test]
+fn paid_patch_quote_states_how_many_bounded_alternate_authors_it_covers() {
+    for authors in [1u32, 3] {
+        let mut app = app();
+        app.session.snapshot.models = catalog(model());
+        let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Complete);
+        result.findings = Some("Resolve queue admission risk".into());
+        saved_followups::attach(&mut app, &mut result);
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_mut().unwrap();
+        menu.selected = menu
+            .options
+            .iter()
+            .position(|option| option.action == Action::Patch)
+            .unwrap();
+        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        assert!(
+            matches!(app.pending.take(),Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Patch)
+        );
+        app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate: DebateEstimate {
+                estimated_usd: 0.5,
+                reserved_usd: 1.25,
+                remaining_usd: 5.,
+                model_calls: authors * u32::from(constants::attempt_limit(&WorkKind::Reply)),
+            },
+            approval: None,
+        }));
+        let title = app.now_what.menu.as_ref().unwrap().title.join(" ");
+        assert!(
+            title.contains(&format!("{} alternate author", authors - 1)),
+            "price confirmation must say which bounded automatic recovery allowance it includes: {title}"
+        );
+        assert!(
+            app.pending.is_none(),
+            "disclosing the allowance never approves it"
+        );
+    }
+}

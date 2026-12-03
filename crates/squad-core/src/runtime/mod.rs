@@ -13,6 +13,22 @@ use std::sync::Arc;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
+/// Use the worker's exact configured system renderer for read-only Patch pricing.
+pub(crate) fn render_member_system(
+    pack: &PromptPack,
+    config: &SquadConfig,
+    member_config: &squad_protocol::config::AgentConfig,
+    model: &str,
+) -> Result<String, ReaderError> {
+    let renderer = member::Renderer {
+        pack: Arc::new(pack.clone()),
+        config: config.clone(),
+        member: member_config.clone(),
+        model: model.into(),
+    };
+    renderer.render(&prompt(pack, config, "room.system"), &Default::default())
+}
+
 pub struct RuntimeHandle {
     cancel: CancellationToken,
     task: JoinHandle<Result<(), ReaderError>>,
@@ -420,3 +436,19 @@ async fn execute_new_mode(
 pub mod tune;
 
 pub mod bass_ackwards_prd;
+
+#[cfg(test)]
+pub(crate) fn test_render_member_system(
+    pack: &PromptPack,
+    config: &SquadConfig,
+    member_config: &squad_protocol::config::AgentConfig,
+    model: &str,
+) -> Result<String, ReaderError> {
+    let renderer = member::Renderer {
+        pack: Arc::new(pack.clone()),
+        config: config.clone(),
+        member: member_config.clone(),
+        model: model.into(),
+    };
+    renderer.render(&prompt(pack, config, "room.system"), &Default::default())
+}

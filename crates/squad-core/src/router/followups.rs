@@ -799,14 +799,24 @@ pub(super) fn patch_quote(
         .ok_or(StoreError::Unavailable)?;
     let pack = crate::prompts::PromptPack::from_override_dir(config.prompts.directory.as_deref())
         .map_err(|_| StoreError::Unavailable)?;
-    // The runtime system substitutes these exact configured fields. Counting
-    // their encoded bytes in addition to the unexpanded template is conservative.
-    let values = serde_json::json!({"nick":author,"model":binding.model,"roster":config.agents.iter().map(|member|&member.nick).collect::<Vec<_>>(),"persona":member.persona,"user":config.user.name,"words":config.prompts.limits.room_words});
+    // Render through the same renderer as ordinary member execution. Override
+    // templates may repeat a configured field any number of times.
+    let system = crate::runtime::render_member_system(
+        &pack,
+        config,
+        member,
+        binding.model.as_str(),
+    )
+    .map_err(|_| {
+        StoreError::Domain(
+            ErrorCode::CONFIG_INVALID,
+            "Cannot render the Patch author system prompt; repair the prompt override or go back",
+        )
+    })?;
     let data = (body.len() as u64)
-        .saturating_add(values.to_string().len() as u64)
         .saturating_add(serde_json::to_string(&validation.finding_ids)?.len() as u64)
         .saturating_add(512);
-    let template = super::bounds::raw_templates(&pack, &["room.system"])?;
+    let template = system.len() as u64;
     let steps = [super::bounds::Step {
         kind: WorkKind::Reply,
         target: author.to_string(),
@@ -873,11 +883,15 @@ pub(super) fn patch_quote(
         );
         let mut alternate = steps[0].clone();
         alternate.target = nick.to_string();
-        alternate.data = alternate
-            .data
-            .saturating_add(serde_json::to_string(&alternate_member.persona)?.len() as u64)
-            .saturating_add(candidate.model.as_str().len() as u64)
-            .saturating_add(nick.as_str().len() as u64);
+        let Ok(system) = crate::runtime::render_member_system(
+            &pack,
+            config,
+            alternate_member,
+            candidate.model.as_str(),
+        ) else {
+            continue;
+        };
+        alternate.template = system.len() as u64;
         match super::bounds::price(db, &candidate_bindings, &[alternate]) {
             Ok(alternate) => {
                 priced.reserved_micros = priced
@@ -894,7 +908,11 @@ pub(super) fn patch_quote(
             Err(error)
                 if matches!(
                     error.domain_code(),
-                    Some(ErrorCode::COST_UNKNOWN | ErrorCode::CONTEXT_TOO_LARGE)
+                    Some(
+                        ErrorCode::COST_UNKNOWN
+                            | ErrorCode::CONTEXT_TOO_LARGE
+                            | ErrorCode::MODEL_PARAMETER_UNSUPPORTED
+                    )
                 ) => {}
             Err(error) => return Err(error),
         }

@@ -602,6 +602,21 @@ mod patch_quote_regressions {
     use super::*;
     #[test]
     fn paid_patch_quote_is_read_only_and_reprices_the_actual_repaired_author_binding() {
+        patch_quote_fixture(None);
+    }
+    #[test]
+    fn patch_quote_renders_repeated_persona_for_primary_and_every_alternate() {
+        patch_quote_fixture(Some("repeated_override"));
+    }
+    #[test]
+    fn patch_quote_omits_unrunnable_alternate_without_blocking_healthy_primary() {
+        patch_quote_fixture(Some("unrunnable_alternate"));
+    }
+    #[test]
+    fn patch_quote_refuses_unrunnable_primary_with_parameter_reason() {
+        patch_quote_fixture(Some("unrunnable_primary"));
+    }
+    fn patch_quote_fixture(only: Option<&str>) {
         let store = squad_store::Store::open(":memory:").unwrap();
         let question = EventId::new();
         let plan = EventId::new();
@@ -641,7 +656,7 @@ mod patch_quote_regressions {
             config_dir: Some(dir.path().join("config")),
             default_data_dir: dir.path().into(),
         };
-        let config = SquadConfig::load_with_env(
+        let mut config = SquadConfig::load_with_env(
             &options,
             &BTreeMap::from([
                 ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
@@ -654,7 +669,7 @@ mod patch_quote_regressions {
             ]),
         )
         .unwrap();
-        let roster = vec![
+        let mut roster = vec![
             "alice".parse::<MemberNick>().unwrap(),
             "bob".parse::<MemberNick>().unwrap(),
             "carol".parse::<MemberNick>().unwrap(),
@@ -696,7 +711,17 @@ mod patch_quote_regressions {
             ("uniform", false),
             ("nonuniform", false),
             ("repaired", true),
+            ("repeated_override", false),
+            ("unrunnable_alternate", false),
+            ("unrunnable_primary", false),
         ] {
+            if let Some(wanted) = only {
+                if phase != wanted {
+                    continue;
+                }
+            } else if !matches!(phase, "uniform" | "nonuniform" | "repaired") {
+                continue;
+            }
             let slug = if repaired {
                 "fixture/repaired"
             } else {
@@ -746,6 +771,86 @@ mod patch_quote_regressions {
                     },
                 );
             }
+            if phase == "repeated_override" {
+                let directory = dir.path().join("override-prompts");
+                std::fs::create_dir(&directory).unwrap();
+                let original = crate::prompts::PromptPack::embedded()
+                    .unwrap()
+                    .template("room.system")
+                    .unwrap()
+                    .to_owned();
+                std::fs::write(directory.join("room.system.md"),format!("{original}\nRepeat persona: {{{{persona_json}}}}\nRepeat again: {{{{persona_json}}}}\n")).unwrap();
+                config.prompts.directory = Some(directory);
+                for member in &mut config.agents {
+                    member.persona = "A careful long configured persona. ".repeat(2048);
+                }
+            }
+            if matches!(phase, "unrunnable_alternate" | "unrunnable_primary") {
+                roster.truncate(2);
+                bindings.retain(|nick, _| nick == "alice" || nick == "bob");
+                config
+                    .agents
+                    .retain(|member| matches!(member.nick.as_str(), "alice" | "bob"));
+                store.call(|db| {db.execute("DELETE FROM models WHERE role='member' AND nick NOT IN ('alice','bob')",[])?;Ok(())}).unwrap();
+                let bad = if phase == "unrunnable_primary" {
+                    slug
+                } else {
+                    alternate
+                };
+                store.call(move |db| {db.execute("UPDATE catalog SET max_output=?,supported_params_json='[\"reasoning\"]' WHERE slug=?",rusqlite::params![constants::REASONING_LOW_TOKENS,bad])?;Ok(())}).unwrap();
+            }
+            let actual_rendered_floor = if phase == "repeated_override" {
+                let pack = crate::prompts::PromptPack::from_override_dir(
+                    config.prompts.directory.as_deref(),
+                )
+                .unwrap();
+                let mut sum = 0.;
+                for nick in &roster {
+                    let member = config
+                        .agents
+                        .iter()
+                        .find(|member| member.nick == *nick)
+                        .unwrap();
+                    let binding = &bindings[nick.as_str()];
+                    let rendered = crate::runtime::test_render_member_system(
+                        &pack,
+                        &config,
+                        member,
+                        binding.model.as_str(),
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        rendered
+                            .matches(serde_json::to_string(&member.persona).unwrap().as_str())
+                            .count(),
+                        3,
+                        "the valid override really repeats the full configured value three times"
+                    );
+                    let slug = binding.model.to_string();
+                    let raw = store
+                        .call(move |db| {
+                            Ok(db.query_row(
+                                "SELECT pricing_json FROM catalog WHERE slug=?",
+                                [slug],
+                                |row| row.get::<_, String>(0),
+                            )?)
+                        })
+                        .unwrap();
+                    let prices = squad_store::accounting::CatalogPrices::for_model(
+                        binding.model.as_str(),
+                        &serde_json::from_str(&raw).unwrap(),
+                        &[],
+                    )
+                    .unwrap();
+                    sum += prices.cost(
+                        rendered.len() as u64,
+                        u64::from(constants::REPLY_VISIBLE_TOKENS),
+                    ) * f64::from(constants::attempt_limit(&WorkKind::Reply));
+                }
+                Some(sum)
+            } else {
+                None
+            };
             let mut router =
                 Router::new(store.clone(), roster.clone(), bindings, 100_000_000).unwrap();
             router.engine_config = Some(config.clone());
@@ -758,6 +863,15 @@ mod patch_quote_regressions {
                     None,
                 )
                 .expect("paid Patch must have a numeric authoritative quote before dispatch");
+            if phase == "unrunnable_primary" {
+                assert!(
+                    matches!(&quoted.result,RequestResult::Rejected {error,..} if error.code==ErrorCode::MODEL_PARAMETER_UNSUPPORTED),
+                    "primary must retain its actual parameter refusal: {:?}",
+                    quoted.result
+                );
+                assert_eq!(snapshot(&store), before);
+                continue;
+            }
             assert!(
                 quoted.events.is_empty(),
                 "a quote cannot create events or queued provider work"
@@ -772,11 +886,16 @@ mod patch_quote_regressions {
             let alternate_output_floor =
                 f64::from(constants::REPLY_VISIBLE_TOKENS) * alternate_rate * 2.;
             assert!(
-                estimate.reserved_usd >= alternate_output_floor,
+                phase == "unrunnable_alternate" || estimate.reserved_usd >= alternate_output_floor,
                 "the all-attempt maximum must cover an eligible differently priced alternate's output allowance; primary likely cost alone is insufficient"
             );
             assert!(
-                estimate.model_calls >= 5 * u32::from(constants::attempt_limit(&WorkKind::Reply)),
+                estimate.model_calls
+                    >= (if phase == "unrunnable_alternate" {
+                        1
+                    } else {
+                        5
+                    }) * u32::from(constants::attempt_limit(&WorkKind::Reply)),
                 "the quote must expose the complete bounded five-author automatic attempt allowance"
             );
             if phase == "uniform" {
@@ -789,12 +908,78 @@ mod patch_quote_regressions {
                     "a stage maximum must cover all five possible authors, not just one author's per-work retry allowance"
                 );
             }
+            if phase == "unrunnable_alternate" {
+                assert_eq!(
+                    estimate.model_calls,
+                    u32::from(constants::attempt_limit(&WorkKind::Reply)),
+                    "an unrunnable sole spare contributes zero covered alternate authors"
+                );
+            }
+            if let Some(actual) = actual_rendered_floor {
+                assert!(
+                    estimate.reserved_usd >= actual,
+                    "maximum must cover the actual rendered repeated-persona input for primary and ALL alternates: {} < {actual}",
+                    estimate.reserved_usd
+                );
+            }
             estimates.push(estimate);
             assert_eq!(
                 snapshot(&store),
                 before,
                 "quoting may not queue provider work, persist speculative events, spend or reserve money"
             );
+        }
+        if only == Some("unrunnable_alternate") {
+            let bindings = roster
+                .iter()
+                .map(|nick| {
+                    let model = if nick.as_str() == "alice" {
+                        "fixture/cheap".to_owned()
+                    } else if nick.as_str() == "bob" {
+                        "fixture/alternate".to_owned()
+                    } else {
+                        format!("fixture/{nick}")
+                    };
+                    (
+                        nick.to_string(),
+                        ExecutorBinding {
+                            model: Text::new(model).unwrap(),
+                            effort: ReasoningEffort::Low,
+                        },
+                    )
+                })
+                .collect();
+            let mut router =
+                Router::new(store.clone(), roster.clone(), bindings, 100_000_000).unwrap();
+            router.engine_config = Some(config.clone());
+            let started = router
+                .process(
+                    Request::FollowupStart {
+                        request_id: EventId::new(),
+                        source: source.clone(),
+                    },
+                    None,
+                )
+                .unwrap();
+            assert!(
+                matches!(started.result, RequestResult::Accepted { .. }),
+                "healthy primary must still admit with one unrunnable spare: {:?}",
+                started.result
+            );
+            store
+                .call(|db| {
+                    let model: String = db.query_row(
+                        "SELECT json_extract(scheduling_meta,'$.binding.model') FROM work",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    assert_eq!(model, "fixture/cheap");
+                    Ok(())
+                })
+                .unwrap();
+        }
+        if only.is_some() {
+            return;
         }
         assert!(
             estimates[2].estimated_usd > estimates[1].estimated_usd * 8.,

@@ -47,6 +47,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - 2026-12-03
 
+- Price Patch from the runtime-rendered system prompt, including repeated override fields; omit unrunnable replacements without blocking a healthy author and disclose the covered alternate count.
+
 - Keep the chosen paid roster on Enter when the projected whole-chain worst case exceeds the limit; default to stage-by-stage quotes and leave class changes explicit.
 
 - Offer an explicit private-key save when free scans are exhausted, with local account-quota reset times, fresh paid consent and a no-save exit; keep every cancellation and existing model setting unchanged.
