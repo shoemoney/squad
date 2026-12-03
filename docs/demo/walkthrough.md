@@ -7,7 +7,7 @@ answer needs current external facts. The fixture deliberately keeps some risks o
 
 ## Prepare off camera
 
-Preparation needs Python 3, tmux and uv (or pyte/Pillow already installed). Resume needs Python 3 and the preserved binaries.
+Preparation needs Python 3.9+, tmux, pyte and Pillow, plus the review-state build and mock provider described below. These are developer tools, not Squad installer prerequisites. On macOS install Python and tmux with `brew install python tmux`. Use a Python virtual environment for pyte/Pillow, or prefix preparation with `uv run --with pyte==0.8.2 --with pillow==12.3.0`. No dependencies are downloaded implicitly. Resume needs Python 3.9+ and the preserved binaries.
 
 Build once (six jobs; one build at a time on the selected development host):
 

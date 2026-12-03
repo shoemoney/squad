@@ -1,0 +1,10 @@
+test_demo_missing_python_is_actionable (__main__.StockMachine.test_demo_missing_python_is_actionable) ... ok
+test_documented_recording_and_maintainer_help (__main__.StockMachine.test_documented_recording_and_maintainer_help) ... ok
+test_native_tar_checksum_install_upgrade_pipe_uninstall (__main__.StockMachine.test_native_tar_checksum_install_upgrade_pipe_uninstall) ... ok
+test_offline_room_bash32_full_launcher (__main__.StockMachine.test_offline_room_bash32_full_launcher) ... ok
+test_user_entry_points_help_and_prerequisite_diagnostics (__main__.StockMachine.test_user_entry_points_help_and_prerequisite_diagnostics) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.303s
+
+OK

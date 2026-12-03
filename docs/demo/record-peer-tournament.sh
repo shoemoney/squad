@@ -11,6 +11,13 @@
 # Needs vhs, ffmpeg, gifsicle and tesseract. Nothing leaves the machine: the provider is the
 # loopback fixture (docs/offline-fixture.md), scenario `peer-showcase`.
 set -euo pipefail
+if [[ ${1:-} == --help ]]; then
+    echo 'Usage: docs/demo/record-peer-tournament.sh (needs cargo, python3, vhs, ffmpeg, gifsicle, tesseract and tmux)'
+    exit 0
+fi
+for tool in cargo python3 vhs ffmpeg gifsicle tesseract tmux; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the recording prerequisites in docs/demo.md, then retry; nothing was recorded." >&2; exit 2; }
+done
 cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 # Chrome refuses a socket path longer than ~100 characters, so keep TMPDIR short and off tmpfs.
 export TMPDIR=${TMPDIR:-/var/tmp/pgv}
