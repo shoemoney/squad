@@ -1,12 +1,13 @@
-# Integration state — 2026-12-03 20:09 UTC
+# Integration state — 2026-12-03 20:14 UTC
 
 ## Active checkpoint and push hold
 
 - **1.0 is not ready.** Integrate locally on `release-1.0.0`. Never push main, force-push or tag.
-- Pushed checkpoint: **`3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a`**. Exact gate: **3,869 passed / zero failed / 17 ignored**, all 422 targets completed, formatting and strict workspace all-target Clippy green. Setup, real doctor, Homebrew and ShellCheck 0.12 all exit zero.
-- Single automatic push CI: https://github.com/shoemoney/squad/actions/runs/47164382717 . **Hold the remote at this commit until this run finishes.** Continue merging/gating locally. Push only a selected batch for testing, then hold that ref through completion; repeated pushes cancel the active run. Faster CI is the only early-push exception, after three actual full greens; that condition is not met.
-- Later local batches may advance past the pushed checkpoint. They do not change the CI source or establish a new tested checkpoint.
-- Beta branch `integration/v0.9.0-rc1` remains frozen at **`a8dfd63161d32c83c863bd0e2d572dc7130d5efc`**. Owner tagged/published `v0.9.0-beta.1`; Release 47128787698 passed. Anonymous Linux download/checksum/version/help smoke passed; the latest stable release remained v0.8.0. Do not move the beta ref.
+- Pushed checkpoint: **`4f8298ff54fe325756b0d5b7577e98f87dd7b27c`**. Actual-head CI: https://github.com/shoemoney/squad/actions/runs/47193513601 . **Hold the remote here until this run finishes.** Continue local merges/gates. No duplicate dispatch.
+- Last exact full gate: **`76a3d58eda77ec261587ad41b75c170ef1176c59`, 3,900 passed / zero failed / 17 ignored**, 424 targets, formatting and strict all-target workspace Clippy green. Setup, real doctor, Homebrew and exact CI-glob ShellCheck0.12 all exit0.
+- Later main installer merge `82ce544` passes42 offline contracts, one Rust install/README contract and changed-script ShellCheck. Combined MCP startup/first-response cap correction `4f8298f` passes all40 MCP tests. These focused checks supplement the earlier full-gate scope; do not claim a full exact gate on4f.
+- The coordinator explicitly released the previous3d hold because Linux runner overload/offline state made that receipt unsuitable for candidate acceptance. Old CI47164382717 officially concluded success as this push landed; retain it as historical diagnostics, **excluded by owner instruction**, not the candidate's CI. Normal push-at-batch-boundary rules resume after this explicit exception. One Linux runner is recovering, so the new run may queue slowly.
+- Beta `integration/v0.9.0-rc1` remains frozen at **`a8dfd63161d32c83c863bd0e2d572dc7130d5efc`**. Owner published beta; do not move that ref.
 - Dev3: one Cargo owner under `/data/cache/targets/squad-dev3-cargo.lock`, target `/data/cache/targets/rc09`, eight build jobs. No real provider calls or spending here. Never inspect real credentials/configuration.
 
 ## Release bar and current evidence
@@ -60,9 +61,9 @@ Merge only when the worker's final commit/report records its full green gate. Re
 
 ### New coordinator inputs (received during batch-six gate)
 
-- Merge main `17e5b92db` at the next batch boundary: stock Mac tar reads xz archives without an external xz command. Keep consolidated install documentation.
+- Main `17e5b92db` is merged locally as `82ce544`: stock Mac tar reads xz archives without an external xz command. Consolidated install documentation and a42-case offline fixture are reconciled.
 - `fix/v1.0.0-tui-expected-failures` arrives **only through** consolidated `test/v1.0.0-e2e-tui`; never merge it directly.
-- `fix/v1.0.0-stock-machine` arrives via coordinator main merge; `fix/v1.0.0-stock-machine-demo` is trunk-based `scripts/demo/` only. Wait for their gates.
+- `fix/v1.0.0-stock-machine` (PR8,54 files) arrives **only via coordinator main merge** after CI/report green; `fix/v1.0.0-stock-machine-demo` is trunk-based `scripts/demo/` only. Wait for their gates.
 - `chore/v1.0.0-release-mechanics`: stable-path rehearsal, notes/checklist and **`scripts/release/bump-version.sh`**. Use its verified bump tool for the final 1.0.0 bump.
 - MCP/data round **three** closes seven gaps and adds installed-binary mode. Take the final consolidated gated head.
 - `test/v1.0.0-live-modes-rerun`: real free-model 19-mode docs evidence; remaining failures return to the live-mode source lane before tagging.
@@ -116,3 +117,14 @@ historical docs/demo, media fixture and round-four capture helpers and exits 1
 (SC2086/SC2012/SC1091/SC2155/SC2164/SC2016/SC2015). The unchanged historical
 scripts remain explicit follow-up; the exact required CI shell glob passes under
 0.12.0. Both receipts are retained. This does not change the 3,900/0 Rust gate.
+
+## Latest first-run live evidence
+
+Report-only `test/v1.0.0-first-run-live` at7d7b06d2a tested fix sourceb43acba67:
+A/B/C all failed before guided tasks or saved PRD. Explicit setup with
+`--env-file /dev/null` hits the intentional regular-file guard; bare null-file
+launch skips setup and opens paid defaults. Keep regular-file/secret guards:
+the fix lane must refuse before scanning and offer a writable destination or
+intentional session-only mode. Picker unavailable/proven labels and the7-versus13
+paid-scan count are also unresolved. No PRD/whole-chain success is established.
+This summary's recorded spend is worker evidence, not new spending by integrator.
