@@ -535,13 +535,16 @@ class Provider:
 
 class BillingProxy:
     """Loopback fixture adapter with deterministic charges near the daily cap."""
-    def __init__(self, provider, charge=.02, hold_catalog=False, context=None, rich_reports=False, pricing_extra=None):
+    def __init__(self, provider, charge=.02, hold_catalog=False, context=None, rich_reports=False, pricing_extra=None,
+                 reflect_credential=False, reflect_error=False):
         self.provider, self.charge = provider, charge
         self.posts = []
         self.hold_catalog = hold_catalog
         self.context = context
         self.rich_reports = rich_reports
         self.pricing_extra = pricing_extra
+        self.reflect_credential = reflect_credential
+        self.reflect_error = reflect_error
         self.catalog_started, self.catalog_release = threading.Event(), threading.Event()
 
     def __enter__(self):
@@ -552,6 +555,8 @@ class BillingProxy:
         context = self.context
         rich_reports = self.rich_reports
         pricing_extra = self.pricing_extra
+        reflect_credential = self.reflect_credential
+        reflect_error = self.reflect_error
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *_):
@@ -579,8 +584,14 @@ class BillingProxy:
                 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
                 with opener.open(request, timeout=10) as response:
                     data = response.read()
+                    status = response.status
                     if rich_reports and self.command == "POST" and self.path.endswith("/chat/completions"):
                         data = rich_report_response(body, data)
+                    if reflect_credential and self.command == "POST" and self.path.endswith("/chat/completions"):
+                        data = reflected_credential_response(data)
+                    if reflect_error and self.command == "POST" and self.path.endswith("/chat/completions"):
+                        status = 500
+                        data = json.dumps({"error": {"message": "Failure prefix fixture-key safe suffix"}}).encode()
                     if (context is not None or pricing_extra is not None) and self.path.startswith("/api/v1/models"):
                         catalog = json.loads(data)
                         for model in catalog["data"]:
@@ -594,8 +605,9 @@ class BillingProxy:
                     if charge is not None:
                         data = re.sub(rb'("(?:cost|total_cost)"\s*:\s*)(?:0\.000045|4\.5e-5)',
                                       lambda match: match[1] + str(charge).encode(), data)
-                    self.send_response(response.status)
-                    self.send_header("Content-Type", response.headers.get("Content-Type", "application/json"))
+                    self.send_response(status)
+                    self.send_header("Content-Type", "application/json" if reflect_error and self.command == "POST"
+                                     else response.headers.get("Content-Type", "application/json"))
                     self.send_header("Content-Length", str(len(data)))
                     self.end_headers()
                     self.wfile.write(data)
@@ -659,6 +671,28 @@ def rich_report_response(request_body, data):
         delta["content"] = ""
     return ("\n".join("data: " + json.dumps(event) if event is not None else line
                       for line, event in events) + "\n\n").encode()
+
+
+def reflected_credential_response(data):
+    """Reflect a known fake credential across distinct provider SSE frames."""
+    lines, replaced = [], False
+    for line in data.decode().splitlines():
+        if line.startswith("data:") and line[5:].strip() != "[DONE]":
+            event = json.loads(line[5:])
+            choices = event.get("choices", [])
+            if choices and choices[0].get("delta", {}).get("content"):
+                if not replaced:
+                    for part in ("Safe prefix ", "fi", "xt", "ure", "-", "key", " safe suffix"):
+                        fragment = json.loads(json.dumps(event))
+                        fragment["choices"][0]["delta"]["content"] = part
+                        lines.append("data: " + json.dumps(fragment))
+                        lines.append("")
+                    replaced = True
+                event["choices"][0]["delta"]["content"] = ""
+                line = "data: " + json.dumps(event)
+        lines.append(line)
+    check(replaced, "fixture did not supply a text delta to split")
+    return ("\n".join(lines) + "\n\n").encode()
 
 
 class TerminalProcess:
@@ -1633,6 +1667,40 @@ async def redaction_case(transport):
                 check(not wire.posts, "redaction fallback generated provider work")
 
 
+async def reflected_credential_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-reflected-credential-") as directory:
+        async with Provider() as provider:
+            with BillingProxy(provider, charge=None, reflect_credential=True) as wire:
+                async with Server(directory, provider, transport) as server:
+                    run = await server.tool("squad_ask", {"prompt": "Demonstrate safe provider output", "participants": ["member0"]})
+                    state = await terminal(server, run["runId"])
+                    check(state["status"] == "complete", "reflected-credential run failed")
+                    result = await server.tool("squad_contest_result", {"run_id": run["runId"]})
+                    check(result["replies"][0]["reply"] == "Safe prefix [REDACTED] safe suffix",
+                          "split provider credential was leaked or surrounding text was lost")
+                check(len(wire.posts) == 1, "reflection check unexpectedly repeated the provider request")
+            with database(directory) as db:
+                for table, field in (("events", "payload"), ("history", "content")):
+                    check(all("fixture-key" not in row[0] for row in db.execute(f"SELECT {field} FROM {table}")),
+                          "reflected credential reached durable event/history storage")
+            check(ledger(directory) == 1, "reflection redaction changed billing or execution identity")
+    with tempfile.TemporaryDirectory(prefix="squad-reflected-error-") as directory:
+        async with Provider() as provider:
+            with BillingProxy(provider, charge=None, reflect_error=True) as wire:
+                async with Server(directory, provider, transport) as server:
+                    run = await server.tool("squad_ask", {"prompt": "Retain a safe provider failure", "participants": ["member0"]})
+                    state = await terminal(server, run["runId"])
+                    check(state["status"] == "failed", "reflected provider failures were not surfaced")
+                    check("fixture-key" not in json.dumps(state), "provider error leaked the credential through MCP")
+                check(wire.posts, "failure reflection did not exercise the provider")
+            with database(directory) as db:
+                payloads = [row[0] for row in db.execute("SELECT payload FROM events")]
+                check(all("fixture-key" not in value for value in payloads), "provider error credential reached durable storage")
+                check(any("Failure prefix [REDACTED] safe suffix" in value for value in payloads),
+                      "provider failure reason was dropped instead of safely retained")
+            ledger(directory)
+
+
 async def attack_recovery_case(transport):
     for scenario in ("attack-degraded", "attack-fallback", "attack-unruled"):
         with tempfile.TemporaryDirectory(prefix="squad-attack-recovery-") as directory:
@@ -2107,6 +2175,8 @@ ALIASES = {
     "data-option-export-output": ["data-export-room-roundtrip"],
     "data-export-existing-permissions": ["data-export-room-roundtrip"],
     "data-logs-existing-permissions": ["data-logs"],
+    "data-credential-reflection-storage": ["mcp-stdio-reflected-credential", "mcp-http-reflected-credential"],
+    "data-credential-reflection-error": ["mcp-stdio-reflected-credential", "mcp-http-reflected-credential"],
 }
 
 
@@ -2315,6 +2385,7 @@ async def main():
         await case(f"mcp-{transport}-alias-pin-refusal", alias_pin_case, transport)
         await case(f"mcp-{transport}-startup-no-probes", startup_no_probes_case, transport)
         await case(f"mcp-{transport}-redaction", redaction_case, transport)
+        await case(f"mcp-{transport}-reflected-credential", reflected_credential_case, transport)
         await case(f"mcp-{transport}-attack-recovery", attack_recovery_case, transport)
         await case(f"mcp-{transport}-rich-report", rich_report_case, transport)
         await case(f"mcp-{transport}-ceiling", ceiling_case, transport)
