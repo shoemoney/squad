@@ -1530,7 +1530,9 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
 #[test]
 fn read_result_is_local_scrollable_and_returns_without_losing_choices() {
     let mut app = app();
-    app.now_what.result = Some(plan(ContestKind::NegativeNancy, LifecycleStatus::Complete));
+    let mut result = plan(ContestKind::NegativeNancy, LifecycleStatus::Complete);
+    result.saved.as_mut().unwrap().markdown = (0..100).map(|n| format!("Line {n}\n\n")).collect();
+    app.now_what.result = Some(result);
     app.rebuild_now_what();
     app.handle(key(KeyCode::Char('v')), std::time::Duration::ZERO);
     let selected = app.now_what.menu.as_ref().unwrap().selected;
@@ -1540,8 +1542,25 @@ fn read_result_is_local_scrollable_and_returns_without_losing_choices() {
     );
     assert!(app.now_what.reading);
     assert!(app.now_what.pending_request.is_none());
+    let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    term.draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+        .unwrap();
     app.handle(key(KeyCode::Down), std::time::Duration::ZERO);
     assert_eq!(app.now_what.read_scroll, 1);
+    app.handle(key(KeyCode::End), std::time::Duration::ZERO);
+    let end = app.now_what.read_scroll;
+    assert_eq!(end, 100 - app.now_what.reader_height);
+    app.handle(key(KeyCode::PageDown), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.read_scroll, end);
+    app.handle(key(KeyCode::Home), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.read_scroll, 0);
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('G'), KeyModifiers::SHIFT)),
+        std::time::Duration::ZERO,
+    );
+    assert_eq!(app.now_what.read_scroll, end);
+    app.handle(key(KeyCode::Char('g')), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.read_scroll, 0);
     app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
     assert!(!app.now_what.reading);
     assert_eq!(app.now_what.menu.as_ref().unwrap().selected, selected);

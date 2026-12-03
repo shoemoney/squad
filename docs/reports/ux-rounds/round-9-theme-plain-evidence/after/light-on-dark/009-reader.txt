@@ -1,0 +1,24 @@
+design-a-synthetic-b-1.md · in this session's folder
+  Tournament: Design a synthetic bounded queue
+  Result
+  perplexity won the tournament after 4 elimination rounds (4 accepted
+  rankings, including replays). Champion's final answer: SOURCE_perplexity/
+  sonar-pro-search
+  Sources
+  • https://example.com/fixture-source
+  Full result
+  Champion: perplexity · trophies 1
+  Final placements
+  1. perplexity
+  2. member3
+  3. member1
+  4. member0
+  5. member2
+  Champion's final answer
+  SOURCE_perplexity/sonar-pro-search
+  Sources
+  • https://example.com/fixture-source
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Planned elimination rounds: 4; replays do not add an elimination round.
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

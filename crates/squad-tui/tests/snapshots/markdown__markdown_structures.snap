@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/markdown.rs
+assertion_line: 207
 expression: rows(&renderer)
 ---
 [
@@ -10,7 +11,7 @@ expression: rows(&renderer)
     "  • [x] done  ",
     "  • next  ",
     "    • nested  ",
-    "  A │ B  ",
+    "  A  │ B   ",
     "  界 │ 👩\u{200d}💻  ",
     "  ```unknown  ",
     "  a   b  ",

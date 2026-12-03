@@ -2,7 +2,7 @@
 use squad_protocol::config::{ConfigError, LoadOptions};
 use std::path::Path;
 
-pub const TERMINAL_HELP: &str = "Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor.";
+pub const TERMINAL_HELP: &str = "Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor. Run squad run plan for a saved PRD.";
 pub const NO_SESSIONS: &str =
     "No sessions yet.\nFix: run squad in an interactive terminal to create one.";
 
@@ -162,3 +162,16 @@ pub fn perplexity_upgrade_notice(
     }
     Ok(Some(notice))
 }
+
+/// Each command stays on one copyable line at the minimum supported width.
+pub const PLAIN_HELP: &str = "Plain mode has no interactive menus yet.
+Use these headless commands in this terminal:
+
+Ask a question:
+  squad send '@all What should I build?'
+Run the chain to a saved PRD:
+  squad run plan 'Build a task service' -o service-prd.md
+List modes:
+  squad modes
+Help:
+  squad --help";

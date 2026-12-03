@@ -1,0 +1,15 @@
+{
+  "head": "deb52a10e89f7da0f085b5d1e40a6ce6ef6f9d1b",
+  "integration": "32708bc09c08b7e795672f448b638e2a476ed84e",
+  "exit_code": 0,
+  "checks": {
+    "fmt": "passed",
+    "clippy": "passed",
+    "workspace_tests": "passed"
+  },
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "CARGO_TARGET_DIR": "$HOME/squad-targets/r9-reader",
+  "CARGO_BUILD_JOBS": 8,
+  "native_cases": 16,
+  "build_target_removed": true
+}

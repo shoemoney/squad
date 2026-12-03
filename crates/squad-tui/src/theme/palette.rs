@@ -439,7 +439,7 @@ impl Palette {
     }
     pub fn member(&self, nick: &str, roster_slot: usize) -> Color {
         if nick == "me" {
-            return Color::Reset;
+            return self.text();
         }
         let slot = Self::slot_index(nick, roster_slot);
         if !self.legacy {

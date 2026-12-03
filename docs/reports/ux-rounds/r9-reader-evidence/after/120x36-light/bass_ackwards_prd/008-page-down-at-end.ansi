@@ -1,0 +1,36 @@
+write-a-launch-plan-1.md
+               [1;3mM1 — Foundation[0m
+               [1mGoal:[0m Serve status
+               [1mServes:[0m D1
+               [1;3mPhase M1.P1 — Build[0m
+               • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available;
+                 after: ; done: D1; risk: Host outage)
+               [1;3mM2 — Alerts[0m
+               [1mGoal:[0m Notify operators
+               [1mServes:[0m D2
+               [1;3mPhase M2.P1 — Notify[0m
+               • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.
+                 P1.L1; done: D2; risk: Delivery failure)
+               [1mOpen questions[0m
+               Checks have findings; see Appendix → Checks.
+               [1mHow this was produced[0m
+               • [1mMembers:[0m member0, member1, member2, member3, perplexity
+               • [1mCost:[0m $0.0005
+               • [1mDate:[0m 2026-12-03
+               • [1mSession:[0m not recorded
+               [1mAppendix: evidence and provenance[0m
+               [1mSection: Evidence and provenance[0m
+                 • [1mContest ID:[0m [38;2;122;122;0m01a23968-4c3a-7552-aa70-b87674b409d3[39m
+                 • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export bass_ackwards_prd[39m
+                   [38;2;122;122;0m01a23968-4c3a-7552-aa70-b87674b409d3[39m.
+                 [1;3mAppendix from the PRD[0m
+                 [1;3mChecks[0m
+                 • Every line maps to DoD: true
+                 • Every DoD item served: false
+                 • No missing dependency: true
+                 • No dependency cycle: true
+                 • Uncovered DoD: D3
+                 [1;3mProvenance[0m
+                 • Foundation: member1 — From member tree
+                 • Alerts: member1 — From member tree
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1
