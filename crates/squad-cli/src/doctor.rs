@@ -654,7 +654,7 @@ mod tests {
                 .text
                 .contains(&ConfigError::MissingApiKey.to_string())
         );
-        assert!(report.text.contains("Credential presence: missing"));
+        assert!(report.text.contains("Credential presence: FAIL - missing"));
         assert!(report.text.contains("Data directory: FAIL"));
         assert!(report.text.contains("Terminal capabilities:"));
         assert!(report.text.contains("SQUAD_REASONING_EFFORT_<NICK>"));
