@@ -1,5 +1,7 @@
 //! Wall-clock conversion with explicit range errors instead of Chrono's panicking `now`.
-use chrono::{Datelike, Local, TimeZone};
+#[cfg(not(unix))]
+use chrono::TimeZone;
+use chrono::{Datelike, FixedOffset, Offset};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -7,7 +9,7 @@ pub struct ClockError;
 impl std::fmt::Display for ClockError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(
-            "System clock is outside the supported calendar range; correct the clock and retry",
+            "System clock or timezone is outside the supported range; correct the clock or timezone and retry",
         )
     }
 }
@@ -53,16 +55,74 @@ pub fn now() -> crate::DateTime {
     try_now().unwrap_or(chrono::DateTime::UNIX_EPOCH)
 }
 
-/// Keep local-day accounting semantics while avoiding Local::now's panicking UTC read.
-pub fn local_now() -> chrono::DateTime<Local> {
-    // The bounded UTC calendar leaves room for any legal fixed timezone offset.
-    Local.from_utc_datetime(&now().naive_utc())
+/// Resolve local accounting days without Chrono's infallible timezone conversion.
+pub fn try_local_now() -> Result<chrono::DateTime<FixedOffset>, ClockError> {
+    let utc = try_now()?;
+    #[cfg(unix)]
+    {
+        let settings = tz::timezone::TimeZoneSettings::new(
+            tz::timezone::TimeZoneSettings::DEFAULT_DIRECTORIES,
+            bounded_timezone_file,
+        );
+        let zone = match std::env::var("TZ") {
+            Ok(value) if value.is_empty() => Ok(tz::TimeZone::utc()),
+            Ok(value) => settings.parse_posix_tz(&value),
+            Err(std::env::VarError::NotPresent) => settings.parse_local(),
+            Err(std::env::VarError::NotUnicode(_)) => return Err(ClockError),
+        }
+        .map_err(|_| ClockError)?;
+        local_at(utc, &zone)
+    }
+    #[cfg(not(unix))]
+    {
+        // Windows obtains its offset from the OS, rather than a user-supplied TZif file.
+        Ok(chrono::Local
+            .from_utc_datetime(&utc.naive_utc())
+            .fixed_offset())
+    }
+}
+
+#[cfg(unix)]
+fn bounded_timezone_file(path: &str) -> Result<Vec<u8>, Box<dyn std::error::Error + Send + Sync>> {
+    use std::io::Read;
+    const MAX_TIMEZONE_BYTES: u64 = 1024 * 1024;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(MAX_TIMEZONE_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > MAX_TIMEZONE_BYTES as usize {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "Timezone file is too large",
+        )
+        .into());
+    }
+    Ok(bytes)
+}
+
+#[cfg(unix)]
+fn local_at(
+    utc: crate::DateTime,
+    zone: &tz::TimeZone,
+) -> Result<chrono::DateTime<FixedOffset>, ClockError> {
+    let offset = zone
+        .find_local_time_type(utc.timestamp())
+        .map_err(|_| ClockError)?
+        .ut_offset();
+    let offset = FixedOffset::east_opt(offset).ok_or(ClockError)?;
+    Ok(utc.with_timezone(&offset))
+}
+
+/// Infallible diagnostics use UTC when the clock or timezone is damaged.
+/// Writer admission checks `try_local_now` before accounting or durable mutation.
+pub fn local_now() -> chrono::DateTime<FixedOffset> {
+    try_local_now().unwrap_or_else(|_| now().with_timezone(&chrono::Utc.fix()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Utc;
+    use chrono::{TimeZone, Utc};
     use std::time::Duration;
 
     #[test]
@@ -91,5 +151,27 @@ mod tests {
             let date = Utc.with_ymd_and_hms(year, 1, 1, 0, 0, 0).unwrap();
             assert_eq!(from_system_time(date.into()).unwrap(), date);
         }
+    }
+    #[cfg(unix)]
+    #[test]
+    fn timezone_offsets_and_corrupted_files_return_errors_without_panicking() {
+        let utc = chrono::DateTime::UNIX_EPOCH;
+        for offset in [-100_000, -86_400, 86_400, 100_000, i32::MAX] {
+            let zone = tz::TimeZone::fixed(offset).unwrap();
+            assert!(local_at(utc, &zone).is_err(), "offset {offset}");
+        }
+        for offset in [-86_399, 0, 86_399] {
+            let zone = tz::TimeZone::fixed(offset).unwrap();
+            let local = local_at(utc, &zone).unwrap();
+            assert_eq!(local.offset().local_minus_utc(), offset);
+            assert_eq!(local.timestamp(), 0);
+        }
+        for bytes in [&b""[..], &b"TZif"[..], &[0xff; 44][..]] {
+            assert!(tz::TimeZone::from_tz_data(bytes).is_err());
+        }
+        let file = tempfile::NamedTempFile::new().unwrap();
+        file.as_file().set_len(1024 * 1024 + 1).unwrap();
+        let error = bounded_timezone_file(file.path().to_str().unwrap()).unwrap_err();
+        assert!(error.to_string().contains("Timezone file is too large"));
     }
 }

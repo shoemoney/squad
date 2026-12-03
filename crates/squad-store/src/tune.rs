@@ -60,6 +60,23 @@ pub fn load(db: &Connection, id: ContestId) -> Result<TuneRun> {
             "Saved Tune setup has invalid limits, participants or rotation",
         )
     })?;
+    let generations = u32::from(run.setup.generations);
+    // A run creates one original and at most three candidates per generation;
+    // the final comparison contains the original and at most two champions.
+    if run.generation > generations
+        || run.candidates.len() > 1 + 3 * usize::from(run.setup.generations)
+        || run
+            .candidates
+            .iter()
+            .any(|candidate| candidate.generation > generations)
+        || run.finalists.len() > 3
+        || run.champions.len() > 1 + usize::from(run.setup.generations)
+    {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved Tune run exceeds its generation or candidate limits",
+        ));
+    }
     Ok(run)
 }
 pub fn save(db: &Connection, id: ContestId, run: &TuneRun) -> Result<()> {

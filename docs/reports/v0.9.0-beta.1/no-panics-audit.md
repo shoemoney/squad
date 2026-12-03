@@ -43,7 +43,9 @@ The broader reproducible AST scan currently records 4,255 candidates with zero p
 
 - Saturate 235 arithmetic expressions in 17 mode budget-bound builders, use saturating bound sums and Tune reservation call products, and refuse contradictory Census continuation counts before writes. Reject out-of-range saved room variables and zero-round Debugging test phases.
 - Share the bounded JSON reader with online doctor diagnostics and test malformed/oversized endpoint responses through the CLI binary without credential echo.
-- Replace owned direct Chrono `now` calls with a conversion that handles clocks before the Unix epoch. Writer admission and durable commits reject unsupported calendars with a typed configuration error; infallible event/diagnostic APIs use an explicit epoch fallback. Local-day conversion retains the existing timezone resolver and still needs hostile-timezone review.
+- Replace owned direct Chrono `now` calls with a conversion that handles clocks before the Unix epoch. Writer admission and durable commits reject unsupported calendars with a typed configuration error; infallible event/diagnostic APIs use an explicit epoch fallback. Unix local-day conversion now uses a fallible timezone parser with a 1 MiB file cap; invalid TZif offsets cannot reach Chrono's infallible offset conversion. Writer admission rejects unusable timezone settings, and doctor reports `Clock: FAIL`. Windows retains its OS timezone conversion.
+
+- Bound saved Tune run generations, total candidates, champions and finalists; reject contradictory scoring candidate relationships before alphabet-label arithmetic.
 
 ## Remaining source audit
 
@@ -56,6 +58,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- The timezone/replay checkpoint passed workspace Clippy, all three clock/timezone boundary tests, all nine malformed-row tests, all 13 Tune workflows and all 15 doctor tests. A generated TZif file reproduced the original panic before the fix; the CLI regression now returns a clear error without panic.
 
 - The clock/budget checkpoint passed formatting, workspace Clippy, clock boundary tests, Debugging tallies/replay tests, overflowing Survey/Negotiate budget tests, and all 14 CLI doctor tests. Census continuation and saved-variable checks passed in the preceding focused run.
 

@@ -134,7 +134,8 @@ pub fn sqlite_epoch(value: i64) -> Result<u64> {
 
 /// Reject unsupported wall clocks before durable admission or commit.
 pub fn checked_now() -> Result<squad_protocol::DateTime> {
-    squad_protocol::clock::try_now()
+    squad_protocol::clock::try_local_now()
+        .map(|local| local.with_timezone(&chrono::Utc))
         .map_err(|error| StoreError::DomainOwned(ErrorCode::CONFIG_INVALID, error.to_string()))
 }
 

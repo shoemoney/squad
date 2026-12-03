@@ -232,9 +232,16 @@ pub fn run(
         let limit = config
             .as_ref()
             .map_or(150.0, |config| config.budget.daily_max_usd);
-        let day = squad_protocol::clock::local_now()
-            .format("%Y-%m-%d")
-            .to_string();
+        let day = match squad_protocol::clock::try_local_now() {
+            Ok(now) => now,
+            Err(error) => {
+                let _ = writeln!(text, "Clock: FAIL - {error}");
+                other_failed = true;
+                squad_protocol::clock::now().fixed_offset()
+            }
+        }
+        .format("%Y-%m-%d")
+        .to_string();
         for check in [
             squad_cli::diagnostics::integrity(path),
             squad_cli::diagnostics::accounting(path, &day, limit),

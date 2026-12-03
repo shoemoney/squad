@@ -1049,6 +1049,14 @@ fn score_input(
         ids.dedup();
         ids
     };
+    // Scoring sheets permit at most five outputs (A through E). Check replayed
+    // candidate relationships before building their byte-sized alphabet labels.
+    if ids.is_empty() || ids.len() > 5 {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved Tune scoring inputs exceed the five-candidate limit",
+        ));
+    }
     let source = if holdout {
         &suite.holdout
     } else {

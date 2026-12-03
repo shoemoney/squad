@@ -23,6 +23,9 @@ jsonschema = { version = "0.46", default-features = false }
 tokio = { version = "1", features = ["sync"] }
 tokio-util = "0.7"
 
+[target.'cfg(unix)'.dependencies]
+tz-rs = "=0.7.3"
+
 [dev-dependencies]
 squad-test-support.workspace = true
 tempfile.workspace = true

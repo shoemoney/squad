@@ -560,3 +560,30 @@ async fn malformed_and_oversized_online_responses_fail_without_echoing_credentia
         assert!(!text.contains("DOCTOR-SENTINEL-KEY"));
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn damaged_timezone_files_produce_a_clear_doctor_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let zone = dir.path().join("damaged-timezone");
+    let mut bytes = b"TZif".to_vec();
+    bytes.extend([0; 16]);
+    for value in [0_i32, 0, 0, 0, 1, 4] {
+        bytes.extend(value.to_be_bytes());
+    }
+    bytes.extend(100_000_i32.to_be_bytes());
+    bytes.extend([0, 0]);
+    bytes.extend(b"BAD\0");
+    std::fs::write(&zone, bytes).unwrap();
+    let (code, text) = doctor_exit(
+        dir.path(),
+        &[("TZ", zone.to_str().unwrap())],
+        &["--data-dir", dir.path().to_str().unwrap()],
+    );
+    assert_eq!(code, 1, "{text}");
+    assert!(
+        text.contains("Clock: FAIL") && text.contains("correct the clock or timezone"),
+        "{text}"
+    );
+    assert!(!text.contains("panicked"), "{text}");
+}

@@ -279,6 +279,18 @@ fn saved_tune_setup_limits_and_rotation_are_validated_before_replay() {
         let error = squad_store::tune::load(&db, id).unwrap_err();
         assert!(error.to_string().contains("Saved Tune setup"), "{error}");
     }
+    for (field, value) in [
+        ("generation", serde_json::json!(u32::MAX)),
+        ("finalists", serde_json::json!(["a", "b", "c", "d"])),
+        ("champions", serde_json::json!(["a", "b", "c"])),
+    ] {
+        let mut damaged = original.clone();
+        damaged[field] = value;
+        db.execute("UPDATE tune_runs SET run_json=?", [damaged.to_string()])
+            .unwrap();
+        let error = squad_store::tune::load(&db, id).unwrap_err();
+        assert!(error.to_string().contains("Saved Tune run"), "{error}");
+    }
 }
 
 #[test]

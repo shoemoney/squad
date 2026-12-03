@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Return clear errors for damaged Unix timezone files and contradictory saved Tune candidate progress.
+
 - Saturate contest budget-bound products; reject contradictory saved progress and malformed online diagnostics, and convert pre-epoch clocks without panicking.
 
 - Reject corrupt replay versions, epochs, attempts and mode counters; check probe-ledger settlement, keep damaged export labels readable, and create UUIDv7 identities safely when the clock precedes the Unix epoch.
