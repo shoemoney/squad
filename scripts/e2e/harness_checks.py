@@ -97,7 +97,9 @@ async def negative_checks(m):
                 env['GIT_WORK_TREE']=str(shadow)
                 # Call the real suite bootstrap with a different source root,
                 # not a mocked digest. Normal runner users cannot override ROOT.
-                program='import asyncio,sys; from pathlib import Path; sys.path.insert(0,'+repr(str(m.ROOT/'scripts/e2e'))+'); import mcp_data as m; m.ROOT=Path('+repr(str(shadow))+'); sys.exit(asyncio.run(m.main()))'
+                program=('import asyncio,sys\nfrom pathlib import Path\nsys.path.insert(0,'+repr(str(m.ROOT/'scripts/e2e'))+')\n'
+                         'import mcp_data as m\nm.ROOT=Path('+repr(str(shadow))+')\n'
+                         'try:\n result=asyncio.run(m.main())\nfinally:\n if m.SNAPSHOT is not None:m.SNAPSHOT.cleanup()\nsys.exit(result)\n')
                 command=[sys.executable,'-c',program,str(m.BINARY)]
                 control_report=home/(kind+'-control.json')
                 control=await asyncio.create_subprocess_exec(*command,cwd=m.ROOT,
