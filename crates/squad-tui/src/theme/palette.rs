@@ -4,7 +4,27 @@ use ratatui::{
     buffer::Buffer,
     style::{Color, Modifier, Style},
 };
-use std::collections::HashMap;
+use std::{collections::HashMap, hash::Hash};
+
+/// Most adjacent terminal cells use the same colour. Avoid hashing each cell,
+/// while retaining a frame-local map for the less common alternating colours.
+#[derive(Default)]
+struct FrameColorCache<K, V> {
+    last: Option<(K, V)>,
+    values: HashMap<K, V>,
+}
+impl<K: Copy + Eq + Hash, V: Copy> FrameColorCache<K, V> {
+    fn get_or_insert_with(&mut self, key: K, value: impl FnOnce() -> V) -> V {
+        if let Some((previous, value)) = self.last {
+            if previous == key {
+                return value;
+            }
+        }
+        let value = *self.values.entry(key).or_insert_with(value);
+        self.last = Some((key, value));
+        value
+    }
+}
 
 pub const GOLD: Color = Color::Rgb(255, 210, 63);
 pub const MEMBERS: [&str; 7] = [
@@ -605,8 +625,8 @@ impl Palette {
             let surface = data.background("surface", self.tier);
             let quiet = self.semantic("dim_text");
             let selection = self.selection().unwrap();
-            let mut cache = HashMap::new();
-            let mut text_cache = HashMap::new();
+            let mut cache = FrameColorCache::default();
+            let mut text_cache = FrameColorCache::default();
             for cell in &mut buffer.content {
                 // Explicit selection colours are already mapped. Reverse styles must also
                 // retain a readable pair when their foreground becomes the background.
@@ -619,12 +639,12 @@ impl Palette {
                     if cell.bg != surface {
                         cell.bg = bg;
                     }
-                    cell.fg = *cache.entry(cell.fg).or_insert_with(|| self.adapt(cell.fg));
+                    cell.fg = cache.get_or_insert_with(cell.fg, || self.adapt(cell.fg));
                     // A border swatch is allowed 3:1; if cached syntax or a custom
                     // role shares that swatch, ordinary letters still need 4.5:1.
                     if cell.symbol().chars().any(char::is_alphanumeric) {
                         let pair = (cell.fg, cell.bg);
-                        cell.fg = *text_cache.entry(pair).or_insert_with(|| {
+                        cell.fg = text_cache.get_or_insert_with(pair, || {
                             if contrast_ratio(to_rgb(pair.0).unwrap(), to_rgb(pair.1).unwrap())
                                 + 1e-8
                                 < TEXT_CONTRAST
@@ -661,12 +681,12 @@ impl Palette {
             }
             return;
         }
-        let mut cache: HashMap<Color, Color> = HashMap::new();
+        let mut cache = FrameColorCache::default();
         let mut map = |color: Color| {
             if color == Color::Reset {
                 return color;
             }
-            *cache.entry(color).or_insert_with(|| self.adapt(color))
+            cache.get_or_insert_with(color, || self.adapt(color))
         };
         let light = self.mode == ThemeMode::Light;
         let quiet = self.role(Role::Muted);
@@ -924,5 +944,54 @@ pub fn role_key(role: Role) -> &'static str {
         Role::Code => "code",
         Role::Muted => "dim_text",
         Role::Rule => "border",
+    }
+}
+
+#[cfg(test)]
+mod frame_cache_tests {
+    use super::FrameColorCache;
+    use std::{
+        cell::Cell,
+        hash::{Hash, Hasher},
+    };
+
+    #[test]
+    fn adjacent_colour_lookups_do_not_hash_or_recompute() {
+        #[derive(Clone, Copy)]
+        struct Key<'a>(u8, &'a Cell<usize>);
+        impl PartialEq for Key<'_> {
+            fn eq(&self, other: &Self) -> bool {
+                self.0 == other.0
+            }
+        }
+        impl Eq for Key<'_> {}
+        impl Hash for Key<'_> {
+            fn hash<H: Hasher>(&self, state: &mut H) {
+                self.1.set(self.1.get() + 1);
+                self.0.hash(state);
+            }
+        }
+        // Derive(Default) requires default keys, so construct explicitly here.
+        let mut cache = FrameColorCache {
+            last: None,
+            values: Default::default(),
+        };
+        let hashes = Cell::new(0);
+        assert_eq!(cache.get_or_insert_with(Key(1, &hashes), || 7), 7);
+        let first_hashes = hashes.get();
+        assert!(first_hashes > 0);
+        for _ in 0..10_000 {
+            assert_eq!(
+                cache.get_or_insert_with(Key(1, &hashes), || panic!("recomputed")),
+                7
+            );
+        }
+        assert_eq!(hashes.get(), first_hashes);
+        assert_eq!(cache.get_or_insert_with(Key(2, &hashes), || 9), 9);
+        assert_eq!(
+            cache.get_or_insert_with(Key(1, &hashes), || panic!("lost cached colour")),
+            7
+        );
+        assert_eq!(cache.values.len(), 2);
     }
 }

@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Avoid hashing identical adjacent terminal colors during frame finishing, preserving all palette output.
+
 - Avoid re-highlighting cold transcript history during resize, retain exact row/anchor metadata for stable widths, and keep the 512-layout limit.
 
 - Speed up durable event replay with range decoding and reuse ASCII byte boundaries during Markdown wrapping and transcript anchoring; preserve Unicode and saved-result rendering. Batch offline review telemetry into one write per record.
