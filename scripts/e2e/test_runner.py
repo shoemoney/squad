@@ -73,7 +73,8 @@ class InstalledRunner(unittest.TestCase):
         self.assertEqual(saved['owners']['tui']['features'][0]['status'], 'FAIL')
         self.assertEqual(saved['owners']['mcp-data']['status'], 'NEEDS_DEV_BUILD')
         self.assertGreater(saved['needsDevBuild'], 0)
-        self.assertEqual(saved['owners']['mcp-data']['counts']['NEEDS_DEV_BUILD'], 91)
+        self.assertEqual(saved['owners']['mcp-data']['counts']['NEEDS_DEV_BUILD'],
+                         sum(row['area']=='mcp-data' for row in inventory.derive()))
         self.assertFalse((self.root / 'gnu-used').exists())
 
     def test_conflicting_binary_never_falls_back_to_a_development_build(self):

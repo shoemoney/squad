@@ -33,6 +33,7 @@ def input_files(root=ROOT):
     # inventory.derive reads production Rust, including files newly added to the
     # source tree. Fixture source/data are pinned as well as the executed helper.
     paths = set((root / 'crates').glob('*/src/**/*.rs'))
+    paths.update((root / 'crates').glob('*/migrations/*.sql'))
     for directory in ('crates/squad-cli/examples', 'crates/squad-cli/tests/support',
                       'crates/squad-core/tests/fixtures', 'docs/review-kit'):
         paths.update(path for path in (root / directory).rglob('*') if path.is_file())

@@ -1066,6 +1066,101 @@
   },
   {
     "area": "cli",
+    "feature": "squad sessions list",
+    "id": "cli.command.squad.sessions.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions list --help / -h",
+    "id": "cli.arg.squad.sessions.list.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions list --version / -V",
+    "id": "cli.arg.squad.sessions.list.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename",
+    "id": "cli.command.squad.sessions.rename"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename <id>",
+    "id": "cli.arg.squad.sessions.rename.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename <name>",
+    "id": "cli.arg.squad.sessions.rename.name"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename --help / -h",
+    "id": "cli.arg.squad.sessions.rename.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions rename --version / -V",
+    "id": "cli.arg.squad.sessions.rename.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete",
+    "id": "cli.command.squad.sessions.delete"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete <id>",
+    "id": "cli.arg.squad.sessions.delete.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete --yes",
+    "id": "cli.arg.squad.sessions.delete.yes"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete --with-files",
+    "id": "cli.arg.squad.sessions.delete.with_files"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete --help / -h",
+    "id": "cli.arg.squad.sessions.delete.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions delete --version / -V",
+    "id": "cli.arg.squad.sessions.delete.version"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help",
+    "id": "cli.command.squad.sessions.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help list",
+    "id": "cli.command.squad.sessions.help.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help rename",
+    "id": "cli.command.squad.sessions.help.rename"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help delete",
+    "id": "cli.command.squad.sessions.help.delete"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help help",
+    "id": "cli.command.squad.sessions.help.help"
+  },
+  {
+    "area": "cli",
     "feature": "squad doctor",
     "id": "cli.command.squad.doctor"
   },
@@ -1278,6 +1373,21 @@
     "area": "cli",
     "feature": "squad help sessions",
     "id": "cli.command.squad.help.sessions"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions list",
+    "id": "cli.command.squad.help.sessions.list"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions rename",
+    "id": "cli.command.squad.help.sessions.rename"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions delete",
+    "id": "cli.command.squad.help.sessions.delete"
   },
   {
     "area": "cli",

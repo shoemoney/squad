@@ -507,7 +507,12 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
             return Ok(0);
         }
-        let sessions = squad_cli::sessions::list(&root).map_err(|error| CliFailure {
+        let listed = if *json || cli.quiet {
+            squad_cli::sessions::list_silent(&root)
+        } else {
+            squad_cli::sessions::list(&root)
+        };
+        let sessions = listed.map_err(|error| CliFailure {
             code: error.code,
             message: error.message,
         })?;

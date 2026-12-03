@@ -70,7 +70,27 @@ def derive():
                 variant_match = re.search(r'^    ' + re.escape(variant) + r'\b', args_text, re.M)
                 if variant_match:
                     token = variant_match[0]
-        row['source'] = location(path, token)
+        if '.sessions.' in identity and identity.startswith(('cli.command.', 'cli.arg.', 'cli.value.')):
+            session_source = (ROOT / path).read_text().split('pub enum SessionCommand', 1)[1]
+            field = identity.rsplit('.', 1)[-1]
+            command = identity.split('.sessions.', 1)[1].split('.')[0].title()
+            specific = re.search(r'^    ' + re.escape(command) + r'\s*\{.*?^    \}',session_source,re.M|re.S)
+            region = specific[0] if specific else session_source
+            scoped = re.search(r'\b' + re.escape(field) + r'\s*:', region) if identity.startswith('cli.arg.') else None
+            variant = re.search(r'^    ' + re.escape(field.title()) + r'\b', session_source, re.M) if identity.startswith('cli.command.') else None
+            token = scoped[0] if scoped else variant[0] if variant else 'pub enum SessionCommand'
+            # Field names can also occur in SendArgs or ThemeCommand.
+            if scoped or variant:
+                prefix = (ROOT / path).read_text().split('pub enum SessionCommand', 1)[0] + 'pub enum SessionCommand'
+                offset = len(prefix) + ((specific.start() if specific else 0) + scoped.start() if scoped else variant.start())
+                row['source'] = f'{path}:{(ROOT / path).read_text()[:offset].count(chr(10)) + 1}'
+                continue_source = True
+            else:
+                continue_source = False
+        else:
+            continue_source = False
+        if not continue_source:
+            row['source'] = location(path, token)
         if identity in ('cli.command.squad', 'cli.command.squad.setup') or identity in (
                 'cli.arg.squad.theme', 'cli.arg.squad.expert', 'cli.arg.squad.guided'):
             row['area'] = 'tui'
@@ -180,6 +200,33 @@ def derive():
             continue
         if row['id'].startswith(('tui.key.', 'tui.slash.', 'mode.', 'verb.', 'setting.')):
             rows.append(dict(id='tui.palette.' + row['id'], feature='Palette: ' + row['feature'], area='tui', source=location('crates/squad-tui/src/palette.rs', 'pub fn from_app')))
+    # Session picker dispatch is intentionally separate from the room binding
+    # registry. Walk its literal keys and edit states rather than missing new
+    # modal actions when that registry stays unchanged.
+    picker_path = 'crates/squad-tui/src/session_picker.rs'
+    picker = (ROOT / picker_path).read_text().split('#[cfg(test)]')[0]
+    picker_keys = {}
+    for match in re.finditer(r"KeyCode::(?:Char\('([^']+)'\)|F\((\d+)\)|((?!Char\b)[A-Z][A-Za-z]+))", picker):
+        key = match[1] or ('F' + match[2] if match[2] else match[3])
+        guard = picker[match.end():].split('\n', 1)[0]
+        if match[1] and 'KeyModifiers::CONTROL' in guard:
+            key = 'Ctrl+' + key
+        picker_keys.setdefault(key, match[0])
+    if 'Event::Paste' in picker:
+        picker_keys['Paste'] = 'Event::Paste'
+    if re.search(r'KeyCode::Char\(\w+\)', picker):
+        picker_keys['Text'] = re.search(r'KeyCode::Char\(\w+\)', picker)[0]
+    for key, token in picker_keys.items():
+        rows.append(dict(id='tui.session-picker.key.' + key, feature='Session picker key: ' + key,
+                         area='tui', source=location(picker_path, token)))
+    if 'pub enum PickerEdit' in picker:
+        states = picker.split('pub enum PickerEdit', 1)[1].split('pub struct SessionPicker', 1)[0]
+        for state in re.findall(r'^    ([A-Z]\w*)(?:,|\s*\{)', states, re.M):
+            rows.append(dict(id='tui.session-picker.state.' + state.lower(), feature='Session picker: ' + state,
+                             area='tui', source=location(picker_path, '    ' + state)))
+    for label in sorted(set(re.findall(r'"(Keep|Delete conversation[^"\n]*)"', picker))):
+        rows.append(dict(id='tui.session-picker.delete-choice.' + re.sub('[^a-z0-9]+', '-', label.lower()),
+                         feature='Session delete choice: ' + label, area='tui', source=location(picker_path, '"' + label + '"')))
     extras = {
         'cli.exit.0': ('Success', 'crates/squad-cli/src/main.rs', 'fn main'),
         'cli.exit.1': ('Operation failure or human intervention required', 'crates/squad-cli/src/send.rs', 'Progress::AwaitingHuman'),
@@ -194,6 +241,10 @@ def derive():
         'cli.output.text': ('Human text', 'crates/squad-cli/src/output.rs', 'pub struct Output'),
         'cli.non-tty': ('Refuse fullscreen startup without a TTY, before configuration or storage', 'crates/squad-cli/src/main.rs', 'Full-screen UI unavailable'),
         'cli.resume': ('Resume newest, UUID or unique prefix', 'crates/squad-cli/src/sessions.rs', 'pub fn select'),
+        'cli.sessions.rename-validation': ('Rename saved sessions without rewriting conversation history; validate names and IDs', 'crates/squad-cli/src/sessions.rs', 'pub fn rename'),
+        'cli.sessions.delete-confirmation': ('Terminal delete confirmation, safe Enter default and explicit --yes for scripts/JSON', 'crates/squad-cli/src/main.rs', 'if !yes {'),
+        'cli.sessions.delete-refusals': ('Refuse missing/ambiguous selectors and sessions held by another room', 'crates/squad-cli/src/sessions.rs', 'pub fn delete'),
+        'cli.sessions.delete-retention': ('Retain daily spend and external exports; remove session files only with --with-files', 'crates/squad-cli/src/sessions.rs', 'pub fn delete'),
         'cli.precedence': ('Flag > process > selected config > default', 'crates/squad-protocol/src/config.rs', 'pub fn data_dir'),
         'cli.failover': ('Judge fallback after provider failure', 'crates/squad-core/src/router/blow_it_up.rs', ''),
         'cli.completions': ('Generate Bash, Zsh, Fish, PowerShell and Elvish completions', 'crates/squad-cli/src/args.rs', 'pub enum Command'),
@@ -208,6 +259,8 @@ def derive():
         'mcp-data.file.locks': ('main.lock, .startup.lock and startup receipts', 'crates/squad-cli/src/sessions.rs', '.startup.lock'),
         'mcp-data.file.probes': ('Private .squad-write-check-<uuid> probes, removed after the check', 'crates/squad-core/src/room.rs', 'pub fn check_writable'),
         'mcp-data.file.sessions': ('sessions.db, sessions.lock, sessions/<id>/squad.db and SQLite WAL/SHM', 'crates/squad-cli/src/sessions.rs', 'fn select'),
+        'mcp-data.file.retired-ledger': ('deleted-sessions/<id>/ledger.db retains daily accounting after conversation deletion', 'crates/squad-cli/src/sessions.rs', 'let archive = root.join("deleted-sessions")'),
+        'mcp-data.file.session-tombstone': ('sessions/<id>/.deleted receipt and session_lifecycle tombstone prevent resurrection', 'crates/squad-store/src/session_lifecycle.rs', 'pub fn is_deleted'),
         'mcp-data.file.roster': ('session-roster.json and atomic temporary file', 'crates/squad-cli/src/sessions.rs', 'session-roster.json'),
         'mcp-data.file.migration': ('session-migration, backups and recovery receipts', 'crates/squad-cli/src/sessions.rs', 'session-migration'),
         'mcp-data.file.results': ('Saved contest Markdown and JSON results', 'crates/squad-cli/src/plan.rs', 'saved'),

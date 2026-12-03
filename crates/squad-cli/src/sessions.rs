@@ -878,6 +878,10 @@ pub fn short_id(id: &str, all: &[String]) -> String {
 pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
     list_impl(root, true)
 }
+/// JSON and quiet callers receive the same data without human progress messages.
+pub fn list_silent(root: &Path) -> Result<Vec<Summary>, RoomError> {
+    list_impl(root, false)
+}
 fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> {
     match select(root, Some(""), false) {
         Ok(session) => {

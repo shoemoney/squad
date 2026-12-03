@@ -7,13 +7,16 @@ loopback. No cargo invocation, installed package or network setup is required.
 """
 import argparse
 from contextlib import contextmanager, nullcontext
+import fcntl
 import json
 import os
+import pty
 from pathlib import Path
 import re
 import selectors
 import shlex
 import signal
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -124,6 +127,42 @@ class Room:
         assert len(files) == 1, files
         return sqlite3.connect(files[0])
 
+    def confirm(self, *args, answer, code=0):
+        """A real terminal on stdin/stderr, with the normal isolated process env."""
+        self.artifact.verify()
+        master, slave = pty.openpty()
+        command = [self.binary, '--env-file', '/dev/null', '--data-dir', str(self.data), *map(str,args)]
+        process = subprocess.Popen(command, stdin=slave, stderr=slave, stdout=subprocess.PIPE,
+                                   env=self.env, cwd=self.home, start_new_session=True)
+        os.close(slave)
+        prompt = bytearray()
+        deadline = time.monotonic() + 20
+        selector = selectors.DefaultSelector();selector.register(master,selectors.EVENT_READ)
+        try:
+            while b'Type delete to confirm; Enter keeps it:' not in prompt:
+                assert time.monotonic() < deadline, ('confirmation prompt missing',bytes(prompt))
+                assert process.poll() is None, ('exited before confirmation',bytes(prompt))
+                if selector.select(.1):prompt.extend(os.read(master,65536))
+            os.write(master,answer.encode())
+            stdout,_ = process.communicate(timeout=20)
+            while selector.select(.05):
+                try:
+                    chunk=os.read(master,65536)
+                    if not chunk:break
+                    prompt.extend(chunk)
+                except OSError:break
+            stderr=prompt.decode(errors='replace')
+            self.commands.append(dict(args=list(map(str,args)),environment=[],terminalConfirmation=True,
+                                      exit=process.returncode,binarySha256=self.artifact.identity['binarySha256'],
+                                      stdout=stdout.decode(),stderr=stderr))
+            assert process.returncode==code,self.commands[-1]
+            self.artifact.verify()
+            return self.commands[-1]
+        finally:
+            selector.close();os.close(master)
+            if process.poll() is None:
+                process.kill();process.wait()
+
 
 @contextmanager
 def fixture(path, scenario):
@@ -207,6 +246,7 @@ def completions(room):
     for shell in ('bash', 'zsh', 'fish', 'powershell', 'elvish'):
         out = room.invoke('completions', shell, env={'OPENROUTER_API_KEY': None})
         assert 'squad' in out.stdout and len(out.stdout) > 100 and not out.stderr
+        assert all(token in out.stdout for token in ('sessions','rename','delete','with-files')),shell
     rows = room.invoke('completions', 'bash', '--json', json_output=True)
     assert rows[0]['command'] == 'completions' and 'squad' in rows[0]['text']
     assert not room.data.exists()
@@ -217,6 +257,7 @@ def manual(room):
     out = room.invoke('man', env={'OPENROUTER_API_KEY': None})
     assert '.TH' in out.stdout and 'squad' in out.stdout and not out.stderr
     assert 'sessions' in out.stdout and 'completions' in out.stdout
+    assert all(token in out.stdout.replace(r'\-', '-') for token in ('rename','delete','squad-sessions'))
     records = room.invoke('--json', 'man', json_output=True)
     assert records[0]['command'] == 'man' and '.TH' in records[0]['text']
     out = room.invoke('--quiet', 'man')
@@ -245,12 +286,14 @@ def sessions(room):
     assert 'No sessions yet' in out.stdout and not out.stderr
     records = room.invoke('sessions', '--json', json_output=True)
     assert records == [{'schemaVersion': 1, 'type': 'sessions', 'sessions': []}]
+    assert room.invoke('sessions','list','--json',json_output=True)==records
     assert not room.data.exists(), 'listing empty sessions allocated data'
     room.invoke('send', '@member0 session inventory proof', '--json', json_output=True)
     records = room.invoke('--json', 'sessions', json_output=True)
     saved = records[0]['sessions']
     assert len(saved) == 1 and saved[0]['messages'] >= 2 and not saved[0]['damaged'], saved
     entry = saved[0]
+    assert room.invoke('sessions','list','--json',json_output=True)[0]['sessions'][0]['id']==entry['id']
     assert entry['id'].startswith(entry['shortId']) and len(entry['shortId']) >= 8
     assert entry['firstPrompt'] == '@member0 session inventory proof'
     assert Path(entry['storePath']).is_file() and entry['lastOpened']
@@ -263,6 +306,127 @@ def sessions(room):
     room.invoke('sessions', 'unexpected', code=2)
     out = room.invoke('--quiet', 'sessions')
     assert not out.stdout and not out.stderr
+
+
+def clone_session(room, source_id):
+    """Fixture preparation: copy a binary-created room with a forced prefix collision."""
+    target_id=next(source_id[:-1]+format(n,'x') for n in range(16)
+                   if not (room.data/'sessions'/(source_id[:-1]+format(n,'x'))).exists())
+    target=room.data/'sessions'/target_id
+    shutil.copytree(room.data/'sessions'/source_id,target)
+    db=sqlite3.connect(target/'squad.db')
+    try:
+        db.execute('UPDATE session_meta SET id=?',(target_id,));db.commit()
+    finally:db.close()
+    return target_id
+
+
+@case('session_rename')
+def session_rename(room):
+    room.invoke('send','@member0 immutable rename history','--json',json_output=True)
+    first=room.invoke('sessions','list','--json',json_output=True)[0]['sessions'][0]
+    session_id=first['id'];path=Path(first['storePath'])
+    db=sqlite3.connect(path)
+    before=db.execute('SELECT id,payload FROM events ORDER BY seq').fetchall()
+    attempts=db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0];db.close()
+    other=clone_session(room,session_id)
+    # A real saved conversation from the previous schema must migrate on rename.
+    db=sqlite3.connect(path)
+    db.executescript('DROP TABLE session_lifecycle; PRAGMA user_version=26;');db.close()
+    room.env.pop('OPENROUTER_API_KEY',None)
+    room.env['OPENROUTER_BASE_URL']='http://127.0.0.1:9'
+    rows=room.invoke('sessions','rename',session_id.upper(),'  Project notes λ  ','--json',json_output=True)
+    assert rows==[dict(schemaVersion=1,type='session.updated',message=f'Renamed session {session_id.upper()} to Project notes λ.')],rows
+    for command in [('sessions',),('sessions','list')]:
+        listed=room.invoke(*command,'--json',json_output=True)[0]['sessions']
+        assert len(listed)==2 and next(s for s in listed if s['id']==session_id)['name']=='Project notes λ'
+    out=room.invoke('sessions','rename',session_id,'Quiet title','--quiet')
+    assert not out.stdout and not out.stderr
+    maximum='界'*256
+    room.invoke('sessions','rename',session_id,maximum,'--json',json_output=True)
+    for invalid in ('','   ','line\nbreak','界'*257):
+        error=room.invoke('sessions','rename',session_id,invalid,'--json',code=2,json_output=True)
+        assert '1 to 256' in json_error(error,'INVALID_COMMAND')['error']['message']
+    for selector,reason in [('', 'No session id supplied'),('does-not-exist','No such session'),
+                            (session_id[:3],'at least 8'),(session_id[:8],'Ambiguous')]:
+        error=room.invoke('sessions','rename',selector,'Refused','--json',code=4,json_output=True)
+        assert reason in json_error(error,'SESSION_NOT_FOUND')['error']['message']
+    room.invoke('sessions','rename',session_id,code=2)
+    db=sqlite3.connect(path)
+    assert db.execute('SELECT id,payload FROM events ORDER BY seq').fetchall()==before
+    assert db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]==attempts
+    assert db.execute('SELECT name FROM session_lifecycle').fetchone()[0]==maximum
+    assert db.execute('PRAGMA user_version').fetchone()[0]==27
+    db.close()
+    other_db=sqlite3.connect(room.data/'sessions'/other/'squad.db')
+    assert other_db.execute('SELECT name FROM session_lifecycle').fetchone()[0] is None
+    other_db.close()
+
+
+@case('session_delete')
+def session_delete(room):
+    room.invoke('send','@member0 conversation to retire','--json',json_output=True)
+    first=room.invoke('sessions','list','--json',json_output=True)[0]['sessions'][0]
+    session_id=first['id'];directory=Path(first['storePath']).parent
+    db=sqlite3.connect(directory/'squad.db')
+    db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES(date('now'),12345,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=12345")
+    db.commit();spend=db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall();db.close()
+    assert spend and sum(row[1] for row in spend)>0
+    second=clone_session(room,session_id);third=clone_session(room,session_id)
+    saved={value:room.data/'sessions'/value/'keep.md' for value in (session_id,second,third)}
+    for value,path in saved.items():path.write_text('owned saved file '+value)
+    external=room.root/'external-export.md'
+    room.invoke('-r',session_id,'export','room','-o',external)
+    external_bytes=external.read_bytes();assert b'conversation to retire' in external_bytes
+    room.env.pop('OPENROUTER_API_KEY',None);room.env['OPENROUTER_BASE_URL']='http://127.0.0.1:9'
+    for selector,reason in [('', 'No session id supplied'),('does-not-exist','No such session'),
+                            (session_id[:3],'at least 8'),(session_id[:8],'Ambiguous')]:
+        error=room.invoke('sessions','delete',selector,'--yes','--json',code=4,json_output=True)
+        assert reason in json_error(error,'SESSION_NOT_FOUND')['error']['message']
+    for flag in ('--yes','--with-files'):
+        out=room.invoke('sessions','delete',session_id,flag+'=invalid',code=2)
+        assert flag in out.stderr and 'value' in out.stderr,out.stderr
+    out=room.invoke('sessions','delete',session_id,code=2)
+    assert 'confirmation' in out.stderr and '--yes' in out.stderr
+    error=room.invoke('sessions','delete',session_id,'--json',code=2,json_output=True)
+    assert '--yes' in json_error(error,'INVALID_COMMAND')['error']['message']
+    with (directory/'main.lock').open('r+') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        error=room.invoke('sessions','delete',session_id,'--yes','--json',code=5,json_output=True)
+        assert 'Close it before deleting' in json_error(error,'UNAVAILABLE')['error']['message']
+        assert (directory/'squad.db').is_file() and not (room.data/'deleted-sessions'/session_id/'ledger.db').exists()
+        fcntl.flock(lock,fcntl.LOCK_UN)
+    for answer in ('\n','no\n'):
+        cancelled=room.confirm('sessions','delete',third,answer=answer)
+        assert not cancelled['stdout'] and third in cancelled['stderr']
+        assert saved[third].is_file() and (saved[third].parent/'squad.db').is_file()
+    updated=room.invoke('sessions','delete',session_id,'--yes','--json',json_output=True)
+    assert updated[0]['type']=='session.updated' and 'Deleted session '+session_id in updated[0]['message']
+    assert saved[session_id].read_text()=='owned saved file '+session_id
+    assert not (directory/'squad.db').exists() and (directory/'.deleted').is_file()
+    room.invoke('sessions','delete',second,'--yes','--with-files')
+    assert not saved[second].parent.exists()
+    confirmed=room.confirm('sessions','delete',third,answer='delete\n')
+    assert confirmed['stdout'].startswith('Deleted session reference 1.')
+    assert str(room.data/'deleted-sessions'/third/'ledger.db') in confirmed['stdout']
+    assert saved[third].is_file()
+    for value in (session_id,second,third):
+        ledger=room.data/'deleted-sessions'/value/'ledger.db'
+        assert ledger.is_file() and ledger.stat().st_mode & 0o077==0
+        db=sqlite3.connect(ledger)
+        assert db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()==spend
+        assert db.execute('SELECT deleted,name FROM session_lifecycle').fetchone()==(1,None)
+        for table in ('events','attempts','work','session_meta'):
+            assert db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]==0
+        db.close()
+        error=room.invoke('sessions','rename',value,'Cannot resurrect','--json',code=4,json_output=True)
+        json_error(error,'SESSION_NOT_FOUND')
+        error=room.invoke('sessions','delete',value,'--yes','--json',code=4,json_output=True)
+        json_error(error,'SESSION_NOT_FOUND')
+    assert room.invoke('sessions','list','--json',json_output=True)[0]['sessions']==[]
+    quiet=room.invoke('--quiet','sessions')
+    assert not quiet.stdout and not quiet.stderr
+    assert external.read_bytes()==external_bytes
 
 
 @case('invalid_arguments')
