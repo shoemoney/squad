@@ -117,3 +117,13 @@ fn source_inventory_is_current() {
         "source inventory changed; run scripts/e2e/inventory.py after assigning coverage"
     );
 }
+
+#[test]
+fn installed_runner_selects_the_supplied_artifact_and_reports_missing_support() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let status = std::process::Command::new("python3")
+        .arg(root.join("scripts/e2e/test_runner.py"))
+        .status()
+        .unwrap();
+    assert!(status.success(), "installed-binary runner contracts failed");
+}

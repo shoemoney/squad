@@ -1,24 +1,63 @@
 # Offline binary release gate
 
-Build the development fixture once, then point the runner at any executable,
-including an installed release artifact. The runner does not build or replace
-that executable. Python 3 and the fixture are the only runner dependencies.
+Use an installed artifact without building or replacing it:
+
+```bash
+SQUAD_BIN=/absolute/path/to/installed/squad \
+SQUAD_E2E_FIXTURE=/absolute/path/to/mock_openrouter \
+SQUAD_E2E_RESULTS=/tmp/squad-e2e-results.json \
+  scripts/e2e/run-all.sh
+```
+
+The positional `scripts/e2e/run-all.sh BINARY` interface also works. Conflicting
+positional and environment candidates fail usage; the runner never falls back
+to a development candidate. `suite.py` accepts the same `SQUAD_BIN` interface.
+
+By default the aggregate runner executes the CLI suite and attempts both owner
+runners. It forwards the exact selected path as `SQUAD_BIN`, the compatibility
+`SQUAD_E2E_BINARY`, and the positional argument. TUI uses `run-tui.sh`; MCP/data
+uses `run-mcp-data.sh` or `run-mcp.sh`. Alternative owner paths can be supplied
+with `SQUAD_E2E_TUI_RUNNER` and `SQUAD_E2E_MCP_DATA_RUNNER`. Each owner receives
+`SQUAD_E2E_RESULTS`; JSON paths printed as `JSON: PATH` or `JSON results: PATH`
+are also collected. Owner feature records and logs remain attached to the
+aggregate JSON. Package fetches are disabled with `UV_OFFLINE=1`.
+
+`--areas cli` explicitly selects only the command-line half; the other rows stay
+DELEGATED with their owner evidence. `--areas tui,mcp-data` is also available.
+An omitted helper or unavailable dev-only hook is never silently skipped: its
+rows say **NEEDS_DEV_BUILD**, include a reason and count, and make the runner fail.
+Missing owner drivers or prerequisites are reported the same way. An owner
+assertion failure remains FAIL. No owner PASS is invented for an absent result.
+
+Python 3.8+ and Bash 3.2 or newer are required. The wrapper uses no `xz`, `gawk`,
+`gsed`, external `timeout`, `sha256sum`, `readlink -f`, or GNU `dirname --`.
+Python's standard library handles hashing, path resolution, process timeouts and
+result aggregation. The TUI/MCP owners document their own optional driver
+prerequisites in [the TUI inventory](../../docs/e2e/features-tui.md) and
+[the MCP/data inventory](../../docs/e2e/features-mcp-data.md).
+
+Build only the offline provider helper if it is not already available:
 
 ```bash
 export CARGO_TARGET_DIR="$HOME/squad-targets/e2e-cli"
-export CARGO_BUILD_JOBS=6
-cargo build -p squad-cli --bin squad --example mock_openrouter
+export CARGO_BUILD_JOBS=4
+cargo build -p squad-cli --example mock_openrouter
+SQUAD_BIN=/absolute/path/to/installed/squad \
 SQUAD_E2E_FIXTURE="$CARGO_TARGET_DIR/debug/examples/mock_openrouter" \
-SQUAD_E2E_RESULTS=/tmp/squad-e2e-results.json \
-  scripts/e2e/run-all.sh /absolute/path/to/squad
+  scripts/e2e/run-all.sh --areas cli
 ```
 
-Every case starts its own owned loopback provider, clears inherited environment,
-sets synthetic credentials, and uses a temporary HOME, working directory and
-data directory. Unexpected external HTTP uses a closed loopback proxy. Fixture
-exports are parsed as data, never evaluated by a shell. Only owned child
-processes receive signals. Temporary state and provider processes are cleaned
-on success and failure. No real model calls or credential files are used.
+Without a fixture, provider-free CLI cases still run and every remaining case
+and mapped row explicitly reports NEEDS_DEV_BUILD. The runner does not invoke
+Cargo. A supplied helper can be built separately from the candidate.
+
+Every provider case starts its own owned loopback provider, clears inherited
+environment, sets synthetic credentials, and uses a temporary HOME, working
+directory and data directory. Unexpected external HTTP uses a closed loopback
+proxy. Fixture exports are parsed as data, never evaluated by a shell. Only
+owned child processes receive signals. Temporary state and provider processes
+are cleaned on success, failure and timeout. No real model calls or credential
+files are used.
 
 The suite asserts actual process status and output channels, parses versioned
 JSON, and reads SQLite and exported files after process exit. Mode cases require
@@ -26,17 +65,17 @@ terminal success, no hidden failed work, private Markdown exports, and real huma
 continuations for paused modes. The dedicated fallback case requires the two
 failed original judge attempts and a successful replacement model.
 
-The final table lists each stable feature ID and PASS, FAIL, GAP, NOT_RUN,
-NOT_APPLICABLE or DELEGATED. GAP makes the release gate fail. NOT_APPLICABLE is
-limited to `APPDATA` and `LOCALAPPDATA`: Windows is not a supported platform,
-so their Windows-only path selection is excluded with that reason. These rows
-are not counted as passing tests. DELEGATED means evidence belongs to
-[the TUI owner](../../docs/e2e/features-tui.md) or
-[the MCP/data owner](../../docs/e2e/features-mcp-data.md); it is never counted as a
-passing CLI test. The JSON file includes the binary path, case durations, every
-process's arguments, stdout, stderr and status, and feature-level results.
-Use `suite.py BINARY --fixture FIXTURE --case CASE --output PATH` for focused
-repairs; NOT_RUN rows are not release evidence.
+The final table lists every stable feature ID, status and owner, plus owner
+feature tables where available. GAP, FAIL, NOT_RUN, XFAIL and NEEDS_DEV_BUILD
+make a requested release run fail. DELEGATED is explicit owner evidence, not a
+passing CLI test. NOT_APPLICABLE is limited to `APPDATA` and `LOCALAPPDATA`:
+Windows is unsupported and those variables only select Windows paths.
+The JSON preserves all process arguments, output, status, feature results and
+owner logs. Timeouts retain partial stdout/stderr and their timeout budget.
+
+The public installed `v0.9.0-beta.1` proof is in
+[installed-beta.md](../../docs/e2e/installed-beta.md). It lists all beta failures
+against current contracts rather than suppressing failures for an old version.
 
 ## Inventory maintenance
 

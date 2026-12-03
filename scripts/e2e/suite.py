@@ -6,7 +6,7 @@ is the repository's development-only mock_openrouter executable, bound to
 loopback. No cargo invocation, installed package or network setup is required.
 """
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 import os
 from pathlib import Path
@@ -26,6 +26,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inventory
 
 CASES = {}
+PROVIDER_FREE_CASES = {'discovery', 'completions', 'manual', 'version_identity', 'invalid_arguments', 'themes'}
+
+
+def candidate_binary(parser, argument):
+    selected = os.environ.get('SQUAD_BIN')
+    if selected and not Path(selected).is_absolute():
+        parser.error('SQUAD_BIN must be an absolute executable path')
+    if selected and argument and Path(selected).resolve() != Path(argument).resolve():
+        parser.error('SQUAD_BIN and the positional binary select different executables')
+    selected = selected or argument
+    if not selected or not Path(selected).is_file() or not os.access(selected, os.X_OK):
+        parser.error('Supply an executable BINARY or SQUAD_BIN=/absolute/path/to/squad')
+    return str(Path(selected).resolve())
+
+
+def fixture_binary(binary, argument=None):
+    candidates = [argument or os.environ.get('SQUAD_E2E_FIXTURE')]
+    if not candidates[0]:
+        candidates = [str(Path(binary).parent / 'examples/mock_openrouter')]
+        if os.environ.get('CARGO_TARGET_DIR'):
+            candidates.append(str(Path(os.environ['CARGO_TARGET_DIR']) / 'debug/examples/mock_openrouter'))
+        candidates.append(str(inventory.ROOT / 'target/debug/examples/mock_openrouter'))
+    return next((str(Path(p).resolve()) for p in candidates if p and Path(p).is_file() and os.access(p, os.X_OK)), None)
 
 
 def case(name):
@@ -63,8 +86,16 @@ class Room:
                     effective.pop(key, None)
                 else:
                     effective[key] = value
-        result = subprocess.run(command, env=effective, cwd=self.home, input=stdin,
-                                text=True, capture_output=True, timeout=timeout)
+        try:
+            result = subprocess.run(command, env=effective, cwd=self.home, input=stdin,
+                                    text=True, capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired as error:
+            def decoded(value):
+                return value.decode(errors='replace') if isinstance(value, bytes) else value or ''
+            self.commands.append(dict(args=list(map(str, args)), environment=sorted((env or {}).keys()),
+                                      exit=None, timedOutSeconds=timeout,
+                                      stdout=decoded(error.stdout), stderr=decoded(error.stderr)))
+            raise
         self.commands.append(dict(args=list(map(str, args)), environment=sorted((env or {}).keys()), exit=result.returncode,
                                   stdout=result.stdout, stderr=result.stderr))
         if code is not None:
@@ -716,13 +747,13 @@ def plan(room):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('binary', type=lambda p: str(Path(p).resolve()))
-    parser.add_argument('--fixture', required=True, type=lambda p: str(Path(p).resolve()))
-    parser.add_argument('--output', default='e2e-results.json')
+    parser.add_argument('binary', nargs='?')
+    parser.add_argument('--fixture')
+    parser.add_argument('--output', default=os.environ.get('SQUAD_E2E_RESULTS', 'e2e-results.json'))
     parser.add_argument('--case', action='append', dest='selected')
     args = parser.parse_args()
-    for path in (args.binary, args.fixture):
-        assert os.access(path, os.X_OK), f'not executable: {path}'
+    args.binary = candidate_binary(parser, args.binary)
+    args.fixture = fixture_binary(args.binary, args.fixture)
     selected = args.selected or list(CASES)
     unknown = set(selected) - CASES.keys()
     assert not unknown, unknown
@@ -730,10 +761,14 @@ def main():
     for name in selected:
         start = time.monotonic()
         commands = []
+        if not args.fixture and name not in PROVIDER_FREE_CASES:
+            results[name] = dict(status='NEEDS_DEV_BUILD', reason='needs dev build of offline test support: set SQUAD_E2E_FIXTURE to mock_openrouter', seconds=0, commands=[])
+            print(f'{name:32} NEEDS_DEV_BUILD', flush=True)
+            continue
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
             scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback'}.get(name, 'happy')
             try:
-                with fixture(args.fixture, scenario) as env:
+                with (fixture(args.fixture, scenario) if args.fixture else nullcontext({})) as env:
                     room = Room(args.binary, Path(root), env)
                     commands = room.commands
                     CASES[name](room)
@@ -754,15 +789,19 @@ def main():
             status = 'NOT_APPLICABLE'
         if test:
             status = results.get(test, {}).get('status', 'NOT_RUN')
+            if status == 'NEEDS_DEV_BUILD':
+                reason = results[test]['reason']
         features.append(dict(row, test=test, status=status, reason=reason))
     print('\nFEATURE ID | OWNER | RESULT')
     for row in features:
         print(f'{row["id"]} | {row["area"]} | {row["status"]}')
     output = Path(args.output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(dict(binary=args.binary, tests=results, features=features), indent=2) + '\n')
+    counts = {status: sum(row['status'] == status for row in features) for status in ('PASS', 'FAIL', 'GAP', 'NOT_RUN', 'DELEGATED', 'NOT_APPLICABLE', 'NEEDS_DEV_BUILD')}
+    output.write_text(json.dumps(dict(binary=args.binary, binarySelector='SQUAD_BIN' if os.environ.get('SQUAD_BIN') else 'argument', fixture=args.fixture, counts=counts, tests=results, features=features), indent=2) + '\n')
     print(f'JSON results: {output}')
-    failed = any(r['status'] == 'FAIL' for r in results.values())
+    print('Feature counts: ' + json.dumps(counts, sort_keys=True))
+    failed = any(r['status'] in ('FAIL', 'NEEDS_DEV_BUILD') for r in results.values())
     gaps = any(r['area'] == 'cli' and r['status'] == 'GAP' for r in features)
     return int(failed or gaps)
 

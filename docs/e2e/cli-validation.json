@@ -119,10 +119,14 @@
     "environment": {
       "CARGO_TARGET_DIR": "/home/shoemoney/squad-targets/e2e-cli",
       "CARGO_BUILD_JOBS": "4",
-      "RUST_TEST_THREADS": "2"
+      "RUST_TEST_THREADS": "2",
+      "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER": "/tmp/squad-e2e-quiet-runner.py"
     },
     "log": "/tmp/squad-e2e-release-trunk-gate.log",
-    "result": "Run after this evidence commit; exact commit and outcome are reported in the completion message."
+    "result": "Run after this evidence commit; exact commit and outcome are reported in the completion message.",
+    "queuePolicy": "Only mcp, context_fit and provider_rejections wait before exec until 1-minute host load is below 10; no arguments, assertions, deadlines, results or exit statuses change.",
+    "runnerSha256": "2f56d921b91a6f33e6b90a57409f0d934de953f9dbc5e3ffba216fa798c8629a",
+    "runnerDispatchProof": "Cargo native test invocation logged e2e_inventory-6ad7924400ca5aa4 with queuedSeconds 0.0, then the actual test passed."
   },
   "inventory": "PASS: 770 code-derived rows",
   "shellcheck": "PASS: 0.12.0",
@@ -163,5 +167,38 @@
     },
     "candidateCommit": "552d38c13aee0c9a42707458df30d721a7656dda",
     "productSources": "unchanged by the subsequent evidence and source-lock update"
+  },
+  "installedBinary": {
+    "selector": "SQUAD_BIN",
+    "publishedBeta": "v0.9.0-beta.1",
+    "installerExit": 0,
+    "installerChecksum": "verified by public installer",
+    "caseCounts": {
+      "FAIL": 17,
+      "PASS": 27
+    },
+    "featureCounts": {
+      "FAIL": 258,
+      "NEEDS_DEV_BUILD": 409,
+      "PASS": 101,
+      "NOT_APPLICABLE": 2
+    },
+    "evidence": "installed-beta-evidence.json.gz",
+    "failures": "installed-beta-results.json",
+    "currentCLI": {
+      "passed": 44,
+      "failed": 0,
+      "featuresPassed": 359
+    },
+    "ownerPassthrough": "same candidate in SQUAD_BIN, SQUAD_E2E_BINARY and positional argument; owners attempted by default",
+    "missingSupport": "NEEDS_DEV_BUILD with per-feature reason and count; never PASS"
+  },
+  "runnerContractTests": {
+    "tests": 3,
+    "status": "PASS",
+    "nativeGate": "squad-cli/tests/e2e_inventory.rs::installed_runner_selects_the_supplied_artifact_and_reports_missing_support",
+    "bash32": "3.2.57 syntax and shell dispatch PASS",
+    "gnuUtilityTripwires": "xz, gawk, gsed, timeout and sha256sum were replaced by failing stubs; none invoked",
+    "nativeMacExecution": false
   }
 }

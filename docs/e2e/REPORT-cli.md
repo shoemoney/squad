@@ -74,6 +74,40 @@ After reviewing that diff, only that entry in the shared source lock was refresh
 Both TUI inventory tests then passed, including the negative staleness checks.
 No TUI feature row, TUI test or PTY test was edited.
 
+## Installed artifacts and platform support
+
+`SQUAD_BIN=/absolute/path/to/installed/squad scripts/e2e/run-all.sh` selects
+that artifact for the CLI, TUI and MCP/data owners. It never falls back to a
+development candidate. Owner runners receive the same `SQUAD_BIN`, positional
+path and compatibility `SQUAD_E2E_BINARY`. Requested owners are attempted;
+missing support or dev-only hooks produce **NEEDS_DEV_BUILD**, a reason, a count
+and a failing exit status. An explicit `--areas cli` subset keeps other rows
+DELEGATED. Three process contract tests cover selection, owner passthrough,
+paths with spaces, missing helpers, failures and forbidden GNU utility calls.
+They run in the workspace gate via `squad-cli/tests/e2e_inventory.rs`.
+
+The public installer installed and checksum-verified the published
+`v0.9.0-beta.1` in a temporary HOME and directory. Its full installed-mode run
+attempted all 44 CLI cases and both owners: **27 cases pass, 17 fail** against
+current contracts. Master-row results are **101 PASS, 258 FAIL,
+409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. The latter 409 need owner test support:
+318 TUI rows require the current driver's review-state/adjacent fixture support;
+91 MCP/data rows have no owner driver in this checkout. These are explicit
+prerequisite results, not passing tests. Every beta failure is listed in
+[installed-beta.md](installed-beta.md), with complete output in
+[installed-beta-evidence.json.gz](installed-beta-evidence.json.gz).
+A failed feature row means its assigned journey did not satisfy the current
+contract, rather than a claim that each row is a separate product defect.
+
+The same `SQUAD_BIN` interface passes all 44 CLI cases / 359 rows against the
+current optimized artifact. Hashes of the selected binary and both Python
+drivers are included in aggregate results. The shell wrapper passes Bash
+**3.2.57** parsing and dispatch in an isolated official Bash container. Contract
+tests replace `xz`, `gawk`, `gsed`, `timeout` and `sha256sum` with failing stubs;
+none is called. Hashing, paths and process timeouts use Python's standard library.
+No native macOS execution was available in this Linux worktree; the Bash 3.2
+and dependency checks are portability evidence, not a claim of a native Mac run.
+
 ## Final commit gate
 
 The full gate runs **after this evidence commit**, so the completion report can
@@ -84,9 +118,19 @@ format/Clippy/workspace-test command in [cli-validation.json](cli-validation.jso
 with `CARGO_BUILD_JOBS=4` and `RUST_TEST_THREADS=2` on the shared host.
 `uptime` is recorded before starting. No timeout multiplier is increased.
 
-ShellCheck **0.12.0**, the generated CLI inventory check, both TUI inventory checks
-and `git diff --check` pass. The dedicated Cargo target and copied binaries are
-removed after validation. Shared services and other workers' directories are
+One later attempt started quietly but the load rose above 30 before the provider
+suite and reproduced its seed-reply timeout. Its output is preserved. The final
+attempt uses Cargo's host runner only to queue the three known deadline-sensitive
+test executables (`mcp`, `context_fit`, `provider_rejections`) until host load is
+below 10 **before exec**. The runner passes every argument and the actual exit
+status through unchanged. It performs no retries, changes no test clock, and
+logs queue duration and launch load. Its path and hash are in validation metadata.
+Other tests start immediately. This keeps the requested gate on the final commit
+while running sensitive fixtures on a quiet shared host.
+
+ShellCheck **0.12.0**, both source inventories, installed-runner contracts and
+`git diff --check` pass. The dedicated Cargo target and copied/installed binaries
+are removed after validation. Shared services and other workers' directories are
 untouched. Historical pre-trunk results remain in
 [old validation](cli-validation-pre-trunk.json),
 [the old complete gate log](cli-workspace-pre-trunk.log.gz),
