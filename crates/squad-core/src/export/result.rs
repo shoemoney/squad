@@ -1178,12 +1178,12 @@ fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let stop = doc.index("Target snapshot").unwrap_or(doc.secs.len());
     let mut vectors = doc.secs[..stop]
         .iter()
-        .filter(|s| s.title.contains(" · score "))
+        .filter(|s| s.title.contains(" · score ") || s.title.contains(" · risk score "))
         .peekable();
     let top = vectors.peek().map(|s| s.title.clone());
     let n = doc.secs[..stop]
         .iter()
-        .filter(|s| s.title.contains(" · score "))
+        .filter(|s| s.title.contains(" · score ") || s.title.contains(" · risk score "))
         .count();
     for s in &doc.secs[..stop] {
         body.push_str("\n\n");

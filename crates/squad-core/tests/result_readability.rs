@@ -76,6 +76,9 @@ fn every_mode_writes_readable_healthy_and_failed_member_results() {
                     "{name}: disclose failure once"
                 );
             }
+            if name == "blow_it_up" {
+                assert!(saved.contains("1 vector survived the attack;"), "{saved}");
+            }
             if name == "crosscheck" {
                 let body = saved.split("\n## Run details\n").next().unwrap();
                 assert!(
