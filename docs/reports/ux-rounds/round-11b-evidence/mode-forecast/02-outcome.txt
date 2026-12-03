@@ -1,0 +1,36 @@
+forecast · Complete
+4 member forecasts pooled. Will the project launch by 2027-12-31? Pooled probability: 55.0%. Spread of the room:
+55.0%–55.0%; individual range: 55%–55%.
+Saved to will-the-project-lau-1.md
+Now what?
+[forecast] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

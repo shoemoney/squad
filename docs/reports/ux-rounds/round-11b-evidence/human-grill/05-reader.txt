@@ -1,0 +1,24 @@
+build-a-database-ser-1.md
+  Grill: Build a database service
+  The final plan was revised through 6 attributed questions. Review the
+  answers before using it.
+  Full result
+  FINAL PLAN v3
+  A complete revised plan with bounded queues and backpressure.
+  Fixed user constraints (review against the final plan):
+  Build a database service
+  Supporting evidence
+  @member1 · question 1
+  How does mechanism 0 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+  @member2 · question 1
+  How does mechanism 1 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+Result · 46%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,24 @@
+ SQUAD / test recovery
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.01 · remaining $199.98 · 1 unknown
+Members · member0 · member1 · member2 · perplexity
+ me · complete
+   test recovery
+
+ member0 · incomplete · cancelled
+   FIRST_TOKEN
+   — Output stopped: cancelled before it finished.
+
+
+
+
+
+
+
+
+
+
+
+Cost unknown · Esc dismiss · F7: reserves and pending … · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

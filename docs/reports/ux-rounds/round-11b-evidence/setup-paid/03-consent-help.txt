@@ -1,0 +1,36 @@
+┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad as┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         ┃
+┃         ┃ Approve a model scan                                                                             ┃         ┃
+┃ > Free s┃ What can I do here?                                                                              ┃         ┃
+┃         ┃ Free-only scan is selected. Enter or f checks free models; a approves the paid scan described    ┃         ┃
+┃ a  Optio┃ below. Esc or q returns to key entry.                                                            ┃         ┃
+┃ Paid opt┃ Paid option only: about $0.18 at most for 7 models. Daily budget: $200.00.                       ┃         ┃
+┃ Change i┃ f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny    ┃         ┃
+┃         ┃ billed checks against your configured daily cap. No paid model is called before approval. Esc    ┃         ┃
+┃ No paid ┃ and q return to the key; ? closes help.                                                          ┃         ┃
+┃         ┃ Local keys                                                                                       ┃         ┃
+┃         ┃ f: Scan free models                                                                              ┃         ┃
+┃         ┃ a: Approve paid checks                                                                           ┃         ┃
+┃         ┃ Esc: Back to key                                                                                 ┃         ┃
+┃         ┃ q: Back to key                                                                                   ┃         ┃
+┃         ┃ ?: Help                                                                                          ┃         ┃
+┃         ┃ If this went wrong                                                                               ┃         ┃
+┃         ┃ Free-tier keys skip this choice and check only free candidates.                                  ┃         ┃
+┃         ┃ Related topics                                                                                   ┃         ┃
+┃         ┃ /help setup-key: OpenRouter key                                                                  ┃         ┃
+┃         ┃ /help models: Choose models                                                                      ┃         ┃
+┃         ┃ g: Global keys                                                                                   ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃ Topics: Approve a model scan · / search · Tab index                                              ┃         ┃
+┃         ┃ 1-20 of 20 · end                                                                                 ┃         ┃
+┃ Enter/f ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
