@@ -33,7 +33,7 @@ uv run --with pyte==0.8.2 --with pillow python \
   scripts/review-kit/r9-theme-plain.py /path/to/squad /new/output
 ```
 
-The synthetic provider must be beside the binary at `examples/mock_openrouter`. The script uses `mac_capture.py` only when native permission is available, otherwise records the ANSI/text fallback. Plain captures hold their owned shell after exit so tmux's dead-pane notice does not hide the first line.
+The synthetic provider must be beside the binary at `examples/mock_openrouter`. The script uses `mac_capture.py` to retain native PNGs when permission is available, otherwise records the ANSI/text fallback. Plain captures hold their owned shell after exit so tmux's dead-pane notice does not hide the first line.
 
 ## Validation
 
@@ -48,4 +48,4 @@ env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c \
   'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
 ```
 
-The dedicated Cargo target directory is removed after verification. Native profile verification remains unverified for the permission reasons above.
+The final capture binary was built with `--features review-state` at `92debe6a` (only verification/reporting changes after the gate source). `file` confirms Mach-O arm64. The dedicated Cargo target directory and temporary binary copies were removed after verification; see [cleanup](round-9-theme-plain-evidence/cleanup.json). Native profile verification remains unverified for the permission reasons above.

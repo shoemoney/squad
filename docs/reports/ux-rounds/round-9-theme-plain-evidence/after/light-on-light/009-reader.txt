@@ -7,10 +7,10 @@ design-a-synthetic-b-1.md · in this session's folder
   Champion: member2 · trophies 1
   Final placements
   1. member2
-  2. perplexity
-  3. member3
+  2. member3
+  3. member1
   4. member0
-  5. member1
+  5. perplexity
   Champion's final answer
   SOURCE_fixture/member2
   How this was produced
