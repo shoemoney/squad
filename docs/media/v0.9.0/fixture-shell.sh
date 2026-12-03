@@ -19,7 +19,7 @@ for ((i=0;i<200;i++)); do
 done
 source "$REC_ROOT/environment"
 export SQUAD_DAILY_MAX_USD=5
-/usr/bin/python3 "$REC_REPO/docs/media/v0.8.0/pace-fixture.py" "${OPENROUTER_BASE_URL%api/v1/}" > "$REC_ROOT/proxy-url" &
+/usr/bin/python3 "$REC_REPO/docs/media/v0.9.0/pace-fixture.py" "${OPENROUTER_BASE_URL%api/v1/}" > "$REC_ROOT/proxy-url" &
 REC_PROXY_PID=$!
 disown "$REC_PROXY_PID"
 for ((i=0;i<100;i++)); do [[ -s "$REC_ROOT/proxy-url" ]] && break; sleep .05; done

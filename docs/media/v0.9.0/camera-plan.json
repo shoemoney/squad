@@ -11,13 +11,14 @@
             "anchor": "question",
             "box": [
               45,
-              774,
+              768,
               1215,
               64
             ]
           }
         ],
-        "seconds": 3.2
+        "seconds": 3.2,
+        "badge": "Question"
       },
       {
         "moment": "entry-a",
@@ -33,7 +34,8 @@
             ]
           }
         ],
-        "seconds": 5.5
+        "seconds": 5.5,
+        "badge": "Blind entries"
       },
       {
         "moment": "entry-b",
@@ -43,13 +45,14 @@
             "anchor": "entry-b",
             "box": [
               60,
-              225,
+              222,
               1050,
-              123
+              124
             ]
           }
         ],
-        "seconds": 5.5
+        "seconds": 5.5,
+        "badge": "Contrasting plan"
       },
       {
         "moment": "elimination",
@@ -61,12 +64,13 @@
               60,
               496,
               1070,
-              121
+              124
             ]
           }
         ],
         "seconds": 6,
-        "cut_kind": "wait"
+        "cut_kind": "wait",
+        "badge": "Blind scores"
       },
       {
         "moment": "champion",
@@ -78,12 +82,13 @@
               45,
               65,
               1200,
-              94
+              98
             ]
           }
         ],
         "seconds": 5,
-        "cut_kind": "wait"
+        "cut_kind": "wait",
+        "badge": "Winner"
       }
     ]
   },
@@ -169,6 +174,266 @@
         "offset": 0,
         "badge": "Free roster",
         "cut_kind": "wait"
+      }
+    ]
+  },
+  "chain": {
+    "payoff": "saved",
+    "canvas_height": 480,
+    "shots": [
+      {
+        "moment": "guided",
+        "source": "start",
+        "panels": [
+          {
+            "anchor": "start",
+            "box": [
+              65,
+              275,
+              1180,
+              80
+            ]
+          }
+        ],
+        "seconds": 2.8,
+        "badge": "Enter"
+      },
+      {
+        "moment": "plan",
+        "source": "plan",
+        "panels": [
+          {
+            "anchor": "plan",
+            "box": [
+              45,
+              74,
+              1210,
+              117
+            ]
+          },
+          {
+            "anchor": "plan",
+            "box": [
+              45,
+              312,
+              1200,
+              39
+            ]
+          }
+        ],
+        "seconds": 3.8,
+        "badge": "Enter \u00b7 Attack",
+        "cut_kind": "wait"
+      },
+      {
+        "moment": "attack",
+        "source": "attack",
+        "panels": [
+          {
+            "anchor": "attack",
+            "box": [
+              45,
+              74,
+              1210,
+              117
+            ]
+          },
+          {
+            "anchor": "attack",
+            "box": [
+              45,
+              312,
+              1200,
+              39
+            ]
+          }
+        ],
+        "seconds": 3.8,
+        "badge": "Enter \u00b7 Patch",
+        "cut_kind": "wait"
+      },
+      {
+        "moment": "patch",
+        "source": "patch",
+        "panels": [
+          {
+            "anchor": "patch",
+            "box": [
+              45,
+              74,
+              1210,
+              117
+            ]
+          },
+          {
+            "anchor": "patch",
+            "box": [
+              45,
+              312,
+              1200,
+              39
+            ]
+          }
+        ],
+        "seconds": 3.8,
+        "badge": "Enter \u00b7 Nancy",
+        "cut_kind": "wait"
+      },
+      {
+        "moment": "nancy",
+        "source": "nancy",
+        "panels": [
+          {
+            "anchor": "nancy",
+            "box": [
+              45,
+              74,
+              1210,
+              117
+            ]
+          },
+          {
+            "anchor": "nancy",
+            "box": [
+              45,
+              312,
+              1200,
+              39
+            ]
+          }
+        ],
+        "seconds": 3.8,
+        "badge": "Enter \u00b7 PRD",
+        "cut_kind": "wait"
+      },
+      {
+        "moment": "saved",
+        "source": "saved",
+        "panels": [
+          {
+            "anchor": "saved",
+            "box": [
+              45,
+              74,
+              1210,
+              77
+            ]
+          },
+          {
+            "anchor": "saved",
+            "box": [
+              45,
+              272,
+              1200,
+              39
+            ]
+          }
+        ],
+        "seconds": 3.8,
+        "badge": "Enter \u00b7 Read PRD",
+        "cut_kind": "wait"
+      },
+      {
+        "moment": "prd",
+        "source": "reader",
+        "panels": [
+          {
+            "anchor": "reader",
+            "box": [
+              75,
+              115,
+              1130,
+              37
+            ]
+          },
+          {
+            "anchor": "reader",
+            "box": [
+              75,
+              235,
+              1130,
+              78
+            ]
+          },
+          {
+            "anchor": "reader",
+            "box": [
+              75,
+              477,
+              1130,
+              124
+            ]
+          }
+        ],
+        "seconds": 5.4,
+        "badge": "Saved PRD"
+      }
+    ]
+  },
+  "result-reader": {
+    "payoff": "title",
+    "canvas_height": 480,
+    "shots": [
+      {
+        "moment": "title",
+        "source": "title",
+        "panels": [
+          {
+            "anchor": "title",
+            "box": [
+              45,
+              72,
+              1210,
+              62
+            ]
+          },
+          {
+            "anchor": "title",
+            "box": [
+              75,
+              285,
+              1100,
+              31
+            ]
+          },
+          {
+            "anchor": "title",
+            "box": [
+              75,
+              438,
+              1120,
+              88
+            ]
+          }
+        ],
+        "seconds": 5,
+        "badge": "Saved result"
+      },
+      {
+        "moment": "evidence",
+        "source": "content",
+        "panels": [
+          {
+            "anchor": "content",
+            "box": [
+              75,
+              283,
+              1150,
+              151
+            ]
+          },
+          {
+            "anchor": "content",
+            "box": [
+              45,
+              832,
+              1210,
+              31
+            ]
+          }
+        ],
+        "seconds": 5.4,
+        "badge": "PgDn \u00b7 Evidence"
       }
     ]
   }

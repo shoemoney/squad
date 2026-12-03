@@ -1,0 +1,12 @@
+{
+  "reviewed": true,
+  "width": 800,
+  "six_evenly_spaced_frames": true,
+  "contact_sha256": "f427303224481320a3c356981977858997e151b8d5d997036cb2d591ef5b3776",
+  "media_sha256": {
+    ".tape": "9ca18f715bd5df11489bc99032156ba5d5d5da27c35da49762c43f8b6561a20a",
+    ".gif": "2d33352990275eceaddb8a43e82f86187a40a36a333e562361b730522e9a5d9e",
+    ".mp4": "d3751c4d931ed89e77dfc47a657028a2a1bf615f5b7dfca33b55ea7e40232535"
+  },
+  "findings": "Complete readable raster cards, question and contrasting answers, blind scores and champion. No unexpected blank/error frames or flicker; all cuts labelled."
+}
