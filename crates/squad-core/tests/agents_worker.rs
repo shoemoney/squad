@@ -216,17 +216,13 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
     let mut mailbox = f.bus.register(ExecutorKey::Member(nick("member0")));
     f.send("@member0 missed wake").await;
     // The durable acknowledgement may precede its best-effort wake delivery.
-    for task in pending {
-        let result = squad_test_support::timeout(
-            Duration::from_secs(5),
-            "full mailbox durable ingress acknowledgement",
-            task,
-        )
-        .await
-        .unwrap()
-        .unwrap();
-        assert!(matches!(result, RequestResult::Accepted { .. }));
-    }
+    squad_test_support::timeout(Duration::from_secs(5), "full mailbox initial wake delivery", async {
+        while mailbox.is_empty() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
     assert_eq!(mailbox.len(), 1);
     let mut pending = Vec::new();
     for _ in 0..constants::INGRESS_CAPACITY + 10 {
@@ -242,16 +238,18 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
             .await
         }));
     }
-    squad_test_support::timeout(Duration::from_secs(5), "agents_worker.rs::full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work", async {
-        for task in pending {
-            assert!(matches!(
-                task.await.unwrap(),
-                RequestResult::Accepted { .. }
-            ));
-        }
-    })
-    .await
-    .unwrap();
+    // Each correlated acknowledgement is a durable progress checkpoint.
+    for task in pending {
+        let result = squad_test_support::timeout(
+            Duration::from_secs(5),
+            "full mailbox durable ingress acknowledgement",
+            task,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert!(matches!(result, RequestResult::Accepted { .. }));
+    }
     assert_eq!(mailbox.len(), 1);
     mailbox.recv().await.unwrap();
     f.fake
