@@ -177,6 +177,23 @@ fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportE
 }
 
 /// Render only accepted human-visible fields. Input order is canonicalized by cursor.
+fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
+    use unicode_segmentation::UnicodeSegmentation;
+    let first = text
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .unwrap_or_default();
+    let first = first.split_whitespace().collect::<Vec<_>>().join(" ");
+    if first.is_empty() {
+        return format!("{kind} {number}");
+    }
+    let bounded = first.graphemes(true).take(64).collect::<String>();
+    if bounded == first && text.lines().count() == 1 {
+        return first;
+    }
+    format!("{kind} {number}: {bounded}…")
+}
+
 pub fn render(
     snapshot: &ExportSnapshot,
     scope: ExportScope,
@@ -225,11 +242,16 @@ pub fn render(
         if let EnvelopePayload::CaseOpened(case) = &event.content
             && let CaseMaterial::Probe(material) = &case.material
         {
-            for item in &material.explanations {
-                rendered = rendered.replace(&item.id.to_string(), item.data.explanation.as_str());
+            for (index, item) in material.explanations.iter().enumerate() {
+                let label =
+                    public_probe_label(item.data.explanation.as_str(), "Explanation", index + 1);
+                rendered =
+                    readable::replace_public_reference(&rendered, &item.id.to_string(), &label);
             }
-            for item in &material.checks {
-                rendered = rendered.replace(&item.id.to_string(), item.data.check.as_str());
+            for (index, item) in material.checks.iter().enumerate() {
+                let label = public_probe_label(item.data.check.as_str(), "Check", index + 1);
+                rendered =
+                    readable::replace_public_reference(&rendered, &item.id.to_string(), &label);
             }
         }
     }

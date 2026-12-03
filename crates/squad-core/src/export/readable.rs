@@ -240,16 +240,123 @@ fn literal_source(body: &str) -> (String, Vec<String>) {
     (display, quoted.into_iter().collect())
 }
 
+fn append_literal(output: &mut String, literals: &mut Vec<String>, literal: &str) {
+    let _ = write!(output, "\u{e000}z{}z\u{e001}", literals.len());
+    literals.push(literal.to_owned());
+}
+fn mask_marker_chars(input: &str, output: &mut String, literals: &mut Vec<String>) {
+    for ch in input.chars() {
+        if ch == '\u{e000}' {
+            append_literal(output, literals, &ch.to_string());
+        } else {
+            output.push(ch);
+        }
+    }
+}
+// Use the renderer's Markdown grammar for exact inline/fenced-code ranges.
+// Original marker characters are encoded too; decoding is never recursive.
+fn mask_literals(input: &str) -> (String, Vec<String>) {
+    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+    let mut ranges = Vec::new();
+    let mut block = None;
+    let options =
+        Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
+    for (event, range) in Parser::new_ext(input, options).into_offset_iter() {
+        match event {
+            Event::Start(Tag::CodeBlock(_)) => block = Some(range.start),
+            Event::End(TagEnd::CodeBlock) => {
+                if let Some(start) = block.take() {
+                    ranges.push(start..range.end);
+                }
+            }
+            Event::Code(_) if block.is_none() => ranges.push(range),
+            _ => {}
+        }
+    }
+    if let Some(start) = block {
+        ranges.push(start..input.len());
+    }
+    ranges.sort_unstable_by_key(|range| range.start);
+    let mut output = String::new();
+    let mut literals = Vec::new();
+    let mut cursor = 0;
+    for range in ranges {
+        if range.start < cursor {
+            continue;
+        }
+        let mut end = range.end;
+        // Keep block boundaries visible to subsequent line-based formatting.
+        if input.get(..end).is_some_and(|text| text.ends_with('\n')) {
+            end = end.saturating_sub(1);
+        }
+        if let (Some(before), Some(literal)) =
+            (input.get(cursor..range.start), input.get(range.start..end))
+        {
+            mask_marker_chars(before, &mut output, &mut literals);
+            append_literal(&mut output, &mut literals, literal);
+            cursor = end;
+        }
+    }
+    mask_marker_chars(
+        input.get(cursor..).unwrap_or_default(),
+        &mut output,
+        &mut literals,
+    );
+    (output, literals)
+}
+fn restore_literals(input: &str, literals: &[String]) -> String {
+    let mut output = String::new();
+    let mut rest = input;
+    while let Some(start) = rest.find('\u{e000}') {
+        output.push_str(rest.get(..start).unwrap_or_default());
+        let after = rest
+            .get(start.saturating_add('\u{e000}'.len_utf8())..)
+            .unwrap_or_default();
+        if let Some(end) = after.find('\u{e001}')
+            && let Some(index) = after
+                .get(..end)
+                .and_then(|token| token.strip_prefix('z'))
+                .and_then(|token| token.strip_suffix('z'))
+                .and_then(|token| token.parse::<usize>().ok())
+            && let Some(literal) = literals.get(index)
+        {
+            output.push_str(literal);
+            rest = after
+                .get(end.saturating_add('\u{e001}'.len_utf8())..)
+                .unwrap_or_default();
+        } else {
+            output.push('\u{e000}');
+            rest = after;
+        }
+    }
+    output.push_str(rest);
+    output
+}
+pub(super) fn replace_public_reference(markdown: &str, id: &str, label: &str) -> String {
+    let (display, mut literals) = mask_literals(markdown);
+    let mut protected_label = String::new();
+    mask_marker_chars(label, &mut protected_label, &mut literals);
+    restore_literals(&display.replace(id, &protected_label), &literals)
+}
+fn escape_nonliteral_html(markdown: &str) -> String {
+    let (display, literals) = mask_literals(markdown);
+    let escaped = HTML.replace_all(&display, |caps: &regex::Captures<'_>| {
+        caps[0].replace('<', "&lt;").replace('>', "&gt;")
+    });
+    restore_literals(&escaped, &literals)
+}
+
 /// Format prose without turning an internal identity into a shorter internal identity.
 /// Unknown references get stable generated labels; known titles are resolved by
 /// the typed mode projection before reaching this boundary.
 pub(super) fn document(markdown: &str) -> String {
     let markdown = markdown.replace("## Appendix: evidence and provenance", "## Run details");
-    let markdown = HTML.replace_all(&markdown, |caps: &regex::Captures<'_>| {
-        caps[0].replace('<', "&lt;").replace('>', "&gt;")
-    });
     let (body, details) = partition_details(&markdown);
     let (body, quoted) = literal_source(&body);
+    let (body, literals) = mask_literals(&body);
+    let body = HTML.replace_all(&body, |caps: &regex::Captures<'_>| {
+        caps[0].replace('<', "&lt;").replace('>', "&gt;")
+    });
     let mut references = BTreeMap::<String, String>::new();
     // Older PRDs used compact milestone/phase/task addresses. Expand them before
     // the generic comparison label rule sees the phase's P prefix.
@@ -275,6 +382,9 @@ pub(super) fn document(markdown: &str) -> String {
         .expect("constant legacy milestone pattern")
         .replace_all(&body, "$1 Milestone $2 —");
     let body = OPAQUE.replace_all(&body, |caps: &regex::Captures<'_>| {
+        if caps[0].chars().all(|ch| ch.is_ascii_digit()) {
+            return caps[0].to_owned();
+        }
         let number = references.len() + 1;
         references
             .entry(caps[0].to_owned())
@@ -311,10 +421,11 @@ pub(super) fn document(markdown: &str) -> String {
         };
         format!("{kind} {}", &caps[2])
     });
+    let body = restore_literals(&body, &literals);
     let mut output = narrow_tables(&body);
     if !details.is_empty() || !references.is_empty() || !quoted.is_empty() {
         output.push_str("\n## Run details\n\n");
-        output.push_str(narrow_tables(&details).trim());
+        output.push_str(narrow_tables(&escape_nonliteral_html(&details)).trim());
         output.push('\n');
         for (id, label) in references {
             let _ = writeln!(output, "- {label}: `{id}`");
@@ -536,5 +647,69 @@ mod inline_fence_regression {
         assert!(!body.contains("vectorId"));
         assert!(details.contains("vectorId"));
         assert!(!details.contains("Verbatim source"));
+    }
+}
+
+#[cfg(test)]
+mod integration_literal_tests {
+    use super::document;
+    #[test]
+    fn decimal_prose_and_inline_identifiers_keep_their_meaning() {
+        let rendered = document(
+            "# Result\n\nCapacity is 10000000 bytes; use `MAX_RETRIES` and `H1` literally.\n",
+        );
+        let body = rendered.split("\n## Run details\n").next().unwrap();
+        assert!(body.contains("10000000"), "{body}");
+        assert!(
+            body.contains("`MAX_RETRIES`") && body.contains("`H1`"),
+            "{body}"
+        );
+    }
+    #[test]
+    fn generic_syntax_and_technical_json_remain_verbatim() {
+        let code = "```rust\nfn f<T>() { MAX_RETRIES }\n```";
+        let plain_code = "```rust\nlet marker = \"```\";\nfn f<T>() {}\n```";
+        let json = "{\"generic\":\"<T>\",\"code\":\"MAX_RETRIES\"}";
+        let rendered = document(&format!(
+            "# Result\n\n{code}\n\n{plain_code}\n\n## forecast.frame · system\n\n```json\n{json}\n```\n"
+        ));
+        assert!(rendered.contains(code), "{rendered}");
+        assert!(rendered.contains(plain_code), "{rendered}");
+        assert!(rendered.contains(json), "{rendered}");
+    }
+}
+
+#[cfg(test)]
+mod integration_literal_edge_tests {
+    use super::{document, replace_public_reference};
+    #[test]
+    fn mismatched_backtick_runs_do_not_hide_plain_html() {
+        for input in ["`<b>unsafe</b>``", "``<b>unsafe</b>`"] {
+            let rendered = document(&format!("# Result\n\n{input} H1\n"));
+            assert!(rendered.contains("&lt;b&gt;unsafe&lt;/b&gt;"), "{rendered}");
+        }
+        let literal = "``<b>kept</b> ``` MAX_RETRIES``";
+        assert!(document(literal).contains(literal));
+    }
+    #[test]
+    fn nonliteral_details_escape_html_but_json_stays_verbatim() {
+        let rendered = document(
+            "# Result\n\n## Raw answers\n\n<b>unsafe</b>\n\n```json\n{\"value\":\"<T>\"}\n```\n",
+        );
+        assert!(rendered.contains("&lt;b&gt;unsafe&lt;/b&gt;"), "{rendered}");
+        assert!(rendered.contains("{\"value\":\"<T>\"}"), "{rendered}");
+    }
+    #[test]
+    fn public_labels_cannot_decode_an_unrelated_literal() {
+        let label = "\u{e000}z0z\u{e001}";
+        assert_eq!(
+            replace_public_reference("`private` UUID", "UUID", label),
+            format!("`private` {label}")
+        );
+    }
+    #[test]
+    fn an_unclosed_span_cannot_hide_html_across_paragraphs() {
+        let rendered = document("# Result\n\n`start\n\n<b>unsafe</b>\n\nend`\n");
+        assert!(rendered.contains("&lt;b&gt;unsafe&lt;/b&gt;"), "{rendered}");
     }
 }
