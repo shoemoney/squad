@@ -5,7 +5,7 @@
 - **1.0 is not ready.** Integrate locally on `release-1.0.0`. Never push main, force-push or tag.
 - Pushed checkpoint: **`3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a`**. Exact gate: **3,869 passed / zero failed / 17 ignored**, all 422 targets completed, formatting and strict workspace all-target Clippy green. Setup, real doctor, Homebrew and ShellCheck 0.12 all exit zero.
 - Single automatic push CI: https://github.com/shoemoney/squad/actions/runs/47164382717 . **Hold the remote at this commit until this run finishes.** Continue merging/gating locally. Push only a selected batch for testing, then hold that ref through completion; repeated pushes cancel the active run. Faster CI is the only early-push exception, after three actual full greens; that condition is not met.
-- Local state-only commits may advance past the pushed checkpoint. They do not change the CI source or establish a new tested checkpoint.
+- Later local batches may advance past the pushed checkpoint. They do not change the CI source or establish a new tested checkpoint.
 - Beta branch `integration/v0.9.0-rc1` remains frozen at **`a8dfd63161d32c83c863bd0e2d572dc7130d5efc`**. Owner tagged/published `v0.9.0-beta.1`; Release 47128787698 passed. Anonymous Linux download/checksum/version/help smoke passed; the latest stable release remained v0.8.0. Do not move the beta ref.
 - Dev3: one Cargo owner under `/data/cache/targets/squad-dev3-cargo.lock`, target `/data/cache/targets/rc09`, eight build jobs. No real provider calls or spending here. Never inspect real credentials/configuration.
 
@@ -67,6 +67,10 @@ Pinned static reviews are not runtime/readiness acceptance; workers may already 
 - MCP companion selection by mtime/exit zero is insufficient provenance; reject stale binaries and make failed fixture/server entry exception-safe. Do not promote partial HTTP proof into PASS. Its unconfirmed scripted delete case needs reconciliation with the explicit-confirmation contract while retaining original durability assertions and adding refusal coverage.
 - Flake fixes must retain the original MCP 10s/5s and workflow outer deadlines; renewable progress alone is not a hard cap. Property additions must not reduce existing case defaults or weaken seeds/domains; diagnostic-on-rejection properties are not independent malformed-input rejection proof.
 - The original security report's larger issues remain explicit: aggregate stream budgets, core automatic-export control sanitization, whole SQLite/parent-directory race hardening, ordinary-input credential handling, caller-supplied credential-file checks, secret heap lifetime, global HTTP quotas and dependency advisories. Leaf-marker/lock fixes do not establish complete filesystem safety. All twelve code-review fixes are integrated; do not restore old unsafe endpoint files during merges.
+
+## Current unpublished repair
+
+An offline regression exposed explicit proof/free-readiness code overwriting reported charges with zero. Before repair, one charged response led to four calls and a zero-cost summary. Preserve explicit receipts in both ledger and summary, infer zero only when free cost is absent, and stop the proof after nonzero or invalid billing. Successful and failed receipts retain 123 synthetic microdollars in the regression; invalid cost remains unknown. All 135 broader focused checks and four final proof-contract tests pass. This repair is local; the next combined exact gate must include it before a later batch push.
 
 ## Validation history
 

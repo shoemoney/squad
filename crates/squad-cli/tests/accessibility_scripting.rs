@@ -1115,3 +1115,83 @@ async fn free_catalog_proof_without_provider_cost_is_known_zero() {
         "{shown}"
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::path};
+    for (status, cost) in [(200, 0.000123), (500, 0.000123), (200, -0.000123)] {
+        let server = MockServer::start().await;
+        Mock::given(path("/api/v1/models"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{
+                    "id":"fixture/free", "context_length":131072,
+                    "top_provider":{"max_completion_tokens":65536},
+                    "supported_parameters":["response_format","structured_outputs"],
+                    "pricing":{"prompt":"0","completion":"0"}
+                }]})),
+            )
+            .mount(&server)
+            .await;
+        let body = if status == 200 {
+            serde_json::json!({"id":"fixture-charge", "choices":[{"message":{"role":"assistant","content":"not a contract"},"finish_reason":"stop"}], "usage":{"prompt_tokens":10,"completion_tokens":4,"total_tokens":14,"cost":cost}})
+        } else {
+            serde_json::json!({"id":"fixture-charge", "error":{"message":"fixture failure"},"usage":{"prompt_tokens":10,"completion_tokens":4,"total_tokens":14,"cost":cost}})
+        };
+        Mock::given(path("/api/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(status).set_body_json(body))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let root = tempfile::tempdir().unwrap();
+        let output = command(root.path(), None)
+            .env("OPENROUTER_BASE_URL", format!("{}/api/v1/", server.uri()))
+            .env("OPENROUTER_API_KEY", "fixture-key")
+            .args(["catalog", "prove", "fixture/free"])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "status {status}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let shown = String::from_utf8(output.stdout).unwrap();
+        let (known, unknown) = if cost >= 0.0 { (cost, 0) } else { (0.0, 1) };
+        assert!(
+            shown.contains(&format!(
+                "Usage: 1 calls; known cost ${known:.6}; unknown-cost calls: {unknown}"
+            )),
+            "status {status}: {shown}"
+        );
+        assert!(
+            shown.contains(if unknown == 0 {
+                "nonzero charge; stopped"
+            } else {
+                "invalid accounting; stopped"
+            }),
+            "{shown}"
+        );
+        let database = rusqlite::Connection::open_with_flags(
+            root.path().join("data/squad.db"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        let recorded: (i64, Option<i64>, i64) = database
+            .query_row(
+                "SELECT count(*), sum(reported_cost_micros), sum(unresolved) FROM attempts",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            recorded,
+            (1, if unknown == 0 { Some(123) } else { None }, unknown),
+            "status {status}"
+        );
+        let spent: i64 = database
+            .query_row("SELECT sum(spent_micros) FROM spend_daily", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(spent, if unknown == 0 { 123 } else { 0 }, "status {status}");
+    }
+}

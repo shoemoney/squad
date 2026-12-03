@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Preserve provider-reported charges on catalog-free readiness and proof calls; stop explicit free proofs after unexpected or invalid charges instead of sending more calls.
+
 - Attribute OpenRouter calls, classify provider failures and recovery, honor server cooldowns for streams and metadata lookups, and check structured-output capabilities before routing.
 - Redact credentials echoed in failed-response metadata before emitting stream events or diagnostics.
 - Preserve API-reported charges on failed JSON and SSE responses, native usage and cache details; add offline provider-contract fixtures and a documented API audit.

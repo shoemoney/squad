@@ -493,7 +493,11 @@ pub async fn contest_check(
             *value = config.openrouter_api_key.redact(value);
         }
         if model.is_free() {
-            record.usage.get_or_insert_with(Default::default).cost = Some(0.0);
+            record
+                .usage
+                .get_or_insert_with(Default::default)
+                .cost
+                .get_or_insert(0.0);
         }
         ledger.after_probe(nick, &model.id, attempt, &record)?;
         match response {
@@ -675,7 +679,11 @@ impl ProofLedger {
             *text = config.openrouter_api_key.redact(text);
         }
         if model.is_free() {
-            attempt.usage.get_or_insert_with(Default::default).cost = Some(0.0);
+            attempt
+                .usage
+                .get_or_insert_with(Default::default)
+                .cost
+                .get_or_insert(0.0);
         }
         self.ledger.after_probe(&nick, &model.id, 1, &attempt)?;
         Ok(result)
