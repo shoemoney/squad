@@ -494,6 +494,7 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
     app.session.snapshot.models = catalog(free);
     {
         let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        fixture_result.plan = Some("Queue".into());
         saved_followups::attach(&mut app, &mut fixture_result);
         app.now_what.result = Some(fixture_result);
     }
@@ -511,6 +512,20 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
             .filter_map(|o| o.price.as_deref())
             .all(|p| p == "free")
     );
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 0.0,
+            reserved_usd: 0.0,
+            remaining_usd: 5.0,
+            model_calls: 9,
+        },
+    }));
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[0].label, "Run this step");
+    assert_eq!(menu.options[0].price.as_deref(), Some("free"));
+    assert!(!menu.compact().contains("free · free"));
+    assert!(menu.title.iter().any(|line| line.contains("word count: 1")));
 }
 
 #[test]
@@ -752,7 +767,7 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.compact().contains("[y]Calculating price"));
-    assert!(!menu.compact().contains("Continue to admission"));
+    assert!(!menu.compact().contains("Run this step"));
     assert!(menu.unavailable.contains_key(&0));
     assert_eq!(menu.options[0].price, estimate);
     assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
@@ -760,7 +775,7 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
     complete_cost_quote(&mut app);
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert!(menu.compact().contains("[y]Continue to admission"));
+    assert!(menu.compact().contains("[y]Run this step"));
     assert!(!menu.unavailable.contains_key(&0));
     assert_eq!(menu.options[0].price.as_deref(), Some("at most $1.25"));
     assert!(app.pending.is_none());
@@ -1890,9 +1905,12 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
     assert_eq!(menu.options[menu.selected].action, Action::Models);
     assert!(menu.options.iter().any(|o| o.action == Action::Models));
     assert_eq!(menu.options[menu.exit].action, Action::Back);
-    assert!(!menu.options.iter().any(
-        |row| row.label.contains("Calculating") || row.label.contains("Continue to admission")
-    ));
+    assert!(
+        !menu
+            .options
+            .iter()
+            .any(|row| row.label.contains("Calculating") || row.label.contains("Run this step"))
+    );
     assert!(!app.now_what.quote_pending);
     assert!(!app.quit);
 }

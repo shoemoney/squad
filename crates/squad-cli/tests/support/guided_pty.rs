@@ -206,7 +206,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         }
         pty.send(b"b");
         pty.wait_for("follow-up estimate", |s| {
-            s.contains("Continue to admission") && s.contains("Likely $")
+            s.contains("Run this step") && s.contains("Likely $")
         });
         pty.send(b"y");
         pty.wait_for("saved attack decision", |s| {
@@ -228,13 +228,13 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         pty.send(b"n");
         pty.wait_for("Nancy admitted or estimated", |s| {
-            (s.contains("Continue to admission") && s.contains("Likely $"))
+            (s.contains("Run this step") && s.contains("Likely $"))
                 || s.lines().any(|line| {
                     line.to_lowercase()
                         .starts_with("negative nancy revised and tested")
                 })
         });
-        if pty.contents().contains("Continue to admission") {
+        if pty.contents().contains("Run this step") {
             pty.send(b"y");
         }
         pty.wait_for("saved Nancy decision", |s| {
@@ -262,9 +262,9 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         pty.send(b"p");
         pty.wait_for("patch admitted or estimated", |s| {
-            s.contains("Continue to admission") || s.contains("Champion patched the plan")
+            s.contains("Run this step") || s.contains("Champion patched the plan")
         });
-        if pty.contents().contains("Continue to admission") {
+        if pty.contents().contains("Run this step") {
             pty.send(b"y");
         }
         pty.wait_for("saved patch recommends PRD", |s| {
@@ -282,7 +282,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         );
         pty.send(b"w");
         pty.wait_for("PRD source and estimate", |s| {
-            s.contains("Using:") && s.contains("Continue to admission") && s.contains("Likely $")
+            s.contains("Using:") && s.contains("Run this step") && s.contains("Likely $")
         });
         assert!(pty.contents().contains("patched plan"));
         pty.send(b"y");
@@ -371,7 +371,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {
-            s.contains("Using:") && s.contains("Continue to admission") && s.contains("Likely $")
+            s.contains("Using:") && s.contains("Run this step") && s.contains("Likely $")
         });
         pty.send(b"y");
         pty.wait_for("short path PRD saved", |s| {
@@ -479,7 +479,7 @@ async fn enter_only_guided_chain_saves_prd_reads_and_leaves() {
         }
         pty.send(b"\r");
         if name != "enter-06-prd" {
-            pty.wait_for("quoted next step", |s| s.contains("Continue to admission"));
+            pty.wait_for("quoted next step", |s| s.contains("Run this step"));
             capture(&pty, &format!("{name}-next"));
             pty.send(b"\r");
         }
@@ -560,9 +560,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         });
         if saved != "-nancy.md" {
             pty.send(b"\r");
-            pty.wait_for("next paid chain quote", |s| {
-                s.contains("Continue to admission")
-            });
+            pty.wait_for("next paid chain quote", |s| s.contains("Run this step"));
             pty.send(b"\r");
         }
     }
@@ -767,11 +765,11 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     capture(&repair, "run12-resumed-budget-refusal");
     repair.send(b"\r");
     repair.wait_for("retry quote or budget recovery", |s| {
-        s.contains("Continue to admission")
+        s.contains("Run this step")
             || s.contains("Choose different models")
             || s.contains("Scan for a cheaper proven free")
     });
-    if repair.contents().contains("Continue to admission") {
+    if repair.contents().contains("Run this step") {
         repair.send(b"\r");
     }
     repair.wait_for("paid budget model repair", |s| {
@@ -812,7 +810,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     repair.send(b"\r");
     repair.wait_for("native saved roster returns to PRD retry or quote", |s| {
         (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
-            || s.contains("Continue to admission")
+            || s.contains("Run this step")
     });
     let model_save_frame = repair
         .contents()
@@ -850,16 +848,16 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     let mut resumed = Pty::spawn_sized(root.path(), None, &free_env, 80, 24);
     resumed.wait_for("free roster resumed Retry or checked quote", |s| {
         (s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD")))
-            || s.contains("Continue to admission")
+            || s.contains("Run this step")
     });
-    if !resumed.contents().contains("Continue to admission") {
+    if !resumed.contents().contains("Run this step") {
         resumed.send(b"\r");
     }
     let mut seen_recovery = std::collections::BTreeSet::new();
     for step in 0..6 {
         resumed.wait_for("PRD recovery progress", |s| {
             s.contains("PRD saved:")
-                || s.contains("Continue to admission")
+                || s.contains("Run this step")
                 || s.contains("Use an extractive summary")
                 || s.contains("Use a context-sized extractive")
                 || s.contains("Choose different models")
@@ -872,7 +870,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
         saw_summary |= flat.contains("extractive summary");
         saw_staged |= flat.contains("smaller PRD stages") || flat.contains("smaller-stage");
-        let key = if screen.contains("Continue to admission") {
+        let key = if screen.contains("Run this step") {
             if flat.contains("extractive summary") {
                 "summary quote"
             } else {
@@ -898,7 +896,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         resumed.wait_for("next distinct recovery frame", |s| {
             s != screen
                 && (s.contains("PRD saved:")
-                    || s.contains("Continue to admission")
+                    || s.contains("Run this step")
                     || s.contains("Use an extractive summary")
                     || s.contains("Use a context-sized extractive")
                     || s.contains("Choose different models")
@@ -1030,13 +1028,13 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
         if stage != "prd" {
             pty.send(b"\r");
             pty.wait_for("quoted next step or computed context recovery", |s| {
-                s.contains("Continue to admission")
+                s.contains("Run this step")
                     || (paid_small_context
                         && stage == "nancy"
                         && s.contains("Use an extractive summary")
                         && s.contains("selected"))
             });
-            if pty.contents().contains("Continue to admission") {
+            if pty.contents().contains("Run this step") {
                 pty.send(b"\r");
             }
             if paid_small_context && stage == "nancy" {
@@ -1297,7 +1295,7 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             || screen.contains("Type below")
             || screen.contains("Who takes part")
             || (screen.contains("Now what?") && screen.contains("Saved to"))
-            || screen.contains("Continue to admission")
+            || screen.contains("Run this step")
             || screen.contains("[Enter/Y Confirm]");
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
             pty.send(b"\r");
