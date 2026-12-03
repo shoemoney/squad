@@ -385,3 +385,86 @@ fn original_user_material_survives_export_save_and_resave_byte_for_byte() {
         assert!(doc.contains(original), "original material changed: {doc}");
     }
 }
+
+#[test]
+fn survey_names_only_typed_references_and_preserves_claims_and_literals() {
+    let source = captured("survey", "tui");
+    let mut report = source
+        .0
+        .events
+        .iter()
+        .find_map(|event| {
+            if let EnvelopePayload::SurveyReport(report) = &event.content {
+                Some(report.clone())
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let literal = "Keep C2, `C1`, /tmp/C1 and [source](https://example.com/C1) unchanged.";
+    report.report.consensus = vec![SurveyReportEntry {
+        claim_id: "C1".into(),
+        explanation: literal.into(),
+        settling_question: literal.into(),
+    }];
+    let claims = vec![
+        SurveyClaim {
+            id: "C1".into(),
+            claim: "C2 remains a literal in this claim".into(),
+            source_answer_ids: vec![],
+        },
+        SurveyClaim {
+            id: "C2".into(),
+            claim: "the second statement".into(),
+            source_answer_ids: vec![],
+        },
+    ];
+    let rendered =
+        export::survey::render_with_claims(&EnvelopePayload::SurveyReport(report), &claims)
+            .unwrap();
+    assert!(
+        rendered.contains("- “C2 remains a literal in this claim”:"),
+        "{rendered}"
+    );
+    assert!(rendered.contains(literal), "{rendered}");
+    let legacy = format!(
+        "## C1 · C2 remains a literal in this claim\nOrigins: answer\n\n## C2 · the second statement\nOrigins: answer\n\n## Survey claim map\nComplete\n\n### Consensus\n- C1: {literal}\n  Settling question: {literal}\n"
+    );
+    let saved = result::render(&legacy, ContestKind::Survey, &ResultMeta::default());
+    assert!(
+        saved.contains("- “C2 remains a literal in this claim”:"),
+        "{saved}"
+    );
+    assert!(saved.contains(literal), "{saved}");
+}
+
+#[test]
+fn nancy_retains_latest_stage_when_evidence_duplicates_title() {
+    let source = captured("negative_nancy", "tui");
+    let mut report: negative_nancy::NegativeNancyReport = source
+        .0
+        .events
+        .iter()
+        .find_map(|event| {
+            if let EnvelopePayload::ContestArtifact(artifact) = &event.content {
+                serde_json::from_value(artifact.body.clone()?).ok()
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    for reason in &mut report.reasons {
+        for occurrence in &mut reason.occurrences {
+            occurrence.evidence = reason.title.clone();
+            occurrence.after_revision = true;
+            occurrence.round = 7;
+        }
+    }
+    let saved = export::negative_nancy::saved_report_text(&report);
+    let visible = saved.split("## Run details").next().unwrap();
+    assert!(
+        visible.contains("Latest evidence: after revision round 7."),
+        "{visible}"
+    );
+    assert!(!visible.contains("stage not recorded"), "{visible}");
+}

@@ -375,24 +375,34 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         .to_owned();
     let mut body = String::new();
     for s in &doc.secs[map_at + 1..] {
+        let title = claims
+            .iter()
+            .find_map(|(id, text)| {
+                s.title
+                    .strip_prefix(id)
+                    .filter(|tail| tail.is_empty() || *tail == " · unresolved")
+                    .map(|tail| format!("“{text}”{tail}"))
+            })
+            .unwrap_or_else(|| s.title.clone());
         let mut sec = Sec {
             level: s.level,
-            title: s.title.clone(),
+            title,
             body: String::new(),
         };
         for l in s.body.lines() {
             if l.trim() == status {
                 continue;
             }
-            sec.body.push_str(l);
+            let named = claims.iter().find_map(|(id, text)| {
+                l.strip_prefix(&format!("- {id}:"))
+                    .map(|tail| format!("- “{text}”:{tail}"))
+            });
+            sec.body.push_str(named.as_deref().unwrap_or(l));
             sec.body.push('\n');
         }
         body.push_str(&sec_md(&sec, 0));
     }
-    let mut body = format!("{status}\n\n{body}");
-    for (id, text) in &claims {
-        body = super::readable::replace_public_reference(&body, id, &format!("“{text}”"));
-    }
+    let body = format!("{status}\n\n{body}");
     let count = |name: &str| {
         doc.secs[map_at..]
             .iter()
@@ -1293,7 +1303,7 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
                 |detail| format!("**{}:** {detail}", fields[2]),
             );
         let stage = latest
-            .and_then(|rest| rest.split_once(':').map(|(label, _)| label.trim()))
+            .map(|rest| rest.split_once(':').map_or(rest, |(label, _)| label).trim())
             .unwrap_or("stage not recorded");
         let line = format!(
             "- {caption}{who} Author proposes to address: {handling} Latest evidence: {stage}.\n"

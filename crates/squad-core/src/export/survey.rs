@@ -2,6 +2,16 @@
 use squad_protocol::*;
 use std::fmt::Write;
 pub fn render(payload: &EnvelopePayload) -> Option<String> {
+    render_named(payload, &[])
+}
+
+fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
+    let claim_name = |id: &str| {
+        claims
+            .iter()
+            .find(|claim| claim.id == id)
+            .map_or_else(|| id.to_owned(), |claim| format!("“{}”", claim.claim))
+    };
     let mut out = String::new();
     match payload {
         EnvelopePayload::SurveySetup(s) => {
@@ -120,7 +130,9 @@ pub fn render(payload: &EnvelopePayload) -> Option<String> {
                     writeln!(
                         out,
                         "- {}: {}\n  Settling question: {}",
-                        e.claim_id, e.explanation, e.settling_question
+                        claim_name(&e.claim_id),
+                        e.explanation,
+                        e.settling_question
                     )
                     .ok()?;
                 }
@@ -128,7 +140,7 @@ pub fn render(payload: &EnvelopePayload) -> Option<String> {
             for m in &s.map {
                 let first = &m.first;
                 let t = &m.final_tally;
-                writeln!(out,"### {}{}\n\nFirst: AGREE {} · DISAGREE {} · UNSURE {} · MISSING {}\n\nFinal: AGREE {} · DISAGREE {} · UNSURE {} · MISSING {}\n",m.claim_id,if m.bands.is_empty(){" · unresolved"}else{""},first.agree,first.disagree,first.unsure,first.missing,t.agree,t.disagree,t.unsure,t.missing).ok()?;
+                writeln!(out,"### {}{}\n\nFirst: AGREE {} · DISAGREE {} · UNSURE {} · MISSING {}\n\nFinal: AGREE {} · DISAGREE {} · UNSURE {} · MISSING {}\n",claim_name(&m.claim_id),if m.bands.is_empty(){" · unresolved"}else{""},first.agree,first.disagree,first.unsure,first.missing,t.agree,t.disagree,t.unsure,t.missing).ok()?;
                 for s in &m.switches {
                     writeln!(
                         out,
@@ -162,11 +174,5 @@ pub fn render(payload: &EnvelopePayload) -> Option<String> {
 /// Shared human projection: report bands and tallies resolve only accepted claim
 /// identities, atomically, so every finding names the statement it classifies.
 pub fn render_with_claims(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<String> {
-    let mut out = render(payload)?;
-    if matches!(payload, EnvelopePayload::SurveyReport(_)) {
-        for claim in claims {
-            out = super::readable::replace_word(&out, &claim.id, &format!("“{}”", claim.claim));
-        }
-    }
-    Some(out)
+    render_named(payload, claims)
 }
