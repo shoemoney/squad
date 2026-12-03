@@ -57,10 +57,14 @@ class ModeJourney(KitJourney):
     def finish(self):
         deadline = time.monotonic() + 70
         last_continue = 0
+        ready_key=None; ready_since=None
         while time.monotonic() < deadline:
             s = self.observe(); text = self.capture('working')
             if s.get('id') in ('decision.ready', 'failure.ready') and not s.get('saving'):
-                return s
+                key=(s.get('id'),s.get('outcome'),s.get('action'))
+                if key!=ready_key:ready_key=key;ready_since=time.monotonic()
+                elif time.monotonic()-ready_since>=.3:return s
+            else:ready_key=None;ready_since=None
             if s.get('id') == 'cost.confirmation':
                 self.send('y', label='cost-approval')
             elif s.get('id') == 'decision.admission':
@@ -148,6 +152,17 @@ class ModeJourney(KitJourney):
                 assert self.capture('reader-details-restored')==before, 'Technical details did not restore the document'
             self.send('Escape', label='reader-close')
             self.send('Escape', label='result-close')
+            if self.mode=='crosscheck':
+                database=next((self.out/'data').glob('sessions/*/squad.db'))
+                with sqlite3.connect(database) as db:
+                    cell=db.execute("SELECT cell_id FROM crosscheck_cells WHERE status='gap' ORDER BY cell_id LIMIT 1").fetchone()
+                assert cell, 'Fixture produced no acceptance candidate'
+                self.command('/accept '+cell[0]+' -- Accepted for this synthetic offline test')
+                def accepted():
+                    with sqlite3.connect(database) as db:
+                        return db.execute("SELECT status,acceptance_event_seq FROM crosscheck_cells WHERE cell_id=?",cell).fetchone()
+                self.wait(lambda s,t:accepted()[0]=='accepted' and accepted()[1] is not None,'accept-durable',10)
+                self.capture('accepted-cell-proof',True)
             self.command('/save ' + str(self.out/'results/explicit-save.md'))
             self.wait(lambda s,t:(self.out/'results/explicit-save.md').exists(), 'explicit-save', 5)
             self.send('Escape', label='save-dismiss')
@@ -226,6 +241,117 @@ def themes(r):
         assert 'SQUAD' in text, 'Theme produced blank screen: '+name
         r.shot('render-'+name)
 
+def judge_command(r):
+    journeys.ready(r);r.send('c',label='chat')
+    r.command('@member0 @member1 $debate Should a small team use SQLite?')
+    result=r.settled()
+    assert 'unjudged' in result.get('outcome','').lower(), 'Fixture did not establish an unjudged debate'
+    r.send('Escape',label='unjudged-menu-close');r.command('/judge')
+    database=next((r.state_dir/'data').glob('sessions/*/squad.db'))
+    deadline=time.monotonic()+20
+    while time.monotonic()<deadline:
+        with sqlite3.connect(database) as db:
+            count=db.execute("SELECT count(*) FROM events WHERE kind='verdict'").fetchone()[0]
+        if count:break
+        if r.state().get('id')=='cost.confirmation':r.send('y',label='approve-judge')
+        time.sleep(.04)
+    else:raise AssertionError('/judge did not persist a verdict')
+    r.settled();r.shot('judged-result')
+
+
+def commands(r):
+    journeys.ready(r);r.send('c',label='chat');r.wait('room.ready')
+    r.command('/help');r.wait(lambda s:bool(s.get('help')))
+    assert 'What can I do here?' in r.tm('capture-pane','-p','-t','review')
+    r.send('Escape',label='command-help-close')
+    r.command('/ping');r.wait('details.status',20)
+    assert 'Model ping check' in r.tm('capture-pane','-p','-t','review')
+    help_return(r);r.send('Escape',label='ping-dismiss')
+    r.command('/who')
+    end=time.monotonic()+5
+    while time.monotonic()<end:
+        if 'member0, member1' in ' '.join(r.tm('capture-pane','-p','-t','review').split()):break
+        time.sleep(.03)
+    else:raise AssertionError('/who did not render the roster response')
+    r.send('Escape',label='who-dismiss')
+    dbpath=next((r.state_dir/'data').glob('sessions/*/squad.db'))
+    def scalar(sql):
+        with sqlite3.connect(dbpath) as db:return db.execute(sql).fetchone()[0]
+    def stored(sql,expected,exact=False):
+        end=time.monotonic()+10
+        while time.monotonic()<end:
+            value=scalar(sql)
+            if value==expected if exact else value>=expected:return
+            time.sleep(.03)
+        raise AssertionError('Missing durable command effect: '+sql)
+    original_rounds=scalar("SELECT value FROM vars WHERE name='ROUNDS'")
+    target_rounds=3 if original_rounds==2 else 2
+    r.command('/set ROUNDS '+str(target_rounds));stored("SELECT value FROM vars WHERE name='ROUNDS'",target_rounds,True)
+    assert 'ROUNDS' in r.tm('capture-pane','-p','-t','review')
+    r.send('Escape',label='settings-dismiss')
+    r.command('@member0 A synthetic ordinary reply for regeneration')
+    stored("SELECT count(*) FROM events WHERE kind='message.final'",1)
+    r.command('/regen');stored('SELECT count(*) FROM superseded',1)
+    stored("SELECT count(*) FROM events WHERE kind='message.final'",2)
+    r.command('/clear');stored("SELECT count(*) FROM events WHERE kind='room.cleared'",1)
+    assert scalar("SELECT value FROM vars WHERE name='ROUNDS'")==original_rounds, '/clear did not reset settings'
+    r.shot('clear-durable-proof')
+
+
+def editor(r):
+    journeys.ready(r);r.send('c',label='chat');r.wait('room.ready')
+    def check(length,cursor):
+        r.wait(lambda s:s.get('input_length')==length and s.get('cursor')==cursor,5)
+        assert r.tm('capture-pane','-p','-t','review').strip(), 'Editor screen is blank'
+    r.send(text='alpha beta',label='editor-text');check(10,10)
+    r.send('Home',label='line-home');check(10,0)
+    r.send('End',label='return-live-preserves-editor');check(10,0)
+    r.send('C-e',label='line-end');check(10,10)
+    r.send('Left',label='cursor-left');check(10,9)
+    r.send('Right',label='cursor-right');check(10,10)
+    r.send('C-w',label='delete-word');check(6,6)
+    r.send(text='beta',label='restore-word');check(10,10)
+    r.send('Home',label='home-before-kill')
+    for _ in range(6):r.send('Right',label='position-before-word')
+    check(10,6);r.send('C-k',label='kill-to-end');check(6,6)
+    r.send('Home',label='home-before-line-end');r.send('C-e',label='control-line-end');check(6,6)
+    r.send('C-u',label='clear-to-start');check(0,0)
+    r.send(text='abc',label='delete-fixture');r.send('BSpace',label='backspace');check(2,2)
+    r.send('Left',label='before-delete');r.send('DC',label='delete-forward');check(1,1)
+    r.send('C-j',label='control-newline');check(2,2)
+    r.send('M-Enter',label='alt-newline');check(3,3)
+    r.send('C-a',label='select-all');r.send(text='X',label='replace-selection');check(1,1)
+    r.send(text='abc',label='selection-fixture');check(4,4)
+    r.send('Home',label='before-select-end');r.send('S-End',label='select-to-end')
+    r.send(text='Y',label='replace-selected-line');check(1,1)
+    r.send('S-Home',label='select-to-home');r.send(text='Z',label='replace-home-selection');check(1,1)
+    r.send(text='ab',label='arrow-selection-fixture');r.send('Home',label='arrow-selection-home')
+    r.send('S-Right',label='select-right');r.send(text='Q',label='replace-right-selection');check(3,1)
+    r.send('C-e',label='arrow-selection-end');r.send('S-Left',label='select-left')
+    r.send(text='R',label='replace-left-selection');check(3,3)
+    help_return(r);r.send('C-u',label='clear-final-draft');check(0,0)
+    r.send('C-z',label='suspend-notice')
+    assert 'Suspend is unavailable' in r.tm('capture-pane','-p','-t','review')
+    r.send('Escape',label='dismiss-suspend-notice')
+    command='@member0 Remember this synthetic editor history'
+    r.command(command)
+    dbpath=next((r.state_dir/'data').glob('sessions/*/squad.db'))
+    end=time.monotonic()+10
+    while time.monotonic()<end:
+        with sqlite3.connect(dbpath) as db:
+            if db.execute("SELECT count(*) FROM events WHERE kind='message.final'").fetchone()[0]:break
+        time.sleep(.03)
+    else:raise AssertionError('Editor history submission never completed')
+    r.send('M-Up',label='history-previous');check(len(command),len(command))
+    assert 'synthetic editor history' in r.tm('capture-pane','-p','-t','review')
+    r.send('M-Down',label='history-next');check(0,0)
+    r.send('Up',label='history-up');check(len(command),len(command))
+    r.send('Down',label='history-down');check(0,0)
+    r.send('F6',label='focus-transcript');r.send('F1',label='transcript-help')
+    r.wait(lambda s:(s.get('help') or {}).get('topic')=='transcript')
+    r.send('Escape',label='close-transcript-help');r.send('F6',label='focus-composer')
+
+
 def no_color(r):
     journeys.ready(r);r.send('c',label='chat');r.wait('room.ready')
     ansi=r.tm('capture-pane','-p','-e','-t','review')
@@ -263,7 +389,7 @@ def main():
         if name.startswith('pty:'):test_groups.add(name)
         for mode in MODES:
             if name in (mode+'-80x24',mode+'-120x36'):test_groups.add('mode:'+mode)
-        for group in ('navigation','themes','no-color','reader-controls'):
+        for group in ('navigation','themes','no-color','reader-controls','editor','commands','judge'):
             if name.startswith(group):test_groups.add(group)
         for case in ('rate','network','cancel'):
             if name.startswith('failure-'+case):test_groups.add('failure:'+case)
@@ -311,6 +437,9 @@ def main():
     for size in sizes:
         execute('navigation-'+str(size),['tui-guided-expert','tui-session-list','tui-size-guard','tui-palette-theme','tui-slash-sessions','tui-overlay-palette','tui-overlay-session-picker'],lambda z=size:kit_case('navigation',z,'happy',navigation))
         execute('themes-'+str(size),[r['id'] for r in tui_inventory.inventory() if r['id'].startswith('tui-theme-')]+['tui-slash-theme'],lambda z=size:kit_case('themes',z,'happy',themes))
+        execute('judge-'+str(size),['tui-slash-judge'],lambda z=size:kit_case('judge',z,'happy',judge_command))
+        execute('commands-'+str(size),['tui-command-controls'],lambda z=size:kit_case('commands',z,'happy',commands))
+        execute('editor-'+str(size),['tui-editor-controls'],lambda z=size:kit_case('editor',z,'happy',editor))
         execute('no-color-'+str(size),['tui-no-color'],lambda z=size:kit_case('no-color',z,'happy',no_color,{'NO_COLOR':'1'}))
         if not args.fast:
             for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):

@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-670 feature rows; 233 mapped to candidate journeys; 437 GAP rows.
+672 feature rows; 293 mapped to candidate journeys; 379 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -18,65 +18,65 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-actions-q-escape | Actions: q | crates/squad-tui/src/help/bindings.rs:423 | GAP |
 | tui-binding-commands-g-globals | Commands: g | crates/squad-tui/src/help/bindings.rs:391 | GAP |
 | tui-binding-commands-tab-editor | Commands: Tab | crates/squad-tui/src/help/bindings.rs:447 | GAP |
-| tui-binding-composer-alt-enter-editor | Composer: Alt+Enter | crates/squad-tui/src/help/bindings.rs:279 | GAP |
-| tui-binding-composer-backspace-editor | Composer: Backspace | crates/squad-tui/src/help/bindings.rs:479 | GAP |
-| tui-binding-composer-ctrl-a-editor | Composer: Ctrl+A | crates/squad-tui/src/help/bindings.rs:303 | GAP |
-| tui-binding-composer-ctrl-j-editor | Composer: Ctrl+J | crates/squad-tui/src/help/bindings.rs:271 | GAP |
+| tui-binding-composer-alt-enter-editor | Composer: Alt+Enter | crates/squad-tui/src/help/bindings.rs:279 | editor |
+| tui-binding-composer-backspace-editor | Composer: Backspace | crates/squad-tui/src/help/bindings.rs:479 | editor |
+| tui-binding-composer-ctrl-a-editor | Composer: Ctrl+A | crates/squad-tui/src/help/bindings.rs:303 | editor |
+| tui-binding-composer-ctrl-j-editor | Composer: Ctrl+J | crates/squad-tui/src/help/bindings.rs:271 | editor |
 | tui-binding-composer-ctrl-r-editor | Composer: Ctrl+R | crates/squad-tui/src/help/bindings.rs:383 | GAP |
-| tui-binding-composer-delete-editor | Composer: Delete | crates/squad-tui/src/help/bindings.rs:487 | GAP |
+| tui-binding-composer-delete-editor | Composer: Delete | crates/squad-tui/src/help/bindings.rs:487 | editor |
 | tui-binding-composer-esc-editor | Composer: Esc | crates/squad-tui/src/help/bindings.rs:295 | GAP |
-| tui-binding-composer-home-editor | Composer: Home | crates/squad-tui/src/help/bindings.rs:471 | GAP |
-| tui-binding-composer-left-click-editor | Composer: Left click | crates/squad-tui/src/help/bindings.rs:375 | GAP |
-| tui-binding-composer-left-editor | Composer: Left | crates/squad-tui/src/help/bindings.rs:455 | GAP |
+| tui-binding-composer-home-editor | Composer: Home | crates/squad-tui/src/help/bindings.rs:471 | editor |
+| tui-binding-composer-left-click-editor | Composer: Left click | crates/squad-tui/src/help/bindings.rs:375 | editor |
+| tui-binding-composer-left-editor | Composer: Left | crates/squad-tui/src/help/bindings.rs:455 | editor |
 | tui-binding-composer-mouse-wheel-editor | Composer: Mouse wheel | crates/squad-tui/src/help/bindings.rs:367 | GAP |
-| tui-binding-composer-right-editor | Composer: Right | crates/squad-tui/src/help/bindings.rs:463 | GAP |
+| tui-binding-composer-right-editor | Composer: Right | crates/squad-tui/src/help/bindings.rs:463 | editor |
 | tui-binding-composer-shift-down-editor | Composer: Shift+Down | crates/squad-tui/src/help/bindings.rs:335 | GAP |
-| tui-binding-composer-shift-end-editor | Composer: Shift+End | crates/squad-tui/src/help/bindings.rs:351 | GAP |
-| tui-binding-composer-shift-home-editor | Composer: Shift+Home | crates/squad-tui/src/help/bindings.rs:343 | GAP |
-| tui-binding-composer-shift-left-editor | Composer: Shift+Left | crates/squad-tui/src/help/bindings.rs:311 | GAP |
-| tui-binding-composer-shift-right-editor | Composer: Shift+Right | crates/squad-tui/src/help/bindings.rs:319 | GAP |
+| tui-binding-composer-shift-end-editor | Composer: Shift+End | crates/squad-tui/src/help/bindings.rs:351 | editor |
+| tui-binding-composer-shift-home-editor | Composer: Shift+Home | crates/squad-tui/src/help/bindings.rs:343 | editor |
+| tui-binding-composer-shift-left-editor | Composer: Shift+Left | crates/squad-tui/src/help/bindings.rs:311 | editor |
+| tui-binding-composer-shift-right-editor | Composer: Shift+Right | crates/squad-tui/src/help/bindings.rs:319 | editor |
 | tui-binding-composer-shift-tab-editor | Composer: Shift+Tab | crates/squad-tui/src/help/bindings.rs:359 | GAP |
 | tui-binding-composer-shift-up-editor | Composer: Shift+Up | crates/squad-tui/src/help/bindings.rs:327 | GAP |
-| tui-binding-composer-up-down-editor | Composer: Up / Down | crates/squad-tui/src/help/bindings.rs:287 | GAP |
+| tui-binding-composer-up-down-editor | Composer: Up / Down | crates/squad-tui/src/help/bindings.rs:287 | editor |
 | tui-binding-confirm-q-cancel | Confirm: q | crates/squad-tui/src/help/bindings.rs:431 | GAP |
 | tui-binding-debug-q-escape | Debug: q | crates/squad-tui/src/help/bindings.rs:407 | GAP |
-| tui-binding-global-alt-down-historynext | Alt+Down: Recall next submitted input | crates/squad-tui/src/help/bindings.rs:236 | GAP |
-| tui-binding-global-alt-up-historyprevious | Alt+Up: Recall previous submitted input | crates/squad-tui/src/help/bindings.rs:229 | GAP |
-| tui-binding-global-ctrl-c-quit | Ctrl+C: Cancel running work; otherwise quit | crates/squad-tui/src/help/bindings.rs:198 | GAP |
-| tui-binding-global-ctrl-e-lineend | Ctrl+E: Go to end of line | crates/squad-tui/src/help/bindings.rs:264 | GAP |
-| tui-binding-global-ctrl-f-search | Ctrl+F: Search | crates/squad-tui/src/help/bindings.rs:196 | GAP |
-| tui-binding-global-ctrl-g-guidance | Ctrl+G: Toggle expert / guided menus | crates/squad-tui/src/help/bindings.rs:150 | GAP |
-| tui-binding-global-ctrl-k-killline | Ctrl+K: Delete to end of line | crates/squad-tui/src/help/bindings.rs:257 | GAP |
+| tui-binding-global-alt-down-historynext | Alt+Down: Recall next submitted input | crates/squad-tui/src/help/bindings.rs:236 | editor |
+| tui-binding-global-alt-up-historyprevious | Alt+Up: Recall previous submitted input | crates/squad-tui/src/help/bindings.rs:229 | editor |
+| tui-binding-global-ctrl-c-quit | Ctrl+C: Cancel running work; otherwise quit | crates/squad-tui/src/help/bindings.rs:198 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
+| tui-binding-global-ctrl-e-lineend | Ctrl+E: Go to end of line | crates/squad-tui/src/help/bindings.rs:264 | editor |
+| tui-binding-global-ctrl-f-search | Ctrl+F: Search | crates/squad-tui/src/help/bindings.rs:196 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
+| tui-binding-global-ctrl-g-guidance | Ctrl+G: Toggle expert / guided menus | crates/squad-tui/src/help/bindings.rs:150 | navigation |
+| tui-binding-global-ctrl-k-killline | Ctrl+K: Delete to end of line | crates/squad-tui/src/help/bindings.rs:257 | editor |
 | tui-binding-global-ctrl-l-redraw | Ctrl+L: Clear and repaint the screen | crates/squad-tui/src/help/bindings.rs:164 | GAP |
-| tui-binding-global-ctrl-p-palette | Ctrl+P: commands | crates/squad-tui/src/help/bindings.rs:157 | GAP |
-| tui-binding-global-ctrl-u-clearline | Ctrl+U: Clear to line start | crates/squad-tui/src/help/bindings.rs:209 | GAP |
-| tui-binding-global-ctrl-w-deleteword | Ctrl+W: Delete previous word | crates/squad-tui/src/help/bindings.rs:250 | GAP |
+| tui-binding-global-ctrl-p-palette | Ctrl+P: commands | crates/squad-tui/src/help/bindings.rs:157 | navigation |
+| tui-binding-global-ctrl-u-clearline | Ctrl+U: Clear to line start | crates/squad-tui/src/help/bindings.rs:209 | editor |
+| tui-binding-global-ctrl-w-deleteword | Ctrl+W: Delete previous word | crates/squad-tui/src/help/bindings.rs:250 | editor |
 | tui-binding-global-ctrl-y-copy | Ctrl+Y: Copy | crates/squad-tui/src/help/bindings.rs:197 | GAP |
-| tui-binding-global-ctrl-z-suspend | Ctrl+Z: Suspend unavailable: notice explains Ctrl+C to quit | crates/squad-tui/src/help/bindings.rs:171 | GAP |
-| tui-binding-global-down-down | Down: Next | crates/squad-tui/src/help/bindings.rs:206 | GAP |
-| tui-binding-global-end-end | End: Return live | crates/squad-tui/src/help/bindings.rs:195 | GAP |
-| tui-binding-global-enter-enter | Enter: Open / submit | crates/squad-tui/src/help/bindings.rs:207 | GAP |
-| tui-binding-global-esc-escape | Esc: Back one step; press twice to stop a contest | crates/squad-tui/src/help/bindings.rs:180 | GAP |
-| tui-binding-global-f1-help | F1: Help | crates/squad-tui/src/help/bindings.rs:178 | GAP |
+| tui-binding-global-ctrl-z-suspend | Ctrl+Z: Suspend unavailable: notice explains Ctrl+C to quit | crates/squad-tui/src/help/bindings.rs:171 | editor |
+| tui-binding-global-down-down | Down: Next | crates/squad-tui/src/help/bindings.rs:206 | themes |
+| tui-binding-global-end-end | End: Return live | crates/squad-tui/src/help/bindings.rs:195 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
+| tui-binding-global-enter-enter | Enter: Open / submit | crates/squad-tui/src/help/bindings.rs:207 | mode:tournament |
+| tui-binding-global-esc-escape | Esc: Back one step; press twice to stop a contest | crates/squad-tui/src/help/bindings.rs:180 | mode:tournament |
+| tui-binding-global-f1-help | F1: Help | crates/squad-tui/src/help/bindings.rs:178 | mode:tournament |
 | tui-binding-global-f12-debug | F12: Diagnostics | crates/squad-tui/src/help/bindings.rs:192 | GAP |
 | tui-binding-global-f5-grid | F5: Grid | crates/squad-tui/src/help/bindings.rs:190 | GAP |
-| tui-binding-global-f6-focus | F6: Focus | crates/squad-tui/src/help/bindings.rs:187 | GAP |
+| tui-binding-global-f6-focus | F6: Focus | crates/squad-tui/src/help/bindings.rs:187 | editor |
 | tui-binding-global-f7-detail | F7: Details | crates/squad-tui/src/help/bindings.rs:189 | GAP |
 | tui-binding-global-f8-participants | F8: Models | crates/squad-tui/src/help/bindings.rs:188 | GAP |
 | tui-binding-global-f9-trace | F9: Trace claim | crates/squad-tui/src/help/bindings.rs:191 | GAP |
 | tui-binding-global-n-cancel | n: Cancel plan | crates/squad-tui/src/help/bindings.rs:228 | GAP |
 | tui-binding-global-pgdn-pagedown | PgDn: Page down | crates/squad-tui/src/help/bindings.rs:194 | GAP |
 | tui-binding-global-pgup-pageup | PgUp: Page up | crates/squad-tui/src/help/bindings.rs:193 | GAP |
-| tui-binding-global-r-regenerate | r: Regenerate reply | crates/squad-tui/src/help/bindings.rs:219 | GAP |
+| tui-binding-global-r-regenerate | r: Regenerate reply | crates/squad-tui/src/help/bindings.rs:219 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-binding-global-shift-enter-searchprevious | Shift+Enter: Previous search match; newline in the composer (Kitty) | crates/squad-tui/src/help/bindings.rs:243 | GAP |
-| tui-binding-global-space-select | Space: Select reply | crates/squad-tui/src/help/bindings.rs:217 | GAP |
+| tui-binding-global-space-select | Space: Select reply | crates/squad-tui/src/help/bindings.rs:217 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-binding-global-t-retry | t: Retry reply | crates/squad-tui/src/help/bindings.rs:218 | GAP |
 | tui-binding-global-tab-complete | Tab: Complete | crates/squad-tui/src/help/bindings.rs:216 | GAP |
 | tui-binding-global-u002f-filter | /: Filter topics | crates/squad-tui/src/help/bindings.rs:208 | GAP |
-| tui-binding-global-u003f-help | ?: Help | crates/squad-tui/src/help/bindings.rs:179 | GAP |
-| tui-binding-global-up-up | Up: Previous | crates/squad-tui/src/help/bindings.rs:205 | GAP |
+| tui-binding-global-u003f-help | ?: Help | crates/squad-tui/src/help/bindings.rs:179 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-binding-global-up-up | Up: Previous | crates/squad-tui/src/help/bindings.rs:205 | themes |
 | tui-binding-global-x-stop | x: Stop reply | crates/squad-tui/src/help/bindings.rs:226 | GAP |
-| tui-binding-global-y-confirm | y: Confirm plan | crates/squad-tui/src/help/bindings.rs:227 | GAP |
+| tui-binding-global-y-confirm | y: Confirm plan | crates/squad-tui/src/help/bindings.rs:227 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-binding-guidedmenus-0-setup | GuidedMenus: 0 | crates/squad-tui/src/help/bindings.rs:142 | GAP |
 | tui-binding-guidedmenus-u0024-setup | GuidedMenus: $ | crates/squad-tui/src/help/bindings.rs:70 | GAP |
 | tui-binding-guidedmenus-u0040-setup | GuidedMenus: @ | crates/squad-tui/src/help/bindings.rs:78 | GAP |
@@ -108,9 +108,11 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-chain-resume-prd | Quit and resume guided chain at prd | crates/squad-tui/src/plan_chain.rs:1 | pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume |
 | tui-chain-resume-tournament | Quit and resume guided chain at tournament | crates/squad-tui/src/plan_chain.rs:1 | GAP |
 | tui-chain-small-context | Enter-only paid small-context chain recovers | crates/squad-cli/tests/support/guided_pty.rs:522 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
-| tui-failure-cancel | Tournament cancel failure → healthy retry → saved result and reader | scripts/e2e/tui.py:94 | failure:cancel |
-| tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:94 | failure:network |
-| tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:94 | failure:rate |
+| tui-command-controls | Typed /help, /who, /set, /regen and /clear with rendered/durable effects | scripts/e2e/tui.py:262 | commands |
+| tui-editor-controls | Composer editing, multiline input, history, focus and suspend notice | scripts/e2e/tui.py:301 | editor |
+| tui-failure-cancel | Tournament cancel failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:cancel |
+| tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:network |
+| tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:rate |
 | tui-guided-expert | Ctrl+G persists expert/guided preference | crates/squad-tui/src/guided.rs:1 | navigation |
 | tui-help-account-credits | Help topic account-credits opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:171 | GAP |
 | tui-help-actions | Help topic actions opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:92 | GAP |
@@ -182,7 +184,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-tournament | Help topic tournament opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:63 | mode:tournament |
 | tui-help-trace | Help topic trace opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:451 | mode:trace |
 | tui-help-traceclaim | Help topic traceclaim opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:54 | GAP |
-| tui-help-transcript | Help topic transcript opens and returns to origin | crates/squad-tui/src/help/content/room.rs:20 | GAP |
+| tui-help-transcript | Help topic transcript opens and returns to origin | crates/squad-tui/src/help/content/room.rs:20 | editor |
 | tui-help-tune | Help topic tune opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:510 | mode:tune |
 | tui-help-typeahead | Help topic typeahead opens and returns to origin | crates/squad-tui/src/help/content/room.rs:53 | GAP |
 | tui-help-verdict | Help topic verdict opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:66 | GAP |
@@ -268,14 +270,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-grill-help | Grill: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:32 | GAP |
 | tui-hint-grill-pagedown | Grill: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:32 | GAP |
 | tui-hint-grill-pageup | Grill: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:32 | GAP |
-| tui-hint-guidedmenus-ctrl-c | Ctrl+C: Cancel work; otherwise quit | crates/squad-tui/src/help/content/room.rs:199 | GAP |
-| tui-hint-guidedmenus-ctrl-g | Ctrl+G: Toggle expert mode | crates/squad-tui/src/help/content/room.rs:199 | GAP |
-| tui-hint-guidedmenus-enter | Enter: Choose / next / start | crates/squad-tui/src/help/content/room.rs:199 | GAP |
-| tui-hint-guidedmenus-esc | Esc: Back / plain chat | crates/squad-tui/src/help/content/room.rs:199 | GAP |
-| tui-hint-guidedmenus-f1 | F1: Open help | crates/squad-tui/src/help/content/room.rs:199 | GAP |
-| tui-hint-guidedmenus-q | q: Quit root / back from submenu | crates/squad-tui/src/help/content/room.rs:199 | GAP |
-| tui-hint-guidedmenus-tab | Tab: Expand compact action menu | crates/squad-tui/src/help/content/room.rs:199 | GAP |
-| tui-hint-guidedmenus-u003f | ?: Help outside text fields | crates/squad-tui/src/help/content/room.rs:199 | GAP |
+| tui-hint-guidedmenus-ctrl-c | Ctrl+C: Cancel work; otherwise quit | crates/squad-tui/src/help/content/room.rs:199 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
+| tui-hint-guidedmenus-ctrl-g | Ctrl+G: Toggle expert mode | crates/squad-tui/src/help/content/room.rs:199 | navigation |
+| tui-hint-guidedmenus-enter | Enter: Choose / next / start | crates/squad-tui/src/help/content/room.rs:199 | mode:tournament |
+| tui-hint-guidedmenus-esc | Esc: Back / plain chat | crates/squad-tui/src/help/content/room.rs:199 | pty:guided_pty::guided_pty_back_escape_expert_and_saved_offer |
+| tui-hint-guidedmenus-f1 | F1: Open help | crates/squad-tui/src/help/content/room.rs:199 | mode:tournament |
+| tui-hint-guidedmenus-q | q: Quit root / back from submenu | crates/squad-tui/src/help/content/room.rs:199 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
+| tui-hint-guidedmenus-tab | Tab: Expand compact action menu | crates/squad-tui/src/help/content/room.rs:199 | pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume |
+| tui-hint-guidedmenus-u003f | ?: Help outside text fields | crates/squad-tui/src/help/content/room.rs:199 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-hint-humanstep-help | HumanStep: canonical Help binding | crates/squad-tui/src/help/content/room.rs:143 | GAP |
 | tui-hint-keycheck-help | KeyCheck: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:138 | GAP |
 | tui-hint-keycheck-quit | KeyCheck: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:138 | GAP |
@@ -310,10 +312,10 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-probereport-help | ProbeReport: canonical Help binding | crates/squad-tui/src/help/content/panels.rs:183 | GAP |
 | tui-hint-probereport-pagedown | ProbeReport: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:183 | GAP |
 | tui-hint-quitconfirm-cancel | QuitConfirm: canonical Cancel binding | crates/squad-tui/src/help/content/room.rs:82 | GAP |
-| tui-hint-quitconfirm-confirm | QuitConfirm: canonical Confirm binding | crates/squad-tui/src/help/content/room.rs:82 | GAP |
-| tui-hint-quitconfirm-enter | QuitConfirm: canonical Enter binding | crates/squad-tui/src/help/content/room.rs:82 | GAP |
+| tui-hint-quitconfirm-confirm | QuitConfirm: canonical Confirm binding | crates/squad-tui/src/help/content/room.rs:82 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
+| tui-hint-quitconfirm-enter | QuitConfirm: canonical Enter binding | crates/squad-tui/src/help/content/room.rs:82 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-hint-quitconfirm-escape | QuitConfirm: canonical Escape binding | crates/squad-tui/src/help/content/room.rs:82 | GAP |
-| tui-hint-quitconfirm-help | QuitConfirm: canonical Help binding | crates/squad-tui/src/help/content/room.rs:82 | GAP |
+| tui-hint-quitconfirm-help | QuitConfirm: canonical Help binding | crates/squad-tui/src/help/content/room.rs:82 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
 | tui-hint-rank-escape | Rank: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:480 | GAP |
 | tui-hint-rank-help | Rank: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:480 | GAP |
 | tui-hint-rank-pagedown | Rank: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:480 | GAP |
@@ -403,8 +405,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-typeahead-escape | Typeahead: canonical Escape binding | crates/squad-tui/src/help/content/room.rs:52 | GAP |
 | tui-hint-typeahead-up | Typeahead: canonical Up binding | crates/squad-tui/src/help/content/room.rs:52 | GAP |
 | tui-hint-verdict-detail | Verdict: canonical Detail binding | crates/squad-tui/src/help/content/panels.rs:65 | GAP |
-| tui-hint-wizardkey-help | WizardKey: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:55 | GAP |
-| tui-hint-wizardkey-quit | WizardKey: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:55 | GAP |
+| tui-hint-wizardkey-help | WizardKey: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:55 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
+| tui-hint-wizardkey-quit | WizardKey: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:55 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
 | tui-journey-chaos-chain | Offline recovery/setup journey chaos-chain | scripts/review-kit/v2/journeys.py:223 | kit:chaos-chain |
 | tui-journey-cost-confirmation | Offline recovery/setup journey cost-confirmation | scripts/review-kit/v2/journeys.py:221 | kit:cost-confirmation |
 | tui-journey-credential-repair | Offline recovery/setup journey credential-repair | scripts/review-kit/v2/journeys.py:220 | kit:credential-repair |
@@ -583,7 +585,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:467 | pty:signals_during_stream_leave_work_resumable |
 | tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1663 | pty:startup_ping_recovery_cases_at_both_sizes |
 | tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1340 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
-| tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:136 | reader-controls |
+| tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:140 | reader-controls |
 | tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-caprefusal | Dead-end recovery CapRefusal | crates/squad-tui/src/help/mod.rs:117 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
@@ -633,22 +635,22 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-session-rename | TUI-001: no TUI rename control | crates/squad-tui/src/session_picker.rs:1 | expected:TUI-001 |
 | tui-session-switch | Switch sessions preserving draft | crates/squad-cli/tests/pty.rs:1820 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
 | tui-size-guard | Resize below 80x24, recover to same state | crates/squad-tui/src/layout.rs:1 | navigation |
-| tui-slash-accept | /accept dispatched inside app | crates/squad-protocol/src/parser/parser.rs:727 | GAP |
+| tui-slash-accept | /accept dispatched inside app | crates/squad-protocol/src/parser/parser.rs:727 | mode:crosscheck |
 | tui-slash-answer | /answer dispatched inside app | crates/squad-protocol/src/parser/parser.rs:715 | mode:debug |
-| tui-slash-clear | /clear dispatched inside app | crates/squad-protocol/src/parser/parser.rs:719 | GAP |
+| tui-slash-clear | /clear dispatched inside app | crates/squad-protocol/src/parser/parser.rs:719 | commands |
 | tui-slash-continue | /continue dispatched inside app | crates/squad-protocol/src/parser/parser.rs:726 | mode:readback |
 | tui-slash-export | /export dispatched inside app | crates/squad-protocol/src/parser/parser.rs:724 | mode:tournament |
-| tui-slash-help | /help dispatched inside app | crates/squad-protocol/src/parser/parser.rs:723 | GAP |
-| tui-slash-judge | /judge dispatched inside app | crates/squad-protocol/src/parser/parser.rs:717 | GAP |
-| tui-slash-models | /models dispatched inside app | crates/squad-protocol/src/parser/parser.rs:722 | GAP |
-| tui-slash-ping | /ping dispatched inside app | crates/squad-protocol/src/parser/parser.rs:721 | GAP |
-| tui-slash-regen | /regen dispatched inside app | crates/squad-protocol/src/parser/parser.rs:718 | GAP |
+| tui-slash-help | /help dispatched inside app | crates/squad-protocol/src/parser/parser.rs:723 | commands |
+| tui-slash-judge | /judge dispatched inside app | crates/squad-protocol/src/parser/parser.rs:717 | judge |
+| tui-slash-models | /models dispatched inside app | crates/squad-protocol/src/parser/parser.rs:722 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
+| tui-slash-ping | /ping dispatched inside app | crates/squad-protocol/src/parser/parser.rs:721 | commands |
+| tui-slash-regen | /regen dispatched inside app | crates/squad-protocol/src/parser/parser.rs:718 | commands |
 | tui-slash-save | /save dispatched inside app | crates/squad-protocol/src/parser/parser.rs:725 | mode:tournament |
 | tui-slash-sessions | /sessions dispatched inside app | crates/squad-tui/src/typeahead.rs:77 | navigation |
 | tui-slash-set | /set dispatched inside app | crates/squad-protocol/src/parser/parser.rs:714 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-slash-stop | /stop dispatched inside app | crates/squad-protocol/src/parser/parser.rs:716 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-slash-theme | /theme dispatched inside app | crates/squad-tui/src/typeahead.rs:78 | themes |
-| tui-slash-who | /who dispatched inside app | crates/squad-protocol/src/parser/parser.rs:720 | GAP |
+| tui-slash-who | /who dispatched inside app | crates/squad-protocol/src/parser/parser.rs:720 | commands |
 | tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:61 | GAP |
 | tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:59 | GAP |
 | tui-state-decision-admission | decision.admission | crates/squad-tui/src/review_state.rs:58 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |

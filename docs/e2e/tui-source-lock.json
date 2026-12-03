@@ -9,7 +9,7 @@
   "crates/squad-protocol/src/parser/parser.rs": "5841b5c9df6708a3304038cf4020d8704b48d8d71a6648095949904dfc1d4a46",
   "crates/squad-tui/src/accessibility.rs": "508ed0217a3340c4d5153e5fa793d8dd405dbd091710a3c04ca296b7c88dd411",
   "crates/squad-tui/src/actions.rs": "6c62bac57ddc513d9ad210f95d92d6c78639102182f520d5d2c0b3b1b19a7c57",
-  "crates/squad-tui/src/app.rs": "71bbace80a04156852ed70d242da7b7816b036f6b4341988dc3d3e1af1564628",
+  "crates/squad-tui/src/app.rs": "20c728028e3c8db5ccd0f28cdd2fc474cfa3d9f7978f21c685b64362c92af934",
   "crates/squad-tui/src/clipboard.rs": "74630d8d842af8927fa64cbedeaf040b01f83a5828cca07323686108741f84fb",
   "crates/squad-tui/src/composed.rs": "e49b96d717aebbe7e7c9af02a5abbf61591475fefaf9622ebbe90bae37dfe82b",
   "crates/squad-tui/src/event_loop.rs": "08db9cb3729a67bf64cc3b1b98a496124e9e77a2b282983b1ffbf3ac2548a59f",

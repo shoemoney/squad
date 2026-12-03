@@ -2362,7 +2362,9 @@ impl App {
                         self.page(key.code == crate::help::bindings::PAGE_UP);
                         return;
                     }
-                    crate::help::bindings::END => {
+                    crate::help::bindings::END
+                        if !self.focus_input || !key.modifiers.contains(KeyModifiers::SHIFT) =>
+                    {
                         self.resume_live();
                         return;
                     }

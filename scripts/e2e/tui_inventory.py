@@ -144,6 +144,34 @@ def inventory():
     for identifier in ('down','up','enter','f1'):
         rows['tui-hint-themepicker-'+identifier]['test']='themes'
     rows['tui-hint-themepicker-esc']['test']='navigation'
+    add('editor-controls','Composer editing, multiline input, history, focus and suspend notice','scripts/e2e/tui.py',source('scripts/e2e/tui.py').index('def editor(r):'),'editor')
+    for row in rows.values():
+        if row['id'] in {'tui-binding-global-'+value for value in ('alt-down-historynext','alt-up-historyprevious','ctrl-e-lineend','ctrl-k-killline','ctrl-u-clearline','ctrl-w-deleteword','ctrl-z-suspend','f6-focus')}:
+            row['test']='editor'
+        if row['id'].startswith('tui-binding-composer-') and '-shift-' not in row['id'] and any(token in row['id'] for token in ('ctrl-j','alt-enter','up-down','ctrl-a','left','right','home','backspace','delete')):
+            row['test']='editor'
+    rows['tui-help-transcript']['test']='editor'
+    for row in rows.values():
+        if row['id'].startswith('tui-binding-composer-') and any(token in row['id'] for token in ('shift-end','shift-home','shift-left','shift-right')):
+            row['test']='editor'
+    canonical_test='pty:'+canonical
+    for suffix in ('ctrl-f-search','space-select','r-regenerate','end-end','y-confirm'):
+        rows['tui-binding-global-'+suffix]['test']=canonical_test
+    for suffix,test in [('ctrl-g-guidance','navigation'),('ctrl-p-palette','navigation'),('up-up','themes'),('down-down','themes'),('enter-enter','mode:tournament'),('esc-escape','mode:tournament'),('f1-help','mode:tournament'),('u003f-help','pty:help_coverage_live_topics_and_origin_roundtrip')]:
+        rows['tui-binding-global-'+suffix]['test']=test
+    root_exit='pty:guided_pty::keyboard_contract_root_exits_restore_terminal'
+    setup_keys='pty:keyboard_contract_setup_root_routes_and_terminal_restoration'
+    for identifier in ('binding-global-ctrl-c-quit','hint-guidedmenus-ctrl-c','hint-guidedmenus-q','hint-guidedmenus-u003f'):
+        rows['tui-'+identifier]['test']=root_exit
+    for identifier,test in [('hint-guidedmenus-ctrl-g','navigation'),('hint-guidedmenus-enter','mode:tournament'),('hint-guidedmenus-f1','mode:tournament'),('hint-guidedmenus-tab','pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume'),('hint-guidedmenus-esc','pty:guided_pty::guided_pty_back_escape_expert_and_saved_offer'),('hint-wizardkey-help',setup_keys),('hint-wizardkey-quit',setup_keys),('hint-quitconfirm-confirm',root_exit),('hint-quitconfirm-enter',root_exit),('hint-quitconfirm-help',setup_keys)]:
+        rows['tui-'+identifier]['test']=test
+    add('command-controls','Typed /help, /who, /set, /regen and /clear with rendered/durable effects','scripts/e2e/tui.py',source('scripts/e2e/tui.py').index('def commands(r):'),'commands')
+    for name in ('help','who','regen','clear'):
+        rows['tui-slash-'+name]['test']='commands'
+    rows['tui-slash-models']['test']='pty:session_switch_then_models_keeps_destination_and_scan_ledger'
+    rows['tui-slash-ping']['test']='commands'
+    rows['tui-slash-judge']['test']='judge'
+    rows['tui-slash-accept']['test']='mode:crosscheck'
     return sorted(rows.values(),key=lambda r:r['id'])
 
 def lock():
