@@ -1,0 +1,95 @@
+📦 Install Squad
+
+Back to Squad · First run · Verification transcripts
+
+🎯 Pick a version
+Route	Version
+Installer without a tag	Latest published stable release, v0.8.0 when checked 2026-12-02
+brew install shoemoney/tap/squad	Published tap formula, v0.8.0 when checked; updates follow merged tap changes
+Installer with --version	That exact published tag, including prereleases if their assets exist
+Source instructions below	This 0.9.0-beta.1 development branch
+
+Homebrew has no beta formula. A branch version is not evidence that a release exists. Check Releases before selecting a prerelease tag. These docs describe the branch; installed stable features can differ. Check squad --version and squad --help.
+
+🧰 Prerequisites
+Platform	Release support	Required tools
+macOS Apple silicon	Native arm64 archive	Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route
+Linux x64	GNU archive, glibc 2.35+	Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route
+Intel Mac, Windows, Linux arm64, Alpine/musl	No prebuilt release	No verified install route in this guide
+
+Linux prerequisites (administrator access required):
+
+# Debian / Ubuntu
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl tar xz-utils
+# Fedora
+sudo dnf install -y ca-certificates curl tar xz
+🚀 Installer — macOS arm64 and Linux x64
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad --help
+
+The installer checks the archive's SHA-256 checksum, installs into ~/.local/bin without sudo and prints a PATH instruction if needed. Add that printed instruction to your shell profile for future terminals.
+
+Inspect, pin a release or uninstall
+🍺 Homebrew — macOS arm64 and Linux x64
+
+Requires an existing Homebrew installation:
+
+brew install shoemoney/tap/squad
+squad --version
+squad --help
+
+To update:
+
+brew update
+brew upgrade squad
+
+Tap update process. The isolated fresh-HOME test hit a Homebrew sandbox restriction on this host; the transcript records that failure. The real user's Homebrew was not changed.
+
+📥 Manual archive
+
+Requires curl, tar, xz and a checksum utility. Run in an empty download directory.
+
+macOS arm64:
+
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256
+shasum -a 256 -c squad-cli-aarch64-apple-darwin.tar.xz.sha256
+tar -xJf squad-cli-aarch64-apple-darwin.tar.xz
+mkdir -p "$HOME/.local/bin"
+install -m 0755 squad-cli-aarch64-apple-darwin/squad "$HOME/.local/bin/squad"
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad --help
+
+Linux x64:
+
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
+curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
+mkdir -p "$HOME/.local/bin"
+install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad"
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad --help
+From source
+
+Requires Git, Rust 1.99.1 (the repository pins it in rust-toolchain.toml), a C compiler/linker and the native build tools. On macOS install Xcode Command Line Tools with xcode-select --install if absent. Rustup must already be installed; rustup toolchain install 1.99.1 --profile minimal installs the pinned compiler.
+
+git clone --branch docs/v1.0.0-updatedocs https://github.com/shoemoney/squad.git
+cd squad
+cargo install --locked --path crates/squad-cli --root "$HOME/.local"
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad --help
+
+This builds the checked-out beta, not the latest stable. The branch must still exist on the remote. To build stable instead, clone with --branch v0.8.0.
+
+🔑 Next
+
+Run squad and complete key setup. An OpenRouter key is required even for free models. You should see these steps.
+
+Before upgrading, close Squad and copy its data directory. Databases migrate forward; an older version cannot open a newer schema. Keep the backup if you might roll back. Data paths.

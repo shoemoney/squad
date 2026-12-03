@@ -1,0 +1,649 @@
+{
+  "text": "    \n\n😖 Pain: One confident answer. No way to know whether a better one was missed.\n\n✨ Potential: What if several models tackled the question independently, challenged the alternatives, and left you with a plan that survived?\n\n✅ Proof: One real-model guided chain cost $1.15 on the room ledger (2026-12-02, commit baab6cb4; one run, your cost will vary). The recording below uses the offline fixture with synthetic answers, demonstrating the workflow rather than live quality or cost.\n\ncurl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash\n\nSquad — many minds, one room, a plan you can take away. A Rust/Ratatui terminal app for models competing through OpenRouter.\n\n🧪 Prerelease: this branch reports 0.9.0-beta.1. The installer and Homebrew select published stable releases, which can be older. Version choices · Recording provenance.\n\n🗺️ Contents\n📋 Explore\nStart\tExplore\tReference\nWhy Squad\tGuided chain\tPricing and limits\nHow it works\tAll 19 modes\tFail-over\nInstall · First run\tMCP server\tTroubleshooting · Roadmap\n🥋 Why it is different\n📋 Explore\nWith one chat\tWith Squad\nYou ask for another opinion yourself\tMembers draft independent tournament entries before seeing competitors' work\nYou reconcile competing answers\tBlind rankings and elimination produce a champion; critiques drive revisions\nYou ask whether the plan is safe\tBlow it up and Negative Nancy challenge it explicitly\nYou copy the answer into the next prompt\tGuided follow-ups carry saved material into the next step\nYou assemble the document yourself\tWrite the PRD works backward from the result and saves a document\nYou track each call's cost elsewhere\tPreflight estimates, reservations and a daily ledger live in the room\n\nAgreement does not establish truth. Peer judging and a separate judge can both miss mistakes. Trace checks supplied sources; it does not independently research the web.\n\n💡 Core ideas\n🧠 How it works\n\nThe tournament starts blind; later rounds deliberately share anonymous critiques. Other modes have their own visibility rules.\n\n🔍 Follow one request\n\nThe app sends model requests through OpenRouter and persists room events in SQLite. Mechanism checks and offline verification · Mode reference.\n\n🧭 The guided chain\n\n📋 Explore\nStep\tWhat happens\nBuild a plan\tPick a tournament or another planning mode; enter the question and choose participants\nBlow it up\tChallenge the saved plan and read the surviving findings\nPatch the holes\tRevise the plan against those findings\nNegative Nancy\tAttack, rewrite and attack again\nWrite the PRD\tTurn the current material into a dependency-ordered document; read the saved result\n\nFollow the highlighted action after each result. You can choose Write the PRD earlier or open More actions. Refusals can offer a smaller summary, staged PRD, different models or an editable brief; each changes what is admitted and is checked again before dispatch.\n\n🥊 Modes\n📋 Explore\nMode\tWhat you get\n🥊 Debate · $debate\tTwo members argue; an optional judge scores and rules.\n🏆 Tournament · $tournament\tBlind entries compete through elimination; peers or a judge rank them.\n🧊 Grill · $grill\tCross-examine a lead plan, then rebuild it.\n📋 Census · $census\tFind omissions in a plan, with a pause for your revision.\n✅ Crosscheck · $crosscheck\tCheck a plan against a goal and challenge the findings.\n📊 Survey · $survey\tCollect independent perspectives and group the answers.\n🔬 Probe · $probe\tCompare explanations and propose checks that distinguish them.\n🔨 Forge · $forge\tDraft alternatives, critique them and test a fusion.\n🔮 Forecast · $forecast\tPool forecasts for a dated yes/no question and expose cruxes.\n⚖️ Decide · $decide\tScore options against a rubric and inspect sensitivity.\n🤝 Negotiate · $negotiate\tRehearse hypothetical negotiations and save a playbook.\n💣 Blow it up · $blow_it_up\tAttack a plan, challenge the attacks and rank surviving findings.\n💁 Negative Nancy · $negative_nancy\tList reasons a plan fails, revise it, then attack again.\n📖 Readback · $readback\tSurface conflicting readings of a spec and ask you to resolve them.\n🐛 Debug · $debug\tNarrow a failure using tests you run and results you supply.\n🔍 Trace · $trace\tAudit claims against a source packet you supply.\n🏅 Rank · $rank\tOrder supplied items through pair comparisons and audit cycles.\n🎛️ Tune · $tune\tCompare prompt revisions on a frozen suite with held-out cases.\n🍑 Bass Ackwards PRD · $bass_ackwards_prd\tWork backward from the finished result to a saved PRD.\n\nUse squad modes for the offline inventory. Input formats and detailed mode pages. Negative Nancy also accepts $why_it_fails.\n\n📖 Read the result\n\nThe saved document leads with the result. Supporting evidence and Run details stay available. Sessions and saved files.\n\n💸 Pricing and limits\n📋 Explore\nBefore you start\tWhat it means\nExpected cost\tA forecast based on the selected models and work; not a fixed price\nUpper bound / reservation\tConservative headroom including bounded attempts; not the expected bill\nConfirmation\tExpected cost above SQUAD_DEBATE_CONFIRM_USD (default $2) requires approval; guided setup also shows a checked summary\nDaily limit\tSQUAD_DAILY_MAX_USD defaults to $150; each attempt must fit its reservation before dispatch\nFree roster\tSetup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary\n\nPaid models spend your OpenRouter credit. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. Pricing, free setup and limits · Historical measured costs.\n\n🛟 Member fail-over\n\nWhen an eligible step exhausts its attempts, Squad can replace the failed model with another room member, preserving the role and input. Paid replacements must fit the original call bound; free replacements stay free. Completed work is retained and recovery is disclosed.\n\nWhere replacement stops\n🔌 Tool server for coding agents\nsquad mcp\n\nUse the same roster and daily budget from a coding client over stdio or authenticated Streamable HTTP. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit max_usd; legacy self-confirmation is a separate opt-in.\n\nServer, cost authorization and limitations · Client configurations · Offline examples.\n\n🚀 Quick start\nexport PATH=\"$HOME/.local/bin:$PATH\"\nsquad\n\nYou should see key setup if no key is configured, then the model picker and guided start. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.\n\nFirst-run walkthrough and keys. squad doctor checks setup offline; squad -r resumes the newest session. A bare squad starts a new session.\n\n⌨️ Command reference\n📋 Explore\nCommand\tPurpose\nsquad modes\tList available modes offline\nsquad run\tRun a planning chain headless\nsquad theme\tList or create themes\nsquad setup\tConfigure a key and roster\nsquad mcp\tServe the tool protocol\nsquad send\tSubmit a room message\nsquad export\tExport saved results\nsquad catalog\tBrowse the model catalog\nsquad models\tPrint the roster\nsquad sessions\tList saved sessions\nsquad doctor\tCheck setup\nsquad help\tShow command help\n\nGenerated from the branch binary's --help; captured output. Use squad <command> --help for flags.\n\n📦 Platform grid\n📋 Explore\nPlatform\tPrerequisites\tRoute\nmacOS Apple silicon\tBash, curl, trusted certificates, tar and xz\tOne-line installer above, Homebrew or manual archive\nLinux x64\tSame tools; glibc 2.35+\tInstaller, Homebrew or manual archive\nSource on supported platforms\tGit, pinned Rust 1.99.1, a C compiler/linker; Xcode Command Line Tools on macOS\tLocked Cargo build\n\nNo prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula, currently v0.8.0; the tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. Copy-paste instructions and install transcripts.\n\n🔧 Troubleshooting\n📋 Explore\nYou see\tNext step\nKey required / rejected\tUse setup to add or replace your OpenRouter key\nDAILY_MAX_REACHED\tReduce the work or use cheaper models; inspect spend and reservations before raising the daily cap\nCOST_UNKNOWN\tRefresh/check catalog pricing; Squad refuses an unpriceable attempt\nRoom already open\tClose the process using that session, or start a separate session\nContext too large\tChoose an offered summary/staged recovery or reduce supplied material\nTerminal too small\tResize to at least 80×24\nPlain mode explains headless alternatives\tUse squad modes, squad send or MCP; plain mode is not the full interactive wizard\n\nReal error messages and recovery commands · Terminal support · Accessibility and scripting.\n\n📍 Roadmap\n📋 Explore\nState\tWork\n✅ Done\tGuided chain and saved PRD — green offline journey; scoped integration checks\n🔨 In progress\tv0.9.0-beta.1 validation: readable results, checked recovery and member fail-over\n⬜ Planned\t1.0 release after validation; broader platform and human accessibility verification\n\nBeta release-note draft · 1.0 release-note draft · Changelog. These are plans, not release promises.\n\n🧪 Evidence and limits\n📋 Explore\nEvidence\tScope\nOffline review kit\tExecutable recovery, setup and lifecycle journeys; synthetic providers\nIntegration and end-to-end journeys\tRevision-specific focused passes, recovery journeys and unresolved review findings\nSecurity review\tRecorded operations/security checks at its stated revision\nLive chain ledger\tRecorded real-model cost, separate from synthetic recordings\nBranch verification\tInstall attempts, offline checks and remaining gaps\n📄 License\n\nApache-2.0. See LICENSE and NOTICE.\n\n🤝 Contributing\n\n🐛 Report a bug with your version, terminal and reproduction steps. Keep credentials and private prompts out of reports. Build with the pinned toolchain and run the relevant checks before proposing a change.\n\n🥊 Bring a question. Leave with fewer untested assumptions.\n\nReport a bug · Releases · Back to top",
+  "links": [
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/banner.svg"
+    },
+    {
+      "text": "",
+      "url": "https://camo.githubusercontent.com/0927f56531b9ba6b138771c53d38e94fa21408eb18c31ad8af71d62acfa071a5/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f7374617475732d70726572656c656173652d6f72616e6765"
+    },
+    {
+      "text": "",
+      "url": "https://camo.githubusercontent.com/9fee8e0ae2b7f07914807f02e42b4d071f7f5ce5b30bd379a9c4aaeacd835de3/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f76657273696f6e2d302e392e302d2d626574612e312d626c7565"
+    },
+    {
+      "text": "",
+      "url": "https://camo.githubusercontent.com/b6e0f84679a525f6f31289ca39f4f7f8729f2a9254b15e2e1ac60f8429133a45/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c616e67756167652d527573742d6f72616e6765"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/LICENSE"
+    },
+    {
+      "text": "",
+      "url": "https://camo.githubusercontent.com/ff78432799a70201b66449f91986fbcec637e07bf381c4d4b9be23b519cecc3d/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f706c6174666f726d732d6d61634f5325323061726d36342532302537432532304c696e75782532307836342d707572706c65"
+    },
+    {
+      "text": "2026-12-02, commit baab6cb4; one run, your cost will vary",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/live-run-costs.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/hero.gif"
+    },
+    {
+      "text": "\n          \n        \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/hero.gif"
+    },
+    {
+      "text": "\n            \n              \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/hero.gif"
+    },
+    {
+      "text": "Version choices",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install.md"
+    },
+    {
+      "text": "Recording provenance",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/index.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#%EF%B8%8F-contents"
+    },
+    {
+      "text": "Why Squad",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-why-it-is-different"
+    },
+    {
+      "text": "Guided chain",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-the-guided-chain"
+    },
+    {
+      "text": "Pricing and limits",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-pricing-and-limits"
+    },
+    {
+      "text": "How it works",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-how-it-works"
+    },
+    {
+      "text": "All 19 modes",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-modes"
+    },
+    {
+      "text": "Fail-over",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-member-fail-over"
+    },
+    {
+      "text": "Install",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-platform-grid"
+    },
+    {
+      "text": "First run",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-quick-start"
+    },
+    {
+      "text": "MCP server",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-tool-server-for-coding-agents"
+    },
+    {
+      "text": "Troubleshooting",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-troubleshooting"
+    },
+    {
+      "text": "Roadmap",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-roadmap"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-why-it-is-different"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-core-ideas"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-how-it-works"
+    },
+    {
+      "text": "Mechanism checks and offline verification",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/README.md"
+    },
+    {
+      "text": "Mode reference",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/modes/README.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-the-guided-chain"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/start-menu.gif"
+    },
+    {
+      "text": "\n          \n        \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/start-menu.gif"
+    },
+    {
+      "text": "\n            \n              \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/start-menu.gif"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/chain.gif"
+    },
+    {
+      "text": "\n          \n        \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/chain.gif"
+    },
+    {
+      "text": "\n            \n              \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/chain.gif"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-modes"
+    },
+    {
+      "text": "Input formats and detailed mode pages",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/modes/README.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-read-the-result"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/result-reader.gif"
+    },
+    {
+      "text": "\n          \n        \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/result-reader.gif"
+    },
+    {
+      "text": "\n            \n              \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/result-reader.gif"
+    },
+    {
+      "text": "Sessions and saved files",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/getting-started.md#-sessions-and-saved-files"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-pricing-and-limits"
+    },
+    {
+      "text": "Pricing, free setup and limits",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/pricing-and-limits.md"
+    },
+    {
+      "text": "Historical measured costs",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/costs.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-member-fail-over"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/member-failover.gif"
+    },
+    {
+      "text": "\n          \n        \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/member-failover.gif"
+    },
+    {
+      "text": "\n            \n              \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/member-failover.gif"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/troubleshooting.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-tool-server-for-coding-agents"
+    },
+    {
+      "text": "Server, cost authorization and limitations",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp.md"
+    },
+    {
+      "text": "Client configurations",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp-clients.md"
+    },
+    {
+      "text": "Offline examples",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp-fixture-examples.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-quick-start"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/setup.gif"
+    },
+    {
+      "text": "\n          \n        \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/setup.gif"
+    },
+    {
+      "text": "\n            \n              \n            \n          ",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/setup.gif"
+    },
+    {
+      "text": "First-run walkthrough and keys",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/getting-started.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#%EF%B8%8F-command-reference"
+    },
+    {
+      "text": "captured output",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/refresh-branch-offline.txt"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-platform-grid"
+    },
+    {
+      "text": "Homebrew or manual archive",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install.md"
+    },
+    {
+      "text": "Homebrew or manual archive",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install.md"
+    },
+    {
+      "text": "Locked Cargo build",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install.md#from-source"
+    },
+    {
+      "text": "Copy-paste instructions and install transcripts",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-troubleshooting"
+    },
+    {
+      "text": "Real error messages and recovery commands",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/troubleshooting.md"
+    },
+    {
+      "text": "Terminal support",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/terminal-support.md"
+    },
+    {
+      "text": "Accessibility and scripting",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/accessibility-and-scripting.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-roadmap"
+    },
+    {
+      "text": "green offline journey",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/refresh-offline-journeys.json"
+    },
+    {
+      "text": "scoped integration checks",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/reports/v0.9.0-beta.1/report.md"
+    },
+    {
+      "text": "Beta release-note draft",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/release/notes-v0.9.0-beta.1.md"
+    },
+    {
+      "text": "1.0 release-note draft",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/release/notes-v1.0.0.md"
+    },
+    {
+      "text": "Changelog",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/CHANGELOG.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-evidence-and-limits"
+    },
+    {
+      "text": "Offline review kit",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/review-kit/v2/README.md"
+    },
+    {
+      "text": "Integration and end-to-end journeys",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/reports/v0.9.0-beta.1/report.md"
+    },
+    {
+      "text": "Security review",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/reports/m6-ops-security.md"
+    },
+    {
+      "text": "Live chain ledger",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/live-run-costs.md"
+    },
+    {
+      "text": "Branch verification",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/README.md"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-license"
+    },
+    {
+      "text": "LICENSE",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/LICENSE"
+    },
+    {
+      "text": "NOTICE",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/NOTICE"
+    },
+    {
+      "text": "",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#-contributing"
+    },
+    {
+      "text": "Report a bug",
+      "url": "https://github.com/shoemoney/squad/issues"
+    },
+    {
+      "text": "Report a bug",
+      "url": "https://github.com/shoemoney/squad/issues"
+    },
+    {
+      "text": "Releases",
+      "url": "https://github.com/shoemoney/squad/releases"
+    },
+    {
+      "text": "Back to top",
+      "url": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md#top"
+    }
+  ],
+  "images": [
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/banner.svg",
+      "alt": "Squad terminal banner with model seats",
+      "w": 300,
+      "h": 112,
+      "natural": 1280
+    },
+    {
+      "src": "https://camo.githubusercontent.com/0927f56531b9ba6b138771c53d38e94fa21408eb18c31ad8af71d62acfa071a5/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f7374617475732d70726572656c656173652d6f72616e6765",
+      "alt": "Status",
+      "w": 110,
+      "h": 20,
+      "natural": 110
+    },
+    {
+      "src": "https://camo.githubusercontent.com/9fee8e0ae2b7f07914807f02e42b4d071f7f5ce5b30bd379a9c4aaeacd835de3/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f76657273696f6e2d302e392e302d2d626574612e312d626c7565",
+      "alt": "Version",
+      "w": 130,
+      "h": 20,
+      "natural": 130
+    },
+    {
+      "src": "https://camo.githubusercontent.com/b6e0f84679a525f6f31289ca39f4f7f8729f2a9254b15e2e1ac60f8429133a45/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c616e67756167652d527573742d6f72616e6765",
+      "alt": "Language",
+      "w": 96,
+      "h": 20,
+      "natural": 96
+    },
+    {
+      "src": "https://camo.githubusercontent.com/1839907eb9fb8d6d05ff532e1870a7008790873fdcc0c17480337c508a844c23/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4170616368652d2d322e302d626c7565",
+      "alt": "License",
+      "w": 120,
+      "h": 20,
+      "natural": 120
+    },
+    {
+      "src": "https://camo.githubusercontent.com/ff78432799a70201b66449f91986fbcec637e07bf381c4d4b9be23b519cecc3d/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f706c6174666f726d732d6d61634f5325323061726d36342532302537432532304c696e75782532307836342d707572706c65",
+      "alt": "Platforms",
+      "w": 218,
+      "h": 20,
+      "natural": 218
+    },
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/hero.gif",
+      "alt": "Current beta offline tournament: blind entries, peer scores, elimination and champion; synthetic answers",
+      "w": 861,
+      "h": 357,
+      "natural": 1312
+    },
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/start-menu.gif",
+      "alt": "Current beta start menu: Build a plan, Break something, Just chat and mode preview; offline synthetic fixture",
+      "w": 861,
+      "h": 554,
+      "natural": 1312
+    },
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/chain.gif",
+      "alt": "Offline chain: stale-worker finding, fenced-write patch and saved PRD headings; synthetic responses from Squad 0.9.0-beta.1",
+      "w": 861,
+      "h": 357,
+      "natural": 1312
+    },
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/result-reader.gif",
+      "alt": "Current beta saved-result reader: filename, champion, answer, rankings and navigation; offline synthetic fixture",
+      "w": 861,
+      "h": 357,
+      "natural": 1312
+    },
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/member-failover.gif",
+      "alt": "Current beta free preview, Gemini failure, OpenAI takeover and completed patch; offline synthetic fixture",
+      "w": 861,
+      "h": 318,
+      "natural": 1312
+    },
+    {
+      "src": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/setup.gif",
+      "alt": "Offline setup: masked fixture key followed by free model roster in the current beta",
+      "w": 861,
+      "h": 318,
+      "natural": 1312
+    }
+  ],
+  "mermaid": [
+    {
+      "src": "https://viewscreen.githubusercontent.com/markdown/mermaid?docs_host=https%3A%2F%2Fdocs.github.com&color_mode=light#a921d31b-42f4-4dbf-b78a-e3c8f3463273",
+      "title": "File display"
+    },
+    {
+      "src": "https://viewscreen.githubusercontent.com/markdown/mermaid?docs_host=https%3A%2F%2Fdocs.github.com&color_mode=light#c08decb5-4afd-4f7f-95f3-d623357aee9f",
+      "title": "File display"
+    },
+    {
+      "src": "https://viewscreen.githubusercontent.com/markdown/mermaid?docs_host=https%3A%2F%2Fdocs.github.com&color_mode=light#33c26139-caed-4fe8-9f83-680672ef75ac",
+      "title": "File display"
+    }
+  ],
+  "overflow": [
+    {
+      "tag": "PRE",
+      "text": "curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash",
+      "width": 712,
+      "scroll": 712
+    },
+    {
+      "tag": "TABLE",
+      "text": "Start\tExplore\tReference\nWhy Squad\tGuided chain\tPricing and limits\nHow it works\tAll 19 mode",
+      "width": 491,
+      "scroll": 491
+    },
+    {
+      "tag": "TABLE",
+      "text": "With one chat\tWith Squad\nYou ask for another opinion yourself\tMembers draft independent to",
+      "width": 861,
+      "scroll": 861
+    },
+    {
+      "tag": "PRE",
+      "text": "mindmap\n  root((Squad))\n    Independent drafts\n    Blind comparisons\n    Explicit critique",
+      "width": 0,
+      "scroll": 0
+    },
+    {
+      "tag": "PRE",
+      "text": "flowchart LR\n    Q[Your question] --> E[Independent entries]\n    E --> B[Blind peer or jud",
+      "width": 0,
+      "scroll": 0
+    },
+    {
+      "tag": "PRE",
+      "text": "",
+      "width": 0,
+      "scroll": 0
+    },
+    {
+      "tag": "TABLE",
+      "text": "Step\tWhat happens\nBuild a plan\tPick a tournament or another planning mode; enter the quest",
+      "width": 816,
+      "scroll": 816
+    },
+    {
+      "tag": "TABLE",
+      "text": "Mode\tWhat you get\n🥊 Debate · $debate\tTwo members argue; an optional judge scores and rule",
+      "width": 861,
+      "scroll": 861
+    },
+    {
+      "tag": "TABLE",
+      "text": "Before you start\tWhat it means\nExpected cost\tA forecast based on the selected models and w",
+      "width": 861,
+      "scroll": 861
+    },
+    {
+      "tag": "PRE",
+      "text": "squad mcp",
+      "width": 106,
+      "scroll": 106
+    },
+    {
+      "tag": "PRE",
+      "text": "export PATH=\"$HOME/.local/bin:$PATH\"\nsquad",
+      "width": 327,
+      "scroll": 327
+    },
+    {
+      "tag": "TABLE",
+      "text": "Command\tPurpose\nsquad modes\tList available modes offline\nsquad run\tRun a planning chain he",
+      "width": 399,
+      "scroll": 399
+    },
+    {
+      "tag": "TABLE",
+      "text": "Platform\tPrerequisites\tRoute\nmacOS Apple silicon\tBash, curl, trusted certificates, tar and",
+      "width": 861,
+      "scroll": 861
+    },
+    {
+      "tag": "TABLE",
+      "text": "You see\tNext step\nKey required / rejected\tUse setup to add or replace your OpenRouter key\n",
+      "width": 861,
+      "scroll": 861
+    },
+    {
+      "tag": "PRE",
+      "text": "flowchart LR\n    D[Guided workflows implemented] --> V[Beta validation in progress]\n    V ",
+      "width": 0,
+      "scroll": 0
+    },
+    {
+      "tag": "TABLE",
+      "text": "State\tWork\n✅ Done\tGuided chain and saved PRD — green offline journey; scoped integration c",
+      "width": 755,
+      "scroll": 755
+    },
+    {
+      "tag": "TABLE",
+      "text": "Evidence\tScope\nOffline review kit\tExecutable recovery, setup and lifecycle journeys; synth",
+      "width": 861,
+      "scroll": 861
+    }
+  ],
+  "height": 10352,
+  "headings": [
+    {
+      "text": "🗺️ Contents",
+      "y": 1323.03125
+    },
+    {
+      "text": "🥋 Why it is different",
+      "y": 1574.21875
+    },
+    {
+      "text": "💡 Core ideas",
+      "y": 2072.40625
+    },
+    {
+      "text": "🧠 How it works",
+      "y": 2378.1875
+    },
+    {
+      "text": "🧭 The guided chain",
+      "y": 2815.390625
+    },
+    {
+      "text": "🥊 Modes",
+      "y": 4183.453125
+    },
+    {
+      "text": "📖 Read the result",
+      "y": 5162.640625
+    },
+    {
+      "text": "💸 Pricing and limits",
+      "y": 5667.828125
+    },
+    {
+      "text": "🛟 Member fail-over",
+      "y": 6177.015625
+    },
+    {
+      "text": "🔌 Tool server for coding agents",
+      "y": 6706.828125
+    },
+    {
+      "text": "🚀 Quick start",
+      "y": 6965.015625
+    },
+    {
+      "text": "⌨️ Command reference",
+      "y": 7582.234375
+    },
+    {
+      "text": "📦 Platform grid",
+      "y": 8206.421875
+    },
+    {
+      "text": "🔧 Troubleshooting",
+      "y": 8617.609375
+    },
+    {
+      "text": "📍 Roadmap",
+      "y": 9104.796875
+    },
+    {
+      "text": "🧪 Evidence and limits",
+      "y": 9603.984375
+    },
+    {
+      "text": "📄 License",
+      "y": 9953.171875
+    },
+    {
+      "text": "🤝 Contributing",
+      "y": 10055.359375
+    }
+  ],
+  "theme": "light"
+}

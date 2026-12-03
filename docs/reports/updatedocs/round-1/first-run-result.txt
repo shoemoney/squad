@@ -1,0 +1,16 @@
+Fresh HOME: /var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-home-1vdh_bmo
+Environment cleared; PATH contains system tools and existing xz. No API key supplied.
+One-line install exited 0, checksum verified, installed squad 0.8.0.
+First command after export PATH="$HOME/.local/bin:$PATH": squad
+Interactive PTY, confirmed with stty rows 36 cols 120.
+Exit: 3
+Output:
+OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Run `squad setup` in an interactive terminal for guided setup.
+Get a key: https://openrouter.ai/keys
+OS config file: <fresh HOME>/Library/Application Support/squad/.env
+Setup file: <fresh HOME>/Library/Application Support/squad/.env
+Additional output gives commands to create a private .env file and run squad doctor.
+No key was entered; no live model work was started.
+An earlier detached Python PTY harness did not produce usable output; this result is from the direct interactive PTY check, repeated with explicit dimensions.
