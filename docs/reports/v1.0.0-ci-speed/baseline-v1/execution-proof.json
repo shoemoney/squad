@@ -1,0 +1,84 @@
+{
+  "run_id": 47164382717,
+  "head_sha": "3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a",
+  "jobs": [
+    {
+      "job": "rust (macos-latest)",
+      "os": "macos-latest",
+      "log_source": "5_rust (macos-latest).txt",
+      "passed_count": 3865,
+      "unique_passed_count": 3865,
+      "duplicates": [],
+      "result_counts": {
+        "PASS": 3865
+      },
+      "summaries": [
+        {
+          "seconds": 3641.36,
+          "run": 3865,
+          "passed": 3865,
+          "skipped": 15
+        }
+      ]
+    },
+    {
+      "job": "rust (ubuntu-latest)",
+      "os": "ubuntu-latest",
+      "log_source": "0_rust (ubuntu-latest).txt",
+      "passed_count": 3867,
+      "unique_passed_count": 3867,
+      "duplicates": [],
+      "result_counts": {
+        "PASS": 3867
+      },
+      "summaries": [
+        {
+          "seconds": 8441.436,
+          "run": 3867,
+          "passed": 3867,
+          "skipped": 17
+        }
+      ]
+    }
+  ],
+  "platforms": {
+    "macos-latest": {
+      "passed_count": 3865,
+      "unique_passed_count": 3865,
+      "duplicates": [],
+      "summary_run_total": 3865,
+      "summary_passed_total": 3865
+    },
+    "ubuntu-latest": {
+      "passed_count": 3867,
+      "unique_passed_count": 3867,
+      "duplicates": [],
+      "summary_run_total": 3867,
+      "summary_passed_total": 3867
+    }
+  },
+  "scope": "actual unpartitioned execution",
+  "expected_baseline_skips": [],
+  "errors": [],
+  "workflow_log_files": 27,
+  "workflow_log_summaries": {
+    "0_rust (ubuntu-latest).txt": [
+      {
+        "seconds": 8441.436,
+        "run": 3867,
+        "passed": 3867,
+        "skipped": 17
+      }
+    ],
+    "5_rust (macos-latest).txt": [
+      {
+        "seconds": 3641.36,
+        "run": 3865,
+        "passed": 3865,
+        "skipped": 15
+      }
+    ]
+  },
+  "shellcheck_versions_by_job": {},
+  "valid": true
+}
