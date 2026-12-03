@@ -83,6 +83,7 @@ struct TerminalKey {
     reports: usize,
     width: u16,
     expanded: bool,
+    grid_collapsed: bool,
     export_with_id: bool,
     palette: crate::fx::ColorTier,
 }
@@ -239,6 +240,7 @@ impl Composed {
                         reports: contest.reports.len(),
                         width,
                         expanded: self.verdict_expanded,
+                        grid_collapsed: contest.crosscheck.report_collapsed,
                         export_with_id: widgets::contest_status::export_needs_id(session, state),
                         palette: palette.tier,
                     },
@@ -1037,6 +1039,7 @@ impl Composed {
                     reports: contest.reports.len(),
                     width,
                     expanded,
+                    grid_collapsed: contest.crosscheck.report_collapsed,
                     export_with_id: widgets::contest_status::export_needs_id(session, state),
                     palette: palette.tier,
                 };
@@ -1377,6 +1380,21 @@ impl Composed {
                     model.source.clear();
                     model.widget_rows = rows(&scratch, height);
                     model.presentation.expanded = expanded;
+                }
+                if contest.crosscheck.report_collapsed {
+                    let count = contest
+                        .crosscheck
+                        .grid
+                        .as_ref()
+                        .map_or(0, |grid| grid.cells.len());
+                    model.source = format!(
+                        "{}\nGrid: {count} cells collapsed · F5 Expand cells",
+                        widgets::contest_status::terminal_lines(state)
+                            .unwrap_or_default()
+                            .join("\n")
+                    );
+                    model.widget_rows.clear();
+                    model.presentation.expanded = false;
                 }
                 self.terminal_cache.insert(*id, (cache_key, model.clone()));
                 models.push(model);

@@ -900,7 +900,7 @@ impl App {
         self.refresh_preview();
         self.dirty = true;
     }
-    /// Durable, eligible, non-superseded records in transcript order.
+    /// Eligible records followed by live replies, using their stable message identity.
     fn selectable_records(&self) -> Vec<EventId> {
         let mut records: Vec<_> = self
             .session
@@ -911,17 +911,35 @@ impl App {
             .filter(|r| {
                 r.eligible
                     && !r.superseded
-                    && (r.message_id.is_some() || r.kind.as_str().ends_with(".report"))
+                    && (r.message_id.is_some()
+                        || r.kind.as_str().ends_with(".report")
+                        || matches!(r.kind.as_str(), "case.opened" | "case.ruling"))
             })
             .collect();
         records.sort_by_key(|r| r.seq);
-        records.into_iter().map(|r| r.event_id).collect()
+        let mut ids: Vec<_> = records.into_iter().map(|r| r.event_id).collect();
+        ids.extend(
+            self.session
+                .transcript
+                .cards
+                .values()
+                .filter(|card| !card.complete && self.session.can_stop(card.id))
+                .map(|card| {
+                    card.id
+                        .to_string()
+                        .parse::<EventId>()
+                        .expect("UUID message identity")
+                }),
+        );
+        ids
+    }
+    fn focused_navigation_card(&self) -> bool {
+        self.msg_focus
+            .and_then(|id| self.session.snapshot.context.record(id))
+            .is_some_and(|record| matches!(record.kind.as_str(), "case.opened" | "contest.report"))
     }
     fn reply_action_hints(&self, reasons: bool) -> String {
-        let message = self
-            .msg_focus
-            .and_then(|id| self.session.snapshot.context.record(id))
-            .and_then(|r| r.message_id);
+        let message = self.focused_reply().map(|(id, _, _)| id);
         let work = message
             .and_then(|id| self.session.transcript.cards.get(&id))
             .and_then(|c| c.work_id);
@@ -969,6 +987,14 @@ impl App {
                     .max(usize::from(self.msg_focus.is_some())),
                 self.reply_action_hints(true)
             ),
+            (false, Some(r)) if self.focused_navigation_card() => format!(
+                "{} · Enter / F1 Help · PgUp/PgDn Page · ↑/↓ Move · F6 Compose",
+                if r.kind.as_str() == "case.opened" {
+                    "Judge case"
+                } else {
+                    "Contest report"
+                }
+            ),
             (false, Some(r)) => format!(
                 "{} {}{} · {} · ↑/↓ Move · Space Select · Enter Actions",
                 if self.msg_selected.contains(&r.event_id) {
@@ -983,7 +1009,15 @@ impl App {
                     .take(60)
                     .collect::<String>()
             ),
-            (false, None) => "No quotable message".into(),
+            (false, None) => self.focused_reply().map_or_else(
+                || "No quotable message".into(),
+                |(_, nick, _)| {
+                    format!(
+                        "@{nick} · streaming{} · Enter Stop · ↑/↓ Move · F6 Compose",
+                        self.reply_action_hints(false)
+                    )
+                },
+            ),
         });
         self.dirty = true;
     }
@@ -1005,11 +1039,22 @@ impl App {
     }
     /// The focused member reply, as (message id, member nick, retryable work id).
     fn focused_reply(&self) -> Option<(MessageId, MemberNick, Option<WorkId>)> {
-        let record = self.session.snapshot.context.record(self.msg_focus?)?;
-        let Actor::Member(nick) = &record.author else {
+        let focus = self.msg_focus?;
+        let record = self.session.snapshot.context.record(focus);
+        let message_id = record.and_then(|r| r.message_id).or_else(|| {
+            let id = focus.to_string().parse().ok()?;
+            self.session.transcript.cards.get(&id).map(|card| card.id)
+        })?;
+        let author = record.map(|r| &r.author).or_else(|| {
+            self.session
+                .transcript
+                .cards
+                .get(&message_id)
+                .map(|card| &card.author)
+        })?;
+        let Actor::Member(nick) = author else {
             return None;
         };
-        let message_id = record.message_id?;
         let work_id = self
             .session
             .transcript
@@ -1062,6 +1107,19 @@ impl App {
         self.dirty = true;
     }
     fn toggle_message_selection(&mut self) {
+        if self.focused_navigation_card() {
+            self.message_notice();
+            return;
+        }
+        if self
+            .focused_reply()
+            .is_some_and(|(id, _, _)| self.session.can_stop(id))
+        {
+            self.notice =
+                Some("Reply is streaming · x Stop · F6 Compose · quote after it finishes".into());
+            self.dirty = true;
+            return;
+        }
         if let Some(id) = self.msg_focus {
             if let Some(i) = self.msg_selected.iter().position(|s| *s == id) {
                 self.msg_selected.remove(i);
@@ -1073,6 +1131,21 @@ impl App {
     }
     /// Enter opens the labeled menu; Enter again activates its Quote action.
     fn activate_message_action(&mut self) {
+        if self.focused_navigation_card() {
+            self.help = Some(crate::widgets::help::HelpState::from_app(
+                self,
+                self.help_context(),
+            ));
+            self.dirty = true;
+            return;
+        }
+        if self
+            .focused_reply()
+            .is_some_and(|(id, _, _)| self.session.can_stop(id))
+        {
+            self.stop_focused();
+            return;
+        }
         if !self.action_menu {
             if self.msg_focus.is_some() || !self.msg_selected.is_empty() {
                 self.action_menu = true;
@@ -2307,6 +2380,15 @@ impl App {
                             .rev()
                             .find(|(_, v)| v.crosscheck.grid.is_some())
                         {
+                            if contest.outcome().is_some_and(|o| {
+                                o != crate::widgets::contest_status::RunOutcome::Running
+                            }) {
+                                contest.crosscheck.report_collapsed =
+                                    !contest.crosscheck.report_collapsed;
+                                self.composed.invalidate_artifacts();
+                                self.dirty = true;
+                                return;
+                            }
                             let view = &mut contest.crosscheck;
                             if view.collapsed_cells.is_empty() {
                                 if let Some(grid) = &view.grid {

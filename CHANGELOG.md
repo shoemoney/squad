@@ -10,6 +10,12 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+
+- Let transcript focus reach judge cases for contextual help and paging.
+- Keep generic contest reports selectable during live use and after resume.
+- Make F5 collapse completed Crosscheck ledgers to a visible summary and expand them again.
+- Let transcript navigation select streaming replies so x stops the focused member.
+
 - Attribute OpenRouter calls, classify provider failures and recovery, honor server cooldowns for streams and metadata lookups, and check structured-output capabilities before routing.
 - Redact credentials echoed in failed-response metadata before emitting stream events or diagnostics.
 - Preserve API-reported charges on failed JSON and SSE responses, native usage and cache details; add offline provider-contract fixtures and a documented API audit.

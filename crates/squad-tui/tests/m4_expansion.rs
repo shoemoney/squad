@@ -733,3 +733,30 @@ fn peer_fractional_score_survives_the_presentation_cache() {
     assert!(!expanded.contains("@claude · 0"));
     assert!(expanded.contains("tie-break: judge"), "{expanded}");
 }
+
+#[test]
+fn f5_changes_completed_grid_report_body_and_restores_it_at_both_sizes() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let id = ContestId::new();
+        let mut app = large_report("grid", id);
+        app.focus_input = false;
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        let mut render = |app: &mut App| {
+            terminal
+                .draw(|f| ui::render(app, f, Duration::ZERO))
+                .unwrap();
+            app.composed
+                .transcript
+                .message(identity(id))
+                .unwrap()
+                .widget_rows
+                .clone()
+        };
+        let before = render(&mut app);
+        report_key(&mut app, KeyCode::F(5), KeyModifiers::NONE);
+        let after = render(&mut app);
+        assert!(before != after, "completed grid body must visibly change");
+        report_key(&mut app, KeyCode::F(5), KeyModifiers::NONE);
+        assert_eq!(before, render(&mut app));
+    }
+}

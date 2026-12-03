@@ -427,7 +427,11 @@ impl Session {
             .records
             .iter()
             .filter(|record| {
-                record.kind.as_str().ends_with(".report") || record.kind.as_str() == "work.failed"
+                record.kind.as_str().ends_with(".report")
+                    || matches!(
+                        record.kind.as_str(),
+                        "work.failed" | "case.opened" | "case.ruling"
+                    )
             })
             .cloned()
             .collect::<Vec<_>>();
@@ -442,6 +446,7 @@ impl Session {
             {
                 existing.content = record.content;
                 existing.contest_id = record.contest_id;
+                existing.case_id = record.case_id;
             } else {
                 self.snapshot.context.records.push(record);
             }
@@ -2227,6 +2232,17 @@ impl Session {
                 }
             }
             EnvelopePayload::CaseOpened(c) => {
+                self.record(base, committed, "case.opened", None, None, String::new());
+                if let Some(record) = self
+                    .snapshot
+                    .context
+                    .records
+                    .iter_mut()
+                    .find(|record| record.event_id == base.id)
+                {
+                    record.case_id = Some(c.case_id);
+                    record.contest_id = c.contest_id;
+                }
                 if let (Some(id), CaseMaterial::Probe(_)) = (c.contest_id, &c.material) {
                     self.probes
                         .entry(id)
@@ -2250,6 +2266,23 @@ impl Session {
                 }
             }
             EnvelopePayload::CaseRuling(r) => {
+                self.record(
+                    base,
+                    committed,
+                    "case.ruling",
+                    None,
+                    None,
+                    r.content.to_string(),
+                );
+                if let Some(record) = self
+                    .snapshot
+                    .context
+                    .records
+                    .iter_mut()
+                    .find(|record| record.event_id == base.id)
+                {
+                    record.case_id = Some(r.case_id);
+                }
                 self.restore_case(r.case_id);
                 if let Some(c) = self.cases.get_mut(&r.case_id) {
                     c.add_ruling(r);
@@ -2419,6 +2452,16 @@ impl Session {
                     .insert(base.id, a.clone());
             }
             EnvelopePayload::ContestReport(r) => {
+                self.record(base, committed, "contest.report", None, None, String::new());
+                if let Some(record) = self
+                    .snapshot
+                    .context
+                    .records
+                    .iter_mut()
+                    .find(|record| record.event_id == base.id)
+                {
+                    record.contest_id = Some(r.contest_id);
+                }
                 self.contests
                     .entry(r.contest_id)
                     .or_default()
