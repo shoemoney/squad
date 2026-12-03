@@ -190,5 +190,29 @@ class StockMachine(unittest.TestCase):
                     self.assertNotIn("prerequisite barrier reached", result.stdout)
 
 
+    def test_nextest_checks_cargo_after_adding_its_install_directory(self):
+        for installed in (False, True):
+            with self.subTest(cargo_installed=installed):
+                base = self.root / ("nextest-present" if installed else "nextest-absent")
+                tools = base / "tools"
+                tools.mkdir(parents=True)
+                cargo_home = base / "cargo"
+                (cargo_home / "bin").mkdir(parents=True)
+                (tools / "grep").symlink_to(shutil.which("grep", path=STOCK))
+                if installed:
+                    cargo = cargo_home / "bin/cargo"
+                    cargo.write_text("#!/bin/bash\nprintf 'cargo-nextest 0.9.152\\n'\n")
+                    cargo.chmod(0o755)
+                result = self.run_script(ROOT / "scripts/ci-ensure-nextest.sh",
+                                         env=dict(self.env, PATH=str(tools), CARGO_HOME=str(cargo_home)))
+                if installed:
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    self.assertIn("already installed", result.stdout)
+                    self.assertNotIn("Missing cargo", result.stdout)
+                else:
+                    self.assertEqual(result.returncode, 2, result.stdout)
+                    self.assertIn("Missing cargo", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
