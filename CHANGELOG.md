@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
+- Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.
 - Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.
 
 - Accept stock macOS tar with built-in xz support; require an external xz command only when the tar implementation needs it.
