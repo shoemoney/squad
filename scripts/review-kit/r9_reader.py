@@ -54,7 +54,9 @@ def capture(binary, output, size, theme, mode):
         end = run.state()["reader_scroll"]
         run.send("NPage", label="page-down-at-end")
         assert run.state()["reader_scroll"] == end
-        assert "End of document" in run.tm("capture-pane", "-p", "-t", "review")
+        end_text = run.tm("capture-pane", "-p", "-t", "review")
+        assert "End of document" in end_text
+        assert "F1" in end_text.splitlines()[-1]
         run.send("g", label="reader-g")
         assert run.state()["reader_scroll"] == 0
         run.send("G", label="reader-G")

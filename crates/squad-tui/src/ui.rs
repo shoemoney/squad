@@ -1211,7 +1211,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     format!("{}%", end * 100 / total)
                 };
                 Paragraph::new(format!(
-                    "{position} · PgUp/PgDn · Home/End g/G · Esc: menu · Enter/q: room · F1"
+                    "{position} · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1"
                 ))
                 .style(theme.body())
                 .render(
