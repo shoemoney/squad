@@ -26,13 +26,17 @@ fn malformed<T: JsonSchema + DeserializeOwned + 'static>() {
         assert!(!error.trim().is_empty(), "decoder must explain its refusal");
     }
 }
-fn check_generated<T: schemars::JsonSchema + DeserializeOwned + Serialize + 'static>(
+fn check_generated<T: schemars::JsonSchema + DeserializeOwned + Serialize + PartialEq + 'static>(
     value: &serde_json::Value,
 ) -> Result<(), TestCaseError> {
     match validation::decode::<T>(value) {
         Ok(decoded) => {
-            let encoded = serde_json::to_value(decoded).unwrap();
+            let encoded = serde_json::to_value(&decoded).unwrap();
             let restored: T = serde_json::from_value(encoded.clone()).unwrap();
+            prop_assert!(
+                restored == decoded,
+                "typed round trip changed the stored value"
+            );
             prop_assert_eq!(encoded, serde_json::to_value(restored).unwrap());
         }
         Err(error) => prop_assert!(!error.message.trim().is_empty()),

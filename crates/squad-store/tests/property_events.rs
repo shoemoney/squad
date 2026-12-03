@@ -55,8 +55,9 @@ macro_rules! state_property {
                     db.execute("INSERT INTO contests VALUES (?,?,1,?)", rusqlite::params![id.to_string(), stringify!($module), raw]).unwrap();
                     match squad_store::$module::state(&db, id) {
                         Ok(state) => {
-                            let encoded = serde_json::to_value(state).unwrap();
+                            let encoded = serde_json::to_value(&state).unwrap();
                             let decoded: $ty = serde_json::from_value(encoded.clone()).unwrap();
+                            prop_assert!(state == decoded, "typed stored state changed after round trip");
                             prop_assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
                         }
                         Err(error) => prop_assert!(!error.to_string().is_empty()),
