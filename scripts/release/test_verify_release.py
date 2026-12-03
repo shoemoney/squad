@@ -66,7 +66,8 @@ class Contract(unittest.TestCase):
             (report / 'summary.json').write_text('{"verdict":"PASS"}')
             with patch.dict(verify.os.environ, {'OPENROUTER_API_KEY': 'synthetic-secret'}, clear=True), \
                     patch.object(verify.sp, 'call', return_value=0) as call, \
-                    patch.object(verify.sp, 'run') as inspect:
+                    patch.object(verify.sp, 'run') as inspect, \
+                    patch.object(verify.sp, 'check_output', return_value='synthetic-controller'):
                 inspect.return_value.returncode = 1
                 self.assertEqual(verify.container_run(args, report), 0)
             invocation = ' '.join(call.call_args.args[0])
