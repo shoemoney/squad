@@ -394,9 +394,13 @@ def report(r, mode, topic):
     def positions(text):
         return [int(value) for value in re.findall(r'REPORT-A-(\d+)', transcript_body(text))]
 
-    r.journal.emit('dispatch', key='PPage', repeat=1000, before=r.state())
-    r.tm('send-keys', '-t', 'review', '-N', '1000', 'PPage')
-    help_at(r, topic)  # Input-order barrier after the queued paging keys.
+    for _ in range(512):
+        if 0 in positions(screen(r)):
+            break
+        r.send('PPage', label='report-earlier')
+    else:
+        raise AssertionError('Report paging did not reach the first material line')
+    help_at(r, topic)
     first = visible(r, lambda t: 0 in positions(t), 'report-first-page')
     before = max(positions(first))
     r.send('NPage', label='report-page-down')

@@ -1601,6 +1601,11 @@ impl App {
             bindings::matches(key, Action::Confirm)
                 || bindings::matches(key, Action::Cancel)
                 || key.code == KeyCode::Enter
+        } else if self.action_menu
+            && (bindings::matches(key, Action::Copy)
+                || (!self.focus_input && bindings::matches(key, Action::Select)))
+        {
+            true
         } else {
             !key.modifiers
                 .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
