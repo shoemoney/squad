@@ -1,3 +1,55 @@
 {
-  "runs": []
+  "runs": [
+    {
+      "name": "verification-01",
+      "complete_suite": true,
+      "threads": 4,
+      "timezone": "UTC",
+      "stress": false,
+      "external_stress": false,
+      "slow_sync_ms": 0,
+      "midnight": false,
+      "realtime_fixture_root": "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc",
+      "temp_filesystem": "tmpfs",
+      "started_epoch": 1796339018.4647188,
+      "duration_s": 968.584,
+      "exit_code": 0,
+      "head": "cefad4d35223f751079f17ccd826e7c8668a0d50",
+      "build_revision": "01a20d81697245f4097c6817ed879ab3fb8c794c",
+      "config_sha256": "78606083f7df267a99d1546720e7bb20adeea51b8de15c8ffa4450d35deae2a2",
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--cargo-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/cargo.json",
+        "--binaries-metadata",
+        "/home/shoemoney/squad-targets/flakes-tools/binaries.json",
+        "--profile",
+        "ci",
+        "--test-threads",
+        "4",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--message-format",
+        "libtest-json-plus",
+        "--config-file",
+        "/home/shoemoney/squad-targets/flakes-tools/shuffle-11001.toml"
+      ],
+      "counts": {
+        "started": 3751,
+        "ok": 3735,
+        "ignored": 7
+      },
+      "isolation": {
+        "max_concurrent_enabled_tests": 4,
+        "serial_tests_observed": 5,
+        "expected_serial_tests": 5,
+        "overlap_violations": [],
+        "unfinished_enabled_tests": [],
+        "unknown_inventory_tests": []
+      }
+    }
+  ]
 }
