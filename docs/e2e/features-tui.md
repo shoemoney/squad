@@ -119,7 +119,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-admission-wait | Help topic admission-wait opens and returns to origin | crates/squad-tui/src/help/content/room.rs:227 | slice-c:admission-wait |
 | tui-help-bass-ackwards-prd | Help topic bass_ackwards_prd opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:540 | mode:bass_ackwards_prd |
 | tui-help-blow-it-up | Help topic blow_it_up opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:327 | mode:blow_it_up |
-| tui-help-case | Help topic case opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:107 | slice-c:report-tournament |
+| tui-help-case | Help topic case opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:107 | slice-c:case-card |
 | tui-help-catalog-wait | Help topic catalog-wait opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:155 | slice-c:catalog-wait |
 | tui-help-census | Help topic census opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:93 | mode:census |
 | tui-help-censusreport | Help topic censusreport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:124 | slice-c:report-census |
@@ -148,7 +148,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-guided-offer | Help topic guided-offer opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:99 | slice-c:guided-offer |
 | tui-help-guided-participants | Help topic guided-participants opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:82 | mode:tournament |
 | tui-help-guided-start | Help topic guided-start opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:8 | mode:tournament |
-| tui-help-humanstep | Help topic humanstep opens and returns to origin | crates/squad-tui/src/help/content/room.rs:144 | slice-c:report-census |
+| tui-help-humanstep | Help topic humanstep opens and returns to origin | crates/squad-tui/src/help/content/room.rs:144 | slice-c:human-step |
 | tui-help-key-check | Help topic key-check opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:139 | slice-c:setup-key-check |
 | tui-help-missingkey | Help topic missingkey opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:17 | reference:help/mod.rs:34 reference-only topic; missing configuration enters WizardKey, no MissingKey origin exists |
 | tui-help-model-scan | Help topic model-scan opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:124 | slice-c:setup-scan-free |
@@ -187,7 +187,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-transcript | Help topic transcript opens and returns to origin | crates/squad-tui/src/help/content/room.rs:20 | editor |
 | tui-help-tune | Help topic tune opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:510 | mode:tune |
 | tui-help-typeahead | Help topic typeahead opens and returns to origin | crates/squad-tui/src/help/content/room.rs:53 | slice-c:room-help |
-| tui-help-verdict | Help topic verdict opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:66 | slice-c:report-tournament |
+| tui-help-verdict | Help topic verdict opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:66 | slice-c:verdict |
 | tui-hint-actions-copy | Actions: canonical Copy binding | crates/squad-tui/src/help/content/panels.rs:91 | GAP |
 | tui-hint-actions-enter | Actions: canonical Enter binding | crates/squad-tui/src/help/content/panels.rs:91 | GAP |
 | tui-hint-actions-select | Actions: canonical Select binding | crates/squad-tui/src/help/content/panels.rs:91 | GAP |
