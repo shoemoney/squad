@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Proposed fix: Add a concrete control
+ready                   • item · "phases" case 2 · acceptance none
+member1 · 1             • item · gap: Missing handling
+ready                   Proposed fix: Add a concrete control
+member2 · 2             • item · "operating_conditions" case 0 · acceptance none
+ready                   • item · gap: Missing handling
+perplexity · 3          Proposed fix: Add a concrete control
+ready                   • item · "operating_conditions" case 1 · acceptance none
+                        • item · gap: Missing handling
+                        Proposed fix: Add a concrete control
+                        • item · "operating_conditions" case 2 · acceptance none
+                        • item · gap: Missing handling
+                        Proposed fix: Add a concrete control
+                        • item · "decision_rights" case 0 · acceptance none
+                        • item · gap: Missing handling
+                        Proposed fix: Add a concrete control
+                        • item · "decision_rights" case 1 · acceptance none
+                        • item · gap: Missing handling
+                        Proposed fix: Add a concrete control
+                        • item · "decision_rights" case 2 · acceptance none
+                        • item · gap: Missing handling
+                        Proposed fix: Add a concrete control
+                        Missing inventories: —
+                        Failed reviewers: —
+                        Failed auditors: —
+                        Cap omissions: 0
+                        Clean audit: true
+                        Bounded stop: false. COMPLETE means script execution finished. This is not proof of
+                        completeness.
+
+crosscheck · Complete · Coverage: 66 cases
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export crosscheck · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

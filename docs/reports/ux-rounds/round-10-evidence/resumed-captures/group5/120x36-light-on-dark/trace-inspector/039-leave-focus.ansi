@@ -1,0 +1,36 @@
+[38;2;89;89;89m[48;2;255;255;255m SQUAD / New room
+[38;2;0;0;0m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[38;2;0;0;0m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;157;70;28mmember0 · 0         [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [1mTRACE
+[0;3m[38;2;0;0;0m[48;2;255;255;255mready               [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  Complete
+[1m[38;2;105;77;175mmember1 · 1         [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  The contest has finished.
+[3mready               [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  How long are records retained?
+[1m[38;2;0;117;91mmember2 · 2         [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  Result: complete
+[3mready               [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  [1mBRIEF[0m[38;2;0;0;0m[48;2;255;255;255m
+[1m[38;2;84;110;0mperplexity · 3      [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  [1;3mSource findings[0m[38;2;0;0;0m[48;2;255;255;255m
+[3mready               [0m[38;2;0;0;0m[48;2;255;255;255m [38;2;157;70;28m [38;2;0;0;0m  Records are retained for thirty days. [C1]
+                     [38;2;157;70;28m [38;2;0;0;0m  [1mClaim-to-source ledger[0m[38;2;0;0;0m[48;2;255;255;255m
+                     [38;2;157;70;28m [38;2;0;0;0m  [1;3m[C1] Records are retained for thirty days.[0m[38;2;0;0;0m[48;2;255;255;255m
+                     [38;2;157;70;28m [38;2;0;0;0m  Status: supported; independent sources: 1; contributing members: 2
+                     [38;2;157;70;28m [38;2;0;0;0m  • Quote S1 bytes 0..37: > Records are retained for thirty days.
+                     [38;2;157;70;28m [38;2;0;0;0m  • @member0: supported, ok: Exact scope retained
+                     [38;2;157;70;28m [38;2;0;0;0m  • @member2: supported, ok: Exact scope retained
+                     [38;2;157;70;28m [38;2;0;0;0m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1m[38;2;138;86;0mtrace · Complete · Supported claims: 1 of 1[0m[38;2;0;0;0m[48;2;255;255;255m
+Trace [C1] · F9 next claim
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m[48;2;255;255;255m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[38;2;0;0;0m> [38;2;89;89;89m@all your question…  ·  F1 help[38;2;0;0;0m
+[38;2;89;89;89m/save · /export trace · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

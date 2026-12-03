@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · perplexity
+ TRACE
+   Complete
+   The contest has finished.
+   How long are records retained?
+   Result: complete
+   BRIEF
+   Source findings
+   Records are retained for thirty days. [C1]
+   Claim-to-source ledger
+   [C1] Records are retained for thirty days.
+   Status: supported; independent sources: 1; contributing members: 2
+   • Quote S1 bytes 0..37: > Records are retained for thirty days.
+   • @member2: supported, ok: Exact scope retained
+   • @perplexity: supported, ok: Exact scope retained
+
+
+trace · Complete · Supported claims: 1 of 1
+Trace [C1] · F9 next claim
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export trace · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

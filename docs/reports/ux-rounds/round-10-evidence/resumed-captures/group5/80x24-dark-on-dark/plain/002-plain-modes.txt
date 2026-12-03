@@ -1,0 +1,24 @@
+tune
+bass_ackwards_prd
+forecast
+decide
+negotiate
+blow_it_up
+negative_nancy
+readback
+debug
+trace
+rank
+debate
+tournament
+grill
+census
+crosscheck
+survey
+probe
+
+
+
+
+
+Pane is dead (status 0, Thu Dec  3 00:34:55 2026)
