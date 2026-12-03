@@ -6,7 +6,6 @@ import json
 import math
 import os
 from pathlib import Path
-import shutil
 import sqlite3
 import subprocess
 import sys
@@ -126,7 +125,10 @@ def main():
         print(('PASS' if ok else 'FAIL') + ' [' + label + '] ' + detail)
         if not ok:
             failures.append(label)
-    size = shutil.get_terminal_size(fallback=(0, 0))
+    try:
+        size = os.get_terminal_size(sys.stdout.fileno())
+    except OSError:
+        size = os.terminal_size((0, 0))
     report(size.columns >= 100 and size.lines >= 30, 'terminal',
            f'{size.columns}x{size.lines}; resize to 120x36 (minimum rehearsed 100x30)')
     report(os.environ.get('SQUAD_THEME') == 'dark' and 'NO_COLOR' not in os.environ and

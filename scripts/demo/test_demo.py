@@ -7,6 +7,8 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+import io
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('preflight', Path(__file__).with_name('preflight.py'))
@@ -15,6 +17,15 @@ spec.loader.exec_module(m)
 
 
 class DemoTests(unittest.TestCase):
+    def test_offline_default_never_probes_and_never_prints_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = io.StringIO()
+            argv = ['preflight', '--prepared', tmp, '--binary', '/bin/true']
+            with patch('sys.argv', argv), patch.dict(m.os.environ, {'OPENROUTER_API_KEY': 'synthetic-private'}), patch.object(m, 'request', side_effect=AssertionError('network forbidden')), redirect_stdout(output):
+                self.assertTrue(m.main())  # No valid preparation or recording TTY.
+            self.assertIn('SKIP [free/paid model probes]', output.getvalue())
+            self.assertNotIn('synthetic-private', output.getvalue())
+
     def test_missing_models_and_key_make_no_requests(self):
         rows = []
         with patch.object(m, 'request', side_effect=AssertionError('network forbidden')):
