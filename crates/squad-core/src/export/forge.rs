@@ -2,8 +2,40 @@
 use squad_protocol::forge::*;
 use squad_protocol::*;
 use std::fmt::Write;
+#[derive(Debug, Clone)]
+pub struct Candidate {
+    pub author: String,
+    pub fusion: bool,
+    pub body: String,
+}
+impl Candidate {
+    fn label(&self) -> String {
+        format!(
+            "{} by @{}",
+            if self.fusion { "Fusion" } else { "Original" },
+            self.author
+        )
+    }
+}
+
 pub fn report(r: &ForgeReport) -> String {
+    report_with_candidates(r, &Default::default())
+}
+
+fn report_with_candidates(
+    r: &ForgeReport,
+    candidates: &std::collections::BTreeMap<String, Candidate>,
+) -> String {
     let mut out = format!("# FORGE\n\n{}\n\n{}\n\n", verdict_line(r), r.body);
+    if !candidates.is_empty() {
+        out.push_str(
+            "## Candidates\n\nThese labels identify the same answers throughout the report.\n\n",
+        );
+        for candidate in candidates.values() {
+            let _ = writeln!(out, "### {}\n", candidate.label());
+            super::readable::verbatim(&mut out, &candidate.body);
+        }
+    }
     out.push_str(
         "## Borda\n\n| Author | Mean points | First places | Flaw voters |\n|---|---:|---:|---:|\n",
     );
@@ -65,7 +97,10 @@ pub fn report(r: &ForgeReport) -> String {
     if let Some(verdict) = &r.verdict {
         for (i, label) in verdict.ranking.iter().enumerate() {
             if !r.sources.contains_key(label) {
-                out = super::readable::replace_word(&out, label, &format!("Candidate {}", i + 1));
+                let name = candidates
+                    .get(label)
+                    .map_or_else(|| format!("Candidate {}", i + 1), Candidate::label);
+                out = super::readable::replace_word(&out, label, &name);
             }
         }
     }
@@ -124,7 +159,13 @@ pub fn render(
             let r: ForgeReport =
                 serde_json::from_value(a.body.clone().ok_or(super::ExportError::InvalidSnapshot)?)
                     .map_err(|_| super::ExportError::InvalidSnapshot)?;
-            out = report(&r);
+            out = report_with_candidates(
+                &r,
+                snapshot
+                    .forge_candidates
+                    .get(&id)
+                    .unwrap_or(&Default::default()),
+            );
             out.push_str("\n## Ballot label maps\n\n```json\n");
             out.push_str(
                 &serde_json::to_string_pretty(&r.ballot_maps)

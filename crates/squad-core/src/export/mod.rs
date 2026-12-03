@@ -32,6 +32,8 @@ pub struct ExportSnapshot {
     /// Post-judgment legends from the exact stored round/replay. Never derive
     /// these from ranking order, which differs from blind assignment order.
     pub tournament_labels: BTreeMap<CaseId, Vec<(String, MemberNick)>>,
+    /// Candidate identities are public only after an accepted Forge judgment.
+    pub forge_candidates: BTreeMap<ContestId, BTreeMap<String, forge::Candidate>>,
 }
 
 /// Only human-visible mode fields belong here. No settings, prompts, label maps,
@@ -1340,10 +1342,34 @@ fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSn
             }
         }
     }
+    let mut forge_candidates = BTreeMap::new();
+    for event in &events {
+        if let EnvelopePayload::ContestArtifact(artifact) = &event.content
+            && artifact.artifact_kind.as_str() == "forge.judge"
+            && let Ok(value) = squad_store::forge::get(&tx, artifact.contest_id, "candidates")
+            && let Some(identities) = value["identities"].as_object()
+        {
+            let candidates = identities
+                .iter()
+                .filter_map(|(key, identity)| {
+                    Some((
+                        key.clone(),
+                        forge::Candidate {
+                            author: identity["author"].as_str()?.to_owned(),
+                            fusion: identity["fusion"].as_bool()?,
+                            body: value["bodies"][key].as_str()?.to_owned(),
+                        },
+                    ))
+                })
+                .collect();
+            forge_candidates.insert(artifact.contest_id, candidates);
+        }
+    }
     tx.commit()?;
     Ok(ExportSnapshot {
         events,
         tournament_labels,
+        forge_candidates,
         ..Default::default()
     })
 }
