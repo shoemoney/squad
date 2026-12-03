@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded request queue with · Resumed: 5 messages · FREE: Super
+Free models: no charge
+Members · super · ultra · nano
+>[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+   • Unauthenticated requests expose records: Review before release. The full
+     revision now requires an explicit release check.
+   Risks still open
+   • Capacity can still fail under bursts: Review before release. Raised after
+     revision; not yet handled.
+   Appendix
+   Checks
+   • Every line maps to DoD: true
+   • Every DoD item served: false
+   • No missing dependency: true
+   • No dependency cycle: true
+   • Uncovered DoD: Done item 3
+   PRD saved to status-page-01a23a6…-ea074df0e27a-prd.md
+   /save · /export bass_ackwards_prd · F7 details
+
+bass_ackwards_prd · Complete · Saved spec available
+/save · /export bass_ackwards_prd · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+

@@ -1,0 +1,24 @@
+[38;2;89;89;89m[48;2;255;255;255m SQUAD / New room
+[38;2;0;0;0m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[38;2;0;0;0m $200.00 · pending $0.00 · remaining $200.00
+[38;2;89;89;89mMembers · member0 · member1 · member2 · perplexity[38;2;0;0;0m
+[38;2;157;70;28m [1mTOURNAMENT
+[0m[38;2;157;70;28m[48;2;255;255;255m [38;2;0;0;0m  Cancelled
+[38;2;157;70;28m [38;2;0;0;0m  The contest was cancelled before it finished.
+[38;2;157;70;28m [38;2;0;0;0m  Run it again: Enter for Retry in the result menu · m: change models · q:
+[38;2;157;70;28m [38;2;0;0;0m  back to room.
+[38;2;157;70;28m [38;2;0;0;0m  /export tournament · F7 details
+[38;2;157;70;28m [38;2;0;0;0m
+
+
+
+
+
+
+
+
+
+[1m[38;2;138;86;0mtournament · Cancelled · No champion selected[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;138;86;0m/export tournament · F7 details · Esc dismiss[38;2;0;0;0m
+[1m[38;2;138;86;0m─ Input · history 1/1 · Down newer · Esc restore draft · To @member0 @member1 …[0m[38;2;118;118;118m[48;2;255;255;255m─
+[38;2;0;0;0m> @all $tournament Keep a bounded queue and daily backups
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

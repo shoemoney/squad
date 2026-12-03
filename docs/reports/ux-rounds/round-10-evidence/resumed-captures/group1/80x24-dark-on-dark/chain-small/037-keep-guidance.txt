@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded request queue with · FREE: Super, Ultra, Nano, Flint
+Free models: no charge
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│   2. [b] Break something                                                     │
+│   3. [c] Just chat                                                           │
+│                                                                              │
+│     Compete for the best plan; find risks, fix them, save the PRD            │
+│     You provide: a goal or question, then choose models.                     │
+│     You get: a plan you can test, improve and save as a PRD.                 │
+│     Cost: free with free models.                                             │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+   • Uncovered DoD: Done item 3
+   PRD saved to status-page-01a23a6…-cf718ad46e9c-prd.md
+   /save · /export bass_ackwards_prd · F7 details
+
+bass_ackwards_prd · Complete · Saved spec available
+/save · /export bass_ackwards_prd · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+

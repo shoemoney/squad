@@ -1,0 +1,24 @@
+[38;2;255;255;255m[48;2;0;0;0mkeep-jobs-in-a-bound-1.md
+  • Reference 106 · "failure_states" case 1 · acceptance none
+  • Reference 106 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • Reference 107 · "failure_states" case 2 · acceptance none
+  • Reference 107 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  Missing inventories: —
+  Failed reviewers: —
+  Failed auditors: —
+  Cap omissions: 0
+  Clean audit: true
+  Bounded stop: false. COMPLETE means script execution finished. This is not
+  proof of completeness.
+  [1mRun details[0m[38;2;255;255;255m[48;2;0;0;0m
+  [1;3mHow this was produced[0m[38;2;255;255;255m[48;2;0;0;0m
+  • [1mMembers:[0m[38;2;255;255;255m[48;2;0;0;0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m[38;2;255;255;255m[48;2;0;0;0m $0.0013
+  • [1mDate:[0m[38;2;255;255;255m[48;2;0;0;0m 2026-12-03
+  • [1mSession:[0m[38;2;255;255;255m[48;2;0;0;0m not recorded
+  • [1mContest ID:[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;230;200;120m01a23a66-7a25-757a-92bb-25e8259618e8[38;2;255;255;255m
+  • [1mComplete transcript and evidence:[0m[38;2;255;255;255m[48;2;0;0;0m in the original room, run [38;2;230;200;120m/export[38;2;255;255;255m
+    [38;2;230;200;120mcrosscheck 01a23a66-7a25-757a-92bb-25e8259618e8[38;2;255;255;255m.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

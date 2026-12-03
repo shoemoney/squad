@@ -1,0 +1,24 @@
+[38;2;89;89;89m[48;2;255;255;255m SQUAD / Design a bounded request queue with · Resumed: 5 messages · FREE: Super
+[38;2;0;0;0mFree models: no charge
+[38;2;89;89;89mMembers · super · ultra · nano[38;2;0;0;0m
+[1m[38;2;138;86;0m>[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+[0m[38;2;157;70;28m[48;2;255;255;255m [38;2;0;0;0m  • [1mUnauthenticated requests expose records:[0m[38;2;0;0;0m[48;2;255;255;255m Review before release. The full
+[38;2;157;70;28m [38;2;0;0;0m    revision now requires an explicit release check.
+[38;2;157;70;28m [38;2;0;0;0m  [1mRisks still open[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;157;70;28m [38;2;0;0;0m  • [1mCapacity can still fail under bursts:[0m[38;2;0;0;0m[48;2;255;255;255m Review before release. Raised after
+[38;2;157;70;28m [38;2;0;0;0m    revision; not yet handled.
+[38;2;157;70;28m [38;2;0;0;0m  [1mAppendix[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;157;70;28m [38;2;0;0;0m  [1;3mChecks[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;157;70;28m [38;2;0;0;0m  • Every line maps to DoD: true
+[38;2;157;70;28m [38;2;0;0;0m  • Every DoD item served: false
+[38;2;157;70;28m [38;2;0;0;0m  • No missing dependency: true
+[38;2;157;70;28m [38;2;0;0;0m  • No dependency cycle: true
+[38;2;157;70;28m [38;2;0;0;0m  • Uncovered DoD: Done item 3
+[38;2;157;70;28m [38;2;0;0;0m  PRD saved to status-page-01a23a6…-c86b0057a4a7-prd.md
+[38;2;157;70;28m [38;2;0;0;0m  /save · /export bass_ackwards_prd · F7 details
+[38;2;157;70;28m [38;2;0;0;0m
+[1m[38;2;138;86;0mbass_ackwards_prd · Complete · Saved spec available[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;138;86;0m/save · /export bass_ackwards_prd · F7 details · Esc dismiss[38;2;0;0;0m
+[38;2;89;89;89m─ Input · To squad [38;2;118;118;118m─────────────────────────────────────────────────────────────
+[38;2;0;0;0m> [38;2;89;89;89m@all your question…[38;2;0;0;0m
+[38;2;89;89;89m

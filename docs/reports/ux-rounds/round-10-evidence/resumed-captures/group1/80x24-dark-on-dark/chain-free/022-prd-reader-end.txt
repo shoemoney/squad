@@ -1,0 +1,24 @@
+design-a-bounded-req-1-prd.md
+  • Capacity can still fail under bursts: The supplied plan does not bound
+    demand or prove its release checks under load. Raised by member0, member1,
+    member2, perplexity. Raised after revision; not yet handled.
+  Validation checks
+  Checks
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: Done item 3
+  Provenance
+  • Foundation: member1 — From member tree
+  • Alerts: member1 — From member tree
+  Run details
+  How this was produced
+  • Members: member0, member1, member2, perplexity
+  • Cost: $0.0004
+  • Date: 2026-12-03
+  • Session: not recorded
+  • Contest ID: 01a23a6a-bf91-73d7-ad93-e30ff96d06b2
+  • Complete transcript and evidence: in the original room, run /export
+    bass_ackwards_prd 01a23a6a-bf91-73d7-ad93-e30ff96d06b2.
+100% · End of document · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1

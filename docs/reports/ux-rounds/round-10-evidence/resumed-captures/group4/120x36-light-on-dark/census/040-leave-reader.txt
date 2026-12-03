@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                             │
+│                                                                                                                      │
+│ > 1. [p] Build a plan                                                                                                │
+│   2. [b] Break something                                                                                             │
+│   3. [c] Just chat                                                                                                   │
+│                                                                                                                      │
+│     Compete for the best plan; find risks, fix them, save the PRD                                                    │
+│     You provide: a goal or question, then choose models.                                                             │
+│     You get: a plan you can test, improve and save as a PRD.                                                         │
+│     Cost: priced when you start.                                                                                     │
+│ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt                                                 │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+                        CENSUS · pass 2 · plan version 1
+                        Found 1; estimated 0.0 to 0.0 still unfound.
+                        Plausible range: Chao (1987) log-normal interval around the Chao1 estimate.
+                        Models share blind spots; the true number still unfound is at least this estimate.
+                        Census is quiet. Good place to stop.
+                        • confirmed: No backup process — Data may be lost
+                        Finders (4): member0, member1, member2, perplexity · lens: dependencies and sequencing,
+                        external and legal factors, failure modes, hidden assumptions · accepted ratings: 4 (covered
+                        0, trivial 0)
+                        Priority: Prevent permanent loss
+                        Discovery curve
+                        Pass 1 · plan 1: new 1, cumulative 1, singletons 0
+                        Pass 2 · plan 1: new 0, cumulative 1, singletons 0
+                        Send singletons to $grill.
+                        /save · /export census · F7 details
+
+census · Complete · Findings: 1 gaps · 0 additions
+/save · /export census · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

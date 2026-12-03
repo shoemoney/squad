@@ -1,0 +1,24 @@
+[38;2;89;89;89m[48;2;255;255;255m SQUAD / New room
+[38;2;0;0;0m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[38;2;0;0;0m $200.00 · pending $0.00 · remaining $199.99
+[38;2;89;89;89mMembers · member0 · member1 · member2 · perplexity[38;2;0;0;0m
+[38;2;157;70;28m [1mTRACE
+[0m[38;2;157;70;28m[48;2;255;255;255m [38;2;0;0;0m  Complete
+[38;2;157;70;28m [38;2;0;0;0m  The contest has finished.
+[38;2;157;70;28m [38;2;0;0;0m  How long are records retained?
+[38;2;157;70;28m [38;2;0;0;0m  Result: complete
+[38;2;157;70;28m [38;2;0;0;0m  [1mBRIEF[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;157;70;28m [38;2;0;0;0m  [1;3mSource findings[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;157;70;28m [38;2;0;0;0m  Records are retained for thirty days. [C1]
+[38;2;157;70;28m [38;2;0;0;0m  [1mClaim-to-source ledger[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;157;70;28m [38;2;0;0;0m  [1;3m[C1] Records are retained for thirty days.[0m[38;2;0;0;0m[48;2;255;255;255m
+[38;2;157;70;28m [38;2;0;0;0m  Status: supported; independent sources: 1; contributing members: 2
+[38;2;157;70;28m [38;2;0;0;0m  • Quote S1 bytes 0..37: > Records are retained for thirty days.
+[38;2;157;70;28m [38;2;0;0;0m  • @member0: supported, ok: Exact scope retained
+[38;2;157;70;28m [38;2;0;0;0m  • @member1: supported, ok: Exact scope retained
+[38;2;157;70;28m [38;2;0;0;0m
+
+[1m[38;2;138;86;0mtrace · Complete · Supported claims: 1 of 1[0m[38;2;0;0;0m[48;2;255;255;255m
+Trace [C1] · F9 next claim
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m[48;2;255;255;255m─────────────────────────────────────────────────────────────
+[38;2;0;0;0m> [38;2;89;89;89m@all your question…  ·  F1 help[38;2;0;0;0m
+[38;2;89;89;89m/save · /export trace · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

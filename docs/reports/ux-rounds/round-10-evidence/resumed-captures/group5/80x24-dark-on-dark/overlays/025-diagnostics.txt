@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+╭ Diagnostics ─────────────────────────────────────────────────────────────────╮
+│ Diagnostics · Esc / q / F12 close · draws 30 · feed 8                        │
+│ draws = frames · feed = events · max_feed_batch = peak events per tick       │
+│                                                                              │
+│ draws 30                                                                     │
+│ feed_items 8                                                                 │
+│ max_feed_batch 1                                                             │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Previous theme restored · /theme opens the picker. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
