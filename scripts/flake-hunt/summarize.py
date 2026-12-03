@@ -9,17 +9,18 @@ root = Path(__file__).resolve().parents[2]
 folder = root / 'docs/reports/v1.0.0-flake-hunt'
 observations = defaultdict(dict)
 runs = []
-for path in sorted(folder.glob('*.meta.json')):
+paths = list(folder.glob('*.meta.json')) + list((folder/'iterations').rglob('*.meta.json'))
+for path in sorted(paths):
     meta = json.loads(path.read_text())
     if 'name' not in meta:
         continue
-    infrastructure_path = folder / (meta['name']+'.infrastructure.json')
+    infrastructure_path = path.parent / (meta['name']+'.infrastructure.json')
     infrastructure = json.loads(infrastructure_path.read_text()) if infrastructure_path.exists() else {}
     meta['complete_suite'] = meta.get('complete_suite', True) and infrastructure.get('count_as_complete', True)
     interrupted = set(infrastructure.get('interrupted_tests', []))
     statuses = defaultdict(int)
     failures = []
-    with gzip.open(folder / (meta['name']+'.jsonl.gz'), 'rt') as stream:
+    with gzip.open(path.parent / (meta['name']+'.jsonl.gz'), 'rt') as stream:
         for line in stream:
             item = json.loads(line)
             if item.get('type') != 'test' or item.get('event') not in ('ok', 'failed', 'ignored'):

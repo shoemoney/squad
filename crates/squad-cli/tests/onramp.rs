@@ -77,6 +77,79 @@ async fn ping_is_parallel_cached_across_sessions_forced_and_billed() {
     assert_eq!(server.ping_requests().len(), first.models.len() * 2);
 }
 #[tokio::test]
+async fn duplicate_model_seats_share_one_fresh_check_and_accounting_charge() {
+    let server = offline::OfflineServer::start("ping-all-pass", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = config(&root.path().join("sessions/one"), &server);
+    let model = cfg.agents[0].model.clone();
+    for agent in &mut cfg.agents {
+        agent.model = model.clone();
+    }
+    cfg.judge.model = model.clone();
+    cfg.ping.force = true;
+    let completed = std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let report = squad_core::ping::diagnose_with_progress(&cfg, &|seat| {
+        if seat
+            .error
+            .as_deref()
+            .is_some_and(|detail| detail.starts_with("ok"))
+        {
+            completed.lock().unwrap().insert(seat.nick.clone());
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(report.models.len(), cfg.agents.len() + 1);
+    assert_eq!(
+        completed.lock().unwrap().len(),
+        report.models.len(),
+        "each seat gets its completion update"
+    );
+    assert!(report.models.iter().all(|result| result.ok
+        && result.contest_readiness() == squad_agents::readiness::Readiness::Ready));
+    assert_eq!(
+        server.ping_requests(),
+        vec![model.clone()],
+        "one ping per resolved model, even during a forced scan"
+    );
+    assert_eq!(
+        server.probe_requests().len(),
+        1,
+        "one readiness probe shared by members and judge"
+    );
+    let db = rusqlite::Connection::open(cfg.data_dir.join("squad.db")).unwrap();
+    let spent = || {
+        db.query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |row| {
+            row.get::<_, i64>(0)
+        })
+        .unwrap()
+    };
+    assert_eq!(spent(), 90, "one ping and one readiness charge");
+    let forced = diagnose(&cfg).await.unwrap();
+    assert!(!forced.failed());
+    assert_eq!(server.ping_requests(), vec![model.clone(), model]);
+    assert_eq!(
+        server.probe_requests().len(),
+        2,
+        "explicit retry checks the model once again"
+    );
+    assert_eq!(spent(), 180);
+    cfg.ping.force = false;
+    let cached = diagnose(&cfg).await.unwrap();
+    assert!(
+        cached
+            .models
+            .iter()
+            .all(|result| result.cached_age_seconds.is_some())
+    );
+    assert_eq!(server.ping_requests().len(), 2);
+    assert_eq!(server.probe_requests().len(), 2);
+    assert_eq!(spent(), 180, "cache reuse adds no provider charges");
+}
+
+#[tokio::test]
 async fn failures_are_named_not_cached_and_headless_keeps_available_models() {
     for (scenario, reason) in [
         ("ping-member-failed", "not found"),
