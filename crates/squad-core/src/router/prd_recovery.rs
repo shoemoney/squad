@@ -295,11 +295,13 @@ impl Router {
             let label = if let Some(reason) = reason {
                 disabled.insert(index.to_string(), reason.clone().into());
                 format!("{label} — unavailable: {reason}")
-            } else {
+            } else if let Some(price) = price {
                 format!(
                     "{label} (maximum ${:.2})",
-                    (price.as_ref().unwrap().reserved_usd * 100.).ceil() / 100.
+                    (price.reserved_usd * 100.).ceil() / 100.
                 )
+            } else {
+                return Err(StoreError::Unavailable);
             };
             progression.insert(index.to_string(), kind.into());
             options.push(RecoveryOption {
