@@ -2576,6 +2576,23 @@ async def prerequisites_case():
           "offline fixture missing: build squad-cli --example mock_openrouter or set SQUAD_E2E_FIXTURE")
 
 
+def print_feature_table():
+    print(f"{'Feature ID':65} {'Status':17} {'stdio':17} http")
+    for identifier, result in sorted(RESULTS.items()):
+        transport = TRANSPORT_RESULTS.get(identifier, {})
+        columns = {}
+        for name in ('stdio', 'http'):
+            if name in result.get('claimedTransports', []) and name not in transport:
+                columns[name] = result['status']
+            elif name in transport:
+                columns[name] = transport[name]['status']
+            elif name in result.get('transports', {}):
+                columns[name] = 'PASS' if result['transports'][name] else 'FAIL'
+            else:
+                columns[name] = '-'
+        print(f"{identifier:65} {result['status']:17} {columns['stdio']:17} {columns['http']}")
+
+
 def write_report():
     for pin in PINS.values():
         try:
@@ -2592,6 +2609,7 @@ def write_report():
                                       "releasedUpgrade": RELEASE_EVIDENCE,
                                       "outputFieldEvidence": {field: sorted(case for case in cases if RESULTS.get(case, {}).get("status") == "PASS")
                                                               for field, cases in OUTPUT_PROOFS.items()}}, indent=2) + "\n")
+    print_feature_table()
     print(f"JSON: {destination}")
     counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP", "NOT_APPLICABLE", "NEEDS_DEV_BUILD")}
     print("Feature counts: " + json.dumps(counts, sort_keys=True))
