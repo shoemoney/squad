@@ -194,8 +194,9 @@ impl ParticipantView {
         ];
         if self.unreported_calls > 0 {
             lines.push(Line::raw(format!(
-                "{} calls: usage/cost not reported by the provider",
-                self.unreported_calls
+                "Usage or cost not reported by the provider for {} call{}.",
+                self.unreported_calls,
+                if self.unreported_calls == 1 { "" } else { "s" }
             )));
         }
         lines
