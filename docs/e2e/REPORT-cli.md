@@ -1,7 +1,11 @@
 # CLI inventory and process evidence
 
+Fixed defect **CLI-SESSION-JSON-001**: listing after deleting the last session
+leaked human diagnostics into JSON and quiet output. The CLI now keeps both
+channels clean; `scripts/e2e/suite.py::session_delete` checks the exact result.
+
 The complete release is **not yet proven by this lane**. The fail-closed aggregate
-returns exit 1 for 409 supported non-CLI rows without accepted owner evidence.
+returns exit 1 for 438 supported non-CLI rows without accepted owner evidence.
 The TUI driver does not attest use of an explicit external fixture and needs its
 current test hooks; the MCP/data runner is absent in this checkout. These remain
 visible prerequisite failures, never PASS or unexplained XFAIL. The sibling
@@ -10,11 +14,11 @@ inventories retain their own evidence and gaps:
 
 ## Counts and candidate-bound proof
 
-The code-derived [master inventory](FEATURES.md) has **770 rows**: **361 CLI**,
-**318 TUI**, **91 MCP/data**. All **359 supported CLI rows** are proven by
-**45 process cases**. The two Windows path variables are **NOT_APPLICABLE**:
+The code-derived [master inventory](FEATURES.md) has **825 rows**: **387 CLI**,
+**345 TUI**, **93 MCP/data**. All **385 supported CLI rows** are proven by
+**47 process cases**. The two Windows path variables are **NOT_APPLICABLE**:
 Windows is not a supported platform. There are no CLI GAP rows; the other
-409 rows are DELEGATED until accepted owner evidence arrives.
+438 rows are DELEGATED until accepted owner evidence arrives.
 
 [Compact results](cli-results.json) and [complete process evidence](cli-process-evidence.json.gz)
 record the candidate SHA-256, captured version, source commit and command hashes.
@@ -23,6 +27,11 @@ original and copy at case boundaries, and invalidates earlier PASS results if
 identity changes. The collector refuses mixed candidate hashes, missing commits,
 changed binaries and stale assertion code. It does not assign a new hash to old
 observations at collection time. Exact candidate identity is in the JSON header.
+
+Session rename/delete journeys exercise schema 26 migration, full and unique
+short selectors, Unicode name validation, ambiguous/missing/retired IDs, real
+terminal confirmation, JSON refusal, `--yes`, `--with-files`, busy locks,
+tombstones, spend retention and external export preservation.
 
 All 19 modes reach saved results, including their prescribed human continuations.
 The planning chain saves byte-checked PRDs. JSON output is parsed, output channels
@@ -42,7 +51,7 @@ DELEGATED; the scoped CLI collector returns 0 for its own complete evidence.
 ## Frozen verdict inputs and collection
 
 Each fresh run writes a manifest before its first case and embeds it in the
-result. It pins **647 files**, the exact **770-row registry**, all **359 CLI
+result. It pins **675 files**, the exact **825-row registry**, all **385 CLI
 feature-to-case mappings**, platform exclusions, fixture bytes, external owner
 runner files (including configured absences), and candidate hash/version. The
 files include the complete driver package, `observations.py`, registry derivation
@@ -66,7 +75,7 @@ runner accepts a provided artifact and never builds it, so its manifest states
 **An installed release binary is identified by hash and version only.** Its
 embedded or supplied commit is informational and does not prove a clean build.
 The separate local build record reports a clean checkout before and after the
-build at `07ed764e85a163d09ffa63cd5884450ff7d0b55c`; the final native gate records
+build at `a2da79ed246cffe990e6d2c9872fa6398ae862e8`; the final native gate records
 its own pre/post cleanliness and exact commit. No clean-source claim is inferred
 from an installed binary's embedded commit.
 
@@ -96,9 +105,9 @@ assertions and prove rejection; no product test or deadline was weakened.
 ## Installed beta and portability
 
 The public installer installed and checksum-verified **v0.9.0-beta.1** in a
-temporary directory. The pinned installed-binary run attempts all **45 cases**:
-**28 PASS, 17 FAIL**. Master totals are **105 PASS, 254 FAIL,
-409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. Each failed journey and mapped feature
+temporary directory. The pinned installed-binary run attempts all **47 cases**:
+**29 PASS, 18 FAIL**. Master totals are **108 PASS, 277 FAIL,
+438 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. Each failed journey and mapped feature
 is listed in [installed-beta.md](installed-beta.md), with complete stdout,
 stderr, exit codes, identity and owner failures in
 [installed-beta-evidence.json.gz](installed-beta-evidence.json.gz).
@@ -106,6 +115,9 @@ A failed mapped row means its journey did not complete the current contract,
 rather than claiming each row is a separate beta defect. The old beta has no
 embedded commit; its supplied commit is the peeled published release tag and
 is explicitly labeled caller-supplied in the report.
+
+Grill completed in this beta run, but its earlier active-result failure remains
+in the archive. A timing-dependent pass does not establish that defect is fixed.
 
 The wrapper passes **ShellCheck 0.12.0** and **Bash 3.2.57** parsing/dispatch.
 Contract tests place failing `xz`, `gawk`, `gsed`, `timeout` and `sha256sum` stubs
@@ -117,7 +129,8 @@ See [runner instructions](../../scripts/e2e/README.md) for the owner contract.
 
 The lane merged `origin/release-1.0.0` through
 `2475c59818b9b17a1479f9477197ad264800e796`, retaining CLI repairs and incoming
-flake-hunt fixes. Re-derivation still yields 770 master rows; native parser walks
+flake-hunt fixes. The qualified session rename/delete head `6c073cf96` and property-test head
+`1badf85c6` are also merged. Re-derivation yields 825 master rows; native parser walks
 and source guards reject stale commands, arguments, modes, settings and env reads.
 No sibling feature document or TUI/PTY assertion was edited by this review.
 
@@ -129,6 +142,8 @@ owner's later fixes arrived through trunk; this lane changed no test deadlines.
 
 The earlier gate on `c64f47f04` passed 3,903 tests with zero failures and 17
 ignored tests, but predates this manifest repair and is only a checkpoint.
+A subsequent gate on `8b6e94cdc` passed formatting, Clippy and about 1,160 tests
+without failure before being stopped as superseded to integrate those heads.
 The new full gate runs after the evidence commit so the completion report can name
 its exact tested SHA. It runs the requested format, Clippy and workspace-test
 command, with `CARGO_BUILD_JOBS=4`, `RUST_TEST_THREADS=2`, and `uptime` recorded.

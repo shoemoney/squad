@@ -1,16 +1,16 @@
 {
   "releaseTrunk": "2475c59818b9b17a1479f9477197ad264800e796",
   "counts": {
-    "PASS": 359,
-    "DELEGATED": 409,
+    "PASS": 385,
+    "DELEGATED": 438,
     "NOT_APPLICABLE": 2
   },
   "processCases": {
-    "passed": 45,
+    "passed": 47,
     "failed": 0
   },
-  "binary": "/tmp/squad-e2e-manifest-artifacts-qexy7zcp/squad",
-  "binarySha256": "ec8dfcd69674177c36cbf654dc66fc4768f3e4fbeb51978f76679fc81f2c45c5",
+  "binary": "/tmp/squad-e2e-combined-artifacts-sbrr2gih/squad",
+  "binarySha256": "f27ae5e3bc2ed3ddfc2f59ee81b7f08b1a171051028dbef36f638ad07359dd04",
   "isolation": [
     {
       "command": [
@@ -277,17 +277,17 @@
     }
   },
   "optimizedPortableRun": {
-    "passed": 45,
+    "passed": 47,
     "failed": 0,
     "cliExit": 0,
     "aggregateExit": 1,
     "counts": {
-      "PASS": 359,
-      "NEEDS_DEV_BUILD": 409,
+      "PASS": 385,
+      "NEEDS_DEV_BUILD": 438,
       "NOT_APPLICABLE": 2
     },
-    "candidateCommit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
-    "manifestSha256": "c011ca46e391af57f23919b735f8389d70de0e2f7db792ab1604b5cd3eaacc7c"
+    "candidateCommit": "a2da79ed246cffe990e6d2c9872fa6398ae862e8",
+    "manifestSha256": "de3072107eed891b3156a7a67f8b694028e377efbc394225c5a31bf536461265"
   },
   "installedBinary": {
     "installer": {
@@ -309,7 +309,7 @@
     },
     "identity": {
       "binary": "/tmp/squad-e2e-manifest-beta-xxnbihig/bin/squad",
-      "executionBinary": "/tmp/squad-pinned-artifact-e_f_82mm/squad",
+      "executionBinary": "/tmp/squad-pinned-artifact-cpoq26sz/squad",
       "binarySha256": "384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd",
       "binaryVersion": "squad 0.9.0-beta.1",
       "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
@@ -317,33 +317,33 @@
       "identityValid": true
     },
     "counts": {
-      "FAIL": 254,
-      "NEEDS_DEV_BUILD": 409,
-      "PASS": 105,
+      "FAIL": 277,
+      "NEEDS_DEV_BUILD": 438,
+      "PASS": 108,
       "NOT_APPLICABLE": 2
     },
     "cases": {
-      "FAIL": 17,
-      "PASS": 28
+      "FAIL": 18,
+      "PASS": 29
     },
-    "needsDevBuild": 409,
+    "needsDevBuild": 438,
     "currentCandidateIdentity": {
-      "binary": "/tmp/squad-e2e-manifest-artifacts-qexy7zcp/squad",
-      "executionBinary": "/tmp/squad-pinned-artifact-mreztma4/squad",
-      "binarySha256": "ec8dfcd69674177c36cbf654dc66fc4768f3e4fbeb51978f76679fc81f2c45c5",
-      "binaryVersion": "squad 0.9.0-beta.1 (commit 07ed764e85a163d09ffa63cd5884450ff7d0b55c; built 2026-12-03T22:20:23Z; target x86_64-unknown-linux-gnu)",
-      "sourceCommit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
+      "binary": "/tmp/squad-e2e-combined-artifacts-sbrr2gih/squad",
+      "executionBinary": "/tmp/squad-pinned-artifact-t2rqcd_2/squad",
+      "binarySha256": "f27ae5e3bc2ed3ddfc2f59ee81b7f08b1a171051028dbef36f638ad07359dd04",
+      "binaryVersion": "squad 0.9.0-beta.1 (commit a2da79ed246cffe990e6d2c9872fa6398ae862e8; built 2026-12-03T23:34:11Z; target x86_64-unknown-linux-gnu)",
+      "sourceCommit": "a2da79ed246cffe990e6d2c9872fa6398ae862e8",
       "sourceCommitOrigin": "embedded",
       "identityValid": true
     },
-    "currentManifestSha256": "c011ca46e391af57f23919b735f8389d70de0e2f7db792ab1604b5cd3eaacc7c",
+    "currentManifestSha256": "de3072107eed891b3156a7a67f8b694028e377efbc394225c5a31bf536461265",
     "currentCandidateCounts": {
-      "PASS": 359,
-      "NEEDS_DEV_BUILD": 409,
+      "PASS": 385,
+      "NEEDS_DEV_BUILD": 438,
       "NOT_APPLICABLE": 2
     },
     "currentCandidateCases": {
-      "PASS": 45
+      "PASS": 47
     },
     "finalAcceptance": false,
     "currentFinalAcceptance": false,
@@ -360,17 +360,17 @@
     "nativeMac": "not run"
   },
   "identity": {
-    "binary": "/tmp/squad-e2e-manifest-artifacts-qexy7zcp/squad",
-    "executionBinary": "/tmp/squad-pinned-artifact-mreztma4/squad",
-    "binarySha256": "ec8dfcd69674177c36cbf654dc66fc4768f3e4fbeb51978f76679fc81f2c45c5",
-    "binaryVersion": "squad 0.9.0-beta.1 (commit 07ed764e85a163d09ffa63cd5884450ff7d0b55c; built 2026-12-03T22:20:23Z; target x86_64-unknown-linux-gnu)",
-    "sourceCommit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
+    "binary": "/tmp/squad-e2e-combined-artifacts-sbrr2gih/squad",
+    "executionBinary": "/tmp/squad-pinned-artifact-t2rqcd_2/squad",
+    "binarySha256": "f27ae5e3bc2ed3ddfc2f59ee81b7f08b1a171051028dbef36f638ad07359dd04",
+    "binaryVersion": "squad 0.9.0-beta.1 (commit a2da79ed246cffe990e6d2c9872fa6398ae862e8; built 2026-12-03T23:34:11Z; target x86_64-unknown-linux-gnu)",
+    "sourceCommit": "a2da79ed246cffe990e6d2c9872fa6398ae862e8",
     "sourceCommitOrigin": "embedded",
     "identityValid": true
   },
   "aggregateAccepted": false,
   "aggregateExit": 1,
-  "aggregateReason": "409 supported owner rows need accepted test support",
+  "aggregateReason": "438 supported owner rows need accepted test support",
   "reviewNegativeProofs": [
     "scripts/e2e/test_runner.py::test_environment_selects_installed_binary_and_forwards_all_owners",
     "scripts/e2e/test_runner.py::test_conflicting_binary_never_falls_back_to_a_development_build",
@@ -392,18 +392,18 @@
     "scripts/e2e/test_runner.py::test_palette_origin_mutation_is_rejected"
   ],
   "aggregateCounts": {
-    "PASS": 359,
-    "NEEDS_DEV_BUILD": 409,
+    "PASS": 385,
+    "NEEDS_DEV_BUILD": 438,
     "NOT_APPLICABLE": 2
   },
   "manifest": {
-    "contractSha256": "c011ca46e391af57f23919b735f8389d70de0e2f7db792ab1604b5cd3eaacc7c",
-    "files": 647,
-    "registryRows": 770,
-    "mappings": 359,
+    "contractSha256": "de3072107eed891b3156a7a67f8b694028e377efbc394225c5a31bf536461265",
+    "files": 675,
+    "registryRows": 825,
+    "mappings": 385,
     "provenance": {
       "driverCheckout": {
-        "commit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
+        "commit": "c35b1522b0578e663382f030c94c10d64139c7c0",
         "statusPorcelainEmpty": true,
         "statusPorcelainSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
@@ -417,7 +417,7 @@
     "evidence": "cli-results.json"
   },
   "localBuild": {
-    "commit": "07ed764e85a163d09ffa63cd5884450ff7d0b55c",
+    "commit": "a2da79ed246cffe990e6d2c9872fa6398ae862e8",
     "statusPorcelainEmpty": true,
     "statusPorcelainSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "command": [
@@ -431,9 +431,9 @@
       "--example",
       "mock_openrouter"
     ],
-    "started": "2026-12-03T22:20:21.116740+00:00",
+    "started": "2026-12-03T23:34:09.335278+00:00",
     "exit": 0,
-    "seconds": 68.388,
+    "seconds": 215.878,
     "statusPorcelainEmptyAfter": true
   },
   "legacyRefusal": {
@@ -448,5 +448,47 @@
     "stdout": "",
     "stderr": "Traceback (most recent call last):\n  File \"/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/collect.py\", line 96, in <module>\n    sys.exit(main())\n             ~~~~^^\n  File \"/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/collect.py\", line 57, in main\n    identity = pinned_identity([run['result'] for run in runs])\n  File \"/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/collect.py\", line 30, in pinned_identity\n    contract = validate_manifest(result.get('manifest'), result.get('identity', result),\n                                 registry, coverage, inventory.NOT_APPLICABLE)\n  File \"/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/manifest.py\", line 87, in validate\n    assert isinstance(manifest, dict) and 'contract' in manifest, 'run has no verdict-input manifest'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: run has no verdict-input manifest\n",
     "acceptedOutputExists": false
-  }
+  },
+  "integratedBranches": {
+    "sessionRenameDelete": "6c073cf96",
+    "propertyTests": "1badf85c6"
+  },
+  "supersededGate": {
+    "commit": "8b6e94cdc292bffdf944b79c833dbe211cb275b5",
+    "started": "2026-12-03T22:28:09.852603+00:00",
+    "uptime": "16:28:09 up 15 days,  2:24,  1 user,  load average: 19.47, 20.71, 18.53",
+    "command": [
+      "env",
+      "-u",
+      "NO_COLOR",
+      "-u",
+      "COLORTERM",
+      "-u",
+      "SQUAD_THEME",
+      "-u",
+      "COLORFGBG",
+      "bash",
+      "-c",
+      "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+    ],
+    "environment": {
+      "CARGO_TARGET_DIR": "/home/shoemoney/squad-targets/e2e-cli",
+      "CARGO_BUILD_JOBS": "4",
+      "RUST_TEST_THREADS": "2",
+      "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER": "/tmp/squad-e2e-quiet-runner.py"
+    },
+    "log": "/tmp/squad-e2e-release-trunk-gate.log",
+    "statusPorcelainEmptyBefore": true,
+    "result": "SUPERSEDED: coordinator requested session/property branch integration",
+    "partialLog": "/tmp/squad-e2e-gate-8b6e94cdc-superseded.log"
+  },
+  "fixedDefects": [
+    {
+      "id": "CLI-SESSION-JSON-001",
+      "trigger": "sessions list --json or --quiet after deleting the final session",
+      "before": "exit 0 plus human No sessions yet diagnostics on stderr",
+      "after": "clean JSON envelope or no quiet output",
+      "regression": "scripts/e2e/suite.py::session_delete"
+    }
+  ]
 }

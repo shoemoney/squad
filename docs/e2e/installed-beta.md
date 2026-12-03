@@ -2,13 +2,15 @@
 
 The public installer installed and checksum-verified published `v0.9.0-beta.1` in an isolated temporary HOME and directory. The suite selected it through `SQUAD_BIN` and executed a private copy. **An installed release binary is identified by hash and version only.** The supplied peeled release commit is informational; it does not attest to clean build sources.
 
+Grill completed in this run, but failed while active in the earlier captured beta run. That failure is preserved under `historicalBetaBeforeSessionIntegration` in the archive; a timing-dependent pass does not establish that the old lifetime defect is fixed.
+
 Candidate SHA-256: `384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd`. Supplied release commit: `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.
 
-Every new run embeds its verdict-input manifest: 647 pinned files, the 770-row registry, all 359 CLI feature mappings, fixture identity and candidate identity. These are fresh observations, not upgraded older results. Older path-only records cannot be collected with the current contract.
+Every new run embeds its verdict-input manifest: 675 pinned files, the 825-row registry, all 385 CLI feature mappings, fixture identity and candidate identity. These are fresh observations, not upgraded older results. Older path-only records cannot be collected with the current contract.
 
-**28 CLI cases PASS; 17 FAIL** across all 45 cases. Master totals: **105 PASS, 254 FAIL, 409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. Every failure below remains visible. A failed feature means its assigned journey did not complete the current contract; it is not a claim of 254 separate product defects.
+**29 CLI cases PASS; 18 FAIL** across all 47 cases. Master totals: **108 PASS, 277 FAIL, 438 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. Every failure below remains visible. A failed feature means its assigned journey did not complete the current contract; it is not a claim of 277 separate product defects.
 
-The 318 TUI rows need owner test support and do not attest use of the explicit fixture/manifest. The 91 MCP/data rows have no runner in this checkout. Final acceptance is **FAIL**, exit 1. The paired current artifact passes all **45 CLI cases / 359 CLI rows**; its full aggregate also fails for the same 409 owner prerequisites.
+The 345 TUI rows need owner test support and do not attest use of the explicit fixture/manifest. The 93 MCP/data rows have no runner in this checkout. Final acceptance is **FAIL**, exit 1. The paired current artifact passes all **47 CLI cases / 385 CLI rows**; its full aggregate also fails for the same 438 owner prerequisites.
 
 [Complete installer and process evidence](installed-beta-evidence.json.gz) · [Machine-readable results and manifest](installed-beta-results.json)
 
@@ -52,7 +54,6 @@ The 318 TUI rows need owner test support and do not attest use of the explicit f
 | `cli.arg.squad.export.forge.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.export.forge.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.export.grill.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
-| `cli.arg.squad.export.grill.id` | `mode_grill` | Beta returns while Grill is still active instead of driving to its saved terminal result. |
 | `cli.arg.squad.export.grill.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.export.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.export.negative_nancy.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
@@ -99,7 +100,18 @@ The 318 TUI rows need owner test support and do not attest use of the explicit f
 | `cli.arg.squad.send.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.send.tournament_entry_tokens` | `mode_tournament` | Beta predates tournament-entry-token/resume argument normalization repair. |
 | `cli.arg.squad.send.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.arg.squad.sessions.delete.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.arg.squad.sessions.delete.id` | `session_delete` | Beta predates sessions delete, confirmation, retirement and file-retention controls. |
+| `cli.arg.squad.sessions.delete.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.arg.squad.sessions.delete.with_files` | `session_delete` | Beta predates sessions delete, confirmation, retirement and file-retention controls. |
+| `cli.arg.squad.sessions.delete.yes` | `session_delete` | Beta predates sessions delete, confirmation, retirement and file-retention controls. |
 | `cli.arg.squad.sessions.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.arg.squad.sessions.list.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.arg.squad.sessions.list.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.arg.squad.sessions.rename.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.arg.squad.sessions.rename.id` | `session_rename` | Beta predates sessions list/rename and its name-validation contract. |
+| `cli.arg.squad.sessions.rename.name` | `session_rename` | Beta predates sessions list/rename and its name-validation contract. |
+| `cli.arg.squad.sessions.rename.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.sessions.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.setup.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.arg.squad.setup.version` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
@@ -120,7 +132,6 @@ The 318 TUI rows need owner test support and do not attest use of the explicit f
 | `cli.command.squad.catalog.prove` | `catalog_proof` | Beta treats missing proof selectors as operation failure rather than usage exit 2. |
 | `cli.command.squad.completions` | `completions` | Beta predates the completions subcommand. |
 | `cli.command.squad.doctor` | `doctor` | Current PASS/FAIL credential-label output differs. |
-| `cli.command.squad.export.grill` | `mode_grill` | Beta returns while Grill is still active instead of driving to its saved terminal result. |
 | `cli.command.squad.export.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.export.help.bass_ackwards_prd` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.export.help.blow_it_up` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
@@ -178,6 +189,9 @@ The 318 TUI rows need owner test support and do not attest use of the explicit f
 | `cli.command.squad.help.run.plan` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.help.send` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.help.sessions` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.command.squad.help.sessions.delete` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.command.squad.help.sessions.list` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.command.squad.help.sessions.rename` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.help.setup` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.help.theme` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.help.theme.list` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
@@ -191,6 +205,14 @@ The 318 TUI rows need owner test support and do not attest use of the explicit f
 | `cli.command.squad.run.help.plan` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.run.plan` | `plan` | Beta emits human planning progress during JSON output. |
 | `cli.command.squad.sessions` | `sessions` | Human listing contract changed; identifiers remain available in JSON. |
+| `cli.command.squad.sessions.delete` | `session_delete` | Beta predates sessions delete, confirmation, retirement and file-retention controls. |
+| `cli.command.squad.sessions.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.command.squad.sessions.help.delete` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.command.squad.sessions.help.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.command.squad.sessions.help.list` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.command.squad.sessions.help.rename` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.command.squad.sessions.list` | `sessions` | Human listing contract changed; identifiers remain available in JSON. |
+| `cli.command.squad.sessions.rename` | `session_rename` | Beta predates sessions list/rename and its name-validation contract. |
 | `cli.command.squad.theme` | `themes` | Existing theme names return generic exit 1 rather than usage exit 2. |
 | `cli.command.squad.theme.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.command.squad.theme.help.help` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
@@ -219,6 +241,10 @@ The 318 TUI rows need owner test support and do not attest use of the explicit f
 | `cli.file.theme` | `themes` | Existing theme names return generic exit 1 rather than usage exit 2. |
 | `cli.non-tty` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `cli.output.text` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
+| `cli.sessions.delete-confirmation` | `session_delete` | Beta predates sessions delete, confirmation, retirement and file-retention controls. |
+| `cli.sessions.delete-refusals` | `session_delete` | Beta predates sessions delete, confirmation, retirement and file-retention controls. |
+| `cli.sessions.delete-retention` | `session_delete` | Beta predates sessions delete, confirmation, retirement and file-retention controls. |
+| `cli.sessions.rename-validation` | `session_rename` | Beta predates sessions list/rename and its name-validation contract. |
 | `cli.value.squad.completions.shell.bash` | `completions` | Beta predates the completions subcommand. |
 | `cli.value.squad.completions.shell.elvish` | `completions` | Beta predates the completions subcommand. |
 | `cli.value.squad.completions.shell.fish` | `completions` | Beta predates the completions subcommand. |
@@ -258,7 +284,6 @@ The 318 TUI rows need owner test support and do not attest use of the explicit f
 | `env.SQUAD_USER_NAME` | `environment` | Beta doctor passes an invalid prompt-pack directory. |
 | `env.TERM` | `discovery` | Beta has no completions/manual commands, so the current parser help surface differs. |
 | `env.TOKIO_WORKER_THREADS` | `runtime_environment` | Beta panics (101) for an invalid Tokio thread count instead of configuration exit 3. |
-| `mode.grill` | `mode_grill` | Beta returns while Grill is still active instead of driving to its saved terminal result. |
 | `mode.tournament` | `mode_tournament` | Beta predates tournament-entry-token/resume argument normalization repair. |
 | `setting.CENSUS_PASSES` | `settings` | Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response. |
 | `setting.DEBUG_ROUNDS` | `settings` | Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response. |
