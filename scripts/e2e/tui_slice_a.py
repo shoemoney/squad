@@ -395,9 +395,12 @@ def report(r, mode, topic):
         return [int(value) for value in re.findall(r'REPORT-A-(\d+)', transcript_body(text))]
 
     for _ in range(512):
-        if 0 in positions(screen(r)):
+        current = screen(r)
+        if 0 in positions(current):
             break
         r.send('PPage', label='report-earlier')
+        visible(r, lambda t: transcript_body(t) != transcript_body(current) or
+                0 in positions(t), 'report-page-ready')
     else:
         raise AssertionError('Report paging did not reach the first material line')
     help_at(r, topic)
