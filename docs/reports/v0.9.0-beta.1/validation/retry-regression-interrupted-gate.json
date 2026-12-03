@@ -1,0 +1,25 @@
+{
+  "source": "0ca285310373e93d53f6a941007ab67dc08debd5",
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "started_utc": "2026-12-03T00:35:02.043226+00:00",
+  "driver_pid": 2389972,
+  "build_jobs": "8",
+  "test_runner_threads": "8",
+  "timeout_multiplier": null,
+  "child_pid": 2390029,
+  "exit_code": -2,
+  "finished_utc": "2026-12-03T00:50:14.779443+00:00"
+}
