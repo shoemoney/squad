@@ -362,7 +362,21 @@ impl App {
     }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
-        if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
+        // Feed envelopes arrive individually, including within one atomic SQL
+        // commit. A terminal failure may precede its queued replacement and
+        // MODEL_FAILOVER notice. Do not consume the pending result midway
+        // through that transaction, even when the broadcaster yields.
+        let partial_commit = self
+            .session
+            .snapshot
+            .events
+            .last()
+            .is_some_and(|event| event.commit.commit_index + 1 < event.commit.commit_size);
+        if partial_commit
+            || self.awaiting_ack
+            || self.now_what.saving
+            || self.session.active_contest()
+        {
             return None;
         }
         if self.now_what.retry_save_requested {
