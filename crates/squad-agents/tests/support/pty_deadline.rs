@@ -1,5 +1,5 @@
-//! Each PTY test runs alone in a supervised subprocess. Its deadline includes
-//! fixture setup, blocking reads/writes, terminal cleanup and child reaping.
+//! Each PTY test runs alone in a supervised subprocess. Accepted checkpoints
+//! renew its inactivity guard; cleanup and child reaping stay supervised.
 use std::{ffi::OsStr, process::Output};
 
 pub fn run_command(args: &[&OsStr], seconds: f64) -> Output {

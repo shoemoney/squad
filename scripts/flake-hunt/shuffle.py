@@ -14,10 +14,15 @@ parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--seed', type=int, default=1000)
 parser.add_argument('--manifest', type=Path, required=True)
 args = parser.parse_args()
-with gzip.open(args.results, 'rt') as source:
-    names = sorted({item['name'] for line in source
-                    if (item := json.loads(line)).get('type') == 'test'
-                    and item.get('event') == 'started'})
+if args.results.suffix == '.gz':
+    with gzip.open(args.results, 'rt') as source:
+        names = sorted({item['name'] for line in source
+                        if (item := json.loads(line)).get('type') == 'test'
+                        and item.get('event') == 'started'})
+else:
+    listing = json.loads(args.results.read_text())
+    names = sorted(f'{identity}${test}' for identity, suite in listing['rust-suites'].items()
+                   for test in suite['testcases'])
 binaries = json.loads(args.binaries.read_text())['rust-binaries']
 labels = {identity.split('::', 1)[0]+'::'+binary['binary-name']: identity
           for identity, binary in binaries.items()}
@@ -27,7 +32,8 @@ config += f'\n# Seeded scheduling experiment: seed {args.seed}; restore base aft
 priorities = {}
 for name in names:
     binary, test = name.split('$', 1)
-    binary = labels[binary]
+    binary = labels.get(binary, binary)
+    assert binary in binaries, f'unknown binary {binary}'
     priority = rng.randrange(-100, 101)
     priorities[name] = priority
     expression = f'binary_id(={binary}) & test(={test})'
