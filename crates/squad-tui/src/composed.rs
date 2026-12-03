@@ -314,7 +314,13 @@ impl Composed {
                         .as_ref()
                         .filter(|p| p.contest_id == lifecycle.id)
                         .map(|p| p.prompt.as_str())
-                        .unwrap_or("Choose participants");
+                        .unwrap_or_else(|| {
+                            if matches!(&session.snapshot.context.active_contest, Some(ContestState::Census(state)) if state.status == squad_protocol::census::CensusStatus::WaitingForPlan) {
+                                "Review the plan"
+                            } else {
+                                "Choose participants"
+                            }
+                        });
                     format!(
                         "{} · {} · {}",
                         lifecycle.kind.as_str(),
@@ -333,7 +339,8 @@ impl Composed {
                 } else {
                     format!(
                         "{} · {} help",
-                        lifecycle.next_actions,
+                        crate::pause::default_row(&session.snapshot.context)
+                            .unwrap_or_else(|| lifecycle.next_actions.clone()),
                         crate::help::bindings::key(crate::help::bindings::Action::Help)
                     )
                 },

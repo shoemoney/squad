@@ -688,9 +688,15 @@ pub(crate) fn compact_text(text: &str, width: usize) -> String {
         cells += crate::text::grapheme_width(grapheme);
         out.push_str(grapheme);
     }
-    if width > 0 {
-        out.push('…');
+    // Preserve whole prose words; a single overlong token still uses cell clipping.
+    if !text[out.len()..].starts_with(char::is_whitespace)
+        && !out.ends_with(char::is_whitespace)
+        && let Some(boundary) = out.rfind(char::is_whitespace)
+    {
+        out.truncate(boundary);
     }
+    out.truncate(out.trim_end().len());
+    out.push('…');
     out
 }
 
@@ -804,5 +810,25 @@ mod layout_tests {
                 .contains(ratatui::style::Modifier::REVERSED)
         );
         assert!(rows.join("\n").contains("DETAIL_END"));
+    }
+}
+
+#[cfg(test)]
+mod summary_tests {
+    #[test]
+    fn prose_summary_ends_at_a_word_and_discloses_omission() {
+        assert_eq!(
+            super::compact_text("A useful summary of the material", 18),
+            "A useful summary…"
+        );
+        assert_eq!(
+            super::compact_text("A useful summary of the material", 16),
+            "A useful…"
+        );
+        assert_eq!(
+            super::compact_text("A useful summary", 16),
+            "A useful summary"
+        );
+        assert_eq!(super::compact_text("世界 example words", 9), "世界…");
     }
 }

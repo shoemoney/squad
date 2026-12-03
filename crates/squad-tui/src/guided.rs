@@ -430,7 +430,7 @@ impl App {
                 match material {
                     Ok(mut input) if !input.is_empty() => {
                         if m == "$blow_it_up" && !input.contains("```") {
-                            input = format!("```{input}```");
+                            input = format!("```\n{input}\n```");
                         }
                         self.input.save_for_replacement();
                         self.notice = None;
@@ -481,7 +481,7 @@ impl App {
                     return true;
                 }
                 self.input.save_for_replacement();
-                let command = format!("{recipients} {m} {input}");
+                let command = format!("{recipients} {m}\n{input}");
                 let _ = self.input.apply(EditorAction::Insert(command));
                 self.refresh_preview();
                 if let Err(error) = &self.preview {

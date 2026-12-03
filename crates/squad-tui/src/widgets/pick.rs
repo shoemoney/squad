@@ -123,7 +123,10 @@ impl PickView {
                 .map(|c| format!("@{}", c.nick))
                 .collect::<Vec<_>>();
             if names.len() == count {
-                format!("Select: {} · names only · Esc to cancel", names.join(" "))
+                format!(
+                    "> [Enter] Use {} · or type names · Esc to cancel",
+                    names.join(" ")
+                )
             } else {
                 self.kind.hint().into()
             }
