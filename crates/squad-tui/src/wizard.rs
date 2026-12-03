@@ -607,6 +607,11 @@ impl Picker {
     }
     pub fn toggle_expert(&mut self) {
         self.expert = !self.expert;
+        self.message = if self.expert {
+            "Expert model list on: all readiness levels are visible. Ctrl+G changes room guidance after saving.".into()
+        } else {
+            "Expert model list off: not-ready models are hidden.".into()
+        };
         if !self.expert {
             for (tick, r) in self.checked.iter_mut().zip(&self.results) {
                 if r.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady {
@@ -786,8 +791,9 @@ impl Picker {
         // Keep the decision keys together at 80 columns. Secondary shortcuts live
         // in the title so none are dropped and the model list keeps its height.
         let mut title = format!(
-            "Choose models · {} proven · ↑/↓ Move · e Expert",
-            self.proven.len()
+            "Choose models · {} proven · ↑/↓ Move · e Expert{}",
+            self.proven.len(),
+            if self.expert { " ON" } else { "" }
         );
         if self.results.iter().any(|r| r.free && r.ok) {
             title.push_str(" · f All free");

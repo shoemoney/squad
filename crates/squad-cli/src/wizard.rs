@@ -1201,7 +1201,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 if picker.low_ready() {
                     let choice = match event.code {
                         bindings::EXPERT => {
-                            picker.expert = true;
+                            if !picker.expert {
+                                picker.toggle_expert();
+                            }
                             picker.low_ready_ack = true;
                             continue;
                         }

@@ -404,3 +404,30 @@ fn typed_contest_commands_warn_and_swap_but_typed_chat_does_not() {
     app.queue(request);
     assert!(app.pending.is_some() && app.readiness_admission.pending.is_none());
 }
+
+#[test]
+fn expert_model_list_change_is_visible_even_when_every_model_is_ready() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut p = picker(false, 5);
+        let chosen = p.checked.clone();
+        let area = Rect::new(0, 0, width, height);
+        let text = |p: &Picker| {
+            let mut buffer = Buffer::empty(area);
+            p.render(area, &mut buffer);
+            buffer
+                .content()
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+        };
+        assert!(!text(&p).contains("Expert ON"));
+        p.toggle_expert();
+        assert!(text(&p).contains("Expert ON"));
+        assert!(p.message.contains("Expert model list on"));
+        assert_eq!(p.checked, chosen);
+        p.toggle_expert();
+        assert!(!text(&p).contains("Expert ON"));
+        assert!(p.message.contains("Expert model list off"));
+        assert_eq!(p.checked, chosen);
+    }
+}
