@@ -1,0 +1,36 @@
+
+  ┌Sessions · Esc / q close──────────────────────────────────────────────────────────────────────────────────────────┐
+  │Drafts stay with their sessions while this app is open.                                                           │
+  │> Second session question · 2026-12-03T20:33:31Z · 2 msgs                                                         │
+  │  Propose a service · 2026-12-03T20:29:40Z · 1 msgs                                                               │
+  │Selected: Second session question · 2026-12-03T20:33:31Z · 2 msgs                                                 │
+  │Session ID: 01a23d9c-a6f5-70fe-974e-d40cd09e6c75                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  └↑/↓ choose · PgUp/PgDn page · Enter switch · F1 help · Ctrl+C exit────────────────────────────────────────────────┘
+

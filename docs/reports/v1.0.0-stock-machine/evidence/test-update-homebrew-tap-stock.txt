@@ -1,0 +1,14 @@
+Syntax OK
+Skipping prerelease v0.9.0-beta.1; the tap's squad formula tracks stable releases.
+Skipping unpublished or prerelease v0.5.0.
+Skipping v0.5.0: latest stable release is v0.6.0.
+Switched to a new branch 'chore/squad-v0.5.0'
+To /tmp/tmp.FIChwoYslG/tap.git
+ * [new branch]      chore/squad-v0.5.0 -> chore/squad-v0.5.0
+From /tmp/tmp.FIChwoYslG/tap
+ * branch            chore/squad-v0.5.0 -> FETCH_HEAD
+Switched to a new branch 'chore/squad-v0.5.0'
+From /tmp/tmp.FIChwoYslG/tap
+ * branch            chore/squad-v0.5.0 -> FETCH_HEAD
+Switched to a new branch 'chore/squad-v0.5.0'
+Homebrew updater fixtures passed: dry run, prereleases, missing/malformed checksums, arguments, token, stale release, PR creation, retry, and already-current tap.

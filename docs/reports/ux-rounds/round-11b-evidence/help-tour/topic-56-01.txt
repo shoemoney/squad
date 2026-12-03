@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Grill mode                                                                                       ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Question and improve a plan through rounds. Choose it to improve one plan through questions;     ┃
+          ┃ choose Crosscheck for an audit. Answer any participant selection, then review the revised plan.  ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $grill Design a backup plan: Start (use your configured roster)                             ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export grill: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ With @all and a brief, models draft answers first. At Choose who gets grilled, type one listed   ┃
+          ┃ @name and press Enter. That model answers the others, then produces a revised plan.              ┃
+          ┃ Use Grill the plan from a finished result to question the saved plan. Ctrl+C cancels active work ┃
+          ┃ and keeps the room.                                                                              ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.897–$0.971 per run (cost study).                     ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ contest.                                                                                         ┃
+          ┃ Topics: Grill mode · / search · Tab index                                                        ┃
+          ┃ 1-30 of 44 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

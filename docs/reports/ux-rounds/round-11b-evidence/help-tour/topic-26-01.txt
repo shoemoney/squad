@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Survey claim map report                                                                          ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ The map compares claims and votes from independent answers. F7 expands detail; the report        ┃
+          ┃ includes skipped work.                                                                           ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export survey: Export latest contest transcript and evidence for this mode                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Ctrl+F searches loaded report text; End returns to live activity.                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help reports: Reports                                                                           ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Survey claim map report · / search · Tab index                                           ┃
+          ┃ 1-14 of 14 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
