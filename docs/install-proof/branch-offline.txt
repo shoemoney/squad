@@ -1,0 +1,287 @@
+$ squad --env-file /dev/null --version
+squad 0.9.0-beta.1
+
+Exit: 0
+
+$ squad --env-file /dev/null --help
+Start a new session and run the TUI
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  modes     List available modes without configuration or provider calls
+  run       Run a planning chain without opening the terminal UI
+  theme     List themes or create a custom TOML theme
+  setup     Set up an OpenRouter key and choose a roster interactively
+  mcp       Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+  send      Open the room headless and submit one message through RoomHandle
+  export    Export saved conversation or contest results without starting model calls
+  catalog   List free tool-capable models; public OpenRouter/repo GETs send no user data
+  models    Print the resolved roster in roster order
+  sessions  List your sessions, newest first, with the id to resume each one
+  doctor    Run independent checks and print one labeled result per check
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (squad theme list shows available names)
+      --expert                 Use compact decision menus (preference persists when toggled in the room)
+      --guided                 Show guided decision menus
+      --no-ping                Skip startup reachability requests
+      --ping                   Check every model even if it passed recently
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted
+
+Exit: 0
+
+$ squad --env-file /dev/null modes
+forge
+tune
+bass_ackwards_prd
+forecast
+decide
+negotiate
+blow_it_up
+negative_nancy
+readback
+debug
+trace
+rank
+debate
+tournament
+grill
+census
+crosscheck
+survey
+probe
+
+Exit: 0
+
+$ squad --env-file /dev/null modes --json
+{"command":"modes","schemaVersion":1,"text":"forge\ntune\nbass_ackwards_prd\nforecast\ndecide\nnegotiate\nblow_it_up\nnegative_nancy\nreadback\ndebug\ntrace\nrank\ndebate\ntournament\ngrill\ncensus\ncrosscheck\nsurvey\nprobe\n","type":"command.result"}
+
+Exit: 0
+
+$ squad --env-file /dev/null help modes
+List available modes without configuration or provider calls
+
+Usage: squad modes [OPTIONS]
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (squad theme list shows available names)
+      --expert                 Use compact decision menus (preference persists when toggled in the room)
+      --guided                 Show guided decision menus
+      --no-ping                Skip startup reachability requests
+      --ping                   Check every model even if it passed recently
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad modes
+  squad modes --json
+
+Exit: 0
+
+$ squad --env-file /dev/null mcp --help
+Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+
+Usage: squad mcp [OPTIONS]
+
+Options:
+      --allow-self-confirm
+          Allow MCP clients to approve paid runs without human confirmation in the TUI
+      --json
+          Emit versioned JSON for programs; never prompt
+      --http <ADDR>
+          Listen on a loopback address for Streamable HTTP; otherwise use stdio
+      --plain
+          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --allow-remote
+          Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host
+      --quiet
+          Suppress human command output and progress (JSON results remain available)
+      --allow-path <DIR>
+          Additional canonical directory roots whose files MCP mode tools may read
+      --theme <THEME>
+          Colour theme (squad theme list shows available names)
+      --expert
+          Use compact decision menus (preference persists when toggled in the room)
+      --token-file <TOKEN_FILE>
+          Private bearer-token file for HTTP clients; never pass a token as an argument
+      --guided
+          Show guided decision menus
+      --public-url <PUBLIC_URL>
+          Client-facing HTTPS /mcp URL behind a TLS proxy (required for OAuth)
+      --no-ping
+          Skip startup reachability requests
+      --oauth-issuer <OAUTH_ISSUER>
+          External OAuth issuer that signs access tokens for this server
+      --oauth-audience <OAUTH_AUDIENCE>
+          Dedicated OAuth access-token audience for Squad
+      --ping
+          Check every model even if it passed recently
+      --oauth-subject <OAUTH_SUBJECT>
+          Exact owner subject authorized to use this single-owner room
+  -r, --resume [<session-id>]
+          Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>
+          Select the environment file explicitly
+      --data-dir <path>
+          Override the effective data directory
+      --bus-log <file>
+          Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies
+          Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update
+          Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+
+Examples:
+  squad mcp
+  squad -r <session-id> mcp
+  squad mcp --http 127.0.0.1:8790 --token-file /private/token
+  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner
+
+Exit: 0
+
+$ squad --env-file /dev/null send --help
+Open the room headless and submit one message through RoomHandle
+
+Usage: squad send [OPTIONS] [message]
+
+Arguments:
+  [message]  Message with recipients, for example @all hello [default: ""]
+
+Options:
+      --json
+          Emit versioned JSON for programs; never prompt
+      --tournament-entry-tokens <TOURNAMENT_ENTRY_TOKENS>
+          Smaller tournament entry ceiling; admission reprices it before any work
+      --file <path>
+          Read the complete message from a UTF-8 file; use - for stdin
+      --plain
+          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet
+          Suppress human command output and progress (JSON results remain available)
+      --quote <seq>
+          Resolve committed event sequences to quote references; accept at most 12
+      --theme <THEME>
+          Colour theme (squad theme list shows available names)
+      --yes
+          Preconfirm the contest plan derived from this submission
+      --expert
+          Use compact decision menus (preference persists when toggled in the room)
+      --verbose
+          Print raw accounting updates instead of coalesced call summaries
+      --guided
+          Show guided decision menus
+      --no-wait
+          Exit after durable commit, print the accepted cursor, and leave accepted work for the next interactive open
+      --no-ping
+          Skip startup reachability requests
+      --ping
+          Check every model even if it passed recently
+  -r, --resume [<session-id>]
+          Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>
+          Select the environment file explicitly
+      --data-dir <path>
+          Override the effective data directory
+      --bus-log <file>
+          Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies
+          Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update
+          Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help
+          Print help
+  -V, --version
+          Print version
+
+Examples:
+  squad send '@all hello'
+  squad -r <session-id> send '@all hello' --json
+
+Exit: 0
+
+$ squad --env-file /dev/null doctor
+Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Run `squad setup` in an interactive terminal for guided setup.
+Get a key: https://openrouter.ai/keys
+OS config file: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-offline-home-i4m8m191/Library/Application Support/squad/.env
+--env-file: /dev/null
+Setup file: /dev/null
+Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+KEY='your-key-here'
+K='/dev/null'
+mkdir -p '/dev'
+if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+Check: squad doctor --env-file '/dev/null'
+Credential presence: missing
+Online checks not run (use --online).
+Data directory: writable - /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-offline-home-i4m8m191/Library/Application Support/squad
+Data directory mode: 0700
+Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: none; size: unavailable
+Store integrity: no store yet.
+Daily accounting: 2026-12-02; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+Model identity: no recorded attempts.
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+Cached model resolution:
+No startup snapshot. Open the room to resolve models.
+
+Model catalog: 9 free models available locally (updates not checked)
+Catalog network check not run; use squad catalog --refresh.
+Overall: FAIL
+Most important next step: set OPENROUTER_API_KEY using the setup instructions. Then rerun `squad doctor`.
+
+Exit: 1
+
+$ squad --env-file /dev/null --plain
+Plain mode has no interactive menus yet.
+Use these headless commands in this terminal:
+
+Ask a question:
+  squad send '@all What should I build?'
+Run the chain to a saved PRD:
+  squad run plan 'Build a task service' -o service-prd.md
+List modes:
+  squad modes
+Help:
+  squad --help
+
+Exit: 0
+

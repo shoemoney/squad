@@ -1,5 +1,16 @@
 # Demo readiness
 
+## Published-binary preparation update
+
+The [release-binary fix report](../reports/v1.0.0-demo-release-binary.md) supersedes
+the preparation requirements below: installed v0.9.0-beta.1, Python 3 and tmux
+now suffice. No Cargo example or development state channel is needed. The Python
+loopback fixture and rendered-screen driver prepare and verify all five
+checkpoint launchers at 120×36 and 100×30; offline preflight needs no real key.
+The [walkthrough](walkthrough.md) starts with the two-command real-model path,
+then the deterministic offline alternative and current filming cautions.
+Historical gate/capture receipts below describe their original source snapshots.
+
 ## Remaining risks, highest severity first
 
 | Severity | Risk on this path | Recording decision / recovery |
@@ -9,7 +20,7 @@
 | **Medium — validation** | The required full workspace gate completed on the earlier integration snapshot with 13 failing targets. All 13 pass after the integration refresh, but the complete aggregate was not rerun after that merge and the final metadata polish. | Treat final whole-workspace verification as incomplete. The demo has focused regressions and actual two-size captures; run the final release gate before release sign-off. |
 | **Medium** | Large output reservations trigger context recovery before the paid fixture tournament and PRD. A naive extra Enter can cancel a separate Y/N cost card. | Script the highlighted shorter-plan/summary choices, and label the skipped work. Use **y** only on an explicit Y/N cost approval. No cap increases on camera. |
 | **Medium** | PRD generation may use partial input coverage; the fixture finishes with unresolved Nancy findings and a failed DoD check. | Keep those warnings in view. Say the workflow completed, then review the artifact; do not claim the plan passed all checks. |
-| **Medium** | Startup still needs model metadata even with `--no-ping`; a disconnected fixture restart fails. | Generated offline launchers start a fresh owned loopback provider and stop it on exit. Preserve this checkout, the preparation directory, companion binary, Python 3 and saved files. |
+| **Medium** | Startup still needs model metadata even with `--no-ping`; a disconnected fixture restart fails. | Generated offline launchers start a fresh owned Python loopback provider and stop it on exit. Preserve this checkout, the preparation directory, installed binary, Python 3 and saved files. |
 | **Medium** | Daily limits are session-ledger admission controls, not a paid per-run provider hard cap. Probe spend bypasses Squad's ledger. | Preflight requires the exact session leaf, subtracts reservations, checks unknown calls and today's saved override. Live preparation permits free-priced models only; tiny paid probes have a separate conservative bound below $0.05. |
 | **Medium** | PTY captures cannot establish native font rendering, emoji widths, terminal shortcuts or recording crop quality. | Rehearse the exact owner's terminal at 120×36; 100×30 is also captured. No native screenshot/accessibility certification is claimed. |
 | **Medium** | The chaos fixture’s long Nancy revision contains repetitive synthetic prose and many failure reasons. | Use the saved chain menus and PRD reader for the main take; cut immediately after Nancy admission instead of presenting its streaming body as model quality. |

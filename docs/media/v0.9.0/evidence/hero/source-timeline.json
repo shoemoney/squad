@@ -1,0 +1,68 @@
+{
+  "source_width": 1312,
+  "source_height": 900,
+  "raw_frame_count": 692,
+  "fps": 10,
+  "anchors": {
+    "question": {
+      "raw_frame": 0,
+      "tape_line": 28,
+      "match_error": 0.2601010101010101,
+      "key_moment": false
+    },
+    "entry-a": {
+      "raw_frame": 62,
+      "tape_line": 35,
+      "match_error": 0.3777056277056277,
+      "key_moment": false
+    },
+    "entry-b": {
+      "raw_frame": 166,
+      "tape_line": 40,
+      "match_error": 0.3005050505050505,
+      "key_moment": false
+    },
+    "vote-wait-start": {
+      "raw_frame": 268,
+      "tape_line": 45,
+      "match_error": 0.23295454545454547,
+      "key_moment": false
+    },
+    "vote-wait-end": {
+      "raw_frame": 316,
+      "tape_line": 48,
+      "match_error": 0.34018759018759015,
+      "key_moment": false
+    },
+    "elimination": {
+      "raw_frame": 320,
+      "tape_line": 50,
+      "match_error": 0.3242243867243867,
+      "key_moment": true
+    },
+    "final-wait-start": {
+      "raw_frame": 420,
+      "tape_line": 52,
+      "match_error": 0.26596320346320346,
+      "key_moment": false
+    },
+    "final-wait-end": {
+      "raw_frame": 589,
+      "tape_line": 54,
+      "match_error": 0.16513347763347763,
+      "key_moment": false
+    },
+    "champion": {
+      "raw_frame": 591,
+      "tape_line": 56,
+      "match_error": 0.1636002886002886,
+      "key_moment": false
+    },
+    "champion-next-step": {
+      "raw_frame": 593,
+      "tape_line": 58,
+      "match_error": 0.1636002886002886,
+      "key_moment": true
+    }
+  }
+}

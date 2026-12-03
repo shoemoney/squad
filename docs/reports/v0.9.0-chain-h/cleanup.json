@@ -1,0 +1,9 @@
+{
+  "target": "/data/cache/targets/chain-h",
+  "bytes_before": 332638920973,
+  "size_method": "du -sb",
+  "source": "bbea5ec38fb3c713141710c572aff611d81b9bb2",
+  "started_utc": "2026-12-03T14:33:37.831996+00:00",
+  "completed_utc": "2026-12-03T14:33:42.239908+00:00",
+  "removed": true
+}

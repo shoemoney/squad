@@ -443,7 +443,7 @@ pub fn ensure_token(path: &Path) -> Result<(), String> {
         .and_then(|()| file.sync_all())
         .map_err(|_| "Cannot save HTTP token")?;
     eprintln!(
-        "Squad MCP HTTP bearer token (shown once): {token}\nSaved privately to {}. Configure the client Authorization header; Ctrl+C stops the server.",
+        "Squad MCP HTTP bearer token file created: {}\nConfigure the client Authorization header using this private file; Ctrl+C stops the server.",
         path.display()
     );
     Ok(())

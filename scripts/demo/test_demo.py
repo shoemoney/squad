@@ -37,51 +37,73 @@ class DemoTests(unittest.TestCase):
         self.assertEqual(m.selected_free_roster({**env, 'DEMO_FREE_JUDGE': 'd/d:free'}),
                          (['a/a:free', 'b/b:free', 'c/c:free'], 'd/d:free'))
 
-    def test_resume_cleans_its_owned_provider_on_success_and_app_error(self):
-        prepare_spec = importlib.util.spec_from_file_location('demo_prepare', Path(__file__).with_name('prepare.py'))
-        prepare = importlib.util.module_from_spec(prepare_spec)
-        prepare_spec.loader.exec_module(prepare)
+    def test_resume_closes_loopback_server_on_success_and_app_error(self):
+        import prepare
+        import urllib.request
+        import urllib.error
         for failed in (False, True):
             with self.subTest(app_error=failed), tempfile.TemporaryDirectory() as tmp:
                 settings = Path(tmp) / 'resume.json'
                 settings.write_text(json.dumps({'binary': '/unused/squad', 'data': tmp, 'cwd': tmp,
                                                 'env': {'PATH': '/usr/bin'}}))
-                provider = unittest.mock.Mock()
-                provider.poll.return_value = None
-                def start(*args, **kwargs):
-                    kwargs['stdout'].write('export OPENROUTER_BASE_URL=http://127.0.0.1:32123/api/v1/\n')
-                    kwargs['stdout'].flush()
-                    return provider
-                with patch.object(prepare.subprocess, 'Popen', side_effect=start), patch.object(prepare.subprocess, 'call', side_effect=OSError('synthetic') if failed else None, return_value=0):
+                urls = []
+                def run(*args, **kwargs):
+                    url = kwargs['env']['OPENROUTER_BASE_URL'] + 'models'
+                    urls.append(url)
+                    with urllib.request.urlopen(url, timeout=2) as response:
+                        self.assertEqual(len(json.load(response)['data']), 5)
+                    if failed:
+                        raise OSError('synthetic app failure')
+                    return 0
+                with patch.object(prepare.subprocess, 'call', side_effect=run):
                     if failed:
                         with self.assertRaises(OSError):
                             prepare.resume(settings)
                     else:
                         self.assertEqual(prepare.resume(settings), 0)
-                provider.terminate.assert_called_once()
-                provider.wait.assert_called_once()
+                with self.assertRaises(urllib.error.URLError):
+                    urllib.request.urlopen(urls[0], timeout=1)
 
-    def test_resume_cleans_provider_on_startup_exit_and_timeout(self):
-        spec = importlib.util.spec_from_file_location('demo_prepare_cleanup', Path(__file__).with_name('prepare.py'))
-        prepare = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(prepare)
-        for timed_out in (False, True):
-            with self.subTest(timeout=timed_out), tempfile.TemporaryDirectory() as tmp:
-                settings = Path(tmp) / 'resume.json'
-                settings.write_text(json.dumps({'binary': '/unused/squad', 'data': tmp,
-                                                'cwd': tmp, 'env': {'PATH': '/usr/bin'}}))
-                provider = unittest.mock.Mock()
-                provider.poll.return_value = None if timed_out else 1
-                times = [0, 11] if timed_out else [0, 0]
-                with patch.object(prepare.subprocess, 'Popen', return_value=provider) as start, patch.object(prepare.time, 'monotonic', side_effect=times), patch.object(prepare.subprocess, 'call', side_effect=AssertionError('app must not start')):
-                    with self.assertRaises(TimeoutError if timed_out else RuntimeError):
-                        prepare.resume(settings)
-                self.assertTrue(start.call_args.kwargs['stdout'].closed)
-                provider.wait.assert_called_once()
-                if timed_out:
-                    provider.terminate.assert_called_once()
-                else:
-                    provider.terminate.assert_not_called()
+    def test_provider_start_failure_never_launches_app(self):
+        import prepare
+        import provider
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = Path(tmp) / 'resume.json'
+            settings.write_text(json.dumps({'binary': '/unused/squad', 'data': tmp, 'cwd': tmp, 'env': {}}))
+            with patch.object(provider, 'server', side_effect=OSError('address unavailable')), patch.object(prepare.subprocess, 'call') as call:
+                with self.assertRaises(OSError):
+                    prepare.resume(settings)
+                call.assert_not_called()
+
+    def test_provider_uses_request_labels_and_quotes_rather_than_recorded_ids(self):
+        from provider import Replies
+        replies = Replies()
+        entries = [{'label': 'RANDOM_A', 'answer': 'ordinary'}, {'label': 'RANDOM_B', 'answer': 'CHAOS_PREFERRED_PLAN'}]
+        prompt = 'Tournament prompt and anonymized answers, supplied as evidence: ' + json.dumps({'entries': entries})
+        status, reply, _ = replies.answer({'model': 'fixture/member1', 'messages': [{'role': 'user', 'content': prompt}]})
+        self.assertEqual(status, 200)
+        self.assertEqual([r['label'] for r in reply['ranking']], ['RANDOM_B', 'RANDOM_A'])
+        prompt = 'Attack the supplied target. Authorized input: ' + json.dumps({'lens': 'risk', 'target': 'This is a unique target.'})
+        _, reply, _ = replies.answer({'model': 'fixture/member1', 'messages': [{'role': 'user', 'content': prompt}]})
+        self.assertTrue(all(v['targetQuote'] == 'This is a unique target.' for v in reply['vectors']))
+
+    def test_screen_wait_requires_named_marker_and_quiescence(self):
+        from release_driver import Run
+        run = object.__new__(Run)
+        with tempfile.TemporaryDirectory() as tmp:
+            run.out = Path(tmp)
+            screens = iter(['Saving result', 'Saved to plan.md', 'Saving result', 'Saved to plan.md'])
+            last = ['Saving result']
+            def screen():
+                last[0] = next(screens, last[0])
+                return last[0]
+            clock = [0.0]
+            def tick(_):
+                clock[0] += .1
+            run.screen = screen
+            with patch('release_driver.time.monotonic', side_effect=lambda: clock[0]), patch('release_driver.time.sleep', side_effect=tick):
+                self.assertEqual(run.wait('Saved to plan.md', timeout=3), 'Saved to plan.md')
+            self.assertGreaterEqual(clock[0], .5)
 
     def test_launcher_uses_persistent_base_python_and_private_settings(self):
         spec = importlib.util.spec_from_file_location('demo_prepare_launcher', Path(__file__).with_name('prepare.py'))

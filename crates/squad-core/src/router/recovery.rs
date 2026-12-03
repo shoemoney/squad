@@ -29,6 +29,7 @@ pub fn recover_on_open_mode(
 ) -> Result<RecoveryReport> {
     let report=store.call(move |db| {
         let tx=db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        super::bass_ackwards_prd::retire_historical_admissions(&tx)?;
         let interrupted=squad_store::leases::recover(&tx,true,now)?;
         if mode==OpenMode::OneShot {
             // Preserve the original flag across repeated OneShot invocations.

@@ -132,6 +132,7 @@ pub fn copy_with(tool: &LocalTool, text: &str, timeout: Duration) -> Result<(), 
     let mut command = Command::new(&tool.program);
     command
         .args(tool.args)
+        .env_remove("OPENROUTER_API_KEY")
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
