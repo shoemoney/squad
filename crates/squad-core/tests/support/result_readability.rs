@@ -205,10 +205,45 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
     let mut answer_depth = 0usize;
     let mut generated = String::new();
     let mut json = false;
+    let mut heading = String::new();
+    let mut in_heading = false;
     for event in pulldown_cmark::Parser::new(markdown) {
         match event {
+            Event::Start(Tag::Heading { .. }) if answer_depth == 0 => {
+                heading.clear();
+                in_heading = true;
+            }
+            Event::End(TagEnd::Heading(_)) if answer_depth == 0 => in_heading = false,
             Event::Start(Tag::CodeBlock(kind)) => {
-                json = matches!(kind, pulldown_cmark::CodeBlockKind::Fenced(ref language) if language.trim() == "json");
+                let archive_heading = matches!(
+                    heading.as_str(),
+                    "Run details"
+                        | "Document metadata"
+                        | "How this was produced"
+                        | "Full contest record"
+                        | "Committed proposals and tally inputs"
+                        | "Ballot label maps"
+                ) || heading.split_whitespace().next().is_some_and(|word| {
+                    word.split_once('.').is_some_and(|(mode, _)| {
+                        matches!(
+                            mode,
+                            "forge"
+                                | "decide"
+                                | "forecast"
+                                | "bass_ackwards_prd"
+                                | "blow_it_up"
+                                | "negative_nancy"
+                                | "tune"
+                                | "rank"
+                                | "readback"
+                                | "trace"
+                                | "debug"
+                        )
+                    })
+                });
+                json = answer_depth == 0
+                    && archive_heading
+                    && matches!(kind, pulldown_cmark::CodeBlockKind::Fenced(ref language) if language.trim() == "json");
                 if json {
                     errors.push("machine JSON archive in document".into());
                 }
@@ -221,6 +256,9 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
             Event::Start(Tag::BlockQuote(_)) => answer_depth += 1,
             Event::End(TagEnd::BlockQuote(_)) => answer_depth = answer_depth.saturating_sub(1),
             Event::Text(text) | Event::Code(text) if answer_depth == 0 || json => {
+                if in_heading {
+                    heading.push_str(&text);
+                }
                 generated.push_str(&text);
                 generated.push(' ');
             }
@@ -228,14 +266,12 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
         }
     }
     // The final command is explicitly allowed; reject every other UUID/code.
-    if let Some(reference) = markdown
-        .lines()
-        .last()
-        .filter(|line| line.starts_with("Reference: `/export ") && line.ends_with('`'))
-    {
+    if let Some(reference) = markdown.lines().last().filter(|line| {
+        line.starts_with("Reference: `/export ") && line.ends_with("` (in the original room)")
+    }) {
         let command = reference
             .trim_start_matches("Reference: `")
-            .trim_end_matches('`');
+            .trim_end_matches("` (in the original room)");
         generated = generated.replace(command, "reopen reference");
     }
     for (pattern, message) in [
@@ -274,7 +310,12 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
             }
             continue;
         }
-        if fence.is_none() && !trimmed.starts_with('>') && !trimmed.is_empty() {
+        if fence.is_none()
+            && trimmed.starts_with('>')
+            && !trimmed.trim_start_matches('>').trim().is_empty()
+        {
+            public.push("Authored answer block");
+        } else if fence.is_none() && !trimmed.starts_with('>') && !trimmed.is_empty() {
             public.push(trimmed);
         }
     }
@@ -293,7 +334,7 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
         if doubled_bullet.is_match(line) {
             errors.push(format!("doubled bullet prefix: {line}"));
         }
-        if !line.contains("source reference `") && internal_reference.is_match(line) {
+        if internal_reference.is_match(line) {
             errors.push(format!("undefined internal reference: {line}"));
         }
     }

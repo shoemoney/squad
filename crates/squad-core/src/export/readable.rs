@@ -1,11 +1,7 @@
 //! Final presentation rules shared by saved results and full evidence exports.
 //! This boundary never reads runtime state or changes the underlying evidence.
 use regex::Regex;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    fmt::Write,
-    sync::LazyLock,
-};
+use std::{collections::BTreeSet, fmt::Write, sync::LazyLock};
 use unicode_width::UnicodeWidthStr;
 
 static OPAQUE: LazyLock<Regex> = LazyLock::new(|| {
@@ -19,32 +15,12 @@ static HTML: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)<!--.*?-->|</?[A-Za-z][^>]*>").expect("constant HTML pattern")
 });
 
-/// Resolve retained anonymous item headings in older committed exports too.
-pub(super) fn resolve_titles(markdown: &str) -> String {
-    let mut named = markdown.to_owned();
-    let lines: Vec<_> = markdown.lines().collect();
-    for (i, line) in lines.iter().enumerate() {
-        if let Some(id) = line.strip_prefix("## ")
-            && OPAQUE.find(id).is_some_and(|m| m.as_str() == id)
-            && let Some(title) = lines[i + 1..].iter().find(|l| !l.trim().is_empty())
-            && !title.starts_with('#')
-        {
-            named = named.replace(id, title);
-        }
-    }
-    named
-}
-
 pub(super) fn replace_word(text: &str, id: &str, title: &str) -> String {
     Regex::new(&format!(r"\b{}\b", regex::escape(id)))
         .expect("escaped identity")
         .replace_all(text, regex::NoExpand(title))
         .into_owned()
 }
-
-static SHORT_ID: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b([HCOSIRGDocP])([0-9]+)\b").expect("constant short identity pattern")
-});
 
 fn technical_heading(title: &str) -> bool {
     matches!(
@@ -199,49 +175,6 @@ fn partition_details(markdown: &str) -> (String, String) {
     (prose, details)
 }
 
-/// Preserve source text before making its display labels readable. Literal code
-/// containing identities/constants belongs in the appendix, where it remains
-/// copyable rather than becoming a program with renamed identifiers.
-fn literal_source(body: &str) -> (String, Vec<String>) {
-    let lines: Vec<_> = body.lines().collect();
-    let mut display = String::new();
-    let mut quoted = BTreeSet::new();
-    let mut index = 0;
-    while index < lines.len() {
-        let line = lines[index];
-        let trimmed = line.trim_start();
-        let marker = trimmed.chars().next().unwrap_or(' ');
-        let count = trimmed.chars().take_while(|ch| *ch == marker).count();
-        if matches!(marker, '`' | '~') && count >= 3 && !trimmed[count..].contains(marker) {
-            let end = lines[index + 1..]
-                .iter()
-                .position(|line| {
-                    line.trim_start()
-                        .chars()
-                        .take_while(|ch| *ch == marker)
-                        .count()
-                        >= count
-                })
-                .map_or(lines.len(), |offset| index + offset + 2);
-            let source = lines[index..end].join("\n");
-            if CODE.is_match(&source) || OPAQUE.is_match(&source) || SHORT_ID.is_match(&source) {
-                quoted.insert(source);
-                display.push_str("Source code is retained in Run details.\n\n");
-            } else {
-                let _ = writeln!(display, "{source}");
-            }
-            index = end;
-        } else {
-            if CODE.is_match(line) {
-                quoted.insert(line.to_owned());
-            }
-            let _ = writeln!(display, "{line}");
-            index += 1;
-        }
-    }
-    (display, quoted.into_iter().collect())
-}
-
 fn append_literal(output: &mut String, literals: &mut Vec<String>, literal: &str) {
     let _ = write!(output, "\u{e000}z{}z\u{e001}", literals.len());
     literals.push(literal.to_owned());
@@ -261,10 +194,17 @@ fn mask_literals(input: &str) -> (String, Vec<String>) {
     use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
     let mut ranges = Vec::new();
     let mut block = None;
+    let mut quotes = Vec::new();
     let options =
         Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
     for (event, range) in Parser::new_ext(input, options).into_offset_iter() {
         match event {
+            Event::Start(Tag::BlockQuote(_)) => quotes.push(range.start),
+            Event::End(TagEnd::BlockQuote(_)) => {
+                if let Some(start) = quotes.pop() {
+                    ranges.push(start..range.end);
+                }
+            }
             Event::Start(Tag::CodeBlock(_)) => block = Some(range.start),
             Event::End(TagEnd::CodeBlock) => {
                 if let Some(start) = block.take() {
@@ -278,7 +218,7 @@ fn mask_literals(input: &str) -> (String, Vec<String>) {
     if let Some(start) = block {
         ranges.push(start..input.len());
     }
-    ranges.sort_unstable_by_key(|range| range.start);
+    ranges.sort_unstable_by_key(|range| (range.start, std::cmp::Reverse(range.end)));
     let mut output = String::new();
     let mut literals = Vec::new();
     let mut cursor = 0;
@@ -383,8 +323,8 @@ fn escape_nonliteral_html(markdown: &str) -> String {
 }
 
 /// Format prose without turning an internal identity into a shorter internal identity.
-/// Unknown references get stable generated labels; known titles are resolved by
-/// the typed mode projection before reaching this boundary.
+/// References are resolved only by the typed mode projection. Authored tokens
+/// never acquire meaning from their spelling at this presentation boundary.
 pub(super) fn document(markdown: &str) -> String {
     document_with_references(markdown, true)
 }
@@ -414,8 +354,32 @@ fn document_with_references(markdown: &str, include_identity_map: bool) -> Strin
             }
         }
     }
-    let (body, mut quoted) = literal_source(&body);
-    quoted.extend(original_answers);
+    // A narrow companion for wide tables is supplementary; exact authored
+    // fences remain in place and are never renamed or replaced.
+    let mut quoted = original_answers;
+    let mut fenced = None;
+    for (event, range) in pulldown_cmark::Parser::new(&body).into_offset_iter() {
+        match event {
+            pulldown_cmark::Event::Start(pulldown_cmark::Tag::CodeBlock(_)) => {
+                fenced = Some(range.start);
+            }
+            pulldown_cmark::Event::End(pulldown_cmark::TagEnd::CodeBlock) => {
+                if let Some(start) = fenced.take() {
+                    let source = &body[start..range.end];
+                    if source
+                        .lines()
+                        .any(|line| line.starts_with('|') && separator(&table_cells(line)))
+                        && source
+                            .lines()
+                            .any(|line| line.starts_with('|') && UnicodeWidthStr::width(line) > 76)
+                    {
+                        quoted.push(source.trim_end().to_owned());
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
     let (body, mut literals) = mask_literals(&body);
     let body = mask_paths(&body, &mut literals);
     let body = Regex::new(r"(?i)(?:<br\s*/?>|&lt;br\s*/?&gt;)")
@@ -424,71 +388,12 @@ fn document_with_references(markdown: &str, include_identity_map: bool) -> Strin
     let body = HTML.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].replace('<', "&lt;").replace('>', "&gt;")
     });
-    let mut references = BTreeMap::<String, String>::new();
-    // Older PRDs used compact milestone/phase/task addresses. Expand them before
-    // the generic comparison label rule sees the phase's P prefix.
-    let body = Regex::new(r"(?m)^(#{2,6}) Phase M(\d+)\.(?:P|Comparison )(\d+)")
-        .expect("constant legacy phase pattern")
-        .replace_all(&body, "$1 Phase $3 of milestone $2");
-    let body = Regex::new(r"\bM(\d+)\.(?:P|Comparison )(\d+)(?:\.L(\d+))?\b")
-        .expect("constant legacy task pattern")
-        .replace_all(&body, |caps: &regex::Captures<'_>| {
-            caps.get(3).map_or_else(
-                || format!("phase {} of milestone {}", &caps[2], &caps[1]),
-                |task| {
-                    format!(
-                        "Task {} in phase {} of milestone {}",
-                        task.as_str(),
-                        &caps[2],
-                        &caps[1]
-                    )
-                },
-            )
-        });
-    let body = Regex::new(r"(?m)^(#{2,6}) M(\d+) —")
-        .expect("constant legacy milestone pattern")
-        .replace_all(&body, "$1 Milestone $2 —");
-    let body = OPAQUE.replace_all(&body, |caps: &regex::Captures<'_>| {
-        if caps[0].chars().all(|ch| ch.is_ascii_digit()) {
-            return caps[0].to_owned();
-        }
-        let number = references.len() + 1;
-        references
-            .entry(caps[0].to_owned())
-            .or_insert_with(|| format!("Reference {number}"))
-            .clone()
-    });
-    // Provenance references add nothing to an attributed heading. Retain their
-    // identities in Run details, while keeping the person and round in the body.
-    let body = Regex::new(r"(?m)^(#{1,6} [^\n]*?)(?: · (?:debate |work )?Reference \d+)([^\n]*)$")
-        .expect("constant provenance heading pattern")
-        .replace_all(&body, "$1$2");
-    let body = Regex::new(
-        r"(?m)^(#{1,6} (?:Probe|Decide|Tournament|Grill|Census|RANK|TUNE)) Reference \d+",
-    )
-    .expect("constant contest heading pattern")
-    .replace_all(&body, "$1");
-    let body = CODE.replace_all(&body, |caps: &regex::Captures<'_>| {
-        caps[0].to_lowercase().replace('_', " ")
-    });
-    // Compact references are named by the owning typed writer. A token's
-    // shape or presence in a Markdown heading does not establish its meaning.
-    // Program identifiers in generated advice remain copyable code rather than
-    // looking like leaked wire-field prose. Their bytes are never renamed.
-    let body = Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
-        .expect("constant identifier pattern")
-        .replace_all(&body, "`$0`");
     let body = restore_literals(&body, &literals);
     let mut output = narrow_tables(&body);
-    if !details.is_empty() || !references.is_empty() || !quoted.is_empty() {
+    if !details.is_empty() || !quoted.is_empty() {
         output.push_str("\n## Run details\n\n");
         output.push_str(narrow_tables(&escape_nonliteral_html(&details)).trim());
         output.push('\n');
-        if include_identity_map {
-            for (id, label) in references {
-                let _ = writeln!(output, "- {label}: `{id}`");
-            }
-        }
         let plain: Vec<_> = quoted
             .iter()
             .filter(|source| {
@@ -746,10 +651,12 @@ mod tests {
         let rendered = document(&format!(
             "# Result\n\nAUDIT_CANONICAL_QUESTION answered by AUDIT_VERDICT.\n\n{code}\n"
         ));
-        let (body, details) = rendered.split_once("\n## Run details\n").unwrap();
-        assert!(!CODE.is_match(body));
-        assert!(details.contains("AUDIT_CANONICAL_QUESTION answered by AUDIT_VERDICT."));
-        assert!(details.contains(code));
+        assert!(rendered.contains("AUDIT_CANONICAL_QUESTION answered by AUDIT_VERDICT."));
+        assert!(rendered.contains(code));
+        let authored = "> MAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000001 press Enter";
+        assert!(document(authored).contains(authored));
+        let prose = "MAX_RETRIES and M1.P2.L3 are authored literals.";
+        assert!(document(prose).contains(prose));
     }
 
     #[test]
@@ -935,6 +842,15 @@ mod run_thirteen_source_tests {
             "export/save round trip lost the exact source"
         );
         assert!(saved.contains("Narrow source rendering"));
+    }
+
+    #[test]
+    fn ascii_banner_is_not_a_source_table() {
+        let banner = format!("```text\n| {} |\n```\n", "_ ".repeat(60));
+        let rendered = document(&format!("# Result\n\nDone.\n\n{banner}"));
+        assert!(rendered.contains(&banner));
+        assert!(!rendered.contains("Narrow source rendering"));
+        assert!(!rendered.contains("Verbatim source"));
     }
 
     #[test]

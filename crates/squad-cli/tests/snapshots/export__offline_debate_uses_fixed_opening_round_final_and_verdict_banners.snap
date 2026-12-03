@@ -48,3 +48,21 @@ __     _______ ____  ____ ___ ____ _____
 ## Run details
 
 > Squad /export · complete transcript and evidence. For the shareable result, open Squad’s terminal UI and choose Save (/save).
+
+### Document metadata
+
+```json
+{
+  "label": "Debate",
+  "scope": "debate",
+  "topic": "debate",
+  "partial": true,
+  "members": [],
+  "judge": null,
+  "rounds": 3,
+  "cost_usd": null,
+  "date": null,
+  "session_id": null,
+  "contest_id": "01900000-0000-7000-8000-000000000001"
+}
+```

@@ -357,9 +357,10 @@ macro_rules! golden {
                 "generated session metadata must stay out of the document"
             );
             assert!(
-                saved
-                    .trim_end()
-                    .ends_with(&format!("Reference: `/export {} {}`", name, d.contest)),
+                saved.trim_end().ends_with(&format!(
+                    "Reference: `/export {} {}` (in the original room)",
+                    name, d.contest
+                )),
                 "{saved}"
             );
             d.room.shutdown().await.unwrap();
@@ -585,6 +586,7 @@ async fn every_mode_saves_with_one_member_unavailable() {
 /// One offline acceptance gate for every saved-document kind and both writers.
 #[tokio::test]
 async fn every_saved_document_is_standalone_and_matches_headless_output() {
+    let mut failures = Vec::new();
     for &(name, command, scenario, kind) in COMMANDS {
         let d = drive(command, scenario, kind).await;
         let (_, terminal) = save(&d, None).await;
@@ -604,25 +606,87 @@ async fn every_saved_document_is_standalone_and_matches_headless_output() {
             terminal, headless,
             "{name}: terminal and headless documents differ"
         );
+        let stale = squad_core::export::result::ResultMeta {
+            label: "Stale live title".into(),
+            topic: "Old event page".into(),
+            members: vec!["old-member".into()],
+            cost_usd: Some(999.0),
+            scope: name.into(),
+            contest_id: Some(d.contest.to_string()),
+            ..Default::default()
+        };
+        assert_eq!(
+            terminal,
+            squad_core::export::result::render(&d.full, kind, &stale),
+            "{name}: source metadata must survive a stale live page"
+        );
         let violations = readability::standalone_violations(&terminal);
-        assert!(violations.is_empty(), "{name}: {violations:?}\n{terminal}");
+        if !violations.is_empty() {
+            failures.push(format!("{name}: {violations:?}"));
+        }
         if let Ok(dir) = std::env::var("SAVE_DUMP") {
             std::fs::write(format!("{dir}/{name}.standalone.md"), &terminal).unwrap();
         }
+        if kind == ContestKind::Debate {
+            let output = d._root.path().join("room.md");
+            squad_cli::export::run(
+                &d._root.path().join("data"),
+                &squad_cli::args::Export {
+                    scope: ExportScope::Room,
+                    id: None,
+                    output: Some(output.clone()),
+                },
+                &mut Vec::new(),
+            )
+            .unwrap();
+            let room = std::fs::read_to_string(output).unwrap();
+            let violations = readability::standalone_violations(&room);
+            if !violations.is_empty() {
+                failures.push(format!("room: {violations:?}"));
+            }
+        }
         d.room.shutdown().await.unwrap();
     }
+    let reviewed = drive(
+        "@all $bass_ackwards_prd ACCEPT_PATCH status page",
+        "happy",
+        ContestKind::BassAckwardsPrd,
+    )
+    .await;
+    let (_, document) = save(&reviewed, None).await;
+    assert!(
+        document.contains("Changes after review") && document.contains("Last must-haves"),
+        "accepted review and must-have evidence must be exercised"
+    );
+    let violations = readability::standalone_violations(&document);
+    if !violations.is_empty() {
+        failures.push(format!("reviewed PRD: {violations:?}"));
+    }
+    reviewed.room.shutdown().await.unwrap();
     for (name, document) in chain::standalone_chain_documents().await {
         let violations = readability::standalone_violations(&document);
-        assert!(violations.is_empty(), "{name}: {violations:?}\n{document}");
+        if !violations.is_empty() {
+            failures.push(format!("{name}: {violations:?}"));
+        }
         if let Ok(dir) = std::env::var("SAVE_DUMP") {
             std::fs::write(format!("{dir}/{name}.standalone.md"), document).unwrap();
         }
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
 fn standalone_gate_checks_generated_structure_and_preserves_authored_literals() {
+    assert!(
+        readability::standalone_violations(
+            "# Answer\n\n```json\n{\"workId\":\"PROVIDER_ERROR\"}\n```\n"
+        )
+        .is_empty()
+    );
+    assert!(!readability::standalone_violations("# Result\n\nComplete.\n\n## Run details\n\n```json\n{\"workId\":\"PROVIDER_ERROR\"}\n```\n").is_empty());
+
     for pattern in [
+        "F1 (source reference `F1`)",
         "F19",
         "F22",
         "F26",

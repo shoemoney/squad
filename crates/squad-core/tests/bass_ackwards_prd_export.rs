@@ -263,7 +263,7 @@ fn final_task_references_counts_and_parallel_levels_are_readable_without_editing
     ] {
         assert!(body.contains(&literal), "lost {literal}: {body}");
     }
-    assert!(text.contains("Task 1 (source reference `N6`)"));
+    assert!(text.contains("### Source reference map\n") && text.contains("- Task 1\n"));
     assert!(
         text.contains(&d.overview),
         "exact supplied overview remains in evidence"
@@ -351,12 +351,14 @@ fn review_bare_local_alias_and_source_suffix_are_disclosed_as_ambiguous() {
     let text = render_review_document(&d);
     let body = text.split("## Appendix").next().unwrap();
     assert!(
-        body.contains("needs: N6 complete; Task 2 complete."),
+        body.contains(
+            "needs: Ambiguous task reference (Task 1 or Task 2) complete; Task 2 complete."
+        ),
         "{body}"
     );
     let legend = text
         .lines()
-        .find(|line| line.contains("(source reference `N6`)"))
+        .find(|line| line.starts_with("- Task 1, Task 2"))
         .unwrap();
     assert!(
         legend.contains("Task 1") && legend.contains("Task 2"),

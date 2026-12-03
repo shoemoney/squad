@@ -1529,17 +1529,20 @@ fn full_document(
     d: &BassAckwardsPrdDocument,
     checks: &BassAckwardsPrdChecks,
 ) -> Result<String> {
+    let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     let done = done(tx, setup.contest_id)?;
     let prose = |text: &str| {
         crate::export::bass_ackwards_prd::document_prose(
             setup,
             &done,
             d,
-            &crate::export::bass_ackwards_prd::review_prose(text),
+            &crate::export::bass_ackwards_prd::source_prose(
+                &crate::export::bass_ackwards_prd::review_prose(text),
+                &authors,
+            ),
         )
     };
     let mut out = crate::export::bass_ackwards_prd::render_document(setup, &done, d, checks);
-    let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     out.push_str("\n### Provenance\n\n");
     for m in &d.milestones {
         let names = m

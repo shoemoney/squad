@@ -26,7 +26,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
         }
         EnvelopePayload::TournamentSetup(s) => {
             super::banner(out, crate::banner::Banner::Tournament);
-            heading(out, &format!("Tournament {}", s.contest_id));
+            heading(out, "Tournament");
             paragraph(out, &s.prompt);
             paragraph(
                 out,

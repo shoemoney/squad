@@ -303,7 +303,7 @@ pub fn render(
     if setup.is_none() && state.is_none() {
         return Err(super::ExportError::ContestNotFound);
     }
-    let mut out = format!("# RANK {id}\n\n");
+    let mut out = String::from("# RANK\n\n");
     if let Some(s) = state {
         let _ = writeln!(out, "State: {}", squad_protocol::human::label(&s.state));
     }

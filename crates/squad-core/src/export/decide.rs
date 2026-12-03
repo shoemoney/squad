@@ -233,14 +233,17 @@ pub fn render(
     if !found {
         return Err(super::ExportError::ContestNotFound);
     }
-    let mut out = format!("# Decide {id}\n\n");
-    for e in &events {
-        if let EnvelopePayload::DecideState(s) = &e.content
-            && s.contest_id == id
-            && s.terminal_reason.is_some()
-        {
-            writeln!(out, "Status: {}\n", squad_protocol::human::label(&s.state)).expect("string");
-        }
+    let mut out = String::from("# Decide\n\n");
+    if let Some(state) = events.iter().rev().find_map(|event| match &event.content {
+        EnvelopePayload::DecideState(state) if state.contest_id == id => Some(state),
+        _ => None,
+    }) {
+        writeln!(
+            out,
+            "Status: {}\n",
+            squad_protocol::human::label(&state.state)
+        )
+        .expect("string");
     }
     let artifacts = events
         .iter()

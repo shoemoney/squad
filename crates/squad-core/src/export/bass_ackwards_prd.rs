@@ -288,11 +288,11 @@ pub fn render_document(
         retain_references(q);
     }
     if !used.is_empty() {
-        out.push_str("\n### Task source reference map\n\nReferences below name final tasks; source identifiers are retained for tracing. Ambiguous source references list candidate tasks; verify the owning source tree before using them as prerequisites.\n\n");
+        out.push_str("\n### Source reference map\n\nReferences below define the readable task and finding names used in this document. Ambiguous source references list candidate tasks; verify the owning source tree before using them as prerequisites.\n\n");
         for source in used {
             let _ = writeln!(
                 out,
-                "- {} (source reference `{source}`)",
+                "- {}",
                 task_names[&source]
                     .iter()
                     .cloned()
@@ -374,6 +374,20 @@ fn document_references(
         }
     }
     names
+}
+
+pub(crate) fn source_prose(text: &str, authors: &BTreeMap<String, String>) -> String {
+    super::readable::map_prose(text, |prose| {
+        regex::Regex::new(r"\bT[1-9][0-9]*\b")
+            .expect("source tree reference")
+            .replace_all(prose, |capture: &regex::Captures<'_>| {
+                authors.get(&capture[0]).map_or_else(
+                    || capture[0].to_owned(),
+                    |author| format!("the tree by @{author}"),
+                )
+            })
+            .into_owned()
+    })
 }
 
 pub(crate) fn document_prose(
@@ -461,13 +475,13 @@ fn task_prose(text: &str, names: &BTreeMap<String, std::collections::BTreeSet<St
         // Whole reference tokens only: URLs, paths, email addresses and code are
         // protected by map_prose. No document-wide identifier normalization.
         reference_pattern()
-            .replace_all(prose, |c: &regex::Captures<'_>| {
-                names
-                    .get(&c[0])
-                    .filter(|tasks| tasks.len() == 1)
-                    .and_then(|tasks| tasks.first())
-                    .cloned()
-                    .unwrap_or_else(|| c[0].to_owned())
+            .replace_all(prose, |c: &regex::Captures<'_>| match names.get(&c[0]) {
+                Some(tasks) if tasks.len() == 1 => tasks.first().cloned().unwrap_or_default(),
+                Some(tasks) if !tasks.is_empty() => format!(
+                    "Ambiguous task reference ({})",
+                    tasks.iter().cloned().collect::<Vec<_>>().join(" or ")
+                ),
+                _ => c[0].to_owned(),
             })
             .into_owned()
     })
@@ -601,7 +615,24 @@ pub fn readable_risks(material: &str) -> String {
                 "\n### Imported finding excerpt {}\n\nExact admitted excerpt; complete originals remain in the saved plan/finding ledger.\n",
                 index + 1
             );
-            super::readable::verbatim(&mut sources, &raw[..stream.byte_offset()]);
+            let detail = &finding["detail"];
+            let mut prose = Vec::new();
+            for key in ["title", "exploit", "text", "evidence", "mitigation"] {
+                if let Some(text) = detail[key].as_str().filter(|text| !text.is_empty()) {
+                    prose.push(text.to_owned());
+                }
+            }
+            if let Some(occurrences) = detail["occurrences"].as_array() {
+                for occurrence in occurrences {
+                    if let Some(text) = occurrence["evidence"].as_str() {
+                        prose.push(text.to_owned());
+                    }
+                }
+            }
+            if let Some(handling) = finding["handling"].as_str() {
+                prose.push(handling.to_owned());
+            }
+            super::readable::verbatim(&mut sources, &prose.join("\n\n"));
         }
         let detail = &finding["detail"];
         let title = detail["title"].as_str().unwrap_or("Retained risk");

@@ -2,9 +2,9 @@
 //!
 //! `/export` is the complete transcript and evidence. This module turns the same
 //! Markdown into a document someone else can read: a title, a one-paragraph
-//! result, the full deliverable, how it was produced, and an appendix where the
-//! IDs and provenance live. No raw JSON is emitted and no UUID appears before the
-//! appendix. A contest that did not finish is labelled PARTIAL at the top.
+//! result, the full deliverable and readable provenance. Generated identities
+//! appear only in the optional final Reference command; authored literal blocks
+//! remain intact. A contest that did not finish is labelled PARTIAL at the top.
 use serde_json::Value;
 /// Shared classification for rendering retained tournament entries.
 pub use squad_agents::agents::tournament::{
@@ -1229,7 +1229,7 @@ fn forecast(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     })
 }
 
-fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+fn decide(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     let h1 = doc.secs.first()?;
     let stop = doc
         .index("Committed proposals and tally inputs")
@@ -1249,12 +1249,14 @@ fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .to_owned();
     let label = winner;
     let mut body = clean(&h1.body.replace("DECIDE\n", ""));
-    if h1.body.lines().any(|line| {
-        matches!(
-            line.trim(),
-            "Status: failed" | "Status: stopped" | "Status: cancelled"
-        )
-    }) {
+    if meta.partial
+        && h1.body.lines().any(|line| {
+            matches!(
+                line.trim(),
+                "Status: failed" | "Status: stopped" | "Status: cancelled"
+            )
+        })
+    {
         body.insert_str(0, "Partial result: the accepted score matrix is saved below. The final judge explanation is missing.\n\n");
     }
     for s in doc.secs.get(1..stop)? {
@@ -2261,7 +2263,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let full = full
         .split_once(RECORD_HEADING)
         .map_or(full, |(_, record)| record);
-    let named = super::readable::resolve_titles(full);
+    let named = full.to_owned();
     let mut doc = parse(strip_saved_line(strip_note(&named)));
     if recovered_prd
         && !super::bass_ackwards_prd::has_input_coverage(&named)
@@ -2272,7 +2274,31 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             .body
             .push_str(super::bass_ackwards_prd::INPUT_COVERAGE_NOTICE);
     }
-    let mut display_meta = meta.clone();
+    // Export-owned facts come from the complete committed snapshot, including
+    // when the caller's live event page no longer contains earlier receipts.
+    let owned_meta = doc.index("Run details").and_then(|details| {
+        doc.secs[details + 1..]
+            .iter()
+            .rev()
+            .find(|section| section.title == "Document metadata")
+            .and_then(|section| {
+                section
+                    .body
+                    .trim()
+                    .strip_prefix("```json\n")
+                    .and_then(|body| body.strip_suffix("\n```"))
+            })
+            .and_then(|body| serde_json::from_str::<ResultMeta>(body).ok())
+            .filter(|owned| {
+                owned.scope == kind.as_str()
+                    && meta
+                        .contest_id
+                        .as_ref()
+                        .is_none_or(|id| owned.contest_id.as_ref() == Some(id))
+            })
+    });
+    let has_owned_meta = owned_meta.is_some();
+    let mut display_meta = owned_meta.unwrap_or_else(|| meta.clone());
     if kind == ContestKind::Debate && display_meta.judge.is_none() {
         display_meta.judge = doc.prefixed("Verdict ·").find_map(|section| {
             section
@@ -2282,6 +2308,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         });
     }
     if kind == ContestKind::Decide
+        && !has_owned_meta
         && doc.secs.iter().any(|s| {
             s.body.lines().any(|line| {
                 matches!(
@@ -2383,7 +2410,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     parts.body.insert_str(0, &participation);
     let rendered = if kind == ContestKind::BassAckwardsPrd
         && !meta.partial
-        && doc.index("Appendix").is_some()
+        && doc.index("Appendix").is_some_and(|index| index > 0)
     {
         let mut prd = String::new();
         let legacy = doc
@@ -2482,9 +2509,28 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
 fn finish_saved(markdown: &str, meta: &ResultMeta) -> String {
     let mut document = super::readable::saved_document(markdown);
     if let Some(id) = &meta.contest_id {
-        let _ = write!(document, "\nReference: `/export {} {id}`\n", meta.scope);
+        let _ = write!(
+            document,
+            "\nReference: `/export {} {id}` (in the original room)\n",
+            meta.scope
+        );
     }
     document
+}
+
+/// A room file is a readable conversation rather than a machine archive.
+pub(super) fn render_room(full: &str) -> String {
+    let mut doc = parse(strip_note(full));
+    if let Some(details) = doc.index("Run details") {
+        doc.secs.truncate(details);
+    }
+    let meta = ResultMeta {
+        label: "Room transcript".into(),
+        topic: "Accepted conversation".into(),
+        scope: "room".into(),
+        ..Default::default()
+    };
+    finish_saved(&compose(unrecognised(&doc, &meta), &meta), &meta)
 }
 
 /// Answers collected from the room before a pick or a final result existed.

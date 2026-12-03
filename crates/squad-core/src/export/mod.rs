@@ -151,6 +151,15 @@ pub fn export(
             readable::verbatim(&mut output, source);
         }
     }
+    if let (Some(kind), Some(id)) = (kind, id) {
+        let meta = document_metadata(&snapshot, kind, id)?;
+        use std::fmt::Write;
+        let _ = write!(
+            output,
+            "\n### Document metadata\n\n```json\n{}\n```\n",
+            serde_json::to_string_pretty(&meta).map_err(|_| ExportError::InvalidSnapshot)?
+        );
+    }
     Ok(output)
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
@@ -178,9 +187,18 @@ pub fn saved_document(
     }
     let full = export(&Frozen(snapshot.clone()), scope.clone(), id)?;
     let Some(kind) = scope_kind(&scope) else {
-        return Ok(full);
+        return Ok(result::render_room(&full));
     };
     let id = id.ok_or(ExportError::ContestIdRequired)?;
+    let meta = document_metadata(&snapshot, kind, id)?;
+    Ok(result::render(&full, kind, &meta))
+}
+
+fn document_metadata(
+    snapshot: &ExportSnapshot,
+    kind: ContestKind,
+    id: ContestId,
+) -> Result<result::ResultMeta, ExportError> {
     let key = match kind {
         ContestKind::Rank => "criterion",
         ContestKind::Forge | ContestKind::Debugging => "brief",
@@ -194,9 +212,29 @@ pub fn saved_document(
     };
     let mut topic = None;
     let mut partial = false;
+    let state_kind = format!("{}.state", kind.as_str());
     for event in &snapshot.events {
         if contest_id(&event.content) != Some(id) {
             continue;
+        }
+        if topic.is_none()
+            && let EnvelopePayload::UserMessage(message) = &event.content
+        {
+            topic = Some(
+                if let Some(source) = saved_followup_source(message.input.text.as_str()) {
+                    resolve_saved_followup(&source, |event_id| {
+                        snapshot
+                            .events
+                            .iter()
+                            .find(|event| event.base.id == event_id)
+                            .map(|event| event.content.clone())
+                    })
+                    .map(|content| content.question)
+                    .unwrap_or_else(|_| "Saved material".into())
+                } else {
+                    message.body.to_string()
+                },
+            );
         }
         let value = serde_json::to_value(event).map_err(|_| ExportError::InvalidSnapshot)?;
         let payload = &value["payload"];
@@ -217,28 +255,25 @@ pub fn saved_document(
                 .map(str::to_owned)
                 .or(topic);
         }
-        if value["kind"]
-            .as_str()
-            .is_some_and(|kind| kind.ends_with(".state"))
-        {
+        if value["kind"].as_str() == Some(state_kind.as_str()) {
             let state = payload["state"]
                 .as_str()
                 .or_else(|| payload["status"].as_str())
                 .unwrap_or_default()
                 .to_ascii_lowercase();
-            partial = ["fail", "stop", "cancel", "expire", "reject"]
-                .iter()
-                .any(|part| state.contains(part));
+            partial = !matches!(
+                state.as_str(),
+                "complete" | "completed" | "complete_with_open_items" | "unjudged"
+            );
         }
     }
-    let meta = result::metadata(
+    Ok(result::metadata(
         &snapshot.events,
         id,
         kind,
         topic.as_deref().unwrap_or_else(|| kind.as_str()),
         partial,
-    );
-    Ok(result::render(&full, kind, &meta))
+    ))
 }
 
 fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
@@ -283,6 +318,7 @@ fn check_scope(scope: &ExportScope, id: Option<ContestId>) -> Result<(), ExportE
 
 /// Render only accepted human-visible fields. Input order is canonicalized by cursor.
 fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
+    use unicode_segmentation::UnicodeSegmentation;
     let first = text
         .lines()
         .find(|line| !line.trim().is_empty())
@@ -291,10 +327,26 @@ fn public_probe_label(text: &str, kind: &str, number: usize) -> String {
     if first.is_empty() {
         return format!("{kind} {number}");
     }
-    if text.lines().count() == 1 {
+    if first.graphemes(true).count() <= 64 && text.lines().count() == 1 {
         return first;
     }
-    format!("{kind} {number}: {first}")
+    let mut excerpt = String::new();
+    for word in first.split_whitespace() {
+        let next = if excerpt.is_empty() {
+            word.to_owned()
+        } else {
+            format!("{excerpt} {word}")
+        };
+        if next.graphemes(true).count() > 64 {
+            break;
+        }
+        excerpt = next;
+    }
+    if excerpt.is_empty() {
+        format!("{kind} {number}")
+    } else {
+        format!("{kind} {number}: {excerpt} …")
+    }
 }
 
 fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> Option<String> {
@@ -781,16 +833,9 @@ fn render_public(
         }
         match &e.content {
             EnvelopePayload::UserMessage(s) => {
-                heading(
-                    &mut out,
-                    &format!("{} · {}", e.base.sender, s.input.message_id),
-                );
+                heading(&mut out, &e.base.sender.to_string());
                 for q in &s.resolved_quotes {
-                    block(
-                        &mut out,
-                        &format!("Quote from {} · {}", q.author, q.event_id),
-                        &q.text,
-                    );
+                    block(&mut out, &format!("Quote from {}", q.author), &q.text);
                 }
                 paragraph(&mut out, &s.body);
             }
@@ -798,9 +843,8 @@ fn render_public(
                 heading(
                     &mut out,
                     &format!(
-                        "{} · {}{}",
+                        "{}{}",
                         e.base.sender,
-                        s.completed.generation.message_id,
                         if superseded.contains(&s.completed.generation.message_id) {
                             " · superseded"
                         } else {
@@ -811,7 +855,7 @@ fn render_public(
                 paragraph(&mut out, &s.content);
             }
             EnvelopePayload::DebateSetup(s) => {
-                heading(&mut out, &format!("Debate {}", s.debate_id));
+                heading(&mut out, "Debate");
                 block(&mut out, "Topic", &s.topic_text);
                 paragraph(&mut out, &format!("Judge: {}", s.judge_model));
                 for solution in &s.solutions {
@@ -843,20 +887,13 @@ fn render_public(
                 if s.state.is_terminal() {
                     block(
                         &mut out,
-                        &format!(
-                            "Debate {} · {}",
-                            s.debate_id,
-                            squad_protocol::human::label(&s.state)
-                        ),
+                        &format!("Debate · {}", squad_protocol::human::label(&s.state)),
                         s.terminal_reason.as_deref().unwrap_or(""),
                     );
                 }
             }
             EnvelopePayload::DebateTurn(s) => {
-                heading(
-                    &mut out,
-                    &format!("{} · debate {} · round {}", s.speaker, s.debate_id, s.round),
-                );
+                heading(&mut out, &format!("{} · round {}", s.speaker, s.round));
                 match &s.outcome {
                     DebateTurnOutcome::Completed { content, .. } => paragraph(&mut out, content),
                     DebateTurnOutcome::Forfeit { reason_code, text } => paragraph(
@@ -869,10 +906,7 @@ fn render_public(
                 }
             }
             EnvelopePayload::DebateRoundScore(s) => {
-                heading(
-                    &mut out,
-                    &format!("Debate {} · round {} score", s.debate_id, s.round),
-                );
+                heading(&mut out, &format!("Debate · round {} score", s.round));
                 if let Some(scores) = &s.scores {
                     for (nick, score) in scores {
                         paragraph(
@@ -889,13 +923,7 @@ fn render_public(
             }
             EnvelopePayload::Verdict(s) => {
                 let v = &s.verdict;
-                heading(
-                    &mut out,
-                    &format!(
-                        "Verdict · debate {} · judge {}",
-                        s.debate_id, s.completed.model
-                    ),
-                );
+                heading(&mut out, &format!("Verdict · judge {}", s.completed.model));
                 paragraph(&mut out, &format!("Winner: {}", v.verdict.winner));
                 // These are committed public adjudication reasons, not provider reasoning traces.
                 block(&mut out, "Decision", &v.verdict.reasoning);
@@ -979,7 +1007,7 @@ fn render_public(
             ),
             EnvelopePayload::ContestCollecting(s) => block(
                 &mut out,
-                &format!("{} {} · question", s.kind.as_str(), s.contest_id),
+                &format!("{} · question", s.kind.as_str()),
                 &s.question,
             ),
             EnvelopePayload::ContestPickRequested(s) => paragraph(
@@ -1051,7 +1079,11 @@ fn render_public(
                 }
                 heading(
                     &mut out,
-                    &format!("{} {} · {}", s.kind.as_str(), s.contest_id, s.status),
+                    &format!(
+                        "{} · {}",
+                        s.kind.as_str(),
+                        squad_protocol::human::label(&s.status)
+                    ),
                 );
                 if let Some(reason) = &s.terminal_reason {
                     paragraph(&mut out, reason.as_str());
@@ -1064,10 +1096,7 @@ fn render_public(
             }
             EnvelopePayload::GrillSetup(v) => {
                 banner(&mut out, Banner::Grill);
-                heading(
-                    &mut out,
-                    &format!("Grill {} · leader @{}", v.contest_id, v.leader),
-                );
+                heading(&mut out, &format!("Grill · leader @{}", v.leader));
                 paragraph(
                     &mut out,
                     &format!(

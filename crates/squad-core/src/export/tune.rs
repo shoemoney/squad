@@ -259,7 +259,7 @@ pub fn render(
             .filter(|e| matches!(&e.content,EnvelopePayload::ContestArtifact(a)if a.contest_id==id))
             .collect();
         return Ok(format!(
-            "# TUNE {id}\n\nIn progress or stopped; no final prompt is available.\n\n## Reusable suite and full archive\n\n```json\n{}\n```\n",
+            "# TUNE\n\nIn progress or stopped; no final prompt is available.\n\n## Reusable suite and full archive\n\n```json\n{}\n```\n",
             serde_json::to_string_pretty(&events)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?
         ));

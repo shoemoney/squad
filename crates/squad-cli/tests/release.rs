@@ -996,6 +996,7 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             "{scope}: {}",
             text(&output)
         );
+        let committed_dir = session_dir(root.path());
         let _guard = lock(root.path());
         let exported = squad(root.path())
             .args(["export", scope, &id, "--data-dir", "data"])
@@ -1038,20 +1039,39 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
         assert!(
             saved.starts_with("# ")
                 && saved.contains("## Run details")
-                && saved.contains(
-                    "For the shareable result, open Squad’s terminal UI and choose Save (/save)."
-                ),
+                && !saved.contains("open Squad’s terminal UI")
+                && !saved.contains("choose Save (/save)")
+                && saved.trim_end().ends_with(&format!(
+                    "Reference: `/export {scope} {id}` (in the original room)"
+                )),
             "{scope}: {saved}"
         );
-        // Full audit content remains exact in saved files and machine output.
+        // File and machine outputs each retain their exact owning projection.
+        let scope_value: ExportScope = serde_json::from_value(serde_json::json!(scope)).unwrap();
+        let source = squad_core::export::StoreExportSource::new(committed_dir.join("squad.db"));
+        assert_eq!(
+            saved,
+            squad_core::export::saved_document(
+                &source,
+                scope_value.clone(),
+                Some(id.parse().unwrap())
+            )
+            .unwrap(),
+            "{scope}"
+        );
         let machine = squad(root.path())
             .args(["export", scope, &id, "--json", "--data-dir", "data"])
             .output_when_ready()
             .unwrap();
         assert!(machine.status.success(), "{scope}: {machine:?}");
         let record: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
-        assert_eq!(record["text"].as_str().unwrap(), saved, "{scope}");
-        assert_eq!(saved.split("\n\n").nth(1).unwrap(), summary, "{scope}");
+        let archive = record["text"].as_str().unwrap();
+        assert_eq!(
+            archive,
+            squad_core::export::export(&source, scope_value, Some(id.parse().unwrap())).unwrap(),
+            "{scope}"
+        );
+        assert_eq!(archive.split("\n\n").nth(1).unwrap(), summary, "{scope}");
         // Human presentation retains the public summary without protocol data.
         assert!(
             !document

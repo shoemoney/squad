@@ -4,7 +4,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
     match payload {
         EnvelopePayload::ProbeSetup(s) => {
             banner(out, Banner::Probe);
-            heading(out, &format!("Probe {}", s.contest_id));
+            heading(out, "Probe");
             block(out, "Diagnostic brief", s.brief.observation.as_str());
             block(out, "Ruled out", &s.brief.ruled_out);
             block(out, "Inspectable resources", s.brief.inspectable.as_str());

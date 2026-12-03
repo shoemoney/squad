@@ -79,8 +79,8 @@ pub fn report_text(r: &ForecastReport) -> String {
         for member in &r.members {
             let _ = writeln!(
                 out,
-                "- @{} (initial forecast {}%; source reference `{}`).",
-                member.member, member.first.probability_pct, member.label
+                "- @{} (initial forecast {}%).",
+                member.member, member.first.probability_pct
             );
         }
         let recorded = r
@@ -97,7 +97,7 @@ pub fn report_text(r: &ForecastReport) -> String {
             if !recorded.contains(label.as_str()) {
                 let _ = writeln!(
                     out,
-                    "- Unattributed forecast (source reference `{label}`): original source assignment was not retained; do not infer its author."
+                    "- Unattributed forecast: original source assignment was not retained; do not infer its author."
                 );
             }
         }

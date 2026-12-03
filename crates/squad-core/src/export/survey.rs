@@ -28,12 +28,7 @@ fn render_named(payload: &EnvelopePayload, claims: &[SurveyClaim]) -> Option<Str
             )
             .ok()?;
             for a in &s.answers {
-                writeln!(
-                    out,
-                    "### Source @{} · {}\n\n{}\n",
-                    a.nick, a.message_id, a.text
-                )
-                .ok()?;
+                writeln!(out, "### Source @{}\n\n{}\n", a.nick, a.text).ok()?;
             }
         }
         EnvelopePayload::SurveyState(s) => {

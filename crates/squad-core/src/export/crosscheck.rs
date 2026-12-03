@@ -7,8 +7,8 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
         EnvelopePayload::CrosscheckSetup(s) => {
             let _ = writeln!(
                 out,
-                "## CROSSCHECK · {}\n\nPlan version {}\n\n{}\n",
-                s.contest_id, s.plan_version, s.plan
+                "## CROSSCHECK\n\nPlan version {}\n\n{}\n",
+                s.plan_version, s.plan
             );
             if let Some(goal) = &s.goal {
                 let _ = writeln!(out, "Goal: {}\n", goal.goal);
@@ -50,7 +50,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             );
             for i in &s.response.items {
                 let display = legacy_case(i.item.as_str()).unwrap_or_else(|| i.item.to_string());
-                let _ = writeln!(out, "- {}: {} — {}", i.local_id, display, i.rationale);
+                let _ = writeln!(out, "- {} — {}", display, i.rationale);
             }
             preserve_case_labels(
                 &mut out,
@@ -73,15 +73,10 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             for item in &g.items {
                 let _ = writeln!(
                     out,
-                    "- Normalized {} · {}: {} · sources {}",
-                    item.id,
+                    "- Normalized {}: {} · {} sources",
                     squad_protocol::human::label(&item.lens),
                     legacy_case(item.item.as_str()).unwrap_or_else(|| item.item.to_string()),
-                    item.source_item_ids
-                        .iter()
-                        .map(|s| s.local_id.as_str())
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    item.source_item_ids.len()
                 );
             }
             preserve_case_labels(
@@ -95,9 +90,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             for c in &g.cells {
                 let _ = writeln!(
                     out,
-                    "- {} · {} · {} · reviewer {} · contributors {}",
-                    c.cell_id,
-                    c.key,
+                    "- {} · reviewer {} · contributors {}",
                     case_labels(&c.items),
                     c.reviewer
                         .as_ref()
@@ -107,13 +100,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
                 );
             }
             for c in &g.omitted {
-                let _ = writeln!(
-                    out,
-                    "- Cap omission {} · {} · {}",
-                    c.cell_id,
-                    c.key,
-                    case_labels(&c.items)
-                );
+                let _ = writeln!(out, "- Cap omission {}", case_labels(&c.items));
             }
         }
         EnvelopePayload::CrosscheckReview(r) => {
@@ -132,8 +119,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             for f in &a.response.audits {
                 let _ = writeln!(
                     out,
-                    "- {} · {}: {} · citation {}",
-                    f.cell_id,
+                    "- {}: {} · citation {}",
                     squad_protocol::human::label(&f.verdict),
                     f.reason,
                     f.citation.as_ref().map_or_else(
@@ -157,8 +143,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             for a in &r.ruling.additions {
                 let _ = writeln!(
                     out,
-                    "- Addition {} · {}: {}",
-                    a.audit_work_id,
+                    "- Addition {}: {}",
                     squad_protocol::human::label(&a.decision),
                     a.reason
                 );
@@ -170,12 +155,11 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
         EnvelopePayload::CrosscheckAcceptance(a) => {
             let _ = writeln!(
                 out,
-                "### Explicit human risk acceptance\n\nPlan {} v{}, grid v{} · cells {} · residuals {}\n\n{}\n",
-                a.plan_id,
+                "### Explicit human risk acceptance\n\nPlan v{}, grid v{} · {} cells · {} residual risks\n\n{}\n",
                 a.plan_version,
                 a.grid_version,
-                squad_protocol::human::list_label(&a.cell_ids),
-                squad_protocol::human::list_label(&a.residual_risk_ids),
+                a.cell_ids.len(),
+                a.residual_risk_ids.len(),
                 a.reason
             );
         }
@@ -184,11 +168,10 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             for c in &r.ledger {
                 let _ = writeln!(
                     out,
-                    "- {} · {} · acceptance {}",
-                    c.cell.cell_id,
+                    "- {} · acceptance {}",
                     case_labels(&c.cell.items),
                     c.acceptance_event_id
-                        .map_or_else(|| "none".to_string(), |id| id.to_string())
+                        .map_or("none", |_| "explicitly recorded")
                 );
                 if let Some(review) = c.ruling.as_ref().or(c.review.as_ref()) {
                     cell(&mut out, review);
@@ -200,8 +183,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
             for risk in &r.residual_risks {
                 let _ = writeln!(
                     out,
-                    "- Residual {}: {} · fix {}",
-                    risk.id,
+                    "- Residual risk: {} · fix {}",
                     risk.case,
                     if risk.case == risk.proposed_fix {
                         crate::orchestrator::crosscheck::MISSING_REMEDIATION
@@ -244,8 +226,7 @@ pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
 fn cell(out: &mut String, c: &CrosscheckCellReview) {
     let _ = writeln!(
         out,
-        "- {} · {}: {}",
-        c.cell_id,
+        "- {}: {}",
         squad_protocol::human::label(&c.status),
         c.reason
     );
@@ -284,11 +265,7 @@ pub(super) fn partial(a: &ContestArtifact, actor: &Actor) -> Option<String> {
             let response: CrosscheckInventoryResponse = validation::decode(&a.data).ok()?;
             let mut out = format!("### Partial inventory · {member}\n\n");
             for item in response.items {
-                let _ = writeln!(
-                    out,
-                    "- {}: {} — {}",
-                    item.local_id, item.item, item.rationale
-                );
+                let _ = writeln!(out, "- {} — {}", item.item, item.rationale);
             }
             Some(out)
         }

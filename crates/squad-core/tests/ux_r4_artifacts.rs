@@ -24,7 +24,9 @@ fn appendix_export_targets_this_contest_even_after_another_run() {
     ] {
         let saved = result::render("# Report\n\nAccepted evidence\n", kind, &meta(scope));
         assert!(
-            saved.contains(&format!("run `/export {scope} {ID}`")),
+            saved.trim_end().ends_with(&format!(
+                "Reference: `/export {scope} {ID}` (in the original room)"
+            )),
             "{saved}"
         );
         assert!(

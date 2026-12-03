@@ -221,8 +221,27 @@ pub async fn standalone_chain_documents() -> Vec<(String, String)> {
         let job =
             squad_tui::save::plan(&session, None, None, EventId::new(), f._root.path().into())
                 .unwrap();
+        let scope = squad_tui::actions::scope_for(job.kind.unwrap());
+        let contest = job.meta.contest_id.as_ref().unwrap().parse().unwrap();
         let saved = squad_tui::save::save_artifact(&f.room, job).await.unwrap();
-        (name.into(), std::fs::read_to_string(saved.path).unwrap())
+        let body = std::fs::read_to_string(saved.path).unwrap();
+        let headless = f._root.path().join(format!("{name}-headless.md"));
+        squad_cli::export::run(
+            &f._root.path().join("data"),
+            &squad_cli::args::Export {
+                scope,
+                id: Some(contest),
+                output: Some(headless.clone()),
+            },
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert_eq!(
+            body,
+            std::fs::read_to_string(headless).unwrap(),
+            "{name}: terminal and headless chain documents differ"
+        );
+        (name.into(), body)
     }
     let f = Fixture::open("attack-degraded").await;
     f.command(

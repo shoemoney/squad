@@ -597,7 +597,10 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
     let lookup = job.clone();
     let existing = tokio::task::spawn_blocking(move || {
         let contest = lookup.meta.contest_id.as_ref()?;
-        let marker = format!("Reference: `/export {} {contest}`", lookup.meta.scope);
+        let marker = format!(
+            "Reference: `/export {} {contest}` (in the original room)",
+            lookup.meta.scope
+        );
         let prefix = slug(&lookup.prompt);
         let suffix = match lookup.kind {
             Some(ContestKind::BlowItUp) => Some("-blown-up"),
