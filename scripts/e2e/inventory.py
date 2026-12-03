@@ -77,7 +77,9 @@ def derive():
                 name = match[1]
                 if name.endswith('_'):
                     name += '<NICK>'
-                envs.setdefault(name, (relative, match[0]))
+                config_source = 'crates/squad-protocol/src/config.rs'
+                if name not in envs or (relative == config_source and envs[name][0] != config_source):
+                    envs[name] = (relative, match[0])
     for row in rows:
         if row['id'].startswith('setting.'):
             envs['SQUAD_' + row['id'][8:]] = ('crates/squad-protocol/src/config.rs', 'format!("SQUAD_{}"')
