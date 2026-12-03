@@ -13,6 +13,7 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument('phase', choices=['discovery', 'verification'])
 parser.add_argument('--only', help='comma-separated run numbers for independent scheduling')
+parser.add_argument('--external-stress', action='store_true', help='coordinator owns one shared CPU/disk load')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 tools = Path.home() / 'squad-targets/flakes-tools'
@@ -32,6 +33,8 @@ if args.phase == 'verification':
 for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     if args.only and number not in {int(value) for value in args.only.split(',')}:
         continue
+    if args.external_stress:
+        stress = True
     name = f'{args.phase}-{number:02}'
     if (results / f'{name}.meta.json').exists():
         raise SystemExit(f'refusing to overwrite {name}')
@@ -63,7 +66,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     start = time.time()
     print(f'START {name} threads={threads} TZ={env["TZ"]} stress={stress} slow={slow} midnight={midnight}', flush=True)
     try:
-        if stress:
+        if stress and not args.external_stress:
             for _ in range(8):
                 loads.append(subprocess.Popen(['yes'], stdout=subprocess.DEVNULL))
             for i in range(2):
@@ -79,7 +82,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
                 load.terminate()
         for load in loads:
             load.wait()
-    meta = dict(name=name, threads=threads, timezone=env['TZ'], stress=stress,
+    meta = dict(name=name, threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
                 slow_sync_ms=2 if slow else 0, midnight=midnight, temp_filesystem='disk' if slow else 'tmpfs',
                 started_epoch=start, duration_s=round(time.time()-start, 3), exit_code=code,
                 head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(), command=command)
