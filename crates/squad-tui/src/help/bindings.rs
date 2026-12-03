@@ -43,6 +43,7 @@ pub enum Action {
     LineEnd,
     MenuChoice,
     Setup,
+    ResultDetails,
 }
 pub struct Binding {
     pub context: Option<HelpContext>,
@@ -517,6 +518,14 @@ pub const BINDINGS: &[Binding] = &[
     },
     Binding {
         context: Some(HelpContext::ResultReader),
+        key: "d",
+        code: KeyCode::Char('d'),
+        modifiers: M::NONE,
+        action: Action::ResultDetails,
+        description: "Toggle technical run details / return to result",
+    },
+    Binding {
+        context: Some(HelpContext::ResultReader),
         key: "Home",
         code: KeyCode::Home,
         modifiers: M::NONE,
@@ -765,3 +774,5 @@ pub fn guided_prompt_hint(text_entry: bool) -> String {
         key(Action::Guidance)
     )
 }
+
+pub const RESULT_DETAILS: KeyCode = code(Action::ResultDetails);

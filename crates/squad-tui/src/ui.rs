@@ -1207,28 +1207,33 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                     .as_ref()
                     .is_none_or(|(raw, _)| raw != &saved.markdown)
                 {
-                    app.now_what.reader_source = Some((
-                        saved.markdown.clone(),
-                        squad_protocol::human::deduplicate_finding_descriptions(
-                            &crate::markdown::without_comments(&saved.markdown),
-                        ),
-                    ));
+                    let human = squad_protocol::human::deduplicate_finding_descriptions(
+                        &crate::markdown::without_comments(&saved.markdown),
+                    );
+                    let (body, details) = crate::markdown::split_run_details(&human);
+                    app.now_what.reader_source = Some((saved.markdown.clone(), body));
+                    app.now_what.reader_details = details;
                 }
+                let source = if app.now_what.reading_details {
+                    app.now_what.reader_details.as_deref().unwrap_or("")
+                } else {
+                    &app.now_what
+                        .reader_source
+                        .as_ref()
+                        .expect("prepared reader source")
+                        .1
+                };
                 let reader = app
                     .now_what
                     .reader_markdown
                     .get_or_insert_with(crate::markdown::MarkdownRenderer::new);
                 reader.update(
                     "saved-result",
-                    &app.now_what
-                        .reader_source
-                        .as_ref()
-                        .expect("prepared reader source")
-                        .1,
+                    source,
                     true,
                     usize::from(area.width.min(94)),
                 );
-                let height = usize::from(area.height.saturating_sub(2));
+                let height = usize::from(area.height.saturating_sub(3));
                 app.now_what.reader_height = height;
                 let start = crate::markdown::reader_top(
                     app.now_what.read_scroll,
@@ -1242,7 +1247,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                         area.x + area.width.saturating_sub(94) / 2,
                         area.y + 1,
                         area.width.min(94),
-                        area.height.saturating_sub(2),
+                        area.height.saturating_sub(3),
                     ),
                     frame.buffer_mut(),
                     &theme.palette,
@@ -1262,8 +1267,37 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 } else {
                     format!("{}%", end * 100 / total)
                 };
+                let view = if app.now_what.reading_details {
+                    "Technical details"
+                } else {
+                    "Result"
+                };
+                Paragraph::new(format!("{view} · {position}"))
+                    .style(theme.body())
+                    .render(
+                        Rect::new(area.x, area.bottom().saturating_sub(2), area.width, 1),
+                        frame.buffer_mut(),
+                    );
+                let toggle = if app.now_what.reader_details.is_some() {
+                    format!(
+                        " · {}: {}",
+                        crate::help::bindings::key(crate::help::bindings::Action::ResultDetails),
+                        if app.now_what.reading_details {
+                            "result"
+                        } else {
+                            "technical details"
+                        }
+                    )
+                } else {
+                    String::new()
+                };
+                let back = if app.now_what.reading_details {
+                    "result"
+                } else {
+                    "menu"
+                };
                 Paragraph::new(format!(
-                    "{position} · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1"
+                    "PgUp/Dn Home/End{toggle} · Esc: {back} · Enter/q: room · F1"
                 ))
                 .style(theme.body())
                 .render(

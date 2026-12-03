@@ -242,8 +242,9 @@ pub static AdmissionWaiting: HelpTopic = HelpTopic {
 pub static ResultReader: HelpTopic = HelpTopic {
     id: "read-result",
     title: "Read the result",
-    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Esc or v returns to the same options. q leaves the result for the start menu or room. Ctrl+C exits Squad.",
+    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Technical run details are hidden initially; use the details toggle to read identifiers, provenance and export commands. Toggle back to restore your result position. Esc from details returns to the result; Esc or v from the result returns to the same options. q leaves the result for the start menu or room. Ctrl+C exits Squad.",
     keys: &[
+        crate::help::bindings::hint(crate::help::bindings::Action::ResultDetails),
         ("Up", "Read earlier lines"),
         ("Down", "Read later lines"),
         ("PgUp", "Read the previous page"),
@@ -258,6 +259,7 @@ pub static ResultReader: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
+        "The saved file and exports retain the complete result and technical details. The details toggle only changes this reader and never starts provider work.",
         "If no readable result is retained, return with Esc and inspect its failure or save/export options. Reading and opening help never starts another contest.",
     ],
     see_also: &[HelpContext::ResultMenu, HelpContext::Reports],

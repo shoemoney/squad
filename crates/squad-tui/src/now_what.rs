@@ -116,6 +116,10 @@ pub struct NowWhat {
     pub reading: bool,
     pub read_scroll: usize,
     pub reader_height: usize,
+    pub reading_details: bool,
+    pub result_scroll: usize,
+    pub details_scroll: usize,
+    pub reader_details: Option<String>,
     pub reader_markdown: Option<crate::markdown::MarkdownRenderer>,
     /// Original bytes and their human projection; rebuilt only when the saved file changes.
     pub reader_source: Option<(String, String)>,
@@ -1625,6 +1629,22 @@ impl App {
             return false;
         }
         if self.now_what.reading {
+            if (key.code == crate::help::bindings::RESULT_DETAILS
+                && key.modifiers.is_empty()
+                && self.now_what.reader_details.is_some())
+                || (key.code == KeyCode::Esc && self.now_what.reading_details)
+            {
+                if self.now_what.reading_details {
+                    self.now_what.details_scroll = self.now_what.read_scroll;
+                    self.now_what.read_scroll = self.now_what.result_scroll;
+                } else {
+                    self.now_what.result_scroll = self.now_what.read_scroll;
+                    self.now_what.read_scroll = self.now_what.details_scroll;
+                }
+                self.now_what.reading_details = !self.now_what.reading_details;
+                self.dirty = true;
+                return true;
+            }
             let height = self.now_what.reader_height.max(1);
             let rows = self
                 .now_what
@@ -1711,6 +1731,9 @@ impl App {
         }
         if action == Action::Read {
             self.now_what.reading = true;
+            self.now_what.reading_details = false;
+            self.now_what.result_scroll = 0;
+            self.now_what.details_scroll = 0;
             self.now_what.read_scroll = 0;
             self.dirty = true;
             return;

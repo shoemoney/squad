@@ -1270,6 +1270,45 @@ pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
     }
 }
 
+/// Separate the generated provenance section using Markdown structure, so a
+/// literal heading inside a code block remains part of the readable result.
+/// The saved source is never changed; these are presentation-only projections.
+pub fn split_run_details(text: &str) -> (String, Option<String>) {
+    let mut heading = None;
+    let mut section = None;
+    for (event, range) in Parser::new_ext(text, Options::all()).into_offset_iter() {
+        match event {
+            Event::Start(Tag::Heading { level, .. }) => {
+                if let Some((start, section_level)) = section
+                    && level <= section_level
+                {
+                    let body = format!("{}{}", &text[..start], &text[range.start..]);
+                    return (body, Some(text[start..range.start].to_owned()));
+                }
+                heading = Some((range.start, level, String::new()));
+            }
+            Event::Text(value) | Event::Code(value) => {
+                if let Some((_, _, title)) = &mut heading {
+                    title.push_str(&value);
+                }
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                if let Some((start, level, title)) = heading.take()
+                    && section.is_none()
+                    && title.trim() == "Run details"
+                {
+                    section = Some((start, level));
+                }
+            }
+            _ => {}
+        }
+    }
+    match section {
+        Some((start, _)) => (text[..start].to_owned(), Some(text[start..].to_owned())),
+        None => (text.to_owned(), None),
+    }
+}
+
 /// HTML comments are metadata, including in older saved artifacts.
 pub fn without_comments(text: &str) -> String {
     let mut out = String::new();

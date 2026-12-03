@@ -2702,3 +2702,162 @@ fn r10_participation_counts_distinct_members_from_reader_details() {
     );
     assert!(caveat.contains("2 with failed replies"), "{caveat}");
 }
+
+fn provenance_reader_frame(app: &mut App) -> String {
+    let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    term.draw(|frame| squad_tui::ui::render(app, frame, std::time::Duration::ZERO))
+        .unwrap();
+    term.backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect()
+}
+
+#[test]
+fn saved_reader_end_hides_provenance_until_explicit_details_without_changing_export() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tune, LifecycleStatus::Complete);
+    let source = "# Queue recommendation\n\nUse a bounded queue.\n\n## Supporting evidence\n\nThe capacity remains bounded.\n\n## Run details\n\n### How this was produced\n\n- Contest ID: `01234567-89ab-4cde-8123-456789abcdef`\n- Complete transcript and evidence: `/export tune 01234567-89ab-4cde-8123-456789abcdef`\n";
+    result.saved.as_mut().unwrap().markdown = source.into();
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Char('v')), std::time::Duration::ZERO);
+    provenance_reader_frame(&mut app);
+    app.handle(key(KeyCode::End), std::time::Duration::ZERO);
+    let frame = provenance_reader_frame(&mut app);
+    assert!(frame.contains("End of document"));
+    assert!(frame.contains("Use a bounded queue."));
+    assert!(frame.contains("The capacity remains bounded."));
+    assert!(frame.contains("d: technical details"));
+    assert!(!frame.contains("Run details"));
+    assert!(!frame.contains("01234567-89ab"));
+    assert!(!frame.contains("/export"));
+
+    app.handle(
+        key(squad_tui::help::bindings::RESULT_DETAILS),
+        std::time::Duration::ZERO,
+    );
+    let frame = provenance_reader_frame(&mut app);
+    assert!(app.now_what.reading_details);
+    assert!(frame.contains("Technical details"));
+    assert!(frame.contains("01234567-89ab-4cde-8123-456789abcdef"));
+    assert!(frame.contains("/export tune"));
+    assert!(frame.contains("Esc: result"));
+    let retained = &app
+        .now_what
+        .result
+        .as_ref()
+        .unwrap()
+        .saved
+        .as_ref()
+        .unwrap()
+        .markdown;
+    assert_eq!(retained, source);
+    let mut exported = Vec::new();
+    squad_tui::actions::save_export(&mut exported, retained).unwrap();
+    assert_eq!(exported, source.as_bytes());
+    assert!(app.pending.is_none());
+    assert!(app.now_what.pending_request.is_none());
+}
+
+#[test]
+fn technical_details_restore_result_scroll_help_origin_and_menu_selection() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tune, LifecycleStatus::Complete);
+    result.saved.as_mut().unwrap().markdown = format!(
+        "{}\n## Run details\n\n{}",
+        (0..80)
+            .map(|n| format!("Result line {n}\n\n"))
+            .collect::<String>(),
+        (0..70)
+            .map(|n| format!("Provenance line {n}\n\n"))
+            .collect::<String>()
+    );
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Char('v')), std::time::Duration::ZERO);
+    let selected = app.now_what.menu.as_ref().unwrap().selected;
+    provenance_reader_frame(&mut app);
+    app.handle(key(KeyCode::PageDown), std::time::Duration::ZERO);
+    let result_frame = provenance_reader_frame(&mut app);
+    let result_scroll = app.now_what.read_scroll;
+    assert!(result_scroll > 0);
+    app.handle(
+        key(squad_tui::help::bindings::RESULT_DETAILS),
+        std::time::Duration::ZERO,
+    );
+    provenance_reader_frame(&mut app);
+    app.handle(key(KeyCode::PageDown), std::time::Duration::ZERO);
+    provenance_reader_frame(&mut app);
+    let details_scroll = app.now_what.read_scroll;
+    assert!(details_scroll > 0);
+    app.handle(key(KeyCode::F(1)), std::time::Duration::ZERO);
+    assert_eq!(
+        app.help.as_ref().unwrap().opened_from(),
+        squad_tui::help::HelpContext::ResultReader
+    );
+    // A reader action cannot pass through help or start work.
+    app.handle(
+        key(squad_tui::help::bindings::RESULT_DETAILS),
+        std::time::Duration::ZERO,
+    );
+    assert!(app.now_what.reading_details);
+    assert_eq!(app.now_what.read_scroll, details_scroll);
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    assert!(app.help.is_none());
+    assert!(app.now_what.reading_details);
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    assert!(!app.now_what.reading_details);
+    assert!(app.now_what.reading);
+    assert_eq!(app.now_what.read_scroll, result_scroll);
+    assert_eq!(provenance_reader_frame(&mut app), result_frame);
+    app.handle(
+        key(squad_tui::help::bindings::RESULT_DETAILS),
+        std::time::Duration::ZERO,
+    );
+    provenance_reader_frame(&mut app);
+    assert_eq!(app.now_what.read_scroll, details_scroll);
+    app.handle(
+        key(squad_tui::help::bindings::RESULT_DETAILS),
+        std::time::Duration::ZERO,
+    );
+    provenance_reader_frame(&mut app);
+    assert_eq!(app.now_what.read_scroll, result_scroll);
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    assert!(!app.now_what.reading);
+    assert_eq!(app.now_what.menu.as_ref().unwrap().selected, selected);
+    assert!(app.pending.is_none());
+    assert!(app.now_what.pending_request.is_none());
+}
+
+#[test]
+fn provenance_heading_detection_preserves_fenced_literals_and_later_result_sections() {
+    let literal = "# Result\n\n```markdown\n## Run details\nThis is source, not provenance.\n```\n\n~~~text\n## Run details\nAnother literal heading.\n~~~\n";
+    let (body, details) = squad_tui::markdown::split_run_details(literal);
+    assert_eq!(body, literal);
+    assert!(details.is_none());
+    let source = format!(
+        "{literal}\n## Run details\n\nTechnical identifier.\n\n### Evidence export\n\nTechnical command.\n\n## Appendix\n\nKeep this readable.\n"
+    );
+    let (body, details) = squad_tui::markdown::split_run_details(&source);
+    assert!(body.starts_with(literal));
+    assert!(body.contains("## Appendix\n\nKeep this readable."));
+    assert!(!body.contains("Technical identifier."));
+    let details = details.unwrap();
+    assert!(details.starts_with("## Run details"));
+    assert!(details.contains("Technical command."));
+    assert!(!details.contains("## Appendix"));
+
+    let mut app = app();
+    let mut result = plan(ContestKind::Tune, LifecycleStatus::Complete);
+    result.saved.as_mut().unwrap().markdown = source;
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Char('v')), std::time::Duration::ZERO);
+    let frame = provenance_reader_frame(&mut app);
+    assert!(frame.contains("## Run details"));
+    assert!(frame.contains("This is source, not provenance."));
+    assert!(!frame.contains("Technical identifier."));
+}
