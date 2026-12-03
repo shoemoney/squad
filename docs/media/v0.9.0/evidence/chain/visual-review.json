@@ -1,0 +1,12 @@
+{
+  "reviewed": true,
+  "width": 800,
+  "six_evenly_spaced_frames": true,
+  "contact_sha256": "31168b06e8de18280aa1fed083e27fc8ea1778dfe11872175dc7324f476e37ce",
+  "media_sha256": {
+    ".tape": "422f081f8c04e4f17d52172cd588325ec4b3300a0344c6306f4060ff8d1ac70b",
+    ".gif": "60ad4db35b65d13a46673d2aa8d73e98991cabe7b4375045322479c82fcfea13",
+    ".mp4": "35f57d228af08c9817a3f524907411a107c998dced786f5baefa98808066704d"
+  },
+  "findings": "Readable stage outcomes, recommended Enter actions, saved PRD filename, Overview and Definition of done. Tightened crops to preserve full filename and heading glyphs. No unexpected blank/error frames or flicker; all cuts labelled."
+}
