@@ -1,0 +1,14 @@
+{
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/perf",
+    "CARGO_BUILD_JOBS": "6"
+  },
+  "exit_code": 0,
+  "passed_result_lines": 411,
+  "failed_result_lines": 0,
+  "rust_last_change": "c7c4f9fcdbf284e7e3d34f02ca451477aecd8a02",
+  "integration": "9d2c9d314f91cd9103a7b5aec9fc0b5bba6d1522",
+  "snapshot_expectation_changes": [],
+  "log_sha256": "417b591868798e7ddbe1ff820d761ce64a81dea1a8c469f7529fa7dbb54c189f"
+}

@@ -1,0 +1,2 @@
+reader first_ms=21.364
+reader mode=resize frames=600 p50_ms=14.733 p95_ms=17.499 max_ms=66.316 parses=0 wraps=750000

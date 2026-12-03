@@ -165,9 +165,9 @@ pub fn run(
         text,
         "Credential presence: {}",
         if effective.credential_present() {
-            "present"
+            "PASS - present (value hidden)"
         } else {
-            "missing"
+            "FAIL - missing\nFix: follow the configuration guidance above, or run squad setup."
         }
     );
     if let Ok(config) = config
@@ -190,7 +190,7 @@ pub fn run(
         }) {
         Ok(()) => {
             let path = resolved_data_dir.as_ref().expect("resolved writable path");
-            let _ = writeln!(text, "Data directory: writable - {}", path.display());
+            let _ = writeln!(text, "Data directory: PASS - writable - {}", path.display());
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
@@ -240,7 +240,7 @@ pub fn run(
     };
     let _ = writeln!(
         text,
-        "Terminal capabilities: {status}; colour: {colour}; size: {dimensions}"
+        "Terminal capabilities: PASS - headless commands available; {status}; colour: {colour}; size: {dimensions}"
     );
     if let Ok(path) = &resolved_data_dir {
         let limit = config
@@ -248,6 +248,7 @@ pub fn run(
             .map_or(150.0, |config| config.budget.daily_max_usd);
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
         for check in [
+            squad_cli::diagnostics::database_version(path),
             squad_cli::diagnostics::integrity(path),
             squad_cli::diagnostics::accounting(path, &day, limit),
             squad_cli::diagnostics::identities(path),
@@ -667,7 +668,7 @@ mod tests {
                 .text
                 .contains(&ConfigError::MissingApiKey.to_string())
         );
-        assert!(report.text.contains("Credential presence: missing"));
+        assert!(report.text.contains("Credential presence: FAIL - missing"));
         assert!(report.text.contains("Data directory: FAIL"));
         assert!(report.text.contains("Terminal capabilities:"));
         assert!(report.text.contains("SQUAD_REASONING_EFFORT_<NICK>"));

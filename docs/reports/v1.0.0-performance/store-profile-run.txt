@@ -1,0 +1,12 @@
+
+running 1 test
+v1 replay_start events=10
+v1 events=10 open_ms=5.322 replay_ms=0.140
+v1 replay_start events=1000
+v1 events=1000 open_ms=5.803 replay_ms=9.646
+v1 replay_start events=50000
+v1 events=50000 open_ms=3.737 replay_ms=523.066
+test v1_open_and_replay_measurements ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 11.39s
+

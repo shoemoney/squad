@@ -314,6 +314,9 @@ pub async fn prove_with_progress(
     let mut output = format!(
         "Proof budget: at most ${remaining:.6}; no automatic repair calls.\nMODEL  BALLOT  ATTACK  RULING  REVISE\n"
     );
+    let mut calls = 0usize;
+    let mut known_cost = 0.0;
+    let mut unknown_cost_calls = 0usize;
     let mut patch = serde_json::Map::new();
     for model in models {
         let price = prices(model).ok_or_else(|| {
@@ -342,6 +345,23 @@ pub async fn prove_with_progress(
         for (index, probe) in Probe::ALL.into_iter().enumerate() {
             remaining = (remaining - cap).max(0.0);
             let result = ledger.probe(&client, config, model, probe).await.map_err(|e| format!("Proof admission refused: {e}. Run squad doctor, choose fewer models, or leave."))?;
+            calls += 1;
+            // Match ProofLedger's catalog-based free normalization. Absence of
+            // raw provider cost does not make a known zero-cost probe unknown.
+            let normalized_cost = if model.is_free() {
+                Some(0.0)
+            } else {
+                result
+                    .as_ref()
+                    .ok()
+                    .and_then(|value| value.pointer("/usage/cost"))
+                    .and_then(serde_json::Value::as_f64)
+                    .filter(|cost| cost.is_finite() && *cost >= 0.0)
+            };
+            match normalized_cost {
+                Some(cost) => known_cost += cost,
+                None => unknown_cost_calls += 1,
+            }
             if let Ok(value) = result {
                 passed[index] = value
                     .pointer("/choices/0/message/content")
@@ -382,6 +402,10 @@ pub async fn prove_with_progress(
             break;
         }
     }
+    let _ = writeln!(
+        output,
+        "\nUsage: {calls} calls; known cost ${known_cost:.6}; unknown-cost calls: {unknown_cost_calls}"
+    );
     output.push_str("\nRFC 7396 JSON merge patch for catalog.json:\n");
     output.push_str(
         &serde_json::to_string_pretty(&serde_json::json!({"proof_version":1,"models":patch}))

@@ -1512,6 +1512,8 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
             } else {
                 crate::widgets::participants::short_version(&model)
             };
+            let (tokens, cost_usd, unreported_calls) =
+                crate::widgets::participants::recorded_usage(&app.session.snapshot.events, nick);
             crate::widgets::participants::ParticipantView {
                 nick: nick.to_string(),
                 version,
@@ -1531,11 +1533,9 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 }),
                 queue_depth: presence.map_or(0, |p| p.queue_depth),
                 contest: app.session.probe_participant_status(nick),
-                tokens: latest
-                    .as_ref()
-                    .and_then(|v| v.1)
-                    .map(|u| u.input_tokens.saturating_add(u.output_tokens)),
-                cost_usd: latest.as_ref().and_then(|v| v.1).and_then(|u| u.cost_usd),
+                tokens,
+                cost_usd,
+                unreported_calls,
                 tokens_per_second: app.session.stream_rates.get(nick).copied(),
                 wins: score.map_or(0, |s| s.wins as u32),
                 losses: score.map_or(0, |s| s.losses as u32),

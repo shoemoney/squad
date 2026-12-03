@@ -1,0 +1,12 @@
+sequenceDiagram
+    autonumber
+    actor You
+    participant Room
+    participant Store as SQLite
+    participant Models as OpenRouter models
+    You->>Room: Question and approved settings
+    Room->>Store: Commit work
+    Room->>Models: Independent assignments
+    Models-->>Room: Entries and critiques
+    Room->>Store: Persist results
+    Room-->>You: Read result and choose next step

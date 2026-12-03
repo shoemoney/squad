@@ -131,3 +131,44 @@ fn reopening_repairs_existing_auxiliary_and_lock_permissions() {
         0o600
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn room_lock_refuses_symlinks_and_fifos_without_touching_the_target() {
+    use std::os::unix::fs::{FileTypeExt, PermissionsExt, symlink};
+    let root = tempfile::tempdir().unwrap();
+    let outside = root.path().join("outside");
+    let lock = root.path().join("main.lock");
+    std::fs::write(&outside, "protected bytes").unwrap();
+    std::fs::set_permissions(&outside, std::fs::Permissions::from_mode(0o644)).unwrap();
+    symlink(&outside, &lock).unwrap();
+    assert!(squad_store::room_lock::RoomLock::acquire(&lock).is_err());
+    assert!(lock.symlink_metadata().unwrap().file_type().is_symlink());
+    assert_eq!(
+        std::fs::read_to_string(&outside).unwrap(),
+        "protected bytes"
+    );
+    assert_eq!(
+        outside.metadata().unwrap().permissions().mode() & 0o777,
+        0o644
+    );
+    std::fs::remove_file(&lock).unwrap();
+    assert!(
+        std::process::Command::new("mkfifo")
+            .arg(&lock)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let (send, receive) = std::sync::mpsc::channel();
+    let path = lock.clone();
+    let worker = std::thread::spawn(move || {
+        let _ = send.send(squad_store::room_lock::RoomLock::acquire(&path).map(|_| ()));
+    });
+    let result = receive
+        .recv_timeout(std::time::Duration::from_secs(2))
+        .expect("opening a room-lock FIFO must not block");
+    assert!(result.is_err());
+    worker.join().unwrap();
+    assert!(lock.symlink_metadata().unwrap().file_type().is_fifo());
+}

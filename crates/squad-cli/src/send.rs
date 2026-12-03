@@ -135,12 +135,18 @@ async fn execute<R: RoomApi>(
                 if output.json {
                     output.record(json!({"type":"command.result","requestId":id,"result":{"command":"who","state":state}})).map_err(io_error)?;
                 } else {
-                    writeln!(
-                        output.stdout,
-                        "{}",
-                        serde_json::to_string_pretty(&state).expect("state serializes")
-                    )
-                    .map_err(io_error)?;
+                    let context = R::parse_context(&state);
+                    output
+                        .human_line(&format!(
+                            "Members: {}",
+                            context
+                                .roster
+                                .iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ))
+                        .map_err(io_error)?;
                 }
                 return Ok(0);
             }
@@ -460,7 +466,7 @@ async fn execute<R: RoomApi>(
                         continue;
                     }
                 }
-                if output.json || args.verbose {
+                if output.json {
                     output
                         .event_with_round(&event, latest_round)
                         .map_err(io_error)?;

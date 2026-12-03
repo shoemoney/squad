@@ -1600,13 +1600,22 @@ fn prd(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         &format!("### {}\n\n", h1.title),
         1,
     );
-    Some(Parts {
-        summary: format!(
-            "A PRD for “{}” with {} and {}. {checks}",
+    let summarized = doc
+        .secs
+        .iter()
+        .any(|section| super::bass_ackwards_prd::has_input_coverage(&section.body));
+    let summary = if summarized {
+        super::bass_ackwards_prd::document_summary(milestones, done, &checks)
+    } else {
+        format!(
+            "A PRD for “{}” with {} and {}.\n{checks}",
             h1.title,
             plural(milestones, "milestone", "milestones"),
-            plural(done, "definition-of-done item", "definition-of-done items"),
-        ),
+            plural(done, "definition-of-done item", "definition-of-done items")
+        )
+    };
+    Some(Parts {
+        summary,
         body: squeeze(&body),
         appendix: format!("### Appendix from the PRD\n\n{appendix}"),
     })
@@ -1917,6 +1926,11 @@ pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
         summary_lines(&summary),
         export_note()
     );
+    let document = if kind == Some(ContestKind::BassAckwardsPrd) {
+        super::bass_ackwards_prd::top_input_coverage(&document)
+    } else {
+        document
+    };
     super::readable::document(&document)
 }
 
@@ -1988,11 +2002,22 @@ fn partial_public_artifacts(doc: &Doc, details: usize, kind: ContestKind) -> Vec
 /// Render the shareable artifact. An export whose shape is not recognised is kept
 /// whole, cleaned of JSON, rather than dropped.
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
+    let recovered_prd =
+        kind == ContestKind::BassAckwardsPrd && super::bass_ackwards_prd::has_input_coverage(full);
     let full = full
         .split_once(RECORD_HEADING)
         .map_or(full, |(_, record)| record);
     let named = super::readable::resolve_titles(full);
     let mut doc = parse(strip_saved_line(strip_note(&named)));
+    if recovered_prd
+        && !super::bass_ackwards_prd::has_input_coverage(&named)
+        && let Some(title) = doc.secs.first_mut()
+    {
+        title.body.push_str("\n\n");
+        title
+            .body
+            .push_str(super::bass_ackwards_prd::INPUT_COVERAGE_NOTICE);
+    }
     let mut display_meta = meta.clone();
     if kind == ContestKind::Debate && display_meta.judge.is_none() {
         display_meta.judge = doc.prefixed("Verdict ·").find_map(|section| {
@@ -2160,6 +2185,20 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         prd
     } else {
         compose(parts, meta)
+    };
+    let rendered = if kind == ContestKind::BassAckwardsPrd {
+        let rendered = if recovered_prd && !super::bass_ackwards_prd::has_input_coverage(&rendered)
+        {
+            format!(
+                "{rendered}\n\n{}",
+                super::bass_ackwards_prd::INPUT_COVERAGE_NOTICE
+            )
+        } else {
+            rendered
+        };
+        super::bass_ackwards_prd::top_input_coverage(&rendered)
+    } else {
+        rendered
     };
     let rendered = if verbatim.trim().is_empty() {
         rendered

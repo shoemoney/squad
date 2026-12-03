@@ -363,6 +363,7 @@ impl Runner {
                 visible_ceiling: constants::FINAL_JUDGE_VISIBLE_TOKENS,
                 published_output_limit: model.output_limit,
                 supports_reasoning: model.supports_reasoning(),
+                supports_structured_output: model.supports_structured_output(),
                 reasoning_effort: ReasoningEffort::High,
                 reasoning_explicit: false,
                 response_format: None,

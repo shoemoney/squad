@@ -1,0 +1,222 @@
+{
+  "schema": 7,
+  "source_width": 1312,
+  "source_height": 1120,
+  "published_body_height": 780,
+  "fps": 10,
+  "raw_frame_count": 124,
+  "output_frame_count": 112,
+  "anchors": {
+    "preview": {
+      "raw_frame": 0,
+      "tape_line": 25,
+      "match_error": 0.20616883116883117,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "start",
+      "spotlight_box": [
+        65,
+        284,
+        1181,
+        340
+      ],
+      "render_cell_px": 15.349467966101694,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            296,
+            1157,
+            316
+          ],
+          "render_cell_px": 15.349467966101694
+        }
+      ]
+    },
+    "modes": {
+      "raw_frame": 65,
+      "tape_line": 29,
+      "match_error": 0.25117243867243866,
+      "key_moment": true,
+      "output_frame": 66,
+      "source_anchor": "modes",
+      "spotlight_box": [
+        65,
+        221,
+        1181,
+        465
+      ],
+      "render_cell_px": 15.349467966101694,
+      "spotlight_panels": [
+        {
+          "box": [
+            77,
+            233,
+            1157,
+            441
+          ],
+          "render_cell_px": 15.349467966101694
+        }
+      ]
+    },
+    "start": {
+      "raw_frame": 0,
+      "tape_line": 25,
+      "match_error": 0.20616883116883117,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 58,
+      "end_frame": 65,
+      "removed_seconds": 0.7,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 58
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "preview",
+      "start": 0.0,
+      "end": 5.8,
+      "stable_start": 0.4,
+      "stable_end": 5.3999999999999995,
+      "stable_seconds": 5,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 52,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 7,
+      "panel_layout": [
+        {
+          "box": [
+            65,
+            275,
+            1180,
+            322
+          ],
+          "source_anchor": "start",
+          "source_frame": 0,
+          "ocr_text": "> 1. [p] Build a plan\n2. [b] Break something\n3. [c] Just chat\nCompete for the best plan; find risks, fix them, save the PRD\nYou provide: a goal or question, then choose models.\nYou get: a plan you can test, improve and save as a PRD.\nCost: free with free models.",
+          "words": 52,
+          "scale_width": 1180,
+          "dynamic": true,
+          "scale": 0.9805084745762712,
+          "top": 12,
+          "height": 316,
+          "render_cell_px": 15.349467966101694
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 15.349467966101694,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 340,
+      "card_box": [
+        65,
+        220,
+        1181,
+        340
+      ]
+    },
+    {
+      "moment": "modes",
+      "start": 5.8,
+      "end": 11.2,
+      "stable_start": 6.2,
+      "stable_end": 11.2,
+      "stable_seconds": 5,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 35,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 14,
+      "panel_layout": [
+        {
+          "box": [
+            65,
+            230,
+            1180,
+            450
+          ],
+          "source_anchor": "modes",
+          "source_frame": 65,
+          "ocr_text": "> 1. [a] Tournament\n\n2. [b] Forge\n3. [c] Debate\n4. [d] Decide\n5. [e] Forecast\n6. [f] Write the PRD (build spec)\n7. [g] Negotiate\n8. [h] Rank\n9. [i] Survey\n\n[1] Census\n\n[q] Back",
+          "words": 35,
+          "scale_width": 1180,
+          "dynamic": true,
+          "scale": 0.9805084745762712,
+          "top": 12,
+          "height": 441,
+          "render_cell_px": 15.349467966101694
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 15.349467966101694,
+      "kind": "spotlight",
+      "card_width": 1181,
+      "card_height": 465,
+      "card_box": [
+        65,
+        157,
+        1181,
+        465
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 5.8,
+      "text": "Start + preview"
+    },
+    {
+      "start": 5.8,
+      "end": 11.2,
+      "text": "Mode list"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "preview",
+      "source_anchor": "start",
+      "raw_start": 0,
+      "raw_end": 58,
+      "output_start": 0,
+      "output_end": 58,
+      "kind": "spotlight",
+      "words": 52,
+      "stable_seconds": 5,
+      "context_y": 0
+    },
+    {
+      "moment": "modes",
+      "source_anchor": "modes",
+      "raw_start": 65,
+      "raw_end": 119,
+      "output_start": 58,
+      "output_end": 112,
+      "kind": "spotlight",
+      "words": 35,
+      "stable_seconds": 5,
+      "context_y": 0
+    }
+  ],
+  "payoff": {
+    "name": "preview",
+    "description": "preview",
+    "begins": 0.4
+  },
+  "source_capture_sha256": "db3611f0d3069e8d2cd33b8f76f0d41456c6aaa8be7d51855a21b6ba1d327ee1",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

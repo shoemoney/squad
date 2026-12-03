@@ -494,6 +494,7 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
     app.session.snapshot.models = catalog(free);
     {
         let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        fixture_result.plan = Some("Queue".into());
         saved_followups::attach(&mut app, &mut fixture_result);
         app.now_what.result = Some(fixture_result);
     }
@@ -511,6 +512,20 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
             .filter_map(|o| o.price.as_deref())
             .all(|p| p == "free")
     );
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 0.0,
+            reserved_usd: 0.0,
+            remaining_usd: 5.0,
+            model_calls: 9,
+        },
+    }));
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[0].label, "Run this step");
+    assert_eq!(menu.options[0].price.as_deref(), Some("free"));
+    assert!(!menu.compact().contains("free · free"));
+    assert!(menu.title.iter().any(|line| line.contains("word count: 1")));
 }
 
 #[test]
@@ -752,7 +767,7 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.compact().contains("[y]Calculating price"));
-    assert!(!menu.compact().contains("Continue to admission"));
+    assert!(!menu.compact().contains("Run this step"));
     assert!(menu.unavailable.contains_key(&0));
     assert_eq!(menu.options[0].price, estimate);
     assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
@@ -760,7 +775,7 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
     complete_cost_quote(&mut app);
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert!(menu.compact().contains("[y]Continue to admission"));
+    assert!(menu.compact().contains("[y]Run this step"));
     assert!(!menu.unavailable.contains_key(&0));
     assert_eq!(menu.options[0].price.as_deref(), Some("at most $1.25"));
     assert!(app.pending.is_none());
@@ -1890,9 +1905,12 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
     assert_eq!(menu.options[menu.selected].action, Action::Models);
     assert!(menu.options.iter().any(|o| o.action == Action::Models));
     assert_eq!(menu.options[menu.exit].action, Action::Back);
-    assert!(!menu.options.iter().any(
-        |row| row.label.contains("Calculating") || row.label.contains("Continue to admission")
-    ));
+    assert!(
+        !menu
+            .options
+            .iter()
+            .any(|row| row.label.contains("Calculating") || row.label.contains("Run this step"))
+    );
     assert!(!app.now_what.quote_pending);
     assert!(!app.quit);
 }
@@ -2918,4 +2936,283 @@ fn champion_preview_cannot_forge_participation_failures() {
             .join(" ")
             .contains("Participation:")
     );
+}
+
+fn run13_patch_author_sequence(with_usage: bool) {
+    let mut shell = app();
+    shell.session.snapshot.context.roster.truncate(3);
+    shell.session.snapshot.models = (0..3)
+        .map(|i| Model {
+            nick: Actor::Member(format!("member{i}").parse().unwrap()),
+            requested_slug: Text::new(format!("fixture/member{i}")).unwrap(),
+            resolved_slug: Text::new(format!("fixture/member{i}")).unwrap(),
+            roster_order: Some(i),
+            context_length: 1_000_000,
+            pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002"}),
+            resolved_at: std::time::SystemTime::now().into(),
+        })
+        .collect();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    result.action = Some(Action::Patch);
+    result.saved = None;
+    result.findings = Some("17 retained findings".into());
+    saved_followups::attach(&mut shell, &mut result);
+    for event in &mut shell.session.snapshot.events {
+        if let EnvelopePayload::ContestReport(report) = &mut event.content
+            && report.data.get("findings").is_some()
+        {
+            report.data["findings"] = serde_json::json!(
+                (0..17)
+                    .map(|i| serde_json::json!({"finding":format!("Retained risk {i}")}))
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+    let canonical = squad_tui::followup_sources::source(
+        &result,
+        Action::Patch,
+        &shell.session.snapshot.context,
+    )
+    .unwrap();
+    let make_request = |leader: usize| {
+        let mut source = canonical.clone();
+        source.leader = Some(format!("member{leader}").parse().unwrap());
+        source.participants = vec![source.leader.clone().unwrap()];
+        saved_followups::committed(EnvelopePayload::UserMessage(UserMessage {
+            input: UserMessageInput {
+                message_id: MessageId::new(),
+                text: Text::new(format!(
+                    "{SAVED_FOLLOWUP_PREFIX}{}",
+                    serde_json::to_string(&source).unwrap()
+                ))
+                .unwrap(),
+                quote: None,
+                reply_to: None,
+                tournament_entry_tokens: None,
+            },
+            body: "The same canonical plan and all17 findings".into(),
+            resolved_quotes: vec![],
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }))
+    };
+    let append_failure = |shell: &mut App, request: EventId, author: usize| {
+        let work_id = WorkId::new();
+        let target = Target::Member(format!("member{author}").parse().unwrap());
+        let context = ContextId(format!("followup:{request}:member{author}"));
+        let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":"MODE_INVALID_OUTPUT","text":"The patch was cut off after its shorter repair.","retryable":false,"workId":work_id,"recovery":{"options":[{"key":"m","label":"Choose different models","selected":true,"action":"models"}],"details":{"patchFailedModel":format!("fixture/member{author}")}}})).unwrap();
+        shell
+            .session
+            .snapshot
+            .events
+            .push(saved_followups::committed(EnvelopePayload::WorkState(
+                WorkStateEvent {
+                    work_id,
+                    trigger_event_id: request,
+                    target: target.clone(),
+                    context_id: context.clone(),
+                    attempt: 2,
+                    status: WorkStatus::Failed,
+                    error: Some(error),
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: None,
+                },
+            )));
+        if with_usage {
+            shell
+                .session
+                .snapshot
+                .events
+                .push(saved_followups::committed(EnvelopePayload::UsageRecord(
+                    UsageRecord {
+                        provider_metadata: Default::default(),
+                        work_id,
+                        attempt: 2,
+                        target,
+                        context_id: context,
+                        provider_request_id: None,
+                        model: Text::new(format!("fixture/member{author}")).unwrap(),
+                        started_at: std::time::SystemTime::now().into(),
+                        ended_at: Some(std::time::SystemTime::now().into()),
+                        outcome: UsageOutcome::Failed,
+                        usage: None,
+                        estimated_cost_usd: None,
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: None,
+                        response_model: None,
+                        day: "2026-12-03".into(),
+                    },
+                )));
+        }
+    };
+    let first = make_request(0);
+    let first_id = first.base.id;
+    shell.session.snapshot.events.push(first);
+    append_failure(&mut shell, first_id, 0);
+    shell.now_what.result = Some(result.clone());
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Patch);
+    assert!(menu.options[menu.selected].label.contains("Member1"));
+    let retry = make_request(1);
+    let retry_id = retry.base.id;
+    shell.session.snapshot.events.push(retry);
+    append_failure(&mut shell, retry_id, 1);
+    // Recorded Run13 sequence: one automatic Deepseek replacement belongs to
+    // Anthropic's retained retry request, rather than a new user request.
+    append_failure(&mut shell, retry_id, 0);
+    // A real automatic budget stop recommends Models while keeping a separately
+    // admitted, untried explicit retry available; it does not exhaust that binding.
+    let stop_reason = "Automatic Patch failover stopped: remaining replacements exceed the admitted budget or call bound. Change models; the saved plan and findings are kept. An untried explicit retry is checked separately.";
+    let failed_event = shell
+        .session
+        .snapshot
+        .events
+        .iter_mut()
+        .rev()
+        .find(|event| matches!(event.content, EnvelopePayload::WorkState(_)))
+        .unwrap();
+    if let EnvelopePayload::WorkState(work) = &mut failed_event.content {
+        work.error
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .details["patchAutomaticStop"] = stop_reason.into();
+        work.error
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .details["patchAutomaticStopModels"] =
+            serde_json::json!(["fixture/member0", "fixture/member1", "fixture/member2"]);
+    }
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    assert_eq!(menu.options[menu.selected].description, stop_reason);
+    assert!(
+        menu.options
+            .iter()
+            .enumerate()
+            .any(|(index, row)| row.action == Action::Patch
+                && !menu.unavailable.contains_key(&index)),
+        "a genuine automatic stop must not forbid an untried explicit retry"
+    );
+    let before_checkbox_repair = shell.session.snapshot.models.clone();
+    shell.session.snapshot.models.retain(|model| {
+        !matches!(&model.nick,
+        Actor::Member(nick) if matches!(nick.as_str(), "member0" | "member1"))
+    });
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Patch,
+        "keeping seated untried bindings in checkbox repair clears the historical stop"
+    );
+    assert!(menu.options[menu.selected].label.contains("Member2"));
+    shell.session.snapshot.models = before_checkbox_repair;
+    shell.session.snapshot.models[2].resolved_slug = Text::new("fixture/fresh_member2").unwrap();
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Patch,
+        "fresh physical bindings clear the historical automatic-stop recommendation"
+    );
+    shell.session.snapshot.models[2].resolved_slug = Text::new("fixture/member2").unwrap();
+    let failed_event = shell
+        .session
+        .snapshot
+        .events
+        .iter_mut()
+        .rev()
+        .find(|event| matches!(event.content, EnvelopePayload::WorkState(_)))
+        .unwrap();
+    if let EnvelopePayload::WorkState(work) = &mut failed_event.content {
+        work.error
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .details
+            .as_object_mut()
+            .unwrap()
+            .remove("patchAutomaticStop");
+    }
+    // A third untried physical author remains a valid retry after both previous authors fail.
+    shell.rebuild_now_what();
+    let menu = shell.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Patch);
+    assert!(menu.options[menu.selected].label.contains("Member2"));
+    let third = make_request(2);
+    let third_id = third.base.id;
+    shell.session.snapshot.events.push(third);
+    append_failure(&mut shell, third_id, 2);
+    let persisted_result = serde_json::to_string(&result).unwrap();
+    let persisted_events = serde_json::to_string(&shell.session.snapshot.events).unwrap();
+    let mut resumed = app();
+    resumed.session.snapshot.context.roster = shell.session.snapshot.context.roster.clone();
+    resumed.session.snapshot.models = shell.session.snapshot.models.clone();
+    resumed.session.snapshot.events = serde_json::from_str(&persisted_events).unwrap();
+    resumed.now_what.result = Some(serde_json::from_str(&persisted_result).unwrap());
+    resumed.rebuild_now_what();
+    let menu = resumed.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Models,
+        "a retained retry must not repeat either failed physical author"
+    );
+    let reason = menu.options[menu.selected].description.to_lowercase();
+    assert!(
+        reason.contains("failed") && reason.contains("saved"),
+        "the selected model-change row must explain author exhaustion and retained evidence: {reason}"
+    );
+    assert!(
+        menu.options
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.action == Action::Patch)
+            .all(|(index, _)| menu.unavailable.contains_key(&index))
+    );
+    resumed.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(resumed.picker_requested && resumed.quit);
+    let draft = squad_tui::room_adapter::RoomDraft::capture(&resumed);
+    assert_eq!(
+        draft.exhausted_patch_models,
+        vec![
+            "fixture/member0".to_owned(),
+            "fixture/member1".to_owned(),
+            "fixture/member2".to_owned()
+        ],
+        "the native model-picker restart must carry physical failed bindings"
+    );
+    let mut rebound = canonical.clone();
+    resumed.session.snapshot.models[0].resolved_slug =
+        Text::new("fixture/rebound_current_model").unwrap();
+    resumed.rebind_patch_retry(&mut rebound).unwrap();
+    assert_eq!(rebound.leader.unwrap().as_str(), "member0");
+    assert_eq!(rebound.question, canonical.question);
+    assert_eq!(rebound.plan, canonical.plan);
+    assert_eq!(rebound.findings, canonical.findings);
+    let (_, content) = resumed
+        .followup_preview(resumed.now_what.result.as_ref().unwrap(), Action::Patch)
+        .unwrap();
+    assert_eq!(content.findings.len(), 17);
+    assert!(content.plan.contains("bounded queue"));
+}
+#[test]
+fn run13_patch_author_retry_and_automatic_failure_survive_resume_without_recycling() {
+    run13_patch_author_sequence(true);
+}
+#[test]
+fn run13_patch_author_failure_binding_survives_resume_without_usage_record() {
+    run13_patch_author_sequence(false);
 }

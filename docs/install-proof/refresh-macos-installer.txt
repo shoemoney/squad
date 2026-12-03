@@ -1,0 +1,69 @@
+Fresh HOME: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-v9q_ltja
+Working directory: /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-download-o66hopg5
++ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh
++ bash
+Latest published stable release: v0.8.0 (development README features may be newer).
+Installing squad v0.8.0 for aarch64-apple-darwin
+Checksum verified.
+Installed squad 0.8.0 to /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-v9q_ltja/.local/bin/squad
+Run squad --version and squad --help for this version; read documentation at its release tag.
+
+/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-v9q_ltja/.local/bin is not on your PATH. Add this line to /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-v9q_ltja/.zshrc, then open a new terminal:
+
+  export PATH="/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-v9q_ltja/.local/bin:$PATH"
+
+Or run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove it later, run this installer again with --uninstall.
++ /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-v9q_ltja/.local/bin/squad --version
+squad 0.8.0
++ /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-install-v9q_ltja/.local/bin/squad --help
+Start a new session and run the TUI
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  theme     List themes or create a custom TOML theme
+  setup     Set up an OpenRouter key and choose a roster interactively
+  mcp       Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+  send      Open the room headless and submit one message through RoomHandle
+  export    Export saved conversation or contest results without starting model calls
+  catalog   List free tool-capable models; public OpenRouter/repo GETs send no user data
+  models    Print the resolved roster in roster order
+  sessions  List your sessions, newest first, with the id to resume each one
+  doctor    Run independent checks and print one labeled result per check
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --theme <THEME>          Colour theme (squad theme list shows available names)
+      --expert                 Use compact decision menus (preference persists when toggled in the room)
+      --guided                 Show guided decision menus
+      --no-ping                Skip startup reachability requests
+      --ping                   Check every model even if it passed recently
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 130 interrupted
+
+Exit: 0

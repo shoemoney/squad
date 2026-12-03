@@ -121,6 +121,7 @@ pub async fn prepare_attempt(
         }),
         published_output_limit,
         supports_reasoning,
+        supports_structured_output: false,
         reasoning_effort: if round {
             ReasoningEffort::Low
         } else {
