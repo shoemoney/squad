@@ -898,12 +898,15 @@ def startup_credits(r):
 
 def low_ready(r, choice):
     ready_model = 'baidu/ernie-5.5-flash-preview:free'
+    # Current fixture catalog ID, outside the pre-proven default roster.
+    shaky_model = 'google/gemma-4-31b-it:free'
     def mixed(body, data):
         request = json.loads(body)
         response = json.loads(data)
         content = response.get('choices', [{}])[0].get('message', {}).get('content', '')
         if content.startswith('{') and request['model'] != ready_model:
-            response['choices'][0]['message']['content'] = '```json\n' + content + '\n```'
+            response['choices'][0]['message']['content'] = ('```json\n' + content + '\n```'
+                if request['model'] == shaky_model else 'not JSON')
         return json.dumps(response).encode()
     with hold(r, '/never-hold', transform=mixed):
         r.launch()
