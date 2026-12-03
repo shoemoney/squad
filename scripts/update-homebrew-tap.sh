@@ -3,6 +3,10 @@
 set -euo pipefail
 
 usage() { echo "Usage: $0 <tag> [--dry-run]" >&2; exit 2; }
+if [[ ${1:-} == --help ]]; then
+  echo 'Usage: scripts/update-homebrew-tap.sh <tag> [--dry-run]; needs gh (authenticated), jq, python3, curl and git'
+  exit 0
+fi
 [[ $# -ge 1 && $# -le 2 ]] || usage
 tag=$1
 dry_run=false
@@ -15,6 +19,9 @@ if [[ ${tag%%+*} == *-* ]]; then
   echo "Skipping prerelease $tag; the tap's squad formula tracks stable releases." >&2
   exit 0
 fi
+for tool in gh jq python3 curl git; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the maintainer tools in docs/homebrew.md, then retry; no tap changes were made." >&2; exit 2; }
+done
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT

@@ -290,7 +290,7 @@ Generated from the branch binary's `--help`; [captured output](docs/install-proo
 
 </details>
 
-Prerequisites: Bash, curl (or wget), CA certificates, tar (plus xz when tar lacks built-in support) and a SHA-256 tool (`sha256sum` or macOS `shasum`). Standard utilities and platform-specific checks are listed in [the install guide](docs/install.md#-prerequisites). No awk is required. Missing commands are diagnosed before download. Keep the printed `--dir` when uninstalling a custom location. Linux needs glibc **2.35+**. Source needs Git, Rust **1.99.1** and a C compiler/linker (Xcode Command Line Tools on macOS).
+Prerequisites: Bash, curl (or wget), CA certificates, tar (plus xz when tar lacks built-in support) and a SHA-256 tool (`sha256sum` or macOS `shasum`). Standard utilities and platform-specific checks are listed in [the install guide](docs/install.md#-prerequisites). No awk is required. Installer and demo recovery examples are in [the install guide](docs/install.md). Missing commands are diagnosed before download. Keep the printed `--dir` when uninstalling a custom location. Linux needs glibc **2.35+**. Source needs Git, Rust **1.99.1** and a C compiler/linker (Xcode Command Line Tools on macOS).
 
 No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula, currently v0.8.0; the tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
 

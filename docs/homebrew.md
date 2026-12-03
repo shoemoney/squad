@@ -70,3 +70,5 @@ verify each with `sha256sum -c <archive>.sha256`. The formula's hashes must come
 from the published checksum files, not locally computed replacements. Run
 `ruby -c Formula/squad.rb`, plus `brew style` and `brew audit` if Homebrew is
 already installed. Native macOS installation and `brew test` require a Mac.
+
+Maintainer updater prerequisites: authenticated `gh`, `jq`, Python 3.9+, `curl` and `git`, plus standard system utilities. These are not needed by `brew install shoemoney/tap/squad`. Run `scripts/update-homebrew-tap.sh --help` to inspect usage without network access or changes.

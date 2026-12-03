@@ -30,6 +30,12 @@ answer needs current external facts. The fixture deliberately keeps some risks o
 
 ## Prepare off camera
 
+Preparation needs Python3.9+ and tmux; the released-binary driver uses the Python
+standard library and does not require a review-state build, pyte or Pillow.
+On macOS install the demo tools separately with `brew install python tmux`.
+No dependency is downloaded implicitly. Resume needs Python3.9+ and the preserved
+binaries. Squad itself does not require Python.
+
 ### Real models first: installed Squad and your key
 
 Run the chain once before recording. This option needs only the released binary,
