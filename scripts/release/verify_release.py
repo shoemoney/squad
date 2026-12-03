@@ -434,8 +434,10 @@ class Verification:
                 if after != self.data['binary_sha256']:
                     self.data['suites'][name].update(status='FAIL', detail='Installed binary changed or disappeared during suite')
                     self.check('binary-integrity-' + name, 'FAIL', 'Installed candidate changed; refusing further execution')
-                    break
-                self.check('binary-integrity-' + name, 'PASS', after)
+                else:
+                    self.check('binary-integrity-' + name, 'PASS', after)
+            if after != self.data['binary_sha256']:
+                break
             write_report(self.report, dict(self.data, verdict='INCOMPLETE'))
 
     def offline(self, fixture):
