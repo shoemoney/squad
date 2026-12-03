@@ -28,7 +28,8 @@ pub fn text(source: &str) -> String {
                 && (at == 0 || !source.as_bytes()[at-1].is_ascii_alphanumeric())
                 && rest.as_bytes().get(size).is_none_or(|c| !c.is_ascii_alphanumeric())
                 // A real saved path must remain copyable, even if chosen by the user.
-                && (at == 0 || !matches!(source.as_bytes()[at-1], b'/' | b'\\'))
+                && !source[..at].rsplit(char::is_whitespace).next().unwrap_or("").contains(['/', '\\'])
+                && !rest.split_whitespace().next().unwrap_or("").contains(['/', '\\'])
             {
                 let next = aliases.len() + 1;
                 let number = *aliases.entry(candidate.to_owned()).or_insert(next);
@@ -127,6 +128,10 @@ mod tests {
         assert_eq!(
             text(&format!("/tmp/{id}/report.md")),
             format!("/tmp/{id}/report.md")
+        );
+        assert_eq!(
+            text(&format!("Saved: /tmp/report-{id}.md")),
+            format!("Saved: /tmp/report-{id}.md")
         );
     }
     #[test]

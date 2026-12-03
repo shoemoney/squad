@@ -490,8 +490,19 @@ impl FromArgMatches for Export {
 impl Cli {
     fn exit_argument_error(error: clap::Error) -> ! {
         let usage = error.use_stderr();
-        let json = usage && std::env::args_os().any(|arg| arg == "--json");
-        if json {
+        let json = std::env::args_os().any(|arg| arg == "--json");
+        if json && !usage {
+            let _ = crate::output::Output {
+                quiet: false,
+                json: true,
+                stdout: &mut std::io::stdout(),
+                stderr: &mut std::io::stderr(),
+            }
+            .record(serde_json::json!({
+                "type": "help",
+                "text": error.to_string()
+            }));
+        } else if json {
             let _ = crate::output::Output {
                 quiet: false,
                 json: true,

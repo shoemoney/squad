@@ -373,7 +373,7 @@ impl Output<'_> {
                 .as_ref()
                 .and_then(|body| body["path"].as_str())
         {
-            return self.human_line(&format!("PRD saved to {path}"));
+            return writeln!(self.stdout, "PRD saved to {}", sanitize(path));
         }
         if let EnvelopePayload::ContestArtifact(artifact) = &event.content {
             let value = artifact.body.as_ref().unwrap_or(&artifact.data);
