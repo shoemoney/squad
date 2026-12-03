@@ -1013,7 +1013,15 @@ impl App {
         let focus = self.msg_focus.and_then(|id| context.record(id));
         self.notice = Some(match (self.action_menu, focus) {
             (true, _) => format!(
-                "Actions · Enter Quote ({} selected) · Esc Close{}",
+                "Actions · Enter {} ({} selected) · Esc Close{}",
+                if self
+                    .focused_reply()
+                    .is_some_and(|(id, _, _)| self.session.can_stop(id))
+                {
+                    "Stop"
+                } else {
+                    "Quote"
+                },
                 self.msg_selected
                     .len()
                     .max(usize::from(self.msg_focus.is_some())),
@@ -1045,7 +1053,7 @@ impl App {
                 || "No quotable message".into(),
                 |(_, nick, _)| {
                     format!(
-                        "@{nick} · streaming{} · Enter Stop · ↑/↓ Move · F6 Compose",
+                        "@{nick} · streaming{} · Enter Actions · ↑/↓ Move · F6 Compose",
                         self.reply_action_hints(false)
                     )
                 },
@@ -1175,7 +1183,12 @@ impl App {
             .focused_reply()
             .is_some_and(|(id, _, _)| self.session.can_stop(id))
         {
-            self.stop_focused();
+            if self.action_menu {
+                self.stop_focused();
+            } else {
+                self.action_menu = true;
+                self.message_notice();
+            }
             return;
         }
         if !self.action_menu {
