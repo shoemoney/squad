@@ -775,7 +775,7 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .replace(" still unfound.", " gaps still unfound.")
         .replace(
             "Nothing found yet.",
-            "Found 0 confirmed gaps; review the unresolved entries below.",
+            "Found 0 confirmed gaps. Nothing found yet.",
         );
     let rest = regex::Regex::new(r"Found (\d+);")
         .expect("constant count pattern")
