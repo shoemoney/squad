@@ -1142,12 +1142,17 @@ fn doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero() {
     {
         let mut db = squad_store::open(data.join("squad.db")).unwrap();
         squad_store::schema::migrate(&mut db).unwrap();
-        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-        db.execute(
-            "INSERT INTO spend_daily VALUES (?1,1234567,2500000,2)",
-            [&today],
-        )
-        .unwrap();
+        let today = chrono::Local::now().date_naive();
+        // This tests formatting one current-day balance. A child can start
+        // after midnight (including a cold release build), so seed both valid
+        // days. The assertions still require one day's amounts, not their sum.
+        for day in [today, today.succ_opt().unwrap()] {
+            db.execute(
+                "INSERT INTO spend_daily VALUES (?1,1234567,2500000,2)",
+                [day.to_string()],
+            )
+            .unwrap();
+        }
     }
     let output = squad(root.path())
         .env(

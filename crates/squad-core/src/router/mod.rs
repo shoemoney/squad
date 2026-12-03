@@ -480,13 +480,17 @@ impl Router {
             })
         {
             let max = self.daily_max;
+            let accounting_day = self.accounting_day;
             let refresh_id = EventId::new();
             let refreshed = self.store.commit(
                 refresh_id,
                 "budget-refresh".into(),
                 refresh_id.to_string(),
                 move |tx, group| {
-                    let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+                    let day = accounting_day.map_or_else(
+                        || group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string(),
+                        |day| day.to_string(),
+                    );
                     let budget = squad_store::accounting::budget(tx, &day, max)?;
                     let published: Option<String> = tx.query_row(
                         "SELECT payload FROM events WHERE kind='budget.state' ORDER BY seq DESC LIMIT 1",

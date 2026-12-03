@@ -111,7 +111,23 @@ async fn contest_activity_counts_durable_starts_and_ledger_settlements_after_reo
         room.contest_activity(contest_id).await.unwrap_err().code,
         ErrorCode::CONTEST_NOT_FOUND
     );
-    assert_eq!(room.try_state().await.unwrap().daily_spend.unknown_calls, 1);
+    let daily = room.try_state().await.unwrap().daily_spend;
+    let day = daily.day.clone();
+    let (current_unknown, lifetime_unknown) = store(&launcher)
+        .call(move |db| {
+            let current = squad_store::accounting::daily(db, &day)?.unknown_calls;
+            let lifetime: i64 =
+                db.query_row("SELECT SUM(unknown_calls) FROM spend_daily", [], |row| {
+                    row.get(0)
+                })?;
+            Ok((current, lifetime))
+        })
+        .unwrap();
+    assert_eq!(daily.unknown_calls, u64::from(current_unknown));
+    assert_eq!(
+        lifetime_unknown, 1,
+        "clear preserves the unresolved attempt across days"
+    );
     room.shutdown().await.unwrap();
 }
 
@@ -790,11 +806,13 @@ async fn collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimat
     f.config.budget.debate_confirm_usd = 0.;
     let room = f.open(OpenMode::Interactive).await;
     let pick = pending_pick(&f, &room).await;
-    let collected = room.state().await.daily_spend;
+    let collected = room.state().await;
+    f.assert_daily_projection(&collected);
     assert!(
-        collected.spent_usd > 0.,
+        f.scalar("SELECT SUM(spent_micros) FROM spend_daily") > 0,
         "three collection calls were paid for"
     );
+    let before_admission = chrono::Local::now().date_naive();
     let result = room
         .submit(Request::ContestPick {
             request_id: EventId::new(),
@@ -802,6 +820,7 @@ async fn collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimat
             nicks: vec![nick("member0"), nick("member1")],
         })
         .await;
+    let after_admission = chrono::Local::now().date_naive();
     let RequestResult::PendingConfirmation {
         preflight: PendingPreflight::Debate(plan),
         ..
@@ -811,9 +830,24 @@ async fn collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimat
     };
     // Debate script for two rounds: four turns, two round scores and one verdict. Collection is excluded.
     assert_eq!(plan.estimate.model_calls, 7, "{plan:?}");
-    // Remaining budget still reflects what collection already spent.
+    // Admission uses its current local day. Charges from before midnight stay
+    // in their original ledger day rather than reducing tomorrow's capacity.
     let remaining_without_spend = f.config.budget.daily_max_usd;
-    assert!(plan.estimate.remaining_usd <= remaining_without_spend - collected.spent_usd + 1e-9);
+    let valid_remaining: Vec<_> = [before_admission, after_admission]
+        .into_iter()
+        .map(|day| {
+            let spend = squad_store::accounting::daily(&f.db(), &day.to_string()).unwrap();
+            remaining_without_spend - (spend.spent_micros + spend.reserved_micros) as f64 / 1e6
+        })
+        .collect();
+    assert!(
+        valid_remaining
+            .iter()
+            .any(|remaining| (plan.estimate.remaining_usd - remaining).abs() < 1e-9),
+        "admission balance {:?}, valid days {:?}",
+        plan.estimate,
+        valid_remaining
+    );
     assert!(plan.estimate.estimated_usd < remaining_without_spend);
     room.shutdown().await.unwrap();
 }

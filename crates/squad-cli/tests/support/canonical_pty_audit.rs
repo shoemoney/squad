@@ -164,7 +164,14 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     });
     pty.send(b"\x1b");
     pty.wait_for("canonical follow-up dismissed", |screen| {
-        !screen.contains("Now what?") && screen.contains("INPUT ·")
+        !screen.contains("Now what?")
+            && (screen.contains("What are you here to do?") || screen.contains("INPUT ·"))
+    });
+    if pty.contents().contains("What are you here to do?") {
+        pty.send(b"\x1b");
+    }
+    pty.wait_for("composer focused after the follow-up", |screen| {
+        screen.contains("INPUT ·")
     });
 
     // Commands and recipient recall reach the parser through real terminal input.
