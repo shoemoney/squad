@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Fixed Crosscheck residual-risk reports inventing proposed fixes by repeating the risk; missing remediation is now explicit, including older saved runs.
+
 - Derive Debate, Survey, Blow it up and Crosscheck headlines from their displayed evidence; retain Survey claim statements and stage-labelled Nancy evidence without presenting proposed changes as verified fixes.
 - Preserve verbatim user material through export and save, resolve typed entity references atomically without renaming ordinary compact tokens, and keep raw structures and identities in final Run details.
 - Freeze supplied Forecast resolution rules, deadlines and as-of dates across estimation and restart, retain the original Grill constraints in rebuilds, and disclose detected constraint mismatches in results.

@@ -129,7 +129,18 @@ fn captured_crosscheck_counts_final_effective_cells_including_upheld_additions()
             ExportScope::Crosscheck,
             report.contest_id,
         );
+        assert!(!report.residual_risks.is_empty());
+        assert!(
+            report
+                .residual_risks
+                .iter()
+                .all(|r| r.case == r.proposed_fix)
+        );
         for document in [&exported, &saved] {
+            assert!(document.contains("No distinct remediation was supplied."));
+            for risk in &report.residual_risks {
+                assert!(!document.contains(&format!("· fix {}", risk.case)));
+            }
             assert!(
                 document
                     .split_whitespace()
@@ -139,6 +150,20 @@ fn captured_crosscheck_counts_final_effective_cells_including_upheld_additions()
                 "{route}: {document}"
             );
         }
+        let mut with_fix = Captured(source.0.clone());
+        for event in &mut with_fix.0.events {
+            if let EnvelopePayload::CrosscheckReport(r) = &mut event.content {
+                r.residual_risks[0].proposed_fix =
+                    Text::new("Run an independently observed restore drill.").unwrap();
+            }
+        }
+        let (_, distinct_fix) = save(
+            &with_fix,
+            ContestKind::Crosscheck,
+            ExportScope::Crosscheck,
+            report.contest_id,
+        );
+        assert!(distinct_fix.contains("Run an independently observed restore drill."));
         assert!(!saved.contains("Source 3/NFS"));
         if route == "tui" {
             assert!(saved.contains("S3/NFS"));
