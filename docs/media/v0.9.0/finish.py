@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Encode, extract six evenly spaced 800px frames, contact sheet and credential checks."""
-import hashlib,json,os,re,subprocess,sys,tempfile
+import concurrent.futures,hashlib,json,os,re,subprocess,sys,tempfile
+os.environ["OMP_THREAD_LIMIT"]="1"
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont,ImageStat
 base=Path(__file__).resolve().parent
@@ -30,7 +31,8 @@ for name in sys.argv[1:]:
    if max(ImageStat.Stat(im.crop((0,64,im.width,im.height))).stddev)<4:blank.append(i)
    unique.setdefault(hashlib.sha256(im.tobytes()).hexdigest(),f)
   assert not blank,blank
-  ocr=b'\n'.join(run('tesseract',str(f),'stdout','--psm','11') for f in unique.values())
+  with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+   ocr=b'\n'.join(pool.map(lambda f:run('tesseract',str(f),'stdout','--psm','11'),unique.values()))
   metadata=run('ffprobe','-v','error','-show_format','-show_streams','-of','json',str(mp4))
   inputs={'.tape':(base/f'{name}.tape').read_bytes(),'.gif':gif.read_bytes(),'.mp4-metadata':metadata,'decoded-text':ocr}
   scans={kind:sum(len(re.findall(p,data,re.I)) for p in patterns) for kind,data in inputs.items()};assert sum(scans.values())==0,scans

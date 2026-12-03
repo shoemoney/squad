@@ -84,5 +84,5 @@ with tempfile.TemporaryDirectory(prefix='squad-r6-camera-') as tmp:
   if labels:
    label=' · '.join(labels);tw=d.textbbox((0,0),label,font=bf)[2];d.text((W-64-tw,18),label,font=bf,fill='#f9e2af')
   canvas.save(rendered/f'{oi+1:05}.png')
- run('ffmpeg','-v','error','-framerate','10','-i',str(rendered/'%05d.png'),'-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-y',str(media/(name+'.mp4')))
+ run('ffmpeg','-v','error','-framerate','10','-i',str(rendered/'%05d.png'),'-threads','2','-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-y',str(media/(name+'.mp4')))
 print(name+': spotlight edit complete')
