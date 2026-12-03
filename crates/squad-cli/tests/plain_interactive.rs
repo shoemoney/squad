@@ -124,6 +124,28 @@ impl Plain {
             std::thread::sleep(Duration::from_millis(10));
         }
     }
+    fn until_question(&mut self) -> String {
+        let deadline = Instant::now() + Duration::from_secs(90);
+        loop {
+            let text = self.text();
+            let needles = ["Choice:", "Answer (Enter continues with defaults):"];
+            if let Some(needle) = needles
+                .iter()
+                .filter_map(|needle| {
+                    text[self.offset..]
+                        .find(needle)
+                        .map(|index| (index, *needle))
+                })
+                .min_by_key(|(index, _)| *index)
+                .map(|(_, needle)| needle)
+            {
+                return self.until(needle);
+            }
+            assert!(Instant::now() < deadline, "No next question: {text}");
+            assert!(self.child.try_wait().unwrap().is_none(), "Exited: {text}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
     fn send(&mut self, text: &str) {
         self.writer.write_all(text.as_bytes()).unwrap();
         self.writer.flush().unwrap();
@@ -779,7 +801,7 @@ async fn human_text_prompts_accept_numbers_defaults_and_literal_command_words() 
                 assert!(prompt.contains("Text prompt"), "{prompt}");
                 p.send(&format!("{answer}\n"));
                 if answer != "quit" {
-                    let next = p.until("Choice:");
+                    let next = p.until_question();
                     assert!(
                         !next.contains("Session saved."),
                         "{mode} swallowed {answer}: {next}"
@@ -852,6 +874,44 @@ async fn typeahead_during_progress_cannot_start_the_next_paid_step() {
         p.until("Choice:");
         std::thread::sleep(Duration::from_millis(500));
         assert_eq!(p.text().matches("Saved file:").count(), 1, "{}", p.text());
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn invalid_debug_answers_repeat_the_same_question() {
+    let server = offline::OfflineServer::start("human-steps", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("debug\n");
+        p.until("Task:");
+        p.send("DNS resolution fails\n");
+        loop {
+            let menu = p.until("Choice:");
+            if menu.contains("Human input") {
+                break;
+            }
+            p.send("\n");
+        }
+        p.send("2\n");
+        p.until("Answer (Enter continues with defaults):");
+        for answer in ["999".to_owned(), "banana".to_owned(), "Z".repeat(600)] {
+            p.send(&format!("{answer}\n"));
+            p.until("Answer (Enter continues with defaults):");
+        }
+        p.send("banana\nO1 resolver returned no address\n");
+        p.until("Answer (Enter continues with defaults):");
+        p.until("Choice:");
         p.send("quit\n");
         p.finish(0);
     })

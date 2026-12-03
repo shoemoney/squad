@@ -837,6 +837,30 @@ async fn session_loop(
                         }
                     }
                     RequestResult::Rejected { error: refusal, .. } => {
+                        let current = RoomApi::state(room).await;
+                        if let Some(pending) = RoomHandle::parse_context(&current).pending_human {
+                            say(refusal
+                                .text
+                                .to_string()
+                                .lines()
+                                .next()
+                                .unwrap_or("That answer is not valid."))?;
+                            match input
+                                .text("Answer (Enter continues with defaults):", "", false)
+                                .await?
+                            {
+                                Answer::Text(text) => {
+                                    request = Request::HumanAnswer {
+                                        request_id: EventId::new(),
+                                        contest_id: pending.contest_id,
+                                        expected_state_version: pending.state_version,
+                                        text: (!text.is_empty()).then_some(text),
+                                    };
+                                    continue;
+                                }
+                                _ => break,
+                            }
+                        }
                         say(&format!("Work was not started.\n{}", refusal.text))?;
                         if let Some(recovery) = recover(input, &mut app, refusal).await? {
                             request = recovery;
@@ -1191,20 +1215,29 @@ async fn human(
                     text: None,
                 }));
             }
-            Answer::Text(_) => {
-                return match input
+            Answer::Text(_) => loop {
+                match input
                     .text("Answer (Enter continues with defaults):", "", false)
                     .await?
                 {
-                    Answer::Text(s) => Ok(Some(Request::HumanAnswer {
-                        request_id: EventId::new(),
-                        contest_id: pending.contest_id,
-                        expected_state_version: pending.state_version,
-                        text: (!s.is_empty()).then_some(s),
-                    })),
-                    _ => Ok(None),
-                };
-            }
+                    Answer::Text(text) => {
+                        let message = if text.is_empty() {
+                            "/continue".into()
+                        } else {
+                            format!("/answer {text}")
+                        };
+                        match parse_request(state, &message) {
+                            Ok(request) => return Ok(Some(request)),
+                            Err(reason) => say(reason
+                                .message
+                                .lines()
+                                .next()
+                                .unwrap_or("That answer is not valid."))?,
+                        }
+                    }
+                    _ => return Ok(None),
+                }
+            },
             _ => return Ok(None),
         }
     }
