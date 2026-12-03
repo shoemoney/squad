@@ -1,0 +1,9 @@
+Fresh HOME: /var/folders/l0/0t54f2kj3p3gv1710klgvhym0000gn/T/squad-review-home-l2r7x48b
+Cleared process environment, existing system tools/xz only. No Homebrew mutation.
+Exact README one-line installer: exit 0; checksum verified; installed squad 0.8.0.
+After documented PATH export, first command `squad --version`: printed `squad 0.8.0`, exit 0.
+Next documented command `squad setup`: opened `Squad setup · 1 of 3 · Your OpenRouter key` in an interactive 120x36 PTY.
+Screen explained the free/paid key requirement, https://openrouter.ai/keys, masked entry and private macOS config path.
+Pressed Esc, exit 0: `No setup changes were saved. Run squad again when you are ready.`
+No credentials supplied; model picker and authenticated work not exercised.
+Terminal transcript: first-run.ansi.txt. No Terminal app interaction or service stops.

@@ -1,0 +1,250 @@
+[
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/banner.svg",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/banner.svg",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://camo.githubusercontent.com/0927f56531b9ba6b138771c53d38e94fa21408eb18c31ad8af71d62acfa071a5/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f7374617475732d70726572656c656173652d6f72616e6765",
+    "status": 200,
+    "final": "https://camo.githubusercontent.com/0927f56531b9ba6b138771c53d38e94fa21408eb18c31ad8af71d62acfa071a5/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f7374617475732d70726572656c656173652d6f72616e6765"
+  },
+  {
+    "request": "https://camo.githubusercontent.com/9fee8e0ae2b7f07914807f02e42b4d071f7f5ce5b30bd379a9c4aaeacd835de3/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f76657273696f6e2d302e392e302d2d626574612e312d626c7565",
+    "status": 200,
+    "final": "https://camo.githubusercontent.com/9fee8e0ae2b7f07914807f02e42b4d071f7f5ce5b30bd379a9c4aaeacd835de3/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f76657273696f6e2d302e392e302d2d626574612e312d626c7565"
+  },
+  {
+    "request": "https://camo.githubusercontent.com/b6e0f84679a525f6f31289ca39f4f7f8729f2a9254b15e2e1ac60f8429133a45/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c616e67756167652d527573742d6f72616e6765",
+    "status": 200,
+    "final": "https://camo.githubusercontent.com/b6e0f84679a525f6f31289ca39f4f7f8729f2a9254b15e2e1ac60f8429133a45/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c616e67756167652d527573742d6f72616e6765"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/LICENSE",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/LICENSE"
+  },
+  {
+    "request": "https://camo.githubusercontent.com/ff78432799a70201b66449f91986fbcec637e07bf381c4d4b9be23b519cecc3d/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f706c6174666f726d732d6d61634f5325323061726d36342532302537432532304c696e75782532307836342d707572706c65",
+    "status": 200,
+    "final": "https://camo.githubusercontent.com/ff78432799a70201b66449f91986fbcec637e07bf381c4d4b9be23b519cecc3d/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f706c6174666f726d732d6d61634f5325323061726d36342532302537432532304c696e75782532307836342d707572706c65"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/live-run-costs.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/live-run-costs.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/hero.gif",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/hero.gif",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/index.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/index.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/README.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/README.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/README.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/modes/README.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/modes/README.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/start-menu.gif",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/start-menu.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/chain.gif",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/chain.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/result-reader.gif",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/result-reader.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/getting-started.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/getting-started.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/pricing-and-limits.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/pricing-and-limits.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/costs.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/costs.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/member-failover.gif",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/member-failover.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/troubleshooting.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/troubleshooting.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp-clients.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp-clients.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp-fixture-examples.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/mcp-fixture-examples.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/setup.gif",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/media/v0.9.0/setup.gif",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/refresh-branch-offline.txt",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/refresh-branch-offline.txt"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/terminal-support.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/terminal-support.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/accessibility-and-scripting.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/accessibility-and-scripting.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/refresh-offline-journeys.json",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/install-proof/refresh-offline-journeys.json"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/reports/v0.9.0-beta.1/report.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/reports/v0.9.0-beta.1/report.md",
+    "retryStatus": 429
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/release/notes-v0.9.0-beta.1.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/release/notes-v0.9.0-beta.1.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/release/notes-v1.0.0.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/release/notes-v1.0.0.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/CHANGELOG.md",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/CHANGELOG.md"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/review-kit/v2/README.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/review-kit/v2/README.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/reports/m6-ops-security.md",
+    "status": 429,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/docs/reports/m6-ops-security.md",
+    "retryStatus": 200
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/NOTICE",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/blob/docs/v1.0.0-updatedocs/NOTICE"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/issues",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/issues"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/releases",
+    "status": 200,
+    "final": "https://github.com/shoemoney/squad/releases"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/banner.svg",
+    "status": 200,
+    "final": "https://raw.githubusercontent.com/shoemoney/squad/docs/v1.0.0-updatedocs/docs/media/banner.svg"
+  },
+  {
+    "request": "https://camo.githubusercontent.com/1839907eb9fb8d6d05ff532e1870a7008790873fdcc0c17480337c508a844c23/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4170616368652d2d322e302d626c7565",
+    "status": 200,
+    "final": "https://camo.githubusercontent.com/1839907eb9fb8d6d05ff532e1870a7008790873fdcc0c17480337c508a844c23/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4170616368652d2d322e302d626c7565"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/hero.gif",
+    "status": 200,
+    "final": "https://raw.githubusercontent.com/shoemoney/squad/docs/v1.0.0-updatedocs/docs/media/v0.9.0/hero.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/start-menu.gif",
+    "status": 200,
+    "final": "https://raw.githubusercontent.com/shoemoney/squad/docs/v1.0.0-updatedocs/docs/media/v0.9.0/start-menu.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/chain.gif",
+    "status": 200,
+    "final": "https://raw.githubusercontent.com/shoemoney/squad/docs/v1.0.0-updatedocs/docs/media/v0.9.0/chain.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/result-reader.gif",
+    "status": 200,
+    "final": "https://raw.githubusercontent.com/shoemoney/squad/docs/v1.0.0-updatedocs/docs/media/v0.9.0/result-reader.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/member-failover.gif",
+    "status": 200,
+    "final": "https://raw.githubusercontent.com/shoemoney/squad/docs/v1.0.0-updatedocs/docs/media/v0.9.0/member-failover.gif"
+  },
+  {
+    "request": "https://github.com/shoemoney/squad/raw/docs/v1.0.0-updatedocs/docs/media/v0.9.0/setup.gif",
+    "status": 200,
+    "final": "https://raw.githubusercontent.com/shoemoney/squad/docs/v1.0.0-updatedocs/docs/media/v0.9.0/setup.gif"
+  },
+  {
+    "request": "https://raw.githubusercontent.com/shoemoney/squad/main/install.sh",
+    "status": 200,
+    "final": "https://raw.githubusercontent.com/shoemoney/squad/main/install.sh"
+  }
+]
