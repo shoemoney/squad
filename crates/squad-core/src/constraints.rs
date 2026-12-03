@@ -48,7 +48,10 @@ fn dates(source: &str) -> Vec<String> {
 pub fn freeze_forecast(source: &str, frame: &mut ForecastFrame) -> Vec<String> {
     let mut warnings = Vec::new();
     let lower = source.to_lowercase();
-    if lower.contains("otherwise no") {
+    if regex::Regex::new(r"\botherwise\s+no\b")
+        .expect("constant binary rule")
+        .is_match(&lower)
+    {
         if frame.resolution_criteria.as_str() != source {
             warnings.push("Generated framing differed from the supplied binary resolution conditions; the original conditions were retained before estimating.".into());
         }
@@ -60,7 +63,27 @@ pub fn freeze_forecast(source: &str, frame: &mut ForecastFrame) -> Vec<String> {
             Text::new("No separate VOID outcome: otherwise NO, as supplied by the user.")
                 .expect("literal");
     }
-    if let Some(date) = dates(source).first() {
+    let explicit = regex::Regex::new(
+        r"(?i)\b(?:by|before|deadline(?: is|:)?|no later than)\s+(\d{4}-\d{2}-\d{2})\b",
+    )
+    .expect("constant deadline pattern")
+    .captures_iter(source)
+    .map(|caps| caps[1].to_owned())
+    .collect::<std::collections::BTreeSet<_>>();
+    let supplied_dates = dates(source)
+        .into_iter()
+        .collect::<std::collections::BTreeSet<_>>();
+    let deadline = if explicit.len() == 1 {
+        explicit.first()
+    } else if supplied_dates.len() == 1 {
+        supplied_dates.first()
+    } else {
+        None
+    };
+    if deadline.is_none() && !supplied_dates.is_empty() {
+        warnings.push("Multiple supplied dates need resolution review; no deadline was inferred from their order.".into());
+    }
+    if let Some(date) = deadline {
         if &frame.resolution_date != date {
             warnings.push(format!("Generated resolution date {} differed from the supplied deadline {date}; the supplied date was retained.", frame.resolution_date));
         }
@@ -80,6 +103,44 @@ mod tests {
         assert_eq!(warnings.len(), 2);
         assert!(
             plan_warnings("At most 3 words. Ship by 2027-01-31.", "ship 2027-01-31").is_empty()
+        );
+    }
+}
+
+#[cfg(test)]
+mod deadline_regressions {
+    use super::*;
+    fn frame() -> ForecastFrame {
+        ForecastFrame {
+            question: Text::new("Will it ship?").unwrap(),
+            resolution_criteria: Text::new("Installable beta.").unwrap(),
+            resolution_date: "2027-02-01".into(),
+            resolution_source: Text::new("Release page").unwrap(),
+            void_rule: Text::new("Void if absent").unwrap(),
+            forecastable: true,
+            reason: Text::new("Observable").unwrap(),
+        }
+    }
+    #[test]
+    fn observation_date_is_not_a_deadline_and_notify_is_not_no() {
+        let mut frame = frame();
+        freeze_forecast(
+            "Today is 2026-12-03. Will it ship by 2027-01-31? Otherwise notify the team.",
+            &mut frame,
+        );
+        assert_eq!(frame.resolution_date, "2027-01-31");
+        assert_eq!(frame.void_rule.as_str(), "Void if absent");
+        assert_eq!(frame.resolution_criteria.as_str(), "Installable beta.");
+    }
+    #[test]
+    fn ambiguous_dates_are_flagged_instead_of_chosen_by_position() {
+        let mut frame = frame();
+        let warnings = freeze_forecast("Discuss 2026-12-03 and 2027-01-31", &mut frame);
+        assert_eq!(frame.resolution_date, "2027-02-01");
+        assert!(
+            warnings
+                .iter()
+                .any(|warning| warning.contains("Multiple supplied dates"))
         );
     }
 }

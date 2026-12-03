@@ -74,6 +74,7 @@ pub fn violations(markdown: &str) -> Vec<String> {
             errors.push(format!("wide table: {line}"));
         }
     }
+    errors.extend(headline_violations(markdown));
     errors
 }
 
@@ -81,6 +82,9 @@ pub fn violations(markdown: &str) -> Vec<String> {
 /// This supplements shape checks with semantic checks for counted writer sections.
 pub fn headline_violations(markdown: &str) -> Vec<String> {
     let mut errors = Vec::new();
+    if !markdown.contains("## Full result\n") {
+        return errors;
+    }
     let summary = markdown
         .split("\n\n")
         .nth(1)
