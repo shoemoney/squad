@@ -32,6 +32,8 @@ import uuid
 import unicodedata
 from datetime import date, datetime
 from inventory_mcp_data import report_contracts
+import artifact_identity
+import case_resources
 
 ROOT = Path(__file__).resolve().parents[2]
 PROTOCOL = "2025-11-25"
@@ -45,6 +47,12 @@ BINARY = None
 SOURCE_BINARY = None
 SNAPSHOT = None
 FIXTURE = None
+COMPANION = None
+PINS = {}
+ARTIFACT_HEADER = {}
+COMPANION_TEST_NAMES = set()
+TRANSPORT_RESULTS = {}
+NEGATIVE_CHECKS = []
 RESULTS = {}
 EXPECTED_FAILURES = {}
 RELEASE_EVIDENCE = {}
@@ -54,9 +62,42 @@ INVENTORY_TEXT = None
 REPORT_CONTRACTS = report_contracts()
 
 
+class NeedsDevBuild(Exception):
+    pass
+
+
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
+
+
+def transport_gate(statuses):
+    if set(statuses) != {"stdio", "http"}:
+        return "FAIL"
+    if all(value == "PASS" for value in statuses.values()):
+        return "PASS"
+    if any(value == "FAIL" for value in statuses.values()):
+        return "FAIL"
+    if any(value == "NEEDS_DEV_BUILD" for value in statuses.values()):
+        return "NEEDS_DEV_BUILD"
+    return "FAIL"
+
+
+async def prove_transports(feature, function):
+    statuses = {}
+    for transport in ("stdio", "http"):
+        try:
+            await function(transport)
+            statuses[transport] = {"status":"PASS"}
+        except NeedsDevBuild as error:
+            statuses[transport] = {"status":"NEEDS_DEV_BUILD", "detail":str(error)}
+        except Exception as error:
+            statuses[transport] = {"status":"FAIL", "detail":str(error)}
+    TRANSPORT_RESULTS[feature] = statuses
+    outcome = transport_gate({key:value["status"] for key,value in statuses.items()})
+    if outcome == "NEEDS_DEV_BUILD":
+        raise NeedsDevBuild(str(statuses))
+    check(outcome == "PASS", "transport proof failed: " + str(statuses))
 
 
 def output_proof(field, structure=None):
@@ -342,9 +383,7 @@ def validate_output(value, home):
             if participant.get("workId") is not None:
                 uuid.UUID(participant["workId"])
                 output_proof("workId", "presence")
-            if participant.get("errorCode") is not None:
-                check(isinstance(participant["errorCode"], str) and participant["errorCode"], "invalid presence error")
-                output_proof("errorCode", "presence")
+            check(participant.get("errorCode") is None, "MCP emitted unsupported probe-derived presence error; review N/A claim")
         output_proof("participants")
     if "modelChecks" in value:
         report = value["modelChecks"]
@@ -504,6 +543,7 @@ class Provider:
         self.scenario, self.delay, self.members = scenario, delay, members
 
     async def __aenter__(self):
+        PINS["fixture"].verify()
         self.process = await asyncio.create_subprocess_exec(
             str(FIXTURE), "--scenario", self.scenario, "--delay-ms", str(self.delay),
             "--members", str(self.members), env={"PATH": "/usr/bin:/bin"},
@@ -516,6 +556,7 @@ class Provider:
         return self
 
     def env(self, home, **extra):
+        case_resources.assert_owner(self, sys.modules[__name__])
         return {"HOME": str(home), "PATH": "/usr/bin:/bin", "SQUAD_PING": "off",
                 "SQUAD_CATALOG": "off", "OPENROUTER_BASE_URL": self.base,
                 "OPENROUTER_API_KEY": "fixture-key",
@@ -525,6 +566,7 @@ class Provider:
                 **extra}
 
     async def traffic(self):
+        case_resources.assert_owner(self, sys.modules[__name__])
         status, _, body = await asyncio.to_thread(http, self.control + "traffic")
         check(status == 200 and isinstance(body.get("chat"), list), "fixture traffic unavailable")
         return body["chat"]
@@ -706,6 +748,8 @@ class TerminalProcess:
         self.decoder = codecs.getincrementaldecoder("utf-8")("replace")
 
     def consume(self):
+        if self.master is None:
+            return
         try:
             data = os.read(self.master, 65536)
         except (BlockingIOError, OSError):
@@ -775,6 +819,7 @@ class TerminalProcess:
         os.write(self.master, data)
 
     async def __aenter__(self):
+        PINS["binary"].verify()
         self.master, slave = os.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 36, 120, 0, 0))
         os.set_blocking(self.master, False)
@@ -800,29 +845,33 @@ class TerminalProcess:
                 await self.process.wait()
         asyncio.get_running_loop().remove_reader(self.master)
         os.close(self.master)
+        self.master = None
 
 
 class Server:
     def __init__(self, home, provider, transport="stdio", binary=None,
-                 listen="127.0.0.1:0", server_args=(), public_host=None, task_capable=False, oauth=None, **env):
+                 listen="127.0.0.1:0", server_args=(), public_host=None, task_capable=False, oauth=None, allow_path=".", **env):
         self.home, self.provider, self.transport = Path(home), provider, transport
         self.binary, self.env = binary or BINARY, provider.env(home, **env)
         self.listen, self.server_args, self.public_host = listen, server_args, public_host
         self.task_capable = task_capable
         self.oauth = oauth
+        self.allow_path = allow_path
         self.seq, self.pending, self.progress = 0, {}, []
         self.notifications = []
 
     async def __aenter__(self):
+        if self.binary == BINARY:
+            PINS["binary"].verify()
         args = [str(self.binary), "--env-file", "/dev/null", "--data-dir", "room", "mcp",
-                "--allow-self-confirm", "--allow-path", "."]
+                "--allow-self-confirm", "--allow-path", self.allow_path]
         if self.transport == "http":
             token = self.home / "http-token"
             token.write_text("e2e-synthetic-token-0123456789abcdef")
             token.chmod(0o600)
             args += ["--http", self.listen]
             if self.oauth:
-                args += ["--oauth-issuer", self.oauth[0], "--oauth-audience", "squad", "--oauth-subject", "owner"]
+                args += ["--oauth-issuer", self.oauth[0], "--oauth-audience", self.oauth[2], "--oauth-subject", self.oauth[3]]
             else:
                 args += ["--token-file", str(token)]
         args += self.server_args
@@ -877,6 +926,7 @@ class Server:
                     future.set_exception(error)
 
     async def send(self, message):
+        case_resources.assert_owner(self, sys.modules[__name__])
         if self.transport == "stdio":
             self.process.stdin.write(json.dumps(message).encode() + b"\n")
             await self.process.stdin.drain()
@@ -894,6 +944,7 @@ class Server:
         await self.send({"jsonrpc": "2.0", "method": method, "params": params})
 
     async def rpc(self, method, params):
+        case_resources.assert_owner(self, sys.modules[__name__])
         self.seq += 1
         number = self.seq
         message = {"jsonrpc": "2.0", "id": number, "method": method, "params": params}
@@ -955,7 +1006,14 @@ class Server:
         self.error_log.close()
 
 
+case_resources.manage(TerminalProcess, sys.modules[__name__])
+case_resources.manage(Provider, sys.modules[__name__])
+case_resources.manage(Server, sys.modules[__name__])
+
+
 async def cli(home, provider, *args, binary=None, config_file=None, **env):
+    if binary is None or binary == BINARY:
+        PINS["binary"].verify()
     process = await asyncio.create_subprocess_exec(
         str(binary or BINARY), "--env-file", str(config_file or "/dev/null"), "--data-dir", "room", *args,
         cwd=home, env=provider.env(home, **env), stdout=asyncio.subprocess.PIPE,
@@ -1847,13 +1905,9 @@ async def judge_fallback_case():
 
 async def existing_mcp_case():
     """Reuse the retained wire-level regression matrix against the supplied binary."""
-    explicit = os.environ.get("SQUAD_E2E_MCP_TESTS")
-    target = FIXTURE.parent.parent
-    candidates = [Path(explicit)] if explicit else sorted(
-        list((target / "deps").glob("mcp-*")) + list(target.glob("build/squad-cli/*/out/mcp-*")),
-        key=lambda p: p.stat().st_mtime, reverse=True)
-    executable = next((p for p in candidates if p.is_file() and os.access(p, os.X_OK) and p.suffix != ".d"), None)
-    check(executable, "build companion tests: cargo test -p squad-cli --test mcp --no-run; or set SQUAD_E2E_MCP_TESTS")
+    PINS["binary"].verify()
+    PINS["companion"].verify()
+    executable = COMPANION
     with tempfile.TemporaryDirectory(prefix="squad-existing-mcp-") as directory:
         process = await asyncio.create_subprocess_exec(
             str(executable), "--test-threads=1", env={"HOME": directory, "PATH": "/usr/bin:/bin",
@@ -1869,6 +1923,7 @@ async def existing_mcp_case():
         log = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json")).with_suffix(".mcp-tests.log")
         log.write_text(text)
         check(process.returncode == 0, f"existing binary MCP suite failed; log {log}: {text[-2000:]}")
+        artifact_identity.verify_companion_result(text, COMPANION_TEST_NAMES)
 
 
 async def fields_case(transport):
@@ -2122,9 +2177,25 @@ async def writer_marker_case():
                       "session lifecycle write omitted writer marker")
 
 
+async def pending_delete_case():
+    # Test the supported confirmation contract, then keep release readiness
+    # distinct from functionality proved on the owner's scratch merge.
+    await confirmed_delete_case()
+    process = await asyncio.create_subprocess_exec(
+        "git", "merge-base", "--is-ancestor",
+        "origin/feat/v1.0.0-session-rename-delete", "origin/release-1.0.0",
+        cwd=ROOT, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+    check(await process.wait() == 0,
+          "E2E-DATA-004: feature remains on origin/feat/v1.0.0-session-rename-delete; scratch merge proof passes; waiting for origin/release-1.0.0")
+
+
 async def version_step_case():
     check(RELEASE_EVIDENCE.get("schemaVersionChanged") is True,
           "actual released/current binary pair did not exercise a schema-changing upgrade")
+
+
+def assert_delete_refusal(code,out,err):
+    check(code != 0 and "--yes" in out + err, "unconfirmed deletion was not explicitly refused")
 
 
 async def confirmed_delete_case():
@@ -2139,6 +2210,13 @@ async def confirmed_delete_case():
             identifier = json.loads(out)["sessions"][0]["id"]
             with database(home) as db:
                 before = db.execute("SELECT * FROM spend_daily ORDER BY day").fetchall()
+            with database(home) as db:
+                before_decline = db.execute("SELECT * FROM events ORDER BY seq").fetchall()
+            declined, message, diagnostic = await cli(home, provider, "sessions", "delete", identifier)
+            assert_delete_refusal(declined,message,diagnostic)
+            with database(home) as db:
+                check(db.execute("SELECT * FROM events ORDER BY seq").fetchall() == before_decline,
+                      "unconfirmed deletion changed stored conversation")
             code, _, err = await cli(home, provider, "sessions", "delete", identifier, "--yes")
             check(code == 0, err)
             code, out, err = await cli(home, provider, "sessions", "--json")
@@ -2315,6 +2393,15 @@ def inventory_results():
         dependencies = ALIASES.get(identifier)
         observed = OUTPUT_PROOFS.get(identifier, set())
         passing_observations = sorted(case for case in observed if RESULTS.get(case, {}).get("status") == "PASS")
+        if identifier.startswith("mcp-output-") and observed:
+            transport_evidence = {transport: sorted(case for case in observed
+                if case.startswith("mcp-"+transport+"-") and RESULTS.get(case,{}).get("status")=="PASS")
+                for transport in ("stdio","http")}
+            status = transport_gate({key:"PASS" if value else "FAIL" for key,value in transport_evidence.items()})
+            RESULTS[identifier] = {"status":status,"transports":transport_evidence,
+                                  "evidence":passing_observations}
+            continue
+
         if passing_observations:
             dependencies = passing_observations
         if identifier.startswith("mcp-input-"):
@@ -2414,14 +2501,18 @@ async def export_scope_case(scope):
         ledger(home)
 
 
-async def case(feature, function, *args):
-    if os.environ.get("SQUAD_E2E_FILTER") and not re.search(os.environ["SQUAD_E2E_FILTER"], feature):
+async def case(feature, function, *args, mandatory=False):
+    if not mandatory and os.environ.get("SQUAD_E2E_FILTER") and not re.search(os.environ["SQUAD_E2E_FILTER"], feature):
         return
     start = time.monotonic()
     context = ACTIVE_FEATURE.set(feature)
+    scope = str(uuid.uuid4())
+    scope_token = case_resources.SCOPE.set(scope)
     try:
         await function(*args)
         result = {"status": "PASS"}
+    except NeedsDevBuild as error:
+        result = {"status": "NEEDS_DEV_BUILD", "detail": str(error)}
     except Exception as error:
         trace = error.__traceback__
         while trace and trace.tb_next:
@@ -2432,13 +2523,49 @@ async def case(feature, function, *args):
         if expected and expected in str(error):
             result["status"] = "XFAIL"
     finally:
+        try:
+            await case_resources.finish(scope)
+        except Exception as cleanup_error:
+            result = {"status":"FAIL", "detail":str(cleanup_error)}
+        case_resources.SCOPE.reset(scope_token)
         ACTIVE_FEATURE.reset(context)
     result["seconds"] = round(time.monotonic() - start, 3)
     RESULTS[feature] = result
+    transport_match = re.match(r"mcp-(stdio|http)-(.+)", feature)
+    if transport_match:
+        TRANSPORT_RESULTS.setdefault("mcp-"+transport_match[2], {})[transport_match[1]] = {"status":result["status"]}
+        result["claimedTransports"] = [transport_match[1]]
+    elif feature in TRANSPORT_RESULTS:
+        result["claimedTransports"] = ["stdio", "http"]
     print(f"{feature:65} {result['status']} {result.get('detail', '')}", flush=True)
 
 
 async def prerequisites_case():
+    global BINARY, FIXTURE, COMPANION, SNAPSHOT, ARTIFACT_HEADER, COMPANION_TEST_NAMES
+    SNAPSHOT = tempfile.TemporaryDirectory(prefix="squad-e2e-binary-")
+    companion = Path(os.environ.get("SQUAD_E2E_MCP_TESTS", FIXTURE.parent.parent / "squad-mcp-companion"))
+    receipt_path = Path(os.environ.get("SQUAD_E2E_TOOLS_MANIFEST", FIXTURE.parent.parent / "squad-e2e-tools.json"))
+    receipt = json.loads(receipt_path.read_text())
+    check(receipt["sourceFingerprint"] == artifact_identity.source_fingerprint(ROOT),
+          "helper sources changed: run scripts/e2e/prepare-mcp-data.py")
+
+    for role, source, name in (("binary",BINARY,"squad"),("fixture",FIXTURE,"mock_openrouter"),("companion",companion,"mcp-companion")):
+        if role != "binary":
+            check(artifact_identity.digest(source) == receipt["artifacts"][role]["sha256"],
+                  "helper SHA-256 mismatch before use: " + role)
+        pin = await artifact_identity.freeze(source, Path(SNAPSHOT.name)/name, role)
+        if role == "binary":
+            for field, setting in (("version","SQUAD_E2E_EXPECT_BINARY_VERSION"),("sourceCommit","SQUAD_E2E_EXPECT_BINARY_SOURCE_COMMIT")):
+                if os.environ.get(setting):
+                    check(pin.record[field] == os.environ[setting], "binary " + field + " pin mismatch")
+        if role != "binary":
+            check(pin.record["sourceCommit"] == receipt["sourceCommit"], "helper source commit mismatch")
+            pin.record["sourceFingerprint"] = receipt["sourceFingerprint"]
+        PINS[role]=pin
+        ARTIFACT_HEADER[role]=pin.record
+        print("Artifact: "+json.dumps(pin.record,sort_keys=True),flush=True)
+    BINARY,FIXTURE,COMPANION=(PINS[k].path for k in ("binary","fixture","companion"))
+    COMPANION_TEST_NAMES=await artifact_identity.companion_tests(COMPANION)
     check(BINARY.is_file() and os.access(BINARY, os.X_OK), "squad binary missing or not executable")
     check(FIXTURE.is_file() and os.access(FIXTURE, os.X_OK),
           "offline fixture missing: build squad-cli --example mock_openrouter or set SQUAD_E2E_FIXTURE")
@@ -2446,21 +2573,24 @@ async def prerequisites_case():
 
 def write_report():
     destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
-    destination.write_text(json.dumps({"schemaVersion": 1, "binary": str(SOURCE_BINARY or BINARY),
+    destination.write_text(json.dumps({"schemaVersion": 1, "artifacts": ARTIFACT_HEADER, "negativeChecks": NEGATIVE_CHECKS, "transports": TRANSPORT_RESULTS, "binary": str(SOURCE_BINARY or BINARY),
                                       "executionSnapshot": SNAPSHOT is not None,
+                                      "inputMode": "SQUAD_BIN" if os.environ.get("SQUAD_BIN") else "positional",
+                                      "needsDevBuildCount": sum(r["status"] == "NEEDS_DEV_BUILD" for r in RESULTS.values()),
                                       "binarySha256": hashlib.sha256(BINARY.read_bytes()).hexdigest() if BINARY.is_file() else None,
                                       "features": RESULTS, "historicalSchemaShapes": SCHEMA_SHAPES,
                                       "releasedUpgrade": RELEASE_EVIDENCE,
                                       "outputFieldEvidence": {field: sorted(case for case in cases if RESULTS.get(case, {}).get("status") == "PASS")
                                                               for field, cases in OUTPUT_PROOFS.items()}}, indent=2) + "\n")
     print(f"JSON: {destination}")
-    counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP", "NOT_APPLICABLE")}
+    counts = {status: sum(r["status"] == status for r in RESULTS.values()) for status in ("PASS", "FAIL", "XFAIL", "GAP", "NOT_APPLICABLE", "NEEDS_DEV_BUILD")}
     print("Feature counts: " + json.dumps(counts, sort_keys=True))
     return int(any(r["status"] not in ("PASS", "NOT_APPLICABLE") for r in RESULTS.values()))
 
 
 async def main():
     global BINARY, FIXTURE, SOURCE_BINARY, SNAPSHOT
+    case_resources.install_factory(asyncio.get_running_loop())
     check(len(sys.argv) == 2, "usage: mcp_data.py BINARY")
     BINARY = Path(sys.argv[1]).resolve()
     SOURCE_BINARY = BINARY
@@ -2473,13 +2603,15 @@ async def main():
         if os.environ.get("CARGO_TARGET_DIR"):
             targets.insert(0, Path(os.environ["CARGO_TARGET_DIR"]) / "debug/examples/mock_openrouter")
         FIXTURE = next((path.resolve() for path in targets if path.is_file()), targets[0].resolve())
-    await case("data-e2e-prerequisites", prerequisites_case)
+    await case("data-e2e-prerequisites", prerequisites_case, mandatory=True)
     if RESULTS.get("data-e2e-prerequisites", {}).get("status") == "FAIL":
         return write_report()
-    SNAPSHOT = tempfile.TemporaryDirectory(prefix="squad-e2e-binary-")
-    snapshot = Path(SNAPSHOT.name) / "squad"
-    shutil.copy2(BINARY, snapshot)
-    BINARY = snapshot
+    if os.environ.get("SQUAD_E2E_NEGATIVE"):
+        from harness_checks import seeded_fault
+        await case("_seeded_fault", seeded_fault, sys.modules[__name__], os.environ["SQUAD_E2E_NEGATIVE"], mandatory=True)
+        return write_report()
+    from harness_checks import negative_checks
+    await case("data-harness-negative-proofs", negative_checks, sys.modules[__name__])
     for transport in ("stdio", "http"):
         for name in DIRECT + LEGACY:
             await case(f"mcp-{transport}-{name.removeprefix('squad_').replace('_', '-')}", protocol_case, transport, name)
@@ -2497,6 +2629,9 @@ async def main():
     for version in range(1, CURRENT_SCHEMA + 1):
         await case(f"data-migration-{version:02}", migration_case, version)
     await case("data-migration-24-nancy-branch", migration_case, 24, True)
+    from dev_proofs import clock_case, race_case
+    await case("mcp-output-task-error", clock_case, sys.modules[__name__])
+    await case("mcp-material-directory-swap", race_case, sys.modules[__name__])
     from oauth_fixture import oauth_case
     await case("mcp-http-oauth", oauth_case, sys.modules[__name__])
     await case("mcp-http-auth", auth_case)
@@ -2520,9 +2655,9 @@ async def main():
     await case("data-logs", logs_case)
     await case("data-session-list", sessions_case)
     await case("data-session-delete-confirmed", confirmed_delete_case)
-    for action, defect in (("rename", "E2E-DATA-003"), ("delete", "E2E-DATA-004")):
-        EXPECTED_FAILURES[f"data-session-{action}"] = defect
-        await case(f"data-session-{action}", missing_session_lifecycle_case, action)
+    await case("data-session-rename", missing_session_lifecycle_case, "rename")
+    EXPECTED_FAILURES["data-session-delete"] = "E2E-DATA-004"
+    await case("data-session-delete", pending_delete_case)
     await case("data-config-storage", configuration_case)
     await case("data-credential-storage", credential_storage_case)
     await case("data-model-roster-edit", credential_storage_case, True)

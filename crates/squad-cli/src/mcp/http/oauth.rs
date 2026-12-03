@@ -68,8 +68,8 @@ impl Verifier {
         // An explicit trust file supports private issuers without disabling TLS
         // verification or changing the machine's trust store.
         if let Some(path) = std::env::var_os("SSL_CERT_FILE") {
-            let bytes = std::fs::read(path)
-                .map_err(|_| "could not read MCP OAuth CA file".to_owned())?;
+            let bytes =
+                std::fs::read(path).map_err(|_| "could not read MCP OAuth CA file".to_owned())?;
             let root = reqwest::Certificate::from_pem(&bytes)
                 .map_err(|_| "invalid MCP OAuth CA file".to_owned())?;
             builder = builder.add_root_certificate(root);

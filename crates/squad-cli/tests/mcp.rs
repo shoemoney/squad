@@ -2989,3 +2989,11 @@ async fn automatic_mcp_resume_preserves_saved_member_and_judge_bindings() {
     assert!(provider.chat_bodies().is_empty());
     session.finish().await;
 }
+
+#[test]
+fn e2e_artifact_identity() {
+    println!(
+        "SQUAD_E2E_IDENTITY:{}",
+        json!({"role":"companion", "version":env!("CARGO_PKG_VERSION"), "sourceCommit":env!("SQUAD_BUILD_COMMIT")})
+    );
+}
