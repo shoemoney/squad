@@ -1,5 +1,5 @@
-//! Each PTY test runs alone in a supervised subprocess. Its deadline includes
-//! fixture setup, blocking reads/writes, terminal cleanup and child reaping.
+//! Each PTY test runs alone in a supervised subprocess. Accepted checkpoints
+//! record progress without extending the overall cap; cleanup stays supervised.
 use std::{ffi::OsStr, process::Output};
 
 pub fn run_command(args: &[&OsStr], seconds: f64) -> Output {
@@ -33,6 +33,7 @@ pub fn run_test(name: &str) -> bool {
         .arg(std::env::current_exe().expect("PTY test binary"))
         .args(["--exact", name, "--nocapture"])
         .env("SQUAD_PTY_SUPERVISED_TEST", name)
+        .env("SQUAD_PTY_PROGRESS_WATCHDOG", "1")
         .output()
         .expect("launch PTY deadline supervisor");
     assert!(

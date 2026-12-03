@@ -362,6 +362,16 @@ impl App {
     }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
+        // Consume results only after the complete atomic commit reaches the UI.
+        let partial_commit = self
+            .session
+            .snapshot
+            .events
+            .last()
+            .is_some_and(|event| event.commit.commit_index + 1 < event.commit.commit_size);
+        if partial_commit {
+            return None;
+        }
         self.retire_prd_stage_admissions();
         if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
             return None;

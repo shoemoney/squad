@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -272,19 +274,22 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
         )
         .await
         .unwrap();
-        let result = squad_test_support::timeout(
+        let progress_db = f.db();
+        let result = committed_progress::wait(
+            &progress_db,
             std::time::Duration::from_secs(25),
-            "trace_workflows.rs::owned_run",
-            async {
-                loop {
-                    let state = squad_core::router::trace::load_state(&f.db(), c).unwrap();
-                    if state.state.is_terminal() {
-                        assert_eq!(state.state, TraceStatus::Complete);
-                        break;
-                    }
-                    tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+            "Trace completion committed progress",
+            || {
+                let state = squad_core::router::trace::load_state(&progress_db, c).unwrap();
+                if state.state.is_terminal() {
+                    assert_eq!(state.state, TraceStatus::Complete);
+                    true
+                } else {
+                    false
                 }
             },
+            || {},
+            std::time::Duration::from_millis(25),
         )
         .await;
         let captured = f.fake.captured_bodies().await.len();
@@ -497,7 +502,7 @@ async fn owned_real_executors_complete_fourteen_calls_and_export() {
         ..Default::default()
     };
     let markdown = squad_core::export::trace::render(&snapshot, c).unwrap();
-    assert!(markdown.contains("[C1]"));
+    assert!(markdown.contains("[Claim 1]"));
     assert!(markdown.contains(SOURCE));
     assert!(markdown.contains("Every verdict"));
 }
@@ -656,5 +661,5 @@ async fn assembly_exhaustion_preserves_the_locked_ledger_and_export() {
     let out = squad_core::export::trace::render(&snapshot, c).unwrap();
     assert!(out.contains("Result: judge_failed"));
     assert!(out.contains("Status: supported"));
-    assert!(out.contains("### S1"));
+    assert!(out.contains("### Source 1"));
 }

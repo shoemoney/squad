@@ -8,6 +8,7 @@ use std::{
 fn invoke(root: &Path, args: &[&str], key: bool) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_squad"));
     cmd.env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
@@ -120,6 +121,7 @@ fn doctor_failures_have_adjacent_fixes() {
     std::fs::write(&blocked, "block").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .env("SQUAD_ROUNDS", "0")
@@ -284,6 +286,7 @@ async fn online_doctor_failures_each_have_a_fix() {
         let output = tokio::task::spawn_blocking(move || {
             Command::new(env!("CARGO_BIN_EXE_squad"))
                 .env_clear()
+                .envs(squad_test_support::isolated_process_environment())
                 .env("SQUAD_PING", "off")
                 .env("HOME", root.path())
                 .env("OPENROUTER_API_KEY", "offline-fixture-key")
@@ -364,6 +367,7 @@ fn plain_guidance_is_copyable_offline_and_never_misdiagnoses_the_terminal() {
         let root = tempfile::tempdir().unwrap();
         let output = Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("HOME", root.path())
             .env("TERM", term)
             .env("SQUAD_PLAIN", plain_env)

@@ -21,6 +21,7 @@ fn census_seed_reaches_cli_with_file_and_process_precedence() {
         let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
         command
             .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
             .env("SQUAD_PING", "off")
             .env("HOME", root.path())
             .current_dir(root.path())

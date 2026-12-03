@@ -29,6 +29,7 @@ fn wizard_config_path(home: &Path) -> std::path::PathBuf {
 }
 
 struct Pty {
+    root: std::path::PathBuf,
     child: Box<dyn Child + Send + Sync>,
     master: Option<Box<dyn MasterPty + Send>>,
     writer: Option<Arc<Mutex<Box<dyn Write + Send>>>>,
@@ -95,6 +96,9 @@ impl Pty {
         // Unlike detaching with TIOCNOTTY, this also works on Darwin.
         command.set_controlling_tty(!extra.iter().any(|(key, _)| *key == "SQUAD_TEST_NO_CTTY"));
         command.env_clear();
+        for (key, value) in squad_test_support::isolated_process_environment() {
+            command.env(key, value);
+        }
         if provider.is_some() {
             command.env("SQUAD_PING", "off");
         }
@@ -189,6 +193,7 @@ impl Pty {
             })
         };
         Self {
+            root: root.to_owned(),
             child,
             master: Some(pair.master),
             writer: Some(writer),
@@ -247,14 +252,47 @@ impl Pty {
         loop {
             let contents = self.contents();
             if ready(&contents) {
+                squad_test_support::pty_progress();
                 return;
             }
-            assert!(
-                !deadline.expired(),
-                "{}; {what}; screen was:\n{contents}",
-                deadline.error()
-            );
+            if deadline.expired() {
+                self.dump_work();
+                panic!("{}; {what}; screen was:\n{contents}", deadline.error());
+            }
             std::thread::sleep(POLL);
+        }
+    }
+
+    // Preserve the durable cause alongside the screen when a workflow stalls.
+    // Startup failures may not have created a session yet.
+    fn dump_work(&self) {
+        let inspect = || -> rusqlite::Result<()> {
+            let index = rusqlite::Connection::open_with_flags(
+                self.root.join("data/sessions.db"),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )?;
+            let id: String = index.query_row(
+                "SELECT id FROM sessions ORDER BY opened DESC,id DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )?;
+            let db = rusqlite::Connection::open_with_flags(
+                self.root.join("data/sessions").join(id).join("squad.db"),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )?;
+            let mut query = db.prepare("SELECT work_id,kind,target,status,attempt,error_json,scheduling_meta FROM work ORDER BY rowid")?;
+            let rows = query
+                .query_map([], |row| {
+                    (0..7)
+                        .map(|column| row.get::<_, rusqlite::types::Value>(column))
+                        .collect::<rusqlite::Result<Vec<_>>>()
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            eprintln!("durable work at {}: {rows:?}", self.root.display());
+            Ok(())
+        };
+        if let Err(error) = inspect() {
+            eprintln!("work diagnostics unavailable: {error}");
         }
     }
 
@@ -509,6 +547,7 @@ fn stdin_eof_from_start_exits() {
     let root = tempfile::tempdir().unwrap();
     let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("HOME", root.path())
         .env("OPENROUTER_API_KEY", "fixture-key")
         .env("OPENROUTER_BASE_URL", "http://127.0.0.1:1/api/v1/")
@@ -1767,8 +1806,17 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
     pty.wait_for("room after squad setup", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
-    // Nine advertised free candidates plus the judge; room startup reuses passes.
-    assert_eq!(server.ping_requests().len(), 10);
+    // The judge is one of the nine advertised free models. Scan each model
+    // once, and reuse those passes when the selected room starts.
+    let requests = server.ping_requests();
+    assert_eq!(requests.len(), 9);
+    assert_eq!(
+        requests
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        9
+    );
     onramp_capture("setup-command-room-80x24", &pty);
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);

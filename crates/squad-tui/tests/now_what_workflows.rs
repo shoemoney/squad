@@ -84,27 +84,119 @@ async fn send(app: &mut App, room: &RoomHandle, text: &str) {
     );
 }
 async fn settle(app: &mut App, room: &RoomHandle) {
-    squad_test_support::timeout(Duration::from_secs(45),"menu follow-up terminal",async{
-        loop{
-            refresh(app,room).await;
-            if let Some(pick)=app.session.pick.as_ref(){
-                let request=Request::ContestPick{request_id:EventId::new(),contest_id:pick.request.contest_id,nicks:pick.request.eligible.iter().take(pick.request.required_picks as usize).cloned().collect()};
-                let result=room.submit(request).await;assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
-            }
-            if let Some(pending)=app.session.snapshot.context.pending_human.as_ref(){
-                let result=room.submit(Request::HumanAnswer{request_id:EventId::new(),contest_id:pending.contest_id,expected_state_version:pending.state_version,text:None}).await;
-                assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
-            }
-            let busy=app.session.snapshot.events.iter().filter_map(|e|if let EnvelopePayload::WorkState(w)=&e.content{Some((w.work_id,w.status.clone()))}else{None}).collect::<BTreeMap<_,_>>().values().any(|s|matches!(s,WorkStatus::Queued|WorkStatus::Running));
-            let reply_seen=app.now_what.pending_reply.is_none_or(|(_,trigger)|app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.trigger_event_id==trigger)));
-            let terminal_seen=app.session.latest_lifecycle().is_none_or(|l|l.status.is_terminal());
-            if terminal_seen && !app.session.active_contest() && !busy && reply_seen && app.replies_in_progress()==0 && app.session.snapshot.participants.iter().all(|p|p.queue_depth==0){return;}
-            // Large-plan fixtures copy the authoritative room on each observation.
-            // Leave CPU for concurrent engines instead of cloning it at 100 Hz.
-            tokio::time::sleep(Duration::from_millis(100)).await;
+    squad_test_support::timeout(Duration::from_secs(45), "menu follow-up terminal", async {
+    // Subscribe before inspecting state so the terminal check cannot miss a
+    // committed change. Large saved plans make repeated full snapshot copies
+    // expensive; delta chunks do not require a snapshot refresh.
+    let mut feed = room.subscribe();
+    let guard = squad_test_support::Deadline::new(
+        Duration::from_secs(45),
+        "menu follow-up committed progress",
+    );
+    let budget = guard.error().budget;
+    let mut idle_until = tokio::time::Instant::now() + budget;
+    loop {
+        refresh(app, room).await;
+        if let Some(pick) = app.session.pick.as_ref() {
+            let request = Request::ContestPick {
+                request_id: EventId::new(),
+                contest_id: pick.request.contest_id,
+                nicks: pick
+                    .request
+                    .eligible
+                    .iter()
+                    .take(pick.request.required_picks as usize)
+                    .cloned()
+                    .collect(),
+            };
+            let result = room.submit(request).await;
+            assert!(
+                matches!(result, RequestResult::Accepted { .. }),
+                "{result:?}"
+            );
         }
-    }).await.unwrap_or_else(|error| panic!("{error}; lifecycle={:?}; pending human={:?}; pick={:?}", app.session.latest_lifecycle(), app.session.snapshot.context.pending_human, app.session.snapshot.context.pending_pick));
+        if let Some(pending) = app.session.snapshot.context.pending_human.as_ref() {
+            let result = room
+                .submit(Request::HumanAnswer {
+                    request_id: EventId::new(),
+                    contest_id: pending.contest_id,
+                    expected_state_version: pending.state_version,
+                    text: None,
+                })
+                .await;
+            assert!(
+                matches!(result, RequestResult::Accepted { .. }),
+                "{result:?}"
+            );
+        }
+        let busy = app
+            .session
+            .snapshot
+            .events
+            .iter()
+            .filter_map(|e| {
+                if let EnvelopePayload::WorkState(w) = &e.content {
+                    Some((w.work_id, w.status.clone()))
+                } else {
+                    None
+                }
+            })
+            .collect::<BTreeMap<_, _>>()
+            .values()
+            .any(|s| matches!(s, WorkStatus::Queued | WorkStatus::Running));
+        let reply_seen=app.now_what.pending_reply.is_none_or(|(_,trigger)|app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.trigger_event_id==trigger)));
+        let terminal_seen = app
+            .session
+            .latest_lifecycle()
+            .is_none_or(|l| l.status.is_terminal());
+        if terminal_seen
+            && !app.session.active_contest()
+            && !busy
+            && reply_seen
+            && app.replies_in_progress() == 0
+            && app
+                .session
+                .snapshot
+                .participants
+                .iter()
+                .all(|p| p.queue_depth == 0)
+        {
+            return;
+        }
+        let committed = tokio::time::timeout_at(idle_until, async {
+            let mut committed = loop {
+                match feed.recv().await {
+                    Ok(FeedItem::Committed(_)) => break true,
+                    Ok(FeedItem::Presence(_)) => break false,
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => break true,
+                    Ok(_) => {}
+                    Err(error) => panic!("menu follow-up feed closed: {error}"),
+                }
+            };
+            // Presence can make the room idle, but heartbeat timestamps cannot
+            // extend the guard. Only durable commits renew its existing budget.
+            while let Ok(item) = feed.try_recv() {
+                committed |= matches!(item, FeedItem::Committed(_));
+            }
+            committed
+        })
+        .await
+        .unwrap_or_else(|_| {
+            panic!(
+                "{}; lifecycle={:?}; pending human={:?}; pick={:?}",
+                guard.error(),
+                app.session.latest_lifecycle(),
+                app.session.snapshot.context.pending_human,
+                app.session.snapshot.context.pending_pick
+            )
+        });
+        if committed {
+            idle_until = tokio::time::Instant::now() + budget;
+        }
+    }
+    }).await.unwrap();
 }
+
 async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
     let (id, mut job) = app.prepare_now_what().unwrap_or_else(|| {
         panic!(

@@ -366,7 +366,7 @@ pub fn prepare(
             reserved_usd: reserved,
             remaining_usd: max
                 .saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
-                as f64
+                .max(0) as f64
                 / 1e6,
             model_calls: setup.normal_calls(),
         },
@@ -397,8 +397,8 @@ pub fn prepare(
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=?",params![plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),serde_json::json!({"input":input,"preconfirmed":preconfirmed,"max":max,"threshold":threshold}).to_string(),contest.to_string()])?;
     let reserved_micros =
         squad_store::accounting::reservation_micros(reserved).map_err(|_| invalid())?;
-    if max <= daily.spent_micros.saturating_add(daily.reserved_micros)
-        || reserved_micros
+    if reserved_micros > 0
+        && reserved_micros
             > max.saturating_sub(daily.spent_micros.saturating_add(daily.reserved_micros))
     {
         state.status = CensusStatus::Failed;

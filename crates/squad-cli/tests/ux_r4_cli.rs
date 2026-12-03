@@ -8,6 +8,7 @@ use std::{
 fn invoke(root: &Path, args: &[&str], key: &str) -> Output {
     Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("OPENROUTER_API_KEY", key)
@@ -202,6 +203,7 @@ fn cwd_dotenv_failure_explains_override() {
     std::fs::write(tmp.path().join(".env"), "invalid syntax").unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", tmp.path())
         .current_dir(tmp.path())
@@ -455,6 +457,7 @@ async fn fresh_mcp_completes_handshake_without_provider_io() {
     let tmp = tempfile::tempdir().unwrap();
     let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
         .env("SQUAD_PING", "off")
         .env("HOME", tmp.path())
         .env("OPENROUTER_API_KEY", "offline-fixture-key")
@@ -516,6 +519,9 @@ fn provider_start_failure_in_real_terminal_leaves_no_session() {
         .unwrap();
     let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
     command.env_clear();
+    for (key, value) in squad_test_support::isolated_process_environment() {
+        command.env(key, value);
+    }
     command.env("SQUAD_PING", "off");
     command.cwd(tmp.path());
     command.env("HOME", tmp.path());

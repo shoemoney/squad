@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+#[path = "committed_progress.rs"]
+mod committed_progress;
 #[path = "../../../squad-agents/tests/support/fake_openrouter.rs"]
 pub mod fake_openrouter;
 use fake_openrouter::*;
@@ -73,15 +75,29 @@ impl Fixture {
     pub fn db(&self) -> rusqlite::Connection {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
+    pub fn assert_daily_projection(&self, state: &squad_core::RoomState) {
+        let (spent, held, unknown): (i64, i64, u32) = self.db().query_row(
+            "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily WHERE day=?",
+            [&state.daily_spend.day],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        ).unwrap();
+        assert_eq!(state.daily_spend.spent_usd, spent as f64 / 1e6);
+        assert_eq!(state.daily_spend.reserved_usd, held as f64 / 1e6);
+        assert_eq!(state.daily_spend.unknown_calls, u64::from(unknown));
+    }
     pub fn scalar(&self, sql: &str) -> i64 {
         self.db().query_row(sql, [], |r| r.get(0)).unwrap()
     }
     pub async fn wait(&self, condition: impl Fn() -> bool) {
-        squad_test_support::timeout(Duration::from_secs(15), "m6_room.rs::wait", async {
-            while !condition() {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "m6_room.rs::wait committed progress",
+            condition,
+            || {},
+            Duration::from_millis(10),
+        )
         .await
         .expect("M6 condition timed out");
     }

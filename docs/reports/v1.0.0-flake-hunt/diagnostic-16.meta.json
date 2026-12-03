@@ -1,0 +1,14 @@
+{
+  "name": "diagnostic-16",
+  "threads": 16,
+  "timezone": "Pacific/Honolulu",
+  "stress": false,
+  "slow_sync_ms": 0,
+  "midnight": false,
+  "started_epoch": 1796300121,
+  "duration_s": 611.76,
+  "exit_code": 100,
+  "head": "9c8e9f8266b5db11f988dee87f714d7df6e97faf",
+  "notes": "tmpfs temp dir; overlaps disk-backed serial discovery-01",
+  "build_revision": "50f98d5eee32f1ca1011845906d881a807b91038"
+}

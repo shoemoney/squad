@@ -1,0 +1,4 @@
+{"type":"suite","event":"started","test_count":1,"nextest":{"crate":"squad-core","test_binary":"lease_renewal","kind":"test"}}
+{"type":"test","event":"started","name":"squad-core::lease_renewal$renewal_is_a_third_of_the_lease_contract"}
+{"type":"test","event":"ok","name":"squad-core::lease_renewal$renewal_is_a_third_of_the_lease_contract","exec_time":0.04008038}
+{"type":"suite","event":"ok","passed":1,"failed":0,"ignored":0,"measured":0,"filtered_out":1,"exec_time":0.04008038,"nextest":{"crate":"squad-core","test_binary":"lease_renewal","kind":"test"}}

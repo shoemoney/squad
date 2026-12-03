@@ -53,6 +53,8 @@ class Case:
         for directory in (self.bin, self.home, self.mirror):
             directory.mkdir()
         for name, path in REAL.items():
+            if not path and name == "xz" and MACOS:
+                continue
             if not path:
                 raise RuntimeError("test host needs " + name)
             (self.bin / name).symlink_to(path)
@@ -172,7 +174,11 @@ def libc_test(name, callback):
 
 
 def missing(case, name):
-    (case.bin / name).unlink()
+    if name == "xz":
+        # Require the external decompressor explicitly, even on a test host
+        # whose real tar already has built-in support.
+        script(case.bin / "tar", 'if [ "${1:-}" = --version ]; then echo "GNU tar fixture"; exit 0; fi\nexec ' + shlex.quote(REAL["tar"]) + ' "$@"\n')
+    (case.bin / name).unlink(missing_ok=True)
     if name == "curl":
         (case.bin / "wget").unlink()
     case.run()
@@ -216,6 +222,17 @@ def tar_xz(case, builtin):
 
 test("tar/builtin-xz-without-command", lambda case: tar_xz(case, True))
 test("tar/external-xz-required", lambda case: tar_xz(case, False))
+
+def embedded_xz(case):
+    (case.bin / "xz").unlink(missing_ok=True)
+    unpack = "import sys,tarfile; tarfile.open(sys.argv[sys.argv.index('-xJf')+1], 'r:xz').extractall(sys.argv[sys.argv.index('-C')+1])"
+    script(case.bin / "tar", 'if [ "${1:-}" = --version ]; then echo "bsdtar fixture libarchive liblzma"; exit 0; fi\nexec ' + shlex.quote(sys.executable) + ' -c ' + shlex.quote(unpack) + ' "$@"\n')
+    case.run()
+    case.installed()
+    case.check(not (case.bin / "xz").exists(), "fixture unexpectedly exposed external xz")
+
+
+test("install/embedded-xz-without-external-command", embedded_xz)
 
 
 

@@ -94,11 +94,11 @@ Weighted total · alpha: 8.5
 
 Weighted total · beta: 8
 
-roundTally · alpha: 1
+Round score total (points, not rounds won) · alpha: 1
 
-roundTally · beta: 2
+Round score total (points, not rounds won) · beta: 2
 
-## tallyOverrideReason
+## Why the judge overrode the round score
 
 Stronger overall design.
 
