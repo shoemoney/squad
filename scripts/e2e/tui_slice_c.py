@@ -93,7 +93,9 @@ def help_at(r, topic):
     key(r, 'Escape', lambda s: not s.get('help') and not s.get('help_open'))
     for field in ('id', 'surface', 'selected', 'input_length', 'cursor', 'menu_selected',
                   'palette_selected', 'palette_filter_length', 'theme_selected',
-                  'reader_scroll', 'checked'):
+                  'reader_scroll', 'checked', 'message_focus', 'focus_input',
+                  'action_menu', 'completion_selected', 'completion_open',
+                  'search_current', 'search_matches'):
         assert r.state().get(field) == before.get(field), f'{topic} changed {field}'
     # Stable origins must restore the actual rendered draft and selected row too.
     if topic not in ('debug-panel', 'model-scan', 'patch_running', 'humanstep', 'key-check'):
@@ -224,7 +226,7 @@ def composer(r):
     key(r, 'C-u')
     key(r, 'F6')
     key(r, 'C-r', lambda s: s.get('input_length') == len('@member0 '))
-    visible(r, '@member0')
+    visible(r, '> @member0')
     key(r, 'C-u')
     text(r, 'abc')
     key(r, 'C-j')
@@ -249,8 +251,9 @@ def composer(r):
     r.wait(lambda s: s.get('input_length') == 1)
     key(r, 'Tab')
     before = r.state()['completion_selected']
+    prior = r.tm('capture-pane', '-p', '-e', '-t', 'review')
     key(r, 'BTab', lambda s: s['completion_selected'] != before)
-    assert r.tm('capture-pane', '-p', '-e', '-t', 'review').strip()
+    r.wait(lambda s: r.tm('capture-pane', '-p', '-e', '-t', 'review') != prior)
     key(r, 'Enter')
     r.wait(lambda s: s['input_length'] > 1)
     key(r, 'C-a')
@@ -442,9 +445,12 @@ def picker(r):
         models = [row[0] for row in db.execute('SELECT model FROM model_ping')]
     assert any(not m.endswith(':free') and m != 'openrouter/free' for m in models)
     before = r.state()['selected']
+    prior = frame(r, 'selected-model')
     key(r, 'j', lambda s: s.get('selected') == before + 1)
+    r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != prior)
     frame(r, 'next-model')
     key(r, 'k', lambda s: s.get('selected') == before)
+    r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') == prior)
     r.tm('send-keys', '-t', 'review', 'e')
     visible(r, 'Expert model list on')
     frame(r, 'expert-details')
