@@ -330,9 +330,9 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-readinessgate-esc | Esc: Cancel this contest request | crates/squad-tui/src/help/content/startup.rs:189 | slice-b-readiness |
 | tui-hint-readinessgate-f1 | F1: Help | crates/squad-tui/src/help/content/startup.rs:189 | slice-b-readiness |
 | tui-hint-readinessgate-up | Up: Previous choice | crates/squad-tui/src/help/content/startup.rs:189 | slice-b-readiness |
-| tui-hint-reports-pagedown | Reports: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:77 | slice-b-paging-tournament |
-| tui-hint-reports-pageup | Reports: canonical PageUp binding | crates/squad-tui/src/help/content/panels.rs:77 | slice-b-paging-tournament |
-| tui-hint-reports-search | Reports: canonical Search binding | crates/squad-tui/src/help/content/panels.rs:77 | slice-b-paging-tournament |
+| tui-hint-reports-pagedown | Reports: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:77 | slice-b-paging-probe |
+| tui-hint-reports-pageup | Reports: canonical PageUp binding | crates/squad-tui/src/help/content/panels.rs:77 | slice-b-paging-probe |
+| tui-hint-reports-search | Reports: canonical Search binding | crates/squad-tui/src/help/content/panels.rs:77 | slice-b-paging-probe |
 | tui-hint-resultreader-ctrl-c | Ctrl+C: Exit Squad | crates/squad-tui/src/help/content/room.rs:242 | slice-b-exit-reader |
 | tui-hint-resultreader-down | Down: Read later lines | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |
 | tui-hint-resultreader-end | End: End of document (also G) | crates/squad-tui/src/help/content/room.rs:242 | reader-controls |

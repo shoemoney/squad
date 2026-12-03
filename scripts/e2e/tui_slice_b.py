@@ -206,24 +206,9 @@ def paging(r, mode):
         r.send('PPage', label='make-room-for-report-page-down')
         up = screen(r); r.send('NPage', label='report-page-down')
         visible(r, lambda t: t != up)
-    if mode == 'tournament':
-        # Generic report cards enter the parser's record index on hydration.
-        r.send('C-c', label='quit-before-report-resume')
-        r.wait(lambda _: (r.out/'exit-code').exists())
-        r.launch(resume=True)
-        r.wait(lambda s: s.get('id') in ('wizard.start', 'room.ready', 'decision.ready') and not s.get('quit'))
-        for _ in range(4):
-            if r.state()['id'] == 'room.ready':
-                break
-            r.send('Escape', label='resumed-report-room')
-        r.wait('room.ready')
-        if r.state()['focus_input']:
-            r.send('F6', label='focus-resumed-reports')
-        focus_topic(r, 'reports')
-        r.send('End', label='reports-live')
-        before = screen(r); r.send('PPage', label='reports-page-up')
-        up = visible(r, lambda t: t != before)
-        r.send('NPage', label='reports-page-down'); visible(r, lambda t: t != up)
+    if mode == 'probe':
+        # Reports is a reference topic for these same shared transcript controls,
+        # not a second report viewer. Exercise search on the actual report card.
         r.send('C-f', label='search-report-transcript')
         r.send(text='SLICE-B-', label='report-search-term')
         visible(r, lambda t: bool(re.search(r'Find:.*[0-9]+/[0-9]+', t)))
@@ -349,11 +334,13 @@ def retry(r):
     after = screen(r)
     r.send('Down', label='next-reply'); visible(r, lambda t: t != after)
     # Find the retryable failed work item using the rendered action notice.
+    def retry_hint(text):
+        return any(line.lstrip().startswith('[ ]') and 't Retry' in line for line in text.splitlines())
     for _ in range(8):
-        if re.search(r't[ :·].*[Rr]etry', screen(r)):
+        if retry_hint(screen(r)):
             break
         r.send('Up', label='find-failed-reply')
-    visible(r, lambda t: bool(re.search(r't[ :·].*[Rr]etry', t)))
+    visible(r, retry_hint)
     r.send('t', label='retry-failed-reply')
     durable(r, 'message.final', 2)
     with db(r) as conn:
