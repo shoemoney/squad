@@ -1,5 +1,6 @@
-//! Line-oriented frontend. All admissions, human answers, results and follow-ups
-//! use the same engine and saved-result controllers as the fullscreen frontend.
+//! Line-oriented frontend using the shared engine and result controllers.
+#[path = "plain_document.rs"]
+mod reading;
 use crate::room_api::{Progress, RoomApi, RoomError};
 use squad_core::room::RoomHandle;
 use squad_protocol::{config::*, *};
@@ -1522,11 +1523,18 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
     }
 }
 async fn document(input: &mut Input, markdown: &str) -> Result<bool, RoomError> {
-    let text = crate::presentation::document(markdown);
-    let lines = text.lines().collect::<Vec<_>>();
+    let rendered = reading::render(markdown);
+    let lines = &rendered.lines;
+    say("Document sections.")?;
+    if rendered.sections.is_empty() {
+        say("This document has no section headings.")?;
+    }
+    for (index, (_, title)) in rendered.sections.iter().enumerate() {
+        say(&format!("{}. {}", index + 1, title))?;
+    }
     let mut offset = 0;
     loop {
-        let end = (offset + 24).min(lines.len());
+        let end = (offset + 10).min(lines.len());
         say(&lines[offset..end].join("\n"))?;
         offset = end;
         if offset == lines.len() {
@@ -1545,19 +1553,12 @@ async fn document(input: &mut Input, markdown: &str) -> Result<bool, RoomError> 
             Answer::Back => return Ok(true),
             Answer::Text(n) if n == "2" => return Ok(true),
             Answer::Text(n) if n == "1" => {
-                let headings = lines
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, s)| s.starts_with('#'))
-                    .collect::<Vec<_>>();
+                let headings = &rendered.sections;
                 if headings.is_empty() {
                     say("No sections in this document.")?;
                     continue;
                 }
-                let labels = headings
-                    .iter()
-                    .map(|(_, s)| s.trim_start_matches('#').trim().to_owned())
-                    .collect::<Vec<_>>();
+                let labels = headings.iter().map(|(_, s)| s.clone()).collect::<Vec<_>>();
                 match input.menu("Choose a section", &labels, 0).await? {
                     Answer::Text(n) => {
                         offset = headings[n

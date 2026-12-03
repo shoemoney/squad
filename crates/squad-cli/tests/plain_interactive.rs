@@ -960,3 +960,44 @@ async fn long_lines_and_file_tasks_do_not_lock_navigation_or_ring_a_bell() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn large_result_pages_are_speakable_and_bounded_before_navigation() {
+    let server = offline::OfflineServer::start("large-plans", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Task:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        let first = p.until("Read document");
+        let displayed = first.split("Document sections.").nth(1).unwrap();
+        assert!(displayed.len() < 4000, "Page has {} bytes", displayed.len());
+        assert!(
+            displayed
+                .lines()
+                .all(|line| line.trim_end_matches('\r').chars().count() <= 120),
+            "Unbounded reader line"
+        );
+        p.until("Choice:");
+        p.send("\n");
+        let more = p.until("Choice:");
+        assert!(more.len() < 2000, "Page has {} bytes", more.len());
+        p.send("2\n");
+        p.until("Choice:");
+        p.send("3\n");
+        p.until("Choice:");
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}

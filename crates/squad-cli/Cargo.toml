@@ -24,6 +24,7 @@ rustix = { version = "1", default-features = false, features = ["std", "process"
 review-state = ["squad-tui/review-state"]
 
 [dependencies]
+pulldown-cmark = { version = "0.13", default-features = false }
 semver = "1"
 clap_complete = "4"
 clap_mangen = "0.3"
@@ -53,7 +54,6 @@ tokio-util = { version = "0.7", features = ["rt"] }
 schemars = "1"
 
 [dev-dependencies]
-pulldown-cmark = { version = "0.13", default-features = false }
 regex = "1"
 unicode-width = "0.2"
 jsonschema = { version = "0.46", default-features = false }
