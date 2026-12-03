@@ -104,7 +104,7 @@ jobs:
         if: ${{ matrix.partition != 2 }}
         run: cargo test --workspace --doc --locked
       - name: Prune self-hosted build artifacts
-        if: ${{ always() && runner.environment == 'self-hosted' }}
+        if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
         run: ./scripts/ci-prune-target.sh
 
   shellcheck:
@@ -148,7 +148,7 @@ jobs:
       - name: Missing key completes setup; broken data directory fails
         run: ./scripts/test-setup-doctor.sh
       - name: Prune self-hosted build artifacts
-        if: ${{ always() && runner.environment == 'self-hosted' }}
+        if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
         run: ./scripts/ci-prune-target.sh
 
   setup-containers:
