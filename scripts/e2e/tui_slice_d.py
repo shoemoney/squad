@@ -30,10 +30,11 @@ def mode_failure(r, mode):
     r.tm('set-buffer',MATERIAL[mode]);r.tm('paste-buffer','-p','-r','-t','review')
     r.send('Enter',label='submit-material');r.wait('wizard.participants')
     r.send('Enter',label='start-failing-provider')
-    deadline=time.monotonic()+40
+    # Tournament exhausts its entry and judge replay attempts before failing.
+    deadline=time.monotonic()+(120 if mode=='tournament' else 40)
     while time.monotonic()<deadline:
         s=r.state();text=r.tm('capture-pane','-p','-t','review')
-        if (s.get('error') or (s.get('outcome') or '').startswith('Failed')) and any(word in text.lower() for word in ('rate','429','failed','limit')):
+        if s.get('id')=='decision.ready' and not s.get('saving') and (s.get('outcome') or '').startswith('Failed') and any(word in text.lower() for word in ('rate','429','failed','limit')):
             break
         if '[Enter]' in text and ('CHOOSE' in text or 'waiting for you' in text):
             r.send('Enter',label='choose-default-participants')
@@ -42,7 +43,7 @@ def mode_failure(r, mode):
     text=r.tm('capture-pane','-p','-t','review')
     assert any(word in text.lower() for word in ('rate','429','failed','limit')), text
     r.shot('visible-mode-failure')
-    if r.state().get('id')=='contest.running':r.send('C-c',label='stop-failed-work')
+    assert r.state().get('id')=='decision.ready' and (r.state().get('outcome') or '').startswith('Failed'),r.state()
     settle(r)
     r.fixture.restart('happy')
     r.send('r',label='retry-mode-with-healthy-provider')
