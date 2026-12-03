@@ -1576,7 +1576,19 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
         assert_eq!(h.context, phase.context);
         let notice = h.notice.as_deref().unwrap();
         if running {
-            assert!(notice.starts_with("Now running:"), "{phase:?}: {notice}");
+            let normalized = phase.wire.replace('_', "").to_ascii_lowercase();
+            if matches!(
+                normalized.as_str(),
+                "waitingforplan" | "awaitinghuman" | "waitingforhuman" | "humanreview"
+            ) {
+                assert!(
+                    notice.starts_with("Waiting for you:"),
+                    "{phase:?}: {notice}"
+                );
+            } else {
+                assert!(notice.starts_with("Now running:"), "{phase:?}: {notice}");
+                assert!(notice.contains("Next:"), "{phase:?}: {notice}");
+            }
             assert!(notice.contains(phase.answer), "{phase:?}: {notice}");
         } else {
             assert!(notice.contains("Latest result:"), "{phase:?}: {notice}");

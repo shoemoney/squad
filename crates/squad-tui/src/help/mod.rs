@@ -730,9 +730,36 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
         format!(
             "Waiting for you: Participant selection\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
         )
+    } else if outcome == RunOutcome::Running
+        && matches!(
+            normalized.as_str(),
+            "waitingforplan" | "awaitinghuman" | "waitingforhuman" | "humanreview"
+        )
+    {
+        format!("Waiting for you: {phase_label}\n{phase_answer}\n{}", crate::pause::default_row(&app.session.snapshot.context).unwrap_or_else(|| "Read this prompt, then type /answer <your response> or /continue; /stop cancels.".into()))
     } else if outcome == RunOutcome::Running {
+        let next = match kind {
+            squad_protocol::ContestKind::Debate | squad_protocol::ContestKind::Grill
+                if matches!(state, squad_protocol::ContestState::Selection(_)) =>
+            {
+                "Next: choose eligible participants from the replies."
+            }
+            squad_protocol::ContestKind::Census => {
+                "Next: review the findings and accept or revise the plan."
+            }
+            squad_protocol::ContestKind::Readback => {
+                "Next: choose a reading or leave unanswered items open."
+            }
+            squad_protocol::ContestKind::Debugging => {
+                "Next: report the suggested test's result or continue with an unknown result."
+            }
+            squad_protocol::ContestKind::BassAckwardsPrd => {
+                "Next: review the requirements; answer a review prompt when enabled, then save the PRD."
+            }
+            _ => "Next: review the result and choose a follow-up or return to the composer.",
+        };
         format!(
-            "Now running: {} · {phase_label}\n{phase_answer}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
+            "Now running: {} · {phase_label}\n{phase_answer}\n{next}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
             topic(mode).title,
             if contest_status::has_details(state) {
                 "\nF7 details"

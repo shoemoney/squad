@@ -137,6 +137,7 @@ pub struct App {
     pub feed_items: u64,
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
+    pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
     preflight_restore_pending: bool,
@@ -451,6 +452,7 @@ impl App {
             feed_items: 0,
             max_feed_batch: 0,
             submitted_draft: None,
+            submitted_editor: None,
             preflight_cancel_pending: false,
             preflight_restore_pending: false,
             submitted_recipients: vec![],
@@ -582,6 +584,9 @@ impl App {
                         self.pending_updates = valid.updates;
                         self.submitted_recipients = valid.recipients;
                         self.submitted_draft = Some(self.input.text().into());
+                        if self.guided.admission_origin.is_none() {
+                            self.submitted_editor = Some(self.input.clone());
+                        }
                         if let Request::Save { ref path } = request {
                             self.session.begin_request(&request);
                             match crate::save::plan(
@@ -859,6 +864,7 @@ impl App {
         }
         self.export_inflight = false;
         self.submitted_draft = None;
+        self.submitted_editor = None;
         self.refresh_preview();
         self.dirty = true;
         if std::mem::take(&mut self.interrupt_pending) {
@@ -873,9 +879,15 @@ impl App {
     pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
         if self.input.text().is_empty() {
             if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
-                self.input.restore_submission(&recipients);
+                if let Some(editor) = self.submitted_editor.take() {
+                    self.input = editor;
+                } else {
+                    self.input.restore_submission(&recipients);
+                }
                 self.guided.screen =
                     Some(crate::guided::Screen::Participants(door, mode, material));
+            } else if let Some(editor) = self.submitted_editor.take() {
+                self.input = editor;
             } else if let Some(draft) = draft {
                 self.input.restore_submission(draft);
             }
