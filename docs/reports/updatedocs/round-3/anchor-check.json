@@ -1,0 +1,220 @@
+{
+  "anchors": [
+    {
+      "text": "",
+      "hash": "#%EF%B8%8F-contents",
+      "valid": true
+    },
+    {
+      "text": "Why Squad",
+      "hash": "#-why-it-is-different",
+      "valid": true
+    },
+    {
+      "text": "Guided chain",
+      "hash": "#-the-guided-chain",
+      "valid": true
+    },
+    {
+      "text": "Pricing and limits",
+      "hash": "#-pricing-and-limits",
+      "valid": true
+    },
+    {
+      "text": "How it works",
+      "hash": "#-how-it-works",
+      "valid": true
+    },
+    {
+      "text": "All 19 modes",
+      "hash": "#-modes",
+      "valid": true
+    },
+    {
+      "text": "Fail-over",
+      "hash": "#-member-fail-over",
+      "valid": true
+    },
+    {
+      "text": "Install",
+      "hash": "#-platform-grid",
+      "valid": true
+    },
+    {
+      "text": "First run",
+      "hash": "#-quick-start",
+      "valid": true
+    },
+    {
+      "text": "MCP server",
+      "hash": "#-tool-server-for-coding-agents",
+      "valid": true
+    },
+    {
+      "text": "Troubleshooting",
+      "hash": "#-troubleshooting",
+      "valid": true
+    },
+    {
+      "text": "Roadmap",
+      "hash": "#-roadmap",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-why-it-is-different",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-core-ideas",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-how-it-works",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-the-guided-chain",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-modes",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-read-the-result",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-pricing-and-limits",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-member-fail-over",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-tool-server-for-coding-agents",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-quick-start",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#%EF%B8%8F-command-reference",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-platform-grid",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-troubleshooting",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-roadmap",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-evidence-and-limits",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-license",
+      "valid": true
+    },
+    {
+      "text": "",
+      "hash": "#-contributing",
+      "valid": true
+    },
+    {
+      "text": "Back to top",
+      "hash": "#top",
+      "valid": true
+    }
+  ],
+  "details": [
+    {
+      "label": "📋 Navigation",
+      "open": true
+    },
+    {
+      "label": "📋 Comparison",
+      "open": true
+    },
+    {
+      "label": "",
+      "open": false
+    },
+    {
+      "label": "",
+      "open": false
+    },
+    {
+      "label": "🔍 Follow one request",
+      "open": false
+    },
+    {
+      "label": "📋 Chain steps",
+      "open": true
+    },
+    {
+      "label": "🥊 All 19 modes",
+      "open": false
+    },
+    {
+      "label": "📋 Cost preview",
+      "open": true
+    },
+    {
+      "label": "Where replacement stops",
+      "open": false
+    },
+    {
+      "label": "📋 Commands",
+      "open": true
+    },
+    {
+      "label": "📋 Platforms",
+      "open": true
+    },
+    {
+      "label": "📋 Recovery",
+      "open": true
+    },
+    {
+      "label": "",
+      "open": false
+    },
+    {
+      "label": "📋 Release states",
+      "open": true
+    },
+    {
+      "label": "📋 Verification scope",
+      "open": true
+    }
+  ],
+  "roadmap": [
+    "State\tWork\n✅ Done\tGuided chain and saved PRD — green offline journey; scoped integration checks\n🔨 In progress\tv0.9.0-beta.1 validation: readable results, checked recovery and member fail-over\n⬜ Planned\t1.0 release after validation; broader platform and human accessibility verification"
+  ],
+  "clickedHash": "#-why-it-is-different"
+}

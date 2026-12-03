@@ -1,0 +1,11 @@
+{
+  "viewport": {
+    "w": 390,
+    "h": 900
+  },
+  "command": {
+    "top": 887.75,
+    "bottom": 939.75,
+    "text": "curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash"
+  }
+}
