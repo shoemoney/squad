@@ -1,12 +1,12 @@
 # Non-screen panic hardening
 
-Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e`, `409a17cc` `32708bc0` and `6e26f70d` were merged before the workspace gates. Screen code and the wizard were left to their owners.
+Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squad-cli code. The audit started at `feac70b5`; integration `011a8eb0`, `aa4b02e0`, `03885b3e`, `409a17cc` `32708bc0`, `6e26f70d` and `a2440dda` were merged before the workspace gates. Screen code and the wizard were left to their owners.
 
 ## Status
 
 The scoped candidate audit is complete. The original Clippy inventory contains 1,720 candidates: **1,463 owned cases classified safe, 245 rewritten owned expressions, and 12 excluded screen-owner expressions**. Rewritten expressions are not independent vulnerability counts. See [the original inventory](no-panics-inventory.json) for per-site invariants and locations.
 
-At final product-source snapshot `89df369b` (integration `6e26f70d`), the broader reproducible AST inventory contains **3,892 current expressions: 3,883 reviewed safe, nine excluded screen lifecycle expressions, zero pending, and zero parse errors**. It covers arithmetic, casts, byte/string slicing, bounds methods, binaries/examples and opaque macro bodies beyond the original four Clippy diagnostics. Every current expression has a recorded source invariant in [the source inventory](no-panics-source-inventory.json); per-file hashes identify the exact reviewed source. Counts from the two inventories overlap and must not be added together.
+At final product-source snapshot `f9876758` (integration `a2440dda`), the broader reproducible AST inventory contains **3,929 current expressions: 3,920 reviewed safe, nine excluded screen lifecycle expressions, zero pending, and zero parse errors**. It covers arithmetic, casts, byte/string slicing, bounds methods, binaries/examples and opaque macro bodies beyond the original four Clippy diagnostics. Every current expression has a recorded source invariant in [the source inventory](no-panics-source-inventory.json); per-file hashes identify the exact reviewed source. Counts from the two inventories overlap and must not be added together.
 
 The claim is limited to the owned source paths and input-driven panic classes reviewed here. It does not certify dependencies, excluded screen paths, resource exhaustion, or arbitrary future callers of compatibility APIs. The production guards and boundary/replay regressions make the reviewed invariants enforceable; the scanner is a review aid, not a formal proof.
 
@@ -77,7 +77,11 @@ The whole non-test squad-store crate also denies `clippy::expect_used` and `clip
 
 ## Validation
 
-The final required gate is running against product source `89df369b`, with `CARGO_BUILD_JOBS=8`, `RUST_TEST_THREADS=8`, the assigned target directory, and all four specified colour/theme variables unset. Its result will be recorded here before handoff.
+- The first full gate against `89df369b` completed with 3,587 passed tests, one failed and 14 ignored. The failure was `squad-store::debugging::mode_snapshot_cascades_with_room_content`: the new snapshot reader unnecessarily required a complete live roster. The reader now validates the round limit needed by its counters while the live setup loader retains full roster/model/prompt validation. The existing failing test was left unchanged; all four Debugging storage tests and 12 malformed-row tests pass. Added cases prove partial historical evidence is readable, live admission still rejects that roster, and 0/7/255/256/u64::MAX/string/null round limits are rejected.
+- Integration `a2440dda` merged through `bf888477`, retaining both PRD recovery and the setup/clock guards. The new recovery error fallback propagates unexpected variants instead of invoking `unreachable!`; JSON mutations and selected-option access are fallible, and limit rounding is saturating. Workspace Clippy and all eight PRD route tests passed. Forty newly introduced source candidates received individual classifications; saved-reference normalization is depth-bounded and the typed PRD source lookup is a single hop.
+- Protected screen paths still match integration exactly. The updated help audit passes: 747 source sites match 694 approved contracts.
+
+The final required gate is running against product source `f9876758`, with `CARGO_BUILD_JOBS=8`, `RUST_TEST_THREADS=8`, the assigned target directory, and all four specified colour/theme variables unset. Its result will be recorded here before handoff.
 
 - The final source fixes passed workspace Clippy, both new saved-option/round decoder table tests, all five Decide workflows, three budget-boundary tests and all 16 Survey workflows. Invalid options include scalar/missing/wrong-type/empty arrays; label cases include zero, repeated prefixes, out-of-roster and integer extremes. Round cases include 0, 21, 255, 256, 257, u32::MAX, u64::MAX and wrong types. Existing assertions and deadlines remain unchanged.
 
@@ -133,7 +137,7 @@ The arithmetic/replay batch passed workspace Clippy, all workspace library tests
 
 The initial non-test library lint inventory observed 459 TUI candidates: 72 unwraps, 94 expects, 3 explicit panic diagnostics and 290 indexing diagnostics. These are candidates, not a claim that every site is reachable. Highest counts were `session.rs` (79), `widgets/preflight.rs` (30), `now_what.rs` (28), `widgets/transcript.rs` (25), `ui_fx.rs` (21), `help/bindings.rs` (20), `theme/data.rs` (18) and `app.rs` (13).
 
-The earlier wizard snapshot had `debate_judge(&picker).expect("valid picker")`; integration has removed that expectation. The current wizard retains `.expect("scan session")` at line 1153. CLI screen lifecycle code also retains startup/session assumptions. These files and drawing paths were not edited. Integration's screen changes were brought in only through the required merge.
+The earlier wizard snapshot had `debate_judge(&picker).expect("valid picker")`; integration has removed that expectation. The current wizard retains `.expect("scan session")` at line 1266. CLI screen lifecycle code also retains startup/session assumptions. These files and drawing paths were not edited. Integration's screen changes were brought in only through the required merge.
 
 An earlier integration introduced the formatter failure at `crates/squad-cli/src/wizard.rs:838` (`observe_setup("setup.scan", ...)` needs multiline formatting). That formatting issue is resolved in the current integration: the latest formatting gate passed. Both committed and working-tree diffs for `squad-tui` and `wizard.rs` against the merged integration revision are empty.
 
