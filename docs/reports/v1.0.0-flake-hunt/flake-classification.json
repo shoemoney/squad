@@ -108,7 +108,8 @@
         "discovery-08",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-cli::mcp$conformance_http_every_direct_tool_schema_validity_and_refusals": {
@@ -126,7 +127,8 @@
         "discovery-02",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-cli::mcp$conformance_stdio_every_direct_tool_schema_validity_and_refusals": {
@@ -144,7 +146,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-cli::mcp$modes_free_default_needs_no_paid_authorization": {
@@ -163,7 +166,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-cli::mcp$modes_grill_preserves_native_ten_round_limit": {
@@ -184,7 +188,8 @@
         "fixed-clock-probe",
         "attempt-01-verification-01",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-cli::mcp$modes_other_fronts_use_existing_engines": {
@@ -203,7 +208,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-cli::mcp$modes_stdio_nancy_progress_report_chain_and_refusals": {
@@ -221,7 +227,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-cli::mcp$stdio_peer_jury_argument_estimate_and_vote_export": {
@@ -239,7 +246,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-cli::onramp$duplicate_model_seats_share_one_fresh_check_and_accounting_charge": {
@@ -249,7 +257,8 @@
       ],
       "passed_runs": [
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery": {
@@ -270,7 +279,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-03",
-        "ping-race-fix-02"
+        "ping-race-fix-02",
+        "verification-02"
       ]
     },
     "squad-cli::pty$guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd": {
@@ -290,7 +300,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$guided_pty::enter_only_chaos_chain_is_the_v090_release_bar": {
@@ -310,7 +321,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves": {
@@ -331,7 +343,8 @@
         "fixed-clock-probe",
         "attempt-01-verification-02",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd": {
@@ -351,7 +364,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back": {
@@ -373,7 +387,8 @@
         "attempt-01-verification-02",
         "attempt-01-verification-04",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop": {
@@ -393,7 +408,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$signals_during_stream_leave_work_resumable": {
@@ -413,7 +429,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$wizard_free_path_and_room_picker_work_at_both_sizes": {
@@ -433,7 +450,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::pty$wizard_paid_scan_needs_consent_and_defaults_to_free_seats": {
@@ -454,7 +472,8 @@
         "attempt-01-verification-02",
         "attempt-01-verification-04",
         "ping-race-fix-02",
-        "ping-race-fix"
+        "ping-race-fix",
+        "verification-02"
       ]
     },
     "squad-cli::release$doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero": {
@@ -475,7 +494,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe-03",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-cli::sessions$concurrent_launches_serialize_session_index": {
@@ -494,7 +514,8 @@
         "discovery-07",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-cli::sessions$unknown_id_returns_stable_code_and_recent_prompt": {
@@ -512,7 +533,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::agents_accounting$local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message": {
@@ -531,7 +553,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::agents_integration$actual_inflight_stream_finishes_after_other_call_reaches_daily_max": {
@@ -549,7 +572,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::agents_worker$daily_limit_refuses_queued_calls_and_dispatched_calls_finish": {
@@ -567,7 +591,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::agents_worker$full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work": {
@@ -585,7 +610,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::context_fit$completed_tournament_history_does_not_inflate_a_new_contest_bound": {
@@ -606,7 +632,8 @@
         "fixed-clock-probe",
         "attempt-01-verification-01",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::context_fit$every_round_replay_with_maximum_entries_stays_within_bounds_and_shares": {
@@ -626,7 +653,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::context_fit$five_paid_models_get_computed_choices_and_each_run_choice_reprices_and_starts": {
@@ -645,7 +673,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::context_fit$incident_roster_with_roomy_contexts_admits_without_a_recovery_decision": {
@@ -664,7 +693,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::context_fit$largest_accepted_entries_cover_actual_later_round_requests_and_money_shares": {
@@ -683,7 +713,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::dispatch_reservations$failure_stop_and_restart_release_only_unused_calls": {
@@ -701,7 +732,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::dispatch_reservations$terminal_failure_releases_unused_reserve_and_publishes_balance": {
@@ -720,7 +752,8 @@
         "discovery-07",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe-03"
+        "fixed-clock-probe-03",
+        "verification-02"
       ]
     },
     "squad-core::dispatch_reservations$unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap": {
@@ -742,7 +775,8 @@
         "fixed-clock-probe",
         "attempt-01-verification-01",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::e2e_room$alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache": {
@@ -760,7 +794,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::e2e_room$room_full_debate": {
@@ -780,7 +815,8 @@
         "discovery-08",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::isolation$tune_executor_requests_are_exempt_and_byte_exact_while_blind_requests_are_scrubbed": {
@@ -799,7 +835,8 @@
         "discovery-08",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::m6_debate_recovery$recovered_admitted_debate_accounts_scores_once_with_low_reasoning_ceiling": {
@@ -817,7 +854,8 @@
         "discovery-07",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::m6_operational$ordinary_missing_cost_must_retain_a_positive_priced_reservation": {
@@ -835,7 +873,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::mode_recovery$decide_recovers_at_every_boundary": {
@@ -854,7 +893,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::mode_recovery$negotiate_recovers_at_every_boundary": {
@@ -874,7 +914,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::mode_recovery$rank_recovers_at_every_boundary": {
@@ -892,7 +933,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::mode_recovery$readback_recovers_at_every_boundary_and_human_step": {
@@ -910,7 +952,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::mode_recovery$trace_recovers_at_every_boundary": {
@@ -930,7 +973,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::mode_recovery$tune_recovers_at_every_boundary_without_repeating_an_execution": {
@@ -951,7 +995,8 @@
         "fixed-clock-probe",
         "attempt-01-verification-01",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::provider_rejections$hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection": {
@@ -970,7 +1015,8 @@
       "passed_runs": [
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::provider_rejections$size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact": {
@@ -988,7 +1034,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::room_clear$clear_fences_streaming_text_and_stale_results_but_keeps_daily_accounting": {
@@ -1007,7 +1054,8 @@
         "discovery-08",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::room_state$collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate": {
@@ -1027,7 +1075,8 @@
         "discovery-08",
         "fixed-clock-probe-02",
         "fixed-clock-probe-03",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::room_state$contest_activity_counts_durable_starts_and_ledger_settlements_after_reopen": {
@@ -1046,7 +1095,8 @@
         "discovery-07",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe-03"
+        "fixed-clock-probe-03",
+        "verification-02"
       ]
     },
     "squad-core::survey_workflows$failed_member_remains_missing_and_never_becomes_unsure_or_a_switch": {
@@ -1066,7 +1116,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::survey_workflows$question_first_survey_runs_real_engine_and_private_fanouts": {
@@ -1085,7 +1136,8 @@
         "discovery-07",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::survey_workflows$revote_wire_shapes_preserve_valid_whitespace_and_flag_invalid_cycles": {
@@ -1104,7 +1156,8 @@
         "discovery-08",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::survey_workflows$survey_preflight_survives_restart_and_confirmation_dispatches_once": {
@@ -1123,7 +1176,8 @@
         "discovery-07",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::tournament_workflows$ballots_receive_complete_long_entries_and_end_with_strict_json_instructions": {
@@ -1141,7 +1195,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tournament_workflows$judge_http_failure_carries_sanitized_provider_status_and_message": {
@@ -1159,7 +1214,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tournament_workflows$peer_below_quorum_is_labelled_as_judge_fallback": {
@@ -1178,7 +1234,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::tournament_workflows$peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives": {
@@ -1198,7 +1255,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::tournament_workflows$peer_jury_keeps_eliminated_voters_and_delivers_private_critiques": {
@@ -1217,7 +1275,8 @@
         "discovery-07",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::tournament_workflows$peer_tied_judge_unavailable_uses_roster_and_records_rule": {
@@ -1237,7 +1296,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::tournament_workflows$tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence": {
@@ -1256,7 +1316,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tournament_workflows$tournament_restart_during_replay_keeps_execution_identity_and_frozen_prompts": {
@@ -1274,7 +1335,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$complete_blind_tune_reuses_outputs_and_balances_ledger": {
@@ -1293,7 +1355,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$early_ends_and_failures_are_explicit": {
@@ -1312,7 +1375,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$invalid_notes_repair_once_and_skipped_member_keeps_quorum": {
@@ -1330,7 +1394,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$missing_case_is_dropped_consistently_without_discarding_the_pass": {
@@ -1349,7 +1414,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$named_executor_completes_without_proposing_or_mutating": {
@@ -1368,7 +1434,8 @@
         "discovery-07",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$one_shot_default_launcher_drives_tune_to_report": {
@@ -1386,7 +1453,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls": {
@@ -1405,7 +1473,8 @@
         "discovery-08",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$report_commit_is_atomic_and_terminal_restart_makes_no_provider_call": {
@@ -1423,7 +1492,8 @@
         "discovery-06",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$restart_keeps_seed_suite_and_accepted_execution_pairs": {
@@ -1443,7 +1513,8 @@
         "fixed-clock-probe-02",
         "fixed-clock-probe",
         "attempt-01-verification-02",
-        "attempt-01-verification-04"
+        "attempt-01-verification-04",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservations": {
@@ -1461,7 +1532,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-core::tune_workflows$waiting_for_prior_member_work_survives_restart_and_can_stop": {
@@ -1480,7 +1552,8 @@
         "discovery-08",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts": {
@@ -1498,7 +1571,8 @@
         "discovery-07",
         "discovery-08",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     },
     "squad-tui::save$stopped_contest_save_keeps_subject_and_labels_partial": {
@@ -1518,7 +1592,8 @@
         "discovery-06",
         "fixed-clock-probe-02",
         "fixed-clock-probe",
-        "attempt-01-verification-02"
+        "attempt-01-verification-02",
+        "verification-02"
       ]
     },
     "squad-tui::save$stopped_pick_saves_only_its_collected_answers_or_reports_none": {
@@ -1537,7 +1612,8 @@
         "discovery-05",
         "discovery-06",
         "fixed-clock-probe-02",
-        "fixed-clock-probe"
+        "fixed-clock-probe",
+        "verification-02"
       ]
     }
   }
