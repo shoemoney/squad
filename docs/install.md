@@ -151,3 +151,16 @@ This builds the published beta tag. To build the latest stable documented here i
 Run `squad --version`, then `squad setup` to complete key/roster setup, then `squad`. The stable install does not automatically open setup from bare `squad` with a missing key; the beta can. An OpenRouter key is required even for free models. [You should see these steps](getting-started.md).
 
 Before upgrading, close Squad and copy its data directory. Databases migrate forward; an older version cannot open a newer schema. Keep the backup if you might roll back. [Data paths](getting-started.md#-sessions-and-saved-files).
+
+### Stock-machine recovery and checks
+
+| Symptom | Next step |
+|:--|:--|
+| Download fails or returns HTTP404 | Check the selected tag in Releases, then connectivity/proxy settings. The existing binary is retained. |
+| Destination is unwritable or `squad` is a directory | Choose `--dir "$HOME/bin"`, or move the obstructing directory aside; add the printed PATH line. No sudo is needed. |
+| Shell profile cannot be updated | The binary remains installed. Apply the printed PATH line manually. |
+| A demo tool reports missing Cargo, tmux or Python | These are demo/source prerequisites, separate from binary installation. Follow the offline-fixture or walkthrough guide; omit `--tmux` for an ordinary terminal. |
+
+`python3 scripts/test-stock-machine.py` tests native user-entry paths with a fresh
+HOME and stock system PATH. `--seed-missing-tool` must fail. The closed-PATH
+installer contracts run through `scripts/test-setup.sh` without modifying the host.

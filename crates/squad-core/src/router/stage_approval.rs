@@ -596,3 +596,398 @@ mod tests {
         }).unwrap();
     }
 }
+
+#[cfg(test)]
+mod patch_quote_regressions {
+    use super::*;
+    #[test]
+    fn paid_patch_quote_is_read_only_and_reprices_the_actual_repaired_author_binding() {
+        patch_quote_fixture(None);
+    }
+    #[test]
+    fn patch_quote_renders_repeated_persona_for_primary_and_every_alternate() {
+        patch_quote_fixture(Some("repeated_override"));
+    }
+    #[test]
+    fn patch_quote_omits_unrunnable_alternate_without_blocking_healthy_primary() {
+        patch_quote_fixture(Some("unrunnable_alternate"));
+    }
+    #[test]
+    fn patch_quote_refuses_unrunnable_primary_with_parameter_reason() {
+        patch_quote_fixture(Some("unrunnable_primary"));
+    }
+    fn patch_quote_fixture(only: Option<&str>) {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        let question = EventId::new();
+        let plan = EventId::new();
+        let seed = EventId::new();
+        store.commit(seed,"fixture".into(),"patch quote sources".into(),move |tx,group| {
+        let mut question_event=envelope(seed,Actor::Me,vec![Recipient::Member("alice".parse().unwrap())],EnvelopePayload::UserMessage(UserMessage {
+            input:UserMessageInput {message_id:question.to_string().parse().unwrap(),text:Text::new("Build an offline queue").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},
+            body:"Build an offline queue".into(),resolved_quotes:vec![],debate_id:None,case_id:None,contest_id:Some(ContestId::new()),
+        }));
+        question_event.base.id=question;
+        question_event.validate().expect("fixture question must preserve input/event identity and real member delivery");
+        group.push(tx,question_event)?;
+        let mut plan_event=envelope(seed,Actor::System,vec![Recipient::Me],EnvelopePayload::ContestReport(ContestReport {
+            contest_id:ContestId::new(),step_id:StepId::new(),artifact_event_ids:vec![],skipped_work_ids:vec![],
+            data:serde_json::json!({"body":"Retain the canonical bounded queue plan.","findings":[{"title":"Bound queue admission","evidence":"Admission can exceed capacity","severity":"high"}]}),
+        }));
+        plan_event.base.id=plan;
+        plan_event.validate().expect("fixture plan/finding report must be a real durable human-facing report");
+        group.push(tx,plan_event)?;
+        for (model,rate) in [("fixture/cheap",0.000001),("fixture/repaired",0.00002),("fixture/alternate",0.0000015),("fixture/repaired-alternate",0.00003),("fixture/carol",0.000001),("fixture/dave",0.000001),("fixture/eve",0.000001),("fixture/repaired-carol",0.00002),("fixture/repaired-dave",0.00002),("fixture/repaired-eve",0.00002)] {
+            let prices=serde_json::json!({"prompt":rate.to_string(),"completion":(rate*2.).to_string()});
+            tx.execute("INSERT INTO catalog VALUES (?,1000000,65536,?,'[]',?)",rusqlite::params![model,prices.to_string(),chrono::Utc::now().to_rfc3339()])?;
+        }
+        tx.execute("INSERT INTO models VALUES ('alice','member',0,'fixture/cheap','fixture/cheap',1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}',?)",[chrono::Utc::now().to_rfc3339()])?;
+        tx.execute("INSERT INTO models VALUES ('bob','member',1,'fixture/alternate','fixture/alternate',1000000,'{\"prompt\":\"0.0000015\",\"completion\":\"0.000003\"}',?)",[chrono::Utc::now().to_rfc3339()])?;
+        for (nick,order) in [("carol",2),("dave",3),("eve",4)] {
+            let slug=format!("fixture/{nick}");
+            tx.execute("INSERT INTO models VALUES (?,'member',?,?,?,1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}',?)",rusqlite::params![nick,order,slug,slug,chrono::Utc::now().to_rfc3339()])?;
+        }
+        Ok(group.accepted(seed))
+    }).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let options = squad_protocol::config::LoadOptions {
+            env_file: None,
+            data_dir: Some(dir.path().into()),
+            working_dir: dir.path().into(),
+            config_dir: Some(dir.path().join("config")),
+            default_data_dir: dir.path().into(),
+        };
+        let mut config = SquadConfig::load_with_env(
+            &options,
+            &BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                ("SQUAD_MODEL_ALICE".into(), "fixture/cheap".into()),
+                ("SQUAD_JUDGE_MODEL".into(), "fixture/cheap".into()),
+                ("SQUAD_MODEL_BOB".into(), "fixture/alternate".into()),
+                ("SQUAD_MODEL_CAROL".into(), "fixture/carol".into()),
+                ("SQUAD_MODEL_DAVE".into(), "fixture/dave".into()),
+                ("SQUAD_MODEL_EVE".into(), "fixture/eve".into()),
+            ]),
+        )
+        .unwrap();
+        let mut roster = vec![
+            "alice".parse::<MemberNick>().unwrap(),
+            "bob".parse::<MemberNick>().unwrap(),
+            "carol".parse::<MemberNick>().unwrap(),
+            "dave".parse::<MemberNick>().unwrap(),
+            "eve".parse::<MemberNick>().unwrap(),
+        ];
+        let source = SavedFollowup {
+            mode: FollowupMode::Patch,
+            question,
+            plan: Some(plan),
+            final_entries: vec![],
+            findings: vec![plan],
+            participants: vec![roster[0].clone()],
+            leader: Some(roster[0].clone()),
+            summary: false,
+            prd_staged: false,
+            prd_free_roster: false,
+        };
+        let snapshot = |store: &squad_store::Store| {
+            store
+                .call(|db| {
+                    Ok((
+                        db.query_row("SELECT COUNT(*) FROM events", [], |row| {
+                            row.get::<_, i64>(0)
+                        })?,
+                        db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get::<_, i64>(0))?,
+                        db.query_row(
+                            "SELECT COALESCE(SUM(spent_micros+reserved_micros),0) FROM spend_daily",
+                            [],
+                            |row| row.get::<_, i64>(0),
+                        )?,
+                    ))
+                })
+                .unwrap()
+        };
+        let before = snapshot(&store);
+        let mut estimates = vec![];
+        for (phase, repaired) in [
+            ("uniform", false),
+            ("nonuniform", false),
+            ("repaired", true),
+            ("repeated_override", false),
+            ("unrunnable_alternate", false),
+            ("unrunnable_primary", false),
+        ] {
+            if let Some(wanted) = only {
+                if phase != wanted {
+                    continue;
+                }
+            } else if !matches!(phase, "uniform" | "nonuniform" | "repaired") {
+                continue;
+            }
+            let slug = if repaired {
+                "fixture/repaired"
+            } else {
+                "fixture/cheap"
+            };
+            store.call(move |db| {db.execute("UPDATE models SET requested_slug=?,resolved_slug=?,pricing_json=(SELECT pricing_json FROM catalog WHERE slug=?) WHERE nick='alice'",rusqlite::params![slug,slug,slug])?;Ok(())}).unwrap();
+            let bindings = BTreeMap::from([(
+                "alice".into(),
+                ExecutorBinding {
+                    model: Text::new(slug).unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            )]);
+            let alternate = if repaired {
+                "fixture/repaired-alternate"
+            } else {
+                "fixture/alternate"
+            };
+            let alternate_rate = if repaired {
+                0.00003
+            } else if phase == "uniform" {
+                0.000001
+            } else {
+                0.0000015
+            };
+            store.call(move |db| {
+            db.execute("UPDATE catalog SET pricing_json=? WHERE slug=?",rusqlite::params![serde_json::json!({"prompt":alternate_rate.to_string(),"completion":(alternate_rate*2.).to_string()}).to_string(),alternate])?;
+            db.execute("UPDATE models SET requested_slug=?,resolved_slug=?,pricing_json=(SELECT pricing_json FROM catalog WHERE slug=?) WHERE nick='bob'",rusqlite::params![alternate,alternate,alternate])?;Ok(())
+        }).unwrap();
+            let mut bindings = bindings;
+            bindings.insert(
+                "bob".into(),
+                ExecutorBinding {
+                    model: Text::new(alternate).unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            );
+            for nick in ["carol", "dave", "eve"] {
+                let slug = format!("fixture/{}{nick}", if repaired { "repaired-" } else { "" });
+                let saved_slug = slug.clone();
+                store.call(move |db| {db.execute("UPDATE models SET requested_slug=?,resolved_slug=?,pricing_json=(SELECT pricing_json FROM catalog WHERE slug=?) WHERE nick=?",rusqlite::params![saved_slug,saved_slug,saved_slug,nick])?;Ok(())}).unwrap();
+                bindings.insert(
+                    nick.into(),
+                    ExecutorBinding {
+                        model: Text::new(slug).unwrap(),
+                        effort: ReasoningEffort::Low,
+                    },
+                );
+            }
+            if phase == "repeated_override" {
+                let directory = dir.path().join("override-prompts");
+                std::fs::create_dir(&directory).unwrap();
+                let original = crate::prompts::PromptPack::embedded()
+                    .unwrap()
+                    .template("room.system")
+                    .unwrap()
+                    .to_owned();
+                std::fs::write(directory.join("room.system.md"),format!("{original}\nRepeat persona: {{{{persona_json}}}}\nRepeat again: {{{{persona_json}}}}\n")).unwrap();
+                config.prompts.directory = Some(directory);
+                for member in &mut config.agents {
+                    member.persona = "A careful long configured persona. ".repeat(2048);
+                }
+            }
+            if matches!(phase, "unrunnable_alternate" | "unrunnable_primary") {
+                roster.truncate(2);
+                bindings.retain(|nick, _| nick == "alice" || nick == "bob");
+                config
+                    .agents
+                    .retain(|member| matches!(member.nick.as_str(), "alice" | "bob"));
+                store.call(|db| {db.execute("DELETE FROM models WHERE role='member' AND nick NOT IN ('alice','bob')",[])?;Ok(())}).unwrap();
+                let bad = if phase == "unrunnable_primary" {
+                    slug
+                } else {
+                    alternate
+                };
+                store.call(move |db| {db.execute("UPDATE catalog SET max_output=?,supported_params_json='[\"reasoning\"]' WHERE slug=?",rusqlite::params![constants::REASONING_LOW_TOKENS,bad])?;Ok(())}).unwrap();
+            }
+            let actual_rendered_floor = if phase == "repeated_override" {
+                let pack = crate::prompts::PromptPack::from_override_dir(
+                    config.prompts.directory.as_deref(),
+                )
+                .unwrap();
+                let mut sum = 0.;
+                for nick in &roster {
+                    let member = config
+                        .agents
+                        .iter()
+                        .find(|member| member.nick == *nick)
+                        .unwrap();
+                    let binding = &bindings[nick.as_str()];
+                    let rendered = crate::runtime::test_render_member_system(
+                        &pack,
+                        &config,
+                        member,
+                        binding.model.as_str(),
+                    )
+                    .unwrap();
+                    assert_eq!(
+                        rendered
+                            .matches(serde_json::to_string(&member.persona).unwrap().as_str())
+                            .count(),
+                        3,
+                        "the valid override really repeats the full configured value three times"
+                    );
+                    let slug = binding.model.to_string();
+                    let raw = store
+                        .call(move |db| {
+                            Ok(db.query_row(
+                                "SELECT pricing_json FROM catalog WHERE slug=?",
+                                [slug],
+                                |row| row.get::<_, String>(0),
+                            )?)
+                        })
+                        .unwrap();
+                    let prices = squad_store::accounting::CatalogPrices::for_model(
+                        binding.model.as_str(),
+                        &serde_json::from_str(&raw).unwrap(),
+                        &[],
+                    )
+                    .unwrap();
+                    sum += prices.cost(
+                        rendered.len() as u64,
+                        u64::from(constants::REPLY_VISIBLE_TOKENS),
+                    ) * f64::from(constants::attempt_limit(&WorkKind::Reply));
+                }
+                Some(sum)
+            } else {
+                None
+            };
+            let mut router =
+                Router::new(store.clone(), roster.clone(), bindings, 100_000_000).unwrap();
+            router.engine_config = Some(config.clone());
+            let quoted = router
+                .process(
+                    Request::FollowupQuote {
+                        request_id: EventId::new(),
+                        source: source.clone(),
+                    },
+                    None,
+                )
+                .expect("paid Patch must have a numeric authoritative quote before dispatch");
+            if phase == "unrunnable_primary" {
+                assert!(
+                    matches!(&quoted.result,RequestResult::Rejected {error,..} if error.code==ErrorCode::MODEL_PARAMETER_UNSUPPORTED),
+                    "primary must retain its actual parameter refusal: {:?}",
+                    quoted.result
+                );
+                assert_eq!(snapshot(&store), before);
+                continue;
+            }
+            assert!(
+                quoted.events.is_empty(),
+                "a quote cannot create events or queued provider work"
+            );
+            let RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) =
+                quoted.result
+            else {
+                panic!("Patch quote missing: {:?}", quoted.result);
+            };
+            assert!(estimate.estimated_usd > 0. && estimate.reserved_usd >= estimate.estimated_usd);
+
+            let alternate_output_floor =
+                f64::from(constants::REPLY_VISIBLE_TOKENS) * alternate_rate * 2.;
+            assert!(
+                phase == "unrunnable_alternate" || estimate.reserved_usd >= alternate_output_floor,
+                "the all-attempt maximum must cover an eligible differently priced alternate's output allowance; primary likely cost alone is insufficient"
+            );
+            assert!(
+                estimate.model_calls
+                    >= (if phase == "unrunnable_alternate" {
+                        1
+                    } else {
+                        5
+                    }) * u32::from(constants::attempt_limit(&WorkKind::Reply)),
+                "the quote must expose the complete bounded five-author automatic attempt allowance"
+            );
+            if phase == "uniform" {
+                let all_authors_output_floor = 5.
+                    * f64::from(constants::attempt_limit(&WorkKind::Reply))
+                    * f64::from(constants::REPLY_VISIBLE_TOKENS)
+                    * 0.000002;
+                assert!(
+                    estimate.reserved_usd >= all_authors_output_floor,
+                    "a stage maximum must cover all five possible authors, not just one author's per-work retry allowance"
+                );
+            }
+            if phase == "unrunnable_alternate" {
+                assert_eq!(
+                    estimate.model_calls,
+                    u32::from(constants::attempt_limit(&WorkKind::Reply)),
+                    "an unrunnable sole spare contributes zero covered alternate authors"
+                );
+            }
+            if let Some(actual) = actual_rendered_floor {
+                assert!(
+                    estimate.reserved_usd >= actual,
+                    "maximum must cover the actual rendered repeated-persona input for primary and ALL alternates: {} < {actual}",
+                    estimate.reserved_usd
+                );
+            }
+            estimates.push(estimate);
+            assert_eq!(
+                snapshot(&store),
+                before,
+                "quoting may not queue provider work, persist speculative events, spend or reserve money"
+            );
+        }
+        if only == Some("unrunnable_alternate") {
+            let bindings = roster
+                .iter()
+                .map(|nick| {
+                    let model = if nick.as_str() == "alice" {
+                        "fixture/cheap".to_owned()
+                    } else if nick.as_str() == "bob" {
+                        "fixture/alternate".to_owned()
+                    } else {
+                        format!("fixture/{nick}")
+                    };
+                    (
+                        nick.to_string(),
+                        ExecutorBinding {
+                            model: Text::new(model).unwrap(),
+                            effort: ReasoningEffort::Low,
+                        },
+                    )
+                })
+                .collect();
+            let mut router =
+                Router::new(store.clone(), roster.clone(), bindings, 100_000_000).unwrap();
+            router.engine_config = Some(config.clone());
+            let started = router
+                .process(
+                    Request::FollowupStart {
+                        request_id: EventId::new(),
+                        source: source.clone(),
+                    },
+                    None,
+                )
+                .unwrap();
+            assert!(
+                matches!(started.result, RequestResult::Accepted { .. }),
+                "healthy primary must still admit with one unrunnable spare: {:?}",
+                started.result
+            );
+            store
+                .call(|db| {
+                    let model: String = db.query_row(
+                        "SELECT json_extract(scheduling_meta,'$.binding.model') FROM work",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    assert_eq!(model, "fixture/cheap");
+                    Ok(())
+                })
+                .unwrap();
+        }
+        if only.is_some() {
+            return;
+        }
+        assert!(
+            estimates[2].estimated_usd > estimates[1].estimated_usd * 8.,
+            "likely cost must follow the actually repaired expensive author"
+        );
+        assert!(
+            estimates[2].reserved_usd > estimates[1].reserved_usd * 8.,
+            "maximum must follow the actually repaired expensive author"
+        );
+    }
+}

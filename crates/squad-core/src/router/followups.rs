@@ -758,3 +758,175 @@ pub fn resolve(
         grill: None,
     })
 }
+
+/// Price the same fresh, one-author Patch material used by FollowupStart.
+/// This is a read-only forecast, not a contest approval or a reservation.
+pub(super) fn patch_quote(
+    db: &rusqlite::Connection,
+    id: EventId,
+    source: SavedFollowup,
+    roster: &[MemberNick],
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    config: &SquadConfig,
+    max: i64,
+) -> Result<DebateEstimate> {
+    let failed = failed_patch_models(db, &source)?;
+    let resolved = resolve(db, id, source, roster, bindings)?;
+    let validation = resolved
+        .patch_validation
+        .as_ref()
+        .ok_or(StoreError::Unavailable)?;
+    let Some(ParsedInput::Message {
+        recipients, body, ..
+    }) = &resolved.parsed
+    else {
+        return Err(StoreError::Unavailable);
+    };
+    let recipients = super::authorization::recipients(roster, recipients)?;
+    let [Recipient::Member(author)] = recipients.as_slice() else {
+        return Err(StoreError::Unavailable);
+    };
+    let member = config
+        .agents
+        .iter()
+        .find(|member| member.nick == *author)
+        .ok_or(StoreError::Domain(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "Patch author is no longer configured; choose current models or go back",
+        ))?;
+    let binding = bindings
+        .get(author.as_str())
+        .ok_or(StoreError::Unavailable)?;
+    let pack = crate::prompts::PromptPack::from_override_dir(config.prompts.directory.as_deref())
+        .map_err(|_| StoreError::Unavailable)?;
+    // Render through the same renderer as ordinary member execution. Override
+    // templates may repeat a configured field any number of times.
+    let system = crate::runtime::render_member_system(
+        &pack,
+        config,
+        member,
+        binding.model.as_str(),
+    )
+    .map_err(|_| {
+        StoreError::Domain(
+            ErrorCode::CONFIG_INVALID,
+            "Cannot render the Patch author system prompt; repair the prompt override or go back",
+        )
+    })?;
+    let data = (body.len() as u64)
+        .saturating_add(serde_json::to_string(&validation.finding_ids)?.len() as u64)
+        .saturating_add(512);
+    let template = system.len() as u64;
+    let steps = [super::bounds::Step {
+        kind: WorkKind::Reply,
+        target: author.to_string(),
+        alternatives: vec![],
+        template,
+        schema: 0,
+        data,
+        visible: constants::REPLY_VISIBLE_TOKENS,
+        calls: 1,
+        attempts: u32::from(constants::attempt_limit(&WorkKind::Reply)),
+        // A repair resends the bounded previous answer plus the fixed Patch
+        // repair instructions. Preserve the existing two-attempt allowance.
+        repair_extra: Some(
+            super::bounds::artifact(constants::REPLY_VISIBLE_TOKENS).saturating_add(1024),
+        ),
+    }];
+    let mut priced = super::bounds::price(db, bindings, &steps)?;
+    let likely = super::expected_cost::expected(db, bindings, &steps)?;
+    // Automatic replacements retain their normal shared funding pool and order.
+    // Forecast all distinct eligible bounded same-class alternatives as well;
+    // this does not grant any additional dispatch budget or attempts.
+    let original_prices: String = db.query_row(
+        "SELECT pricing_json FROM catalog WHERE slug=?",
+        [binding.model.as_str()],
+        |row| row.get(0),
+    )?;
+    let original_free = squad_protocol::pricing_is_free(&serde_json::from_str(&original_prices)?);
+    let mut seen = std::collections::BTreeSet::from([binding.model.to_string()]);
+    priced.calls = u32::from(constants::attempt_limit(&WorkKind::Reply));
+    for nick in roster {
+        let Some(candidate) = bindings.get(nick.as_str()) else {
+            continue;
+        };
+        if failed.contains(candidate.model.as_str()) || !seen.insert(candidate.model.to_string()) {
+            continue;
+        }
+        let prices: Option<String> = db
+            .query_row(
+                "SELECT pricing_json FROM catalog WHERE slug=?",
+                [candidate.model.as_str()],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(prices) = prices else {
+            continue;
+        };
+        let Ok(prices) = serde_json::from_str::<serde_json::Value>(&prices) else {
+            continue;
+        };
+        if squad_protocol::pricing_is_free(&prices) != original_free {
+            continue;
+        }
+        let Some(alternate_member) = config.agents.iter().find(|member| member.nick == *nick)
+        else {
+            continue;
+        };
+        let mut candidate_bindings = bindings.clone();
+        candidate_bindings.insert(
+            nick.to_string(),
+            ExecutorBinding {
+                effort: binding.effort,
+                ..candidate.clone()
+            },
+        );
+        let mut alternate = steps[0].clone();
+        alternate.target = nick.to_string();
+        let Ok(system) = crate::runtime::render_member_system(
+            &pack,
+            config,
+            alternate_member,
+            candidate.model.as_str(),
+        ) else {
+            continue;
+        };
+        alternate.template = system.len() as u64;
+        match super::bounds::price(db, &candidate_bindings, &[alternate]) {
+            Ok(alternate) => {
+                priced.reserved_micros = priced
+                    .reserved_micros
+                    .checked_add(alternate.reserved_micros)
+                    .ok_or(StoreError::Domain(
+                        ErrorCode::COST_UNKNOWN,
+                        "Patch all-author quote exceeds the supported cost range",
+                    ))?;
+                priced.calls = priced
+                    .calls
+                    .saturating_add(u32::from(constants::attempt_limit(&WorkKind::Reply)));
+            }
+            Err(error)
+                if matches!(
+                    error.domain_code(),
+                    Some(
+                        ErrorCode::COST_UNKNOWN
+                            | ErrorCode::CONTEXT_TOO_LARGE
+                            | ErrorCode::MODEL_PARAMETER_UNSUPPORTED
+                    )
+                ) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let spend = squad_store::accounting::daily(db, &day)?;
+    Ok(DebateEstimate {
+        estimated_usd: likely,
+        reserved_usd: priced.reserved_usd(),
+        remaining_usd: max
+            .saturating_sub(spend.spent_micros)
+            .saturating_sub(spend.reserved_micros)
+            .max(0) as f64
+            / 1e6,
+        model_calls: priced.calls,
+    })
+}

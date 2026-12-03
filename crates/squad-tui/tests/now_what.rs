@@ -3812,3 +3812,122 @@ fn enter_during_a_failed_stage_save_waits_instead_of_leaving_the_chain() {
     assert!(!app.now_what.return_to_start);
     assert!(app.notice.as_ref().unwrap().contains("Saving result"));
 }
+
+#[test]
+fn every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and_after_model_repair()
+ {
+    for repaired in [false, true] {
+        for (kind, prior_action, action) in [
+            (ContestKind::Tournament, None, Action::BlowUp),
+            (ContestKind::BlowItUp, None, Action::Patch),
+            (ContestKind::BlowItUp, Some(Action::Patch), Action::Nancy),
+            (ContestKind::NegativeNancy, None, Action::Prd),
+        ] {
+            let mut app = app();
+            let mut result = plan(kind, LifecycleStatus::Complete);
+            result.action = prior_action;
+            result.findings = Some("Resolve the queue risk".into());
+            saved_followups::attach(&mut app, &mut result);
+            app.now_what.result = Some(result);
+            app.session.snapshot.models = catalog(model());
+            if repaired {
+                for (index, binding) in app.session.snapshot.models.iter_mut().enumerate() {
+                    binding.requested_slug =
+                        Text::new(format!("fixture/expensive-replacement-{index}")).unwrap();
+                    binding.resolved_slug =
+                        Text::new(format!("fixture/expensive-replacement-{index}")).unwrap();
+                    binding.pricing = serde_json::json!({"prompt":"0.0001","completion":"0.0002"});
+                }
+            }
+            app.rebuild_now_what();
+            let menu = app.now_what.menu.as_mut().unwrap();
+            menu.selected = menu
+                .options
+                .iter()
+                .position(|option| option.action == action)
+                .expect("the chain action must be available in the public menu");
+            app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            let Some(Request::FollowupQuote { request_id, source }) = app.pending.take() else {
+                panic!(
+                    "{action:?}, repaired={repaired}: every paid chain confirmation needs a fresh numeric quote; {:?}",
+                    app.now_what.menu
+                );
+            };
+            assert!(app.now_what.quote_pending);
+            app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            assert!(
+                app.pending.is_none(),
+                "Enter cannot dispatch while pricing {action:?}"
+            );
+            let (likely, maximum) = if repaired { (5.0, 12.5) } else { (0.5, 1.25) };
+            app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+                estimate: DebateEstimate {
+                    estimated_usd: likely,
+                    reserved_usd: maximum,
+                    remaining_usd: 20.,
+                    model_calls: 2,
+                },
+                approval: None,
+            }));
+            assert!(!app.now_what.quote_pending);
+            let menu = app.now_what.menu.as_ref().unwrap();
+            let title = menu.title.join(" ");
+            assert!(
+                title.contains(&format!("Likely ${likely:.2}; at most ${maximum:.2}")),
+                "{action:?}, repaired={repaired}: {title}"
+            );
+            assert!(!title.contains("priced when you start"));
+            assert!(
+                app.pending.is_none(),
+                "receiving the numeric quote must not approve work"
+            );
+            app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            assert!(
+                matches!(&app.pending,Some(Request::FollowupStart {source:started,..}) if *started==source),
+                "{action:?}, repaired={repaired}: the displayed material must start only after explicit approval"
+            );
+            let _ = request_id;
+        }
+    }
+}
+
+#[test]
+fn paid_patch_quote_states_how_many_bounded_alternate_authors_it_covers() {
+    for authors in [1u32, 3] {
+        let mut app = app();
+        app.session.snapshot.models = catalog(model());
+        let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Complete);
+        result.findings = Some("Resolve queue admission risk".into());
+        saved_followups::attach(&mut app, &mut result);
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_mut().unwrap();
+        menu.selected = menu
+            .options
+            .iter()
+            .position(|option| option.action == Action::Patch)
+            .unwrap();
+        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        assert!(
+            matches!(app.pending.take(),Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Patch)
+        );
+        app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate: DebateEstimate {
+                estimated_usd: 0.5,
+                reserved_usd: 1.25,
+                remaining_usd: 5.,
+                model_calls: authors * u32::from(constants::attempt_limit(&WorkKind::Reply)),
+            },
+            approval: None,
+        }));
+        let title = app.now_what.menu.as_ref().unwrap().title.join(" ");
+        assert!(
+            title.contains(&format!("{} alternate author", authors - 1)),
+            "price confirmation must say which bounded automatic recovery allowance it includes: {title}"
+        );
+        assert!(
+            app.pending.is_none(),
+            "disclosing the allowance never approves it"
+        );
+    }
+}

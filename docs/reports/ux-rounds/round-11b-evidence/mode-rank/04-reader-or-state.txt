@@ -1,0 +1,36 @@
+prioritize-by-user-i-1.md
+               Rank: prioritize by user impact
+               3 items ranked; the top item is Repair data loss.
+               Read the result and its supporting evidence below.
+               Full result
+               Order
+               1. Repair data loss (score 0.42 points; 4 wins, 2 losses)
+               close gap (60.2% implied win chance)
+               2. Improve search (score 0.00 points; 3 wins, 3 losses)
+               close gap (60.2% implied win chance)
+               3. Refresh icons (score -0.42 points; 2 wins, 4 losses)
+               Why the top items
+               • Repair data loss: Supported by the pairwise comparisons
+               • Improve search: Supported by the pairwise comparisons
+               • Refresh icons: Supported by the pairwise comparisons
+               Caveats: Close gaps are uncertain
+               Participation
+               Judgments returned: 9/9
+               Supporting evidence
+               9 pairwise judgments (full context: /export rank).
+               All judgments
+               • @member0: Compared “Repair data loss” with “Improve search”; chose “Repair data loss”:
+                 Greater practical impact
+               • @member0: Compared “Improve search” with “Refresh icons”; chose “Improve search”:
+                 Greater practical impact
+               • @member1: Compared “Repair data loss” with “Refresh icons”; chose “Repair data loss”:
+                 Greater practical impact
+               • @member1: Compared “Repair data loss” with “Improve search”; chose “Repair data loss”:
+                 Greater practical impact
+               • @member2: Compared “Refresh icons” with “Repair data loss”; chose “Refresh icons”:
+                 Greater practical impact
+               • @member2: Compared “Improve search” with “Repair data loss”; chose “Improve search”:
+                 Greater practical impact
+               • @member2: Compared “Refresh icons” with “Improve search”; chose “Refresh icons”: Greater
+Result · 86%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

@@ -1,0 +1,12 @@
+{
+  "env": {
+    "HOME": "/Users/shoemoney/squad-review-round-11b/readme-exact/home",
+    "PATH": "/opt/homebrew/bin:/usr/bin:/bin",
+    "TERM": "xterm-256color",
+    "LANG": "en_US.UTF-8",
+    "OPENROUTER_BASE_URL": "http://127.0.0.1:29752/api/v1/",
+    "SQUAD_FX": "off"
+  },
+  "cwd": "/Users/shoemoney/squad-review-round-11b/readme-exact/cwd",
+  "command": "env -i HOME=/Users/shoemoney/squad-review-round-11b/readme-exact/home PATH=/opt/homebrew/bin:/usr/bin:/bin TERM=xterm-256color LANG=en_US.UTF-8 OPENROUTER_BASE_URL=http://127.0.0.1:29752/api/v1/ SQUAD_FX=off /bin/sh /Users/shoemoney/squad-review-round-11b/readme-exact/quick-start.sh"
+}

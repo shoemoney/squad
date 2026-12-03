@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Case card                                                                                        ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Review the case material, rulings and followups in the shared transcript. Page to inspect the    ┃
+          ┃ complete record.                                                                                 ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export room: Export transcript and evidence                                                     ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Ctrl+F searches loaded report text; End returns to live activity.                                ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help reports: Reports                                                                           ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Case card · / search · Tab index                                                         ┃
+          ┃ 1-14 of 14 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

@@ -262,7 +262,7 @@ pub fn render_key_at_destination(
     }
     if y < body.bottom() {
         Paragraph::new(path.map_or_else(||"Session only: the key stays in memory and is not saved. Only nonsecret model IDs are retained. Supply the key again after exit.".into(),|path|format!(
-            "Saved only after you choose models, where only you can read it:\n{}",
+            "Saved only when you finish setup or choose Save my key and try again later:\n{}",
             crate::startup::wrap_path(path, usize::from(body.width))
         )))
         .style(theme.quiet_chrome())

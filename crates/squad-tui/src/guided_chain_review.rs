@@ -89,11 +89,11 @@ impl App {
         }
         let forecast=serde_json::from_value(tournament.settings["guidedChain"].clone()).unwrap_or_else(|_|Forecast {
             stages:vec![],reserved_usd:None,remaining_usd:tournament.estimate.remaining_usd,affordable:false,next_stage_affordable:false,
-            method:"The remaining guided stages could not be priced. Choose a cheaper/free room, or explicitly run only this tournament.".into(),
+            method:"The remaining guided stages could not be priced. Keep the chosen models and review each stage when it is reached; changing models remains an explicit choice.".into(),
         });
         self.guided_chain_review = Some(Review {
             plan: plan.clone(),
-            selected: if forecast.affordable { 2 } else { 0 },
+            selected: 2,
             forecast,
             changing: None,
         });
@@ -169,7 +169,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Free models ($0) (selected when the full path is not covered)\n2/c Choose cheaper paid models\n3/t Approve this tournament only; all later stages need fresh quotes\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models (selected); approve this tournament, then quote each later stage\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -250,14 +250,23 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             review.forecast.remaining_usd
         ),
     })];
+    if let PendingPreflight::Contest(plan) = &review.plan {
+        lines.insert(
+            0,
+            Line::raw(format!(
+                "Tournament: Likely ${:.2}; at most ${:.2}",
+                plan.estimate.estimated_usd, plan.estimate.reserved_usd
+            )),
+        );
+    }
     if !review.forecast.affordable {
         lines.push(Line::styled(
-            if review.forecast.reserved_usd.is_none() {
-                "This roster cannot quote every stage. F1 shows the exact reason."
-            } else if review.forecast.next_stage_affordable {
-                "The complete paid path is not covered by this budget."
-            } else {
-                "The next attack is not covered after the tournament."
+            match review.forecast.reserved_usd {
+                Some(bound) => format!(
+                    "The whole chain's worst case, ${bound:.2}, is above your ${:.2} limit; running one stage at a time.",
+                    review.forecast.remaining_usd
+                ),
+                None => "Future stages could not be priced; keeping your models and quoting each stage. F1 shows the reason.".into(),
             },
             theme.warning(),
         ));
@@ -279,7 +288,7 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
         if review.forecast.affordable {
             "3/t Continue to the paid tournament"
         } else {
-            "3/t Tournament only · later stages may be refused"
+            "3/t Keep chosen models · run stage by stage"
         },
         "4/q Cancel · keep the brief",
     ];

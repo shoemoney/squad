@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
+- Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.
 
 - Accept stock macOS tar with built-in xz support; require an external xz command only when the tar implementation needs it.
 
@@ -48,6 +49,13 @@ All notable changes to Squad will be documented in this file, following
 - Refresh the landing page with current beta recordings, scoped recorded cost examples, diagrammed workflows and copyable install guidance.
 
 ## [0.9.0-beta.1] - 2026-12-03
+
+- Price Patch from the runtime-rendered system prompt, including repeated override fields; omit unrunnable replacements without blocking a healthy author and disclose the covered alternate count.
+
+- Keep the chosen paid roster on Enter when the projected whole-chain worst case exceeds the limit; default to stage-by-stage quotes and leave class changes explicit.
+
+- Offer an explicit private-key save when free scans are exhausted, with local account-quota reset times, fresh paid consent and a no-save exit; keep every cancellation and existing model setting unchanged.
+- Show numeric likely and maximum prices before every paid chain stage, including Patch and repaired rosters; include eligible automatic Patch replacements in its maximum.
 
 - Prove private settings creation and atomic replacement before any setup provider check; preserve existing file and directory metadata and keep rejected inputs usable through session-only setup.
 - Retire missing-model cache successes, explain unavailable prices truthfully, date retained picker proof, and keep paid defaults within their actual proof qualification.

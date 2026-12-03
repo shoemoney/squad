@@ -1,0 +1,24 @@
+PRD saved: build-a-service-wher-1-prd.md
+A PRD for “Status page” with 2 milestones and 3 definition-of-done items. Checks
+have findings; review the PRD structure checks below.
+Now what?
+Tournament → Blow it up → Patch → Negative Nancy → [PRD]
+
+> [v] ▤  Read the PRD · free
+  [b] 💣 Blow it up · free
+  [n] !  Negative Nancy · free
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

@@ -1,5 +1,9 @@
-//! Transactional first-run setup. Secrets stay in memory until the final confirmation.
+//! Setup writes credentials only after an explicit save choice.
+mod credential;
+mod quota;
 mod setup_destination;
+mod unavailable;
+static KEY_SAVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
@@ -566,6 +570,7 @@ async fn run_with_recovery_task(
     exhausted_result: Option<&mut bool>,
 ) -> Result<Option<SavedSetup>, String> {
     INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+    KEY_SAVED.store(false, std::sync::atomic::Ordering::SeqCst);
     let mut recovery_exhausted = false;
     let result = run_inner(
         options,
@@ -585,7 +590,13 @@ async fn run_with_recovery_task(
         *output = recovery_exhausted;
     }
     if matches!(&result, Ok(None)) && quit_exit_code() == 0 && !recovery_exhausted {
-        println!("No setup changes were saved. Run squad again when you are ready.");
+        if KEY_SAVED.load(std::sync::atomic::Ordering::SeqCst) {
+            println!(
+                "A validated key was saved privately. No model selections were changed. Run squad again when you are ready."
+            );
+        } else {
+            println!("No setup changes were saved. Run squad again when you are ready.");
+        }
     }
     result
 }
@@ -614,7 +625,7 @@ async fn run_inner(
     ))
     .map_err(|_| "Cannot start setup screen.")?;
     let mut pending = std::collections::VecDeque::new();
-    let Some((path, session_only)) = setup_destination::choose(
+    let Some((mut path, mut session_only)) = setup_destination::choose(
         path,
         options,
         reuse_session,
@@ -631,8 +642,8 @@ async fn run_inner(
     // or nonregular input, and an explicit replacement file must be honored.
     let mut selected_options = options.clone();
     selected_options.env_file = Some(path.clone());
-    let options = &selected_options;
-    let key_destination = (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
+    let options = &mut selected_options;
+    let mut key_destination = (!session_only).then(|| squad_tui::startup::path_line(&path, 48));
     let mut seed_env = environment.clone();
     seed_env.insert(
         "OPENROUTER_API_KEY".into(),
@@ -696,6 +707,7 @@ async fn run_inner(
     }
     let mut scan_session: Option<crate::sessions::Session> = None;
     let mut force_scan = false;
+    let mut prefer_paid_scan = false;
     'setup: loop {
         let mut key_help: Option<squad_tui::widgets::help::HelpState> = None;
         while !validated {
@@ -784,7 +796,7 @@ async fn run_inner(
                         tone = Tone::Plain;
                     }
                     bindings::HELP_FUNCTION => {
-                        status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc opens Quit setup; Enter keeps editing.".into();
+                        status="Paste your key, then press Enter to check it. Nothing is saved until you finish setup or explicitly choose to save the key and try later. Esc opens Quit setup; Enter keeps editing.".into();
                         tone = Tone::Plain;
                     }
                     KeyCode::Char(_) if append_key_text(&mut key, &event) => {}
@@ -882,7 +894,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             }
                             Some(Ok(free)) => {
                                 free_only = prd_free_recovery || free;
-                                validated = true;
+                                validated = !(prefer_paid_scan && free_only);
+                                if !validated {
+                                    status="This key still has no paid credits. Add credits or enter a funded key, then press Enter to check again. Esc opens Quit setup.".into();
+                                    tone = Tone::Problem;
+                                }
                             }
                             Some(Err(message)) => {
                                 status = message;
@@ -900,7 +916,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 tone = Tone::Plain;
             }
         }
-        let mut include_paid = session_scan_includes_paid(existing, free_only);
+        let mut include_paid = !free_only
+            && (std::mem::take(&mut prefer_paid_scan)
+                || session_scan_includes_paid(existing, free_only));
         {
             let theme = setup_theme(guard.capabilities().background);
             terminal
@@ -1215,6 +1233,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
         // Picker eligibility follows the scan the user approved, rather than
         // whether their account happens to have paid credits available.
+        let quota_notice = quota::for_report(&report, chrono::Utc::now());
         let mut picker = Picker::new(candidates, report, !include_paid);
         picker.preferred_judge = catalog
             .candidates
@@ -1291,6 +1310,63 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             } else {
                 "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
             };
+        }
+        if !reuse_session && quota_notice.is_some() && unavailable::no_usable(&picker) {
+            loop {
+                match unavailable::choose(
+                    &picker,
+                    quota_notice.as_ref(),
+                    session_only,
+                    &mut terminal,
+                    &mut guard,
+                    &mut pending,
+                )
+                .await?
+                {
+                    unavailable::Decision::Later => {
+                        if session_only {
+                            return Ok(None);
+                        }
+                        match credential::save(&path, &key) {
+                            Ok(()) => {
+                                KEY_SAVED.store(true, std::sync::atomic::Ordering::SeqCst);
+                                return Ok(None);
+                            }
+                            Err(reason) => {
+                                let Some((chosen, memory_only)) =
+                                    setup_destination::choose_after_failure(
+                                        path.clone(),
+                                        reason,
+                                        options,
+                                        &mut terminal,
+                                        &mut guard,
+                                        &mut pending,
+                                    )
+                                    .await?
+                                else {
+                                    return Ok(None);
+                                };
+                                path = chosen;
+                                session_only = memory_only;
+                                options.env_file = Some(path.clone());
+                                key_destination = (!session_only)
+                                    .then(|| squad_tui::startup::path_line(&path, 48));
+                            }
+                        }
+                    }
+                    unavailable::Decision::Quit => return Ok(None),
+                    unavailable::Decision::Paid => {
+                        if free_only {
+                            validated = false;
+                            status="This key has no paid credits. Add credits at OpenRouter or enter a funded key, then check it to review the paid scan price. Esc opens Quit setup. Nothing is saved yet.".into();
+                            tone = Tone::Plain;
+                        }
+                        prefer_paid_scan = true;
+                        force_scan = true;
+                        continue 'setup;
+                    }
+                }
+            }
         }
         if let Some(failed) = judge_recovery {
             let current = existing.ok_or("Judge repair requires an active room.")?;

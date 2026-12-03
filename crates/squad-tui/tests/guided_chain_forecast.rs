@@ -29,7 +29,7 @@ fn paid_plan() -> PendingPreflight {
     })
 }
 #[test]
-fn captured_paid_tournament_cannot_spend_before_unaffordable_chain_defaults_to_free_repair() {
+fn captured_paid_tournament_cannot_spend_before_explicit_free_repair() {
     let mut app = app();
     let request_id = EventId::new();
     app.acknowledge(RequestResult::PendingConfirmation {
@@ -38,7 +38,7 @@ fn captured_paid_tournament_cannot_spend_before_unaffordable_chain_defaults_to_f
         cursor: Cursor::new(1).unwrap(),
     });
     app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Event::Key(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::NONE)),
         Duration::ZERO,
     );
     let Some(Request::ContestCancel {
@@ -46,7 +46,7 @@ fn captured_paid_tournament_cannot_spend_before_unaffordable_chain_defaults_to_f
         ..
     }) = app.pending.take()
     else {
-        panic!("default must cancel the paid admission before selecting a covered chain")
+        panic!("explicit f must cancel the paid admission before selecting a free chain")
     };
     app.acknowledge(RequestResult::Accepted {
         request_id: cancel_id,
@@ -55,7 +55,7 @@ fn captured_paid_tournament_cannot_spend_before_unaffordable_chain_defaults_to_f
     });
     assert!(
         app.picker_requested && app.prd_free_scan_requested,
-        "first Enter must offer a genuinely free replacement before the captured paid tournament spends"
+        "explicit f must offer a genuinely free replacement before the captured paid tournament spends"
     );
 }
 
@@ -155,12 +155,189 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
     };
     let (new_contest, new_plan) = (plan.contest_id, plan.plan_id);
     app.session.snapshot.preflights = vec![newer];
+    assert!(
+        app.pending.is_none(),
+        "a newer frozen plan never approves itself"
+    );
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
     );
     assert!(
-        matches!(app.pending,Some(Request::ContestCancel{contest_id,plan_id,..}) if contest_id==new_contest&&plan_id==new_plan),
-        "an unrelated newer live preflight retains its own explicit review and default action"
+        matches!(app.pending,Some(Request::ContestConfirm{contest_id,plan_id,..}) if contest_id==new_contest&&plan_id==new_plan),
+        "the newer guided preflight keeps its exact plan IDs and requires explicit stage-by-stage approval"
     );
+}
+
+#[test]
+fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after_roster_repair() {
+    for repaired in [false, true] {
+        let mut app = app();
+        let mut preflight = paid_plan();
+        let (likely, maximum) = if repaired { (5., 12.5) } else { (0.5, 1.25) };
+        let PendingPreflight::Contest(plan) = &mut preflight else {
+            unreachable!()
+        };
+        plan.estimate.estimated_usd = likely;
+        plan.estimate.reserved_usd = maximum;
+        plan.estimate.remaining_usd = 20.;
+        plan.settings["guidedChain"]["affordable"] = true.into();
+        plan.settings["guidedChain"]["nextStageAffordable"] = true.into();
+        plan.settings["guidedChain"]["remainingUsd"] = 20.into();
+        plan.settings["guidedChain"]["reservedUsd"] = maximum.into();
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        assert!(
+            app.pending.is_none(),
+            "receiving a current quote is not approval"
+        );
+        for (width, height) in [(80, 24), (120, 36)] {
+            let mut term =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+            term.draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+                .unwrap();
+            let screen = term
+                .backend()
+                .buffer()
+                .content
+                .chunks(width as usize)
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(
+                flat.contains(&format!(
+                    "Tournament: Likely ${likely:.2}; at most ${maximum:.2}"
+                )),
+                "the first stage needs its current quote, independently of projected future-stage bounds; repaired={repaired}: {screen}"
+            );
+        }
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            matches!(app.pending, Some(Request::ContestConfirm { .. })),
+            "the numeric quote still needs explicit Enter"
+        );
+    }
+}
+
+#[test]
+fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_below_full_path_bound()
+{
+    use squad_tui::wizard::PaidPriceClass;
+    for class in [
+        PaidPriceClass::Cheap,
+        PaidPriceClass::Mid,
+        PaidPriceClass::Premium,
+    ] {
+        for covers_full_path in [false, true] {
+            let mut app = app();
+            app.guided_chain_price_class = Some(class);
+            app.session.snapshot.context.roster =
+                ["a", "b", "c"].map(|nick| nick.parse().unwrap()).into();
+            let rate = match class {
+                PaidPriceClass::Cheap => 0.000001,
+                PaidPriceClass::Mid => 0.00001,
+                PaidPriceClass::Premium => 0.0001,
+            };
+            app.session.snapshot.models=["a","b","c","judge"].into_iter().enumerate().map(|(index,nick)| {
+                let slug=Text::new(format!("fixture/{class:?}-{nick}")).unwrap();
+                Model {nick:if nick=="judge" {Actor::Judge} else {Actor::Member(nick.parse().unwrap())},requested_slug:slug.clone(),resolved_slug:slug,roster_order:(nick!="judge").then_some(index as u32),context_length:1000000,pricing:serde_json::json!({"prompt":rate.to_string(),"completion":(rate*2.).to_string()}),resolved_at:"2026-12-03T00:00:00Z".parse().unwrap()}
+            }).collect();
+            let original_models = app.session.snapshot.models.clone();
+            let original_roster = app.session.snapshot.context.roster.clone();
+            let mut preflight = paid_plan();
+            let PendingPreflight::Contest(plan) = &mut preflight else {
+                unreachable!()
+            };
+            let (contest_id, plan_id) = (plan.contest_id, plan.plan_id);
+            let remaining = if covers_full_path { 20. } else { 4. };
+            plan.estimate.remaining_usd = remaining;
+            plan.settings["guidedChain"]["remainingUsd"] = remaining.into();
+            plan.settings["guidedChain"]["affordable"] = covers_full_path.into();
+            let frozen_estimate = plan.estimate.clone();
+            let frozen_projection = plan.settings["guidedChain"].clone();
+            app.acknowledge(RequestResult::PendingConfirmation {
+                request_id: EventId::new(),
+                preflight,
+                cursor: Cursor::new(1).unwrap(),
+            });
+            assert!(
+                app.pending.is_none(),
+                "a paid choice must wait for explicit Enter: {class:?}, full={covers_full_path}"
+            );
+            for (width, height) in [(80, 24), (120, 36)] {
+                let mut terminal =
+                    ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height))
+                        .unwrap();
+                terminal
+                    .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+                    .unwrap();
+                let screen = terminal
+                    .backend()
+                    .buffer()
+                    .content
+                    .chunks(width as usize)
+                    .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                assert!(
+                    screen.lines().any(|line| line.contains("> 3/t")),
+                    "stage-by-stage must be preselected for every deliberate paid choice: {class:?}, full={covers_full_path}: {screen}"
+                );
+                if !covers_full_path {
+                    // Paragraph wrapping changes row boundaries, not the words.
+                    // Remove only frame chrome before comparing the full reason.
+                    let paragraph = screen
+                        .lines()
+                        .map(|line| line.trim_matches(|c: char| c.is_whitespace() || c == '┃'))
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    let paragraph = paragraph.split_whitespace().collect::<Vec<_>>().join(" ");
+                    assert!(
+                        paragraph.contains("The whole chain's worst case, $17.38, is above your $4.00 limit; running one stage at a time."),
+                        "state the actual frozen bound versus available cap and the selected forward path: {screen}"
+                    );
+                }
+            }
+            assert_eq!(
+                app.session.snapshot.models, original_models,
+                "review cannot replace the chosen paid models before approval"
+            );
+            assert_eq!(app.session.snapshot.context.roster, original_roster);
+            assert_eq!(app.guided_chain_price_class, Some(class));
+            assert!(!app.picker_requested && !app.prd_free_scan_requested);
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(
+                matches!(app.pending,Some(Request::ContestConfirm {contest_id:actual_contest,plan_id:actual_plan,..}) if actual_contest==contest_id && actual_plan==plan_id),
+                "Enter approves only the displayed current stage: {class:?}, full={covers_full_path}"
+            );
+            assert_eq!(
+                app.session.snapshot.models, original_models,
+                "never silently replace a selected paid roster"
+            );
+            assert_eq!(app.session.snapshot.context.roster, original_roster);
+            assert_eq!(app.guided_chain_price_class, Some(class));
+            assert!(
+                !app.picker_requested && !app.prd_free_scan_requested,
+                "the paid forward choice cannot open a free scan"
+            );
+            let PendingPreflight::Contest(live) = &app.session.snapshot.preflights[0] else {
+                unreachable!()
+            };
+            assert_eq!(
+                live.estimate, frozen_estimate,
+                "selection policy does not change bound arithmetic"
+            );
+            assert_eq!(live.settings["guidedChain"], frozen_projection);
+        }
+    }
 }

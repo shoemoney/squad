@@ -35,6 +35,9 @@ mod trace;
 mod tune;
 
 pub const SCENARIOS: &[&str] = &[
+    "wizard-free-rate-limit",
+    "wizard-free-account-quota",
+    "wizard-free-mixed-quota",
     "demo-captured-a",
     "demo-captured-a-exhausted-zero",
     "demo-captured-a-exhausted-two",
@@ -120,6 +123,7 @@ struct ResponseTemplate {
     body: String,
     delay: Duration,
     sse: bool,
+    headers: Vec<(String, String)>,
 }
 impl ResponseTemplate {
     fn new(status: u16) -> Self {
@@ -128,7 +132,12 @@ impl ResponseTemplate {
             body: String::new(),
             delay: Duration::ZERO,
             sse: false,
+            headers: vec![],
         }
+    }
+    fn insert_header(mut self, name: &str, value: &str) -> Self {
+        self.headers.push((name.to_owned(), value.to_owned()));
+        self
     }
     fn set_body_json(mut self, v: Value) -> Self {
         self.body = v.to_string();
@@ -990,7 +999,7 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-free-account-quota" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-free-account-quota" | "session-c-picker" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
@@ -1000,6 +1009,18 @@ async fn serve(
     } else if path == "/api/v1/chat/completions" {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
         let model = v["model"].as_str().unwrap_or("").to_owned();
+        let quota_fixture = matches!(
+            scenario,
+            "wizard-free-rate-limit" | "wizard-free-account-quota" | "wizard-free-mixed-quota"
+        );
+        let quota_free = quota_fixture
+            && setup_catalog(members)["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["id"] == model && squad_protocol::pricing_is_free(&row["pricing"]));
+        let mixed_success =
+            scenario == "wizard-free-mixed-quota" && model == "nvidia/nemotron-3.5-super-vl:free";
         if v["stream"] == false {
             if v["messages"][0]["content"]
                 .as_str()
@@ -1061,8 +1082,22 @@ async fn serve(
                 ping_usage["cost"] = json!(0.0);
             }
 
-            let response = if scenario == "wizard-all-fail"
-                || (target && scenario == "ping-member-failed")
+            let response = if quota_free && !mixed_success {
+                if scenario == "wizard-free-rate-limit" {
+                    ResponseTemplate::new(429).set_body_json(json!({"error":{
+                    "code":429,"message":"Provider is temporarily rate limited."}}))
+                } else {
+                    let reset = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_millis()
+                        .saturating_add(7_200_000);
+                    ResponseTemplate::new(429)
+                        .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                        .set_body_json(json!({"error":{"code":429,
+                        "message":"Rate limit exceeded: free-models-per-day."}}))
+                }
+            } else if scenario == "wizard-all-fail" || (target && scenario == "ping-member-failed")
             {
                 provider_error(404)
             } else if target && scenario == "ping-rate-limited" {
@@ -1076,7 +1111,12 @@ async fn serve(
             };
             tokio::time::sleep(response.delay).await;
             traffic.2.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
-            socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",response.status,response.body.len(),response.body).as_bytes()).await?;
+            let public_headers = response
+                .headers
+                .iter()
+                .map(|(name, value)| format!("{name}: {value}\r\n"))
+                .collect::<String>();
+            socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: application/json\r\nConnection: close\r\n{public_headers}Content-Length: {}\r\n\r\n{}",response.status,response.body.len(),response.body).as_bytes()).await?;
             return Ok(());
         }
         traffic.4.lock().unwrap().push(v.clone());
@@ -1181,12 +1221,20 @@ async fn serve(
     } else {
         "application/json"
     };
-    let extra = if reply.status == 429 {
-        "Retry-After: 0\r\n"
+    let mut extra = if reply.status == 429 {
+        "Retry-After: 0\r\n".to_owned()
     } else {
-        ""
+        String::new()
     };
-    if reply.status >= 400 {
+    for (name, value) in &reply.headers {
+        extra.push_str(&format!("{name}: {value}\r\n"));
+    }
+    if reply.status >= 400
+        && !matches!(
+            scenario,
+            "wizard-free-rate-limit" | "wizard-free-account-quota" | "wizard-free-mixed-quota"
+        )
+    {
         reply.body = json!({"error":{"code":reply.status,"message":"Synthetic fixture failure"}})
             .to_string();
     }

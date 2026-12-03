@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Tune mode                                                                                        ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Evolve a prompt against a hidden test set. Choose it to improve a reusable prompt against cases; ┃
+          ┃ choose Forge to improve one artifact. Review held-out results before keeping the prompt.         ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $tune Answer in one concise sentence                                                        ┃
+          ┃ --                                                                                               ┃
+          ┃ Summarize a support ticket: Start (use your configured roster)                                   ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export tune: Export latest contest transcript and evidence for this mode                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Type the reusable prompt, then -- on its own line, then the task to test. The squad builds test  ┃
+          ┃ cases, tries prompt variants and checks held-out cases before selecting a prompt.                ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $0.552148 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Keep your draft. Read the refusal before changing participants or models. Wait while other work  ┃
+          ┃ runs; after a failed contest, start again from its example. Reply retry does not restart a       ┃
+          ┃ Topics: Tune mode · / search · Tab index                                                         ┃
+          ┃ 1-30 of 35 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
