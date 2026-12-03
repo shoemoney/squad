@@ -449,7 +449,7 @@ pub async fn stream_attempt(
             StreamEvent::AttemptFailed { error: failure, .. } => {
                 if failure.provider_raw().is_some() || failure.http_status().is_some() {
                     account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
-                        "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(),
+                        "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(), "kind": format!("{:?}",failure.failure_kind()), "recovery": format!("{:?}",failure.recovery_class()),
                     }));
                 }
                 error = failure;
@@ -518,7 +518,9 @@ pub async fn failed_detail(
 ) -> Result<(), ReaderError> {
     let (provider_status, provider_message) = match transport {
         Some(
-            error @ (TransportError::HttpMessage { .. } | TransportError::ProviderResponse { .. }),
+            error @ (TransportError::Failure { .. }
+            | TransportError::HttpMessage { .. }
+            | TransportError::ProviderResponse { .. }),
         ) => (error.http_status(), error.provider_raw().map(str::to_owned)),
         Some(
             error @ (TransportError::EmptyResponse(_)
@@ -530,8 +532,11 @@ pub async fn failed_detail(
         _ => (None, None),
     };
     let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
-    let retryable =
-        grant.work.kind == WorkKind::Reply && !rejected && code != ErrorCode::CONTEXT_TOO_LARGE;
+    let retryable = grant.work.kind == WorkKind::Reply
+        && !rejected
+        && code != ErrorCode::CONTEXT_TOO_LARGE
+        && transport
+            .is_none_or(|error| error.recovery_class() == crate::openrouter::RecoveryClass::Retry);
     let summary = match code {
         ErrorCode::MODE_INVALID_OUTPUT
         | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
@@ -577,6 +582,11 @@ pub async fn failed_detail(
             ),
             _ => summary.to_owned(),
         }
+    };
+    let text = if let Some(kind) = transport.and_then(TransportError::failure_kind) {
+        format!("{text}. {}", kind.message())
+    } else {
+        text
     };
     acknowledged(
         context
@@ -672,6 +682,7 @@ pub fn bare_executor_request(
         visible_ceiling: constants::TUNE_EXEC_VISIBLE_TOKENS,
         published_output_limit,
         supports_reasoning,
+        supports_structured_output: false,
         reasoning_effort: constants::effective_effort(&grant.work.kind, grant.binding.effort),
         reasoning_explicit: false,
         response_format: None,

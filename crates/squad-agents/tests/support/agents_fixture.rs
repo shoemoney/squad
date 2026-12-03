@@ -222,6 +222,7 @@ fn executor(server: &fake::FakeOpenRouter) -> Arc<MemberExecutor> {
             visible_ceiling: 100,
             published_output_limit: 8192,
             supports_reasoning: true,
+            supports_structured_output: true,
             reasoning_effort: ReasoningEffort::Low,
             reasoning_explicit: false,
             response_format: None,

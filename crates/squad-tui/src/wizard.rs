@@ -355,6 +355,7 @@ pub struct Picker {
     pub checked: Vec<bool>,
     pub selected: usize,
     pub message: String,
+    pub no_selection_reason: Option<String>,
     pub free_only: bool,
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
@@ -487,6 +488,7 @@ impl Picker {
             checked,
             selected,
             message: String::new(),
+            no_selection_reason: None,
             free_only,
             reply_prices: Default::default(),
             top: Cell::new(0),
@@ -711,11 +713,17 @@ impl Picker {
         }
     }
     pub fn valid(&mut self) -> bool {
+        let count = self.count();
+        if count == 0
+            && let Some(reason) = &self.no_selection_reason
+        {
+            self.message = reason.clone();
+            return false;
+        }
         if self.nothing_works() {
             self.message = "No model answered yet, so there is nothing to save. Press r to try again, or Esc to change your key.".into();
             return false;
         }
-        let count = self.count();
         if !(1..=MAX_MEMBERS).contains(&count) {
             self.message = format!(
                 "Selected {count}; choose 1–{MAX_MEMBERS}. Space ticks one; f ticks all free answers."

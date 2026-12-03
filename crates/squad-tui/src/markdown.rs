@@ -85,6 +85,15 @@ impl MarkdownRenderer {
         Self::default()
     }
 
+    /// Temporary height/anchor preparation for an evicted layout. Its styles
+    /// must never be painted; visible rows use a normal renderer.
+    pub(crate) fn layout_only() -> Self {
+        Self {
+            fence: FenceHighlighter::layout_only(),
+            ..Self::default()
+        }
+    }
+
     /// Parse only the revisable tail on append. Replacement invalidates all state;
     /// durable completion reconciles the whole message once (including references).
     /// Highlighting happens here, never in `visible_rows`.
@@ -214,6 +223,15 @@ impl MarkdownRenderer {
 
     pub fn stats(&self) -> CacheStats {
         self.stats
+    }
+
+    /// Width above which this layout cannot rewrap. Width-dependent tables and
+    /// indentation deliberately fall back to normal reflow.
+    pub(crate) fn unwrapped_layout_width(&self) -> Option<usize> {
+        self.blocks.iter().try_fold(5usize, |width, block| {
+            (block.table.is_none() && block.indent == 0)
+                .then_some(width.max(block.unwrapped_width.saturating_add(4)))
+        })
     }
 
     pub fn row_count(&self) -> usize {
@@ -1131,7 +1149,7 @@ fn wrap_lines_with_padding(
                 (offset, crate::text::display_width(word) + punctuation)
             })
             .peekable();
-        for (offset, grapheme) in text.grapheme_indices(true) {
+        for (offset, grapheme) in crate::text::grapheme_indices(&text) {
             while words.peek().is_some_and(|(start, _)| *start < offset) {
                 words.next();
             }
@@ -1352,6 +1370,30 @@ pub fn plain_summary(text: &str) -> String {
 
 #[cfg(test)]
 mod paint_tests {
+    #[test]
+    fn height_preparation_matches_full_rows_without_syntax_work() {
+        let source = "# Heading\n\n```rust\nlet x = \"世界 👩‍💻\";\n\tprintln!(\"{x}\");\n\n```\n\nTail **evidence**.\n";
+        for width in [1, 5, 15, 40, 80, 140] {
+            let mut full = super::MarkdownRenderer::new();
+            let mut height = super::MarkdownRenderer::layout_only();
+            full.update("fixture", source, true, width);
+            height.update("fixture", source, true, width);
+            assert!(full.stats().highlighted_lines > 0);
+            assert_eq!(height.stats().highlighted_lines, 0);
+            assert_eq!(height.row_count(), full.row_count());
+            assert_eq!(height.reader_row_count(), full.reader_row_count());
+            let plain = |renderer: &super::MarkdownRenderer| {
+                renderer
+                    .visible_rows(0..usize::MAX)
+                    .lines
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(plain(&height), plain(&full));
+        }
+    }
+
     use super::*;
     use crate::{fx::ColorTier, theme::Theme};
 
