@@ -579,12 +579,19 @@ async fn session_loop(
     let state = RoomApi::state(room).await;
     let snapshot = squad_tui::room_adapter::snapshot(&state.room, state.events.clone());
     app.session.restore(snapshot);
+    app.restore_plan_chain_intent();
+    app.refresh_chain_references();
+    if app.now_what.chain_error.is_none() {
+        app.restore_now_what();
+    }
     if let Some(preflight) = app.session.snapshot.preflights.last().cloned() {
         next = approve(input, &preflight).await?;
     } else if RoomHandle::parse_context(&state).pending_human.is_some()
         || RoomHandle::parse_context(&state).pending_pick.is_some()
     {
         next = human(input, &state).await?;
+    } else if let Some((_, request)) = app.now_what.pending_reply {
+        wait(input, room, request).await?;
     } else if app.session.active_contest() {
         // The engine has recovered active work on opening the saved room.
         next = None;
@@ -695,6 +702,14 @@ async fn session_loop(
             match input.menu("Next step", &labels, default).await? {
                 Answer::Quit => return Ok(0),
                 Answer::Back => {
+                    if let Some(index) = rows
+                        .iter()
+                        .position(|row| row.action == Action::Back)
+                        .or_else(|| rows.iter().position(|row| row.action == Action::Leave))
+                    {
+                        next = select_result(&mut app, index);
+                        continue;
+                    }
                     app.now_what.menu = None;
                 }
                 Answer::Text(n) => {
@@ -717,11 +732,12 @@ async fn session_loop(
                             continue;
                         }
                         Action::Models | Action::CheckKey => {
+                            if let Err(message) = app.prepare_prd_model_change() {
+                                say(&message)?;
+                                continue;
+                            }
                             input.models = true;
                             return Ok(2);
-                        }
-                        Action::Leave | Action::Back | Action::FreshChain => {
-                            app.now_what.menu = None;
                         }
                         Action::ErrorDetails => {
                             if let Some(message) = app
@@ -735,19 +751,9 @@ async fn session_loop(
                             continue;
                         }
                         _ => {
-                            if let Some(menu) = &mut app.now_what.menu {
-                                menu.full_list = true;
-                                menu.selected = index;
-                            }
-                            app.now_what_event(&crossterm::event::Event::Key(
-                                crossterm::event::KeyEvent::new(
-                                    crossterm::event::KeyCode::Enter,
-                                    crossterm::event::KeyModifiers::NONE,
-                                ),
-                            ));
-                            next = app.pending.take();
+                            next = select_result(&mut app, index);
                             if let Some(message) = app.notice.take() {
-                                say(&message)?;
+                                say(&narration(&message))?;
                             }
                             continue;
                         }
@@ -822,6 +828,20 @@ async fn session_loop(
         }
     }
 }
+fn select_result(app: &mut App, index: usize) -> Option<Request> {
+    if let Some(menu) = &mut app.now_what.menu {
+        menu.full_list = true;
+        menu.selected = index;
+    }
+    app.now_what_event(&crossterm::event::Event::Key(
+        crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Enter,
+            crossterm::event::KeyModifiers::NONE,
+        ),
+    ));
+    app.pending.take()
+}
+
 async fn approve(
     input: &mut Input,
     preflight: &PendingPreflight,
@@ -1217,10 +1237,6 @@ async fn recover(
         _ => return Ok(None),
     };
     let option = &decision.options[index];
-    if option.action == RecoveryAction::Models {
-        input.models = true;
-        return Ok(None);
-    }
     let code = match option.key.as_str() {
         "enter" => crossterm::event::KeyCode::Enter,
         "esc" | "escape" => crossterm::event::KeyCode::Esc,
@@ -1230,6 +1246,12 @@ async fn recover(
         app,
         &crossterm::event::KeyEvent::new(code, crossterm::event::KeyModifiers::NONE),
     );
+    if option.action == RecoveryAction::Models && app.picker_requested {
+        input.models = true;
+    }
+    if let Some(message) = app.notice.take() {
+        say(&message)?;
+    }
     Ok(app.pending.take())
 }
 

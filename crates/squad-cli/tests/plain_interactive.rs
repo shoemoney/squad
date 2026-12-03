@@ -579,3 +579,51 @@ async fn startup_failure_has_recovery_and_saved_sessions_can_be_listed() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn resume_after_attack_continues_patch_nancy_and_prd() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Task:");
+        p.send("\n");
+        for _ in 0..60 {
+            let chunk = p.until("Choice:");
+            if p.text().matches("Saved file:").count() >= 2 && chunk.contains("Next step") {
+                p.send("quit\n");
+                break;
+            }
+            p.send("\n");
+        }
+        p.finish(0);
+        let mut resumed = Plain::start(root.path(), &base, true, "200");
+        let menu = resumed.until("Choice:");
+        assert!(
+            menu.contains("Next step") && menu.contains("Patch the holes"),
+            "{menu}"
+        );
+        resumed.send("\n");
+        for _ in 0..100 {
+            let chunk = resumed.until("Choice:");
+            if resumed.text().matches("Saved file:").count() >= 3 && chunk.contains("Next step") {
+                resumed.send("quit\n");
+                break;
+            }
+            resumed.send("\n");
+        }
+        resumed.finish(0);
+        let text = resumed.text();
+        assert!(
+            text.contains("-patched.md") && text.contains("-nancy.md") && text.contains("-prd.md"),
+            "{text}"
+        );
+    })
+    .await
+    .unwrap();
+}
