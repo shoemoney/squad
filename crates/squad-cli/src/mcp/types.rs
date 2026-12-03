@@ -129,3 +129,29 @@ impl JsonSchema for GrillArgs {
         serde_json::from_value(schema).expect("Grill argument schema")
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_tool_argument_decoding(value in squad_test_support::property::json(), bytes in prop::collection::vec(any::<u8>(), 0..1024)) {
+            macro_rules! decode {
+                ($($ty:ty),*) => { $(
+                    if let Err(error) = serde_json::from_value::<$ty>(value.clone()) { prop_assert!(!error.to_string().is_empty()); }
+                    if let Err(error) = serde_json::from_slice::<$ty>(&bytes) { prop_assert!(!error.to_string().is_empty()); }
+                )* };
+            }
+            decode!(EmptyArgs, StartArgs, AskArgs, ConfirmArgs, RunArgs, ModeArgs, GrillArgs);
+        }
+        #[test]
+        fn property_mode_arguments_round_trip(subject in ".{0,256}", focus in proptest::option::of(".{0,96}"), rounds in proptest::option::of(any::<u8>())) {
+            let value = ModeArgs { subject: Some(subject), path: None, focus, members: None, max_usd: Some(0.0), rounds };
+            let encoded = serde_json::to_value(&value).unwrap();
+            let decoded: ModeArgs = serde_json::from_value(encoded.clone()).unwrap();
+            prop_assert_eq!(serde_json::to_value(decoded).unwrap(), encoded);
+        }
+    }
+}
