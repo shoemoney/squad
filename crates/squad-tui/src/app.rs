@@ -786,9 +786,9 @@ impl App {
                         )
                     };
                     menu.options[0].label = if estimate.reserved_usd == 0.0 {
-                        "Continue to admission".into()
+                        "Run this step".into()
                     } else {
-                        "Continue to admission · Enter starts paid work".into()
+                        "Run this step · Enter starts paid work".into()
                     };
                     menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {

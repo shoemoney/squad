@@ -1809,6 +1809,7 @@ fn representative_help_frames_answer_before_the_fold() {
         HelpContext::HumanStep,
         HelpContext::GuidedStart,
         HelpContext::ModelPicker,
+        HelpContext::FollowupConfirm,
         HelpContext::GuidedMaterial,
         HelpContext::ResultMenu,
         HelpContext::Tournament,
@@ -1849,12 +1850,25 @@ fn representative_help_frames_answer_before_the_fold() {
             )
         );
         assert!(frame.contains("Esc") && frame.contains("Tab index"));
+        let prose = (0..24)
+            .map(|y| {
+                (2..78)
+                    .map(|x| terminal.backend().buffer()[(x, y)].symbol())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let prose = prose.split_whitespace().collect::<Vec<_>>().join(" ");
         if context == HelpContext::GuidedStart {
-            assert!(frame.contains("A PRD is a product requirements document"));
+            assert!(prose.contains("A PRD is a product requirements document"));
         }
         if context == HelpContext::ModelPicker {
-            assert!(frame.contains("Proven passed recorded ballot"));
-            assert!(frame.contains("ready passed your recent ballot check"));
+            assert!(prose.contains("Proven passed recorded ballot"));
+            assert!(prose.contains("ready passed your recent ballot check"));
+        }
+        if context == HelpContext::FollowupConfirm {
+            assert!(prose.contains("Decide whether to run this follow-up"));
+            assert!(prose.contains("may start paid work"));
         }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);
@@ -2348,7 +2362,7 @@ fn followup_approval_help_projects_the_actual_menu_instead_of_core_preview_keys(
         vec![
             OptionRow {
                 key: 'y',
-                label: "Continue to admission".into(),
+                label: "Run this step".into(),
                 compact_label: None,
                 description: String::new(),
                 price: Some("fixture $0.25".into()),

@@ -1933,12 +1933,12 @@ impl App {
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
                     if self.now_what.quote_pending { "Calculating likely and maximum cost…".into() } else { format!("Follow-up worst case: {estimate}") },
-                    "Normal budget admission still applies.".into(),
+                    "The daily spending limit still applies.".into(),
                 ],
                 vec![
                     row(
                         'y',
-                        "Continue to admission",
+                        "Run this step",
                         "",
                         Some(estimate.clone()),
                         action,
@@ -1965,9 +1965,9 @@ impl App {
                     - self.session.snapshot.daily_spend.reserved_usd;
                 let menu = self.now_what.menu.as_mut().unwrap();
                 menu.options[0].label = if free {
-                    "Continue to admission"
+                    "Run this step"
                 } else {
-                    "Continue to admission · Enter starts paid work"
+                    "Run this step · Enter starts paid work"
                 }
                 .into();
                 menu.options[0].compact_label = Some(menu.options[0].label.clone());
@@ -1975,9 +1975,9 @@ impl App {
                     .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
             }
             self.now_what.menu.as_mut().unwrap().hint =
-                "Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit".into();
+                "Enter choose · y run · q/Esc result · F1 help · Ctrl+C exit".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
-                Some("Continue to admission".into());
+                Some("Run this step".into());
             if self.now_what.quote_pending {
                 let menu = self.now_what.menu.as_mut().unwrap();
                 menu.options[0].label = "Calculating price".into();

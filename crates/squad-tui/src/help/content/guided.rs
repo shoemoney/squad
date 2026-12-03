@@ -141,12 +141,12 @@ pub static ResultMenu: HelpTopic = HelpTopic {
 pub static FollowupConfirm: HelpTopic = HelpTopic {
     id: "followup-approval",
     title: "Approve the follow-up",
-    summary: "Decide whether to send the offered follow-up through normal budget admission. Enter chooses the highlighted option; y continues to admission and may start accepted work. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
+    summary: "Decide whether to run this follow-up. Enter chooses the highlighted option; y approves the step and may start paid work. The daily spending limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C exits Squad.",
     keys: &[
         ("Up", "Previous choice"),
         ("Down", "Next choice"),
         ("Enter", "Choose the highlighted option"),
-        ("y", "Continue to admission"),
+        ("y", "Run this step"),
         ("q", "Back to the result"),
         ("Esc", "Back to the result"),
         ("F1", "Help"),
@@ -154,7 +154,7 @@ pub static FollowupConfirm: HelpTopic = HelpTopic {
     ],
     commands: &[],
     tips: &[
-        "Review the source and worst-case cost above. Normal budget admission still applies. To change the material or participants, return to the result first; help never approves the follow-up.",
+        "Review the source and maximum cost above. To change the material or participants, return to the result first; help never approves the follow-up.",
     ],
     see_also: &[HelpContext::ResultMenu, HelpContext::Confirm],
 };
