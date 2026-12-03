@@ -42,10 +42,9 @@ proptest! {
     #[test]
     fn property_saved_reply_mutations(bytes in squad_test_support::property::mutated(include_bytes!("fixtures/live_grill_answer_opus_over_budget.json"))) {
         let raw = String::from_utf8_lossy(&bytes);
-        if let Ok(value) = validation::json_object(&raw) {
-            if let Err(error) = validation::decode::<squad_protocol::grill::GrillAnswer>(&value) {
-                prop_assert!(!error.message.is_empty());
-            }
+        if let Ok(value) = validation::json_object(&raw)
+            && let Err(error) = validation::decode::<squad_protocol::grill::GrillAnswer>(&value) {
+            prop_assert!(!error.message.is_empty());
         }
     }
     #[test]

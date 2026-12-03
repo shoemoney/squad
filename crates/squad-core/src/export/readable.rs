@@ -19,6 +19,29 @@ static HTML: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)<!--.*?-->|</?[A-Za-z][^>]*>").expect("constant HTML pattern")
 });
 
+static PROSE_LITERAL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[^\s]+[/@\\_][^\s]*|[/@\\_][^\s]+").expect("constant prose literal pattern")
+});
+static LEGACY_PHASE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(#{2,6}) Phase M(\d+)\.(?:P|Comparison )(\d+)")
+        .expect("constant legacy phase pattern")
+});
+static LEGACY_TASK: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\bM(\d+)\.(?:P|Comparison )(\d+)(?:\.L(\d+))?\b")
+        .expect("constant legacy task pattern")
+});
+static LEGACY_MILESTONE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(#{2,6}) M(\d+) —").expect("constant legacy milestone pattern")
+});
+static PROVENANCE_HEADING: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(#{1,6} [^\n]*?)(?: · (?:debate |work )?Reference \d+)([^\n]*)$")
+        .expect("constant provenance heading pattern")
+});
+static CONTEST_HEADING: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?m)^(#{1,6} (?:Probe|Decide|Tournament|Grill|Census|RANK|TUNE)) Reference \d+")
+        .expect("constant contest heading pattern")
+});
+
 /// Resolve retained anonymous item headings in older committed exports too.
 pub(super) fn resolve_titles(markdown: &str) -> String {
     let mut named = markdown.to_owned();
@@ -344,14 +367,12 @@ pub(super) fn replace_public_reference(markdown: &str, id: &str, label: &str) ->
 /// or underscore-bearing user identifiers. Evidence retains the original text.
 pub(super) fn map_prose(input: &str, project: impl FnOnce(&str) -> String) -> String {
     let (display, mut literals) = mask_literals(input);
-    let protected = Regex::new(r"[^\s]+[/@\\_][^\s]*|[/@\\_][^\s]+")
-        .expect("constant prose literal pattern")
-        .replace_all(&display, |caps: &regex::Captures<'_>| {
-            let mut encoded = String::new();
-            let literal = restore_literals(&caps[0], &literals);
-            append_literal(&mut encoded, &mut literals, &literal);
-            encoded
-        });
+    let protected = PROSE_LITERAL.replace_all(&display, |caps: &regex::Captures<'_>| {
+        let mut encoded = String::new();
+        let literal = restore_literals(&caps[0], &literals);
+        append_literal(&mut encoded, &mut literals, &literal);
+        encoded
+    });
     restore_literals(&project(&protected), &literals)
 }
 
@@ -403,27 +424,21 @@ pub(super) fn document(markdown: &str) -> String {
     let mut references = BTreeMap::<String, String>::new();
     // Older PRDs used compact milestone/phase/task addresses. Expand them before
     // the generic comparison label rule sees the phase's P prefix.
-    let body = Regex::new(r"(?m)^(#{2,6}) Phase M(\d+)\.(?:P|Comparison )(\d+)")
-        .expect("constant legacy phase pattern")
-        .replace_all(&body, "$1 Phase $3 of milestone $2");
-    let body = Regex::new(r"\bM(\d+)\.(?:P|Comparison )(\d+)(?:\.L(\d+))?\b")
-        .expect("constant legacy task pattern")
-        .replace_all(&body, |caps: &regex::Captures<'_>| {
-            caps.get(3).map_or_else(
-                || format!("phase {} of milestone {}", &caps[2], &caps[1]),
-                |task| {
-                    format!(
-                        "Task {} in phase {} of milestone {}",
-                        task.as_str(),
-                        &caps[2],
-                        &caps[1]
-                    )
-                },
-            )
-        });
-    let body = Regex::new(r"(?m)^(#{2,6}) M(\d+) —")
-        .expect("constant legacy milestone pattern")
-        .replace_all(&body, "$1 Milestone $2 —");
+    let body = LEGACY_PHASE.replace_all(&body, "$1 Phase $3 of milestone $2");
+    let body = LEGACY_TASK.replace_all(&body, |caps: &regex::Captures<'_>| {
+        caps.get(3).map_or_else(
+            || format!("phase {} of milestone {}", &caps[2], &caps[1]),
+            |task| {
+                format!(
+                    "Task {} in phase {} of milestone {}",
+                    task.as_str(),
+                    &caps[2],
+                    &caps[1]
+                )
+            },
+        )
+    });
+    let body = LEGACY_MILESTONE.replace_all(&body, "$1 Milestone $2 —");
     let body = OPAQUE.replace_all(&body, |caps: &regex::Captures<'_>| {
         if caps[0].chars().all(|ch| ch.is_ascii_digit()) {
             return caps[0].to_owned();
@@ -436,14 +451,8 @@ pub(super) fn document(markdown: &str) -> String {
     });
     // Provenance references add nothing to an attributed heading. Retain their
     // identities in Run details, while keeping the person and round in the body.
-    let body = Regex::new(r"(?m)^(#{1,6} [^\n]*?)(?: · (?:debate |work )?Reference \d+)([^\n]*)$")
-        .expect("constant provenance heading pattern")
-        .replace_all(&body, "$1$2");
-    let body = Regex::new(
-        r"(?m)^(#{1,6} (?:Probe|Decide|Tournament|Grill|Census|RANK|TUNE)) Reference \d+",
-    )
-    .expect("constant contest heading pattern")
-    .replace_all(&body, "$1");
+    let body = PROVENANCE_HEADING.replace_all(&body, "$1$2");
+    let body = CONTEST_HEADING.replace_all(&body, "$1");
     let body = CODE.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].to_lowercase().replace('_', " ")
     });
