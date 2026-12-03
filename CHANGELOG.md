@@ -29,6 +29,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Preserve native PRD goals, starting points and inline settings across refusal, checked retry and Edit; keep advertised free-roster recovery free through judge selection.
+- Preserve literal code, decimal values, inline identifiers and technical JSON in saved reports; bound public Probe labels and retain Markdown cell styles on narrow readers.
+
 - Route PRD rematches, resumed retries and model or budget repairs through the same checked summary and staged planner; retain canonical PRD material and choices across restarts.
 - Compare actual bounded PRD costs, offer free members with a free judge, and advance repeated refusals to another disclosed fallback instead of looping through model recovery.
 - Repair refused small-context rosters with larger proven models, prefer the same price class, disclose a free fallback, preserve guided material across model selection, preselect confirmation on the repaired admission quote, and leave an editable brief when saved sources or replacement rosters are unavailable.

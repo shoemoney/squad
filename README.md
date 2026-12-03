@@ -612,15 +612,18 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 
 ## 🆕 What's new in v0.9.0-beta.1
 
-**Prerelease:** v0.8.0 remains the latest stable version used by the installation examples. This beta addresses the [round-seven UX review](docs/reports/ux-rounds/round-7.md).
+**Prerelease:** v0.8.0 remains the latest stable version used by the installation examples. This beta addresses the [round-seven](docs/reports/ux-rounds/round-7.md) through [round-nine UX findings](docs/reports/ux-rounds/round-9.md); the updated candidate still needs its independent acceptance review.
 
-- **Retained recovery material:** Retry reconstructs the admitted input and uses the current room roster. Recovery alternatives are checked against member, context and budget rules before they become defaults.
+- **Retained recovery material:** Retry reconstructs the admitted input and uses the current room roster. Native PRD recovery keeps the goal, starting point and inline settings; larger-context, staged and free-roster alternatives are checked before being offered.
 - **Broader fail-over:** every frozen single-member step can replace a failed model within its approved bounds. The offline Enter-only chaos chain verifies the path through injected failures to a saved PRD.
 - **Review tooling:** structural telemetry, help-control checks and the [expanded review kit](docs/review-kit/v2/README.md) drive offline journeys, including native macOS capture. Receipts distinguish worker captures from integration checks.
 
 - **Predictable keys:** Ctrl+C cancels active work in place before quitting; Esc backs out without quitting setup. q exits root menus, returns from submenus and remains literal in text fields. Unsaved draft discard defaults to keeping your text.
 - **Help in place:** mode-specific F1 help keeps drafts, participant choices, menu selection and reader position. Setup uses the same help controller; theme and palette help return to their exact origin.
 - **Readable narrow screens:** folded member lists preserve prose width, selected explanations wrap, shortened cells show an ellipsis, and failed runs present recovery before result-dependent actions. Repeated finding descriptions appear once.
+- **Saved files and readers:** title-first results name Probe explanations and checks, disclose failed replies and retain accepted partial evidence. Code, identifiers and technical JSON stay copyable; the reader stops at the final page and supports Home/End and g/G.
+- **Theme portability:** colored themes use explicit contrast-checked foreground/background pairs; Mono and NO_COLOR keep terminal colors and textual selection.
+- **Honest plain entry:** startup explains that interactive plain menus are unavailable and offers headless commands. `squad modes` lists the modes offline.
 
 The [beta report](docs/reports/v0.9.0-beta.1/report.md) tracks integration checks, Linux/macOS CI and remaining review limits. The recordings below remain labelled **Squad v0.8.0, offline fixture**.
 
