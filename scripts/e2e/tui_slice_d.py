@@ -71,6 +71,7 @@ def mode_failure(r, mode):
     assert files, 'Recovery did not save a report'
     r.send('v',label='read-recovered-report');r.wait('reader.ready')
     r.send('End',label='recovered-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     database=next((r.state_dir/'data').glob('sessions/*/squad.db'))
     with sqlite3.connect(database) as db:
@@ -146,6 +147,7 @@ def small_roster_recovery(r, mode):
     assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     r.send('v',label='small-roster-reader');r.wait('reader.ready');r.send('End',label='small-roster-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
     with sqlite3.connect(database) as db:
@@ -185,6 +187,7 @@ def stop_confirmation(r):
     assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     r.send('v',label='read-after-stop');r.wait('reader.ready');r.send('End',label='stopped-recovery-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
 
@@ -239,6 +242,7 @@ def chain_resumes(r):
             if r.state().get('id')=='decision.admission':r.send('Enter',label='confirm-next')
     r.send('v',label='read-resumed-patch');r.wait('reader.ready')
     r.send('End',label='resumed-patch-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     r.send('Escape',label='reader-close')
 
@@ -441,6 +445,7 @@ def offline_member_recovery(r):
     assert (result.get('outcome') or '').startswith('Complete'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     r.send('v',label='startup-repaired-reader');r.wait('reader.ready');r.send('End',label='startup-repaired-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     for database in (r.state_dir/'data/sessions').glob('*/squad.db'):
         with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
@@ -527,6 +532,7 @@ def case_recovery(r, kind):
     assert (result.get('outcome') or '').startswith('Complete') and not result.get('save_failed'),result
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     r.send('v',label='case-recovery-report');r.wait('reader.ready');r.send('End',label='case-recovery-reader-end')
+    r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8)
     assert 'End of document' in r.tm('capture-pane','-p','-t','review')
     with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
 
@@ -652,7 +658,7 @@ def save_action(r):
     r.wait(lambda s:not s.get('saving') and not s.get('save_failed'),15)
     assert any(p.stat().st_size for p in r.results.glob('*.md'))
     r.send('v',label='read-repaired-save');r.wait('reader.ready')
-    r.send('End',label='saved-reader-end');assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    r.send('End',label='saved-reader-end');r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8);assert 'End of document' in r.tm('capture-pane','-p','-t','review')
 
 
 def error_actions(r):
@@ -706,7 +712,7 @@ def chain_corruption(r):
     assert any(p.read_bytes()==bad for p in path.parent.glob('plan-chains.json.bad-*'))
     assert json.loads(path.read_text())
     r.send('v',label='read-preserved-result');r.wait('reader.ready')
-    r.send('End',label='reader-end');assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    r.send('End',label='reader-end');r.wait(lambda s:'End of document' in r.tm('capture-pane','-p','-t','review'),8);assert 'End of document' in r.tm('capture-pane','-p','-t','review')
 
 
 def input_recovery(r):

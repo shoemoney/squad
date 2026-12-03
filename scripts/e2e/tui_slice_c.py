@@ -903,8 +903,7 @@ def low_ready(r, choice):
         response = json.loads(data)
         content = response.get('choices', [{}])[0].get('message', {}).get('content', '')
         if content.startswith('{') and request['model'] != ready_model:
-            response['choices'][0]['message']['content'] = ('```json\n' + content + '\n```'
-                if request['model'] == 'particle-ai/particle-1:free' else 'not JSON')
+            response['choices'][0]['message']['content'] = '```json\n' + content + '\n```'
         return json.dumps(response).encode()
     with hold(r, '/never-hold', transform=mixed):
         r.launch()
@@ -914,6 +913,12 @@ def low_ready(r, choice):
         r.wait('setup.picker', 35)
         frame(r, 'low-ready-origin')
         visible(r, 'Fewer than three ready models')
+        with sqlite3.connect(r.state_dir/'data/model-ping.db') as db:
+            checks=[]
+            for (raw,) in db.execute('SELECT response FROM model_ping'):
+                try:checks.append(json.loads(raw))
+                except ValueError:pass
+        assert any(check.get('status')=='shaky' for check in checks), 'Fixture produced no shaky readiness result'
         before = r.state()['checked']
         assert sum(before) == 0, 'Fixture must start with the unproven ready model unselected'
         r.tm('send-keys', '-t', 'review', choice)

@@ -148,8 +148,10 @@ class ModeJourney(KitJourney):
                 self.send('g',label='reader-g');assert self.observe()['reader_scroll']==0
                 before=self.capture('reader-before-details',True)
                 self.send('d',label='reader-technical-details')
+                self.wait(lambda s,t:'Technical details ·' in t,'reader-details-proof',8)
                 assert self.capture('reader-details-proof')!=before, 'Technical details did not open'
                 self.send('d',label='reader-details-close')
+                self.wait(lambda s,t:t==before,'reader-details-restored',8)
                 assert self.capture('reader-details-restored')==before, 'Technical details did not restore the document'
             self.send('Escape', label='reader-close')
             self.send('Escape', label='result-close')
