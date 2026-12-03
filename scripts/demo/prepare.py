@@ -2,6 +2,7 @@
 import argparse
 from contextlib import closing
 import json
+import hashlib
 import os
 from pathlib import Path
 import shlex
@@ -113,10 +114,12 @@ def chain(r):
         failures = [json.loads(raw) for raw, in db.execute("SELECT payload FROM events WHERE kind='work.state'")
                     if json.loads(raw).get('status') == 'failed']
         notices = [json.loads(raw) for raw, in db.execute("SELECT payload FROM events WHERE kind='system.notice'")]
+    dispatch = [json.loads(row) for row in (r.out / 'events.jsonl').read_text().splitlines() if json.loads(row)['kind'] == 'dispatch']
+    enter_only = all(row.get('key') in (None, 'Enter') for row in dispatch)
     proof = {'failed_targets': sorted({f['target'] for f in failures}),
              'replacement_notices': [n for n in notices if n.get('code') == 'MODEL_FAILOVER' or 'replac' in str(n).lower() or 'switch' in str(n).lower()],
-             'enter_only': True}
-    if not proof['replacement_notices']:
+             'enter_only': enter_only}
+    if not enter_only or not any('patching instead' in n.get('text', '') for n in proof['replacement_notices']):
         raise RuntimeError('No automatic replacement evidence')
     (r.out / 'failover-proof.json').write_text(json.dumps(proof, indent=2))
     r.send('Enter', label='default-leave-reader')
@@ -163,8 +166,14 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
         r.shot('daily-and-run-cost')
         r.send('Escape', label='close-status')
         r.quit()
+        for mode in ('models', 'mcp', 'install'):
+            command = ['env', '-i', *[f'{k}={v}' for k, v in r.env.items()], sys.executable,
+                       str(Path(__file__).resolve()), '--binary', str(r.binary), '--slate', mode]
+            r.tm('respawn-pane', '-k', '-t', 'review', '-c', str(r.results), shlex.join(command))
+            time.sleep(.5)
+            r.shot('shell-' + mode)
         manifest = {'kind': 'offline fixture; synthetic replies and prices',
-                    'binary': str(r.binary), 'size': list(size), 'theme': 'dark',
+                    'binary': str(r.binary), 'binary_sha256': hashlib.sha256(r.binary.read_bytes()).hexdigest(), 'size': list(size), 'theme': 'dark',
                     'data': str(target), 'resume': str(r.out / 'resume.sh'),
                     'prd': [str(p) for p in r.results.glob('*prd*.md')],
                     'source': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()}
@@ -194,7 +203,7 @@ def live(binary, out):
            'XDG_DATA_HOME': str(home / 'data'), 'OPENROUTER_API_KEY': key,
            'SQUAD_CATALOG': 'off', 'SQUAD_DAILY_MAX_USD': '0.05', 'SQUAD_THEME': 'dark',
            'SQUAD_JUDGE_MODEL': models[0], 'SQUAD_JUDGE_FALLBACKS': 'member0,member1,member2',
-           **{'SQUAD_MODEL_member' + str(i): model for i, model in enumerate(models)}}
+           **{'SQUAD_MODEL_MEMBER' + str(i): model for i, model in enumerate(models)}}
     print('LIVE: three free models only; catalog token/request price ceiling $0.00. Timeout 15 minutes.', flush=True)
     result = subprocess.run([str(binary), '--env-file', '/dev/null', '--data-dir', str(out / 'data'),
                              '--no-ping', '--no-catalog-update', 'run', 'plan',
@@ -216,6 +225,7 @@ def live(binary, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--slate', choices=('models', 'mcp', 'install'), help=argparse.SUPPRESS)
     p.add_argument('--resume-live', type=Path, help='Internal live launcher settings; inherits only the key')
     p.add_argument('--resume', type=Path, help='Internal offline launcher settings')
     p.add_argument('--binary', default=os.environ.get('SQUAD_BINARY', str(Path.home() / 'squad-targets/demo/debug/squad')))
@@ -223,6 +233,15 @@ def main():
     p.add_argument('--live', action='store_true', help='Real free models only; $0.00 catalog token/request ceiling')
     p.add_argument('--capture', action='store_true', help='Rehearse setup and chain at both 120x36 and 100x30')
     a = p.parse_args()
+    if a.slate:
+        if a.slate == 'install':
+            print('curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash', flush=True)
+        else:
+            command = [a.binary, '--env-file', '/dev/null', '--no-catalog-update']
+            command += ['models'] if a.slate == 'models' else ['mcp', '--help']
+            subprocess.run(command, check=True)
+        input()
+        return
     if a.resume_live:
         config = json.loads(a.resume_live.read_text())
         env = config['env']

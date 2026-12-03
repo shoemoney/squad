@@ -105,13 +105,13 @@ def prepared(path):
     manifest = json.loads((path / 'demo.json').read_text())
     data = Path(manifest['data'])
     sessions = list(data.glob('sessions/*/squad.db'))
-    if not sessions or not Path(manifest['resume']).is_file() or not manifest['prd']:
+    if len(sessions) != 1 or not Path(manifest['resume']).is_file() or not manifest['prd']:
         return False
     if not all(Path(p).is_file() and Path(p).stat().st_size > 0 for p in manifest['prd']):
         return False
     with closing(sqlite3.connect(f'file:{sessions[0]}?mode=ro', uri=True)) as db:
         return db.execute('PRAGMA quick_check').fetchone()[0] == 'ok' and bool(db.execute(
-            "SELECT 1 FROM events WHERE kind='contest.report' LIMIT 1").fetchone())
+            "SELECT 1 FROM contests WHERE kind='bass_ackwards_prd' AND active=0 AND json_extract(state_json,'$.state')='COMPLETE' LIMIT 1").fetchone())
 
 
 def main():

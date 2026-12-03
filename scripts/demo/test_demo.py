@@ -53,6 +53,11 @@ class DemoTests(unittest.TestCase):
                 db.execute('INSERT INTO spend_daily VALUES (?, 1000000, 250000, 2)', [datetime.now().strftime('%Y-%m-%d')])
                 db.commit()
             self.assertEqual(m.remaining(path, 5), (3.75, 1, .25, 2))
+            with closing(sqlite3.connect(path / 'squad.db')) as db:
+                code = 'DAILY_LIMIT_OVERRIDE:' + datetime.now().strftime('%Y-%m-%d') + ':2000000'
+                db.execute('INSERT INTO events VALUES (1, ?, ?)', ['system.notice', json.dumps({'code': code})])
+                db.commit()
+            self.assertEqual(m.remaining(path, 5), (.75, 1, .25, 2))
             (path / 'sessions').mkdir()
             with self.assertRaises(ValueError):
                 m.remaining(path, 5)
