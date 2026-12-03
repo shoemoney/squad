@@ -638,6 +638,8 @@ def container_run(args, report):
                        limitations=['Container setup failed before product verification.'])
         write_report(report, summary)
     metadata = dict(container=name, image=args.image, network='bridge',
+                    controller_commit=sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+                    controller_sha256=digest(Path(__file__)),
                     elapsed_seconds=round(time.monotonic() - started, 3), exit_code=rc,
                     removed=sp.run(['docker', 'inspect', name], stdout=sp.DEVNULL,
                                    stderr=sp.DEVNULL).returncode != 0)
