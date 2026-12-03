@@ -81,7 +81,11 @@ SQUAD_BIN selects the exact installed artifact; no development binary is substit
 
 `cargo test -p squad-tui --test e2e_inventory` checks the generated table and conservative interactive-source lock. Negative checks for a new screen, binding, slash command and theme all reject the unregistered additions. [Runner instructions](tui-runner.md) cover fast/full/installed invocations; [slice contract](../../scripts/e2e/SLICE-CONTRACT.md) keeps mappings independently owned.
 
-The first full gate at `f869e8c6f` passed formatting and Clippy, then found seven failing assertions across six TUI targets. The incoming `b2ad40400` fixes and updated fixtures make all six targets pass under the required clean environment. The exact first receipt is retained in [tui-workspace-gate.json](tui-workspace-gate.json); the final full gate is pending.
+The required clean-environment gate **passed** at `60f0d00f7`: formatting, `cargo clippy --workspace --all-targets -- -D warnings`, then `cargo test --workspace --no-fail-fast`. Exit 0; 1508.025 seconds (25 minutes 8 seconds); 429 test-result summaries and zero failed groups. The product Rust/Cargo tree exactly matches the frozen candidate source `7caf0a0c3`.
+
+[tui-workspace-gate.json](tui-workspace-gate.json) records the exact command, environment, revision, timing and log SHA-256. It preserves the first gate's seven failures across six TUI targets; the merged `b2ad40400` fixes and fixtures pass those original requirements in the final gate.
+
+The dedicated `~/squad-targets/e2e-tui` cache was removed after verification. Its parent external-SSD symlink remains. Frozen executables and raw PTY/store evidence remain in their recorded `/tmp` directories.
 
 The coordinator moved the dedicated target to the external SSD through the same `~/squad-targets/e2e-tui` path. New runs and builds paused for the requested ten minutes; the existing run used preserved `/tmp` executables.
 
