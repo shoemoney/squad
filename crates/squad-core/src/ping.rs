@@ -259,6 +259,7 @@ pub fn failure_detail(status: Option<u16>, text: &str) -> String {
 }
 fn reason(error: &TransportError) -> String {
     match error {
+        TransportError::Failure { .. } => error.to_string(),
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
         TransportError::Provider(code) => failure_detail(*code, ""),
         TransportError::Network | TransportError::RequestNotSent | TransportError::Disconnected => {

@@ -6,20 +6,29 @@ impl TransportError {
     }
     pub fn provider_reason(&self) -> Option<&str> {
         match self {
-            Self::HttpMessage { message, .. } | Self::ProviderResponse { message, .. } => {
-                Some(message)
-            }
+            Self::Failure { message, .. }
+            | Self::HttpMessage { message, .. }
+            | Self::ProviderResponse { message, .. } => Some(message),
             _ => None,
         }
     }
     pub fn provider_raw(&self) -> Option<&str> {
         match self {
-            Self::ProviderResponse { raw, .. } => Some(raw),
+            Self::Failure { raw, .. } | Self::ProviderResponse { raw, .. } => Some(raw),
             Self::HttpMessage { message, .. } => Some(message),
             _ => None,
         }
     }
     pub fn size_rejected(&self) -> bool {
+        if matches!(
+            self,
+            Self::Failure {
+                kind: ProviderFailureKind::ContextLength,
+                ..
+            }
+        ) {
+            return true;
+        }
         if !self.request_rejected() && !matches!(self, Self::ProviderResponse { status: None, .. })
         {
             return false;
@@ -86,7 +95,7 @@ impl OpenRouterClient {
         fallback_status: Option<u16>,
         raw: &str,
     ) -> TransportError {
-        let error = value.get("error").unwrap_or(value);
+        let error = response_error(value).unwrap_or(value);
         let status = fallback_status.or_else(|| {
             error
                 .get("code")
@@ -116,25 +125,17 @@ impl OpenRouterClient {
             .filter(|s| !s.trim().is_empty())
             .or(outer);
         let message = self.sanitize_error(reason.unwrap_or(raw), false);
-        if message.is_empty() {
-            return status.map_or(TransportError::Provider(None), TransportError::Http);
-        }
-        // Simple HTTP messages retain the legacy carrier; rich and SSE errors
-        // keep the original JSON including provider name and nested raw reason.
-        if nested.is_none()
-            && error.get("metadata").is_none()
-            && fallback_status.is_some()
-            && outer.is_some()
-        {
-            return TransportError::HttpMessage {
-                status: status.expect("HTTP status"),
-                message,
-            };
-        }
-        TransportError::ProviderResponse {
+        let kind = ProviderFailureKind::classify(status, error, &message);
+        TransportError::Failure {
+            kind,
             status,
+            // A simple error's metadata/headers have no diagnostic value.
+            raw: if nested.is_some() {
+                self.sanitize_error(raw, true)
+            } else {
+                message.clone()
+            },
             message,
-            raw: self.sanitize_error(raw, true),
         }
     }
 }

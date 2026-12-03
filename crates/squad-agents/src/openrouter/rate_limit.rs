@@ -20,7 +20,7 @@ fn state() -> &'static Mutex<State> {
 }
 pub(super) fn delay(header: Option<Duration>, attempt: u32) -> Duration {
     header
-        .map(|d| d.clamp(Duration::from_secs(1), Duration::from_secs(60)))
+        .map(|d| d.max(Duration::from_secs(1)))
         .unwrap_or_else(|| {
             let base = match attempt {
                 0 | 1 => 5_000,
@@ -41,8 +41,12 @@ pub(super) fn cool_down(key: Key, delay: Duration) {
         .cooldowns
         .retain(|(endpoint, _), until| endpoint != &key.0 || *until > now);
     let until = state.cooldowns.entry(key).or_insert(now);
-    // Production callers pass delay(), which bounds provider Retry-After to 60s.
-    *until = (*until).max(now + delay);
+    // Retain the server lower bound, even when it outlives a call deadline.
+    // Unrepresentable delays conservatively block for a century.
+    let target = now
+        .checked_add(delay)
+        .unwrap_or_else(|| now + Duration::from_secs(100 * 366 * 86_400));
+    *until = (*until).max(target);
 }
 struct Waiter(u64);
 impl Drop for Waiter {
@@ -183,7 +187,7 @@ mod tests {
         }
     }
     #[test]
-    fn fallback_grows_with_bounded_jitter_and_header_is_capped() {
+    fn fallback_grows_with_bounded_jitter_and_server_delay_is_never_shortened() {
         for (attempt, seconds) in [(1, 5.0), (2, 15.0), (3, 45.0)] {
             for _ in 0..100 {
                 let wait = delay(None, attempt).as_secs_f64();
@@ -197,7 +201,7 @@ mod tests {
         );
         assert_eq!(
             delay(Some(Duration::from_secs(u64::MAX)), 1),
-            Duration::from_secs(60)
+            Duration::from_secs(u64::MAX)
         );
         assert_eq!(
             delay(Some(Duration::from_secs(12)), 3),
@@ -205,7 +209,7 @@ mod tests {
         );
         assert_eq!(
             delay(Some(Duration::from_secs(600)), 1),
-            Duration::from_secs(60)
+            Duration::from_secs(600)
         );
     }
     #[tokio::test(start_paused = true)]

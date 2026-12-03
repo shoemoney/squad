@@ -42,6 +42,7 @@ fn request() -> ChatRequest {
         visible_ceiling: 2048,
         published_output_limit: 16384,
         supports_reasoning: true,
+        supports_structured_output: true,
         reasoning_effort: ReasoningEffort::Medium,
         reasoning_explicit: false,
         response_format: None,
@@ -259,7 +260,7 @@ async fn spin_until(mut ready: impl FnMut() -> bool) {
 }
 
 #[tokio::test]
-async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
+async fn retry_after_seconds_and_date_are_honored_without_real_sleep() {
     for (header, expected) in [
         ("12".to_owned(), Duration::from_secs(12)),
         ("0".to_owned(), Duration::from_secs(1)),
@@ -271,7 +272,6 @@ async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
             httpdate::fmt_http_date(std::time::SystemTime::now() + Duration::from_secs(30)),
             Duration::from_secs(30),
         ),
-        ("600".to_owned(), Duration::from_secs(60)),
     ] {
         let fake = fake::FakeOpenRouter::start().await;
         fake.completions(vec![

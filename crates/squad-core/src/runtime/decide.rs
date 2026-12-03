@@ -28,6 +28,7 @@ pub async fn execute(
         published_output_limit: validation::u32_field(&frozen, "maxOutput", None)
             .map_err(|_| ReaderError::NotRunnable)?,
         supports_reasoning: frozen["reasoning"].as_bool().unwrap_or(false),
+        supports_structured_output: false,
         reasoning_effort: grant.binding.effort,
         reasoning_explicit: false,
         response_format: None,

@@ -5,8 +5,10 @@
 //! accounting, final-result validation and acknowledgement. Use `SingleAttempt`
 //! for engine-owned work; only ordinary replies may use `OrdinaryReply`.
 
+mod failure;
 mod rate_limit;
 mod rejection;
+pub use failure::{ProviderFailureKind, RecoveryClass};
 mod sse;
 pub use rate_limit::waiting_notices;
 
@@ -161,6 +163,8 @@ pub struct ChatRequest {
     pub visible_ceiling: u32,
     pub published_output_limit: u32,
     pub supports_reasoning: bool,
+    /// Catalog advertises both response_format and structured_outputs.
+    pub supports_structured_output: bool,
     pub reasoning_effort: ReasoningEffort,
     pub reasoning_explicit: bool,
     pub response_format: Option<Value>,
@@ -237,7 +241,8 @@ impl ChatRequest {
         // the schema and the reply is validated locally, so Anthropic goes out
         // prompt-only. Perplexity Sonar Pro Search advertises structured_outputs
         // but not response_format: use the same prompt-schema/local-repair path.
-        if !self.model.starts_with("anthropic/")
+        if self.supports_structured_output
+            && !self.model.starts_with("anthropic/")
             && !self.model.starts_with("perplexity/")
             && let Some(format) = self
                 .response_format
@@ -245,6 +250,7 @@ impl ChatRequest {
                 .and_then(crate::wire_schema::sanitize_response_format)
         {
             body["response_format"] = format;
+            body["provider"] = json!({"require_parameters": true});
         }
         Ok(body)
     }
@@ -259,6 +265,12 @@ pub struct Usage {
     pub total_tokens: Option<u64>,
     pub cost: Option<f64>,
     pub completion_tokens_details: Option<CompletionTokenDetails>,
+    pub prompt_tokens_details: Option<PromptTokenDetails>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PromptTokenDetails {
+    pub cached_tokens: Option<u64>,
+    pub cache_write_tokens: Option<u64>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CompletionTokenDetails {
@@ -323,6 +335,13 @@ pub enum EmptyResponseKind {
 /// Carries sanitized provider messages without attaching request URLs or headers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TransportError {
+    /// Classified HTTP, JSON or SSE rejection with credential-redacted diagnostics.
+    Failure {
+        kind: ProviderFailureKind,
+        status: Option<u16>,
+        message: String,
+        raw: String,
+    },
     InvalidConfiguration,
     InvalidModel,
     ModelNotFound,
@@ -354,6 +373,20 @@ pub enum TransportError {
 }
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Self::Failure {
+            kind,
+            status,
+            message,
+            ..
+        } = self
+        {
+            if let Some(status) = status {
+                write!(f, "OpenRouter HTTP {status}: ")?;
+            } else {
+                f.write_str("OpenRouter: ")?;
+            }
+            return write!(f, "{message}; {}", kind.message());
+        }
         if let Self::FirstTokenTimeout { seconds } = self {
             return write!(
                 f,
@@ -413,6 +446,7 @@ impl std::error::Error for TransportError {}
 impl TransportError {
     pub fn http_status(&self) -> Option<u16> {
         match self {
+            Self::Failure { status, .. } => *status,
             Self::Http(status) | Self::HttpMessage { status, .. } => Some(*status),
             Self::ProviderResponse { status, .. } | Self::Provider(status) => *status,
             Self::ModelNotFound => Some(404),
@@ -425,6 +459,9 @@ impl TransportError {
     }
 
     pub fn retryable(&self) -> bool {
+        if let Self::Failure { kind, .. } = self {
+            return kind.recovery() == RecoveryClass::Retry;
+        }
         matches!(
             self,
             Self::EmptyResponse(
@@ -511,7 +548,14 @@ impl OpenRouterClient {
         let mut authorization = HeaderValue::from_str(&format!("Bearer {api_key}"))
             .map_err(|_| TransportError::InvalidConfiguration)?;
         authorization.set_sensitive(true);
+        let mut headers = reqwest::header::HeaderMap::new();
+        headers.insert(
+            "http-referer",
+            HeaderValue::from_static(env!("CARGO_PKG_REPOSITORY")),
+        );
+        headers.insert("x-openrouter-title", HeaderValue::from_static("Squad"));
         let http = Client::builder()
+            .default_headers(headers)
             .connect_timeout(Duration::from_millis(limits::CONNECT_TIMEOUT_MS))
             .redirect(reqwest::redirect::Policy::none())
             .build()
@@ -526,6 +570,11 @@ impl OpenRouterClient {
 
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
+        let retry_after = response
+            .headers()
+            .get(RETRY_AFTER)
+            .and_then(|v| v.to_str().ok())
+            .and_then(parse_retry_after);
         // Keep a bounded, credential-redacted provider diagnostic, never headers.
         let mut bytes = response.bytes_stream();
         let mut body = Vec::new();
@@ -538,7 +587,18 @@ impl OpenRouterClient {
         }
         let raw = String::from_utf8_lossy(&body);
         let value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
-        self.provider_error(&value, Some(status), &raw)
+        let mut error = self.provider_error(&value, Some(status), &raw);
+        if status == 402
+            && retry_after.is_some()
+            && value
+                .pointer("/error/metadata/limit_source")
+                .and_then(Value::as_str)
+                == Some("openrouter_in_flight_budget")
+            && let TransportError::Failure { kind, .. } = &mut error
+        {
+            *kind = ProviderFailureKind::InFlightBudget;
+        }
+        error
     }
 
     /// Fresh startup catalog fetch. The resolver owns its three-failure policy.
@@ -726,7 +786,7 @@ impl OpenRouterClient {
             return Err(self.http_error(response).await);
         }
         let value = bounded_json(response).await?;
-        if value.get("error").is_some() {
+        if response_error(&value).is_some() {
             return Err(self.provider_error(&value, None, &value.to_string()));
         }
         Ok(value)
@@ -860,7 +920,7 @@ impl OpenRouterClient {
                     }
                 }
                 let limited = error.rate_limited();
-                if limited {
+                if limited || matches!(error, TransportError::Failure { kind: ProviderFailureKind::InFlightBudget, .. }) {
                     let delay = rate_limit::delay(retry_after, rate_retries + 1);
                     rate_limit::cool_down(key, delay);
                     retry_after = Some(delay);
@@ -868,13 +928,13 @@ impl OpenRouterClient {
                 if let Some(delay) = retry_after { yield StreamEvent::RetryAfter { delay }; }
                 // A rejected rate-limited request has no generation to replace.
                 // Keep its admitted attempt identity and retry only before output.
-                if limited && !generation_started && rate_retries < 3 {
+                if (limited || matches!(error, TransportError::Failure { kind: ProviderFailureKind::InFlightBudget, .. })) && !generation_started && rate_retries < 3 {
                     rate_retries += 1;
                     continue;
                 }
                 let error = if limited && !generation_started && rate_retries > 0 {
                     let status = error.http_status().unwrap_or(429);
-                    TransportError::HttpMessage { status, message: format!("{error}; rate-limit retries exhausted: {rate_retries}") }
+                    TransportError::Failure { kind: ProviderFailureKind::RateLimited, status: Some(status), message: format!("{error}; rate-limit retries exhausted: {rate_retries}"), raw: error.provider_raw().unwrap_or_default().to_owned() }
                 } else { error };
                 let retry = !limited && attempt < attempts && error.retryable();
                 yield StreamEvent::AttemptFailed { attempt, error };
@@ -948,7 +1008,7 @@ impl OpenRouterClient {
                         return;
                     }
                     let value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
-                    if event.is_error || value.get("error").is_some() {
+                    if event.is_error || response_error(&value).is_some() {
                         Err(self.provider_error(&value, None, &payload))?;
                     }
                     // Only product metadata belongs in durable accounting. Routing
@@ -1011,6 +1071,19 @@ impl OpenRouterClient {
             Err(TransportError::Disconnected)?;
         })
     }
+}
+
+// Some providers attach errors to the selected choice after partial output.
+fn response_error(value: &Value) -> Option<&Value> {
+    value.get("error").filter(|e| !e.is_null()).or_else(|| {
+        value
+            .get("choices")?
+            .as_array()?
+            .iter()
+            .find(|choice| choice.get("index").and_then(Value::as_u64).unwrap_or(0) == 0)?
+            .get("error")
+            .filter(|e| !e.is_null())
+    })
 }
 
 fn nonempty(value: &Value) -> bool {
@@ -1248,6 +1321,7 @@ mod tests {
                     visible_ceiling: 16,
                     published_output_limit: 32,
                     supports_reasoning: false,
+                    supports_structured_output: true,
                     reasoning_effort: ReasoningEffort::Low,
                     reasoning_explicit: false,
                     response_format: None,
