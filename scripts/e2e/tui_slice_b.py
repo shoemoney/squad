@@ -398,6 +398,10 @@ def details(r):
     r.command('@all $tournament Design a synthetic bounded queue')
     r.settled(); r.send('Escape', label='leave-result-menu')
     origin = r.state()['id']
+    # Terminal-background warnings are optional. Create a deterministic notice
+    # through a real harmless control before opening its status details.
+    r.send('C-z', label='prepare-status-notice')
+    visible(r, 'Suspend is unavailable')
     r.send('F7', label='status-details')
     r.wait('details.status')
     help_key(r, 'status-details')
