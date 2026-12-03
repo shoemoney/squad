@@ -212,14 +212,12 @@ impl App {
                 .error
                 .as_ref()
                 .and_then(|error| error.recovery.as_ref())
-            {
-                if let Some(model) = recovery
+                && let Some(model) = recovery
                     .details
                     .get("patchFailedModel")
                     .and_then(|value| value.as_str())
-                {
-                    failed.insert(model);
-                }
+            {
+                failed.insert(model);
             }
             failed.extend(models.get(&work.work_id).into_iter().flatten().copied());
         }
