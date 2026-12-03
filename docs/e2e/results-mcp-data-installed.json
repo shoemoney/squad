@@ -7,26 +7,26 @@
       "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
       "sourceEvidence": "release tag; artifact has no embedded commit",
       "path": "/private/tmp/squad-round3-installed/bin/squad",
-      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-qixfdz52/squad",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-wbkfz6rl/squad",
       "sha256": "3ff4f786b334b28a1ea592e50a21d137bd4819846a41277d9a12d9b59126a3b2"
     },
     "fixture": {
       "role": "fixture",
-      "sourceCommit": "ac770308e88db4092693f2d8edd5972d8364526b",
+      "sourceCommit": "e858e089d965dd1a3000fc82449c757dd9969cfd",
       "version": "0.9.0-beta.1",
       "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
-      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-qixfdz52/mock_openrouter",
-      "sha256": "bf5cba06f6b0aefc7e15496ef2cbd20b8770a759d26f2f3ce69f3f2ecd75fbe3",
-      "sourceFingerprint": "db2eb50eca7b183d8c06175ae5d31f7b2687a1e7141070ce1ae3b5107a948ec0"
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-wbkfz6rl/mock_openrouter",
+      "sha256": "9b6bde31640c12912d370a69e0e1e17c8609e692ff908d87babb9384a878bd63",
+      "sourceFingerprint": "8fa533ff784a7ba7a6c73138b541432ad32ecb50708fbc5ca0d30fb755704a80"
     },
     "companion": {
       "role": "companion",
-      "sourceCommit": "ac770308e88db4092693f2d8edd5972d8364526b",
+      "sourceCommit": "e858e089d965dd1a3000fc82449c757dd9969cfd",
       "version": "0.9.0-beta.1",
       "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
-      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-qixfdz52/mcp-companion",
-      "sha256": "6eae6f988052816b36485ed9f9e3f7d2d0d8a47a772c12bb410bdbe29a0c2368",
-      "sourceFingerprint": "db2eb50eca7b183d8c06175ae5d31f7b2687a1e7141070ce1ae3b5107a948ec0"
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-wbkfz6rl/mcp-companion",
+      "sha256": "cedf9625218c1fc1c5c82888afc3a4dfbb334b796fa9dfff1dcc11dcee3a2568",
+      "sourceFingerprint": "8fa533ff784a7ba7a6c73138b541432ad32ecb50708fbc5ca0d30fb755704a80"
     }
   },
   "negativeChecks": [
@@ -56,7 +56,7 @@
       "seed": 23063,
       "suiteExit": 1,
       "observed": "FAIL",
-      "detail": "AssertionError: companion did not execute every pinned test (zero exit is insufficient) (artifact_identity.py:86)"
+      "detail": "AssertionError: companion did not execute every pinned test (zero exit is insufficient) (artifact_identity.py:87)"
     },
     {
       "item": "async-leak",
@@ -70,7 +70,7 @@
       "seed": 23063,
       "suiteExit": 1,
       "observed": "FAIL",
-      "detail": "AssertionError: seeded async entry failure (harness_checks.py:35)"
+      "detail": "AssertionError: seeded async entry failure (harness_checks.py:38)"
     },
     {
       "item": "http-failure",
@@ -115,6 +115,30 @@
       "detail": "AssertionError: helper SHA-256 mismatch before use: companion (mcp_data.py:72)"
     },
     {
+      "item": "source-migration",
+      "seed": 23063,
+      "suiteExit": 1,
+      "observed": "FAIL",
+      "detail": "AssertionError: helper sources changed: run scripts/e2e/prepare-mcp-data.py (mcp_data.py:72)",
+      "controlExit": 0,
+      "controlPrerequisites": "PASS",
+      "mutatedPath": "crates/squad-store/migrations/0001_initial.sql",
+      "changedBytes": 1,
+      "sourceUnchanged": true
+    },
+    {
+      "item": "source-prompt",
+      "seed": 23063,
+      "suiteExit": 1,
+      "observed": "FAIL",
+      "detail": "AssertionError: helper sources changed: run scripts/e2e/prepare-mcp-data.py (mcp_data.py:72)",
+      "controlExit": 0,
+      "controlPrerequisites": "PASS",
+      "mutatedPath": "crates/squad-core/prompts/negative_nancy.attack.md",
+      "changedBytes": 1,
+      "sourceUnchanged": true
+    },
+    {
       "item": "entry-isolation",
       "transport": "stdio",
       "seed": 23063,
@@ -127,12 +151,6 @@
       "seed": 23063,
       "pendingAfterExit": 0,
       "priorTaskVisible": false
-    },
-    {
-      "item": "untrusted-ca",
-      "seed": 1817,
-      "observedRefusal": "could not fetch MCP OAuth provider metadata",
-      "entryCleaned": true
     }
   ],
   "transports": {
@@ -419,281 +437,284 @@
   },
   "binary": "/private/tmp/squad-round3-installed/bin/squad",
   "executionSnapshot": true,
+  "completeInventory": true,
+  "diagnosticFilter": null,
+  "seededFault": null,
   "inputMode": "SQUAD_BIN",
   "needsDevBuildCount": 2,
   "binarySha256": "3ff4f786b334b28a1ea592e50a21d137bd4819846a41277d9a12d9b59126a3b2",
   "features": {
     "data-e2e-prerequisites": {
       "status": "PASS",
-      "seconds": 2.675
+      "seconds": 4.654
     },
     "data-harness-negative-proofs": {
       "status": "PASS",
-      "seconds": 36.701
+      "seconds": 143.898
     },
     "mcp-stdio-negative-nancy": {
       "status": "PASS",
-      "seconds": 0.872,
+      "seconds": 0.567,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-blow-it-up": {
       "status": "PASS",
-      "seconds": 0.737,
+      "seconds": 0.524,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-tournament": {
       "status": "PASS",
-      "seconds": 0.819,
+      "seconds": 0.634,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-grill": {
       "status": "PASS",
-      "seconds": 0.633,
+      "seconds": 0.512,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-forge": {
       "status": "PASS",
-      "seconds": 1.552,
+      "seconds": 0.56,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-roster": {
       "status": "PASS",
-      "seconds": 0.465,
+      "seconds": 0.376,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-ask": {
       "status": "PASS",
-      "seconds": 0.657,
+      "seconds": 0.46,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-tournament-start": {
       "status": "PASS",
-      "seconds": 0.984,
+      "seconds": 0.515,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contest-confirm": {
       "status": "PASS",
-      "seconds": 0.742,
+      "seconds": 0.435,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contest-cancel": {
       "status": "PASS",
-      "seconds": 0.536,
+      "seconds": 0.393,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contest-status": {
       "status": "PASS",
-      "seconds": 0.644,
+      "seconds": 0.436,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contest-result": {
       "status": "PASS",
-      "seconds": 0.809,
+      "seconds": 0.475,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-contests-list": {
       "status": "PASS",
-      "seconds": 0.596,
+      "seconds": 0.393,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-daily-limit": {
       "status": "PASS",
-      "seconds": 0.366,
+      "seconds": 0.297,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-cumulative-daily": {
       "status": "PASS",
-      "seconds": 1.094,
+      "seconds": 0.82,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-context-recovery": {
       "status": "PASS",
-      "seconds": 0.793,
+      "seconds": 0.735,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-concurrent": {
       "status": "PASS",
-      "seconds": 0.463,
+      "seconds": 0.291,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-cancel-spend": {
       "status": "PASS",
-      "seconds": 4.559,
+      "seconds": 4.287,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-http-negative-nancy": {
       "status": "PASS",
-      "seconds": 1.346,
+      "seconds": 0.589,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-blow-it-up": {
       "status": "PASS",
-      "seconds": 1.512,
+      "seconds": 0.564,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-tournament": {
       "status": "PASS",
-      "seconds": 1.422,
+      "seconds": 0.695,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-grill": {
       "status": "PASS",
-      "seconds": 1.209,
+      "seconds": 0.6,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-forge": {
       "status": "PASS",
-      "seconds": 0.988,
+      "seconds": 0.614,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-roster": {
       "status": "PASS",
-      "seconds": 0.558,
+      "seconds": 0.553,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-ask": {
       "status": "PASS",
-      "seconds": 0.812,
+      "seconds": 0.604,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-tournament-start": {
       "status": "PASS",
-      "seconds": 1.374,
+      "seconds": 0.644,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contest-confirm": {
       "status": "PASS",
-      "seconds": 0.791,
+      "seconds": 0.589,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contest-cancel": {
       "status": "PASS",
-      "seconds": 0.612,
+      "seconds": 0.562,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contest-status": {
       "status": "PASS",
-      "seconds": 0.618,
+      "seconds": 0.598,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contest-result": {
       "status": "PASS",
-      "seconds": 0.607,
+      "seconds": 0.588,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-contests-list": {
       "status": "PASS",
-      "seconds": 0.474,
+      "seconds": 0.49,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-daily-limit": {
       "status": "PASS",
-      "seconds": 0.402,
+      "seconds": 0.508,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-cumulative-daily": {
       "status": "PASS",
-      "seconds": 0.934,
+      "seconds": 0.964,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-context-recovery": {
       "status": "PASS",
-      "seconds": 0.879,
+      "seconds": 0.826,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-concurrent": {
       "status": "PASS",
-      "seconds": 0.527,
+      "seconds": 0.42,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-cancel-spend": {
       "status": "PASS",
-      "seconds": 4.584,
+      "seconds": 4.435,
       "claimedTransports": [
         "http"
       ]
     },
     "data-export-room-roundtrip": {
       "status": "PASS",
-      "seconds": 5.611
+      "seconds": 4.967
     },
     "data-money-stateful-property": {
       "status": "PASS",
-      "seconds": 25.15
+      "seconds": 22.097
     },
     "data-released-v080-upgrade": {
       "status": "PASS",
-      "seconds": 1.104
+      "seconds": 1.288
     },
     "data-released-v080-version-step": {
       "status": "FAIL",
@@ -702,153 +723,153 @@
     },
     "data-newer-schema-diagnostic": {
       "status": "FAIL",
-      "detail": "AssertionError: E2E-DATA-002: newer schema has no clear upgrade diagnostic: storage operation failed: the database could not complete the operation. keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/t/squad-future-schema-4toptrj6/room/sessions/01a23dc5-7390-74d5-9134-e69019596d66/squad.db]\nfix: rerun the command; if it repeats, run squad doctor and keep its output. (mcp_data.py:72)",
-      "seconds": 0.575
+      "detail": "AssertionError: E2E-DATA-002: newer schema has no clear upgrade diagnostic: storage operation failed: the database could not complete the operation. keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/t/squad-future-schema-xk10nunt/room/sessions/01a23dfa-9e35-73e6-9f1c-cbcbc8f76aef/squad.db]\nfix: rerun the command; if it repeats, run squad doctor and keep its output. (mcp_data.py:72)",
+      "seconds": 0.564
     },
     "data-migration-01": {
       "status": "FAIL",
-      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-pnwqjujh/room/sessions/01a23dc5-7819-725c-9320-147ba2389100/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
-      "seconds": 0.932
+      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-mz9hcj_q/room/sessions/01a23dfa-a1d8-765b-bb7b-b5ebf73c8dbe/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
+      "seconds": 0.597
     },
     "data-migration-02": {
       "status": "FAIL",
-      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-0tqj6kef/room/sessions/01a23dc5-7c6f-7338-b539-b2702148ef73/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
-      "seconds": 1.1
+      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-k1odjtx4/room/sessions/01a23dfa-a3e5-7016-b608-d7e8f5ad143a/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
+      "seconds": 0.527
     },
     "data-migration-03": {
       "status": "FAIL",
-      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-xw73khmn/room/sessions/01a23dc5-8029-725c-a9fb-b29361a4dfc0/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
-      "seconds": 1.008
+      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-gf8kcmjh/room/sessions/01a23dfa-a5f1-74f3-ac22-65cd46ccbf6a/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
+      "seconds": 0.508
     },
     "data-migration-04": {
       "status": "FAIL",
-      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-wcrffj24/room/sessions/01a23dc5-8434-7040-b7bf-09672bd35452/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
-      "seconds": 0.977
+      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-p0attnif/room/sessions/01a23dfa-a7db-7221-9b19-b695b7e8d7f7/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
+      "seconds": 0.49
     },
     "data-migration-05": {
       "status": "FAIL",
-      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-thhqbtd5/room/sessions/01a23dc5-87ba-7367-8989-02e1b5134039/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
-      "seconds": 0.894
+      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-jzyqjhvb/room/sessions/01a23dfa-a9e7-76f4-97bc-cf5dd6ceb95b/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
+      "seconds": 0.531
     },
     "data-migration-06": {
       "status": "FAIL",
-      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-w2czfzk4/room/sessions/01a23dc5-8ae6-774c-a6e4-443e6a1d5760/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
-      "seconds": 0.817
+      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-s5pzf_cg/room/sessions/01a23dfa-ac16-7083-8661-bd6201785eb5/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
+      "seconds": 0.556
     },
     "data-migration-07": {
       "status": "FAIL",
       "detail": "AssertionError: v7 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 1.266
+      "seconds": 0.717
     },
     "data-migration-08": {
       "status": "FAIL",
       "detail": "AssertionError: v8 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 0.991
+      "seconds": 0.629
     },
     "data-migration-09": {
       "status": "FAIL",
       "detail": "AssertionError: v9 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 1.44
+      "seconds": 0.718
     },
     "data-migration-10": {
       "status": "FAIL",
       "detail": "AssertionError: v10 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 1.029
+      "seconds": 0.692
     },
     "data-migration-11": {
       "status": "FAIL",
       "detail": "AssertionError: v11 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 1.178
+      "seconds": 0.672
     },
     "data-migration-12": {
       "status": "FAIL",
       "detail": "AssertionError: v12 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 1.188
+      "seconds": 0.801
     },
     "data-migration-13": {
       "status": "FAIL",
       "detail": "AssertionError: v13 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 1.064
+      "seconds": 0.736
     },
     "data-migration-14": {
       "status": "FAIL",
       "detail": "AssertionError: v14 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 1.044
+      "seconds": 0.7
     },
     "data-migration-15": {
       "status": "FAIL",
       "detail": "AssertionError: v15 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 0.966
+      "seconds": 0.66
     },
     "data-migration-16": {
       "status": "FAIL",
       "detail": "AssertionError: v16 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 0.996
+      "seconds": 0.697
     },
     "data-migration-17": {
       "status": "FAIL",
       "detail": "AssertionError: v17 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 0.804
+      "seconds": 0.813
     },
     "data-migration-18": {
       "status": "FAIL",
       "detail": "AssertionError: v18 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 1.08
+      "seconds": 0.942
     },
     "data-migration-19": {
       "status": "FAIL",
       "detail": "AssertionError: v19 sqlite_master differs from fresh: {('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)'), ('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END')} (mcp_data.py:72)",
-      "seconds": 0.874
+      "seconds": 0.702
     },
     "data-migration-20": {
       "status": "FAIL",
       "detail": "AssertionError: migration did not reach latest schema (mcp_data.py:72)",
-      "seconds": 1.036
+      "seconds": 0.874
     },
     "data-migration-21": {
       "status": "FAIL",
       "detail": "AssertionError: migration did not reach latest schema (mcp_data.py:72)",
-      "seconds": 0.988
+      "seconds": 0.881
     },
     "data-migration-22": {
       "status": "FAIL",
       "detail": "AssertionError: migration did not reach latest schema (mcp_data.py:72)",
-      "seconds": 1.005
+      "seconds": 0.905
     },
     "data-migration-23": {
       "status": "FAIL",
       "detail": "AssertionError: migration did not reach latest schema (mcp_data.py:72)",
-      "seconds": 1.192
+      "seconds": 0.95
     },
     "data-migration-24": {
       "status": "FAIL",
       "detail": "AssertionError: migration did not reach latest schema (mcp_data.py:72)",
-      "seconds": 1.07
+      "seconds": 0.943
     },
     "data-migration-25": {
       "status": "FAIL",
       "detail": "AssertionError: migration did not reach latest schema (mcp_data.py:72)",
-      "seconds": 1.051
+      "seconds": 0.976
     },
     "data-migration-26": {
       "status": "FAIL",
       "detail": "AssertionError: migration did not reach latest schema (mcp_data.py:72)",
-      "seconds": 1.293
+      "seconds": 0.943
     },
     "data-migration-27": {
       "status": "FAIL",
-      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-5obwterg/room/sessions/01a23dc5-e3ad-7436-b38d-b43fb63428b6/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
-      "seconds": 1.187
+      "detail": "AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-schema-pup0womk/room/sessions/01a23dfa-ed89-7602-b22b-af3c05fac7dc/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:72)",
+      "seconds": 0.853
     },
     "data-migration-24-nancy-branch": {
       "status": "FAIL",
       "detail": "AssertionError: v24 sqlite_master differs from fresh: {('table', 'work', 'work', 'CREATE TABLE \"work\" (\\n    work_id TEXT PRIMARY KEY,\\n    kind TEXT NOT NULL CHECK (kind IN (\\'reply\\', \\'debate.turn\\', \\'judge\\', \\'judge.round\\', \\'probe.explain\\', \\'bass_ackwards_prd.done\\', \\'bass_ackwards_prd.tree\\', \\'bass_ackwards_prd.review\\', \\'bass_ackwards_prd.must_have\\', \\'tune.cases\\', \\'tune.execute\\', \\'tune.mutate\\', \\'forge.draft\\', \\'forge.rank\\', \\'forge.fuse\\', \\'forecast.estimate\\', \\'forecast.revise\\', \\'decide.options\\', \\'decide.criteria\\', \\'decide.score\\', \\'negotiate.map\\', \\'negotiate.package\\', \\'negotiate.move\\', \\'negotiate.counter\\', \\'blow_it_up.attack\\', \\'negative_nancy.attack\\', \\'blow_it_up.challenge\\', \\'negative_nancy.revision\\', \\'readback.interpret\\', \\'debug.hypothesize\\', \\'debug.test\\', \\'trace.extract\\', \\'trace.verify\\', \\'rank.compare\\', \\'probe.check\\', \\'probe.predict\\', \\'probe.report\\', \\'bass_ackwards_prd.freeze\\', \\'bass_ackwards_prd.merge\\', \\'bass_ackwards_prd.revise\\', \\'bass_ackwards_prd.finalize\\', \\'bass_ackwards_prd.apply\\', \\'tune.freeze\\', \\'tune.execute\\', \\'tune.score\\', \\'forge.judge\\', \\'forecast.frame\\', \\'forecast.cruxes\\', \\'decide.shortlist\\', \\'decide.freeze\\', \\'decide.explain\\', \\'negotiate.brief\\', \\'negotiate.playbook\\', \\'blow_it_up.rule\\', \\'readback.diff\\', \\'readback.rewrite\\', \\'debug.merge\\', \\'debug.select\\', \\'debug.report\\', \\'trace.merge\\', \\'trace.assemble\\', \\'rank.explain\\', \\'grill.question\\', \\'grill.answer\\', \\'grill.rebuild\\', \\'survey.extract\\', \\'survey.vote\\', \\'survey.revote\\', \\'survey.report\\', \\'crosscheck.inventory\\', \\'crosscheck.cell\\', \\'crosscheck.audit\\', \\'crosscheck.goal\\', \\'crosscheck.normalize\\', \\'crosscheck.rule\\', \\'judge.tournament\\', \\'census.hunt\\', \\'census.rate\\', \\'census.merge\\', \\'census.final\\')),\\n    target TEXT NOT NULL,\\n    context_id TEXT NOT NULL,\\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\\n    message_id TEXT NOT NULL UNIQUE,\\n    in_reply_to_message_id TEXT,\\n    history_through INTEGER CHECK (history_through >= 1),\\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\\n    status TEXT NOT NULL CHECK (status IN (\\n        \\'queued\\', \\'running\\', \\'completed\\', \\'failed\\', \\'cancelled\\'\\n    )),\\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\\n    lease_owner TEXT,\\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\\n    lease_until TEXT,\\n    execution_deadline TEXT,\\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\\n        CHECK (provider_may_have_started IN (0, 1)),\\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\\n    scheduling_meta TEXT NOT NULL DEFAULT \\'{}\\'\\n        CHECK (json_valid(scheduling_meta)),\\n    contest_id TEXT REFERENCES contests(contest_id),\\n    debate_id TEXT REFERENCES contests(contest_id),\\n    round INTEGER CHECK (round >= 0),\\n    replay INTEGER CHECK (replay IN (0,1)),\\n    case_id TEXT REFERENCES cases(case_id),\\n    prompt_ref TEXT CHECK (\\n        prompt_ref IS NULL OR json_valid(prompt_ref)\\n    ),\\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\\n    error_json TEXT CHECK (\\n        error_json IS NULL OR json_valid(error_json)\\n    ),\\n    completed_event_seq INTEGER REFERENCES events(seq),\\n    step_id TEXT REFERENCES contest_steps(step_id),\\n    CHECK (kind NOT IN (\\'forge.draft\\', \\'forge.rank\\', \\'forge.fuse\\', \\'forge.judge\\', \\'forecast.frame\\', \\'forecast.estimate\\', \\'forecast.revise\\', \\'forecast.cruxes\\', \\'decide.options\\', \\'decide.shortlist\\', \\'decide.criteria\\', \\'decide.freeze\\', \\'decide.score\\', \\'decide.explain\\', \\'negotiate.map\\', \\'negotiate.brief\\', \\'negotiate.package\\', \\'negotiate.move\\', \\'negotiate.counter\\', \\'negotiate.playbook\\', \\'blow_it_up.attack\\', \\'negative_nancy.attack\\', \\'blow_it_up.challenge\\', \\'negative_nancy.revision\\', \\'blow_it_up.rule\\', \\'readback.interpret\\', \\'readback.diff\\', \\'readback.rewrite\\', \\'debug.hypothesize\\', \\'debug.merge\\', \\'debug.test\\', \\'debug.select\\', \\'debug.report\\', \\'trace.extract\\', \\'trace.merge\\', \\'trace.verify\\', \\'trace.assemble\\', \\'rank.compare\\', \\'rank.explain\\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\\n    CHECK (kind NOT IN (\\'tune.cases\\', \\'tune.freeze\\', \\'tune.execute\\', \\'tune.score\\', \\'tune.mutate\\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\\n    CHECK (kind<>\\'tune.execute\\' OR (prompt_ref IS NULL AND max_output_tokens IS NOT NULL AND max_output_tokens=1024 AND attempt<=2 AND (target=\\'judge\\' OR context_id=\\'contest:\\'||contest_id||\\':\\'||step_id||\\':\\'||target))),\\n    CHECK (kind NOT IN (\\'bass_ackwards_prd.done\\', \\'bass_ackwards_prd.freeze\\', \\'bass_ackwards_prd.tree\\', \\'bass_ackwards_prd.merge\\', \\'bass_ackwards_prd.review\\', \\'bass_ackwards_prd.revise\\', \\'bass_ackwards_prd.must_have\\', \\'bass_ackwards_prd.finalize\\', \\'bass_ackwards_prd.apply\\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\\n    CHECK (kind NOT IN (\\'grill.question\\',\\'grill.answer\\',\\'grill.rebuild\\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\\n    CHECK (kind NOT IN (\\'survey.vote\\',\\'survey.revote\\') OR context_id = \\'contest:\\' || contest_id || \\':\\' || step_id || \\':\\' || target),\\n    CHECK (kind NOT LIKE \\'survey.%\\' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\\n    CHECK (kind NOT LIKE \\'probe.%\\' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\\n    CHECK (kind <> \\'judge.tournament\\' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\\n    CHECK (kind <> \\'reply\\' OR round IS NULL OR replay IS NOT NULL),\\n    CHECK (kind <> \\'reply\\' OR in_reply_to_message_id IS NOT NULL),\\n    CHECK (\\n        kind <> \\'debate.turn\\'\\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\\n    ),\\n    CHECK (\\n        debate_id IS NULL\\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\\n    ),\\n    CHECK (\\n        round IS NULL OR contest_id IS NOT NULL\\n    ),\\n    CHECK (\\n        (kind IN (\\'judge\\', \\'judge.round\\', \\'probe.report\\', \\'bass_ackwards_prd.freeze\\', \\'bass_ackwards_prd.merge\\', \\'bass_ackwards_prd.revise\\', \\'bass_ackwards_prd.finalize\\', \\'bass_ackwards_prd.apply\\', \\'tune.freeze\\', \\'tune.execute\\', \\'tune.score\\', \\'forge.judge\\', \\'forecast.frame\\', \\'forecast.cruxes\\', \\'decide.shortlist\\', \\'decide.freeze\\', \\'decide.explain\\', \\'negotiate.brief\\', \\'negotiate.playbook\\', \\'blow_it_up.rule\\', \\'readback.diff\\', \\'readback.rewrite\\', \\'debug.merge\\', \\'debug.select\\', \\'debug.report\\', \\'trace.merge\\', \\'trace.assemble\\', \\'rank.explain\\', \\'survey.extract\\', \\'survey.report\\', \\'crosscheck.goal\\', \\'crosscheck.normalize\\', \\'crosscheck.rule\\', \\'judge.tournament\\', \\'census.merge\\', \\'census.final\\') AND target = \\'judge\\'\\n            AND case_id IS NOT NULL AND context_id = \\'judge:\\' || case_id)\\n        OR (kind IN (\\'reply\\', \\'debate.turn\\', \\'probe.explain\\', \\'bass_ackwards_prd.done\\', \\'bass_ackwards_prd.tree\\', \\'bass_ackwards_prd.review\\', \\'bass_ackwards_prd.must_have\\', \\'tune.cases\\', \\'tune.execute\\', \\'tune.mutate\\', \\'forge.draft\\', \\'forge.rank\\', \\'forge.fuse\\', \\'forecast.estimate\\', \\'forecast.revise\\', \\'decide.options\\', \\'decide.criteria\\', \\'decide.score\\', \\'negotiate.map\\', \\'negotiate.package\\', \\'negotiate.move\\', \\'negotiate.counter\\', \\'blow_it_up.attack\\', \\'negative_nancy.attack\\', \\'blow_it_up.challenge\\', \\'negative_nancy.revision\\', \\'readback.interpret\\', \\'debug.hypothesize\\', \\'debug.test\\', \\'trace.extract\\', \\'trace.verify\\', \\'rank.compare\\', \\'probe.check\\', \\'probe.predict\\', \\'grill.question\\', \\'grill.answer\\', \\'grill.rebuild\\', \\'survey.vote\\', \\'survey.revote\\', \\'crosscheck.inventory\\', \\'crosscheck.cell\\', \\'crosscheck.audit\\', \\'census.hunt\\', \\'census.rate\\') AND target <> \\'judge\\'\\n            AND case_id IS NULL AND (\\n                context_id = target\\n                OR (kind=\\'reply\\' AND contest_id IS NULL AND step_id IS NULL\\n                    AND context_id=\\'followup:\\' || trigger_event_id || \\':\\' || target)\\n                OR (kind IN (\\'reply\\',\\'debate.turn\\') AND contest_id IS NOT NULL AND step_id IS NULL\\n                    AND context_id=\\'contest:\\' || contest_id || \\':followup:\\' || target)\\n                OR (kind IN (\\'reply\\', \\'probe.explain\\', \\'bass_ackwards_prd.done\\', \\'bass_ackwards_prd.tree\\', \\'bass_ackwards_prd.review\\', \\'bass_ackwards_prd.must_have\\', \\'tune.cases\\', \\'tune.execute\\', \\'tune.mutate\\', \\'forge.draft\\', \\'forge.rank\\', \\'forge.fuse\\', \\'forecast.estimate\\', \\'forecast.revise\\', \\'decide.options\\', \\'decide.criteria\\', \\'decide.score\\', \\'negotiate.map\\', \\'negotiate.package\\', \\'negotiate.move\\', \\'negotiate.counter\\', \\'blow_it_up.attack\\', \\'negative_nancy.attack\\', \\'blow_it_up.challenge\\', \\'negative_nancy.revision\\', \\'readback.interpret\\', \\'debug.hypothesize\\', \\'debug.test\\', \\'trace.extract\\', \\'trace.verify\\', \\'rank.compare\\', \\'probe.check\\', \\'probe.predict\\', \\'grill.question\\', \\'grill.answer\\', \\'grill.rebuild\\', \\'survey.vote\\', \\'survey.revote\\', \\'crosscheck.inventory\\', \\'crosscheck.cell\\', \\'crosscheck.audit\\', \\'census.hunt\\', \\'census.rate\\') AND contest_id IS NOT NULL AND step_id IS NOT NULL\\n                    AND context_id =\\n                        \\'contest:\\' || contest_id || \\':\\' || step_id || \\':\\' || target)\\n            ))\\n    ),\\n    CHECK (\\n        status <> \\'running\\'\\n        OR (\\n            attempt >= 1\\n            AND history_through IS NOT NULL\\n            AND lease_owner IS NOT NULL\\n            AND lease_until IS NOT NULL\\n        )\\n    ),\\n    CHECK (\\n        provider_may_have_started = 0\\n        OR attempt >= 1\\n    ),\\n    CHECK (\\n        kind <> \\'judge.round\\'\\n        OR (\\n            debate_id IS NOT NULL\\n            AND round IS NOT NULL\\n            AND round BETWEEN 1 AND 20\\n            AND attempt <= 2\\n            AND max_output_tokens IS NOT NULL\\n            AND max_output_tokens = 512\\n        )\\n    )\\n) STRICT'), ('table', 'work', 'work', 'CREATE TABLE \"work\" (\\n    work_id TEXT PRIMARY KEY,\\n    kind TEXT NOT NULL CHECK (kind IN (\\'reply\\', \\'debate.turn\\', \\'judge\\', \\'judge.round\\', \\'probe.explain\\', \\'bass_ackwards_prd.done\\', \\'bass_ackwards_prd.tree\\', \\'bass_ackwards_prd.review\\', \\'bass_ackwards_prd.must_have\\', \\'tune.cases\\', \\'tune.execute\\', \\'tune.mutate\\', \\'forge.draft\\', \\'forge.rank\\', \\'forge.fuse\\', \\'forecast.estimate\\', \\'forecast.revise\\', \\'decide.options\\', \\'decide.criteria\\', \\'decide.score\\', \\'negotiate.map\\', \\'negotiate.package\\', \\'negotiate.move\\', \\'negotiate.counter\\', \\'blow_it_up.attack\\', \\'negative_nancy.attack\\', \\'blow_it_up.challenge\\', \\'negative_nancy.revision\\', \\'readback.interpret\\', \\'debug.hypothesize\\', \\'debug.test\\', \\'trace.extract\\', \\'trace.verify\\', \\'rank.compare\\', \\'probe.check\\', \\'probe.predict\\', \\'probe.report\\', \\'bass_ackwards_prd.freeze\\', \\'bass_ackwards_prd.merge\\', \\'bass_ackwards_prd.revise\\', \\'bass_ackwards_prd.finalize\\', \\'bass_ackwards_prd.apply\\', \\'tune.freeze\\', \\'tune.execute\\', \\'tune.score\\', \\'forge.judge\\', \\'forecast.frame\\', \\'forecast.cruxes\\', \\'decide.shortlist\\', \\'decide.freeze\\', \\'decide.explain\\', \\'negotiate.brief\\', \\'negotiate.playbook\\', \\'blow_it_up.rule\\', \\'readback.diff\\', \\'readback.rewrite\\', \\'debug.merge\\', \\'debug.select\\', \\'debug.report\\', \\'trace.merge\\', \\'trace.assemble\\', \\'rank.explain\\', \\'grill.question\\', \\'grill.answer\\', \\'grill.rebuild\\', \\'survey.extract\\', \\'survey.vote\\', \\'survey.revote\\', \\'survey.report\\', \\'crosscheck.inventory\\', \\'crosscheck.cell\\', \\'crosscheck.audit\\', \\'crosscheck.goal\\', \\'crosscheck.normalize\\', \\'crosscheck.rule\\', \\'judge.tournament\\', \\'census.hunt\\', \\'census.rate\\', \\'census.merge\\', \\'census.final\\')),\\n    target TEXT NOT NULL,\\n    context_id TEXT NOT NULL,\\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\\n    message_id TEXT NOT NULL UNIQUE,\\n    in_reply_to_message_id TEXT,\\n    history_through INTEGER CHECK (history_through >= 1),\\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\\n    status TEXT NOT NULL CHECK (status IN (\\n        \\'queued\\', \\'running\\', \\'completed\\', \\'failed\\', \\'cancelled\\'\\n    )),\\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\\n    lease_owner TEXT,\\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\\n    lease_until TEXT,\\n    execution_deadline TEXT,\\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\\n        CHECK (provider_may_have_started IN (0, 1)),\\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\\n    scheduling_meta TEXT NOT NULL DEFAULT \\'{}\\'\\n        CHECK (json_valid(scheduling_meta)),\\n    contest_id TEXT REFERENCES contests(contest_id),\\n    debate_id TEXT REFERENCES contests(contest_id),\\n    round INTEGER CHECK (round >= 0),\\n    replay INTEGER CHECK (replay IN (0,1)),\\n    case_id TEXT REFERENCES cases(case_id),\\n    prompt_ref TEXT CHECK (\\n        prompt_ref IS NULL OR json_valid(prompt_ref)\\n    ),\\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\\n    error_json TEXT CHECK (\\n        error_json IS NULL OR json_valid(error_json)\\n    ),\\n    completed_event_seq INTEGER REFERENCES events(seq),\\n    step_id TEXT REFERENCES contest_steps(step_id),\\n    CHECK (kind NOT IN (\\'forge.draft\\', \\'forge.rank\\', \\'forge.fuse\\', \\'forge.judge\\', \\'forecast.frame\\', \\'forecast.estimate\\', \\'forecast.revise\\', \\'forecast.cruxes\\', \\'decide.options\\', \\'decide.shortlist\\', \\'decide.criteria\\', \\'decide.freeze\\', \\'decide.score\\', \\'decide.explain\\', \\'negotiate.map\\', \\'negotiate.brief\\', \\'negotiate.package\\', \\'negotiate.move\\', \\'negotiate.counter\\', \\'negotiate.playbook\\', \\'blow_it_up.attack\\', \\'negative_nancy.attack\\', \\'blow_it_up.challenge\\', \\'negative_nancy.revision\\', \\'blow_it_up.rule\\', \\'readback.interpret\\', \\'readback.diff\\', \\'readback.rewrite\\', \\'debug.hypothesize\\', \\'debug.merge\\', \\'debug.test\\', \\'debug.select\\', \\'debug.report\\', \\'trace.extract\\', \\'trace.merge\\', \\'trace.verify\\', \\'trace.assemble\\', \\'rank.compare\\', \\'rank.explain\\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\\n    CHECK (kind NOT IN (\\'tune.cases\\', \\'tune.freeze\\', \\'tune.execute\\', \\'tune.score\\', \\'tune.mutate\\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\\n    CHECK (kind<>\\'tune.execute\\' OR (prompt_ref IS NULL AND max_output_tokens IS NOT NULL AND max_output_tokens=1024 AND attempt<=2 AND (target=\\'judge\\' OR context_id=\\'contest:\\'||contest_id||\\':\\'||step_id||\\':\\'||target))),\\n    CHECK (kind NOT IN (\\'bass_ackwards_prd.done\\', \\'bass_ackwards_prd.freeze\\', \\'bass_ackwards_prd.tree\\', \\'bass_ackwards_prd.merge\\', \\'bass_ackwards_prd.review\\', \\'bass_ackwards_prd.revise\\', \\'bass_ackwards_prd.must_have\\', \\'bass_ackwards_prd.finalize\\', \\'bass_ackwards_prd.apply\\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\\n    CHECK (kind NOT IN (\\'grill.question\\',\\'grill.answer\\',\\'grill.rebuild\\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\\n    CHECK (kind NOT IN (\\'survey.vote\\',\\'survey.revote\\') OR context_id = \\'contest:\\' || contest_id || \\':\\' || step_id || \\':\\' || target),\\n    CHECK (kind NOT LIKE \\'survey.%\\' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\\n    CHECK (kind NOT LIKE \\'probe.%\\' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\\n    CHECK (kind <> \\'judge.tournament\\' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\\n    CHECK (kind <> \\'reply\\' OR round IS NULL OR replay IS NOT NULL),\\n    CHECK (kind <> \\'reply\\' OR in_reply_to_message_id IS NOT NULL),\\n    CHECK (\\n        kind <> \\'debate.turn\\'\\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\\n    ),\\n    CHECK (\\n        debate_id IS NULL\\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\\n    ),\\n    CHECK (\\n        round IS NULL OR contest_id IS NOT NULL\\n    ),\\n    CHECK (\\n        (kind IN (\\'judge\\', \\'judge.round\\', \\'probe.report\\', \\'bass_ackwards_prd.freeze\\', \\'bass_ackwards_prd.merge\\', \\'bass_ackwards_prd.revise\\', \\'bass_ackwards_prd.finalize\\', \\'bass_ackwards_prd.apply\\', \\'tune.freeze\\', \\'tune.execute\\', \\'tune.score\\', \\'forge.judge\\', \\'forecast.frame\\', \\'forecast.cruxes\\', \\'decide.shortlist\\', \\'decide.freeze\\', \\'decide.explain\\', \\'negotiate.brief\\', \\'negotiate.playbook\\', \\'blow_it_up.rule\\', \\'readback.diff\\', \\'readback.rewrite\\', \\'debug.merge\\', \\'debug.select\\', \\'debug.report\\', \\'trace.merge\\', \\'trace.assemble\\', \\'rank.explain\\', \\'survey.extract\\', \\'survey.report\\', \\'crosscheck.goal\\', \\'crosscheck.normalize\\', \\'crosscheck.rule\\', \\'judge.tournament\\', \\'census.merge\\', \\'census.final\\') AND target = \\'judge\\'\\n            AND case_id IS NOT NULL AND context_id = \\'judge:\\' || case_id)\\n        OR (kind IN (\\'reply\\', \\'debate.turn\\', \\'probe.explain\\', \\'bass_ackwards_prd.done\\', \\'bass_ackwards_prd.tree\\', \\'bass_ackwards_prd.review\\', \\'bass_ackwards_prd.must_have\\', \\'tune.cases\\', \\'tune.execute\\', \\'tune.mutate\\', \\'forge.draft\\', \\'forge.rank\\', \\'forge.fuse\\', \\'forecast.estimate\\', \\'forecast.revise\\', \\'decide.options\\', \\'decide.criteria\\', \\'decide.score\\', \\'negotiate.map\\', \\'negotiate.package\\', \\'negotiate.move\\', \\'negotiate.counter\\', \\'blow_it_up.attack\\', \\'negative_nancy.attack\\', \\'blow_it_up.challenge\\', \\'negative_nancy.revision\\', \\'readback.interpret\\', \\'debug.hypothesize\\', \\'debug.test\\', \\'trace.extract\\', \\'trace.verify\\', \\'rank.compare\\', \\'probe.check\\', \\'probe.predict\\', \\'grill.question\\', \\'grill.answer\\', \\'grill.rebuild\\', \\'survey.vote\\', \\'survey.revote\\', \\'crosscheck.inventory\\', \\'crosscheck.cell\\', \\'crosscheck.audit\\', \\'census.hunt\\', \\'census.rate\\') AND target <> \\'judge\\'\\n            AND case_id IS NULL AND (\\n                context_id = target\\n                OR (kind=\\'reply\\' AND contest_id IS NULL AND step_id IS NULL\\n                    AND context_id=\\'followup:\\' || trigger_event_id || \\':\\' || target)\\n                OR (kind IN (\\'reply\\',\\'debate.turn\\') AND contest_id IS NOT NULL AND step_id IS NULL\\n                    AND context_id=\\'contest:\\' || contest_id || \\':followup:\\' || target)\\n                OR (kind=\\'reply\\' AND contest_id IS NULL AND step_id IS NULL\\n                    AND context_id=\\'followup:\\' || trigger_event_id || \\':\\' || target)\\n                OR (kind IN (\\'reply\\',\\'debate.turn\\') AND contest_id IS NOT NULL AND step_id IS NULL\\n                    AND context_id=\\'contest:\\' || contest_id || \\':followup:\\' || target)\\n                OR (kind IN (\\'reply\\', \\'probe.explain\\', \\'bass_ackwards_prd.done\\', \\'bass_ackwards_prd.tree\\', \\'bass_ackwards_prd.review\\', \\'bass_ackwards_prd.must_have\\', \\'tune.cases\\', \\'tune.execute\\', \\'tune.mutate\\', \\'forge.draft\\', \\'forge.rank\\', \\'forge.fuse\\', \\'forecast.estimate\\', \\'forecast.revise\\', \\'decide.options\\', \\'decide.criteria\\', \\'decide.score\\', \\'negotiate.map\\', \\'negotiate.package\\', \\'negotiate.move\\', \\'negotiate.counter\\', \\'blow_it_up.attack\\', \\'negative_nancy.attack\\', \\'blow_it_up.challenge\\', \\'negative_nancy.revision\\', \\'readback.interpret\\', \\'debug.hypothesize\\', \\'debug.test\\', \\'trace.extract\\', \\'trace.verify\\', \\'rank.compare\\', \\'probe.check\\', \\'probe.predict\\', \\'grill.question\\', \\'grill.answer\\', \\'grill.rebuild\\', \\'survey.vote\\', \\'survey.revote\\', \\'crosscheck.inventory\\', \\'crosscheck.cell\\', \\'crosscheck.audit\\', \\'census.hunt\\', \\'census.rate\\') AND contest_id IS NOT NULL AND step_id IS NOT NULL\\n                    AND context_id =\\n                        \\'contest:\\' || contest_id || \\':\\' || step_id || \\':\\' || target)\\n            ))\\n    ),\\n    CHECK (\\n        status <> \\'running\\'\\n        OR (\\n            attempt >= 1\\n            AND history_through IS NOT NULL\\n            AND lease_owner IS NOT NULL\\n            AND lease_until IS NOT NULL\\n        )\\n    ),\\n    CHECK (\\n        provider_may_have_started = 0\\n        OR attempt >= 1\\n    ),\\n    CHECK (\\n        kind <> \\'judge.round\\'\\n        OR (\\n            debate_id IS NOT NULL\\n            AND round IS NOT NULL\\n            AND round BETWEEN 1 AND 20\\n            AND attempt <= 2\\n            AND max_output_tokens IS NOT NULL\\n            AND max_output_tokens = 512\\n        )\\n    )\\n) STRICT')} (mcp_data.py:72)",
-      "seconds": 1.151
+      "seconds": 0.807
     },
     "mcp-output-task-error": {
       "status": "NEEDS_DEV_BUILD",
       "detail": "{'stdio': {'status': 'NEEDS_DEV_BUILD', 'detail': 'needs dev build: cargo build -p squad-cli --features e2e-hooks'}, 'http': {'status': 'NEEDS_DEV_BUILD', 'detail': 'needs dev build: cargo build -p squad-cli --features e2e-hooks'}}",
-      "seconds": 0.062,
+      "seconds": 0.069,
       "claimedTransports": [
         "stdio",
         "http"
@@ -857,7 +878,7 @@
     "mcp-material-directory-swap": {
       "status": "NEEDS_DEV_BUILD",
       "detail": "{'stdio': {'status': 'NEEDS_DEV_BUILD', 'detail': 'needs dev build: cargo build -p squad-cli --features e2e-hooks'}, 'http': {'status': 'NEEDS_DEV_BUILD', 'detail': 'needs dev build: cargo build -p squad-cli --features e2e-hooks'}}",
-      "seconds": 0.067,
+      "seconds": 0.065,
       "claimedTransports": [
         "stdio",
         "http"
@@ -865,345 +886,349 @@
     },
     "mcp-http-oauth": {
       "status": "FAIL",
-      "detail": "AssertionError: unexpected startup refusal for wrong-discovery-issuer: HTTP server exited before binding: could not fetch MCP OAuth provider metadata\nFix: check the issuer URL, connectivity and its discovery metadata/signing keys, then restart squad mcp.\n (mcp_data.py:72)",
-      "seconds": 1.388,
+      "detail": "AssertionError: unexpected startup refusal for missing-ca-file: HTTP server exited before binding: could not fetch MCP OAuth provider metadata\nFix: check the issuer URL, connectivity and its discovery metadata/signing keys, then restart squad mcp.\n (mcp_data.py:72)",
+      "seconds": 1.23,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-auth": {
       "status": "PASS",
-      "seconds": 0.704,
+      "seconds": 0.198,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-bind-policy": {
       "status": "PASS",
-      "seconds": 1.342,
+      "seconds": 0.837,
       "claimedTransports": [
         "http"
       ]
     },
     "data-model-catalog-removed": {
       "status": "PASS",
-      "seconds": 0.526
+      "seconds": 0.399
     },
     "data-model-catalog-load": {
       "status": "PASS",
-      "seconds": 0.462
+      "seconds": 0.307
     },
     "data-model-proven": {
       "status": "PASS",
-      "seconds": 0.974
+      "seconds": 0.847
     },
     "data-model-failover-exhaustion": {
       "status": "PASS",
-      "seconds": 2.613
+      "seconds": 1.746
     },
     "data-model-judge-fallback": {
       "status": "PASS",
-      "seconds": 8.214
+      "seconds": 7.394
     },
     "mcp-stdio-path-rules": {
       "status": "PASS",
-      "seconds": 2.85,
+      "seconds": 0.535,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-free-paid": {
       "status": "PASS",
-      "seconds": 2.486,
+      "seconds": 0.684,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-alias-pin-refusal": {
       "status": "PASS",
-      "seconds": 0.575,
+      "seconds": 0.533,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-startup-no-probes": {
       "status": "PASS",
-      "seconds": 1.064,
+      "seconds": 0.776,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-redaction": {
       "status": "PASS",
-      "seconds": 1.577,
+      "seconds": 1.261,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-reflected-credential": {
       "status": "PASS",
-      "seconds": 2.972,
+      "seconds": 1.693,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-attack-recovery": {
       "status": "PASS",
-      "seconds": 5.239,
+      "seconds": 3.639,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-rich-report": {
       "status": "PASS",
-      "seconds": 3.202,
+      "seconds": 3.215,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-ceiling": {
       "status": "PASS",
-      "seconds": 0.956,
+      "seconds": 0.353,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-stdio-fields": {
       "status": "PASS",
-      "seconds": 2.381,
+      "seconds": 0.921,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-http-path-rules": {
       "status": "PASS",
-      "seconds": 1.78,
+      "seconds": 0.616,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-free-paid": {
       "status": "PASS",
-      "seconds": 1.44,
+      "seconds": 0.666,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-alias-pin-refusal": {
       "status": "PASS",
-      "seconds": 0.55,
+      "seconds": 0.532,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-startup-no-probes": {
       "status": "PASS",
-      "seconds": 1.165,
+      "seconds": 0.784,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-redaction": {
       "status": "PASS",
-      "seconds": 1.402,
+      "seconds": 1.284,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-reflected-credential": {
       "status": "PASS",
-      "seconds": 2.333,
+      "seconds": 2.67,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-attack-recovery": {
       "status": "PASS",
-      "seconds": 3.675,
+      "seconds": 1.77,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-rich-report": {
       "status": "PASS",
-      "seconds": 2.618,
+      "seconds": 1.957,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-ceiling": {
       "status": "PASS",
-      "seconds": 0.95,
+      "seconds": 0.499,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-fields": {
       "status": "PASS",
-      "seconds": 2.315,
+      "seconds": 1.16,
       "claimedTransports": [
         "http"
       ]
     },
     "data-logs": {
       "status": "PASS",
-      "seconds": 1.521
+      "seconds": 1.281
     },
     "data-session-list": {
       "status": "PASS",
-      "seconds": 0.989
+      "seconds": 0.979
     },
     "data-session-delete-confirmed": {
       "status": "FAIL",
       "detail": "AssertionError: unconfirmed deletion was not explicitly refused (mcp_data.py:72)",
-      "seconds": 0.746
+      "seconds": 0.606
     },
     "data-session-rename": {
       "status": "FAIL",
       "detail": "AssertionError: E2E-DATA-003: session rename workflow is not implemented (mcp_data.py:72)",
-      "seconds": 0.729
+      "seconds": 0.573
     },
     "data-session-delete": {
       "status": "FAIL",
       "detail": "AssertionError: unconfirmed deletion was not explicitly refused (mcp_data.py:72)",
-      "seconds": 0.691
+      "seconds": 0.58
     },
     "data-config-storage": {
       "status": "PASS",
-      "seconds": 0.36
+      "seconds": 0.259
     },
     "data-credential-storage": {
       "status": "FAIL",
       "detail": "AssertionError: stored credential could not be reloaded by the real binary (mcp_data.py:72)",
-      "seconds": 0.772
+      "seconds": 0.616
     },
     "data-model-roster-edit": {
       "status": "FAIL",
       "detail": "AssertionError: stored credential could not be reloaded by the real binary (mcp_data.py:72)",
-      "seconds": 0.76
+      "seconds": 0.655
     },
     "data-model-default-roster": {
       "status": "PASS",
-      "seconds": 0.109
+      "seconds": 0.097
     },
     "data-writer-version-marker": {
       "status": "FAIL",
-      "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-writer-marker-36k119e7/room/writer-version.json' (__init__.py:970)",
-      "seconds": 0.645
+      "detail": "FileNotFoundError: [Errno 2] No such file or directory: '/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-writer-marker-_vbp_s_d/room/writer-version.json' (__init__.py:970)",
+      "seconds": 0.356
     },
     "data-export-debate": {
       "status": "PASS",
-      "seconds": 5.181
+      "seconds": 4.935
     },
     "data-export-tournament": {
-      "status": "PASS",
-      "seconds": 5.531
+      "status": "FAIL",
+      "detail": "AssertionError: tournament /save did not acknowledge completed artifact: bytearray(b'[1m\\x1b[38;5;205;48;5;16mmember5 \\xc2\\xb7 5         \\x1b[13;120H\\x1b[22m\\x1b[38;5;231;48;5;16m \\x1b[14;1H\\x1b[3mready               \\x1b[14;120H\\x1b[23m \\x1b[15;1H \\x1b[15;120H \\x1b[16;1H \\x1b[16;120H \\x1b[17;1H \\x1b[17;120H \\x1b[18;1H \\x1b[18;120H \\x1b[19;1H \\x1b[19;120H \\x1b[20;1H \\x1b[20;120H \\x1b[21;1H \\x1b[21;120H \\x1b[22;1H \\x1b[22;120H \\x1b[23;1H \\x1b[23;120H \\x1b[24;1H \\x1b[24;120H \\x1b[25;1H \\x1b[25;120H \\x1b[26;1H \\x1b[26;120H \\x1b[27;1H \\x1b[27;120H \\x1b[28;1H \\x1b[28;120H \\x1b[29;1H \\x1b[29;120H \\x1b[30;1H \\x1b[30;120H \\x1b[31;1H \\x1b[31;120H \\x1b[32;1H\\x1b[1m\\x1b[38;5;221;48;5;16mtournament \\xc2\\xb7 Complete \\xc2\\xb7 Champion: @member0 8.0 over @member1 8.0 \\xc2\\xb7 entrants voted \\xc2\\xb7 SOURCE_fixture/member0\\x1b[32;120H\\x1b[22m\\x1b[38;5;231;48;5;16m \\x1b[33;1HAdd\\x1b[33;5Hat\\x1b[33;8Hleast\\x1b[33;14Hone\\x1b[33;18Hrecipient:\\x1b[33;29H@nick\\x1b[33;35Hor\\x1b[33;38H@all.\\x1b[33;44HNext:\\x1b[33;50HAdd\\x1b[33;54H@all\\x1b[33;59Hor\\x1b[33;62Ha\\x1b[33;64Hmember\\x1b[33;71Hname,\\x1b[33;77Hthen\\x1b[33;82Hpress\\x1b[33;88HEnter.\\x1b[33;120H \\x1b[34;1H\\x1b[1m\\x1b[38;5;221;48;5;16m\\xe2\\x94\\x80 Input \\xc2\\xb7 To squad \\x1b[22m\\x1b[38;5;246;48;5;16m\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\x1b[35;1H\\x1b[38;5;231;48;5;16m>\\x1b[35;3H[200~/save saved-tournament.md\\x1b[35;120H \\x1b[36;1H\\x1b[38;5;246;48;5;16m/save \\xc2\\xb7 /export tournament \\xc2\\xb7 F7 details \\xc2\\xb7 Esc back \\xc2\\xb7 Ctrl+G mode \\xc2\\xb7 Ctrl+C quit                                          \\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;33H\\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;33H') (mcp_data.py:72)",
+      "seconds": 12.216
     },
     "data-export-grill": {
-      "status": "PASS",
-      "seconds": 5.345
+      "status": "FAIL",
+      "detail": "AssertionError: grill /save did not acknowledge completed artifact: bytearray(b';5;231;48;5;16mUse\\x1b[21;29Ha\\x1b[21;31Hbounded\\x1b[21;39Hqueue.\\x1b[21;120H \\x1b[22;1H \\x1b[22;22H\\x1b[38;5;173;48;5;16m \\x1b[22;25H\\x1b[1m\\x1b[38;5;231;48;5;16mPlan changes\\x1b[22;120H\\x1b[22m \\x1b[23;1H \\x1b[23;22H\\x1b[38;5;173;48;5;16m \\x1b[23;25H\\x1b[38;5;231;48;5;16mAdd\\x1b[23;29Hbackpressure.\\x1b[23;120H \\x1b[24;1H \\x1b[24;22H\\x1b[38;5;173;48;5;16m \\x1b[24;120H\\x1b[38;5;231;48;5;16m \\x1b[25;1H \\x1b[25;120H \\x1b[26;1H \\x1b[26;120H \\x1b[27;1H \\x1b[27;120H \\x1b[28;1H \\x1b[28;120H \\x1b[29;1H \\x1b[29;120H \\x1b[30;1H \\x1b[30;120H \\x1b[31;1H \\x1b[31;120H \\x1b[32;1H\\x1b[1m\\x1b[38;5;221;48;5;16mgrill \\xc2\\xb7 Complete \\xc2\\xb7 Revised plan: A complete revised plan with bounded queues and backpressure.\\x1b[32;120H\\x1b[22m\\x1b[38;5;231;48;5;16m \\x1b[33;1HAdd\\x1b[33;5Hat\\x1b[33;8Hleast\\x1b[33;14Hone\\x1b[33;18Hrecipient:\\x1b[33;29H@nick\\x1b[33;35Hor\\x1b[33;38H@all.\\x1b[33;44HNext:\\x1b[33;50HAdd\\x1b[33;54H@all\\x1b[33;59Hor\\x1b[33;62Ha\\x1b[33;64Hmember\\x1b[33;71Hname,\\x1b[33;77Hthen\\x1b[33;82Hpress\\x1b[33;88HEnter.\\x1b[33;120H \\x1b[34;1H\\x1b[1m\\x1b[38;5;221;48;5;16m\\xe2\\x94\\x80 Input \\xc2\\xb7 To squad \\x1b[22m\\x1b[38;5;246;48;5;16m\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\x1b[35;1H\\x1b[38;5;231;48;5;16m>\\x1b[35;3H[200~/save saved-grill.md\\x1b[35;120H \\x1b[36;1H\\x1b[38;5;246;48;5;16m/save \\xc2\\xb7 /export grill \\xc2\\xb7 F7 details \\xc2\\xb7 Esc back \\xc2\\xb7 Ctrl+G mode \\xc2\\xb7 Ctrl+C quit                                               \\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;28H\\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;28H') (mcp_data.py:72)",
+      "seconds": 11.586
     },
     "data-export-census": {
-      "status": "PASS",
-      "seconds": 5.725
+      "status": "FAIL",
+      "detail": "AssertionError: census /save did not acknowledge completed artifact: bytearray(b'8H\\xc2\\xb7\\x1b[18;50HF7\\x1b[18;53Hdetails\\x1b[18;120H \\x1b[19;1H \\x1b[19;22H\\x1b[38;5;173;48;5;16m \\x1b[19;120H\\x1b[38;5;231;48;5;16m \\x1b[20;1H \\x1b[20;120H \\x1b[21;1H \\x1b[21;120H \\x1b[22;1H \\x1b[22;120H \\x1b[23;1H \\x1b[23;120H \\x1b[24;1H \\x1b[24;120H \\x1b[25;1H \\x1b[25;120H \\x1b[26;1H \\x1b[26;120H \\x1b[27;1H \\x1b[27;120H \\x1b[28;1H \\x1b[28;120H \\x1b[29;1H \\x1b[29;120H \\x1b[30;1H \\x1b[30;120H \\x1b[31;1H\\x1b[1m\\x1b[38;5;221;48;5;16mcensus \\xc2\\xb7 Stopped \\xc2\\xb7 Partial: Findings: 1 gaps \\xc2\\xb7 0 additions\\x1b[31;120H\\x1b[22m\\x1b[38;5;231;48;5;16m \\x1b[32;1H\\x1b[38;5;221;48;5;16m/save \\xc2\\xb7 /export census \\xc2\\xb7 F7 details \\xc2\\xb7 Esc dismiss\\x1b[32;120H\\x1b[38;5;231;48;5;16m \\x1b[33;1HAdd\\x1b[33;5Hat\\x1b[33;8Hleast\\x1b[33;14Hone\\x1b[33;18Hrecipient:\\x1b[33;29H@nick\\x1b[33;35Hor\\x1b[33;38H@all.\\x1b[33;44HNext:\\x1b[33;50HAdd\\x1b[33;54H@all\\x1b[33;59Hor\\x1b[33;62Ha\\x1b[33;64Hmember\\x1b[33;71Hname,\\x1b[33;77Hthen\\x1b[33;82Hpress\\x1b[33;88HEnter.\\x1b[33;95H\\xc2\\xb7\\x1b[33;97HF7\\x1b[33;100Hdetails\\x1b[33;108H\\xc2\\xb7\\x1b[33;110HEsc\\x1b[33;114Hclose\\x1b[33;120H \\x1b[34;1H\\x1b[1m\\x1b[38;5;221;48;5;16m\\xe2\\x94\\x80 Input \\xc2\\xb7 To squad \\x1b[22m\\x1b[38;5;246;48;5;16m\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\x1b[35;1H\\x1b[38;5;231;48;5;16m>\\x1b[35;3H[200~/save saved-census.md\\x1b[35;120H \\x1b[36;1H\\x1b[38;5;246;48;5;16mINPUT \\xc2\\xb7 Ctrl+F search \\xc2\\xb7 F6 focus \\xc2\\xb7 F1 help \\xc2\\xb7 Ctrl+C quit \\xc2\\xb7 Ctrl+P commands                                              \\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;29H\\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;29H') (mcp_data.py:72)",
+      "seconds": 11.989
     },
     "data-export-crosscheck": {
       "status": "PASS",
-      "seconds": 5.955
+      "seconds": 4.923
     },
     "data-export-survey": {
       "status": "PASS",
-      "seconds": 6.322
+      "seconds": 4.742
     },
     "data-export-probe": {
       "status": "PASS",
-      "seconds": 5.807
+      "seconds": 4.575
     },
     "data-export-forge": {
       "status": "PASS",
-      "seconds": 5.54
+      "seconds": 4.581
     },
     "data-export-forecast": {
       "status": "PASS",
-      "seconds": 5.231
+      "seconds": 4.673
     },
     "data-export-decide": {
-      "status": "PASS",
-      "seconds": 5.528
+      "status": "FAIL",
+      "detail": "AssertionError: decide /save did not acknowledge completed artifact: bytearray(b'vertakes when weight\\x1b[25;120H\\x1b[22m \\x1b[26;1H \\x1b[26;22H\\x1b[38;5;173;48;5;16m \\x1b[26;25H\\x1b[38;5;231;48;5;16mFlip\\x1b[26;30Hconditions\\x1b[26;120H \\x1b[27;1H \\x1b[27;22H\\x1b[38;5;173;48;5;16m \\x1b[27;25H\\x1b[38;5;231;48;5;16mDissents\\x1b[27;120H \\x1b[28;1H \\x1b[28;22H\\x1b[38;5;173;48;5;16m \\x1b[28;25H\\x1b[38;5;231;48;5;16mEvidence\\x1b[28;34Hgaps\\x1b[28;120H \\x1b[29;1H \\x1b[29;22H\\x1b[38;5;173;48;5;16m \\x1b[29;25H\\x1b[38;5;231;48;5;16m\\xe2\\x80\\xa2\\x1b[29;27HValidate\\x1b[29;36Hcost\\x1b[29;41Hestimates\\x1b[29;120H \\x1b[30;1H \\x1b[30;22H\\x1b[38;5;173;48;5;16m \\x1b[30;120H\\x1b[38;5;231;48;5;16m \\x1b[31;1H \\x1b[31;120H \\x1b[32;1H\\x1b[1m\\x1b[38;5;221;48;5;16mdecide \\xc2\\xb7 Complete \\xc2\\xb7 Winner: Build\\x1b[32;120H\\x1b[22m\\x1b[38;5;231;48;5;16m \\x1b[33;1HAdd\\x1b[33;5Hat\\x1b[33;8Hleast\\x1b[33;14Hone\\x1b[33;18Hrecipient:\\x1b[33;29H@nick\\x1b[33;35Hor\\x1b[33;38H@all.\\x1b[33;44HNext:\\x1b[33;50HAdd\\x1b[33;54H@all\\x1b[33;59Hor\\x1b[33;62Ha\\x1b[33;64Hmember\\x1b[33;71Hname,\\x1b[33;77Hthen\\x1b[33;82Hpress\\x1b[33;88HEnter.\\x1b[33;120H \\x1b[34;1H\\x1b[1m\\x1b[38;5;221;48;5;16m\\xe2\\x94\\x80 Input \\xc2\\xb7 To squad \\x1b[22m\\x1b[38;5;246;48;5;16m\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\x1b[35;1H\\x1b[38;5;231;48;5;16m>\\x1b[35;3H[200~/save saved-decide.md\\x1b[35;120H \\x1b[36;1H\\x1b[38;5;246;48;5;16m/save \\xc2\\xb7 /export decide \\xc2\\xb7 F7 details \\xc2\\xb7 Esc back \\xc2\\xb7 Ctrl+G mode \\xc2\\xb7 Ctrl+C quit                                              \\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;29H\\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;29H') (mcp_data.py:72)",
+      "seconds": 11.689
     },
     "data-export-negotiate": {
-      "status": "PASS",
-      "seconds": 6.222
+      "status": "FAIL",
+      "detail": "AssertionError: negotiate /save did not acknowledge completed artifact: bytearray(b'\\x1b[38;5;173;48;5;16m \\x1b[28;25H\\x1b[38;5;231;48;5;16mTABLE\\x1b[28;31H2\\x1b[28;33Hleft\\x1b[28;38Hon\\x1b[28;41Htable:\\x1b[28;48HTiming\\x1b[28;120H \\x1b[29;1H \\x1b[29;22H\\x1b[38;5;173;48;5;16m \\x1b[29;25H\\x1b[38;5;231;48;5;16mTABLE\\x1b[29;31H3\\x1b[29;33Hleft\\x1b[29;38Hon\\x1b[29;41Htable:\\x1b[29;48HTiming\\x1b[29;120H \\x1b[30;1H \\x1b[30;22H\\x1b[38;5;173;48;5;16m \\x1b[30;25H\\x1b[38;5;231;48;5;16mDepends\\x1b[30;33Hon\\x1b[30;36Hassumption:\\x1b[30;48HCash\\x1b[30;53Hpressure\\x1b[30;62His\\x1b[30;65Hinferred\\x1b[30;120H \\x1b[31;1H \\x1b[31;22H\\x1b[38;5;173;48;5;16m \\x1b[31;120H\\x1b[38;5;231;48;5;16m \\x1b[32;1H\\x1b[1m\\x1b[38;5;221;48;5;16mnegotiate \\xc2\\xb7 Complete \\xc2\\xb7 Opening: Ask about priorities\\x1b[32;120H\\x1b[22m\\x1b[38;5;231;48;5;16m \\x1b[33;1HAdd\\x1b[33;5Hat\\x1b[33;8Hleast\\x1b[33;14Hone\\x1b[33;18Hrecipient:\\x1b[33;29H@nick\\x1b[33;35Hor\\x1b[33;38H@all.\\x1b[33;44HNext:\\x1b[33;50HAdd\\x1b[33;54H@all\\x1b[33;59Hor\\x1b[33;62Ha\\x1b[33;64Hmember\\x1b[33;71Hname,\\x1b[33;77Hthen\\x1b[33;82Hpress\\x1b[33;88HEnter.\\x1b[33;120H \\x1b[34;1H\\x1b[1m\\x1b[38;5;221;48;5;16m\\xe2\\x94\\x80 Input \\xc2\\xb7 To squad \\x1b[22m\\x1b[38;5;246;48;5;16m\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\x1b[35;1H\\x1b[38;5;231;48;5;16m>\\x1b[35;3H[200~/save saved-negotiate.md\\x1b[35;120H \\x1b[36;1H\\x1b[38;5;246;48;5;16m/save \\xc2\\xb7 /export negotiate \\xc2\\xb7 F7 details \\xc2\\xb7 Esc back \\xc2\\xb7 Ctrl+G mode \\xc2\\xb7 Ctrl+C quit                                           \\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;32H\\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;32H') (mcp_data.py:72)",
+      "seconds": 12.156
     },
     "data-export-blow-it-up": {
       "status": "PASS",
-      "seconds": 4.812
+      "seconds": 4.485
     },
     "data-export-negative-nancy": {
       "status": "PASS",
-      "seconds": 4.827
+      "seconds": 4.543
     },
     "data-export-readback": {
       "status": "PASS",
-      "seconds": 4.982
+      "seconds": 4.743
     },
     "data-export-debug": {
       "status": "PASS",
-      "seconds": 7.619
+      "seconds": 4.96
     },
     "data-export-bass-ackwards-prd": {
       "status": "PASS",
-      "seconds": 9.44
+      "seconds": 5.192
     },
     "data-export-trace": {
       "status": "PASS",
-      "seconds": 6.103
+      "seconds": 4.703
     },
     "data-export-rank": {
       "status": "PASS",
-      "seconds": 4.807
+      "seconds": 4.569
     },
     "data-export-tune": {
-      "status": "FAIL",
-      "detail": "AssertionError: tune /save did not acknowledge completed artifact: bytearray(b'ncise;\\x1b[17;55Hhandle\\x1b[17;62Huncertainty.\\x1b[17;120H \\x1b[18;1H \\x1b[18;22H\\x1b[38;5;173;48;5;16m \\x1b[18;25H\\x1b[38;5;231;48;5;16m\\\\\\x1b[18;27HNo\\x1b[18;30Hnewline\\x1b[18;38Hat\\x1b[18;41Hend\\x1b[18;45Hof\\x1b[18;48Hfile\\x1b[18;120H \\x1b[19;1H \\x1b[19;22H\\x1b[38;5;173;48;5;16m \\x1b[19;120H\\x1b[38;5;231;48;5;16m \\x1b[20;1H \\x1b[20;120H \\x1b[21;1H \\x1b[21;120H \\x1b[22;1H \\x1b[22;120H \\x1b[23;1H \\x1b[23;120H \\x1b[24;1H \\x1b[24;120H \\x1b[25;1H \\x1b[25;120H \\x1b[26;1H \\x1b[26;120H \\x1b[27;1H \\x1b[27;120H \\x1b[28;1H \\x1b[28;120H \\x1b[29;1H \\x1b[29;120H \\x1b[30;1H \\x1b[30;120H \\x1b[31;1H \\x1b[31;120H \\x1b[32;1H\\x1b[1m\\x1b[38;5;221;48;5;16mtune \\xc2\\xb7 Complete \\xc2\\xb7 Winning prompt: 138c5bb6-ae73-411d-9ff3-7c548a194b06\\x1b[32;120H\\x1b[22m\\x1b[38;5;231;48;5;16m \\x1b[33;1HAdd\\x1b[33;5Hat\\x1b[33;8Hleast\\x1b[33;14Hone\\x1b[33;18Hrecipient:\\x1b[33;29H@nick\\x1b[33;35Hor\\x1b[33;38H@all.\\x1b[33;44HNext:\\x1b[33;50HAdd\\x1b[33;54H@all\\x1b[33;59Hor\\x1b[33;62Ha\\x1b[33;64Hmember\\x1b[33;71Hname,\\x1b[33;77Hthen\\x1b[33;82Hpress\\x1b[33;88HEnter.\\x1b[33;120H \\x1b[34;1H\\x1b[1m\\x1b[38;5;221;48;5;16m\\xe2\\x94\\x80 Input \\xc2\\xb7 To squad \\x1b[22m\\x1b[38;5;246;48;5;16m\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\xe2\\x94\\x80\\x1b[35;1H\\x1b[38;5;231;48;5;16m>\\x1b[35;3H[200~/save saved-tune.md\\x1b[35;120H \\x1b[36;1H\\x1b[38;5;246;48;5;16m/save \\xc2\\xb7 /export tune \\xc2\\xb7 F7 details \\xc2\\xb7 Esc back \\xc2\\xb7 Ctrl+G mode \\xc2\\xb7 Ctrl+C quit                                                \\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;27H\\x1b[39m\\x1b[49m\\x1b[59m\\x1b[0m\\x1b[?25h\\x1b[35;27H') (mcp_data.py:72)",
-      "seconds": 12.88
+      "status": "PASS",
+      "seconds": 5.282
     },
     "mcp-existing-binary-suite": {
       "status": "FAIL",
-      "detail": "AssertionError: existing binary MCP suite failed; log /tmp/squad-round3-final-installed.mcp-tests.log: \"check skipped\",\"free\":false,\"latencyMs\":0,\"model\":\"fixture/judge\",\"nick\":\"judge\",\"ok\":true,\"priceKnown\":true,\"readiness\":null,\"response\":null}],\"notice\":null},\"models\":[{\"contextLength\":1000000,\"free\":false,\"nick\":\"member0\",\"pricing\":{\"completion\":\"0.000002\",\"prompt\":\"0.000001\"},\"requestedSlug\":\"fixture/member0\",\"resolvedAt\":\"2026-12-03T21:21:33.540434Z\",\"resolvedSlug\":\"fixture/member0\",\"rosterOrder\":0},{\"contextLength\":1000000,\"free\":false,\"nick\":\"member1\",\"pricing\":{\"completion\":\"0.000002\",\"prompt\":\"0.000001\"},\"requestedSlug\":\"fixture/member1\",\"resolvedAt\":\"2026-12-03T21:21:33.540434Z\",\"resolvedSlug\":\"fixture/member1\",\"rosterOrder\":1},{\"contextLength\":1000000,\"free\":false,\"nick\":\"member2\",\"pricing\":{\"completion\":\"0.000002\",\"prompt\":\"0.000001\"},\"requestedSlug\":\"fixture/member2\",\"resolvedAt\":\"2026-12-03T21:21:33.540434Z\",\"resolvedSlug\":\"fixture/member2\",\"rosterOrder\":2},{\"contextLength\":1000000,\"free\":false,\"nick\":\"judge\",\"pricing\":{\"completion\":\"0.000002\",\"prompt\":\"0.000001\"},\"requestedSlug\":\"fixture/judge\",\"resolvedAt\":\"2026-12-03T21:21:33.540489Z\",\"resolvedSlug\":\"fixture/judge\"}],\"participants\":[{\"nick\":\"member0\",\"observedAt\":\"2026-12-03T21:21:33.545243Z\",\"queueDepth\":0,\"status\":\"idle\"},{\"nick\":\"member1\",\"observedAt\":\"2026-12-03T21:21:33.545254Z\",\"queueDepth\":0,\"status\":\"idle\"},{\"nick\":\"member2\",\"observedAt\":\"2026-12-03T21:21:33.545262Z\",\"queueDepth\":0,\"status\":\"idle\"}],\"room\":\"main\",\"trophies\":{}}\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- modes_http_generates_private_token_once_and_reuses_it stdout ----\n\nthread 'modes_http_generates_private_token_once_and_reuses_it' (14510316) panicked at crates/squad-cli/tests/mcp.rs:2121:9:\nassertion `left == right` failed\n  left: false\n right: true\n\n\nfailures:\n    automatic_mcp_resume_preserves_saved_member_and_judge_bindings\n    modes_http_generates_private_token_once_and_reuses_it\n\ntest result: FAILED. 39 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.71s\n\n (mcp_data.py:72)",
-      "seconds": 29.867
+      "detail": "AssertionError: existing binary MCP suite failed; log /tmp/squad-round3-bound-final-installed.mcp-tests.log: \"check skipped\",\"free\":false,\"latencyMs\":0,\"model\":\"fixture/judge\",\"nick\":\"judge\",\"ok\":true,\"priceKnown\":true,\"readiness\":null,\"response\":null}],\"notice\":null},\"models\":[{\"contextLength\":1000000,\"free\":false,\"nick\":\"member0\",\"pricing\":{\"completion\":\"0.000002\",\"prompt\":\"0.000001\"},\"requestedSlug\":\"fixture/member0\",\"resolvedAt\":\"2026-12-03T22:19:17.139864Z\",\"resolvedSlug\":\"fixture/member0\",\"rosterOrder\":0},{\"contextLength\":1000000,\"free\":false,\"nick\":\"member1\",\"pricing\":{\"completion\":\"0.000002\",\"prompt\":\"0.000001\"},\"requestedSlug\":\"fixture/member1\",\"resolvedAt\":\"2026-12-03T22:19:17.139864Z\",\"resolvedSlug\":\"fixture/member1\",\"rosterOrder\":1},{\"contextLength\":1000000,\"free\":false,\"nick\":\"member2\",\"pricing\":{\"completion\":\"0.000002\",\"prompt\":\"0.000001\"},\"requestedSlug\":\"fixture/member2\",\"resolvedAt\":\"2026-12-03T22:19:17.139865Z\",\"resolvedSlug\":\"fixture/member2\",\"rosterOrder\":2},{\"contextLength\":1000000,\"free\":false,\"nick\":\"judge\",\"pricing\":{\"completion\":\"0.000002\",\"prompt\":\"0.000001\"},\"requestedSlug\":\"fixture/judge\",\"resolvedAt\":\"2026-12-03T22:19:17.139905Z\",\"resolvedSlug\":\"fixture/judge\"}],\"participants\":[{\"nick\":\"member0\",\"observedAt\":\"2026-12-03T22:19:17.142409Z\",\"queueDepth\":0,\"status\":\"idle\"},{\"nick\":\"member1\",\"observedAt\":\"2026-12-03T22:19:17.142418Z\",\"queueDepth\":0,\"status\":\"idle\"},{\"nick\":\"member2\",\"observedAt\":\"2026-12-03T22:19:17.142425Z\",\"queueDepth\":0,\"status\":\"idle\"}],\"room\":\"main\",\"trophies\":{}}\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- modes_http_generates_private_token_once_and_reuses_it stdout ----\n\nthread 'modes_http_generates_private_token_once_and_reuses_it' (14999044) panicked at crates/squad-cli/tests/mcp.rs:2121:9:\nassertion `left == right` failed\n  left: false\n right: true\n\n\nfailures:\n    automatic_mcp_resume_preserves_saved_member_and_judge_bindings\n    modes_http_generates_private_token_once_and_reuses_it\n\ntest result: FAILED. 39 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.06s\n\n (mcp_data.py:72)",
+      "seconds": 34.213
     },
     "mcp-stdio-running-task-limit": {
       "status": "PASS",
-      "seconds": 0.929,
+      "seconds": 1.118,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-http-running-task-limit": {
       "status": "PASS",
-      "seconds": 1.445,
+      "seconds": 1.636,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-http-idle-session": {
       "status": "PASS",
-      "seconds": 301.555,
+      "seconds": 301.918,
       "claimedTransports": [
         "http"
       ]
     },
     "mcp-stdio-retained-task-limit": {
       "status": "PASS",
-      "seconds": 302.176,
+      "seconds": 302.26,
       "claimedTransports": [
         "stdio"
       ]
     },
     "mcp-http-retained-task-limit": {
       "status": "PASS",
-      "seconds": 303.568,
+      "seconds": 303.167,
       "claimedTransports": [
         "http"
       ]
@@ -1681,10 +1706,8 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-export-room-roundtrip",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -1749,7 +1772,6 @@
         ]
       },
       "evidence": [
-        "data-export-tournament",
         "mcp-http-fields",
         "mcp-http-tournament",
         "mcp-http-tournament-start",
@@ -1844,9 +1866,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -2640,9 +2660,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -2698,9 +2716,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -2756,9 +2772,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -2814,9 +2828,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -2894,10 +2906,8 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-export-room-roundtrip",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -3000,10 +3010,8 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-export-room-roundtrip",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -3106,10 +3114,8 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-export-room-roundtrip",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -3448,9 +3454,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-catalog-removed",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
@@ -3619,9 +3623,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-catalog-removed",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
@@ -3714,9 +3716,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-catalog-removed",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
@@ -3809,9 +3809,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-catalog-removed",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
@@ -4546,7 +4544,7 @@
       ]
     },
     "data-option-export-scope": {
-      "status": "PASS",
+      "status": "FAIL",
       "evidence": [
         "data-export-room-roundtrip",
         "data-export-debate",
@@ -4554,7 +4552,7 @@
       ]
     },
     "data-option-export-id": {
-      "status": "PASS",
+      "status": "FAIL",
       "evidence": [
         "data-export-debate",
         "data-export-tournament"
@@ -4643,9 +4641,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-alias-pin-refusal",
@@ -4717,9 +4713,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-alias-pin-refusal",
@@ -4791,9 +4785,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-alias-pin-refusal",
@@ -4851,7 +4843,6 @@
         ]
       },
       "evidence": [
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
@@ -4904,9 +4895,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -4962,9 +4951,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -5020,9 +5007,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -5078,9 +5063,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -5143,7 +5126,6 @@
         ]
       },
       "evidence": [
-        "data-export-grill",
         "data-export-negative-nancy",
         "mcp-http-fields",
         "mcp-http-free-paid",
@@ -5173,7 +5155,6 @@
       },
       "evidence": [
         "data-export-forge",
-        "data-export-tournament",
         "mcp-http-forge",
         "mcp-http-rich-report",
         "mcp-http-tournament",
@@ -5213,9 +5194,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -5420,7 +5399,6 @@
       },
       "evidence": [
         "data-export-room-roundtrip",
-        "data-export-tournament",
         "data-money-stateful-property",
         "data-released-v080-upgrade",
         "data-session-list",
@@ -5459,7 +5437,6 @@
         ]
       },
       "evidence": [
-        "data-export-tournament",
         "mcp-http-tournament",
         "mcp-stdio-tournament"
       ]
@@ -5475,7 +5452,6 @@
         ]
       },
       "evidence": [
-        "data-export-tournament",
         "mcp-http-tournament",
         "mcp-stdio-tournament"
       ]
@@ -5497,7 +5473,6 @@
         ]
       },
       "evidence": [
-        "data-export-grill",
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-grill",
@@ -5537,7 +5512,6 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
@@ -6929,10 +6903,8 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-export-room-roundtrip",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -7017,9 +6989,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -7084,9 +7054,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -7169,10 +7137,8 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-export-room-roundtrip",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -7275,10 +7241,8 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
         "data-export-room-roundtrip",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-model-judge-fallback",
         "data-money-stateful-property",
@@ -7405,17 +7369,14 @@
       ]
     },
     "mcp-output-presence-work-id": {
-      "status": "PASS",
+      "status": "FAIL",
       "transports": {
         "stdio": [
           "mcp-stdio-cancel-spend"
         ],
-        "http": [
-          "mcp-http-cancel-spend"
-        ]
+        "http": []
       },
       "evidence": [
-        "mcp-http-cancel-spend",
         "mcp-stdio-cancel-spend"
       ]
     },
@@ -9066,7 +9027,7 @@
       ]
     },
     "data-save-tune": {
-      "status": "FAIL",
+      "status": "PASS",
       "evidence": [
         "data-export-tune"
       ]
@@ -9090,13 +9051,13 @@
       ]
     },
     "data-save-decide": {
-      "status": "PASS",
+      "status": "FAIL",
       "evidence": [
         "data-export-decide"
       ]
     },
     "data-save-negotiate": {
-      "status": "PASS",
+      "status": "FAIL",
       "evidence": [
         "data-export-negotiate"
       ]
@@ -9150,19 +9111,19 @@
       ]
     },
     "data-save-grill": {
-      "status": "PASS",
+      "status": "FAIL",
       "evidence": [
         "data-export-grill"
       ]
     },
     "data-save-tournament": {
-      "status": "PASS",
+      "status": "FAIL",
       "evidence": [
         "data-export-tournament"
       ]
     },
     "data-save-census": {
-      "status": "PASS",
+      "status": "FAIL",
       "evidence": [
         "data-export-census"
       ]
@@ -9370,9 +9331,7 @@
       "evidence": [
         "data-export-blow-it-up",
         "data-export-forge",
-        "data-export-grill",
         "data-export-negative-nancy",
-        "data-export-tournament",
         "data-model-failover-exhaustion",
         "data-money-stateful-property",
         "mcp-http-attack-recovery",
@@ -9458,7 +9417,6 @@
         ]
       },
       "evidence": [
-        "data-export-grill",
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-grill",
@@ -9486,7 +9444,6 @@
         ]
       },
       "evidence": [
-        "data-export-grill",
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-grill",
@@ -9514,7 +9471,6 @@
         ]
       },
       "evidence": [
-        "data-export-grill",
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-grill",
@@ -9542,7 +9498,6 @@
         ]
       },
       "evidence": [
-        "data-export-grill",
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-grill",
@@ -9570,7 +9525,6 @@
         ]
       },
       "evidence": [
-        "data-export-grill",
         "mcp-http-fields",
         "mcp-http-free-paid",
         "mcp-http-grill",
@@ -9596,7 +9550,6 @@
         ]
       },
       "evidence": [
-        "data-export-tournament",
         "mcp-http-fields",
         "mcp-http-tournament",
         "mcp-http-tournament-start",
@@ -9620,7 +9573,6 @@
         ]
       },
       "evidence": [
-        "data-export-tournament",
         "mcp-http-fields",
         "mcp-http-tournament",
         "mcp-http-tournament-start",
@@ -24730,9 +24682,7 @@
     "mcp-output-options": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-catalog-removed",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
@@ -24778,9 +24728,7 @@
     "mcp-output-label": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-catalog-removed",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
@@ -24826,9 +24774,7 @@
     "mcp-output-description": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -24861,9 +24807,7 @@
     "mcp-output-selected": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-catalog-removed",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
@@ -24909,9 +24853,7 @@
     "mcp-output-call": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-alias-pin-refusal",
@@ -24946,9 +24888,7 @@
     "mcp-output-name": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-alias-pin-refusal",
@@ -24983,9 +24923,7 @@
     "mcp-output-arguments": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-alias-pin-refusal",
@@ -25040,9 +24978,7 @@
     "mcp-output-action": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-catalog-removed",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
@@ -25088,9 +25024,7 @@
     "mcp-output-path": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -25397,9 +25331,7 @@
     "mcp-output-summary": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -25426,10 +25358,8 @@
     "mcp-output-status": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-export-room-roundtrip",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25481,9 +25411,7 @@
     "mcp-output-max-usd": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -25510,9 +25438,7 @@
     "mcp-output-worst-case-usd": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -25539,9 +25465,7 @@
     "mcp-output-report-path": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -25566,7 +25490,6 @@
       "mcp-stdio-tournament"
     ],
     "mcp-output-revised-plan": [
-      "data-export-grill",
       "data-export-negative-nancy",
       "mcp-http-fields",
       "mcp-http-free-paid",
@@ -25582,7 +25505,6 @@
     "mcp-output-terminal-reason": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
@@ -25608,10 +25530,8 @@
     "mcp-output-calls": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-export-room-roundtrip",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25663,10 +25583,8 @@
     "mcp-output-contestusage-calls": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-export-room-roundtrip",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25718,10 +25636,8 @@
     "mcp-output-unknowncalls": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-export-room-roundtrip",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25773,10 +25689,8 @@
     "mcp-output-contestusage-unknown-calls": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-export-room-roundtrip",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25828,9 +25742,7 @@
     "mcp-output-inputtokens": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25862,9 +25774,7 @@
     "mcp-output-contestusage-input-tokens": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25896,9 +25806,7 @@
     "mcp-output-outputtokens": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25930,9 +25838,7 @@
     "mcp-output-contestusage-output-tokens": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -25964,10 +25870,8 @@
     "mcp-output-costusd": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-export-room-roundtrip",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -26019,10 +25923,8 @@
     "mcp-output-contestusage-cost-usd": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-export-room-roundtrip",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-model-judge-fallback",
       "data-money-stateful-property",
@@ -26074,9 +25976,7 @@
     "mcp-output-cost": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -26288,9 +26188,7 @@
     "mcp-output-warnings": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -26317,9 +26215,7 @@
     "mcp-output-placements": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -26348,9 +26244,7 @@
     "mcp-output-findings": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -26412,9 +26306,7 @@
     "mcp-output-members": [
       "data-export-blow-it-up",
       "data-export-forge",
-      "data-export-grill",
       "data-export-negative-nancy",
-      "data-export-tournament",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
       "mcp-http-attack-recovery",
@@ -26439,7 +26331,6 @@
       "mcp-stdio-tournament"
     ],
     "mcp-output-rounds": [
-      "data-export-grill",
       "data-export-negative-nancy",
       "data-model-failover-exhaustion",
       "data-money-stateful-property",
@@ -26750,7 +26641,6 @@
     ],
     "mcp-output-champion-answer": [
       "data-export-forge",
-      "data-export-tournament",
       "mcp-http-forge",
       "mcp-http-rich-report",
       "mcp-http-tournament",
@@ -26759,7 +26649,6 @@
       "mcp-stdio-tournament"
     ],
     "mcp-output-champion": [
-      "data-export-tournament",
       "mcp-http-fields",
       "mcp-http-tournament",
       "mcp-http-tournament-start",
@@ -26768,13 +26657,11 @@
       "mcp-stdio-tournament-start"
     ],
     "mcp-output-entries": [
-      "data-export-tournament",
       "mcp-http-tournament",
       "mcp-stdio-tournament"
     ],
     "mcp-output-member": [
       "data-export-room-roundtrip",
-      "data-export-tournament",
       "data-money-stateful-property",
       "data-released-v080-upgrade",
       "data-session-list",
@@ -26802,12 +26689,10 @@
       "mcp-stdio-tournament"
     ],
     "mcp-output-answer": [
-      "data-export-tournament",
       "mcp-http-tournament",
       "mcp-stdio-tournament"
     ],
     "mcp-output-tournamentplacement-nick": [
-      "data-export-tournament",
       "mcp-http-fields",
       "mcp-http-tournament",
       "mcp-http-tournament-start",
@@ -26816,7 +26701,6 @@
       "mcp-stdio-tournament-start"
     ],
     "mcp-output-tournamentplacement-placement": [
-      "data-export-tournament",
       "mcp-http-fields",
       "mcp-http-tournament",
       "mcp-http-tournament-start",
@@ -26825,7 +26709,6 @@
       "mcp-stdio-tournament-start"
     ],
     "mcp-output-cross-examination": [
-      "data-export-grill",
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-grill",
@@ -26836,7 +26719,6 @@
       "mcp-stdio-path-rules"
     ],
     "mcp-output-grillappendixentry-question-index": [
-      "data-export-grill",
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-grill",
@@ -26847,7 +26729,6 @@
       "mcp-stdio-path-rules"
     ],
     "mcp-output-grillappendixentry-griller": [
-      "data-export-grill",
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-grill",
@@ -26858,7 +26739,6 @@
       "mcp-stdio-path-rules"
     ],
     "mcp-output-grillappendixentry-question": [
-      "data-export-grill",
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-grill",
@@ -26869,7 +26749,6 @@
       "mcp-stdio-path-rules"
     ],
     "mcp-output-grillappendixentry-answer": [
-      "data-export-grill",
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-grill",
@@ -26880,7 +26759,6 @@
       "mcp-stdio-path-rules"
     ],
     "mcp-output-grillappendixentry-plan-changes": [
-      "data-export-grill",
       "mcp-http-fields",
       "mcp-http-free-paid",
       "mcp-http-grill",
@@ -28962,7 +28840,6 @@
       "mcp-stdio-context-recovery"
     ],
     "mcp-output-presence-work-id": [
-      "mcp-http-cancel-spend",
       "mcp-stdio-cancel-spend"
     ],
     "mcp-output-focus": [

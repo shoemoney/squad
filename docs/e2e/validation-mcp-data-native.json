@@ -1,116 +1,509 @@
 {
-  "schemaVersion": 1,
-  "completedAtUtc": "2026-12-03T18:30:45.232062+00:00",
-  "sourceHead": "850b6257b69fbb5834ca4eac296217b1b8be0896",
-  "mergedReleaseBase": "3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a",
-  "rustAndCargoSourceSha256": "e944182c223ab4f9037258839d27e2305715853b6d07e42880658533ba967fef",
+  "sourceCommitAtStart": "e858e089d965dd1a3000fc82449c757dd9969cfd",
+  "releaseBase": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
   "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
-  "cargoTargetDir": "/Users/shoemoney/squad-targets/e2e-data",
-  "cargoBuildJobs": 6,
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-data",
+    "CARGO_BUILD_JOBS": "6"
+  },
   "format": "PASS",
   "clippy": "PASS",
-  "workspaceTests": {
-    "exitCode": 101,
-    "passingTestLines": 3872,
-    "failedTests": [
-      "every_help_output_is_snapshotted",
-      "generated_reference_is_current",
-      "every_command_has_descriptions_and_examples",
-      "session_picker_empty_and_listing_failure_keep_a_way_back",
-      "every_interactive_source_change_requires_an_inventory_review"
-    ],
-    "failedTargets": [
-      "squad-cli::cli_surface",
-      "squad-cli::onboarding",
-      "squad-tui::dead_end",
-      "squad-tui::e2e_inventory"
-    ],
-    "deadlineFailures": []
-  },
-  "log": "/tmp/squad-round2-union-gate.log",
-  "logSha256": "1261ca576c97cc414bebedc77aaa22b3d27a05fa50a0f3391a3811c5126b3f69",
-  "isolatedReruns": [
+  "workspaceTests": "FAIL",
+  "exitCode": 101,
+  "failedTests": [
     {
-      "package": "squad-store",
-      "target": "guided_nancy_migration",
-      "test": "both_development_v24_databases_keep_work_constraints_and_custom_objects",
-      "exitCode": 0,
-      "seconds": 28.07,
-      "log": "/tmp/squad-round2-isolated-both_development_v24_databases_keep_work_constraints_and_custom_objects.log",
-      "testSeconds": 0.42,
-      "logSha256": "28c5855b8a048bf684f589fa3aafd3bbc034926942d5f8b85060995a59c94474",
-      "finalGateTestStatus": "PASS"
+      "package": "squad-cli",
+      "target": "cli_surface",
+      "test": "every_help_output_is_snapshotted",
+      "baseIsolation": {
+        "package": "squad-cli",
+        "target": "cli_surface",
+        "test": "every_help_output_is_snapshotted",
+        "exitCode": 0,
+        "oneTestPassed": true,
+        "seconds": 22.377,
+        "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-cli",
+          "--test",
+          "cli_surface",
+          "every_help_output_is_snapshotted",
+          "--",
+          "--exact"
+        ],
+        "log": "/tmp/squad-round3-base-cli_surface-every_help_output_is_snapshotted.log",
+        "phase": "base",
+        "logSha256": "d6b9380efe4d6b1dd59ed525cafa4ded4ae2547983b06abdb768f74085370431",
+        "testSeconds": 3.25
+      }
+    },
+    {
+      "package": "squad-cli",
+      "target": "cli_surface",
+      "test": "generated_reference_is_current",
+      "baseIsolation": {
+        "package": "squad-cli",
+        "target": "cli_surface",
+        "test": "generated_reference_is_current",
+        "exitCode": 0,
+        "oneTestPassed": true,
+        "seconds": 4.103,
+        "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-cli",
+          "--test",
+          "cli_surface",
+          "generated_reference_is_current",
+          "--",
+          "--exact"
+        ],
+        "log": "/tmp/squad-round3-base-cli_surface-generated_reference_is_current.log",
+        "phase": "base",
+        "logSha256": "2e15fe888bd60a9e44247ef0d8b3ec5b87057a09e0194bce892caf1573772b38",
+        "testSeconds": 3.83
+      }
+    },
+    {
+      "package": "squad-cli",
+      "target": "onboarding",
+      "test": "every_command_has_descriptions_and_examples",
+      "baseIsolation": {
+        "package": "squad-cli",
+        "target": "onboarding",
+        "test": "every_command_has_descriptions_and_examples",
+        "exitCode": 0,
+        "oneTestPassed": true,
+        "seconds": 2.047,
+        "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-cli",
+          "--test",
+          "onboarding",
+          "every_command_has_descriptions_and_examples",
+          "--",
+          "--exact"
+        ],
+        "log": "/tmp/squad-round3-base-onboarding-every_command_has_descriptions_and_examples.log",
+        "phase": "base",
+        "logSha256": "72aec752487e54d0a49da5aaf0f76a0faa7ca2acf5f3f004e943ee7f647971b5",
+        "testSeconds": 0.02
+      }
     },
     {
       "package": "squad-core",
-      "target": "provider_rejections",
-      "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+      "target": "tournament_workflows",
+      "test": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+      "baseIsolation": {
+        "package": "squad-core",
+        "target": "tournament_workflows",
+        "test": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+        "exitCode": 0,
+        "oneTestPassed": true,
+        "seconds": 16.307,
+        "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+          "--",
+          "--exact"
+        ],
+        "log": "/tmp/squad-round3-base-tournament_workflows-peer_tied_judge_unavailable_uses_roster_and_records_rule.log",
+        "phase": "base",
+        "logSha256": "7b85804d08ed5207ed757fa2c619d9b48a80af44dc6549c3652e15cd99ec6253",
+        "testSeconds": 3.33
+      }
+    },
+    {
+      "package": "squad-tui",
+      "target": "dead_end",
+      "test": "session_picker_empty_and_listing_failure_keep_a_way_back",
+      "baseIsolation": {
+        "package": "squad-tui",
+        "target": "dead_end",
+        "test": "session_picker_empty_and_listing_failure_keep_a_way_back",
+        "exitCode": 0,
+        "oneTestPassed": true,
+        "seconds": 51.624,
+        "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "dead_end",
+          "session_picker_empty_and_listing_failure_keep_a_way_back",
+          "--",
+          "--exact"
+        ],
+        "log": "/tmp/squad-round3-base-dead_end-session_picker_empty_and_listing_failure_keep_a_way_back.log",
+        "phase": "base",
+        "logSha256": "4d786c179ef329ab7ae72bfd311935dfbc7d0d650e9b4e69fd80d93ea4a02b9f",
+        "testSeconds": 0.01
+      }
+    },
+    {
+      "package": "squad-tui",
+      "target": "e2e_inventory",
+      "test": "every_interactive_source_change_requires_an_inventory_review",
+      "baseIsolation": {
+        "package": "squad-tui",
+        "target": "e2e_inventory",
+        "test": "every_interactive_source_change_requires_an_inventory_review",
+        "exitCode": 0,
+        "oneTestPassed": true,
+        "seconds": 0.647,
+        "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "e2e_inventory",
+          "every_interactive_source_change_requires_an_inventory_review",
+          "--",
+          "--exact"
+        ],
+        "log": "/tmp/squad-round3-base-e2e_inventory-every_interactive_source_change_requires_an_inventory_review.log",
+        "phase": "base",
+        "logSha256": "32e0364790677b4dd6f86608d65fbe93950c7de4c0898db920f7da3d509021df",
+        "testSeconds": 0.09
+      }
+    },
+    {
+      "package": "squad-tui",
+      "target": "help_coverage",
+      "test": "checked_in_audit_covers_the_runtime_help_inventory",
+      "baseIsolation": {
+        "package": "squad-tui",
+        "target": "help_coverage",
+        "test": "checked_in_audit_covers_the_runtime_help_inventory",
+        "exitCode": 0,
+        "oneTestPassed": true,
+        "seconds": 5.397,
+        "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "help_coverage",
+          "checked_in_audit_covers_the_runtime_help_inventory",
+          "--",
+          "--exact"
+        ],
+        "log": "/tmp/squad-round3-base-help_coverage-checked_in_audit_covers_the_runtime_help_inventory.log",
+        "phase": "base",
+        "logSha256": "e5cde27ea870cbf6500591ee750ac31844fa931f9b4b299107b53572e37f5038",
+        "testSeconds": 0.22
+      }
+    }
+  ],
+  "reportedTargets": 427,
+  "reportedPassedTests": 3902,
+  "reportedFailedTests": 7,
+  "reportedIgnoredTests": 15,
+  "ignoredTests": [
+    {
+      "test": "deterministic_first_delta_and_replay_measurements_six_and_twelve_workers",
+      "reason": "manual release performance gate: run with --release --ignored --nocapture"
+    },
+    {
+      "test": "v1_open_and_replay_measurements",
+      "reason": "manual release measurement; run with --release --ignored --nocapture"
+    },
+    {
+      "test": "ordinary_input_error_child",
+      "reason": "subprocess for ordinary_input_error_is_reported_by_run"
+    },
+    {
+      "test": "review_room_error_child",
+      "reason": "child for review_each_room_error_returns_its_message"
+    },
+    {
+      "test": "fixture_room_resize_finishes_within_33ms",
+      "reason": "33ms release-only resize budget; run with --release --ignored --nocapture"
+    },
+    {
+      "test": "pty_child",
+      "reason": "PTY subprocess entry point, exercised by fake_room_terminal_input_and_restoration"
+    },
+    {
+      "test": "blocked_shutdown_child",
+      "reason": "PTY child for term_during_blocked_shutdown_restores_and_exits"
+    },
+    {
+      "test": "evicted_history_navigation_samples",
+      "reason": "manual release measurement of cold layout reconstruction; run alone"
+    },
+    {
+      "test": "long_session_navigation_samples",
+      "reason": "manual release measurement; run alone with --ignored --nocapture"
+    },
+    {
+      "test": "long_session_search_samples",
+      "reason": "manual release measurement; run alone with --ignored --nocapture"
+    },
+    {
+      "test": "wrapping_paired_samples",
+      "reason": "paired release comparison of the original and optimized wrapper"
+    },
+    {
+      "test": "terminal_restoration::pty_panic_child",
+      "reason": "PTY child, driven by the terminal_restoration tests"
+    },
+    {
+      "test": "terminal_restoration::pty_room_child",
+      "reason": "PTY child, driven by the terminal_restoration tests"
+    },
+    {
+      "test": "terminal_restoration::pty_startup_child",
+      "reason": "PTY child, driven by the terminal_restoration tests"
+    },
+    {
+      "test": "terminal_restoration::pty_startup_child_without_a_runtime",
+      "reason": "PTY child, driven by the terminal_restoration tests"
+    }
+  ],
+  "log": "/tmp/squad-round3-bound-final-gate.log",
+  "logSha256": "774b0d4f656831c25338cc240f728284342a0f5e20b897408711185a38354645",
+  "candidateArtifacts": {
+    "binary": {
+      "role": "binary",
+      "version": "0.9.0-beta.1",
+      "sourceCommit": "e858e089d965dd1a3000fc82449c757dd9969cfd",
+      "sourceEvidence": "embedded build metadata",
+      "path": "/private/tmp/squad-round3-bound-candidate",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-8e2nns0r/squad",
+      "sha256": "89f676e1373712fb65f8729689da97e0cfce322a6144cabd88e589ab22bc8110"
+    },
+    "fixture": {
+      "role": "fixture",
+      "sourceCommit": "e858e089d965dd1a3000fc82449c757dd9969cfd",
+      "version": "0.9.0-beta.1",
+      "path": "/Users/shoemoney/squad-targets/e2e-data/debug/examples/mock_openrouter",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-8e2nns0r/mock_openrouter",
+      "sha256": "9b6bde31640c12912d370a69e0e1e17c8609e692ff908d87babb9384a878bd63",
+      "sourceFingerprint": "8fa533ff784a7ba7a6c73138b541432ad32ecb50708fbc5ca0d30fb755704a80"
+    },
+    "companion": {
+      "role": "companion",
+      "sourceCommit": "e858e089d965dd1a3000fc82449c757dd9969cfd",
+      "version": "0.9.0-beta.1",
+      "path": "/Users/shoemoney/squad-targets/e2e-data/debug/squad-mcp-companion",
+      "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-8e2nns0r/mcp-companion",
+      "sha256": "cedf9625218c1fc1c5c82888afc3a4dfbb334b796fa9dfff1dcc11dcee3a2568",
+      "sourceFingerprint": "8fa533ff784a7ba7a6c73138b541432ad32ecb50708fbc5ca0d30fb755704a80"
+    }
+  },
+  "failureIsolations": [
+    {
+      "package": "squad-core",
+      "target": "tournament_workflows",
+      "test": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
       "exitCode": 0,
-      "seconds": 33.26,
-      "log": "/tmp/squad-round2-isolated-hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection.log",
-      "testSeconds": 19.7,
-      "logSha256": "fc5355642fa8c184b83916773e33bf291eba5215fcee6cdd4d099c2d5a8f015a",
-      "finalGateTestStatus": "PASS"
+      "oneTestPassed": true,
+      "seconds": 58.723,
+      "sourceCommit": "e858e089d965dd1a3000fc82449c757dd9969cfd",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-core",
+        "--test",
+        "tournament_workflows",
+        "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+        "--",
+        "--exact"
+      ],
+      "log": "/tmp/squad-round3-current-tournament_workflows-peer_tied_judge_unavailable_uses_roster_and_records_rule.log",
+      "phase": "current",
+      "logSha256": "1f609aecaf66361253479451d57bc8749a1473e3b052e0e3665364114387065d",
+      "testSeconds": 3.53
     },
     {
       "package": "squad-core",
       "target": "tournament_workflows",
       "test": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
       "exitCode": 0,
-      "seconds": 6.94,
-      "log": "/tmp/squad-round2-isolated-peer_tied_judge_unavailable_uses_roster_and_records_rule.log",
-      "testSeconds": 3.86,
-      "logSha256": "001bd598a5b234b32d83bc0b006f7e846cef753dbca9c0d943c4179224831ca4",
-      "finalGateTestStatus": "PASS"
+      "oneTestPassed": true,
+      "seconds": 16.307,
+      "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-core",
+        "--test",
+        "tournament_workflows",
+        "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+        "--",
+        "--exact"
+      ],
+      "log": "/tmp/squad-round3-base-tournament_workflows-peer_tied_judge_unavailable_uses_roster_and_records_rule.log",
+      "phase": "base",
+      "logSha256": "7b85804d08ed5207ed757fa2c619d9b48a80af44dc6549c3652e15cd99ec6253",
+      "testSeconds": 3.33
     },
     {
-      "package": "squad-core",
-      "target": "tournament_workflows",
-      "test": "peer_below_quorum_is_labelled_as_judge_fallback",
+      "package": "squad-cli",
+      "target": "cli_surface",
+      "test": "every_help_output_is_snapshotted",
       "exitCode": 0,
-      "seconds": 2.78,
-      "log": "/tmp/squad-round2-isolated-peer_below_quorum_is_labelled_as_judge_fallback.log",
-      "testSeconds": 2.57,
-      "logSha256": "f8d61ee2006661ee4b6a6f80fcedb3be09382d8bfc6941aaa95bd4e4f7206b3b",
-      "finalGateTestStatus": "PASS"
+      "oneTestPassed": true,
+      "seconds": 22.377,
+      "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-cli",
+        "--test",
+        "cli_surface",
+        "every_help_output_is_snapshotted",
+        "--",
+        "--exact"
+      ],
+      "log": "/tmp/squad-round3-base-cli_surface-every_help_output_is_snapshotted.log",
+      "phase": "base",
+      "logSha256": "d6b9380efe4d6b1dd59ed525cafa4ded4ae2547983b06abdb768f74085370431",
+      "testSeconds": 3.25
     },
     {
-      "package": "squad-core",
-      "target": "tournament_workflows",
-      "test": "ballots_receive_complete_long_entries_and_end_with_strict_json_instructions",
+      "package": "squad-cli",
+      "target": "cli_surface",
+      "test": "generated_reference_is_current",
       "exitCode": 0,
-      "seconds": 2.81,
-      "log": "/tmp/squad-round2-isolated-ballots_receive_complete_long_entries_and_end_with_strict_json_instructions.log",
-      "testSeconds": 2.58,
-      "logSha256": "cae72d7f2201f83a4d6e28f19c2357c88ba9d7c782f3934c2eb53f06d602424d",
-      "finalGateTestStatus": "PASS"
+      "oneTestPassed": true,
+      "seconds": 4.103,
+      "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-cli",
+        "--test",
+        "cli_surface",
+        "generated_reference_is_current",
+        "--",
+        "--exact"
+      ],
+      "log": "/tmp/squad-round3-base-cli_surface-generated_reference_is_current.log",
+      "phase": "base",
+      "logSha256": "2e15fe888bd60a9e44247ef0d8b3ec5b87057a09e0194bce892caf1573772b38",
+      "testSeconds": 3.83
     },
     {
-      "package": "squad-core",
-      "target": "tournament_workflows",
-      "test": "peer_jury_keeps_eliminated_voters_and_delivers_private_critiques",
+      "package": "squad-cli",
+      "target": "onboarding",
+      "test": "every_command_has_descriptions_and_examples",
       "exitCode": 0,
-      "seconds": 2.2,
-      "log": "/tmp/squad-round2-isolated-peer_jury_keeps_eliminated_voters_and_delivers_private_critiques.log",
-      "testSeconds": 1.99,
-      "logSha256": "f8d517fe23da4447ff11fec32c38961eff9eb77ed1b1fd0153f4b16ec5d90688",
-      "finalGateTestStatus": "PASS"
+      "oneTestPassed": true,
+      "seconds": 2.047,
+      "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-cli",
+        "--test",
+        "onboarding",
+        "every_command_has_descriptions_and_examples",
+        "--",
+        "--exact"
+      ],
+      "log": "/tmp/squad-round3-base-onboarding-every_command_has_descriptions_and_examples.log",
+      "phase": "base",
+      "logSha256": "72aec752487e54d0a49da5aaf0f76a0faa7ca2acf5f3f004e943ee7f647971b5",
+      "testSeconds": 0.02
     },
     {
-      "package": "squad-core",
-      "target": "tournament_workflows",
-      "test": "judge_http_failure_carries_sanitized_provider_status_and_message",
+      "package": "squad-tui",
+      "target": "dead_end",
+      "test": "session_picker_empty_and_listing_failure_keep_a_way_back",
       "exitCode": 0,
-      "seconds": 2.02,
-      "log": "/tmp/squad-round2-isolated-judge_http_failure_carries_sanitized_provider_status_and_message.log",
-      "testSeconds": 1.8,
-      "logSha256": "63db31cc95b1bc44ac3447c34d1cc2a88ff59db978b2b8966348613ca48ed85a",
-      "finalGateTestStatus": "PASS"
+      "oneTestPassed": true,
+      "seconds": 51.624,
+      "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-tui",
+        "--test",
+        "dead_end",
+        "session_picker_empty_and_listing_failure_keep_a_way_back",
+        "--",
+        "--exact"
+      ],
+      "log": "/tmp/squad-round3-base-dead_end-session_picker_empty_and_listing_failure_keep_a_way_back.log",
+      "phase": "base",
+      "logSha256": "4d786c179ef329ab7ae72bfd311935dfbc7d0d650e9b4e69fd80d93ea4a02b9f",
+      "testSeconds": 0.01
+    },
+    {
+      "package": "squad-tui",
+      "target": "e2e_inventory",
+      "test": "every_interactive_source_change_requires_an_inventory_review",
+      "exitCode": 0,
+      "oneTestPassed": true,
+      "seconds": 0.647,
+      "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-tui",
+        "--test",
+        "e2e_inventory",
+        "every_interactive_source_change_requires_an_inventory_review",
+        "--",
+        "--exact"
+      ],
+      "log": "/tmp/squad-round3-base-e2e_inventory-every_interactive_source_change_requires_an_inventory_review.log",
+      "phase": "base",
+      "logSha256": "32e0364790677b4dd6f86608d65fbe93950c7de4c0898db920f7da3d509021df",
+      "testSeconds": 0.09
+    },
+    {
+      "package": "squad-tui",
+      "target": "help_coverage",
+      "test": "checked_in_audit_covers_the_runtime_help_inventory",
+      "exitCode": 0,
+      "oneTestPassed": true,
+      "seconds": 5.397,
+      "sourceCommit": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-tui",
+        "--test",
+        "help_coverage",
+        "checked_in_audit_covers_the_runtime_help_inventory",
+        "--",
+        "--exact"
+      ],
+      "log": "/tmp/squad-round3-base-help_coverage-checked_in_audit_covers_the_runtime_help_inventory.log",
+      "phase": "base",
+      "logSha256": "e5cde27ea870cbf6500591ee750ac31844fa931f9b4b299107b53572e37f5038",
+      "testSeconds": 0.22
     }
-  ],
-  "cleanup": {
-    "dedicatedTargetRemoved": true,
-    "activeOwnedExecutablesBeforeRemoval": 0,
-    "existingServicesStopped": false
-  }
+  ]
 }

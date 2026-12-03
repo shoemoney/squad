@@ -1,5 +1,3 @@
-Source-binding follow-up is in progress: the completed functional JSON below used the earlier Rust/TOML fingerprint. A whole-tracked-tree fingerprint and migration/prompt mutation proofs now replace it; fresh artifact preparation, complete suite reruns and the final workspace gate are pending. The earlier source-bound verdict is not a final green.
-
 # MCP and data release coverage
 
 | Feature / expected failure | Defect | Owner area | Round-two disposition |
@@ -28,7 +26,7 @@ Source-binding follow-up is in progress: the completed functional JSON below use
 | data-session-delete | E2E-DATA-004 | session lifecycle / feat/v1.0.0-session-rename-delete | XFAIL — feature remains on origin/feat/v1.0.0-session-rename-delete; scratch merge proof passes; waiting for origin/release-1.0.0 |
 
 
-Round-three MCP/data result: **472 feature rows: 469 PASS, 1 explained XFAIL, 2 NOT_APPLICABLE, zero FAIL, zero GAP and zero NEEDS_DEV_BUILD**. The JSON and feature table contain exactly the same IDs. All six supported former GAP rows pass; non-null unavailable-seat presence is explicitly unsupported over MCP. The delete XFAIL is pending integration of the owner branch into origin/release-1.0.0, with a passing scratch-merge proof. The installed beta result is separate: 398 PASS, 70 FAIL, 2 NEEDS_DEV_BUILD and 2 NOT_APPLICABLE. The exact workspace gate is still in progress; these MCP/data totals alone are not a final green. Artifact identities and 27 negative/isolation receipts are in the JSON.
+Round-three MCP/data result: **472 feature rows: 469 PASS, 1 explained XFAIL, 2 NOT_APPLICABLE, zero FAIL, zero GAP and zero NEEDS_DEV_BUILD**. The JSON and feature table contain exactly the same IDs. All six supported former GAP rows pass; non-null unavailable-seat presence is explicitly unsupported over MCP. The delete XFAIL is pending integration of the owner branch into origin/release-1.0.0, with a passing scratch-merge proof. The installed beta result is separate: 387 PASS, 81 FAIL, 2 NEEDS_DEV_BUILD and 2 NOT_APPLICABLE. The exact gate on base 4f8298ff5 passed formatting/Clippy and retained seven CLI/TUI/deadline failures; trunk subsequently advanced to 2475c5981, so a merged-head rerun is pending and no final green is claimed. Artifact identities and 29 negative/isolation receipts are in the JSON.
 
 Money/data defects and limitations come first:
 
