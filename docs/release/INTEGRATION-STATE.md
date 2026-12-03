@@ -276,3 +276,21 @@ Static review follow-ups were relayed to the lane owners before final gates:
   Limit readable projection to typed writer-owned references.
 These are static findings, not reproduced runtime failures; source lanes remain
 held for repairs and exact final green receipts.
+
+## Green platform boundary — 2026-12-03 22:10 UTC
+
+CI47193513601 is now **SUCCESS** on4f8298ff: Linux3898/0/17 plus doctests,
+Mac3896/0/15 plus doctests, all seven jobs green. The authorized Debian-only
+infrastructure rerun succeeded as144634631947; attempt1 and attempt2 metadata
+and logs are retained separately. No product code changed for that failure.
+The hold on the previous run is satisfied. Push the current locally gated
+factory/Cargo-PATH batch at this boundary, then hold that exact pushed head
+until its CI finishes. No duplicate dispatch. Required final source lanes,
+coverage closure and actual-final-head live acceptance remain pending.
+
+New coordinator rules: ARM64verified95e065f27 stays after1.0. Take installed-
+release verifiera0b95ed8d together with its Linux rehearsal only when the latter
+reports. Mainf87199d21 container jobs are green. A matching test_demo import
+error onsquad-ci-macos caused by the now-fixed Homebrew sqlite keg permissions
+is an identified infrastructure rerun, not grounds for changing product code.
+The numericquote P2s are with the first-run owner before its final freeze.
