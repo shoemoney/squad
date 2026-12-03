@@ -164,3 +164,60 @@ fn completed_external_confirmation_retires_only_its_stale_chain_review() {
         "an unrelated newer live preflight retains its own explicit review and default action"
     );
 }
+
+#[test]
+fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after_roster_repair() {
+    for repaired in [false, true] {
+        let mut app = app();
+        let mut preflight = paid_plan();
+        let (likely, maximum) = if repaired { (5., 12.5) } else { (0.5, 1.25) };
+        let PendingPreflight::Contest(plan) = &mut preflight else {
+            unreachable!()
+        };
+        plan.estimate.estimated_usd = likely;
+        plan.estimate.reserved_usd = maximum;
+        plan.estimate.remaining_usd = 20.;
+        plan.settings["guidedChain"]["affordable"] = true.into();
+        plan.settings["guidedChain"]["nextStageAffordable"] = true.into();
+        plan.settings["guidedChain"]["remainingUsd"] = 20.into();
+        plan.settings["guidedChain"]["reservedUsd"] = maximum.into();
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        assert!(
+            app.pending.is_none(),
+            "receiving a current quote is not approval"
+        );
+        for (width, height) in [(80, 24), (120, 36)] {
+            let mut term =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+            term.draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+                .unwrap();
+            let screen = term
+                .backend()
+                .buffer()
+                .content
+                .chunks(width as usize)
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(
+                flat.contains(&format!(
+                    "Tournament: Likely ${likely:.2}; at most ${maximum:.2}"
+                )),
+                "the first stage needs its current quote, independently of projected future-stage bounds; repaired={repaired}: {screen}"
+            );
+        }
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            matches!(app.pending, Some(Request::ContestConfirm { .. })),
+            "the numeric quote still needs explicit Enter"
+        );
+    }
+}

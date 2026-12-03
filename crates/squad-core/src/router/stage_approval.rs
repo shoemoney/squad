@@ -596,3 +596,213 @@ mod tests {
         }).unwrap();
     }
 }
+
+#[cfg(test)]
+mod patch_quote_regressions {
+    use super::*;
+    #[test]
+    fn paid_patch_quote_is_read_only_and_reprices_the_actual_repaired_author_binding() {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        let question = EventId::new();
+        let plan = EventId::new();
+        let seed = EventId::new();
+        store.commit(seed,"fixture".into(),"patch quote sources".into(),move |tx,group| {
+        let mut question_event=envelope(seed,Actor::Me,vec![Recipient::Member("alice".parse().unwrap())],EnvelopePayload::UserMessage(UserMessage {
+            input:UserMessageInput {message_id:question.to_string().parse().unwrap(),text:Text::new("Build an offline queue").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},
+            body:"Build an offline queue".into(),resolved_quotes:vec![],debate_id:None,case_id:None,contest_id:Some(ContestId::new()),
+        }));
+        question_event.base.id=question;
+        question_event.validate().expect("fixture question must preserve input/event identity and real member delivery");
+        group.push(tx,question_event)?;
+        let mut plan_event=envelope(seed,Actor::System,vec![Recipient::Me],EnvelopePayload::ContestReport(ContestReport {
+            contest_id:ContestId::new(),step_id:StepId::new(),artifact_event_ids:vec![],skipped_work_ids:vec![],
+            data:serde_json::json!({"body":"Retain the canonical bounded queue plan.","findings":[{"title":"Bound queue admission","evidence":"Admission can exceed capacity","severity":"high"}]}),
+        }));
+        plan_event.base.id=plan;
+        plan_event.validate().expect("fixture plan/finding report must be a real durable human-facing report");
+        group.push(tx,plan_event)?;
+        for (model,rate) in [("fixture/cheap",0.000001),("fixture/repaired",0.00002),("fixture/alternate",0.0000015),("fixture/repaired-alternate",0.00003),("fixture/carol",0.000001),("fixture/dave",0.000001),("fixture/eve",0.000001),("fixture/repaired-carol",0.00002),("fixture/repaired-dave",0.00002),("fixture/repaired-eve",0.00002)] {
+            let prices=serde_json::json!({"prompt":rate.to_string(),"completion":(rate*2.).to_string()});
+            tx.execute("INSERT INTO catalog VALUES (?,1000000,65536,?,'[]',?)",rusqlite::params![model,prices.to_string(),chrono::Utc::now().to_rfc3339()])?;
+        }
+        tx.execute("INSERT INTO models VALUES ('alice','member',0,'fixture/cheap','fixture/cheap',1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}',?)",[chrono::Utc::now().to_rfc3339()])?;
+        tx.execute("INSERT INTO models VALUES ('bob','member',1,'fixture/alternate','fixture/alternate',1000000,'{\"prompt\":\"0.0000015\",\"completion\":\"0.000003\"}',?)",[chrono::Utc::now().to_rfc3339()])?;
+        for (nick,order) in [("carol",2),("dave",3),("eve",4)] {
+            let slug=format!("fixture/{nick}");
+            tx.execute("INSERT INTO models VALUES (?,'member',?,?,?,1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}',?)",rusqlite::params![nick,order,slug,slug,chrono::Utc::now().to_rfc3339()])?;
+        }
+        Ok(group.accepted(seed))
+    }).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let options = squad_protocol::config::LoadOptions {
+            env_file: None,
+            data_dir: Some(dir.path().into()),
+            working_dir: dir.path().into(),
+            config_dir: Some(dir.path().join("config")),
+            default_data_dir: dir.path().into(),
+        };
+        let config = SquadConfig::load_with_env(
+            &options,
+            &BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                ("SQUAD_MODEL_ALICE".into(), "fixture/cheap".into()),
+                ("SQUAD_JUDGE_MODEL".into(), "fixture/cheap".into()),
+                ("SQUAD_MODEL_BOB".into(), "fixture/alternate".into()),
+                ("SQUAD_MODEL_CAROL".into(), "fixture/carol".into()),
+                ("SQUAD_MODEL_DAVE".into(), "fixture/dave".into()),
+                ("SQUAD_MODEL_EVE".into(), "fixture/eve".into()),
+            ]),
+        )
+        .unwrap();
+        let roster = vec![
+            "alice".parse::<MemberNick>().unwrap(),
+            "bob".parse::<MemberNick>().unwrap(),
+            "carol".parse::<MemberNick>().unwrap(),
+            "dave".parse::<MemberNick>().unwrap(),
+            "eve".parse::<MemberNick>().unwrap(),
+        ];
+        let source = SavedFollowup {
+            mode: FollowupMode::Patch,
+            question,
+            plan: Some(plan),
+            final_entries: vec![],
+            findings: vec![plan],
+            participants: vec![roster[0].clone()],
+            leader: Some(roster[0].clone()),
+            summary: false,
+            prd_staged: false,
+            prd_free_roster: false,
+        };
+        let snapshot = |store: &squad_store::Store| {
+            store
+                .call(|db| {
+                    Ok((
+                        db.query_row("SELECT COUNT(*) FROM events", [], |row| {
+                            row.get::<_, i64>(0)
+                        })?,
+                        db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get::<_, i64>(0))?,
+                        db.query_row(
+                            "SELECT COALESCE(SUM(spent_micros+reserved_micros),0) FROM spend_daily",
+                            [],
+                            |row| row.get::<_, i64>(0),
+                        )?,
+                    ))
+                })
+                .unwrap()
+        };
+        let before = snapshot(&store);
+        let mut estimates = vec![];
+        for (phase, repaired) in [
+            ("uniform", false),
+            ("nonuniform", false),
+            ("repaired", true),
+        ] {
+            let slug = if repaired {
+                "fixture/repaired"
+            } else {
+                "fixture/cheap"
+            };
+            store.call(move |db| {db.execute("UPDATE models SET requested_slug=?,resolved_slug=?,pricing_json=(SELECT pricing_json FROM catalog WHERE slug=?) WHERE nick='alice'",rusqlite::params![slug,slug,slug])?;Ok(())}).unwrap();
+            let bindings = BTreeMap::from([(
+                "alice".into(),
+                ExecutorBinding {
+                    model: Text::new(slug).unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            )]);
+            let alternate = if repaired {
+                "fixture/repaired-alternate"
+            } else {
+                "fixture/alternate"
+            };
+            let alternate_rate = if repaired {
+                0.00003
+            } else if phase == "uniform" {
+                0.000001
+            } else {
+                0.0000015
+            };
+            store.call(move |db| {
+            db.execute("UPDATE catalog SET pricing_json=? WHERE slug=?",rusqlite::params![serde_json::json!({"prompt":alternate_rate.to_string(),"completion":(alternate_rate*2.).to_string()}).to_string(),alternate])?;
+            db.execute("UPDATE models SET requested_slug=?,resolved_slug=?,pricing_json=(SELECT pricing_json FROM catalog WHERE slug=?) WHERE nick='bob'",rusqlite::params![alternate,alternate,alternate])?;Ok(())
+        }).unwrap();
+            let mut bindings = bindings;
+            bindings.insert(
+                "bob".into(),
+                ExecutorBinding {
+                    model: Text::new(alternate).unwrap(),
+                    effort: ReasoningEffort::Low,
+                },
+            );
+            for nick in ["carol", "dave", "eve"] {
+                let slug = format!("fixture/{}{nick}", if repaired { "repaired-" } else { "" });
+                let saved_slug = slug.clone();
+                store.call(move |db| {db.execute("UPDATE models SET requested_slug=?,resolved_slug=?,pricing_json=(SELECT pricing_json FROM catalog WHERE slug=?) WHERE nick=?",rusqlite::params![saved_slug,saved_slug,saved_slug,nick])?;Ok(())}).unwrap();
+                bindings.insert(
+                    nick.into(),
+                    ExecutorBinding {
+                        model: Text::new(slug).unwrap(),
+                        effort: ReasoningEffort::Low,
+                    },
+                );
+            }
+            let mut router =
+                Router::new(store.clone(), roster.clone(), bindings, 100_000_000).unwrap();
+            router.engine_config = Some(config.clone());
+            let quoted = router
+                .process(
+                    Request::FollowupQuote {
+                        request_id: EventId::new(),
+                        source: source.clone(),
+                    },
+                    None,
+                )
+                .expect("paid Patch must have a numeric authoritative quote before dispatch");
+            assert!(
+                quoted.events.is_empty(),
+                "a quote cannot create events or queued provider work"
+            );
+            let RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) =
+                quoted.result
+            else {
+                panic!("Patch quote missing: {:?}", quoted.result);
+            };
+            assert!(estimate.estimated_usd > 0. && estimate.reserved_usd >= estimate.estimated_usd);
+
+            let alternate_output_floor =
+                f64::from(constants::REPLY_VISIBLE_TOKENS) * alternate_rate * 2.;
+            assert!(
+                estimate.reserved_usd >= alternate_output_floor,
+                "the all-attempt maximum must cover an eligible differently priced alternate's output allowance; primary likely cost alone is insufficient"
+            );
+            assert!(
+                estimate.model_calls >= 5 * u32::from(constants::attempt_limit(&WorkKind::Reply)),
+                "the quote must expose the complete bounded five-author automatic attempt allowance"
+            );
+            if phase == "uniform" {
+                let all_authors_output_floor = 5.
+                    * f64::from(constants::attempt_limit(&WorkKind::Reply))
+                    * f64::from(constants::REPLY_VISIBLE_TOKENS)
+                    * 0.000002;
+                assert!(
+                    estimate.reserved_usd >= all_authors_output_floor,
+                    "a stage maximum must cover all five possible authors, not just one author's per-work retry allowance"
+                );
+            }
+            estimates.push(estimate);
+            assert_eq!(
+                snapshot(&store),
+                before,
+                "quoting may not queue provider work, persist speculative events, spend or reserve money"
+            );
+        }
+        assert!(
+            estimates[2].estimated_usd > estimates[1].estimated_usd * 8.,
+            "likely cost must follow the actually repaired expensive author"
+        );
+        assert!(
+            estimates[2].reserved_usd > estimates[1].reserved_usd * 8.,
+            "maximum must follow the actually repaired expensive author"
+        );
+    }
+}

@@ -619,6 +619,29 @@ impl Router {
             return Ok(outcome);
         }
         if let Request::FollowupQuote { request_id, source } = &request {
+            if source.mode == FollowupMode::Patch {
+                let id = *request_id;
+                let source = source.clone();
+                let roster = self.roster.clone();
+                let bindings = self.bindings.clone();
+                let config = self.engine_config.clone().ok_or(StoreError::Unavailable)?;
+                let max = self.daily_max;
+                let estimate = self.store.call(move |db| {
+                    let tx = db.transaction()?;
+                    let estimate =
+                        followups::patch_quote(&tx, id, source, &roster, &bindings, &config, max)?;
+                    tx.rollback()?;
+                    Ok(estimate)
+                })?;
+                return Ok(CommitOutcome {
+                    result: RequestResult::Internal(InternalResult::FollowupQuote {
+                        estimate,
+                        approval: None,
+                    }),
+                    events: vec![],
+                    duplicate: false,
+                });
+            }
             let request_id = *request_id;
             let source = source.clone();
             let roster = self.roster.clone();

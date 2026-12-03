@@ -250,6 +250,15 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             review.forecast.remaining_usd
         ),
     })];
+    if let PendingPreflight::Contest(plan) = &review.plan {
+        lines.insert(
+            0,
+            Line::raw(format!(
+                "Tournament: Likely ${:.2}; at most ${:.2}",
+                plan.estimate.estimated_usd, plan.estimate.reserved_usd
+            )),
+        );
+    }
     if !review.forecast.affordable {
         lines.push(Line::styled(
             if review.forecast.reserved_usd.is_none() {

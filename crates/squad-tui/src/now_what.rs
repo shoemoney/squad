@@ -2248,7 +2248,12 @@ impl App {
             self.now_what.confirmation = Some(action);
             if (matches!(
                 action,
-                Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge | Action::Grill
+                Action::BlowUp
+                    | Action::Patch
+                    | Action::Nancy
+                    | Action::Prd
+                    | Action::Forge
+                    | Action::Grill
             ) || prd_action
                 || shorter_attack
                 || action == Action::Rematch
