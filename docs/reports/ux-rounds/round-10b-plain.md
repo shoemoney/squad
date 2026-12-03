@@ -10,7 +10,7 @@ Literal reply content is preserved: a user can request JSON, UUIDs or uppercase 
 
 The regression matrix runs every headless subcommand, all 19 modes, and the guided plan chain against a loopback provider with a cleared environment, private home/data directory and `/dev/null` env file. It checks human streams for serialized objects, protocol UUIDs and typed error/status codes, then parses all JSON stdout records. Additional real 80×24 PTY checks cover normal, explicit plain, TERM=dumb and NO_COLOR sends with stderr separated. MCP retains its independent JSON-RPC wire contract; its help is covered by the CLI matrix and its wire behavior by the existing MCP tests.
 
-No saved-document writer in squad-core or drawing code in squad-tui was edited. No real provider was called and no service was stopped.
+The F9 changes do not edit saved-document writers in squad-core or drawing code in squad-tui. No real provider was called and no host service was stopped.
 
 The before captures are copied into [plain.before.txt](round-10b-plain-evidence/plain.before.txt) and [dumb.before.txt](round-10b-plain-evidence/dumb.before.txt). Fresh after streams and the literal guidance examples follow below. Native verification ran on reek, Darwin arm64, macOS 27.2.1; PTYs were 80×24.
 
@@ -155,3 +155,22 @@ Stderr:
 ```text
 (empty)
 ```
+
+## Final verification
+
+Verified on reek, Darwin arm64, macOS 27.2.1. The final source commit is `97366c44d155ee6ff4afa1b309695f1683516780`, after merging `origin/integration/v0.9.0-rc1` at `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`. Immediately before the gate, fetch and merge reported up to date. `origin/feat/v1.0.0-cli-surface` was not an ancestor of integration (`git merge-base --is-ancestor` exited 1); its future help surface is not part of this tested integration base.
+
+The required gate exited 0:
+
+```sh
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+```
+
+- Formatting: passed.
+- Clippy for the workspace and all targets with warnings denied: passed.
+- Workspace tests: 3,775 passed, zero failed. The 14 pre-existing ignored manual measurements and subprocess entry points retain their existing configuration; this change ignores no tests.
+- Focused CLI verification: 93 library tests, 56 scripting/accessibility cases and nine output tests passed. The scripting cases exercise every headless command and all 19 modes, including actual Tune prompt content, successful catalog proof receipts, populated exports/sessions/models, and eight native 80×24 PTY send variants (four presentation policies, human and JSON).
+- Release coverage preserves exact saved-file content through JSON exports for every contest scope, alongside identifier-free human presentation. Session identifiers remain resolvable through JSON; dates, titles and message counts remain visible to humans.
+- Only the human shared-output snapshot changed. Its diff was read before regeneration; JSON assertions and snapshots retain the complete protocol data and semantic scores/tallies.
+
+Builds used one Cargo build at a time, eight build jobs and four test threads in the dedicated `~/squad-targets/r10b-plain` directory. The gate log is retained locally at `/tmp/r10b-gate-97366.log`. The dedicated build target was removed after verification.
