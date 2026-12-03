@@ -23,7 +23,7 @@ pub const PARTIAL_LABEL: &str = "PARTIAL — stopped before completion";
 /// First line of an `/export` file: which artifact this is and how to get the other.
 pub fn export_note() -> String {
     format!(
-        "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, run /save.\n"
+        "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, open Squad’s terminal UI and choose Save (/save).\n"
     )
 }
 /// Run facts the exporter cannot see; the caller reads them from its session.
@@ -138,27 +138,10 @@ impl Doc {
     }
 }
 
-// Callers obtain i from this slice; a byte slice cannot exceed isize::MAX, so
-// adding 36 fits usize. The length guard covers every fixed-width probe.
-fn is_uuid_at(b: &[u8], i: usize) -> bool {
-    if i + 36 > b.len() {
-        return false;
-    }
-    (0..36).all(|k| match k {
-        8 | 13 | 18 | 23 => b[i + k] == b'-',
-        _ => b[i + k].is_ascii_hexdigit(),
-    }) && (i == 0 || !b[i - 1].is_ascii_alphanumeric())
-        && b.get(i + 36).is_none_or(|c| !c.is_ascii_alphanumeric())
-}
 /// Keep identities intact until the final presentation pass can name references.
 fn retain_identities(text: &str) -> String {
     text.to_owned()
 }
-fn has_uuid(text: &str) -> bool {
-    let b = text.as_bytes();
-    (0..b.len()).any(|i| is_uuid_at(b, i))
-}
-
 fn humanize(key: &str) -> String {
     let mut out = String::new();
     for (i, c) in key.chars().enumerate() {
@@ -379,8 +362,7 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     let mut claims: Vec<(String, String)> = Vec::new();
     for s in &doc.secs[..map_at] {
         if let Some((id, text)) = s.title.split_once(" · ")
-            && has_uuid(id)
-            && id.len() == 36
+            && s.body.trim_start().starts_with("Origins:")
         {
             claims.push((id.to_owned(), text.to_owned()));
         }
@@ -409,7 +391,7 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     }
     let mut body = format!("{status}\n\n{body}");
     for (id, text) in &claims {
-        body = body.replace(id, &format!("“{text}”"));
+        body = super::readable::replace_word(&body, id, &format!("“{text}”"));
     }
     let count = |name: &str| {
         doc.secs[map_at..]
@@ -417,13 +399,26 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
             .find(|s| s.title == name)
             .map_or(0, |s| bullets(&s.body))
     };
+    let claim_id = |line: &str| -> Option<String> {
+        let entry = line.strip_prefix("- ")?;
+        claims
+            .iter()
+            .find(|(id, text)| {
+                entry.starts_with(&format!("{id}:")) || entry.starts_with(&format!("“{text}”:"))
+            })
+            .map(|(id, _)| id.clone())
+            .or_else(|| entry.split_once(':').map(|(id, _)| id.to_owned()))
+    };
     let top = doc.secs[map_at..]
         .iter()
         .find(|s| s.title == "Consensus")
         .and_then(|s| s.body.lines().find(|l| l.starts_with("- ")))
         .and_then(|l| {
-            let id = l.trim_start_matches("- ").split(':').next()?;
-            claims.iter().find(|(c, _)| c == id).map(|(_, t)| t.clone())
+            let id = claim_id(l)?;
+            claims
+                .iter()
+                .find(|(c, _)| c == &id)
+                .map(|(_, t)| t.clone())
         });
     let participation = if meta.members.is_empty() {
         format!(
@@ -445,15 +440,42 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     } else {
         status.replace("COMPLETE · ", "Complete: ")
     };
-    let mut summary = format!(
-        "{participation}. {}. Claim map: {} consensus · {} contested · {} · {}.",
-        status.trim_end_matches('.'),
+    let band_ids = [
+        "Consensus",
+        "Contested",
+        "Lone insights",
+        "Lone dissents",
+        "Rejected outliers · likely errors, verify",
+    ]
+    .into_iter()
+    .flat_map(|name| {
+        doc.find(name)
+            .into_iter()
+            .flat_map(|section| section.body.lines())
+            .filter_map(claim_id)
+    })
+    .collect::<Vec<_>>();
+    let unique = band_ids
+        .iter()
+        .collect::<std::collections::BTreeSet<_>>()
+        .len();
+    let memberships = format!(
+        "Band memberships overlap: {} consensus · {} contested · {} · {}.",
         count("Consensus"),
         count("Contested"),
         plural(count("Lone insights"), "lone insight", "lone insights"),
-        plural(count("Lone dissents"), "lone dissent", "lone dissents"),
+        plural(count("Lone dissents"), "lone dissent", "lone dissents")
     );
-    if let Some(top) = top {
+    body.insert_str(0, &format!("{memberships}\n\n"));
+    let mut summary = format!(
+        "{participation}. {}. {} unique claims: {} classified, {} unresolved; {} repeated band memberships.",
+        status.trim_end_matches('.'),
+        claims.len(),
+        unique,
+        claims.len().saturating_sub(unique),
+        band_ids.len().saturating_sub(unique),
+    );
+    if let Some(top) = top.filter(|text| text.chars().count() <= 80) {
         let punctuation = if top.trim_end().ends_with(['.', '!', '?', '。', '！', '？']) {
             ""
         } else {
@@ -461,9 +483,9 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         };
         let _ = write!(summary, " Strongest consensus: “{top}”{punctuation}");
     }
-    let mut appendix = String::from("### Claims and their IDs\n\n");
-    for (id, text) in &claims {
-        let _ = writeln!(appendix, "- `{id}` — {text}");
+    let mut appendix = String::from("### Accepted claims\n\n");
+    for (_, text) in &claims {
+        let _ = writeln!(appendix, "- {text}");
     }
     appendix.push('\n');
     for s in doc.prefixed("Source @") {
@@ -555,10 +577,12 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     let _ = write!(
         summary,
         "; {} assessed.",
-        plural(assessed, "contribution", "contributions")
+        plural(assessed, "criterion score", "criterion scores")
     );
-    if !decision.is_empty() {
+    if !decision.is_empty() && decision.chars().count() <= 160 {
         let _ = write!(summary, " Reason: {}.", decision.trim_end_matches('.'));
+    } else if !decision.is_empty() {
+        summary.push_str(" Full decision and score reasons below.");
     }
     let mut appendix = String::new();
     if let Some(t) = doc.find("Topic") {
@@ -832,7 +856,11 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
 }
 
 fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
-    let ruling = doc.secs.iter().find(|s| s.title == "Ruling")?;
+    let ruling = doc
+        .secs
+        .iter()
+        .rev()
+        .find(|s| s.title == "Coverage ledger")?;
     let mut groups: Vec<(String, usize)> = Vec::new();
     let mut lines = ruling.body.lines().peekable();
     let mut extra = String::new();
@@ -843,7 +871,16 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         if item.starts_with("Residual risk:") {
             continue;
         }
-        let kind = item.split_once(" · ").map_or(item, |(_, k)| k).to_owned();
+        let Some((_, kind)) = item.split_once(" · ") else {
+            continue;
+        };
+        if !["gap:", "covered:", "inapplicable:", "risk:", "open:"]
+            .iter()
+            .any(|status| kind.starts_with(status))
+        {
+            continue;
+        }
+        let kind = kind.to_owned();
         let fix = lines
             .peek()
             .and_then(|l| l.trim().strip_prefix("Proposed fix: "))
@@ -868,7 +905,7 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .filter(|(kind, _)| kind.starts_with("gap:"))
         .map(|g| g.1)
         .sum();
-    let mut body = String::from("### Ruling\n\n| Finding | Count |\n|---|---:|\n");
+    let mut body = String::from("### Final coverage findings\n\n| Finding | Count |\n|---|---:|\n");
     for (k, n) in &groups {
         let _ = writeln!(body, "| {} | {n} |", k.replace('|', "\\|"));
     }
@@ -1183,7 +1220,8 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
     let (plan, dispositions) = source
         .split_once("REVISED PLAN\n\n")
         .map(|(_, tail)| {
-            tail.split_once("\n\nWhat the revision fixed\n")
+            tail.split_once("\n\nWhat the author proposes to address\n")
+                .or_else(|| tail.split_once("\n\nWhat the revision fixed\n"))
                 .unwrap_or((tail, ""))
         })
         .unwrap_or(("No revised plan recorded.", ""));
@@ -1197,9 +1235,7 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
         for line in section.body.lines().take_while(|l| *l != "REVISED PLAN") {
             if let Some((member, rest)) = line.strip_prefix("- @").and_then(|l| l.split_once(',')) {
                 members.insert(member);
-                if evidence.is_none() {
-                    evidence = rest.split_once(": ").map(|(_, text)| text);
-                }
+                evidence = rest.split_once(": ").map(|(_, text)| text);
             }
         }
         let prefix = format!("- {} · ", fields[1]);
@@ -1234,8 +1270,20 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
                 },
                 |detail| format!("**{}:** {detail}", fields[2]),
             );
-        let line = format!("- {caption}{who} {handling}\n");
-        if fields[4].to_lowercase().contains("fixed") {
+        let stage = section
+            .body
+            .lines()
+            .filter_map(|line| line.strip_prefix("- @"))
+            .filter_map(|line| line.split_once(',').map(|(_, rest)| rest))
+            .filter_map(|rest| rest.split_once(':').map(|(label, _)| label.trim()))
+            .next_back()
+            .unwrap_or("stage not recorded");
+        let line = format!(
+            "- {caption}{who} Author proposes to address: {handling} Latest evidence: {stage}.\n"
+        );
+        if fields[4].to_lowercase().contains("fixed")
+            || fields[4].contains("author proposes to address")
+        {
             addressed.push_str(&line);
         } else {
             open.push_str(&line);
@@ -1248,7 +1296,7 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
         open.push_str("- None recorded.\n");
     }
     let body = format!(
-        "### Revised plan\n\n{}\n\n### Risks addressed\n\n{addressed}\n### Risks still open\n\n{open}",
+        "### Revised plan\n\n{}\n\n### Risks the author proposes to address\n\n{addressed}\n### Risks still open\n\n{open}",
         clean(plan)
     );
     let appendix = doc
@@ -1280,18 +1328,27 @@ fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         body.push_str("\n\n");
         body.push_str(&sec_md(s, 0));
     }
+    let mut statuses = std::collections::BTreeMap::<String, usize>::new();
+    for section in &doc.secs[..stop] {
+        if section.title.contains(" · score ") || section.title.contains(" · risk score ") {
+            let status = section
+                .body
+                .lines()
+                .find_map(|line| line.strip_prefix("Rebuttal: "))
+                .and_then(|line| line.split('.').next())
+                .unwrap_or("unruled")
+                .trim();
+            *statuses.entry(status.to_owned()).or_default() += 1;
+        }
+    }
+    let breakdown = statuses
+        .into_iter()
+        .map(|(status, n)| format!("{n} {status}"))
+        .collect::<Vec<_>>()
+        .join(" · ");
     let summary = format!(
-        "{} {}{}.",
-        plural(n, "vector", "vectors"),
-        if at.contains("Unruled: treat as surviving.") {
-            if n == 1 {
-                "remains unruled and is retained for review"
-            } else {
-                "remain unruled and are retained for review"
-            }
-        } else {
-            "survived the attack"
-        },
+        "{} retained consolidated findings: {breakdown}{}.",
+        n,
         top.map_or(String::new(), |t| format!("; the worst is {t}"))
     );
     let mut appendix = String::new();
@@ -1455,6 +1512,11 @@ fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .find("Report")
         .and_then(|s| first_prose(&s.body))
         .unwrap_or_default();
+    let report = if report.chars().count() <= 160 {
+        report
+    } else {
+        "Read the current evidence and next test below.".into()
+    };
     let mut appendix = String::new();
     for s in doc
         .secs
@@ -1874,7 +1936,7 @@ fn participation_summary(summary: String, failures: &[String]) -> (String, Strin
     // member's explanation remains directly below it, without clipping.
     (
         format!(
-            "{summary} {} did not contribute; see participation details.",
+            "{summary} {} had excluded replies; see participation details.",
             failures
                 .iter()
                 .filter_map(|failure| failure.split_whitespace().next())
@@ -2458,7 +2520,7 @@ mod regression_tests {
             assert!(
                 summary
                     .replace('\n', " ")
-                    .contains("foxtrot did not contribute"),
+                    .contains("foxtrot had excluded replies"),
                 "{document}"
             );
             let participation = document

@@ -85,7 +85,7 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
         let _ = writeln!(
             out,
             "\n## Report\n\n{}\n\nNext test: {}",
-            n.summary,
+            narrative(n.summary.as_str()),
             n.next_test.as_deref().unwrap_or("None proposed")
         );
         if r.patch_allowed {
@@ -98,7 +98,7 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
             let _ = writeln!(out, "\n{NO_PATCH}");
         }
         for risk in &n.risks {
-            let _ = writeln!(out, "- Risk: {risk}");
+            let _ = writeln!(out, "- Risk: {}", narrative(risk.as_str()));
         }
     } else if !r.patch_allowed {
         let _ = writeln!(out, "\n{NO_PATCH}");
@@ -228,4 +228,13 @@ pub fn render(
     } else {
         Err(super::ExportError::ContestNotFound)
     }
+}
+
+/// These are known report fields echoed by the model, not arbitrary user tokens.
+fn narrative(text: &str) -> String {
+    let text = regex::Regex::new(r"failedPrediction\s*[:=]?\s*null")
+        .expect("constant nullable field")
+        .replace_all(text, "no failed prediction recorded");
+    text.replace("consistentResults", "consistent results ")
+        .replace("failedPrediction", "failed prediction ")
 }

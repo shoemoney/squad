@@ -193,6 +193,10 @@ pub struct ForecastMemberResult {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ForecastReport {
     pub contest_id: ContestId,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub supplied_constraints: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub constraint_warnings: Vec<String>,
     pub frame: ForecastFrame,
     pub first_aggregate: ForecastAggregate,
     pub final_aggregate: ForecastAggregate,

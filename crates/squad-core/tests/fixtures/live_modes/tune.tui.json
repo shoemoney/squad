@@ -1,0 +1,31 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "tune.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "diff": "--- original\n+++ winner\n@@ -1,1 +1,1 @@\n-Summarize the following input: {{input}}\n\\ No newline at end of file\n+Summarize the input below in exactly two sentences. Preserve every number, count, qualification, and caution exactly as stated. Do not add facts, figures, or details not present in the input. Output only the two-sentence summary. {{input}}\n\\ No newline at end of file\n",
+        "prompt": "Summarize the input below in exactly two sentences. Preserve every number, count, qualification, and caution exactly as stated. Do not add facts, figures, or details not present in the input. Output only the two-sentence summary. {{input}}",
+        "reason": "tuned",
+        "resultLine": "Tuned: 0.47 to 1.00 on held-out cases.",
+        "winner": "7e3bf9c6-ec62-45b6-b93f-7743b41950ba"
+      },
+      "contestId": "01a23c3a-c403-74b5-881f-ac17dc7d787b",
+      "data": {
+        "diff": "--- original\n+++ winner\n@@ -1,1 +1,1 @@\n-Summarize the following input: {{input}}\n\\ No newline at end of file\n+Summarize the input below in exactly two sentences. Preserve every number, count, qualification, and caution exactly as stated. Do not add facts, figures, or details not present in the input. Output only the two-sentence summary. {{input}}\n\\ No newline at end of file\n",
+        "prompt": "Summarize the input below in exactly two sentences. Preserve every number, count, qualification, and caution exactly as stated. Do not add facts, figures, or details not present in the input. Output only the two-sentence summary. {{input}}",
+        "reason": "tuned",
+        "resultLine": "Tuned: 0.47 to 1.00 on held-out cases.",
+        "winner": "7e3bf9c6-ec62-45b6-b93f-7743b41950ba"
+      },
+      "kind": "tune",
+      "round": 1,
+      "sourceRefs": [],
+      "stepId": "01a23c3f-c841-76ff-ad81-670aa1e0ff05"
+    }
+  }
+]

@@ -217,8 +217,10 @@ pub fn prepare(
             .collect(),
     };
     if participants.len() < 4 {
-        return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,
-            "Negotiate needs four participating models; the judge is separate. Choose at least four in /models, then retry your brief."));
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_COMMAND,
+            "Negotiate needs four participating models; the judge is separate. Choose at least four in /models, then retry your brief.",
+        ));
     }
     let templates = names
         .map(|n| super::bounds::template(&pack, n))

@@ -397,6 +397,9 @@ pub(super) fn document(markdown: &str) -> String {
     let (body, mut quoted) = literal_source(&body);
     quoted.extend(original_answers);
     let (body, literals) = mask_literals(&body);
+    let body = Regex::new(r"(?i)(?:<br\s*/?>|&lt;br\s*/?&gt;)")
+        .expect("constant break pattern")
+        .replace_all(&body, " · ");
     let body = HTML.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].replace('<', "&lt;").replace('>', "&gt;")
     });
@@ -447,7 +450,17 @@ pub(super) fn document(markdown: &str) -> String {
     let body = CODE.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].to_lowercase().replace('_', " ")
     });
+    // Only defined entity addresses are eligible. Shape alone does not make
+    // user tokens such as S3 (an object store) a source reference.
+    let defined = Regex::new(r"(?m)^(?:#{1,6} |-[ ]+)([HCOSIRGDocP][0-9]+)(?:[: ·])")
+        .expect("constant bound reference pattern")
+        .captures_iter(&body)
+        .map(|caps| caps[1].to_owned())
+        .collect::<BTreeSet<_>>();
     let body = SHORT_ID.replace_all(&body, |caps: &regex::Captures<'_>| {
+        if !defined.contains(&caps[0]) {
+            return caps[0].to_owned();
+        }
         let kind = match &caps[1] {
             "H" => "Hypothesis",
             "C" => "Claim",
@@ -464,6 +477,11 @@ pub(super) fn document(markdown: &str) -> String {
         };
         format!("{kind} {}", &caps[2])
     });
+    // Program identifiers in generated advice remain copyable code rather than
+    // looking like leaked wire-field prose. Their bytes are never renamed.
+    let body = Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
+        .expect("constant identifier pattern")
+        .replace_all(&body, "`$0`");
     let body = restore_literals(&body, &literals);
     let mut output = narrow_tables(&body);
     if !details.is_empty() || !references.is_empty() || !quoted.is_empty() {

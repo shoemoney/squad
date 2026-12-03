@@ -15,7 +15,11 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             },
             reason.title,
             reason.member_count,
-            human::label(&reason.status),
+            if reason.status == ReasonStatus::FixedByRevision {
+                "author proposes to address".into()
+            } else {
+                human::label(&reason.status)
+            },
             reason.already_raised
         );
         for o in &reason.occurrences {
@@ -38,7 +42,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
     }
     out.push_str("\nREVISED PLAN\n\n");
     out.push_str(r.revision.plan.as_str());
-    out.push_str("\n\nWhat the revision fixed\n");
+    out.push_str("\n\nWhat the author proposes to address\n");
     for d in &r.revision.dispositions {
         let _ = writeln!(
             out,
@@ -59,7 +63,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
         );
     }
     for line in r.labelled_replies.iter().chain(&r.forfeits) {
-        let shown = if !expanded && line.contains("did not supply only failure reasons:") {
+        let shown = if line.contains("did not supply only failure reasons:") {
             let member = line
                 .trim_start_matches('@')
                 .split(',')

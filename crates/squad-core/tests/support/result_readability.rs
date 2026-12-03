@@ -7,7 +7,7 @@ pub fn violations(markdown: &str) -> Vec<String> {
         Regex::new(r"(?i)\b(?:[0-9a-f]{8,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\b")
             .unwrap();
     let code = Regex::new(r"\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b").unwrap();
-    let html = Regex::new(r"<!--|</?[A-Za-z][^>]*>").unwrap();
+
     let (body, details) = markdown
         .split_once("\n## Run details\n")
         .unwrap_or((markdown, ""));
@@ -48,7 +48,12 @@ pub fn violations(markdown: &str) -> Vec<String> {
     if Regex::new(r"(?i)\bcase 0\b").unwrap().is_match(&prose) {
         errors.push("zero-based case label in body".into());
     }
-    if html.is_match(markdown) {
+    if pulldown_cmark::Parser::new(markdown).any(|event| {
+        matches!(
+            event,
+            pulldown_cmark::Event::Html(_) | pulldown_cmark::Event::InlineHtml(_)
+        )
+    }) {
         errors.push("raw HTML".into());
     }
     if markdown.matches("\n## Run details\n").count() != 1 {
@@ -67,6 +72,112 @@ pub fn violations(markdown: &str) -> Vec<String> {
         }
         if !fenced && line.trim_start().starts_with('|') && UnicodeWidthStr::width(line) > 76 {
             errors.push(format!("wide table: {line}"));
+        }
+    }
+    errors
+}
+
+/// Counts must agree with the accepted items retained in the readable body.
+/// This supplements shape checks with semantic checks for counted writer sections.
+pub fn headline_violations(markdown: &str) -> Vec<String> {
+    let mut errors = Vec::new();
+    let summary = markdown
+        .split("\n\n")
+        .nth(1)
+        .unwrap_or("")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let body = markdown
+        .split_once("## Full result\n")
+        .map_or("", |(_, body)| body)
+        .split("## Supporting evidence")
+        .next()
+        .unwrap_or("");
+    let number = |pattern: &str| {
+        Regex::new(pattern)
+            .unwrap()
+            .captures(&summary)
+            .and_then(|c| c[1].parse::<usize>().ok())
+    };
+    if let Some(expected) = number(r"(\d+) criterion scores? assessed") {
+        let actual = body
+            .lines()
+            .filter(|line| {
+                line.contains("/10") && (line.starts_with("| ") || line.starts_with("- **Score:**"))
+            })
+            .count();
+        if expected != actual {
+            errors.push(format!(
+                "criterion score headline {expected} != {actual} rows"
+            ));
+        }
+    }
+    if let Some(expected) = number(r"(\d+) unique claims") {
+        let accepted = markdown
+            .split("### Accepted claims\n")
+            .nth(1)
+            .unwrap_or("")
+            .split("\n### ")
+            .next()
+            .unwrap_or("");
+        let actual = accepted
+            .lines()
+            .filter(|line| line.starts_with("- "))
+            .count();
+        if expected != actual {
+            errors.push(format!(
+                "claim headline {expected} != {actual} accepted claims"
+            ));
+        }
+    }
+    if let Some(expected) = number(r"(\d+) retained consolidated findings") {
+        let statuses = Regex::new(r"(?m)^Rebuttal: ([^.]+)\.").unwrap();
+        let actual = statuses.captures_iter(body).count();
+        if expected != actual {
+            errors.push(format!("finding headline {expected} != {actual} findings"));
+        }
+        for status in ["survived", "weakened", "unruled"] {
+            if let Some(expected) = number(&format!(r"(\d+) {status}\b")) {
+                let actual = statuses
+                    .captures_iter(body)
+                    .filter(|c| &c[1] == status)
+                    .count();
+                if expected != actual {
+                    errors.push(format!("{status} headline {expected} != {actual} findings"));
+                }
+            }
+        }
+    }
+    if let Some(expected) = number(r"(\d+) gaps? found on the coverage grid") {
+        let mut actual = 0;
+        let mut gap = false;
+        for line in body.lines() {
+            if let Some(kind) = line.strip_prefix("- **Finding:** ") {
+                gap = kind.starts_with("gap:");
+            }
+            if gap
+                && let Some(n) = line
+                    .strip_prefix("- **Count:** ")
+                    .and_then(|n| n.parse::<usize>().ok())
+            {
+                actual += n;
+            }
+            if line.starts_with("| gap:")
+                && let Some(n) = line
+                    .trim_end_matches('|')
+                    .trim_end()
+                    .rsplit('|')
+                    .next()
+                    .and_then(|n| n.trim().parse::<usize>().ok())
+            {
+                actual += n;
+            }
+        }
+        if expected != actual {
+            errors.push(format!(
+                "gap headline {expected} != {actual} final findings"
+            ));
         }
     }
     errors

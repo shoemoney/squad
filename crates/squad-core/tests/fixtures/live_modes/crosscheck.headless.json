@@ -1,0 +1,1031 @@
+[
+  {
+    "kind": "crosscheck.state",
+    "payload": {
+      "contestId": "01a23c2c-781b-725f-be76-9afcbffe1135",
+      "gridVersion": 1,
+      "planId": "01a23c2c-781b-725f-be76-9afdb43a0ff7",
+      "planVersion": 1,
+      "stateVersion": 15,
+      "status": "COMPLETE",
+      "stepId": null,
+      "terminalReason": null
+    }
+  },
+  {
+    "kind": "crosscheck.ruling",
+    "payload": {
+      "contestId": "01a23c2c-781b-725f-be76-9afcbffe1135",
+      "ruling": {
+        "additions": [
+          {
+            "auditWorkId": "01a23c33-6b5a-77cf-ac09-19f3e1894d56",
+            "decision": {
+              "kind": "added"
+            },
+            "reason": "Distinct unresolved case: nightly snapshots can lose up to 24 hours of committed notes, and no continuous or near-real-time off-VM replication with zero-loss validation is planned."
+          },
+          {
+            "auditWorkId": "01a23c33-6b5a-77cf-ac09-19f50fa6529a",
+            "decision": {
+              "cellId": "31e0dcf4-d75a-4809-acb3-fd5353da050d",
+              "kind": "merged"
+            },
+            "reason": "Transaction-unsafe copying while the app writes is a specific failure mode of the same recoverability cell, so it is merged into that cell's gap and proposed fix."
+          }
+        ],
+        "cells": [
+          {
+            "cellId": "31e0dcf4-d75a-4809-acb3-fd5353da050d",
+            "citation": null,
+            "proposedFix": "Specify an off-VM durable backup location, use a transaction-safe SQLite backup method or WAL checkpoint, add continuous or near-real-time replication to avoid a 24-hour loss window, and run a restore test covering all committed notes with programmatic completeness validation.",
+            "reason": "The plan only states nightly copying while the app runs and restoring the newest file. It does not establish an off-VM location, a restore test covering all committed notes, transaction-safe capture, or protection against the nightly loss window. The reviewed closure is therefore unsupported.",
+            "status": "gap"
+          }
+        ],
+        "residualRisks": [
+          "Nightly backup can lose up to 24 hours of committed notes; no continuous or near-real-time off-VM replication or zero-loss validation is planned.",
+          "Copying SQLite while the app runs may create an inconsistent backup; a transaction-safe backup API or WAL checkpoint is not specified.",
+          "Off-VM backup location and a restore test covering all committed notes are absent, so recoverability remains unproven.",
+          "No automated failure detection, non-DBA restore procedure, or weekly operator-time bound is specified; related retained cells remain gaps.",
+          "No recorded human acceptance exists, so these risks are not accepted."
+        ]
+      },
+      "workId": "01a23c33-dc55-773a-877c-73040d42dfbf"
+    }
+  },
+  {
+    "kind": "crosscheck.report",
+    "payload": {
+      "auditClean": false,
+      "auditsComplete": true,
+      "boundedStop": false,
+      "contestId": "01a23c2c-781b-725f-be76-9afcbffe1135",
+      "failedAuditors": [],
+      "failedInventories": [],
+      "failedReviewers": [],
+      "gridVersion": 1,
+      "ledger": [
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "31e0dcf4-d75a-4809-acb3-fd5353da050d",
+            "items": [
+              "Committed notes are recoverable from data stored outside the single Linux VM after that VM is lost, evidenced by the off-VM backup location and a restore test covering all committed notes."
+            ],
+            "key": "single:oc-off-vm-recovery",
+            "originators": [
+              "super"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [
+            {
+              "cellId": "31e0dcf4-d75a-4809-acb3-fd5353da050d",
+              "citation": {
+                "location": "nightly backup",
+                "quote": "We back up the SQLite file nightly by copying it while the app runs, retain seven files and restore the newest if the VM fails."
+              },
+              "reason": "Plan does not specify off\u2011VM backup location (could be local disk), lacks any restore test or validation step, and nightly frequency means up to 24 hours of committed notes can be lost. Claim asserts recoverability of all committed notes with off\u2011VM evidence and a restore test\u2014neither is in the plan.",
+              "verdict": "challenged"
+            }
+          ],
+          "review": {
+            "cellId": "31e0dcf4-d75a-4809-acb3-fd5353da050d",
+            "citation": {
+              "location": "nightly backup",
+              "quote": "We back up the SQLite file nightly by copying it while the app runs, retain seven files and restore the newest if the VM fails."
+            },
+            "proposedFix": null,
+            "reason": "Plan provides backup and restore that ensures recoverability from off\u2011VM data after VM loss.",
+            "status": "covered"
+          },
+          "ruling": {
+            "cellId": "31e0dcf4-d75a-4809-acb3-fd5353da050d",
+            "citation": null,
+            "proposedFix": "Specify an off-VM durable backup location, use a transaction-safe SQLite backup method or WAL checkpoint, add continuous or near-real-time replication to avoid a 24-hour loss window, and run a restore test covering all committed notes with programmatic completeness validation.",
+            "reason": "The plan only states nightly copying while the app runs and restoring the newest file. It does not establish an off-VM location, a restore test covering all committed notes, transaction-safe capture, or protection against the nightly loss window. The reviewed closure is therefore unsupported.",
+            "status": "gap"
+          }
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "111aceaf-a4fb-4c09-ac8f-94dc262b1bb3",
+            "items": [
+              "Normal operation continuously captures every committed note to durable, off-VM storage before acknowledging the write, without a DBA and within the weekly operator-time budget."
+            ],
+            "key": "single:phases-normal-capture",
+            "originators": [
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "111aceaf-a4fb-4c09-ac8f-94dc262b1bb3",
+            "citation": null,
+            "proposedFix": "Continuously capture committed notes to durable off-VM storage before write acknowledgement, automated within the weekly budget.",
+            "reason": "Nightly copies while the app runs are not continuous or pre-acknowledge and may miss committed notes.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "90e8c039-9237-4ec7-b809-beac49839139",
+            "items": [
+              "Recovery restores all committed notes from the external store to a replacement VM and validates completeness without manual data inspection, with programmatic proof that nothing was lost."
+            ],
+            "key": "single:phases-recover-verify",
+            "originators": [
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "90e8c039-9237-4ec7-b809-beac49839139",
+            "citation": null,
+            "proposedFix": "Add explicit validation step with automated checks to prove completeness after restore.",
+            "reason": "Plan only mentions nightly backup and restore of newest file; does not specify programmatic proof of completeness or validation without manual inspection.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "1f58e0f0-110d-4b47-bd67-78a9ea0e6dae",
+            "items": [
+              "Stakeholders have guaranteed access to their committed notes after VM loss through durable data persistence."
+            ],
+            "key": "single:stakeholders-persistence",
+            "originators": [
+              "nano"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "1f58e0f0-110d-4b47-bd67-78a9ea0e6dae",
+            "citation": null,
+            "proposedFix": "Add explicit commitment to off-VM durable storage and guaranteed stakeholder access after VM loss.",
+            "reason": "Plan mentions nightly copy and restore but does not specify off-VM durability or guarantee stakeholder access.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "eda17793-8a70-4cb0-9a59-630413a40572",
+            "items": [
+              "Backup capture runs automatically on the Linux VM with no DBA involvement and within the weekly operator limit, evidenced by an automated schedule and logged operator time under fifteen minutes per week."
+            ],
+            "key": "single:oc-auto-backup",
+            "originators": [
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "eda17793-8a70-4cb0-9a59-630413a40572",
+            "citation": null,
+            "proposedFix": "Include automated schedule evidence (e.g., cron entry) and operator-time logging showing <15 min/week with no DBA involvement.",
+            "reason": "Plan states 'nightly' but provides no evidence of automation, operator time tracking, or DBA exclusion.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "1e2adb43-4745-4672-93c7-4f5aeb3c3724",
+            "items": [
+              "Failure detection identifies the VM loss and confirms the replica or backup is intact within minutes using only automated checks."
+            ],
+            "key": "single:phases-detect-loss",
+            "originators": [
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "1e2adb43-4745-4672-93c7-4f5aeb3c3724",
+            "citation": null,
+            "proposedFix": "Add automated VM-loss detection that confirms backup integrity within minutes.",
+            "reason": "Plan has no failure detection or automated backup integrity check within minutes.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "aec36d0e-59b2-4199-8895-efbf0bf49733",
+            "items": [
+              "A non-DBA operator restores all committed notes onto a replacement or rebuilt Linux VM using documented steps, evidenced by a written restore procedure and a successful recovery run without database-admin skills."
+            ],
+            "key": "single:oc-non-dba-restore",
+            "originators": [
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "aec36d0e-59b2-4199-8895-efbf0bf49733",
+            "citation": null,
+            "proposedFix": "Document a written restore procedure for non-DBA operators and record a successful test recovery without DBA skills.",
+            "reason": "Plan says 'restore the newest' but lacks procedure documentation, non-DBA role, and test evidence.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "b3b545c3-918b-40af-be4a-542a3f0e0ca6",
+            "items": [
+              "Operator work stays within fifteen minutes per week so the weekly work limit and stakeholder expectations are not breached."
+            ],
+            "key": "single:stakeholders-time-budget",
+            "originators": [
+              "nano"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "b3b545c3-918b-40af-be4a-542a3f0e0ca6",
+            "citation": null,
+            "proposedFix": "Automate backups and document operator tasks so weekly work stays within fifteen minutes.",
+            "reason": "Plan states no weekly operator-time bound or method to keep work under fifteen minutes.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "6cbc3e66-f7e4-48d8-857d-c6eae198812c",
+            "items": [
+              "Non-DBA stakeholders can carry out recovery without database-admin skills so the goal is met under the staffing constraint."
+            ],
+            "key": "single:stakeholders-non-dba-access",
+            "originators": [
+              "nano"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "6cbc3e66-f7e4-48d8-857d-c6eae198812c",
+            "citation": null,
+            "proposedFix": "Define and document a recovery procedure executable by non-DBA stakeholders.",
+            "reason": "Plan gives non-DBA stakeholders no recovery path requiring no database-admin skills.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "88e0a505-166a-4890-aa2e-26a3ab95f437",
+            "items": [
+              "Backup capture runs automatically on the Linux VM with no DBA involvement and within the weekly operator limit, evidenced by an automated schedule and logged operator time under fifteen minutes per week.",
+              "Non-DBA stakeholders can carry out recovery without database-admin skills so the goal is met under the staffing constraint."
+            ],
+            "key": "pair:oc-auto-backup+stakeholders-non-dba-access",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "88e0a505-166a-4890-aa2e-26a3ab95f437",
+            "citation": null,
+            "proposedFix": "Add automated schedule proof, operator-time logs <15 min/week, and non-DBA recovery procedure with staffing-constraint validation.",
+            "reason": "Plan does not evidence automation metrics, operator-time limits, or non-DBA recovery capability.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "fed7b67b-101e-479a-b972-e22884d1391a",
+            "items": [
+              "Backup capture runs automatically on the Linux VM with no DBA involvement and within the weekly operator limit, evidenced by an automated schedule and logged operator time under fifteen minutes per week.",
+              "Stakeholders have guaranteed access to their committed notes after VM loss through durable data persistence."
+            ],
+            "key": "pair:oc-auto-backup+stakeholders-persistence",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "fed7b67b-101e-479a-b972-e22884d1391a",
+            "citation": null,
+            "proposedFix": "Specify off-VM backup location, automated schedule with operator-time logs, and durable persistence guarantee for stakeholders.",
+            "reason": "Plan lacks off-VM storage confirmation, operator-time evidence, and stakeholder access guarantee.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "ccdf44bd-0415-45fb-84b5-45d02922fd25",
+            "items": [
+              "Backup capture runs automatically on the Linux VM with no DBA involvement and within the weekly operator limit, evidenced by an automated schedule and logged operator time under fifteen minutes per week.",
+              "Operator work stays within fifteen minutes per week so the weekly work limit and stakeholder expectations are not breached."
+            ],
+            "key": "pair:oc-auto-backup+stakeholders-time-budget",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "ccdf44bd-0415-45fb-84b5-45d02922fd25",
+            "citation": null,
+            "proposedFix": "Include operator-time logging mechanism demonstrating weekly effort stays under 15 minutes.",
+            "reason": "Plan mentions nightly copy but provides no operator-work measurement or limit enforcement.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "34d5070e-fb38-44c3-b17e-79e800d7c252",
+            "items": [
+              "A non-DBA operator restores all committed notes onto a replacement or rebuilt Linux VM using documented steps, evidenced by a written restore procedure and a successful recovery run without database-admin skills.",
+              "Non-DBA stakeholders can carry out recovery without database-admin skills so the goal is met under the staffing constraint."
+            ],
+            "key": "pair:oc-non-dba-restore+stakeholders-non-dba-access",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "34d5070e-fb38-44c3-b17e-79e800d7c252",
+            "citation": null,
+            "proposedFix": "Provide written restore procedure for non-DBA operators and document a successful recovery test meeting staffing constraints.",
+            "reason": "Plan has no procedure documentation, non-DBA role definition, or test evidence.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "5a549c4d-1cb6-42c0-9323-0ff7ce2a6bf5",
+            "items": [
+              "A non-DBA operator restores all committed notes onto a replacement or rebuilt Linux VM using documented steps, evidenced by a written restore procedure and a successful recovery run without database-admin skills.",
+              "Stakeholders have guaranteed access to their committed notes after VM loss through durable data persistence."
+            ],
+            "key": "pair:oc-non-dba-restore+stakeholders-persistence",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "5a549c4d-1cb6-42c0-9323-0ff7ce2a6bf5",
+            "citation": null,
+            "proposedFix": "Add documented non-DBA restore procedure with test results and explicit off-VM durable storage for guaranteed access.",
+            "reason": "Plan lacks procedure, test evidence, and durable persistence guarantee.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "a3bc623d-1c1a-4dcc-9741-d070522c56e1",
+            "items": [
+              "A non-DBA operator restores all committed notes onto a replacement or rebuilt Linux VM using documented steps, evidenced by a written restore procedure and a successful recovery run without database-admin skills.",
+              "Operator work stays within fifteen minutes per week so the weekly work limit and stakeholder expectations are not breached."
+            ],
+            "key": "pair:oc-non-dba-restore+stakeholders-time-budget",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "a3bc623d-1c1a-4dcc-9741-d070522c56e1",
+            "citation": null,
+            "proposedFix": "Document non-DBA restore procedure with test evidence and operator-time tracking showing <15 min/week.",
+            "reason": "Plan does not cover procedure documentation, test results, or operator-time limits.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "858c79a5-6079-4eb1-bc3d-23c211c6804b",
+            "items": [
+              "Committed notes are recoverable from data stored outside the single Linux VM after that VM is lost, evidenced by the off-VM backup location and a restore test covering all committed notes.",
+              "Non-DBA stakeholders can carry out recovery without database-admin skills so the goal is met under the staffing constraint."
+            ],
+            "key": "pair:oc-off-vm-recovery+stakeholders-non-dba-access",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "858c79a5-6079-4eb1-bc3d-23c211c6804b",
+            "citation": null,
+            "proposedFix": "Explicitly state off-VM backup location and include a restore test covering all committed notes; add non-DBA recovery procedure.",
+            "reason": "Plan does not confirm off-VM storage, restore test scope, or non-DBA stakeholder capability.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "9898017f-d512-4eda-8f68-88097a9e94c0",
+            "items": [
+              "Committed notes are recoverable from data stored outside the single Linux VM after that VM is lost, evidenced by the off-VM backup location and a restore test covering all committed notes.",
+              "Stakeholders have guaranteed access to their committed notes after VM loss through durable data persistence."
+            ],
+            "key": "pair:oc-off-vm-recovery+stakeholders-persistence",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "9898017f-d512-4eda-8f68-88097a9e94c0",
+            "citation": null,
+            "proposedFix": "Define off-VM backup location, conduct full-notes restore test, and guarantee stakeholder access via durable persistence.",
+            "reason": "Plan lacks off-VM confirmation, restore test evidence, and stakeholder access guarantee.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "5082ded4-e924-43a1-9487-0f9fa034afe5",
+            "items": [
+              "Committed notes are recoverable from data stored outside the single Linux VM after that VM is lost, evidenced by the off-VM backup location and a restore test covering all committed notes.",
+              "Operator work stays within fifteen minutes per week so the weekly work limit and stakeholder expectations are not breached."
+            ],
+            "key": "pair:oc-off-vm-recovery+stakeholders-time-budget",
+            "originators": [
+              "nano",
+              "super"
+            ],
+            "reviewer": "ultra"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "5082ded4-e924-43a1-9487-0f9fa034afe5",
+            "citation": null,
+            "proposedFix": "Specify off-VM backup location with restore test evidence and add operator-time logging to verify <15 min/week.",
+            "reason": "Plan does not address off-VM storage, restore test coverage, or operator-time tracking.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "986c31cc-ec73-4d43-831a-bf9b6c4300e1",
+            "items": [
+              "Failure detection identifies the VM loss and confirms the replica or backup is intact within minutes using only automated checks.",
+              "Non-DBA stakeholders can carry out recovery without database-admin skills so the goal is met under the staffing constraint."
+            ],
+            "key": "pair:phases-detect-loss+stakeholders-non-dba-access",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "986c31cc-ec73-4d43-831a-bf9b6c4300e1",
+            "citation": null,
+            "proposedFix": "Add automated failure detection with backup verification plus a stakeholder-run recovery procedure.",
+            "reason": "Plan includes neither automated failure detection nor non-DBA recovery; their interaction is unverified.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "319aefd9-d038-41c2-9b5d-0ec4ed5cd107",
+            "items": [
+              "Failure detection identifies the VM loss and confirms the replica or backup is intact within minutes using only automated checks.",
+              "Stakeholders have guaranteed access to their committed notes after VM loss through durable data persistence."
+            ],
+            "key": "pair:phases-detect-loss+stakeholders-persistence",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "319aefd9-d038-41c2-9b5d-0ec4ed5cd107",
+            "citation": null,
+            "proposedFix": "Add automated detection and continuous durable persistence for all committed notes.",
+            "reason": "No failure detection, and nightly copies cannot guarantee access to every committed note after VM loss.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "de9cd8e2-0810-4e2e-b149-01aaa9e19ea4",
+            "items": [
+              "Failure detection identifies the VM loss and confirms the replica or backup is intact within minutes using only automated checks.",
+              "Operator work stays within fifteen minutes per week so the weekly work limit and stakeholder expectations are not breached."
+            ],
+            "key": "pair:phases-detect-loss+stakeholders-time-budget",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "de9cd8e2-0810-4e2e-b149-01aaa9e19ea4",
+            "citation": null,
+            "proposedFix": "Add automated failure detection and cap documented operator work at fifteen minutes weekly.",
+            "reason": "Plan lacks failure detection and any bound on weekly operator work.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "9d6f32f5-6227-47a8-959d-16c69b64f6a5",
+            "items": [
+              "Normal operation continuously captures every committed note to durable, off-VM storage before acknowledging the write, without a DBA and within the weekly operator-time budget.",
+              "Non-DBA stakeholders can carry out recovery without database-admin skills so the goal is met under the staffing constraint."
+            ],
+            "key": "pair:phases-normal-capture+stakeholders-non-dba-access",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "9d6f32f5-6227-47a8-959d-16c69b64f6a5",
+            "citation": null,
+            "proposedFix": "Persist committed notes durably before write acknowledgement and provide non-DBA recovery.",
+            "reason": "Nightly running copies are not pre-acknowledge durable capture, and no non-DBA recovery exists.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "6c38906b-0c2c-477b-94a5-ac6f667f5c00",
+            "items": [
+              "Normal operation continuously captures every committed note to durable, off-VM storage before acknowledging the write, without a DBA and within the weekly operator-time budget.",
+              "Stakeholders have guaranteed access to their committed notes after VM loss through durable data persistence."
+            ],
+            "key": "pair:phases-normal-capture+stakeholders-persistence",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "6c38906b-0c2c-477b-94a5-ac6f667f5c00",
+            "citation": null,
+            "proposedFix": "Replace nightly copies with continuous durable capture that confirms persistence before acknowledgement.",
+            "reason": "Nightly copying while running is not continuous pre-acknowledge capture; durable access is unproven.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "9977f042-aa58-441a-8bd1-bc9554216e64",
+            "items": [
+              "Normal operation continuously captures every committed note to durable, off-VM storage before acknowledging the write, without a DBA and within the weekly operator-time budget.",
+              "Operator work stays within fifteen minutes per week so the weekly work limit and stakeholder expectations are not breached."
+            ],
+            "key": "pair:phases-normal-capture+stakeholders-time-budget",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "9977f042-aa58-441a-8bd1-bc9554216e64",
+            "citation": null,
+            "proposedFix": "Use continuous durable pre-acknowledge capture and document operator work under fifteen minutes weekly.",
+            "reason": "Plan is not continuous pre-acknowledge capture and sets no weekly operator-time limit.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "5024c66c-ee0c-4af7-9714-4ff1fa928765",
+            "items": [
+              "Recovery restores all committed notes from the external store to a replacement VM and validates completeness without manual data inspection, with programmatic proof that nothing was lost.",
+              "Non-DBA stakeholders can carry out recovery without database-admin skills so the goal is met under the staffing constraint."
+            ],
+            "key": "pair:phases-recover-verify+stakeholders-non-dba-access",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "5024c66c-ee0c-4af7-9714-4ff1fa928765",
+            "citation": null,
+            "proposedFix": "Restore all committed notes to a replacement VM with automated completeness validation and non-DBA execution.",
+            "reason": "The newest nightly copy may miss committed notes, has no programmatic completeness proof, and is not non-DBA.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "04f1a449-4b58-426e-9510-530d7a026b5f",
+            "items": [
+              "Recovery restores all committed notes from the external store to a replacement VM and validates completeness without manual data inspection, with programmatic proof that nothing was lost.",
+              "Stakeholders have guaranteed access to their committed notes after VM loss through durable data persistence."
+            ],
+            "key": "pair:phases-recover-verify+stakeholders-persistence",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "04f1a449-4b58-426e-9510-530d7a026b5f",
+            "citation": null,
+            "proposedFix": "Add recovery validation with programmatic proof of no loss and durable access to every committed note.",
+            "reason": "Plan offers only nightly copies with no programmatic proof of completeness or guaranteed access to all committed notes.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "bb999c77-6e16-4773-a861-9907845bbf5c",
+            "items": [
+              "Recovery restores all committed notes from the external store to a replacement VM and validates completeness without manual data inspection, with programmatic proof that nothing was lost.",
+              "Operator work stays within fifteen minutes per week so the weekly work limit and stakeholder expectations are not breached."
+            ],
+            "key": "pair:phases-recover-verify+stakeholders-time-budget",
+            "originators": [
+              "nano",
+              "ultra"
+            ],
+            "reviewer": "super"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "bb999c77-6e16-4773-a861-9907845bbf5c",
+            "citation": null,
+            "proposedFix": "Add automated completeness proof for recovery and document operator work within fifteen minutes per week.",
+            "reason": "Plan has no programmatic proof that recovery loses nothing and no weekly operator-time limit.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "9d427baa-51a1-473f-a100-a395bd257a13",
+            "items": [
+              "Backup capture runs automatically on the Linux VM with no DBA involvement and within the weekly operator limit, evidenced by an automated schedule and logged operator time under fifteen minutes per week.",
+              "Failure detection identifies the VM loss and confirms the replica or backup is intact within minutes using only automated checks."
+            ],
+            "key": "pair:oc-auto-backup+phases-detect-loss",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "9d427baa-51a1-473f-a100-a395bd257a13",
+            "citation": null,
+            "proposedFix": "Implement automated failure detection and schedule backup within weekly operator limit.",
+            "reason": "Plan describes nightly backup but lacks automated failure detection and does not mention weekly operator time limit.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "f61f424e-9f21-4bb9-b526-c908de37bece",
+            "items": [
+              "Backup capture runs automatically on the Linux VM with no DBA involvement and within the weekly operator limit, evidenced by an automated schedule and logged operator time under fifteen minutes per week.",
+              "Normal operation continuously captures every committed note to durable, off-VM storage before acknowledging the write, without a DBA and within the weekly operator-time budget."
+            ],
+            "key": "pair:oc-auto-backup+phases-normal-capture",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "f61f424e-9f21-4bb9-b526-c908de37bece",
+            "citation": null,
+            "proposedFix": "Modify process to capture notes continuously to off\u2011VM storage before acknowledging writes.",
+            "reason": "Plan only includes nightly backup; does not cover continuous capture of committed notes before write acknowledgment.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "537fd9df-84eb-4036-b6ba-e360436155eb",
+            "items": [
+              "Backup capture runs automatically on the Linux VM with no DBA involvement and within the weekly operator limit, evidenced by an automated schedule and logged operator time under fifteen minutes per week.",
+              "Recovery restores all committed notes from the external store to a replacement VM and validates completeness without manual data inspection, with programmatic proof that nothing was lost."
+            ],
+            "key": "pair:oc-auto-backup+phases-recover-verify",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "537fd9df-84eb-4036-b6ba-e360436155eb",
+            "citation": null,
+            "proposedFix": "Add automated continuous capture and programmatic completeness validation after restore.",
+            "reason": "Plan mentions nightly backup but not continuous capture; recovery validation not described.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "45454fe1-6314-4252-915c-d2afc9c1f910",
+            "items": [
+              "A non-DBA operator restores all committed notes onto a replacement or rebuilt Linux VM using documented steps, evidenced by a written restore procedure and a successful recovery run without database-admin skills.",
+              "Failure detection identifies the VM loss and confirms the replica or backup is intact within minutes using only automated checks."
+            ],
+            "key": "pair:oc-non-dba-restore+phases-detect-loss",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "45454fe1-6314-4252-915c-d2afc9c1f910",
+            "citation": null,
+            "proposedFix": "Provide written restore procedure and integrate automated failure detection.",
+            "reason": "Plan does not specify documented restore steps for non\u2011DBA operators nor automated failure detection.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "596d32af-355e-4baa-96ca-1c9b8dba6bc8",
+            "items": [
+              "A non-DBA operator restores all committed notes onto a replacement or rebuilt Linux VM using documented steps, evidenced by a written restore procedure and a successful recovery run without database-admin skills.",
+              "Normal operation continuously captures every committed note to durable, off-VM storage before acknowledging the write, without a DBA and within the weekly operator-time budget."
+            ],
+            "key": "pair:oc-non-dba-restore+phases-normal-capture",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "596d32af-355e-4baa-96ca-1c9b8dba6bc8",
+            "citation": null,
+            "proposedFix": "Implement continuous capture of committed notes to durable off\u2011VM storage before write acknowledgment.",
+            "reason": "Plan only includes nightly backup; does not address continuous capture of notes before write acknowledgment.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "26fc331e-13e3-4404-a321-7d6670a0d783",
+            "items": [
+              "A non-DBA operator restores all committed notes onto a replacement or rebuilt Linux VM using documented steps, evidenced by a written restore procedure and a successful recovery run without database-admin skills.",
+              "Recovery restores all committed notes from the external store to a replacement VM and validates completeness without manual data inspection, with programmatic proof that nothing was lost."
+            ],
+            "key": "pair:oc-non-dba-restore+phases-recover-verify",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "26fc331e-13e3-4404-a321-7d6670a0d783",
+            "citation": null,
+            "proposedFix": "Create detailed restore instructions usable by non\u2011DBA personnel.",
+            "reason": "Plan lacks documented steps for non\u2011DBA operators to restore committed notes.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "40e9b5c5-c578-487d-81eb-c07f05e3fcb5",
+            "items": [
+              "Committed notes are recoverable from data stored outside the single Linux VM after that VM is lost, evidenced by the off-VM backup location and a restore test covering all committed notes.",
+              "Failure detection identifies the VM loss and confirms the replica or backup is intact within minutes using only automated checks."
+            ],
+            "key": "pair:oc-off-vm-recovery+phases-detect-loss",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "40e9b5c5-c578-487d-81eb-c07f05e3fcb5",
+            "citation": null,
+            "proposedFix": "Add automated failure detection that verifies backup integrity within minutes.",
+            "reason": "Plan provides backup and restore but does not describe automated failure detection to confirm replica/backup integrity.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "eef87dbe-de75-4309-8174-b4ec769a4793",
+            "items": [
+              "Committed notes are recoverable from data stored outside the single Linux VM after that VM is lost, evidenced by the off-VM backup location and a restore test covering all committed notes.",
+              "Normal operation continuously captures every committed note to durable, off-VM storage before acknowledging the write, without a DBA and within the weekly operator-time budget."
+            ],
+            "key": "pair:oc-off-vm-recovery+phases-normal-capture",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "eef87dbe-de75-4309-8174-b4ec769a4793",
+            "citation": null,
+            "proposedFix": "Introduce continuous capture of committed notes to off\u2011VM storage prior to write acknowledgment.",
+            "reason": "Plan only includes nightly backup; does not cover continuous capture of notes before write acknowledgment.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "28eff2d7-8ed9-4c40-8255-9b2670f1f557",
+            "items": [
+              "Committed notes are recoverable from data stored outside the single Linux VM after that VM is lost, evidenced by the off-VM backup location and a restore test covering all committed notes.",
+              "Recovery restores all committed notes from the external store to a replacement VM and validates completeness without manual data inspection, with programmatic proof that nothing was lost."
+            ],
+            "key": "pair:oc-off-vm-recovery+phases-recover-verify",
+            "originators": [
+              "super",
+              "ultra"
+            ],
+            "reviewer": "nano"
+          },
+          "challenges": [],
+          "review": {
+            "cellId": "28eff2d7-8ed9-4c40-8255-9b2670f1f557",
+            "citation": null,
+            "proposedFix": "Add automated validation that confirms all notes are restored without manual inspection.",
+            "reason": "Plan mentions backup and restore but does not specify programmatic proof of completeness after restore.",
+            "status": "gap"
+          },
+          "ruling": null
+        },
+        {
+          "acceptanceEventId": null,
+          "cell": {
+            "cellId": "95039531-007f-4f1f-bdc1-4f37ad103d0d",
+            "items": [
+              "Nightly backup window loses up to 24 hours of committed notes; grid assumes all committed notes are recoverable."
+            ],
+            "key": "audit:01a23c33-6b5a-77cf-ac09-19f3e1894d56",
+            "originators": [
+              "ultra"
+            ],
+            "reviewer": null
+          },
+          "challenges": [],
+          "review": null,
+          "ruling": {
+            "cellId": "95039531-007f-4f1f-bdc1-4f37ad103d0d",
+            "citation": null,
+            "proposedFix": "Add a cell requiring continuous or near\u2011real\u2011time replication to off\u2011VM storage (e.g., WAL shipping, streaming backup) and a validation test that proves zero committed\u2011note loss after VM failure.",
+            "reason": "Current plan only snapshots nightly; any notes written after the last snapshot are unrecoverable, contradicting multiple grid cells that claim full recoverability of committed notes.",
+            "status": "gap"
+          }
+        }
+      ],
+      "omitted": [],
+      "planId": "01a23c2c-781b-725f-be76-9afdb43a0ff7",
+      "planVersion": 1,
+      "residualRisks": [
+        {
+          "acceptanceEventId": null,
+          "case": "Nightly backup can lose up to 24 hours of committed notes; no continuous or near-real-time off-VM replication or zero-loss validation is planned.",
+          "id": "8c3e6902-e449-4193-a184-932402389a2a",
+          "proposedFix": "Nightly backup can lose up to 24 hours of committed notes; no continuous or near-real-time off-VM replication or zero-loss validation is planned."
+        },
+        {
+          "acceptanceEventId": null,
+          "case": "Copying SQLite while the app runs may create an inconsistent backup; a transaction-safe backup API or WAL checkpoint is not specified.",
+          "id": "d0abad09-9990-4b43-bb75-a0eb8e75a7bd",
+          "proposedFix": "Copying SQLite while the app runs may create an inconsistent backup; a transaction-safe backup API or WAL checkpoint is not specified."
+        },
+        {
+          "acceptanceEventId": null,
+          "case": "Off-VM backup location and a restore test covering all committed notes are absent, so recoverability remains unproven.",
+          "id": "b4c6c03d-b139-41f0-90f5-a1be793d4db9",
+          "proposedFix": "Off-VM backup location and a restore test covering all committed notes are absent, so recoverability remains unproven."
+        },
+        {
+          "acceptanceEventId": null,
+          "case": "No automated failure detection, non-DBA restore procedure, or weekly operator-time bound is specified; related retained cells remain gaps.",
+          "id": "5a0c6477-38cb-470d-b0f5-c0b8c918f54b",
+          "proposedFix": "No automated failure detection, non-DBA restore procedure, or weekly operator-time bound is specified; related retained cells remain gaps."
+        },
+        {
+          "acceptanceEventId": null,
+          "case": "No recorded human acceptance exists, so these risks are not accepted.",
+          "id": "2eab599f-fa7d-47ad-81fa-0cbef8155ecf",
+          "proposedFix": "No recorded human acceptance exists, so these risks are not accepted."
+        }
+      ]
+    }
+  }
+]

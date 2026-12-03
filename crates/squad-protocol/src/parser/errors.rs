@@ -133,7 +133,9 @@ impl Rule {
 
             Self::ModeDisabled => "Command ${verb} is disabled until its implementation lands.",
             Self::ModeCount => "${mode} needs at least three members.",
-            Self::NegotiateCount => "$negotiate needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief.",
+            Self::NegotiateCount => {
+                "$negotiate needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief."
+            }
             Self::ModeJudge => "@judge cannot be used with ${mode}.",
             Self::ForgeMissing => "Add a brief after $forge.",
             Self::ForecastMissing => "Add a question after $forecast.",

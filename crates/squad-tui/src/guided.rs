@@ -447,8 +447,11 @@ impl App {
                     && self.session.snapshot.context.roster.len() < 4
                 {
                     self.input.save_for_replacement();
-                    let _ = self.input.apply(EditorAction::Insert(format!("@all {m}\n{input}")));
-                    self.guided.admission_origin = Some((d, m.clone(), input.clone(), "@all".into()));
+                    let _ = self
+                        .input
+                        .apply(EditorAction::Insert(format!("@all {m}\n{input}")));
+                    self.guided.admission_origin =
+                        Some((d, m.clone(), input.clone(), "@all".into()));
                     self.picker_requested = true;
                     self.quit = true;
                     return true;
@@ -667,7 +670,9 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
             if matches!(m.as_str(), "$probe" | "$negotiate")
                 && app.session.snapshot.context.roster.len() < 4
             {
-                lines.push("This mode needs four participating models; the judge is separate.".into());
+                lines.push(
+                    "This mode needs four participating models; the judge is separate.".into(),
+                );
                 lines.push("> Enter: choose a roster with at least four models · Esc back".into());
             } else {
                 lines.push("> Enter: everyone (all) · or type model numbers below".into());

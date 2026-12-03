@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Derive Debate, Survey, Blow it up and Crosscheck headlines from their displayed evidence; retain Survey claim statements and stage-labelled Nancy evidence without presenting proposed changes as verified fixes.
+- Preserve verbatim user material through export and save, resolve only bound entity references, and keep raw structures and identities in final Run details.
+- Freeze supplied Forecast resolution rules and dates before estimation, retain the original Grill constraints in rebuilds, and disclose detected constraint mismatches in results.
+
 - Keep guided separator forms on the ordinary parser path, and offer a roster change when Probe or Negotiate needs a fourth participant.
 
 - Admit explicitly zero-cost Census runs at zero or exhausted paid-work caps while preserving paid reservation checks.

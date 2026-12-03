@@ -549,6 +549,13 @@ pub fn drive_move(
         let report = ForecastReport {
             contest_id: state.contest_id,
             frame: frame(tx, state.contest_id)?,
+            supplied_constraints: format!("{}\n\n{}", setup.question, setup.background),
+            constraint_warnings: squad_store::forecast::get(
+                tx,
+                state.contest_id,
+                "constraintWarnings",
+            )?
+            .unwrap_or_default(),
             first_aggregate: record(tx, state.contest_id, "firstAggregate")?,
             final_aggregate: record(tx, state.contest_id, "finalAggregate")?,
             members: results(tx, &setup)?,
@@ -636,7 +643,7 @@ pub fn drive_move(
     let v = state.state_version;
     match prior {
         ForecastStatus::Framing => {
-            let f: ForecastFrame = serde_json::from_value(
+            let mut f: ForecastFrame = serde_json::from_value(
                 accepted
                     .first()
                     .ok_or_else(invalid)?
@@ -644,6 +651,15 @@ pub fn drive_move(
                     .body
                     .clone()
                     .ok_or_else(invalid)?,
+            )?;
+            let source = format!("{}\n\n{}", setup.question, setup.background);
+            let warnings = crate::constraints::freeze_forecast(&source, &mut f);
+            squad_store::forecast::put(
+                tx,
+                state.contest_id,
+                "constraintWarnings",
+                &warnings,
+                Some(seq),
             )?;
             squad_store::forecast::put(tx, state.contest_id, "frame", &f, Some(seq))?;
             tx.execute(
@@ -847,7 +863,7 @@ fn allocate(
                 serde_json::json!({"question":setup.question,"background":setup.background,"asOf":g.accepted_at.format("%Y-%m-%d").to_string()})
             }
             WorkKind::ForecastEstimate => {
-                serde_json::json!({"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup)})
+                serde_json::json!({"suppliedConditions":setup.question,"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup)})
             }
             WorkKind::ForecastRevise => {
                 let Target::Member(n) = &target else {
@@ -855,12 +871,12 @@ fn allocate(
                 };
                 let bundle: ForecastBundle = record(tx, s.contest_id, &format!("bundle:{n}"))?;
                 let own: ForecastEstimate = record(tx, s.contest_id, &format!("first:{n}"))?;
-                serde_json::json!({"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup),"ownFirstForecast":own,"others":bundle.entries,"labels":bundle.entries.iter().map(|e|&e.label).collect::<Vec<_>>()})
+                serde_json::json!({"suppliedConditions":setup.question,"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup),"ownFirstForecast":own,"others":bundle.entries,"labels":bundle.entries.iter().map(|e|&e.label).collect::<Vec<_>>()})
             }
             WorkKind::ForecastCruxes => {
                 let members = results(tx, setup)?;
                 let labelled=members.iter().map(|m|serde_json::json!({"label":m.label,"first":m.first,"revision":m.revision,"finalProbabilityPct":m.final_probability_pct,"notRevised":m.not_revised})).collect::<Vec<_>>();
-                serde_json::json!({"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup),"forecasts":labelled,"labels":members.iter().map(|m|&m.label).collect::<Vec<_>>(),"firstAggregate":record::<ForecastAggregate>(tx,s.contest_id,"firstAggregate")?,"finalAggregate":record::<ForecastAggregate>(tx,s.contest_id,"finalAggregate")?})
+                serde_json::json!({"suppliedConditions":setup.question,"frame":frame(tx,s.contest_id)?,"background":script::blind(&setup.background,setup),"forecasts":labelled,"labels":members.iter().map(|m|&m.label).collect::<Vec<_>>(),"firstAggregate":record::<ForecastAggregate>(tx,s.contest_id,"firstAggregate")?,"finalAggregate":record::<ForecastAggregate>(tx,s.contest_id,"finalAggregate")?})
             }
             _ => return Err(invalid()),
         };

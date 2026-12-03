@@ -569,3 +569,43 @@ async fn restart_reuses_frozen_frame_labels_and_delivered_bundles() {
     );
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disclosed() {
+    let f = Fixture::new().await;
+    let room = f.open(OpenMode::Interactive).await;
+    let result=f.start(&room,"@all $forecast Will we ship by 2027-01-31?\n--\nResolve YES only if a public release page offers an installable beta by the deadline; otherwise NO.").await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| state(&f).state.is_terminal()).await;
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT body FROM contest_artifacts WHERE artifact_kind='forecast.report'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let report: forecast::ForecastReport = serde_json::from_str(&raw).unwrap();
+    assert_eq!(report.frame.resolution_date, "2027-01-31");
+    assert!(
+        report
+            .frame
+            .resolution_criteria
+            .as_str()
+            .contains("otherwise NO")
+    );
+    assert!(!report.constraint_warnings.is_empty());
+    let rendered = squad_core::export::forecast::report_text(&report);
+    assert!(rendered.contains("Constraint review:"));
+    for body in f.fake.captured_bodies().await {
+        let user = body["messages"][1]["content"].as_str().unwrap_or("");
+        if user.contains("ownFirstForecast") || user.contains("baseRate") {
+            assert!(user.contains("2027-01-31"));
+            assert!(user.contains("otherwise NO"));
+        }
+    }
+    room.shutdown().await.unwrap();
+}

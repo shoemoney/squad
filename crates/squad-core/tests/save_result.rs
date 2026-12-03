@@ -195,9 +195,11 @@ fn nancy_saves_the_revision_then_deduplicated_risks_without_internal_locators() 
     assert!(
         main.find("Use a durable queue.").unwrap() < main.find("### Risks still open").unwrap()
     );
-    assert!(main.contains("**Burst overload:** No capacity limit. Raised by alpha, beta. Capacity evidence is not available."), "{main}");
+    assert!(main.contains("**Burst overload:** Bursts exhaust memory. Raised by alpha, beta. Author proposes to address: Capacity evidence is not available."), "{main}");
     assert!(
-        !main.contains("R1") && !main.contains("/internal/") && !main.contains("round 2"),
+        !main.contains("R1")
+            && !main.contains("/internal/")
+            && main.contains("after revision round 3"),
         "{main}"
     );
 }
@@ -399,7 +401,10 @@ fn saved_titles_and_long_finding_summaries_retain_complete_text() {
     );
     assert!(saved.lines().next().unwrap().contains(title.trim()));
     let summary = result::outcome_summary(&saved).unwrap();
-    assert!(summary.contains("1 vector remains unruled"), "{summary}");
+    assert!(
+        summary.contains("1 retained consolidated findings: 1 unruled"),
+        "{summary}"
+    );
     assert!(summary.contains(&finding), "{summary}");
     assert!(summary.ends_with("risk score 9 points."), "{summary}");
     assert!(!summary.contains('…'));
@@ -426,13 +431,15 @@ fn tournament_summary_points_to_the_complete_answer_instead_of_flattening_markdo
 
 #[test]
 fn captured_sixty_six_crosscheck_gaps_stay_in_the_summary() {
-    let mut source = String::from("# Crosscheck\n\n## Ruling\n\n");
+    let mut source = String::from(
+        "# Crosscheck\n\n## Ruling\n\n- C0 · gap: Sparse ruling\n\n## Coverage ledger\n\n",
+    );
     for number in 0..66 {
         source.push_str(&format!(
             "- C{number} · gap: No recovery path\n  Proposed fix: Verify restart\n"
         ));
     }
-    source.push_str("\n## Coverage ledger\n\nClean audit: true\n");
+    source.push_str("\nClean audit: true\n");
     let saved = result::render(&source, ContestKind::Crosscheck, &ResultMeta::default());
     assert!(
         result::outcome_summary(&saved).unwrap().contains("66 gaps"),

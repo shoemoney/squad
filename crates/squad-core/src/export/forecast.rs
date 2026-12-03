@@ -12,6 +12,13 @@ pub fn report_text(r: &ForecastReport) -> String {
         r.frame.resolution_source,
         r.frame.void_rule
     );
+    if !r.supplied_constraints.is_empty() {
+        out.push_str("Supplied resolution conditions (fixed):\n\n");
+        super::readable::verbatim(&mut out, &r.supplied_constraints);
+    }
+    for warning in &r.constraint_warnings {
+        let _ = writeln!(out, "Constraint review: {warning}\n");
+    }
     out.push_str(&aggregate_text(&r.final_aggregate));
     out.push_str("\n| Member | First | Final | Revision |\n|---|---:|---:|---|\n");
     for m in &r.members {

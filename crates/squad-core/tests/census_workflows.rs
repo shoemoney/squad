@@ -1237,27 +1237,48 @@ async fn explicitly_free_census_completes_at_zero_and_exhausted_paid_caps() {
         let mut f = Fixture::new().await;
         f.config.budget.daily_max_usd = 0.;
         f.config.ping.enabled = false;
-        let models = f.config.agents.iter().map(|a| &a.model)
+        let models = f
+            .config
+            .agents
+            .iter()
+            .map(|a| &a.model)
             .chain(std::iter::once(&f.config.judge.model))
-            .map(|id| serde_json::json!({"id":id,"context_length":1000000,
+            .map(|id| {
+                serde_json::json!({"id":id,"context_length":1000000,
                 "top_provider":{"max_completion_tokens":65536},
                 "supported_parameters":["reasoning","response_format","structured_outputs"],
-                "pricing":{"prompt":"0","completion":"0"}})).collect::<Vec<_>>();
-        Mock::given(method("GET")).and(path("/api/v1/models"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
-            .with_priority(1).mount(&f.fake.server).await;
+                "pricing":{"prompt":"0","completion":"0"}})
+            })
+            .collect::<Vec<_>>();
+        Mock::given(method("GET"))
+            .and(path("/api/v1/models"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})),
+            )
+            .with_priority(1)
+            .mount(&f.fake.server)
+            .await;
         let room = f.open(OpenMode::Interactive).await;
         if spent > 0 {
             f.db().execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES (?, ?,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=excluded.spent_micros",
                 rusqlite::params![chrono::Local::now().format("%Y-%m-%d").to_string(),spent]).unwrap();
         }
-        let result = room.submit(request(&f.config, "@all $census Build a database service.")).await;
-        assert!(matches!(result, RequestResult::Accepted { .. }), "{result:?}");
+        let result = room
+            .submit(request(&f.config, "@all $census Build a database service."))
+            .await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
         // This fixture's ledger assertion accounts for attempt charges, so wait
         // directly when the daily row includes previously paid work.
         squad_test_support::timeout(Duration::from_secs(15), "free census report", async {
-            while f.count("census.report") == 0 { tokio::time::sleep(Duration::from_millis(20)).await; }
-        }).await.unwrap();
+            while f.count("census.report") == 0 {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
         assert_eq!(f.report().gaps.len(), 1);
         room.shutdown().await.unwrap();
     }
