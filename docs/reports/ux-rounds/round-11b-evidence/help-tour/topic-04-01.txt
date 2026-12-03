@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Supply the material                                                                              ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Write the requested question or material in the prompt, then press Enter to choose participants. ┃
+          ┃ Your chosen mode explains any extra sections it needs. Esc returns to mode selection.            ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Open / submit                                                                             ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If a choice is refused, keep the material and follow its repair text before retrying. Esc closes ┃
+          ┃ help and returns to this step with your selection and material kept.                             ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help guided-menus: Guided menus and expert mode                                                 ┃
+          ┃ /help commands: Commands                                                                         ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Supply the material · / search · Tab index                                               ┃
+          ┃ 1-15 of 15 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

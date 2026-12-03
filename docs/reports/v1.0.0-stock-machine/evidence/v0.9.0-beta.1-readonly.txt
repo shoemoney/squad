@@ -1,0 +1,3 @@
+Installing squad v0.9.0-beta.1 for aarch64-apple-darwin
+Checksum verified.
+error: /tmp/squad-stock-i4xmk8tl/v0.9.0-beta.1/ro is not writable. Choose another directory with --dir <path>; the installer never uses sudo.

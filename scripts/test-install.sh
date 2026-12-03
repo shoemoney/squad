@@ -6,7 +6,8 @@
 #   scripts/test-install.sh            # whole matrix
 #   SQUAD_TEST_VERSION=v0.6.0 scripts/test-install.sh
 #
-# Needs: python3, shellcheck, curl, tar, xz, network access to github.com.
+# Needs: python3, shellcheck, curl, tar, network access to github.com.
+# Linux also needs xz; macOS system tar reads .xz without it.
 # Docker runs the Linux x64 matrix; on macOS without Docker, native cases
 # still run and the unavailable container cases are reported as skipped.
 # Docker Desktop uses host.docker.internal; override SQUAD_TEST_DOCKER_HOST
@@ -16,6 +17,13 @@
 # shellcheck disable=SC2015,SC2012
 set -euo pipefail
 
+if [[ ${1:-} == --help ]]; then
+  echo 'Usage: scripts/test-install.sh; needs Python 3, shellcheck, curl, tar and network access. SQUAD_TEST_HOST_ONLY=1 skips Docker; SQUAD_TEST_VERSION pins the release.'
+  exit 0
+fi
+for tool in python3 shellcheck curl tar; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the test-driver prerequisites listed at the top of scripts/test-install.sh, then retry." >&2; exit 2; }
+done
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/squad-install-test.XXXXXX")
 PORT="${SQUAD_TEST_PORT:-$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')}"
@@ -54,6 +62,9 @@ record() { # record <name> <rc> <detail>
     FAIL=$((FAIL + 1)); printf 'FAIL  %s  %s\n' "$1" "$3"
   fi
 }
+
+# Offline native stock-PATH contracts run before the network release matrix.
+python3 "$ROOT/scripts/test-stock-machine.py"
 
 mkdir -p "$WORK/serve" "$WORK/mirror"
 cp "$ROOT/install.sh" "$WORK/serve/install.sh"
@@ -161,7 +172,7 @@ export HOME="$WORK/home" SQUAD_MODIFY_PATH=0
 unset SQUAD_INSTALL_DIR SQUAD_VERSION
 export SQUAD_BASE_URL="http://127.0.0.1:$PORT/mirror"
 ln -s "$WORK/mirror" "$WORK/serve/mirror"
-run() { SQUAD_VERSION="$TAG" "$BASH" "$ROOT/install.sh" "$@"; }
+run() { env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin TERM=xterm-256color SQUAD_BASE_URL="$SQUAD_BASE_URL" SQUAD_VERSION="$TAG" /bin/bash "$ROOT/install.sh" "$@"; }
 
 D="$WORK/inst"
 if out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && version=$("$D/squad" --version) && [[ $version == "squad ${TAG#v}" ]]; then

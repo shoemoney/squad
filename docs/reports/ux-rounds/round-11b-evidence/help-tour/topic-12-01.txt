@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Startup checklist                                                                                ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue   ┃
+          ┃ without failed members with c when allowed, or quit with q. Rate limits can be temporary: follow ┃
+          ┃ the provider retry time before trying again. A model OpenRouter no longer has needs a            ┃
+          ┃ replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID   ┃
+          ┃ marks models that cost money. Ctrl+C exits.                                                      ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ After quitting, run squad setup to change unavailable models or replace the key.                 ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Startup checklist · / search · Tab index                                                 ┃
+          ┃ 1-15 of 15 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
