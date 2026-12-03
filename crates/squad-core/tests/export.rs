@@ -537,3 +537,17 @@ fn grill_terminal_reasons_are_typed_prose_without_rewriting_other_literals() {
         }
     }
 }
+
+#[test]
+fn saved_debate_preserves_accepted_rebuttals_after_export_projection() {
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let full = export(&Fixture(debate()), ExportScope::Debate, Some(CONTEST.parse().unwrap())).unwrap();
+    let saved = result::render(&full, ContestKind::Debate, &Default::default());
+    assert!(saved.contains("Index the pages."), "{saved}");
+    assert!(saved.contains("alpha · round 1"), "{saved}");
+}
