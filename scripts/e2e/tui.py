@@ -452,7 +452,7 @@ def main():
             for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
                 scenario,fn,extra=journeys.SCENARIOS[name]
                 execute(name+'-'+str(size),['tui-journey-'+name]+(['tui-recovery-invalidoutput'] if name=='malformed' else []),lambda n=name,z=size,s=scenario,f=fn,e=extra:kit_case(n,z,s,f,e,n.startswith('setup-') or n=='paid-scan'))
-    __import__("tui_slice_b").register(execute, kit_case, sizes)
+    __import__("tui_slice_b").register(execute, binary, out, sizes)
     if not args.fast:
         for action,defect in [('rename','TUI-001'),('delete','TUI-002')]:
             def session_action(r,action=action):
