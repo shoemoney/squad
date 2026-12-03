@@ -3721,6 +3721,7 @@ dependencies = [
  "chrono",
  "futures",
  "httpdate",
+ "proptest",
  "rand 0.9.5",
  "reqwest",
  "serde",
@@ -3752,6 +3753,7 @@ dependencies = [
  "libc",
  "p256",
  "portable-pty",
+ "proptest",
  "pulldown-cmark",
  "ratatui",
  "regex",
@@ -3851,6 +3853,8 @@ dependencies = [
 name = "squad-test-support"
 version = "0.9.0-beta.1"
 dependencies = [
+ "proptest",
+ "serde_json",
  "tokio",
 ]
 

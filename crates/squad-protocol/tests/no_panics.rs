@@ -1,6 +1,7 @@
 //! Hostile provider bytes must reach a diagnostic, without unwinding.
+use proptest::prelude::*;
 use schemars::JsonSchema;
-use serde::de::DeserializeOwned;
+use serde::{Serialize, de::DeserializeOwned};
 use squad_protocol::validation;
 
 fn malformed<T: JsonSchema + DeserializeOwned + 'static>() {
@@ -25,11 +26,35 @@ fn malformed<T: JsonSchema + DeserializeOwned + 'static>() {
         assert!(!error.trim().is_empty(), "decoder must explain its refusal");
     }
 }
+fn check_generated<T: schemars::JsonSchema + DeserializeOwned + Serialize + 'static>(
+    value: &serde_json::Value,
+) -> Result<(), TestCaseError> {
+    match validation::decode::<T>(value) {
+        Ok(decoded) => {
+            let encoded = serde_json::to_value(decoded).unwrap();
+            let restored: T = serde_json::from_value(encoded.clone()).unwrap();
+            prop_assert_eq!(encoded, serde_json::to_value(restored).unwrap());
+        }
+        Err(error) => prop_assert!(!error.message.trim().is_empty()),
+    }
+    Ok(())
+}
 macro_rules! decoder {
     ($name:ident, $ty:ty) => {
+        mod $name {
+        use super::*;
         #[test]
-        fn $name() {
-            malformed::<$ty>();
+        fn fixed_malformed() { malformed::<$ty>(); }
+        proptest! {
+            #![proptest_config(squad_test_support::property::config())]
+            #[test]
+            fn property_decoding(value in prop_oneof![squad_test_support::property::json(), squad_test_support::property::schema_json(validation::schema::<$ty>())], bytes in prop::collection::vec(any::<u8>(), 0..512)) {
+                check_generated::<$ty>(&value)?;
+                if let Ok(value) = serde_json::from_slice(&bytes) {
+                    check_generated::<$ty>(&value)?;
+                }
+            }
+        }
         }
     };
 }

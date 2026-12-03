@@ -745,3 +745,20 @@ mod hostile_catalog_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use proptest::prelude::*;
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_catalog_decode(bytes in prop_oneof![
+            prop::collection::vec(any::<u8>(), 0..4096),
+            squad_test_support::property::mutated(include_bytes!("builtin-catalog.json")),
+            squad_test_support::property::mutated(include_bytes!("builtin-models.json"))
+        ]) {
+            if let Err(error) = super::parse_catalog(&bytes) { prop_assert!(!error.is_empty()); }
+            if let Err(error) = super::parse_models(&bytes) { prop_assert!(!error.is_empty()); }
+        }
+    }
+}
