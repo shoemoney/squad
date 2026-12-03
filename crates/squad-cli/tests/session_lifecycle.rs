@@ -32,6 +32,11 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0)", []).unwrap();
     drop(db);
     std::fs::write(first.data_dir.join("result.md"), "saved result").unwrap();
+    std::fs::write(
+        second.data_dir.join("owned-result.md"),
+        "remove only with --with-files",
+    )
+    .unwrap();
     std::fs::write(root.path().join("export.md"), "external result").unwrap();
     let prefix = squad_cli::sessions::short_id(&first.id, &[first.id.clone(), second.id.clone()]);
     let renamed = cli(
@@ -376,4 +381,71 @@ fn mutators_preserve_session_data_when_writer_metadata_is_invalid() {
     let rows = squad_cli::sessions::list(&root.path().join("data")).unwrap();
     assert_eq!(rows.len(), 1);
     assert_ne!(rows[0].name, "Changed");
+}
+
+#[test]
+fn session_command_help_and_versions_are_offline_without_allocating_data() {
+    let root = tempfile::tempdir().unwrap();
+    for command in ["list", "rename", "delete"] {
+        for flag in ["--help", "--version"] {
+            let out = cli(root.path(), &["sessions", command, flag]);
+            assert!(
+                out.status.success(),
+                "{command} {flag}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            assert!(!out.stdout.is_empty());
+            assert!(!root.path().join("data").exists());
+        }
+    }
+}
+#[test]
+fn json_delete_never_prompts_on_a_terminal() {
+    use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+    use std::io::Read;
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let pair = native_pty_system()
+        .openpty(PtySize {
+            rows: 24,
+            cols: 80,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+    command.env_clear();
+    command.env("HOME", root.path());
+    command.env("PATH", "/usr/bin:/bin");
+    command.env("TERM", "xterm-256color");
+    command.cwd(root.path());
+    command.args(["--env-file", "/dev/null", "--data-dir"]);
+    command.arg(root.path().join("data"));
+    command.args(["sessions", "delete", &session.id, "--json"]);
+    let mut child = pair.slave.spawn_command(command).unwrap();
+    let mut reader = pair.master.try_clone_reader().unwrap();
+    let capture = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = reader.read_to_end(&mut bytes);
+        bytes
+    });
+    drop(pair.slave);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if std::time::Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("JSON deletion waited for terminal confirmation");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    assert_eq!(status.exit_code(), 2);
+    let bytes = capture.join().unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("--yes"), "{text:?}");
+    assert!(!text.contains("Type delete to confirm"));
+    assert!(session.data_dir.join("squad.db").exists());
 }

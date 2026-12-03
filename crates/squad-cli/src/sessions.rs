@@ -1069,6 +1069,7 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     sync(&receipt)?;
     sync(&session.data_dir)?;
     sync(&root.join("deleted-sessions"))?;
+    sync(root)?;
     std::fs::rename(session.data_dir.join("squad.db"), archive.join("ledger.db"))
         .map_err(unavailable)?;
     sync(&archive)?;
