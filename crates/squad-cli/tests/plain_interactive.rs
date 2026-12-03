@@ -218,7 +218,11 @@ async fn twelve_modes_have_saved_results_without_escape_sequences() {
             let mut p = Plain::start(root.path(), &base, false, "200");
             p.until("Choice:");
             p.send("\n");
-            p.until("Choice:");
+            let mode_menu = p.until("Choice:");
+            assert!(
+                mode_menu.contains("blow it up") && !mode_menu.contains("blow_it_up"),
+                "{mode_menu}"
+            );
             p.send(&format!("{mode}\n"));
             p.until("Task:");
             p.send("Build a reliable task service -- Keep it simple\n");
@@ -265,7 +269,11 @@ async fn help_budget_refusal_and_interrupt_leave_resumable_session() {
         );
         p.send("\x03");
         p.finish(130);
-        assert!(p.text().contains("Resume with squad --plain -r"));
+        assert!(
+            p.text()
+                .lines()
+                .any(|line| line.trim() == "squad --plain -r")
+        );
     })
     .await
     .unwrap();
@@ -524,7 +532,11 @@ async fn interrupt_document_section_result_quote_and_human_prompts() {
             }
             p.send("\x03");
             p.finish(130);
-            assert!(p.text().contains("Resume with squad --plain -r"));
+            assert!(
+                p.text()
+                    .lines()
+                    .any(|line| line.trim() == "squad --plain -r")
+            );
             let mut resumed = Plain::start(root.path(), &base, true, "200");
             resumed.until("Choice:");
             resumed.send("quit\n");

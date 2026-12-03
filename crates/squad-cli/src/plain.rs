@@ -16,7 +16,9 @@ Type a number or the option name, then Enter.
 Type back to return to the previous step.
 Type quit to save the session and leave.
 Type ? or help at any prompt to read these commands.
-Press Ctrl+C to leave; resume with squad --plain -r.
+Press Ctrl+C to leave.
+Resume command:
+squad --plain -r
 Task and answer prompts accept a single line of text.
 Document prompts offer more, skip to section, and done.
 Pipes keep the non-interactive command behavior.
@@ -196,6 +198,9 @@ impl Input {
                             options.iter().position(|option| {
                                 option.eq_ignore_ascii_case(&text)
                                     || option
+                                        .replace('_', " ")
+                                        .eq_ignore_ascii_case(&text.replace('_', " "))
+                                    || option
                                         .split(". ")
                                         .next()
                                         .is_some_and(|name| name.eq_ignore_ascii_case(&text))
@@ -265,7 +270,7 @@ pub async fn run(
         result = launch(&mut input, &mut options, &mut environment, resume, setup, &mut current) => result,
         signal = &mut interrupt => {
             signal.map_err(io_error)?;
-            say("Interrupted. Saved work is kept.\nResume with squad --plain -r.")?;
+            say("Interrupted.\nSaved work is kept.\nResume command:\nsquad --plain -r")?;
             Ok(130)
         }
     };
@@ -350,7 +355,7 @@ async fn launch(
         }
         crate::writer_version::observe(&root, env!("CARGO_PKG_VERSION"), true).map_err(io_error)?;
         say(&format!(
-            "Session saved.\nResume with squad --plain -r {}.",
+            "Session saved.\nResume command:\nsquad --plain -r {}",
             session.id
         ))?;
         if changed_models {
@@ -397,7 +402,7 @@ async fn launch(
         RoomApi::shutdown(room.as_ref()).await?;
         *current = None;
         if code == 0 {
-            say("Session saved.\nResume with squad --plain -r.")?;
+            say("Session saved.\nResume command:\nsquad --plain -r")?;
             return Ok(0);
         }
         if code == 2 {
@@ -755,10 +760,14 @@ async fn session_loop(
             .filter(|name| *name != "room")
             .map(str::to_owned)
             .collect::<Vec<_>>();
+        let labels = modes
+            .iter()
+            .map(|mode| mode.replace('_', " "))
+            .collect::<Vec<_>>();
         let mode = match input
             .menu(
                 "Choose a mode",
-                &modes,
+                &labels,
                 modes.iter().position(|m| m == "tournament").unwrap_or(0),
             )
             .await?
