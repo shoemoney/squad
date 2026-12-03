@@ -1,13 +1,20 @@
 use clap::CommandFactory;
 use serde_json::{Value, json};
-use std::path::Path;
+use std::{collections::BTreeSet, path::Path};
 
-fn walk(command: &clap::Command, path: &str, rows: &mut Vec<Value>) {
+fn walk(command: &clap::Command, path: &str, inherited: &BTreeSet<String>, rows: &mut Vec<Value>) {
     rows.push(json!({"id":format!("cli.command.{}", path.replace(' ', ".")), "feature":path, "area":if path.contains(" mcp") {"mcp-data"} else {"cli"}}));
+    for alias in command.get_all_aliases() {
+        rows.push(json!({"id":format!("cli.command-alias.{}.{alias}", path.replace(' ', ".")), "feature":format!("{path} alias {alias}"), "area":if path.contains(" mcp") {"mcp-data"} else {"cli"}}));
+    }
+    let mut globals = inherited.clone();
     for arg in command.get_arguments() {
         // Global arguments are recorded once, at their defining command.
-        if path != "squad" && arg.is_global_set() {
-            continue;
+        if arg.is_global_set() {
+            if inherited.contains(arg.get_id().as_str()) {
+                continue;
+            }
+            globals.insert(arg.get_id().to_string());
         }
         let mut name = arg
             .get_long()
@@ -20,12 +27,25 @@ fn walk(command: &clap::Command, path: &str, rows: &mut Vec<Value>) {
             name.push_str(&format!(" / -{short}"));
         }
         rows.push(json!({"id":format!("cli.arg.{}.{}", path.replace(' ', "."), arg.get_id()), "feature":format!("{path} {name}"), "area":if path.contains(" mcp") {"mcp-data"} else {"cli"}}));
+        if arg.get_action().takes_values() {
+            for value in arg.get_possible_values() {
+                rows.push(json!({"id":format!("cli.value.{}.{}.{}", path.replace(' ', "."), arg.get_id(), value.get_name()), "feature":format!("{path} {name} {}", value.get_name()), "area":if path.contains(" mcp") {"mcp-data"} else {"cli"}}));
+            }
+        }
         for alias in arg.get_all_aliases().unwrap_or_default() {
             rows.push(json!({"id":format!("cli.alias.{}.{alias}",path.replace(' ', ".")),"feature":format!("{path} --{alias}"),"area":if path.contains(" mcp") {"mcp-data"} else {"cli"}}));
         }
+        for alias in arg.get_all_short_aliases().unwrap_or_default() {
+            rows.push(json!({"id":format!("cli.alias.{}.short-{alias}",path.replace(' ', ".")),"feature":format!("{path} -{alias}"),"area":if path.contains(" mcp") {"mcp-data"} else {"cli"}}));
+        }
     }
     for child in command.get_subcommands() {
-        walk(child, &format!("{path} {}", child.get_name()), rows);
+        walk(
+            child,
+            &format!("{path} {}", child.get_name()),
+            &globals,
+            rows,
+        );
     }
 }
 
@@ -35,7 +55,7 @@ fn every_parser_command_and_argument_has_an_inventory_row() {
     let mut command = squad_cli::args::Cli::command();
     command.build();
     let mut rows = Vec::new();
-    walk(&command, "squad", &mut rows);
+    walk(&command, "squad", &BTreeSet::new(), &mut rows);
     for mode in squad_protocol::parser::Verb::NAMES {
         let verb = squad_protocol::parser::Verb::from_name(mode).unwrap();
         let prefix = if verb.reserved() {

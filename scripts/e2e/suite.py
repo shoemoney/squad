@@ -87,7 +87,7 @@ class Room:
 def fixture(path, scenario):
     process = subprocess.Popen([path, '--scenario', scenario, '--delay-ms', '1'],
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               env={'PATH': os.defpath}, text=True)
+                               env={'PATH': os.defpath, 'TOKIO_WORKER_THREADS': '2'}, text=True)
     try:
         env = {}
         # Read bytes through os.read: TextIO buffering could otherwise hide
@@ -385,6 +385,17 @@ def mode_run(room, mode, fallback=False):
 
 for _mode in MATERIAL:
     case('mode_' + _mode)(lambda room, mode=_mode: mode_run(room, mode))
+
+
+@case('runtime_environment')
+def runtime_environment(room):
+    room.invoke('send', '@member0 bounded runtime', '--json',
+                env={'TOKIO_WORKER_THREADS': '2'}, json_output=True)
+    for value in ('0', '-1', 'invalid'):
+        rows = room.invoke('--json', 'catalog', '--refresh', code=3,
+                           env={'TOKIO_WORKER_THREADS': value}, json_output=True)
+        assert rows[-1]['error']['code'] == 'CONFIG_INVALID'
+        assert 'TOKIO_WORKER_THREADS must be a positive integer' in rows[-1]['error']['message']
 
 
 @case('paths')

@@ -7,6 +7,7 @@ This scanner supplements it with environment reads and palette literals.
 Coverage is assigned explicitly in coverage.json; unknown features stay GAP.
 """
 import argparse
+import html
 import json
 from pathlib import Path
 import re
@@ -20,6 +21,13 @@ def location(path, token):
     text = (ROOT / path).read_text()
     pos = text.find(token)
     return f"{path}:{text[:max(pos, 0)].count(chr(10)) + 1}"
+
+
+def is_test_source(path):
+    stem = path.stem
+    return ('squad-test-support' in path.parts or 'tests' in path.parts
+            or stem in ('test', 'tests') or stem.startswith('test_')
+            or stem.endswith(('_test', '_tests')))
 
 
 def derive():
@@ -38,11 +46,13 @@ def derive():
             path, token = 'crates/squad-tui/src/help/bindings.rs', 'pub const BINDINGS'
         else:
             path, token = 'crates/squad-cli/src/args.rs', 'pub struct Cli'
-        if identity.startswith('cli.arg.'):
-            field = identity.rsplit('.', 1)[-1]
+        if identity.startswith(('cli.arg.', 'cli.value.')):
+            field = identity.split('.')[-2] if identity.startswith('cli.value.') else identity.rsplit('.', 1)[-1]
             args_text = (ROOT / path).read_text()
             field_match = re.search(r'\b' + re.escape(field) + r'\s*:', args_text)
-            if field_match:
+            if '.export.' in identity and field in ('output', 'id'):
+                token = 'clap::Arg::new("' + field + '")'
+            elif field_match:
                 token = args_text[field_match.start():field_match.end()]
             elif '.export.' in identity:
                 token = 'fn augment_args(command:'
@@ -65,13 +75,18 @@ def derive():
     # as direct std::env reads: config reads from a captured environment map.
     envs = {}
     for path in sorted((ROOT / 'crates').glob('*/src/**/*.rs')):
-        relative = str(path.relative_to(ROOT))
-        if 'test' in path.name or path.parts[-3] == 'squad-test-support':
+        relative = path.relative_to(ROOT).as_posix()
+        if is_test_source(path):
             continue
         text = path.read_text().split('#[cfg(test)]')[0]
-        patterns = [r'"((?:SQUAD_|OPENROUTER_)[A-Z_]+)(?:\{[^"}]+\})?"',
+        patterns = [r'"((?:SQUAD_|OPENROUTER_)[A-Z0-9_]+)(?:\{[^"}]+\})?"',
                     r'(?:var|var_os)\(\s*"([A-Z][A-Z0-9_]+)"',
                     r'(?:get|env|xdg)\(\s*"(HOME|PATH|TERM|COLORTERM|COLORFGBG|NO_COLOR|FORCE_COLOR|CLICOLOR|CLICOLOR_FORCE|XDG_CONFIG_HOME|XDG_DATA_HOME|APPDATA|LOCALAPPDATA|EDITOR|VISUAL|LANG|LC_ALL|LC_CTYPE|SSH_TTY|SSH_CONNECTION|TMUX|TERM_PROGRAM)"']
+        for alias in re.findall(r'let (\w+)\s*=\s*\|[^|]*\|\s*env\(', text):
+            patterns.append(r'\b' + re.escape(alias) + r'\(\s*"([A-Z][A-Z0-9_]+)"')
+        for domain, key in re.findall(r'\.args\(\[\s*"read"\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\]\)', text):
+            rows.append(dict(id=f'tui.setting.{domain}.{key}', feature=f'OS preference {domain}/{key}',
+                             area='tui', source=location(relative, '"' + key + '"')))
         for pattern in patterns:
             for match in re.finditer(pattern, text):
                 name = match[1]
@@ -96,15 +111,65 @@ def derive():
     for title in re.findall(r'title: "([^"\n]+)"', text):
         rows.append(dict(id='tui.palette.' + re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-'), feature=title, area='tui', source=location(path, 'title: "' + title)))
     for source in sorted((ROOT / 'crates/squad-protocol/src/parser').glob('*.rs')):
-        if 'test' in source.name:
+        if is_test_source(source):
             continue
         text = source.read_text().split('#[cfg(test)]')[0]
         for flag in sorted(set(re.findall(r'"(--[a-z][a-z-]*)"', text))):
-            relative = str(source.relative_to(ROOT))
+            relative = source.relative_to(ROOT).as_posix()
             rows.append(dict(id='cli.input.flag.' + flag[2:], feature='Human command option ' + flag,
                              area='cli', source=location(relative, '"' + flag + '"')))
-    # Palette also derives one action per binding/slash/mode/setting.
+    # Public MCP tools and their wire argument names are delegated, but still
+    # belong in the master inventory. IDs follow tools, not internal type names.
+    types_path = 'crates/squad-cli/src/mcp/types.rs'
+    types_text = (ROOT / types_path).read_text().split('#[cfg(test)]')[0]
+    argument_fields, aliases = {}, {}
+    for structure, body in re.findall(r'pub struct (\w+)\s*\{([^}]*)\}', types_text):
+        argument_fields[structure] = re.findall(r'pub (\w+)\s*:', body)
+        aliases[structure] = re.findall(r'#\[serde\(alias\s*=\s*"([^"\n]+)"\)\]', body)
+    for wrapper, inner in re.findall(r'pub struct (\w+)\(pub (\w+)\)', types_text):
+        argument_fields[wrapper] = argument_fields.get(inner, [])
+        aliases[wrapper] = aliases.get(inner, [])
+    path = 'crates/squad-cli/src/mcp/mod.rs'
+    text = (ROOT / path).read_text().split('#[cfg(test)]')[0]
+    for match in re.finditer(r'#\[tool\((.*?)\)\]\s*(?:pub\s+)?async fn (\w+)\s*\((.*?)\)\s*->', text, re.S):
+        override = re.search(r'\bname\s*=\s*"([^"\n]+)"', match[1])
+        name = override[1] if override else match[2]
+        rows.append(dict(id='mcp-data.tool.' + name, feature=name, area='mcp-data',
+                         source=location(path, 'async fn ' + match[2])))
+        argument_type = re.search(r'Parameters<(?:types::)?(\w+)>', match[3])
+        if argument_type:
+            structure = argument_type[1]
+            for field in argument_fields.get(structure, []):
+                rows.append(dict(id=f'mcp-data.argument.{name}.{field}', feature=f'{name}: {field}',
+                                 area='mcp-data', source=location(types_path, 'pub struct ' + structure)))
+            for alias in aliases.get(structure, []):
+                rows.append(dict(id=f'mcp-data.alias.{name}.{alias}', feature=f'{name}: {alias}',
+                                 area='mcp-data', source=location(types_path, 'pub struct ' + structure)))
+    handler = text.split('impl ServerHandler for SquadMcp', 1)[1].split('\n}', 1)[0]
+    rpc_names = {'get_info': 'initialize', 'call_tool': 'tools.call', 'get_task': 'tasks.get',
+                 'update_task': 'tasks.update', 'cancel_task': 'tasks.cancel'}
+    for name in re.findall(r'(?:async )?fn (\w+)\(', handler):
+        wire_name = rpc_names.get(name, name)
+        rows.append(dict(id='mcp-data.rpc.' + wire_name, feature=wire_name, area='mcp-data',
+                         source=location(path, 'fn ' + name + '(')))
+    rows.append(dict(id='mcp-data.rpc.tools.list', feature='tools/list generated by the tool router',
+                     area='mcp-data', source=location(path, '#[tool_handler')))
+    help_path = 'crates/squad-tui/src/help/mod.rs'
+    help_text = (ROOT / help_path).read_text()
+    contexts = re.search(r'contexts!\s*\{(.*?)\n}', help_text, re.S)[1]
+    for context in re.findall(r'^\s*(\w+)\s*=>', contexts, re.M):
+        rows.append(dict(id='tui.palette.help.' + context, feature='Help: ' + context, area='tui',
+                         source=location(help_path, context + ' =>')))
+    bindings_text = (ROOT / 'crates/squad-tui/src/help/bindings.rs').read_text()
+    mouse_keys = re.findall(r'key:\s*"([^"\n]+)",\s*code:\s*KeyCode::Null', bindings_text)
+    # Match the palette's exclusions: setup, palette recursion, help aliases and
+    # mouse gestures are real keys, but are not runnable palette actions.
     for row in list(rows):
+        if row['id'].startswith('tui.key.') and (
+                re.search(r'\.(?:Palette|Setup)\.', row['id'])
+                or row['id'].endswith('.Help.?')
+                or any(row['id'].endswith('.' + key) for key in mouse_keys)):
+            continue
         if row['id'].startswith(('tui.key.', 'tui.slash.', 'mode.', 'verb.', 'setting.')):
             rows.append(dict(id='tui.palette.' + row['id'], feature='Palette: ' + row['feature'], area='tui', source=location(path, 'pub fn from_app')))
     extras = {
@@ -125,13 +190,14 @@ def derive():
         'cli.completions': ('Generate Bash, Zsh, Fish, PowerShell and Elvish completions', 'crates/squad-cli/src/args.rs', 'pub enum Command'),
         'cli.file.buslog': ('Private JSONL bus diagnostics', 'crates/squad-cli/src/buslog.rs', ''),
         'cli.file.logs': ('logs/squad.jsonl', 'crates/squad-cli/src/logging.rs', 'let logs'),
-        'cli.file.theme': ('themes/<name>.toml', 'crates/squad-tui/src/theme.rs', ''),
+        'cli.file.theme': ('themes/<name>.toml', 'crates/squad-tui/src/theme/data.rs', 'pub fn starter'),
         'tui.file.setup': ('Private setup configuration and atomic scratch files', 'crates/squad-cli/src/wizard.rs', '.squad-setup-'),
         'tui.file.preferences': ('menu-preferences.json', 'crates/squad-tui/src/guided.rs', 'menu-preferences.json'),
         'tui.file.chains': ('plan-chains.json', 'crates/squad-tui/src/plan_chain.rs', 'plan-chains.json'),
         'tui.file.save': ('Numbered and explicit Markdown saves', 'crates/squad-tui/src/save.rs', 'pub fn write_numbered'),
         'mcp-data.file.catalog': ('catalog/{models,hints,previous,hints-failed}.json and atomic scratch files', 'crates/squad-agents/src/catalog/mod.rs', 'fn read_cache'),
         'mcp-data.file.locks': ('main.lock, .startup.lock and startup receipts', 'crates/squad-cli/src/sessions.rs', '.startup.lock'),
+        'mcp-data.file.probes': ('Private .squad-write-check-<uuid> probes, removed after the check', 'crates/squad-core/src/room.rs', 'pub fn check_writable'),
         'mcp-data.file.sessions': ('sessions.db, sessions.lock, sessions/<id>/squad.db and SQLite WAL/SHM', 'crates/squad-cli/src/sessions.rs', 'fn select'),
         'mcp-data.file.roster': ('session-roster.json and atomic temporary file', 'crates/squad-cli/src/sessions.rs', 'session-roster.json'),
         'mcp-data.file.migration': ('session-migration, backups and recovery receipts', 'crates/squad-cli/src/sessions.rs', 'session-migration'),
@@ -177,7 +243,7 @@ def render(rows):
             proof = f'`scripts/e2e/suite.py::{proof}`'
         else:
             proof = 'GAP'
-        feature = row['feature'].replace('|', '&#124;').replace('\n', ' ')
+        feature = html.escape(row['feature']).replace('|', '&#124;').replace('\n', ' ')
         source, line = row['source'].rsplit(':', 1)
         if area != 'cli':
             lines.append(f'| `{identity}` | — | — | {area} | {proof} |')

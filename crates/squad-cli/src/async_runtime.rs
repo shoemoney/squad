@@ -7,10 +7,20 @@ use tokio::runtime::{Builder, Runtime};
 /// worker-count override for operators who need a different CPU budget.
 pub fn build() -> io::Result<Runtime> {
     let mut builder = Builder::new_multi_thread();
-    if std::env::var_os("TOKIO_WORKER_THREADS").is_none() {
-        let workers = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
-        builder.worker_threads(workers);
-    }
+    let workers = match std::env::var_os("TOKIO_WORKER_THREADS") {
+        Some(value) => value
+            .to_str()
+            .and_then(|value| value.parse::<usize>().ok())
+            .filter(|workers| *workers > 0)
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "TOKIO_WORKER_THREADS must be a positive integer",
+                )
+            })?,
+        None => std::thread::available_parallelism().map_or(1, |n| n.get().min(4)),
+    };
+    builder.worker_threads(workers);
     builder.enable_all().build()
 }
 

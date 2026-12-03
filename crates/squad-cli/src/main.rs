@@ -106,6 +106,17 @@ fn emit(json: bool, quiet: bool, command: &str, text: &str) -> Result<(), CliFai
     Ok(())
 }
 
+fn runtime_error(error: std::io::Error) -> CliFailure {
+    CliFailure {
+        code: if error.kind() == std::io::ErrorKind::InvalidInput {
+            ErrorCode::CONFIG_INVALID
+        } else {
+            ErrorCode::INTERNAL_ERROR
+        },
+        message: format!("Cannot start async runtime: {error}"),
+    }
+}
+
 fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     if let Some(Command::Completions { shell }) = cli.command.as_ref() {
         use clap::CommandFactory;
@@ -298,7 +309,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 );
             }
             let output = squad_cli::async_runtime::build()
-                .map_err(|_| "Cannot start async runtime.")?
+                .map_err(runtime_error)?
                 .block_on(squad_cli::catalog::prove_with_progress(
                     &config,
                     *free,
@@ -318,7 +329,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             eprintln!("Loading model catalog");
         }
         let catalog = squad_cli::async_runtime::build()
-            .map_err(|_| "Cannot start async runtime.")?
+            .map_err(runtime_error)?
             .block_on(squad_cli::catalog::load_catalog(
                 &catalog_options,
                 &environment,
@@ -364,7 +375,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             return Err(CliFailure::config("Setup requires a terminal. Run `squad setup` in an interactive terminal to configure OPENROUTER_API_KEY.".into()));
         }
         let saved = squad_cli::async_runtime::build()
-            .map_err(|_| "Cannot start setup runtime.")?
+            .map_err(runtime_error)?
             .block_on(squad_cli::wizard::run(
                 &options,
                 &environment,
@@ -625,7 +636,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
             catalog_options.enabled = false; // Doctor inspects local copies; catalog --refresh fetches.
             let catalog = squad_cli::async_runtime::build()
-                .map_err(|_| "Cannot start async runtime.")?
+                .map_err(runtime_error)?
                 .block_on(squad_cli::catalog::load_catalog(
                     &catalog_options,
                     &environment,
@@ -651,7 +662,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .replace("Online checks not run (use --online).\n", "");
             if let Ok(config) = &config {
                 let checks = squad_cli::async_runtime::build()
-                    .map_err(|_| "Cannot start async runtime.")?
+                    .map_err(runtime_error)?
                     .block_on(doctor::online(
                         config,
                         effective.catalog_enabled() && !cli.no_catalog_update,
@@ -702,8 +713,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let config =
             config.map_err(|errors| squad_cli::onboarding::config_errors(&errors, &options));
         let stdio = args.http.is_none();
-        let runtime =
-            squad_cli::async_runtime::build().map_err(|_| "Cannot start async runtime.")?;
+        let runtime = squad_cli::async_runtime::build().map_err(runtime_error)?;
         let result = runtime.block_on(squad_cli::mcp::run(config, *args));
         if stdio {
             // The blocking stdio fallback can leave a read pending until EOF.
@@ -768,7 +778,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let interactive = cli.command.is_none();
     let mut exit_session = session.as_ref().map(|s| s.id.clone());
     let result = squad_cli::async_runtime::build()
-        .map_err(|_| "Cannot start async runtime.")?
+        .map_err(runtime_error)?
         .block_on(async {
             if let Some(startup) = &mut startup {
                 startup.set_catalog_status(Some("Loading model catalog".into()));

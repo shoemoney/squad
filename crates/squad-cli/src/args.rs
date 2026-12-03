@@ -230,6 +230,7 @@ pub enum Command {
         after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad"
     )]
     Completions {
+        /// Shell whose completion script will be printed
         #[arg(value_enum)]
         shell: clap_complete::Shell,
     },

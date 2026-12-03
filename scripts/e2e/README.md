@@ -45,7 +45,8 @@ The inventory is derived from code, rather than help documentation:
   registry and contextual key-binding registry.
 - `inventory.py` scans production Rust for configuration/environment names and
   direct environment reads, and derives palette entries from those same
-  registries and the palette's explicit literals. Test modules and test support
+  registries and the palette's explicit literals and help destinations. It also
+  indexes MCP tool declarations, wire arguments and aliases for the sibling owner. Test modules and test support
   are excluded. Environment templates such as `SQUAD_MODEL_<NICK>` represent
   arbitrary configured member names; registry-generated room seeds are expanded.
 - Explicit rows cover process exits, output contracts, files, resume, failover and

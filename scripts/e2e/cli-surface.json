@@ -111,6 +111,31 @@
   },
   {
     "area": "cli",
+    "feature": "squad completions <shell> bash",
+    "id": "cli.value.squad.completions.shell.bash"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> elvish",
+    "id": "cli.value.squad.completions.shell.elvish"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> fish",
+    "id": "cli.value.squad.completions.shell.fish"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> powershell",
+    "id": "cli.value.squad.completions.shell.powershell"
+  },
+  {
+    "area": "cli",
+    "feature": "squad completions <shell> zsh",
+    "id": "cli.value.squad.completions.shell.zsh"
+  },
+  {
+    "area": "cli",
     "feature": "squad completions --help / -h",
     "id": "cli.arg.squad.completions.help"
   },
@@ -403,6 +428,11 @@
     "area": "cli",
     "feature": "squad export",
     "id": "cli.command.squad.export"
+  },
+  {
+    "area": "cli",
+    "feature": "squad export -o",
+    "id": "cli.arg.squad.export.output"
   },
   {
     "area": "cli",
