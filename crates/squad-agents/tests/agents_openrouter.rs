@@ -1617,11 +1617,14 @@ async fn non_ascii_configured_credentials_are_redacted_from_successful_streams_a
     assert!(complete(&events, 1));
     assert_eq!(visible(&events, 1), "prefix [REDACTED] suffix");
     assert!(!format!("{events:?}").contains(key));
-    fake.completions(vec![ResponseTemplate::new(200).set_body_json(
-        json!({"id":key,"choices":[{"message":{"content":key}}]}),
-    )])
-    .await;
-    let value = client.probe_alias("~fixture/alias", 16).await.unwrap();
+    let json_fake = fake::FakeOpenRouter::start().await;
+    json_fake
+        .completions(vec![ResponseTemplate::new(200).set_body_json(
+            json!({"id":key,"choices":[{"message":{"content":key}}]}),
+        )])
+        .await;
+    let json_client = OpenRouterClient::new(&json_fake.base_url(), key).unwrap();
+    let value = json_client.probe_alias("~fixture/alias", 16).await.unwrap();
     assert!(!value.to_string().contains(key));
     assert_eq!(value["id"], "[REDACTED]");
     assert_eq!(value["choices"][0]["message"]["content"], "[REDACTED]");
