@@ -65,13 +65,17 @@ class Contract(unittest.TestCase):
             report = Path(directory)
             (report / 'summary.json').write_text('{"verdict":"PASS"}')
             with patch.dict(verify.os.environ, {'OPENROUTER_API_KEY': 'synthetic-secret'}, clear=True), \
-                    patch.object(verify.sp, 'call', return_value=0) as call:
+                    patch.object(verify.sp, 'call', return_value=0) as call, \
+                    patch.object(verify.sp, 'run') as inspect:
+                inspect.return_value.returncode = 1
                 self.assertEqual(verify.container_run(args, report), 0)
             invocation = ' '.join(call.call_args.args[0])
             self.assertNotIn('synthetic-secret', invocation)
             self.assertNotIn('OPENROUTER_API_KEY', invocation)
             self.assertIn(':/input:ro', invocation)
             self.assertIn('runuser -u verifier', invocation)
+            self.assertIn('--name squad-prv-', invocation)
+            self.assertIn('--network bridge', invocation)
 
     def test_suite_cannot_substitute_a_developer_binary(self):
         binary = Path('/installed/squad')

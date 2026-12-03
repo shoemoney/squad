@@ -242,7 +242,9 @@ class Verification:
             self.trees.append(tree)
             sha = sp.check_output(['git', '-C', tree, 'rev-parse', 'HEAD'], text=True).strip()
             table = tree / 'docs/e2e' / SUITES[name][2]
-            ids = inventory(table, name) if table.exists() else ['harness-' + name + '-inventory']
+            ids = inventory(table, name) if table.exists() else []
+            if not ids:
+                ids = ['harness-' + name + '-inventory']
             self.data['suites'][name] = dict(normalize({}, ids), source_ref=ref, source_sha=sha,
                                            detail='Suite not yet run')
         self.check('sources', 'PASS', 'separate detached worktrees; source SHAs in summary.json')
@@ -419,6 +421,7 @@ class Verification:
                 cmd += ['--output', self.report / 'tui', '--workers', '2']
                 dest = self.report / 'tui/results.json'
             old = self.data['suites'][name]
+            started = time.monotonic()
             try:
                 if digest(self.bin) != self.data['binary_sha256']:
                     raise RuntimeError('Installed binary changed before suite execution')
@@ -442,6 +445,7 @@ class Verification:
             except Exception as e:
                 old.update(status='FAIL', detail=str(e))
             finally:
+                self.data['suites'][name]['elapsed_seconds'] = round(time.monotonic() - started, 3)
                 after = digest(self.bin) if self.bin.is_file() else None
                 self.data['suites'][name]['installed_sha256_after'] = after
                 if after != self.data['binary_sha256']:
