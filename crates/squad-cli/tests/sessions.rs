@@ -641,3 +641,38 @@ fn wal_without_shared_memory_remains_readable_and_selectable() {
         42
     );
 }
+
+#[test]
+fn saved_session_recency_checks_the_signed_timestamp_boundary() {
+    for (previous, succeeds) in [(i64::MAX - 1, true), (i64::MAX, false)] {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+        db.execute("UPDATE session_meta SET opened=?", [previous])
+            .unwrap();
+        let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
+        index
+            .execute("UPDATE sessions SET opened=?", [previous])
+            .unwrap();
+        let result = select(root.path(), Some(&session.id), true);
+        if succeeds {
+            assert!(result.is_ok(), "{result:?}");
+            let opened: i64 = db
+                .query_row("SELECT opened FROM session_meta", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(opened, i64::MAX);
+        } else {
+            let error = result.unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("Saved session timestamp is exhausted"),
+                "{error}"
+            );
+            let opened: i64 = db
+                .query_row("SELECT opened FROM session_meta", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(opened, previous);
+        }
+    }
+}

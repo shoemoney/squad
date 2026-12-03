@@ -49,6 +49,8 @@ At source snapshot `a41b031e`, the broader reproducible AST scan records 3,989 c
 
 - Validate saved PRD setup word limits, participants, exact rotation, models and prompt references before replay; saturate per-source word allowances during allocation. Admission uses the same setup contract.
 
+- Check session-recency timestamp increments before metadata writes, reject invalid/overflowing retained usage totals with `COST_UNKNOWN`, saturate unknown-cost display counts, and check rate-limit wait extensions before updating monotonic deadlines.
+
 ## Remaining source audit
 
 The pending work includes the wider arithmetic/cast and UTF-8 slicing inventory and further source-level clock/decoder review beyond the original four Clippy diagnostics. The original library map/index/expect list is now fully classified, with the per-site proofs retained in its JSON inventory. The deadline helper and executor wait-credit extension now check persisted timestamp/duration boundaries and return typed errors. Remaining timestamp paths still need individual review. Test success must not be interpreted as covering unreviewed extremes.
@@ -60,6 +62,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- The session/usage checkpoint passed workspace Clippy, all 32 agent library tests, all 19 session tests and all three cost diagnostic unit tests. Saved recency tests exercise i64::MAX-1 and i64::MAX without changing existing session behavior below the boundary.
 
 - The PRD setup checkpoint passed workspace Clippy, all ten malformed-row tests and all 16 PRD workflows, including reopen/checkpoint and saved-file cases.
 

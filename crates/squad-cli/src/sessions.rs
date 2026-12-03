@@ -512,9 +512,13 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         })
         .map_err(|error| store_failure(&session, error))?;
     if interactive {
+        let after_previous = sessions.first()
+            .map(|(_, timestamp)| timestamp.checked_add(1).ok_or_else(||
+                unavailable("Saved session timestamp is exhausted; choose another session or restore this session's metadata from backup")))
+            .transpose()?.unwrap_or(0);
         let opened = squad_protocol::clock::now()
             .timestamp_millis()
-            .max(sessions.first().map_or(0, |(_, t)| t + 1));
+            .max(after_previous);
         metadata(&session, opened)?;
         tx.execute(
             "UPDATE sessions SET opened=? WHERE id=?",

@@ -472,12 +472,12 @@ async fn execute<R: RoomApi>(
         if progress != Progress::Running {
             if !usage.is_empty() {
                 let mut total = 0.0;
-                let mut unknown = 0;
+                let mut unknown = 0_u64;
                 for event in usage.values() {
                     if let EnvelopePayload::UsageRecord(record) = &event.content {
                         match record.usage.as_ref().and_then(|u| u.cost_usd) {
-                            Some(cost) => total += cost,
-                            None => unknown += 1,
+                            Some(cost) => total = checked_usage_cost(total, cost)?,
+                            None => unknown = unknown.saturating_add(1),
                         }
                     }
                     if !args.verbose {
@@ -601,6 +601,24 @@ fn reservation_diagnostic(
     }
 }
 
+// Retained provider usage is diagnostic evidence, but its sum must still be
+// representable in the same money domain as the durable ledger.
+fn checked_usage_cost(total: f64, cost: f64) -> Result<f64, RoomError> {
+    let sum = total + cost;
+    if diagnostic_micros(total).is_some()
+        && diagnostic_micros(cost).is_some()
+        && diagnostic_micros(sum).is_some()
+    {
+        Ok(sum)
+    } else {
+        Err(RoomError {
+            code: ErrorCode::COST_UNKNOWN,
+            message: "Saved usage contains an invalid or overflowing cost; inspect the session's accounting diagnostics".into(),
+            retryable: false,
+        })
+    }
+}
+
 // Diagnostic rounding preserves the existing display convention, while rejecting
 // damaged amounts instead of silently saturating a float-to-integer cast.
 fn diagnostic_micros(usd: f64) -> Option<i64> {
@@ -638,5 +656,20 @@ mod diagnostic_tests {
             "DAILY_MAX_REACHED",
         );
         insta::assert_snapshot!(text, @"This step may cost up to $3.00; $2.32 is left of today's $2.50 limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.");
+    }
+    #[test]
+    fn usage_sums_reject_damaged_amounts_and_domain_overflow() {
+        for cost in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY, f64::MAX] {
+            let error = super::checked_usage_cost(0.0, cost).unwrap_err();
+            assert_eq!(error.code, squad_protocol::ErrorCode::COST_UNKNOWN);
+            assert!(error.message.contains("invalid or overflowing cost"));
+        }
+        assert_eq!(super::checked_usage_cost(0.0, 0.0).unwrap(), 0.0);
+        assert_eq!(
+            super::checked_usage_cost(0.000001, 0.000001).unwrap(),
+            0.000002
+        );
+        let half_limit = i64::MAX as f64 / 2_000_000.0;
+        assert!(super::checked_usage_cost(half_limit, half_limit).is_err());
     }
 }

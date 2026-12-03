@@ -802,7 +802,11 @@ impl OpenRouterClient {
                             if !matches!(result, Some(Err(TransportError::Cancelled))) {
                                 let elapsed = (began.elapsed().as_millis().min(u128::from(limits::TOURNAMENT_WAIT_CREDIT_MS)) as u64 + prior_wait_ms).min(limits::TOURNAMENT_WAIT_CREDIT_MS);
                                 if elapsed > credited_wait_ms {
-                                    deadline += Duration::from_millis(elapsed - credited_wait_ms);
+                                    let Some(extended) = deadline.checked_add(Duration::from_millis(elapsed - credited_wait_ms)) else {
+                                        yield StreamEvent::AttemptFailed { attempt, error: TransportError::Deadline };
+                                        return;
+                                    };
+                                    deadline = extended;
                                     credited_wait_ms = elapsed;
                                     yield StreamEvent::RateLimitWait { elapsed_ms: credited_wait_ms };
                                 }
