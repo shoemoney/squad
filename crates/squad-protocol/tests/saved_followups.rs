@@ -39,6 +39,8 @@ fn source() -> (SavedFollowup, BTreeMap<EventId, EnvelopePayload>) {
     events.insert(plan,report(serde_json::json!({"finished":{"revisedPlan":format!("CHAMPION {}",vec!["secure";4999].join(" "))}})));
     (
         SavedFollowup {
+            prd_staged: false,
+            prd_free_roster: false,
             mode: FollowupMode::BlowItUp,
             question,
             plan: Some(plan),
@@ -183,4 +185,28 @@ fn context_summary_bounds_all_material_and_preserves_valid_ledger_dispositions()
     let summary = content.context_summary(FollowupMode::Prd, 8192);
     assert!(summary.contains("accepted"));
     assert!(summary.contains("\"id\":\"F0\""));
+}
+
+#[test]
+fn smallest_context_summary_retains_a_real_goal_and_plan_for_every_chain_stage() {
+    let content = FollowupContent {
+        question: "retain-goal-token a bounded offline queue".repeat(20),
+        plan: "retain-plan-token authenticate and bound every request".repeat(20),
+        final_entries: vec![],
+        findings: vec!["Saved evidence remains available".into()],
+    };
+    for mode in [
+        FollowupMode::BlowItUp,
+        FollowupMode::Patch,
+        FollowupMode::NegativeNancy,
+        FollowupMode::Prd,
+    ] {
+        let summary = content.context_summary(mode, 512);
+        assert!(summary.len() <= 512);
+        assert!(
+            summary.contains("retain-goal-token") && summary.contains("retain-plan-token"),
+            "{mode:?}: {summary}"
+        );
+        assert!(summary.contains("partial coverage"));
+    }
 }

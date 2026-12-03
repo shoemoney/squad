@@ -174,7 +174,7 @@ pub fn render_key_at(
         buffer,
         "Squad setup · 1 of 3 · Your OpenRouter key",
         &[
-            ("o", "Open key page"),
+            ("Alt+o", "Open key page"),
             ("Enter", "Check key"),
             ("Esc", "Quit setup options"),
             ("F1", "Help"),
@@ -383,18 +383,21 @@ impl Picker {
             self.ready_count(),
             self.count()
         )];
-        if self.low_ready() {
+        if self.nothing_works() {
+            let action = [
+                "retry the scan",
+                "change the key",
+                "use free models ($0)",
+                "go back",
+            ][self.selected.min(3)];
+            lines.push(format!("Enter will {action} (preselected). r retries; k changes the key; f scans free models; b goes back. ↑/↓ choose. Nothing is saved."));
+        } else if self.low_ready() {
             let default = [
                 "use the ready models",
                 "include shaky models",
                 "return to the key",
             ][self.low_ready_default()];
             lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a returns to the key; e opens the expert picker. Esc or q exits."));
-        } else if self.nothing_works() {
-            lines.push(
-                "No model is usable. r rescans; Esc returns to the key; q exits. Nothing is saved."
-                    .into(),
-            );
         } else if let Some(result) = self.results.get(self.selected) {
             lines.push(format!(
                 "Highlighted member {}: {}",
@@ -581,7 +584,8 @@ impl Picker {
         }
     }
     pub fn low_ready(&self) -> bool {
-        !self.low_ready_ack
+        !self.nothing_works()
+            && !self.low_ready_ack
             && self.results.iter().any(|r| r.readiness.is_some())
             && self.ready_count() < 3
     }
@@ -1236,11 +1240,37 @@ impl Picker {
                 "Squad setup · 3 of 3 · No models answered"
             },
             &[
+                ("Enter", "Select recovery"),
+                ("↑/↓", "Choose"),
                 ("r", "Retry scan"),
                 ("Esc", "Back to change key"),
                 ("q", "Back"),
                 ("?", "Help"),
             ],
+        );
+        let actions = [
+            "[r] Retry scan",
+            "[k] Change key",
+            "[f] Use free models ($0)",
+            "[b] Back",
+        ];
+        for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {
+            Paragraph::new(format!(
+                "{} {label}",
+                if i == self.selected { ">" } else { " " }
+            ))
+            .style(if i == self.selected {
+                theme.selected()
+            } else {
+                theme.chrome()
+            })
+            .render(Rect::new(body.x, body.y + i as u16, body.width, 1), buffer);
+        }
+        let body = Rect::new(
+            body.x,
+            body.y + 5,
+            body.width,
+            body.height.saturating_sub(5),
         );
         let checked: Vec<&PingResult> = self
             .results
@@ -1264,6 +1294,7 @@ impl Picker {
                     Span::styled("There are no models to choose from yet.", theme.error()),
                 ]),
                 Line::raw(""),
+                Line::raw(self.message.clone()),
                 Line::raw("Press r to fetch the list again. If it keeps happening, press Esc to check your key."),
             ])
             .wrap(Wrap { trim: false })

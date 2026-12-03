@@ -195,6 +195,8 @@ fn patch_preserves_ledger_and_recommends_nancy_while_findings_remain() {
         request,
         Request::FollowupStart {
             source: SavedFollowup {
+                prd_staged: false,
+                prd_free_roster: false,
                 mode: FollowupMode::Prd,
                 ..
             },

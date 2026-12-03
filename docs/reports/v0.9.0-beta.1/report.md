@@ -504,3 +504,17 @@ Plain startup now states its menu limitation and offers bounded headless example
 ## Retry-safe checkpoint CI complete
 
 [CI47010168999](https://github.com/shoemoney/squad/actions/runs/47010168999) completed allseven jobs green on immutable78f03e93. Linux Nextest passes3536 with16 skips; macOS passes3534 with14 skips. Documentation tests, formatting, Clippy and setup/shell/container jobs pass. The run metadata and both complete Rust-job logs are archived. This validates the checkpoint before reader/theme; writers, flow, Chain G and final updated-source gate/CI remain required.
+
+
+## Round-nine flow integration
+
+Owner-authorized Flowc48147c3 merges cleanly at58f564d3. A valid regression reproduces the advertised free context-repair roster retaining a fitting paid judge. Repair186574b makes that fallback free-only, including its judge. All402 focused cases pass with zero failures or ignores: CLI library/onramp/fixture matrix, TUI recovery/help/dead-end/palette and53 review-state PTYs, including the paid8192-token recovery chain. Formatting and strict workspace all-target review-state Clippy pass. Existing assertions and deadlines remain unchanged.
+
+The earlier reader/theme union checkpoint was deliberately interrupted (exit-15) after formatting/Clippy and during compilation, to follow the owner's immediate final merge order; no test-pass claim is made for it. Chain G, Writers and the newer theme handoff follow, before the final complete gate and CI.
+
+
+## Chain G integration and native PRD intent
+
+Owner-gated5cf6fcbd (3575passes/0failures) merges cleanly after Flow atb96c2f8f. Two parent regressions reproduce lost inline human-review settings after pre-start refusal, and Edit replacing native material with generated follow-up prose. The repair retains typed inline settings with the source before admission, restores them during checked retry resolution, and keeps the native goal and starting point in Edit. Damaged retained values produce a recovery error. A started-setup assertion verifies human review and starting-point retention; existing human-step workflows also pass.
+
+All273 focused cases pass with zero failures or ignores, including54 review-state PTYs and the free/paid/small-context recovery chains. Formatting and strict workspace all-target review-state Clippy pass. A bounded static review found no additional concrete defect. Existing assertions, route domains and deadlines remain. Writers and the newer theme documentation handoff follow before the final all-updates gate and CI.

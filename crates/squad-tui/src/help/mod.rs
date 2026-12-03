@@ -64,6 +64,7 @@ ProbeReport => panels,
 MissingKey => startup,
 TooSmall => startup,
 Composer => room,
+PatchRunning => room,
 Commands => room,
 Settings => room,
 StatusDetails => room,
@@ -594,6 +595,23 @@ pub fn accounting_uncertain(app: &crate::app::App) -> bool {
     usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX) > running
 }
 
+/// Patch is an ordinary saved-plan reply, so it has no active contest state.
+pub fn patch_running(app: &crate::app::App) -> bool {
+    app.session.snapshot.events.iter().any(|event| {
+        let squad_protocol::EnvelopePayload::WorkState(work) = &event.content else {
+            return false;
+        };
+        app.session.work_in_flight(work.work_id)
+            && app.session.snapshot.events.iter().any(|trigger| {
+                trigger.base.id == work.trigger_event_id
+                    && matches!(&trigger.content,
+                squad_protocol::EnvelopePayload::UserMessage(message) if
+                squad_protocol::saved_followup_source(message.input.text.as_str())
+                    .is_some_and(|source| source.mode == squad_protocol::FollowupMode::Patch))
+            })
+    })
+}
+
 /// Single lifecycle seam; replace this projection with Session's shared accessor when integrated.
 pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
     use crate::widgets::contest_status::{self, RunOutcome};
@@ -687,7 +705,7 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
         )
     } else if outcome == RunOutcome::Running {
         format!(
-            "Now running: {} · {phase_label}\n{phase_answer}{}",
+            "Now running: {} · {phase_label}\n{phase_answer}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
             topic(mode).title,
             if contest_status::has_details(state) {
                 "\nF7 details"

@@ -1,0 +1,19 @@
+{
+  "source": "186574bbd2b0c2fc593fd8f310878b71e086a10e",
+  "incoming": "c48147c36aee146c724e3d4c1dfa31bd74f58dc4",
+  "readiness": "Owner explicitly authorized newest Flow first; Chain G full gate includes it.",
+  "checks": {
+    "r9-flow-paid-judge-before": 101,
+    "r9-flow-paid-judge-before-valid-fixture": 101,
+    "r9-flow-focused": 0
+  },
+  "focused_passed": 402,
+  "failed": 0,
+  "ignored": 0,
+  "pty_passed": 53,
+  "fmt_exit": 0,
+  "strict_workspace_review_state_clippy_exit": 0,
+  "runner_threads": 8,
+  "timeout_multiplier": null,
+  "regression": "Eligible paid judge in advertised free fallback failed before repair; free-only judge selection passes afterward. First probe omitted paid candidate from report and was corrected before the behavioral reproduction."
+}

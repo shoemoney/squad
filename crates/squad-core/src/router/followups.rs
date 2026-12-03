@@ -8,13 +8,267 @@ pub struct Resolved {
     pub parsed: Option<ParsedInput>,
     pub grill: Option<GrillSetup>,
 }
+/// Recover the canonical PRD source before either quoting or admitting a retry.
+/// Other modes retain their existing replay paths.
+pub fn normalize_prd_source(
+    db: &Connection,
+    source: SavedFollowup,
+    roster: &[MemberNick],
+) -> Result<SavedFollowup> {
+    fn normalize(db: &Connection, mut source: SavedFollowup, depth: u8) -> Result<SavedFollowup> {
+        if source.mode != FollowupMode::RepeatOriginal {
+            return Ok(source);
+        }
+        if depth >= 32 {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "Saved PRD retries form a cycle. Choose another result or leave",
+            ));
+        }
+        let Some(event) = squad_store::events::by_id(db, source.question)? else {
+            return Ok(source);
+        };
+        current_saved_event(db, &event)?;
+        let saved = match &event.content {
+            EnvelopePayload::BassAckwardsPrdSetup(setup) => {
+                source.mode = FollowupMode::Prd;
+                setup
+                    .settings
+                    .get("savedFollowup")
+                    .cloned()
+                    .map(serde_json::from_value::<SavedFollowup>)
+                    .transpose()?
+            }
+            EnvelopePayload::UserMessage(message) => {
+                if let Some(raw) = message
+                    .input
+                    .text
+                    .as_str()
+                    .strip_prefix(SAVED_FOLLOWUP_PREFIX)
+                {
+                    Some(serde_json::from_str::<SavedFollowup>(raw)?)
+                } else {
+                    if prd_fields(db, &event.content, &source.participants)?.is_some() {
+                        source.mode = FollowupMode::Prd;
+                    }
+                    None
+                }
+            }
+            _ => None,
+        };
+        if let Some(saved) = saved {
+            let mut saved = normalize(db, saved, depth + 1)?;
+            if saved.mode == FollowupMode::Prd {
+                saved.participants = source.participants;
+                saved.leader = source.leader;
+                saved.summary |= source.summary;
+                saved.prd_staged |= source.prd_staged;
+                saved.prd_free_roster |= source.prd_free_roster;
+                return Ok(saved);
+            }
+        }
+        Ok(source)
+    }
+    if source.mode == FollowupMode::RepeatOriginal
+        && source
+            .participants
+            .iter()
+            .any(|nick| !roster.contains(nick))
+    {
+        return Err(StoreError::Domain(
+            ErrorCode::UNKNOWN_RECIPIENT,
+            "Choose current room members, or leave",
+        ));
+    }
+    normalize(db, source, 0)
+}
+
+fn current_saved_event(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
+    let floor = squad_store::events::boundaries(db)?.replay_floor;
+    let superseded: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM superseded WHERE superseded_event_id=?)",
+        [event.base.id.to_string()],
+        |row| row.get(0),
+    )?;
+    if superseded || floor.is_some_and(|floor| event.commit.seq <= floor) {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Saved material was cleared or replaced. Choose a current result or leave",
+        ));
+    }
+    Ok(())
+}
+
+struct PrdFields {
+    goal: String,
+    today: Option<String>,
+    updates: Vec<VariableUpdate>,
+}
+
+fn prd_fields(
+    db: &Connection,
+    payload: &EnvelopePayload,
+    participants: &[MemberNick],
+) -> Result<Option<PrdFields>> {
+    match payload {
+        EnvelopePayload::BassAckwardsPrdSetup(setup) => {
+            let goal = setup
+                .settings
+                .get("endResult")
+                .and_then(|value| value.as_str())
+                .ok_or(StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "The original PRD goal is unavailable. Choose another result or leave",
+                ))?;
+            let today = setup
+                .settings
+                .get("today")
+                .and_then(|value| value.as_str())
+                .filter(|text| !text.trim().is_empty())
+                .map(str::to_owned);
+            let updates = setup
+                .settings
+                .get("variableUpdates")
+                .cloned()
+                .map(serde_json::from_value::<Vec<VariableUpdate>>)
+                .transpose()
+                .map_err(|_| {
+                    StoreError::Domain(
+                        ErrorCode::INVALID_REFERENCE,
+                        "The original PRD settings are damaged. Choose another result or leave",
+                    )
+                })?
+                .unwrap_or_default();
+            if updates.iter().any(|update| {
+                !squad_protocol::envelopes::variable_value(&update.name, update.value)
+            }) {
+                return Err(StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "The original PRD settings are damaged. Choose another result or leave",
+                ));
+            }
+            Ok(Some(PrdFields {
+                goal: goal.to_owned(),
+                today,
+                updates,
+            }))
+        }
+        EnvelopePayload::UserMessage(message)
+            if !message
+                .input
+                .text
+                .as_str()
+                .starts_with(SAVED_FOLLOWUP_PREFIX) =>
+        {
+            // Native material is authoritative even when the control message
+            // contains only a placeholder, or its old member names disappeared.
+            if let Some(contest) = message.contest_id {
+                let setup_id:Option<String>=db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq LIMIT 1",[contest.to_string()],|row|row.get(0)).optional()?;
+                if let Some(setup_id) = setup_id {
+                    let event = squad_store::events::by_id(
+                        db,
+                        setup_id.parse().map_err(|_| StoreError::Unavailable)?,
+                    )?
+                    .ok_or(StoreError::Unavailable)?;
+                    current_saved_event(db, &event)?;
+                    // The SQL kind filter and event decoder yield a typed PRD
+                    // setup, so this one-hop lookup terminates in the setup arm.
+                    return prd_fields(db, &event.content, participants);
+                }
+            }
+            // This context is only for extracting fields from a trusted stored
+            // command. The new dispatch roster is validated separately above.
+            let mut ctx = snapshot(db, participants.to_vec())?;
+            if let Ok(tokens) = parser::lexer::tokenize(message.input.text.as_str()) {
+                for token in tokens {
+                    if let parser::lexer::TokenKind::Mention(nick)
+                    | parser::lexer::TokenKind::Exclusion(nick) = token.kind
+                        && let Ok(nick) = nick.parse::<MemberNick>()
+                        && !ctx.roster.contains(&nick)
+                    {
+                        ctx.roster.push(nick);
+                    }
+                }
+            }
+            let meta = parser::SubmissionMeta {
+                quote: message.input.quote.clone().unwrap_or_default(),
+                reply_to: message.input.reply_to.clone().unwrap_or_default(),
+            };
+            Ok(match parse(message.input.text.as_str(), &meta, &ctx).ok() {
+                Some(ParsedInput::BassAckwardsPrd {
+                    end_result,
+                    today,
+                    input,
+                    ..
+                }) => Some(PrdFields {
+                    goal: end_result,
+                    today,
+                    updates: input.variable_updates,
+                }),
+                _ => None,
+            })
+        }
+        _ => Ok(None),
+    }
+}
+
+fn saved_material(
+    db: &Connection,
+    source: &SavedFollowup,
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    content: &FollowupContent,
+    bare_prd_goal: Option<&str>,
+) -> Result<String> {
+    let staged = source.mode == FollowupMode::Prd && source.prd_staged;
+    if !source.summary && !staged {
+        return Ok(bare_prd_goal
+            .map(str::to_owned)
+            .unwrap_or_else(|| content.material(source.mode, false)));
+    }
+    let smallest = source
+        .participants
+        .iter()
+        .map(|nick| nick.as_str())
+        .chain(std::iter::once("judge"))
+        .filter_map(|nick| bindings.get(nick))
+        .map(|binding| {
+            db.query_row(
+                "SELECT context_length FROM catalog WHERE slug=?",
+                [binding.model.as_str()],
+                |row| row.get::<_, i64>(0),
+            )
+        })
+        .collect::<rusqlite::Result<Vec<_>>>()?
+        .into_iter()
+        .min()
+        .unwrap_or(131_072);
+    let byte_budget = (smallest / 32).clamp(512, 8192) as usize;
+    let prefix = if staged {
+        "[Staged PRD: smaller documents generated in separate stages; partial source coverage.]\n"
+    } else {
+        ""
+    };
+    let direct = bare_prd_goal.map(|goal| FollowupContent {
+        question: goal.to_owned(),
+        plan: String::new(),
+        final_entries: vec![],
+        findings: vec![],
+    });
+    let content = direct.as_ref().unwrap_or(content);
+    Ok(format!(
+        "{prefix}{}",
+        content.context_summary(source.mode, byte_budget.saturating_sub(prefix.len()))
+    ))
+}
+
 pub fn resolve(
     db: &Connection,
     id: EventId,
-    mut source: SavedFollowup,
+    source: SavedFollowup,
     roster: &[MemberNick],
     bindings: &BTreeMap<String, ExecutorBinding>,
 ) -> Result<Resolved> {
+    let mut source = normalize_prd_source(db, source, roster)?;
     if source.participants.is_empty()
         || source.participants.iter().any(|n| !roster.contains(n))
         || source
@@ -106,28 +360,38 @@ pub fn resolve(
             })
             .collect(),
     });
-    let material = if source.summary && source.mode == FollowupMode::Prd {
-        let smallest = source
-            .participants
-            .iter()
-            .map(|n| n.as_str())
-            .chain(std::iter::once("judge"))
-            .filter_map(|nick| bindings.get(nick))
-            .map(|binding| {
-                db.query_row(
-                    "SELECT context_length FROM catalog WHERE slug=?",
-                    [binding.model.as_str()],
-                    |r| r.get::<_, i64>(0),
-                )
-            })
-            .collect::<rusqlite::Result<Vec<_>>>()?
-            .into_iter()
-            .min()
-            .unwrap_or(131_072);
-        content.context_summary(source.mode, (smallest / 32).clamp(512, 8192) as usize)
+    let prd = if source.mode == FollowupMode::Prd {
+        payloads
+            .get(&source.question)
+            .map(|payload| prd_fields(db, payload, &source.participants))
+            .transpose()?
+            .flatten()
     } else {
-        content.material(source.mode, source.summary)
+        None
     };
+    let bare_prd_goal = if source.mode == FollowupMode::Prd
+        && source.plan.is_none()
+        && source.findings.is_empty()
+        && source.final_entries.is_empty()
+    {
+        prd.as_ref().map(|fields| fields.goal.as_str())
+    } else {
+        None
+    };
+    let material = saved_material(db, &source, bindings, &content, bare_prd_goal)?;
+    if source.summary
+        && let Some(validation) = &patch_validation
+    {
+        for id in &validation.finding_ids {
+            let field = format!("\"id\":{}", serde_json::to_string(id)?);
+            if !material.contains(&field) {
+                return Err(StoreError::Domain(
+                    ErrorCode::CONTEXT_TOO_LARGE,
+                    "The summary cannot carry every required finding ID. Choose larger-context models or edit the brief.",
+                ));
+            }
+        }
+    }
     let leader = source
         .leader
         .as_ref()
@@ -400,6 +664,11 @@ pub fn resolve(
             }
             admitted.participants = source.participants;
             admitted.leader = source.leader;
+            if admitted.mode == FollowupMode::Prd {
+                admitted.summary |= source.summary;
+                admitted.prd_staged |= source.prd_staged;
+                admitted.prd_free_roster |= source.prd_free_roster;
+            }
             return resolve(db, id, admitted, roster, bindings);
         }
         let meta = parser::SubmissionMeta {
@@ -427,17 +696,21 @@ pub fn resolve(
         }
         ParsedInput::Forge { brief, .. } => *brief = material,
         ParsedInput::BassAckwardsPrd {
-            end_result, today, ..
+            end_result,
+            today,
+            input: conversation,
+            ..
         } => {
             *end_result = material;
-            if let Some(EnvelopePayload::BassAckwardsPrdSetup(setup)) =
-                payloads.get(&source.question)
+            if let Some(PrdFields {
+                today: retained_today,
+                mut updates,
+                ..
+            }) = prd
             {
-                *today = setup
-                    .settings
-                    .get("today")
-                    .and_then(|v| v.as_str())
-                    .map(str::to_owned);
+                *today = retained_today;
+                updates.append(&mut conversation.variable_updates);
+                conversation.variable_updates = updates;
             }
         }
         ParsedInput::Message { body, .. } => *body = material,

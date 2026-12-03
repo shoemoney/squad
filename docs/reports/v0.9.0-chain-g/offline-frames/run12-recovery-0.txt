@@ -1,0 +1,24 @@
+For: Write PRD                                                                  
+Using: a context-sized extractive summary of the saved goal, plan and findings  
+(partial coverage), with smaller PRD stages; original source 7444 words; a      
+previous member is gone; using the current room                                 
+Free with free models. Remaining today: $4.12.                                  
+Normal budget admission still applies.                                          
+                                                                                
+> 1. [y] Continue to admission · free · free                                    
+  2. [q] Back to my result · free                                               
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Enter continue · q/Esc Back · F1 help · Ctrl+C exit                             
