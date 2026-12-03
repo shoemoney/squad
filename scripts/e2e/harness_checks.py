@@ -30,6 +30,7 @@ async def seeded_fault(m,kind):
     elif kind=='async-entry':
         class FailedEntry:
             async def __aenter__(self):
+                self.pending='seeded incomplete terminal escape'
                 self.process=await asyncio.create_subprocess_exec(sys.executable,'-c','import time; time.sleep(60)',stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
                 raise AssertionError('seeded async entry failure')
             async def __aexit__(self,*args):pass
@@ -37,7 +38,7 @@ async def seeded_fault(m,kind):
         entry=FailedEntry()
         try:await entry.__aenter__()
         except AssertionError:
-            m.check(entry.process.returncode is not None and id(entry) not in m.case_resources.LEASES,'failed entry was not cleaned')
+            m.check(entry.process.returncode is not None and not entry.pending and id(entry) not in m.case_resources.LEASES,'failed entry was not cleaned')
             m.NEGATIVE_CHECKS.append({'item':kind,'seed':SEED,'processStopped':True,'entriesRemaining':0})
             raise
     elif kind=='http-failure':

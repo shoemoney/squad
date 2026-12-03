@@ -32,10 +32,15 @@ async def close(resource):
             except asyncio.TimeoutError:
                 process.kill();await process.wait()
         else:await process.wait()
-    for future in getattr(resource,'pending',{}).values():
-        if not future.done():future.cancel()
-        elif not future.cancelled():future.exception()
-    getattr(resource,'pending',{}).clear()
+    pending=getattr(resource,'pending',None)
+    if isinstance(pending,dict):
+        for future in pending.values():
+            if not future.done():future.cancel()
+            elif not future.cancelled():future.exception()
+        pending.clear()
+    elif isinstance(pending,str):
+        # TerminalProcess keeps undecoded terminal text here, not RPC futures.
+        resource.pending=''
     tasks=[getattr(resource,name,None) for name in ('reader','drain')]
     tasks=[task for task in tasks if task is not None]
     for task in tasks:
