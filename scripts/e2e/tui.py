@@ -471,6 +471,7 @@ def main():
                 assert result.returncode==0, 'Existing PTY contract failed: '+n
                 assert '1 passed' in result.stdout, 'PTY harness did not execute the named test: '+n
             execute('pty:'+name,ids,run_contract)
+    __import__("tui_slice_c").register(execute, kit_case, sizes)
     # Feature rows report missing executions as well as failures. No omitted row
     # becomes PASS just because its journey was not selected.
     import tui_inventory
