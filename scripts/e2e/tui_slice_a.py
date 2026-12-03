@@ -369,14 +369,14 @@ def report(r, mode, topic):
     from modes_c import MATERIAL
     chat(r)
     material = '\n'.join(f'REPORT-A-{i:03d} retain an auditable record of the decision.' for i in range(90))
-    paste_command(r, '@member0 ' + material)
-    visible(r, lambda t: 'member0 · complete' in t, 'report-scrollable-history', 25)
     r.command('@all $' + mode + ' ' + MATERIAL.get(mode, 'Design a synthetic bounded queue'))
     result = finish(r)
     assert result.get('outcome', '').startswith('Complete'), result
     r.send('Escape', label='report-room')
     if r.state().get('id') == 'wizard.start':
         r.send('c', label='report-chat')
+    paste_command(r, '@member0 ' + material)
+    visible(r, lambda t: 'member0 · complete' in t, 'report-scrollable-history', 25)
     r.send('F6', label='report-focus')
     if topic == 'case':
         r.send('NPage', label='case-page-attempt')
