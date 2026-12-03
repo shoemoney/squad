@@ -1295,7 +1295,7 @@ impl Picker {
                 ]),
                 Line::raw(""),
                 Line::raw(self.message.clone()),
-                Line::raw("Enter retries the list. Change key, Use free models or Back keep the original material."),
+                Line::raw("Press r to fetch the list again. If it keeps happening, press Esc to check your key."),
             ])
             .wrap(Wrap { trim: false })
             .render(body, buffer);

@@ -1486,8 +1486,14 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
     pty.wait_for("failed picker", |s| {
         s.contains("No models answered") && s.contains("not found")
     });
+    let pings_before = server.ping_requests().len();
     pty.send(b"\r");
-    pty.wait_for("nothing to save remedy", |s| s.contains("nothing to save"));
+    pty.wait_for("Enter retries the scan and selects Retry again", |s| {
+        s.contains("No models answered")
+            && s.contains("> [r] Retry scan")
+            && server.ping_requests().len() > pings_before
+    });
+    assert!(!pty.contents().contains("nothing to save"));
     onramp_capture("wizard-all-failed-80x24", &pty);
     pty.send(b"\x1b");
     pty.wait_for("back to key", |s| {
@@ -1945,7 +1951,7 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     assert!(!pty.cooked(), "closing help must retain the setup terminal");
     pty.send(b"\x1b");
     pty.wait_for("explicit setup exit choices", |screen| {
-        screen.contains("Quit setup")
+        screen.contains("Continue setup") && screen.contains("Quit setup?")
     });
     pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);
