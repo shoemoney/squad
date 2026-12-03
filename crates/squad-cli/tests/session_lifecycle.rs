@@ -272,3 +272,61 @@ async fn stale_selection_cannot_recreate_a_deleted_room() {
         assert!(!session.data_dir.join("squad.db").exists());
     }
 }
+
+#[test]
+fn held_export_reader_cannot_make_retirement_discard_uncheckpointed_ledger() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+    db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',56789,0,0)",[]).unwrap();
+    let reader = rusqlite::Connection::open_with_flags(
+        session.data_dir.join("squad.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    reader.execute_batch("BEGIN").unwrap();
+    assert_eq!(
+        reader
+            .query_row("SELECT spent_micros FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        56789
+    );
+    let error =
+        squad_cli::sessions::delete(&root.path().join("data"), &session.id, true).unwrap_err();
+    assert!(
+        error
+            .message
+            .contains("ledger cleanup is waiting for readers")
+    );
+    assert!(session.data_dir.join("squad.db").exists());
+    assert!(
+        !root
+            .path()
+            .join("data/deleted-sessions")
+            .join(&session.id)
+            .join("ledger.db")
+            .exists()
+    );
+    let current = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+    assert_eq!(
+        current
+            .query_row("SELECT deleted FROM session_lifecycle", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        current
+            .query_row("SELECT spent_micros FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        56789
+    );
+    reader.execute_batch("COMMIT").unwrap();
+    assert!(
+        squad_cli::sessions::list(&root.path().join("data"))
+            .unwrap()
+            .is_empty()
+    );
+}
