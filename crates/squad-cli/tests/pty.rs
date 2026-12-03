@@ -1769,8 +1769,17 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
     pty.wait_for("room after squad setup", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
-    // Nine advertised free candidates plus the judge; room startup reuses passes.
-    assert_eq!(server.ping_requests().len(), 10);
+    // The judge is one of the nine advertised free models. Scan each model
+    // once, and reuse those passes when the selected room starts.
+    let requests = server.ping_requests();
+    assert_eq!(requests.len(), 9);
+    assert_eq!(
+        requests
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        9
+    );
     onramp_capture("setup-command-room-80x24", &pty);
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
