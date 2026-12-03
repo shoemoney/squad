@@ -67,7 +67,7 @@ end tell'''
 def main():
     binary, output = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     output.mkdir(parents=True, exist_ok=False)
-    for theme in ["light", "dark", "mono"]:
+    for theme in ([] if "--plain-only" in sys.argv else ["light", "dark", "mono"]):
         for profile in ["dark", "light"]:
             run = TextRun(binary, output / f"{theme}-on-{profile}", (80, 24),
                           extra={"SQUAD_THEME": theme, "COLORFGBG": "0;15" if profile == "light" else "15;0"}, capture_backend="ansi")
@@ -94,7 +94,10 @@ def main():
             command = ["env", "-i", "PATH=" + str(Path(shutil.which("tmux")).parent),
                        "HOME=" + str(run.home), "TERM=" + extra.get("TERM", "xterm-256color"),
                        str(binary), "--env-file", "/dev/null", *flags]
-            run.tm("respawn-pane", "-k", "-t", "review", shlex.join(command))
+            wrapper = run.state_dir / "plain.sh"
+            wrapper.write_text("#!/bin/sh\n" + shlex.join(command) + "\nsleep 5\n")
+            wrapper.chmod(0o700)
+            run.tm("respawn-pane", "-k", "-t", "review", str(wrapper))
             time.sleep(0.5)
             run.shot("output")
             (run.out / "output-history.txt").write_text(run.tm("capture-pane", "-p", "-S", "-", "-t", "review"))
