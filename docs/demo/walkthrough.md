@@ -36,7 +36,7 @@ presenter's shell **off camera**. Each checkpoint has a launcher:
 
 These launchers start a private loopback fixture for startup metadata, then clean it
 up when Squad exits. They are offline; they still need that fixture executable.
-Keep this checkout, the preparation Python environment, the binary and sibling `examples/mock_openrouter` until recording is finished.
+Keep this checkout, Python 3, the binary and sibling `examples/mock_openrouter` until recording is finished.
 The data stays separate from all ordinary Squad sessions.
 
 For an optional **real** finished run, export the key off camera and three distinct
@@ -79,7 +79,7 @@ failure, never a silent retry. No key or raw provider error is printed.
 **Editing contract:** display `TIME SKIP — resumed completed run; no new model calls`
 on every jump between completed checkpoints. For fixture material, additionally
 leave `OFFLINE FIXTURE — synthetic replies and prices` visible throughout. For an
-owner-prepared real run use `REAL MODELS — prepared earlier` instead. Never call an
+owner-prepared real run use `REAL MODELS — prepared earlier` instead. The setup clip uses the free roster; the fault chain is a separate paid-class fixture room so billing controls are visible. Label that cut `TIME SKIP — separate prepared paid-class fixture room`. Never call an
 offline replay a live provider failure. Only the short opening below is live; stop
 waiting after eight seconds and use the labelled checkpoint.
 
@@ -128,7 +128,7 @@ Use a dark terminal, `SQUAD_THEME=dark`, true color, `TERM=xterm-256color`, and
 font at **18–20 pt** on a 1440p/4K display, and increase the recording crop until
 text is readable at 1080p. **100×30 is the rehearsed minimum**, not an invitation
 to shrink type to fit. Set the size in cells after choosing the font. Hide the tmux
-status bar if used. Close unrelated terminal tabs, notification banners, chat,
+status bar if used. Make F7/F8 reach the terminal; use Fn if your keyboard assigns media actions to those keys. Close unrelated terminal tabs, notification banners, chat,
 password managers, key editors and shell-history suggestions. Keep only the app,
 the already-open walkthrough and prepared launch commands. Load credentials before
 sharing the screen; never display an environment file or shell tracing.
