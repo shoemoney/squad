@@ -306,3 +306,28 @@ fn corrupted_tune_saved_state_returns_a_recoverable_error_without_panicking() {
             .unwrap();
     }
 }
+
+#[test]
+fn unpriceable_candidate_does_not_block_a_later_eligible_replacement() {
+    for has_eligible in [true, false] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store.call(move |db| {
+            let tx = db.transaction()?;
+            let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+            let (id, work) = review_work(&tx, &mut group, WorkKind::RankExplain)?;
+            review_candidate(&tx, "bob", 0, "fixture/unpriceable")?;
+            tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\"}' WHERE slug='fixture/unpriceable'", [])?;
+            tx.execute("INSERT INTO catalog VALUES ('fixture/failed',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)", [chrono::Utc::now().to_rfc3339()])?;
+            if has_eligible {
+                review_candidate(&tx, "carol", 1, "fixture/eligible")?;
+            }
+            let failure = super::super::error(ErrorCode::PROVIDER_TIMEOUT, "fixture timeout");
+            assert_eq!(try_next(&tx, &mut group, id, &work, &failure)?, has_eligible);
+            if has_eligible {
+                let model: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE work_id != ?", [work.work_id.to_string()], |r|r.get(0))?;
+                assert_eq!(model, "fixture/eligible");
+            }
+            Ok(())
+        }).unwrap();
+    }
+}

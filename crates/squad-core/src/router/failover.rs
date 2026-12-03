@@ -137,7 +137,7 @@ pub(crate) fn try_next(
                 model: Text::new(model.clone()).map_err(|_| StoreError::Unavailable)?,
                 ..binding.clone()
             };
-            squad_store::accounting::replacement_budget(
+            match squad_store::accounting::replacement_budget(
                 tx,
                 work,
                 &binding,
@@ -145,7 +145,13 @@ pub(crate) fn try_next(
                 meta.get("attemptReservationMicros")
                     .and_then(|v| v.as_i64()),
                 meta.get("fallbackBudgetMicros").and_then(|v| v.as_i64()),
-            )?
+            ) {
+                Ok(budget) => budget,
+                // One unpriceable roster seat must not roll back settlement of
+                // the failed work or hide a later affordable replacement.
+                Err(error) if error.domain_code() == Some(ErrorCode::COST_UNKNOWN) => continue,
+                Err(error) => return Err(error),
+            }
         };
         let Some(fallback_budget) = fallback_budget else {
             continue;
