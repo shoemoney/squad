@@ -1,10 +1,10 @@
-# Integration state — 2026-12-03 20:54 UTC
+# Integration state — 2026-12-03 21:48 UTC
 
 ## Active checkpoint and push hold
 
 - **1.0 is not ready.** Integrate locally on `release-1.0.0`. Never push main, force-push or tag.
 - Pushed checkpoint: **`4f8298ff54fe325756b0d5b7577e98f87dd7b27c`**. Actual-head CI: https://github.com/shoemoney/squad/actions/runs/47193513601 . **Hold the remote here until this run finishes.** Continue local merges/gates. No duplicate dispatch.
-- Last exact full gate: **`76a3d58eda77ec261587ad41b75c170ef1176c59`, 3,900 passed / zero failed / 17 ignored**, 424 targets, formatting and strict all-target workspace Clippy green. Setup, real doctor, Homebrew and exact CI-glob ShellCheck0.12 all exit0.
+- Last exact full gate: **`7ea024af0b08e337227aeadcfdc50272d0cd7fc9`, 3,900 passed / zero failed / 17 ignored**, 424 targets, formatting and strict all-target workspace Clippy green. Setup, real doctor, Homebrew and exact CI-glob ShellCheck0.12 all exit0.
 - Later main installer merge `82ce544` passes42 offline contracts, one Rust install/README contract and changed-script ShellCheck. Combined MCP startup/first-response cap correction `4f8298f` passes all40 MCP tests. These focused checks supplement the earlier full-gate scope; do not claim a full exact gate on4f.
 - The coordinator explicitly released the previous3d hold because Linux runner overload/offline state made that receipt unsuitable for candidate acceptance. Old CI47164382717 officially concluded success as this push landed; retain it as historical diagnostics, **excluded by owner instruction**, not the candidate's CI. Normal push-at-batch-boundary rules resume after this explicit exception. One Linux runner is recovering, so the new run may queue slowly.
 - Beta `integration/v0.9.0-rc1` remains frozen at **`a8dfd63161d32c83c863bd0e2d572dc7130d5efc`**. Owner published beta; do not move that ref.
@@ -220,3 +220,27 @@ check-before-PATH ordering in d35fd68; mainf87199d21 now contains the same scrip
 change and merges as27104012b with an identical tree. Retain root's test additions:
 stock-machine suite8/0, ShellCheck0.12 clean. These local changes are not pushed
 while47193513601 is active.
+
+## Batch-seven completed validation and pending receipts
+
+Exact gate on7ea024af0 passes **3,900/0/17 across424 targets**, formatting and
+strict workspace all-target Clippy clean. Setup, real doctor, Homebrew and
+ShellCheck0.12 using the exact CI globs all exit0. This covers the factory main,
+demo and Cargo-PATH reconciliations above. The receipt is
+`docs/reports/v1.0.0-batch7-gate.json`; raw source-pinned logs are retained.
+This receipt commit changes documentation only. Remote4f and its CI hold remain
+unchanged; Linux Nextest is still running, macOS green3896/0/15 plus doctests.
+Archive attempt1 and rerun only the confirmed-infrastructure Debian failure
+after the workflow completes.
+
+MCP/data338427add reports469PASS/1XFAIL/2N/A, zeroGAP, but its full gate is
+explicitly pending. Read-only review found its source fingerprint omits compiled
+SQL migrations and embedded Markdown prompts; reject stale helpers after those
+inputs change. This was relayed to its owner through the coordinator. Other
+previous artifact, cleanup, transport, OAuth and clock/race fixes are present
+statically; runtime integration remains unverified.
+
+Flakec68f82268 has bounded complete-workflow fixtures but still explicitly
+requires its final full-green evidence. First-runc293a7ff8 has no updated full
+green yet and still needs numeric Patch quotes and no-usable-model key saving.
+Keep these source lanes held; no timeout or assertion weakening is authorized.
