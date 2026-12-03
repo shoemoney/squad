@@ -324,6 +324,13 @@ impl App {
                     == crate::widgets::contest_status::RunOutcome::Running
             })
             && !crate::help::accounting_uncertain(self)
+            && self.session.last_error.is_none()
+            && self.session.error_payload.is_none()
+            && !self
+                .preview
+                .as_ref()
+                .err()
+                .is_some_and(|error| self.notice.as_deref() == Some(error.message.as_str()))
             && crate::recovery::decision(self).is_none()
         {
             return crate::help::contest_context(

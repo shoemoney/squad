@@ -2637,3 +2637,68 @@ fn patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_ni
     assert_eq!(menu.options[menu.selected].action, Action::Patch);
     assert!(menu.options[menu.selected].label.contains("Member0"));
 }
+
+#[test]
+fn r10_champion_menu_discloses_failed_participation_from_saved_reader() {
+    for reason in ["was rate limited", "returned an unusable reply"] {
+        let mut app = app();
+        let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        result.saved.as_mut().unwrap().markdown = format!(
+            "# Tournament: Offline queue\n\nmember0 won the tournament. member3 {reason}; that reply did not contribute to the result.\n\n## Full result\n\nA bounded queue.\n"
+        );
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        let title = menu.title.join(" ");
+        assert!(
+            title.contains("3/4 members without failed replies"),
+            "{title}"
+        );
+        assert!(
+            title.contains("1 with failed replies that did not contribute"),
+            "{title}"
+        );
+        assert!(
+            title.contains(reason),
+            "preserve the reader's caveat: {title}"
+        );
+        assert_menu_selection_is_visible(menu);
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        menu.render(area, &mut buffer, &app.theme, false);
+        let visible = buffer
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        assert!(visible.contains("Participation: 3/4"), "{visible}");
+        let visible_words = visible.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(visible_words.contains("did not contribute"), "{visible}");
+    }
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    result.saved.as_mut().unwrap().markdown = "# Tournament: Healthy\n\nmember0 won.\n\n## Full result\n\nExample text: member3 was rate limited; that reply did not contribute to the result.\n".into();
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    assert!(
+        !app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .title
+            .join(" ")
+            .contains("Participation:")
+    );
+}
+
+#[test]
+fn r10_participation_counts_distinct_members_from_reader_details() {
+    let markdown = "# Tournament: Queue\n\nmember0 won. member1, member3 did not contribute; see participation details.\n\n## Full result\n\n### Participation details\n\n- member1 was rate limited; that reply did not contribute to the result.\n- member1 returned an unusable reply; that reply did not contribute to the result.\n- member3 returned an unusable reply; that reply did not contribute to the result.\n\n### Champion's final answer\n\nmember2 was rate limited is only quoted material.\n";
+    let members = (0..4).map(|n| format!("member{n}")).collect::<Vec<_>>();
+    let caveat = squad_core::export::result::participation_caveat(markdown, &members).unwrap();
+    assert!(
+        caveat.contains("2/4 members without failed replies"),
+        "{caveat}"
+    );
+    assert!(caveat.contains("2 with failed replies"), "{caveat}");
+}

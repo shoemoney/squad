@@ -471,11 +471,10 @@ impl HelpState {
                 HelpContext::AdmissionWaiting | HelpContext::ReadinessGate
             )
         {
+            let summary = "Provider calls have time and silence limits. F7 opens per-member call details; Esc closes help.";
             help.notice = Some(match help.notice.take() {
-                Some(text) => format!(
-                    "{text}\nCall limits\n{limits}\nF7 opens call details; Esc closes help."
-                ),
-                None => format!("Call limits\n{limits}\nF7 opens call details; Esc closes help."),
+                Some(text) => format!("{text}\n{summary}"),
+                None => summary.into(),
             });
         }
         help

@@ -82,7 +82,7 @@ pub fn terminal_too_small(area: Rect, buffer: &mut Buffer, spend: &str) {
     sentence.render(Rect::new(area.x, top, area.width, rows), buffer);
     if top + rows < area.bottom() {
         Paragraph::new(crate::widgets::menu::compact_text(
-            "> Resize to continue",
+            "> Ctrl+C: Quit",
             area.width as usize,
         ))
         .alignment(Alignment::Center)

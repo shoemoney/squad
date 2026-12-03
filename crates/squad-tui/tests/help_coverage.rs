@@ -3474,3 +3474,105 @@ fn healthy_patch_has_running_help_until_its_reply_ends() {
     a.session.restore(snapshot);
     assert_ne!(a.help_context(), HelpContext::PatchRunning);
 }
+
+#[test]
+fn r10_initial_debate_and_grill_help_preserves_live_task_and_real_errors() {
+    use squad_protocol::*;
+    for (kind, expected) in [
+        (ContestKind::Debate, HelpContext::Debate),
+        (ContestKind::Grill, HelpContext::Grill),
+    ] {
+        let mut a = app();
+        a.session.snapshot.context.active_contest =
+            Some(ContestState::Selection(ContestSelectionState {
+                contest_id: ContestId::new(),
+                kind,
+                state: ContestSelectionStatus::CollectingAnswers,
+                state_version: 1,
+                question_message_id: MessageId::new(),
+                addressed: vec!["alice".parse().unwrap()],
+                answers: vec![],
+                required_picks: 1,
+            }));
+        a.session.snapshot.daily_spend.unknown_calls = 1;
+        let work = WorkId::new();
+        a.session.snapshot.participants.push(Presence {
+            nick: "alice".parse().unwrap(),
+            status: PresenceStatus::Thinking,
+            work_id: Some(work),
+            queue_depth: 0,
+            error_code: None,
+            observed_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+        });
+        a.session.reduce(
+            FeedItem::Committed(help_event(
+                EnvelopePayload::SystemNotice(SystemNotice {
+                    code: Text::new("PROVIDER_LIMITS").unwrap(),
+                    text: Text::new(
+                        "Model: each model has up to 5 min\nRepeated per-member timing details",
+                    )
+                    .unwrap(),
+                    work_id: Some(work),
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: None,
+                }),
+                1,
+            )),
+            squad_tui::session::FeedOrigin::Live,
+            Duration::ZERO,
+            &mut squad_tui::fx::FxQueue::new(),
+        );
+        assert_eq!(
+            a.help_context(),
+            expected,
+            "{kind:?}: live presence precedes WorkState"
+        );
+        let before = a.session.snapshot.context.active_contest.clone();
+        press(&mut a, KeyCode::F(1));
+        let reader = a.help.as_ref().unwrap();
+        assert_eq!(reader.origin, expected);
+        assert_eq!(reader.context, expected);
+        let notice = reader.notice.as_ref().unwrap();
+        assert!(notice.contains("Now running"), "{notice}");
+        assert!(
+            notice.contains("F7 opens per-member call details"),
+            "{notice}"
+        );
+        assert!(
+            !notice.contains("Repeated per-member timing details"),
+            "{notice}"
+        );
+        press(&mut a, KeyCode::Esc);
+        assert_eq!(a.session.snapshot.context.active_contest, before);
+        assert!(!a.quit);
+        a.session.last_error = Some("A real provider failure".into());
+        assert_eq!(a.help_context(), HelpContext::Error);
+        a.session.last_error = None;
+        a.session.snapshot.events.push(help_event(
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id: work,
+                trigger_event_id: EventId::new(),
+                target: Target::Member("alice".parse().unwrap()),
+                context_id: ContextId("member:alice".into()),
+                attempt: 1,
+                status: WorkStatus::Completed,
+                error: None,
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+            1,
+        ));
+        assert_eq!(
+            a.help_context(),
+            HelpContext::Error,
+            "terminal work must override stale thinking presence"
+        );
+        a.session.snapshot.daily_spend.unknown_calls = 0;
+        if let Some(ContestState::Selection(s)) = &mut a.session.snapshot.context.active_contest {
+            s.state = ContestSelectionStatus::AwaitingPick;
+        }
+        assert_eq!(a.help_context(), HelpContext::Pick);
+    }
+}

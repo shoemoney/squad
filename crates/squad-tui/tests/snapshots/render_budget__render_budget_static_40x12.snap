@@ -9,4 +9,4 @@ expression: text(&first)
   Terminal too small: needs 80×24, has
  40×12. Resize to continue, or Ctrl+C to
                   quit.
-          > Resize to continue
+             > Ctrl+C: Quit

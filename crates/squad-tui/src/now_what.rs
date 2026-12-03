@@ -1149,6 +1149,15 @@ impl App {
         } else if result.findings.is_some() {
             title.push("Accepted findings are available. Review the partial result.".into());
         }
+        if good
+            && result.kind == ContestKind::Tournament
+            && result.action.is_none()
+            && let Some(caveat) = result.saved.as_ref().and_then(|saved| {
+                squad_core::export::result::participation_caveat(&saved.markdown, &result.members)
+            })
+        {
+            title.insert(1, caveat);
+        }
         if !is_prd {
             title.push(save_line);
         }

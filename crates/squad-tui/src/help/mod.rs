@@ -302,6 +302,9 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
         S::Trace(_) => HelpContext::Trace,
         S::Rank(_) => HelpContext::Rank,
         S::Generic(s) => kind_context(s.kind),
+        S::Selection(s) if s.state == squad_protocol::ContestSelectionStatus::CollectingAnswers => {
+            kind_context(s.kind)
+        }
         S::Selection(_) => HelpContext::Pick,
     }
 }
@@ -583,16 +586,40 @@ pub fn accounting_uncertain(app: &crate::app::App) -> bool {
     }) {
         return true;
     }
-    let running = work
-        .values()
-        .filter(|s| {
+    let mut running = work
+        .iter()
+        .filter(|(_, s)| {
             matches!(
                 s,
                 squad_protocol::WorkStatus::Queued | squad_protocol::WorkStatus::Running
             )
         })
-        .count();
-    usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX) > running
+        .map(|(id, _)| *id)
+        .collect::<std::collections::BTreeSet<_>>();
+    // A restored/live presence can precede its WorkState projection. Count its
+    // active call once, while an explicit terminal WorkState always wins.
+    running.extend(
+        app.session
+            .snapshot
+            .participants
+            .iter()
+            .filter_map(|presence| {
+                let id = presence.work_id?;
+                (matches!(
+                    presence.status,
+                    squad_protocol::PresenceStatus::Thinking
+                        | squad_protocol::PresenceStatus::Streaming
+                ) && !work.get(&id).is_some_and(|status| {
+                    !matches!(
+                        status,
+                        squad_protocol::WorkStatus::Queued | squad_protocol::WorkStatus::Running
+                    )
+                }))
+                .then_some(id)
+            }),
+    );
+    usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX)
+        > running.len()
 }
 
 /// Patch is an ordinary saved-plan reply, so it has no active contest state.

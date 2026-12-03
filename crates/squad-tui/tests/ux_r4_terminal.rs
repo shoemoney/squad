@@ -279,10 +279,10 @@ fn too_small_screen_centres_recovery_and_marks_the_default_action() {
         .join(" ");
     assert_eq!(
         text,
-        "Terminal too small: needs 80×24, has 50×14. Resize to continue, or Ctrl+C to quit. > Resize to continue"
+        "Terminal too small: needs 80×24, has 50×14. Resize to continue, or Ctrl+C to quit. > Ctrl+C: Quit"
     );
     let default = (0..14)
-        .find(|y| row_text(&buffer, *y).contains("> Resize to continue"))
+        .find(|y| row_text(&buffer, *y).contains("> Ctrl+C: Quit"))
         .unwrap();
     // Final composition resolves reverse video to the theme's explicit pair.
     let selected = app.theme.palette.selection().expect("color selection pair");
@@ -1104,4 +1104,33 @@ mod composer_history {
         assert!(input.restore_draft());
         assert_eq!(input.text(), "my draft");
     }
+}
+
+#[test]
+fn r10_small_guard_highlights_working_quit_and_restores_the_editor_on_resize() {
+    let mut app = app(&[("TERM", "xterm-256color")], (30, 10));
+    app.input.restore_submission("Keep this draft");
+    let buffer = draw(&mut app, (30, 10));
+    let text = (0..10)
+        .map(|y| row_text(&buffer, y))
+        .collect::<Vec<_>>()
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(text.contains("Resize to continue"), "{text}");
+    assert!(text.contains("> Ctrl+C: Quit"), "{text}");
+    assert!(!text.contains("> Resize"), "{text}");
+    app.handle(Event::Resize(80, 24), Duration::ZERO);
+    let restored = draw(&mut app, (80, 24));
+    assert_eq!(app.input.text(), "Keep this draft");
+    assert!(!(0..24).any(|y| row_text(&restored, y).contains("Terminal too small")));
+    // A fresh idle guard can always quit through the route it advertises.
+    let mut idle = self::app(&[("TERM", "xterm-256color")], (30, 10));
+    draw(&mut idle, (30, 10));
+    idle.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(idle.quit);
 }

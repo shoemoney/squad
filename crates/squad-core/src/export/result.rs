@@ -2187,6 +2187,55 @@ pub fn outcome_summary(markdown: &str) -> Option<String> {
         .then(|| summary.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
+/// Concise participation caveat derived from the same disclosure the saved reader
+/// shows. Only inspect the outcome and participation section: quoted plan content
+/// in the full answer must never be mistaken for a provider failure.
+pub fn participation_caveat(markdown: &str, members: &[String]) -> Option<String> {
+    let summary = outcome_summary(markdown)?;
+    let details = markdown
+        .split_once("### Participation details\n\n")
+        .map(|(_, body)| body.split("\n#").next().unwrap_or(body))
+        .unwrap_or("");
+    let disclosure = format!(" {summary} {details} ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let disclosure = format!(" {disclosure} ");
+    let failed = members
+        .iter()
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .filter(|member| {
+            [
+                "was rate limited",
+                "returned an unusable reply",
+                "did not reply before the time limit",
+                "could not complete a reply",
+                "forfeited after failing to provide a usable entry",
+                "did not provide",
+                "did not contribute",
+            ]
+            .iter()
+            .any(|reason| {
+                disclosure.contains(&format!(" {member} {reason}"))
+                    || disclosure.contains(&format!(" @{member} {reason}"))
+            }) || disclosure.contains(&format!(" {member}'s provider "))
+                || disclosure.contains(&format!(" @{member}'s provider "))
+        })
+        .count();
+    if failed == 0 {
+        return None;
+    }
+    let total = members
+        .iter()
+        .collect::<std::collections::BTreeSet<_>>()
+        .len();
+    Some(format!(
+        "Participation: {}/{total} members without failed replies; {failed} with failed replies that did not contribute. See the report.",
+        total.saturating_sub(failed)
+    ))
+}
+
 fn summary_lines(summary: &str) -> String {
     static WORDS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"could not complete a reply[;,.]?|was rate limited[;,.]?|returned an unusable reply[;,.]?|did not reply before the time limit[;,.]?|forfeited after failing to provide a usable entry[;,.]?|\S+ did not provide|complete champion answer follows below[;,.]?|\S+")
