@@ -1247,6 +1247,22 @@ async fn rate_limited_champion_fails_over_and_guided_chain_saves_prd() {
         select(&mut app, &room, letter).await;
         settle(&mut app, &room).await;
         save(&mut app, &room, root.path()).await;
+        if letter == 'p' {
+            assert!(
+                app.session
+                    .contest_call_details()
+                    .contains("patching instead")
+            );
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(app.transient.as_ref().unwrap().contains("patching instead"));
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+        }
     }
     assert!(app.session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str()=="MODEL_FAILOVER" && n.text.as_str().contains("patching instead"))));
     let result = app.now_what.result.as_ref().unwrap();

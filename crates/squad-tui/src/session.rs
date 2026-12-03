@@ -3792,6 +3792,23 @@ impl Session {
             .collect::<Vec<_>>()
             .join("\n")
     }
+    /// Durable replacements, including ordinary Patch work without a contest id.
+    pub fn model_recovery_details(&self) -> String {
+        self.snapshot
+            .events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::SystemNotice(notice)
+                    if notice.code.as_str() == "MODEL_FAILOVER" =>
+                {
+                    Some(notice.text.as_str())
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
     pub fn contest_call_details(&self) -> String {
         let mut recorded_limits = BTreeMap::new();
         for event in &self.snapshot.events {
@@ -3840,8 +3857,8 @@ impl Session {
                 ));
             }
         }
-        lines
-            .into_iter()
+        std::iter::once(self.model_recovery_details())
+            .chain(lines)
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join("\n")

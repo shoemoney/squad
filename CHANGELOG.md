@@ -42,6 +42,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Documentation
 
+- Add the six-minute walkthrough, offline preparation/preflight scripts, persistent resume launchers and retained two-size capture evidence; use the reader’s explicit Run details control.
+
 - Record round-eight UX findings and offline capture evidence, including remaining review limits.
 - Record the Rank, Survey, Census, Blow it up, Negative Nancy, and Grill offline journey matrix at two terminal sizes, with per-member failures, cancellation, clean resume, and shared UI handoffs.
 - Verify v0.8.0 Linux Homebrew, archive and installer paths in clean containers; fix manual destination/PATH setup and document observed prerequisite errors.

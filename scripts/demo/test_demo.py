@@ -61,6 +61,46 @@ class DemoTests(unittest.TestCase):
                 provider.terminate.assert_called_once()
                 provider.wait.assert_called_once()
 
+    def test_resume_cleans_provider_on_startup_exit_and_timeout(self):
+        spec = importlib.util.spec_from_file_location('demo_prepare_cleanup', Path(__file__).with_name('prepare.py'))
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        for timed_out in (False, True):
+            with self.subTest(timeout=timed_out), tempfile.TemporaryDirectory() as tmp:
+                settings = Path(tmp) / 'resume.json'
+                settings.write_text(json.dumps({'binary': '/unused/squad', 'data': tmp,
+                                                'cwd': tmp, 'env': {'PATH': '/usr/bin'}}))
+                provider = unittest.mock.Mock()
+                provider.poll.return_value = None if timed_out else 1
+                times = [0, 11] if timed_out else [0, 0]
+                with patch.object(prepare.subprocess, 'Popen', return_value=provider) as start, patch.object(prepare.time, 'monotonic', side_effect=times), patch.object(prepare.subprocess, 'call', side_effect=AssertionError('app must not start')):
+                    with self.assertRaises(TimeoutError if timed_out else RuntimeError):
+                        prepare.resume(settings)
+                self.assertTrue(start.call_args.kwargs['stdout'].closed)
+                provider.wait.assert_called_once()
+                if timed_out:
+                    provider.terminate.assert_called_once()
+                else:
+                    provider.terminate.assert_not_called()
+
+    def test_launcher_uses_persistent_base_python_and_private_settings(self):
+        spec = importlib.util.spec_from_file_location('demo_prepare_launcher', Path(__file__).with_name('prepare.py'))
+        prepare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(prepare)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            destination = root / 'resume.sh'
+            base = str(Path(prepare.sys.executable).resolve())
+            with patch.object(prepare.sys, 'executable', '/removed/capture-venv/python'), patch.object(prepare.sys, '_base_executable', base):
+                prepare.launcher(root / 'squad', root / 'data',
+                                 {'PATH': '/usr/bin', 'SQUAD_REVIEW_STATE': '/capture/channel'},
+                                 destination, root)
+            self.assertIn(base, destination.read_text())
+            self.assertNotIn('/removed/capture-venv', destination.read_text())
+            settings = destination.with_suffix('.json')
+            self.assertEqual(settings.stat().st_mode & 0o777, 0o600)
+            self.assertNotIn('SQUAD_REVIEW_STATE', json.loads(settings.read_text())['env'])
+
     def test_missing_models_and_key_make_no_requests(self):
         rows = []
         with patch.object(m, 'request', side_effect=AssertionError('network forbidden')):

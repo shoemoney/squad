@@ -625,7 +625,7 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 - **Theme portability:** colored themes use explicit contrast-checked foreground/background pairs; Mono and NO_COLOR keep terminal colors and textual selection.
 - **Human headless output:** `squad send` shows replies, readable results and a short usage summary; `--json` and `--verbose` retain diagnostic records. Plain startup explains that interactive plain menus are unavailable and offers headless commands. `squad modes` lists the modes offline.
 
-The [beta report](docs/reports/v0.9.0-beta.1/report.md) tracks integration checks, Linux/macOS CI and remaining review limits. The recordings below remain labelled **Squad v0.8.0, offline fixture**.
+The [six-minute walkthrough](docs/demo/walkthrough.md) includes offline preparation, resumable checkpoints and clearly labelled recording cuts. The [beta report](docs/reports/v0.9.0-beta.1/report.md) tracks integration checks, Linux/macOS CI and remaining review limits. The recordings below remain labelled **Squad v0.8.0, offline fixture**.
 
 ### Guided workflow from v0.8.0
 

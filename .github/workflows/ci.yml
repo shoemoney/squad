@@ -74,7 +74,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check shell scripts
-        run: shellcheck install.sh setup.sh scripts/*.sh
+        run: shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh
+      - name: Check offline demo script contracts
+        run: python3 -m unittest discover -s scripts/demo -p 'test_*.py' -v
 
   setup:
     strategy:
@@ -97,7 +99,7 @@ jobs:
           if ! command -v shellcheck >/dev/null; then
             if command -v brew >/dev/null; then brew install shellcheck; else sudo apt-get update && sudo apt-get install -y shellcheck; fi
           fi
-          shellcheck install.sh setup.sh scripts/*.sh
+          shellcheck install.sh setup.sh scripts/*.sh scripts/demo/*.sh
       - name: Test Homebrew updater without network access
         run: ./scripts/test-update-homebrew-tap.sh
       - name: Run full setup with fixture credential

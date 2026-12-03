@@ -155,6 +155,18 @@ def chain(r):
     (r.out / 'failover-proof.json').write_text(json.dumps(proof, indent=2))
     r.send('Enter', label='default-leave-reader')
 
+
+def inspect_run_details(run, label):
+    run.send('d', label=label + '-open-details')
+    run.wait('reader.ready')
+    run.send('Home', label=label + '-details-first-page')
+    text = run.tm('capture-pane', '-p', '-t', 'review')
+    if 'Session:' not in text or 'native session identifier not recorded' in text:
+        raise RuntimeError('Saved Run details do not identify the prepared session')
+    run.send('End', label=label + '-details-last-page')
+    run.send('d', label=label + '-return-to-result')
+
+
 def offline(binary, out, size, scenario='chaos-chain-paid'):
     from harness import Run
     with_run = Run(binary, out, size, scenario, extra={'SQUAD_THEME': 'dark'})
@@ -195,6 +207,7 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
         r.wait('reader.ready')
         r.shot('saved-prd-reader')
         r.send('End', label='saved-prd-end')
+        inspect_run_details(r, 'saved-prd')
         r.send('Enter', label='leave-saved-prd')
         r.send('F8', label='model-details')
         r.shot('model-details-hold')
@@ -227,7 +240,7 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
             if action == 'BlowUp':
                 r.send('v', label='read-tournament')
                 r.wait('reader.ready')
-                r.send('End', label='tournament-price')
+                inspect_run_details(r, 'tournament-price')
                 r.send('Escape', label='leave-tournament-reader')
             r.quit()
         manifest = {'kind': 'offline fixture; synthetic replies and prices',
