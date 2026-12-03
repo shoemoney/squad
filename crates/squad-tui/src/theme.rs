@@ -122,6 +122,9 @@ impl Theme {
     }
     /// Semantic tags, headings and trail text share the active palette.
     pub fn role_style(&self, role: &str) -> Style {
+        if role == "selection_text" {
+            return self.selected();
+        }
         if self.palette.legacy {
             return match role {
                 "free" | "diff_added" => self.success(),
@@ -134,7 +137,7 @@ impl Theme {
         }
         self.body().fg(self.palette.semantic(role))
     }
-    /// The highlighted row of a list. Reverse video survives every colour tier.
+    /// Explicit selection pair in colour; reverse the inherited pair in mono.
     pub fn selected(&self) -> Style {
         if let Some((fg, bg)) = self.palette.selection() {
             self.body().fg(fg).bg(bg).add_modifier(Modifier::BOLD)

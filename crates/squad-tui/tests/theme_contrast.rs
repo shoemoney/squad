@@ -61,7 +61,7 @@ fn every_theme_semantic_pair_is_explicit_and_meets_contrast() {
             }
             for &role in data::ROLES
                 .iter()
-                .filter(|r| !["background", "surface", "selection", "selection_text"].contains(r))
+                .filter(|r| !["background", "surface", "selection"].contains(r))
             {
                 pair(
                     &theme,
