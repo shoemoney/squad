@@ -39,7 +39,8 @@ def main():
     content = generate(args.binary.resolve())
     output = ROOT / "docs/cli.md"
     assets = ROOT / "dist/cli"
-    assets.mkdir(parents=True, exist_ok=True)
+    if not args.check:
+        assets.mkdir(parents=True, exist_ok=True)
     for name, command in [("squad.bash", ["completions", "bash"]), ("_squad", ["completions", "zsh"]), ("squad.fish", ["completions", "fish"]), ("squad.1", ["man"])]:
         generated = subprocess.check_output([str(args.binary.resolve()), *command], env={"PATH": os.defpath, "HOME": tempfile.gettempdir(), "TERM": "dumb"}, cwd=tempfile.gettempdir())
         asset = assets / name

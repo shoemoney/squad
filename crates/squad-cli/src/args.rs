@@ -24,13 +24,13 @@ pub struct Cli {
     /// Colour theme (default: configured theme or dark; see squad theme list)
     #[arg(long, global = true)]
     pub theme: Option<String>,
-    /// Use compact decision menus (preference persists when toggled in the room)
+    /// Use compact decision menus (default: saved preference)
     #[arg(long, global = true, conflicts_with = "guided")]
     pub expert: bool,
-    /// Show guided decision menus
+    /// Show guided decision menus (default: saved preference)
     #[arg(long, global = true, conflicts_with = "expert")]
     pub guided: bool,
-    /// Skip startup reachability requests
+    /// Skip startup reachability requests (default: configured ping policy)
     #[arg(
         long = "no-ping",
         visible_alias = "skip-ping",
@@ -38,7 +38,7 @@ pub struct Cli {
         conflicts_with = "force_ping"
     )]
     pub skip_ping: bool,
-    /// Check every model even if it passed recently
+    /// Check every model even if it passed recently (default: reuse recent checks)
     #[arg(
         long = "ping",
         visible_alias = "force-ping",
@@ -52,10 +52,10 @@ pub struct Cli {
     /// Load this environment file (default: project .env, then user config)
     #[arg(long, global = true, value_name = "path")]
     pub env_file: Option<PathBuf>,
-    /// Use this data directory (default: platform data directory)
+    /// Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
     #[arg(long, global = true, value_name = "path")]
     pub data_dir: Option<PathBuf>,
-    /// Write request, commit, and mailbox wake-up diagnostics as JSON lines
+    /// Write message delivery diagnostics as JSON lines (default: no file)
     #[arg(long, global = true, value_name = "file")]
     pub bus_log: Option<PathBuf>,
     /// Include human-visible message bodies in bus diagnostics; requires --bus-log
@@ -64,7 +64,7 @@ pub struct Cli {
     /// Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
     #[arg(long, global = true)]
     pub no_catalog_update: bool,
-    /// Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+    /// Serve MCP over authenticated HTTP (shortcut for mcp --http ADDR)
     #[arg(long, value_name = "ADDR")]
     pub mcp_http: Option<std::net::SocketAddr>,
     #[command(subcommand)]
@@ -205,6 +205,17 @@ fn normalization_value_arg(arg: &str) -> bool {
             | "--from"
             | "--file"
             | "-o"
+            | "--output"
+            | "--http"
+            | "--mcp-http"
+            | "--allow-path"
+            | "--token-file"
+            | "--public-url"
+            | "--oauth-issuer"
+            | "--oauth-audience"
+            | "--oauth-subject"
+            | "--max-usd"
+            | "--tournament-entry-tokens"
     )
 }
 
@@ -233,7 +244,9 @@ pub enum CompletionShell {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Print a shell completion script without loading configuration
-    #[command(after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad\n  squad completions fish > squad.fish")]
+    #[command(
+        after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad\n  squad completions fish > squad.fish"
+    )]
     Completions {
         /// Shell to generate completions for
         #[arg(value_enum)]
@@ -246,7 +259,7 @@ pub enum Command {
     /// List available modes without configuration or provider calls
     #[command(after_help = "Examples:\n  squad modes\n  squad modes --json")]
     Modes,
-    /// Run a planning chain without opening the terminal UI
+    /// Create a plan without opening the interactive screen
     #[command(after_help = "Examples:\n  squad run plan 'Build a task service' -o service-prd.md")]
     Run {
         #[command(subcommand)]
@@ -260,12 +273,12 @@ pub enum Command {
         #[command(subcommand)]
         command: ThemeCommand,
     },
-    /// Set up an OpenRouter key and choose a roster interactively
+    /// Set up an OpenRouter key and choose a team of models
     #[command(
         after_help = "Examples:\n  squad setup\n  squad setup --env-file ~/.config/squad/.env"
     )]
     Setup,
-    /// Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+    /// Serve tools to MCP clients using standard input/output or authenticated HTTP
     #[command(
         after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp\n  squad mcp --http 127.0.0.1:8790 --token-file /private/token\n  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner"
     )]
@@ -280,7 +293,7 @@ pub enum Command {
         after_help = "Examples:\n  squad export room\n  squad -r <session-id> export room -o transcript.md"
     )]
     Export(Export),
-    /// List free tool-capable models; public OpenRouter/repo GETs send no user data
+    /// List free models from the local cache or public catalog
     #[command(
         after_help = "Examples:\n  squad catalog\n  squad catalog --refresh\n  squad --no-catalog-update catalog\nCached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches.\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
     )]
@@ -305,7 +318,7 @@ pub enum Command {
         #[arg(skip)]
         json: bool,
     },
-    /// Run independent checks and print one labeled result per check
+    /// Check local setup and show a labelled result and fix for each problem
     #[command(
         after_help = "Examples:\n  squad doctor\n  squad doctor --env\n  squad doctor --online"
     )]
@@ -327,16 +340,16 @@ pub struct Mcp {
     /// Allow MCP clients to approve paid runs without human confirmation in the TUI
     #[arg(long)]
     pub allow_self_confirm: bool,
-    /// Listen on a loopback address for Streamable HTTP; otherwise use stdio
+    /// Listen on this loopback HTTP address (default: standard input/output)
     #[arg(long, visible_alias = "mcp-http", value_name = "ADDR")]
     pub http: Option<std::net::SocketAddr>,
     /// Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host.
     #[arg(long, requires = "http")]
     pub allow_remote: bool,
-    /// Additional canonical directory roots whose files MCP mode tools may read
+    /// Allow mode tools to read files under this directory (repeatable; default: working directory only)
     #[arg(long, value_name = "DIR")]
     pub allow_path: Vec<PathBuf>,
-    /// Private bearer-token file for HTTP clients; never pass a token as an argument
+    /// Private HTTP token file (default: generated in session data directory)
     #[arg(long, requires = "http", conflicts_with = "oauth_issuer")]
     pub token_file: Option<PathBuf>,
     /// Client-facing HTTPS /mcp URL behind a TLS proxy (required for OAuth)
@@ -359,9 +372,14 @@ pub struct Send {
     #[arg(long, value_parser = clap::value_parser!(u32).range(256..=8192))]
     pub tournament_entry_tokens: Option<u32>,
     /// Message with recipients, for example @all hello
-    #[arg(value_name = "message", default_value = "", conflicts_with = "file")]
+    #[arg(
+        value_name = "message",
+        default_value = "",
+        hide_default_value = true,
+        conflicts_with = "file"
+    )]
     pub message: String,
-    /// Read the complete message from a UTF-8 file; use - for stdin
+    /// Read the message from a UTF-8 file; - reads stdin (default: message argument)
     #[arg(long, value_name = "path")]
     pub file: Option<PathBuf>,
     /// Quote up to 12 saved messages by sequence number
@@ -373,7 +391,7 @@ pub struct Send {
     /// Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
     #[arg(skip)]
     pub json: bool,
-    /// Print raw accounting updates instead of coalesced call summaries
+    /// Print each usage update instead of combined call summaries
     #[arg(long)]
     pub verbose: bool,
     /// Save the message and exit before replies finish (default: wait for replies)
@@ -442,7 +460,10 @@ impl Args for Export {
                 .about(if scope == ExportScope::Room {
                     "Save the session transcript as Markdown".to_owned()
                 } else {
-                    format!("Save a {name} result by contest ID as Markdown")
+                    format!(
+                        "Save a {} result by run ID as Markdown",
+                        name.replace('_', " ")
+                    )
                 })
                 .after_help(format!(
                     "Examples:\n  squad export {name}{}",
@@ -520,11 +541,22 @@ impl Cli {
             .error(
                 None,
                 squad_protocol::ErrorCode::INVALID_COMMAND,
-                &format!("{}\nFix: run squad <command> --help.", error.to_string().trim()),
+                &format!(
+                    "{}\nFix: run squad <command> --help.",
+                    error.to_string().trim()
+                ),
                 false,
             );
         } else {
-            let _ = error.print();
+            let text = error
+                .to_string()
+                .replace("a similar subcommand exists:", "did you mean this command?")
+                .replace("a similar argument exists:", "did you mean this flag?");
+            if usage {
+                eprint!("{text}");
+            } else {
+                print!("{text}");
+            }
         }
         if usage && !json {
             eprintln!("Fix: run squad --help, or squad <command> --help for one command.");
@@ -854,21 +886,31 @@ pub enum ThemeCommand {
 pub enum CatalogCommand {
     /// Test model responses and print a proposed catalog update
     #[command(
+        group(clap::ArgGroup::new("models").args(["free", "cheap", "model_ids"]).required(true).multiple(true)),
         after_help = "Examples:\n  squad catalog prove --free\n  squad catalog prove --cheap --max-usd 0.25\n  squad catalog prove vendor/model --max-usd 0.05\nCheap means input + output prices total at most $2 per million tokens. Paid proof requires --max-usd. No catalog file is changed."
     )]
     Prove {
-        /// Prove current free models without paid generations
+        /// Test current free models without paid generations
         #[arg(long, conflicts_with = "cheap")]
         free: bool,
         /// Include models with combined input/output text cost at most $2 per million tokens
         #[arg(long)]
         cheap: bool,
         /// Exact provider model IDs to prove instead of an inventory selector
+        #[arg(value_name = "model-id")]
         model_ids: Vec<String>,
-        /// Maximum paid proof spend in USD; paid models require this option
-        #[arg(long)]
+        /// Maximum proof spend in USD (default: 0 for free models; required for paid models)
+        #[arg(long, value_parser = parse_budget)]
         max_usd: Option<f64>,
     },
+}
+
+fn parse_budget(value: &str) -> Result<f64, String> {
+    value
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .ok_or_else(|| "must be a finite nonnegative amount in USD".into())
 }
 
 #[derive(Debug, Subcommand)]
@@ -882,9 +924,9 @@ pub enum RunCommand {
 #[derive(Debug, clap::Args)]
 pub struct Plan {
     /// Goal to plan, or - for stdin
-    #[arg(default_value = "", conflicts_with = "file")]
+    #[arg(default_value = "", hide_default_value = true, conflicts_with = "file")]
     pub goal: String,
-    /// Read the goal from a UTF-8 file
+    /// Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
     #[arg(long)]
     pub file: Option<PathBuf>,
     /// Output file ending in -prd.md (default: saved result path)

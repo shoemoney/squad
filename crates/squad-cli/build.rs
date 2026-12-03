@@ -21,8 +21,13 @@ fn main() {
     println!("cargo:rerun-if-changed={common_dir}/packed-refs");
     let commit = output("git", &["rev-parse", "HEAD"]);
     // UTC, with SOURCE_DATE_EPOCH support for reproducible release builds.
-    let date = std::env::var("SOURCE_DATE_EPOCH").map(|epoch| format!("{epoch} UTC Unix seconds")).unwrap_or_else(|_| output("date", &["-u", "+%Y-%m-%dT%H:%M:%SZ"]));
+    let date = std::env::var("SOURCE_DATE_EPOCH")
+        .map(|epoch| format!("{epoch} UTC Unix seconds"))
+        .unwrap_or_else(|_| output("date", &["-u", "+%Y-%m-%dT%H:%M:%SZ"]));
     println!("cargo:rustc-env=SQUAD_BUILD_COMMIT={commit}");
     println!("cargo:rustc-env=SQUAD_BUILD_DATE={date}");
-    println!("cargo:rustc-env=SQUAD_BUILD_TARGET={}", std::env::var("TARGET").expect("Cargo target"));
+    println!(
+        "cargo:rustc-env=SQUAD_BUILD_TARGET={}",
+        std::env::var("TARGET").expect("Cargo target")
+    );
 }

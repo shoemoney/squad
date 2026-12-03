@@ -140,5 +140,8 @@ pub fn database_version(data_dir: &Path) -> Result<String, String> {
     let version: i64 = db
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .map_err(|_| "Could not read database version.".to_owned())?;
-    Ok(format!("Database version: PASS - schema {version}; SQLite {}\n", rusqlite::version()))
+    Ok(format!(
+        "Database version: PASS - schema {version}; SQLite {}\n",
+        rusqlite::version()
+    ))
 }

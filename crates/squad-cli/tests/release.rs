@@ -128,10 +128,10 @@ fn release_binary_snapshot_survives_source_replacement_and_removal() {
         .output_when_ready()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(
-        text(&output).trim(),
-        format!("squad {}", env!("CARGO_PKG_VERSION"))
-    );
+    assert!(text(&output).starts_with(&format!("squad {} (commit ", env!("CARGO_PKG_VERSION"))));
+    assert!(text(&output).contains("; built "));
+    assert!(text(&output).contains("; target "));
+    assert!(text(&output).ends_with(")\n"));
 }
 
 fn squad(root: &Path) -> Command {
@@ -332,10 +332,12 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
         .output_when_ready()
         .unwrap();
     assert!(version.status.success());
-    assert_eq!(
-        text(&version),
-        format!("squad {}\n", env!("CARGO_PKG_VERSION"))
-    );
+    let version_text = text(&version);
+    assert!(version_text.starts_with(&format!("squad {} (commit ", env!("CARGO_PKG_VERSION"))));
+    for label in ["; built ", "; target "] {
+        assert!(version_text.contains(label), "{version_text}");
+    }
+    assert!(version_text.ends_with(")\n"));
     let mut helps: Vec<Vec<&str>> = vec![
         vec!["--help"],
         vec!["send", "--help"],

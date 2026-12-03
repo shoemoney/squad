@@ -153,7 +153,7 @@ pub fn run(
         if effective.credential_present() {
             "PASS - present (value hidden)"
         } else {
-            "FAIL - missing\nFix: run squad setup to configure OPENROUTER_API_KEY."
+            "FAIL - missing\nFix: follow the configuration guidance above, or run squad setup."
         }
     );
     if let Ok(config) = config
