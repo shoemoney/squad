@@ -238,7 +238,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                                     .snapshot
                                     .models
                                     .iter()
-                                    .map(|model| u64::from(model.context_length))
+                                    .map(|model| model.context_length)
                                     .max()
                             })
                             .map(|context| context.saturating_add(1))
