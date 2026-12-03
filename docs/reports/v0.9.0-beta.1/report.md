@@ -499,3 +499,8 @@ Repair83cf9da passes258 focused cases:206 TUI and52 review-state PTYs, including
 Source92debe6a includes an explicit final workspace-gate exit0 receipt. Mergece9317d6 preserves both changelog entries; no code conflict occurred. Parent validation passes145 focused cases with zero failures and four existing manual ignores, including palette/semantic contrast, legacy snapshots, hostile text surfaces, reader tests, onboarding and all52 review-state PTYs. Formatting and strict workspace all-target review-state Clippy pass. The decoded snapshot diff was inspected: colored Dark/Light acquire explicit pairs, while Mono and NO_COLOR values remain identical. No parent snapshot regeneration was needed.
 
 Plain startup now states its menu limitation and offers bounded headless examples; `squad modes` works offline. Interactive plain menus remain a substantial documented handoff. Worker evidence verifies ANSI/text pairs; native Terminal profile/font rendering remains unverified because Screen Recording permission was unavailable. Checkpoint CI on78f03e93 has macOS green and Linux still running; it does not validate these later changes.
+
+
+## Retry-safe checkpoint CI complete
+
+[CI47010168999](https://github.com/shoemoney/squad/actions/runs/47010168999) completed allseven jobs green on immutable78f03e93. Linux Nextest passes3536 with16 skips; macOS passes3534 with14 skips. Documentation tests, formatting, Clippy and setup/shell/container jobs pass. The run metadata and both complete Rust-job logs are archived. This validates the checkpoint before reader/theme; writers, flow, Chain G and final updated-source gate/CI remain required.
