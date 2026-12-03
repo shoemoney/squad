@@ -2,7 +2,6 @@
 import argparse
 from contextlib import closing
 import json
-import hashlib
 import os
 from pathlib import Path
 import shlex
@@ -17,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/review-kit/v2'))
 from harness import Run
 from journeys import setup_ready
+from preflight import file_hash
 
 
 def checkpoint(run, name):
@@ -201,7 +201,7 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
             time.sleep(.5)
             r.shot('shell-' + mode)
         manifest = {'kind': 'offline fixture; synthetic replies and prices',
-                    'binary': str(r.binary), 'binary_sha256': hashlib.sha256(r.binary.read_bytes()).hexdigest(), 'size': list(size), 'theme': 'dark',
+                    'binary': str(r.binary), 'binary_sha256': file_hash(r.binary), 'size': list(size), 'theme': 'dark',
                     'data': str(target), 'resume': str(r.out / 'resume.sh'),
                     'prd': [str(p) for p in r.results.glob('*prd*.md')],
                     'source': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()}

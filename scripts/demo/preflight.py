@@ -15,6 +15,14 @@ import urllib.request
 API = 'https://openrouter.ai/api/v1/'
 
 
+def file_hash(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as source:
+        for block in iter(lambda: source.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def request(path, key, payload=None):
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(API + path, data=data, headers={
@@ -106,7 +114,7 @@ def prepared(path):
     binary = Path(manifest['binary'])
     if not binary.is_file():
         return False
-    if manifest.get('binary_sha256') and hashlib.sha256(binary.read_bytes()).hexdigest() != manifest['binary_sha256']:
+    if manifest.get('binary_sha256') and file_hash(binary) != manifest['binary_sha256']:
         return False
     if manifest['kind'].startswith('offline') and not (binary.parent / 'examples/mock_openrouter').is_file():
         return False
