@@ -42,7 +42,7 @@ Use the verified beta commit as the base. Gate after roughly three merges and CI
 - `docs/v1.0.0-updatedocs` only when its last commit says the docs pass is final (owner estimates two to three hours from 12:03 UTC).
 - `fix/v0.9.0-r10b-flow`
 - `fix/v0.9.0-r10b-plain`
-- `fix/v0.9.0-chain-h`: merging `95cf1ccbc` (worker source `bbea5ec3`: 3,765/0/16); retain durable committed-source fixture setup alongside the third-author, budget-stop, immutable-history and physical-binding assertions.
+- `fix/v0.9.0-chain-h`: integrated `95cf1ccbc` as `8a067c383` plus fixture phase repair `2ba7d6187`. Repaired sequence 192 passed, with 102 earlier unchanged core passes; all 56 PTYs and the byte-identical original all-429 workflow pass. Keep complete failure commits before subsequent explicit retry.
 - `test/v1.0.0-e2e-inventory-cli`
 - `test/v1.0.0-e2e-tui`
 - `test/v1.0.0-e2e-mcp-data`
@@ -87,3 +87,5 @@ Latest future-lane rechecks: faster CI `36a28a22a` still lacks three green runs;
 ## Release runner reservation
 
 Owner cancelled stable preparation CI `47128276822` deliberately to free the macOS release runner; this is not a failed candidate. Both `build-local-artifacts` jobs in Release `47128787698` are now green (checked 14:51 UTC), so the CI hold is lifted. Continue local integration and gates. Re-trigger stable CI after those two jobs finish. Beta ref stays frozen; owner merges it to main after publication.
+
+Contained security follow-ups are being validated before the second batch gate: browser/clipboard helpers drop the provider-key environment variable; generated MCP bearer startup names only its private file; Unix lock leaves reject symlinks/nonregular descriptors before mutation. A new synthetic UTF-8 configured-credential boundary test reproduced successful-response reflection; the accessor now reads its valid UTF-8 header bytes. Existing ASCII/cross-chunk/property-name redaction remains. These do not close the broader report findings or dependency advisories.

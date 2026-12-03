@@ -1588,3 +1588,41 @@ async fn rejected_requests_keep_nested_provider_reason_and_never_replay_http_or_
         }
     }
 }
+
+#[tokio::test]
+async fn non_ascii_configured_credentials_are_redacted_from_successful_streams_and_json() {
+    let fake = fake::FakeOpenRouter::start().await;
+    let key = "fixture-sésame-🔑";
+    let client = OpenRouterClient::new(&fake.base_url(), key).unwrap();
+    let (prefix, suffix) = key.split_once('-').unwrap();
+    let mut body =
+        fake::event(json!({"choices":[{"delta":{"content":format!("prefix {prefix}-")}}]}));
+    body.push_str(&fake::event(
+        json!({"choices":[{"delta":{"content":format!("{suffix} suffix")}}]}),
+    ));
+    body.push_str(&fake::event(
+        json!({"id":key,"citations":[{(key):key}],"choices":[{"delta":{},"finish_reason":"stop"}]}),
+    ));
+    body.push_str("data: [DONE]\n\n");
+    fake.completions(vec![
+        ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string(body),
+    ])
+    .await;
+    let events = client
+        .stream(request(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert!(complete(&events, 1));
+    assert_eq!(visible(&events, 1), "prefix [REDACTED] suffix");
+    assert!(!format!("{events:?}").contains(key));
+    fake.completions(vec![ResponseTemplate::new(200).set_body_json(
+        json!({"id":key,"choices":[{"message":{"content":key}}]}),
+    )])
+    .await;
+    let value = client.probe_alias(fake::MODEL, 16).await.unwrap();
+    assert!(!value.to_string().contains(key));
+    assert_eq!(value["id"], "[REDACTED]");
+    assert_eq!(value["choices"][0]["message"]["content"], "[REDACTED]");
+}
