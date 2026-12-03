@@ -1006,6 +1006,18 @@ pub fn select_named(root: &Path, prefix: &str) -> Result<Session, RoomError> {
     }
     select(root, Some(prefix), false)
 }
+fn prepare_writer(root: &Path) -> Result<(), RoomError> {
+    crate::writer_version::observe(root, env!("CARGO_PKG_VERSION"), true)
+        .map(|_| ())
+        .map_err(|error| {
+            RoomError::new(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                format!(
+                    "Could not save data directory writer version. Session data was kept: {error}"
+                ),
+            )
+        })
+}
 pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
     if name.trim().is_empty()
         || name.chars().any(char::is_control)
@@ -1024,6 +1036,7 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
             "No such session.",
         ));
     }
+    prepare_writer(root)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
     squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::rename(&db, name).map_err(unavailable)
@@ -1035,6 +1048,7 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     let _room_lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
         .map_err(|_| unavailable("Session is open in another room. Close it before deleting."))?;
+    prepare_writer(root)?;
     let archive = root.join("deleted-sessions").join(&session.id);
     private_dir(&archive)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;

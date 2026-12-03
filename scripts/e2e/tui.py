@@ -459,7 +459,7 @@ def main():
                 journeys.ready(r);r.send('c',label='chat');r.command('/sessions')
                 text=r.tm('capture-pane','-p','-t','review')
                 assert action in text.lower(), 'Session picker has no '+action+' action'
-            execute('session-'+action,['tui-session-'+action],lambda a=action,f=session_action:kit_case('session-'+a,(80,24),'happy',f),defect)
+            execute('session-'+action,['tui-session-'+action],lambda a=action,f=session_action:kit_case('session-'+a,(80,24),'happy',f))
     if not args.fast and args.pty_harness:
         contracts={}
         for feature in tui_inventory.inventory():
