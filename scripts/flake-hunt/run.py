@@ -63,6 +63,8 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
                '--test-threads', str(threads), '--retries', '0', '--no-fail-fast',
                '--message-format', 'libtest-json-plus']
     loads = []
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+    build_revision = (tools / 'build-revision').read_text().strip()
     start = time.time()
     print(f'START {name} threads={threads} TZ={env["TZ"]} stress={stress} slow={slow} midnight={midnight}', flush=True)
     try:
@@ -85,7 +87,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     meta = dict(name=name, threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
                 slow_sync_ms=2 if slow else 0, midnight=midnight, temp_filesystem='disk' if slow else 'tmpfs',
                 started_epoch=start, duration_s=round(time.time()-start, 3), exit_code=code,
-                head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(), command=command)
+                head=revision, build_revision=build_revision, command=command)
     (results / f'{name}.meta.json').write_text(json.dumps(meta, indent=2)+'\n')
     raw = results / f'{name}.jsonl'
     with raw.open('rb') as src, gzip.open(str(raw)+'.gz', 'wb') as dst:
