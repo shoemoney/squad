@@ -73,7 +73,7 @@ class Contract(unittest.TestCase):
             invocation = ' '.join(call.call_args.args[0])
             self.assertNotIn('synthetic-secret', invocation)
             self.assertNotIn('OPENROUTER_API_KEY', invocation)
-            self.assertIn(':/input:ro', invocation)
+            self.assertIn('scripts/release:/input:ro', invocation)
             self.assertIn('runuser -u verifier', invocation)
             self.assertIn('--name squad-prv-', invocation)
             self.assertIn('--network bridge', invocation)

@@ -610,7 +610,7 @@ def container_run(args, report):
     name = 'squad-prv-' + uuid.uuid4().hex[:12]
     cmd = ['docker', 'run', '--rm', '--name', name, '--network', 'bridge',
            '--platform', 'linux/amd64',
-           '-v', str(ROOT) + ':/input:ro', '-v', str(report) + ':/report']
+           '-v', str(ROOT / 'scripts/release') + ':/input:ro', '-v', str(report) + ':/report']
     exports = []
     if platform.system() == 'Linux':
         for setting in ('FIXTURE', 'TOOLS_MANIFEST', 'MCP_TESTS', 'PTY_HARNESS'):
@@ -626,7 +626,7 @@ def container_run(args, report):
         'apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates util-linux; '
         'else dnf install -y bash curl git python3 python3-pip xz ca-certificates util-linux shadow-utils; fi; '
         'git clone https://github.com/shoemoney/squad /repo; '
-        'cp -R /input/scripts/release /repo/scripts/; cd /repo; '
+        'mkdir -p /repo/scripts/release; cp -R /input/. /repo/scripts/release/; cd /repo; '
         'python3 -m venv /tools; /tools/bin/pip install pyte==0.8.2 pillow==12.3.0; '
         'useradd -m verifier; install -d -o verifier -g verifier /proof; '
         'chown -R verifier:verifier /repo /tools; '
