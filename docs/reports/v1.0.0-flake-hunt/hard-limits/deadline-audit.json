@@ -1,0 +1,137 @@
+{
+  "integration_revision": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
+  "checks": [
+    {
+      "file": "crates/squad-core/tests/bass_ackwards_prd_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/blow_it_up_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/census_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/decide_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/forecast_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/forge_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/negative_nancy_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/probe_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/readback_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/survey_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/e2e_room.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/support/m6_room.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/support/tournament_fixture.rs",
+      "scope": "complete original wait helper",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/debugging_workflows.rs",
+      "scope": "entire original file",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/negotiate_workflows.rs",
+      "scope": "entire original file",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/rank_workflows.rs",
+      "scope": "entire original file",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/trace_workflows.rs",
+      "scope": "entire original file",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-core/tests/context_fit.rs",
+      "scope": "entire original file",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-agents/tests/support/pty_deadline.py",
+      "scope": "entire original file",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-agents/tests/support/pty_deadline.rs",
+      "scope": "entire original file",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-cli/tests/mcp.rs",
+      "scope": "async fn call(",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-cli/tests/mcp.rs",
+      "scope": "async fn http_message(",
+      "byte_identical": true
+    },
+    {
+      "file": "crates/squad-cli/tests/support/guided_pty.rs",
+      "scope": "entire file excluding scoped fixture parent",
+      "byte_identical": true
+    }
+  ],
+  "separately_reviewed": [
+    "MCP original combined startup/first-response cap: ten seconds around the owned-listener announcement and first response.",
+    "Mailbox original whole-batch acknowledgement timeout: five seconds; the initial wake barrier retains five seconds.",
+    "TUI settle original 45-second timeout wraps the entire observation loop; feed subscription/coalescing replaces repeated delta-driven snapshots without timer renewal."
+  ],
+  "progress_helper_removed": true,
+  "progress_guard_tests_removed": true
+}
