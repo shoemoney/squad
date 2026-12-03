@@ -128,7 +128,7 @@ set +e
 out=$(SQUAD_BASE_URL="http://127.0.0.1:$PORT/bad" SQUAD_VERSION="$TAG" bash "$ROOT/install.sh" --dir "$WORK/badinst" 2>&1)
 rc=$?
 set -e
-if [ $rc -ne 0 ] && printf '%s' "$out" | grep -q 'checksum mismatch' && [ ! -e "$WORK/badinst/squad" ]; then
+if [ $rc -ne 0 ] && grep -q 'checksum mismatch' <<< "$out" && [ ! -e "$WORK/badinst/squad" ]; then
   record host/checksum-mismatch 0 "refused, nothing installed"
 else
   record host/checksum-mismatch 1 "$out"
@@ -140,14 +140,14 @@ set +e
 out=$(run --dir "$WORK/ro" 2>&1); rc=$?
 set -e
 if [ "$(id -u)" -eq 0 ]; then record host/non-writable-dir 0 "skipped, running as root"
-elif [ $rc -ne 0 ] && printf '%s' "$out" | grep -q 'not writable'; then record host/non-writable-dir 0 "refused cleanly"
+elif [ $rc -ne 0 ] && grep -q 'not writable' <<< "$out"; then record host/non-writable-dir 0 "refused cleanly"
 else record host/non-writable-dir 1 "$out"; fi
 
 # HOME unset, no --dir.
 set +e
 out=$(env -u HOME SQUAD_VERSION="$TAG" bash "$ROOT/install.sh" 2>&1); rc=$?
 set -e
-if [ $rc -ne 0 ] && printf '%s' "$out" | grep -q 'HOME is not set'; then record host/home-unset 0 "refused cleanly"; else record host/home-unset 1 "$out"; fi
+if [ $rc -ne 0 ] && grep -q 'HOME is not set' <<< "$out"; then record host/home-unset 0 "refused cleanly"; else record host/home-unset 1 "$out"; fi
 out=$(env -u HOME bash "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
 
 # Uninstall removes only the binary.
@@ -174,16 +174,16 @@ for combo in "Linux aarch64" "Linux armv7l" "Darwin x86_64" "FreeBSD amd64" "Lin
   set +e
   out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1); rc=$?
   set -e
-  if [ $rc -ne 0 ] && printf '%s' "$out" | grep -q 'no prebuilt release' && printf '%s' "$out" | grep -q 'setup.sh'; then
+  if [ $rc -ne 0 ] && grep -q 'no prebuilt release' <<< "$out" && grep -q 'setup.sh' <<< "$out"; then
     record "detect/$combo" 0 "unsupported, exit $rc"
   else
     record "detect/$combo" 1 "$out"
   fi
 done
 fake Darwin x86_64 rosetta
-out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1) && printf '%s' "$out" | grep -q 'aarch64-apple-darwin' && record detect/rosetta 0 "x86_64 shell on Apple silicon picks aarch64-apple-darwin" || record detect/rosetta 1 "$out"
+out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1) && grep -q 'aarch64-apple-darwin' <<< "$out" && record detect/rosetta 0 "x86_64 shell on Apple silicon picks aarch64-apple-darwin" || record detect/rosetta 1 "$out"
 fake Darwin arm64
-out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1) && printf '%s' "$out" | grep -q 'aarch64-apple-darwin' && record detect/macos-arm64 0 "aarch64-apple-darwin" || record detect/macos-arm64 1 "$out"
+out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1) && grep -q 'aarch64-apple-darwin' <<< "$out" && record detect/macos-arm64 0 "aarch64-apple-darwin" || record detect/macos-arm64 1 "$out"
 
 echo
 echo "passed: $PASS  failed: $FAIL"
