@@ -124,9 +124,15 @@ Clippy with warnings denied, Nextest (which builds and runs unit/integration
 tests once), and separate documentation tests. Installer fixtures, shellcheck
 and full Debian/Fedora installs also run.
 `CARGO_BUILD_JOBS=4` reaches both native builds and installer subprocesses.
-`RUST_TEST_THREADS=1` and `NEXTEST_TEST_THREADS=1` serialize test fixtures.
-Each room fixture already starts multiple workers; concurrent fixtures can
-compete for CPU and SQLite time on the four-CPU Linux runner.
+`RUST_TEST_THREADS=1` keeps inner Rust harnesses serial. Nextest runs two
+`count:k/2` partitions per OS, with two processes per runner and no retries.
+The `cli-lifecycle` group serializes PTY, release and onramp tests within each
+partition; another ungrouped fixture can still overlap. Each room fixture
+already starts multiple workers. CI saves exact inventories and execution logs
+to check that partitioning neither loses nor duplicates tests. The workflow's
+`baseline` dispatch input runs the same selection unpartitioned with one process
+for measurement. See [CI speed evidence](reports/v1.0.0-ci-speed.md) for measured
+results and remaining proof.
 Jobs on each runner execute sequentially; newer pushes cancel older non-main,
 non-tag runs of the same branch.
 
@@ -137,10 +143,12 @@ Keep runner credential files private; do not include them in support archives.
 
 ## Completion deadlines under load
 
-Self-hosted Rust and native setup jobs run `cargo clean --offline` in an
-`always()` cleanup step. This prunes the configured persistent target directory
-after success or failure while retaining downloaded crates, toolchains and the
-shared compiler cache.
+Self-hosted Rust and native setup jobs run `scripts/ci-prune-target.sh` in an
+`always()` cleanup step. Rust also checks storage before building. The guard
+retains warm artifacts until the target exceeds 100 GiB or available disk falls
+below 60 GiB, then uses `cargo clean --offline`. Downloaded crates and toolchains
+remain. Each guard logs target size and available disk; runner jobs stay serial
+on each machine.
 
 Tests share `squad-test-support` (a development dependency only). Set
 `SQUAD_TEST_TIMEOUT_MULTIPLIER` to a positive integer to scale completion guards.
@@ -174,9 +182,9 @@ Hosted PR jobs and macOS keep **1**. A 15s guard becomes 150s; the largest 90s g
 becomes 900s. This accommodates scheduler and SQLite delays on dev2 without
 changing product deadlines. It cannot make OOM or unlimited overload reliable.
 
-Both test-thread settings remain **1**, with no retries. Nextest's `ci` profile
-also fixes one worker, reports slow tests every 60s and terminates a test after
-20 periods (20 minutes). Previously only the default slow-test warning applied;
+Nextest's `ci` profile uses **two** process slots, with no retries; the inner
+Rust harness stays at **one**. It reports slow tests every 60s and terminates a
+test after 20 periods (20 minutes). Previously only the default slow-test warning applied;
 there was no configured nextest terminating timeout causing these failures.
 The outer limit leaves room above the largest 900s guard and catches blocked
 native calls or a task that cannot yield to its asynchronous timeout.

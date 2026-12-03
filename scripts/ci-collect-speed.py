@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Collect real CI timings and prove executed Nextest partition coverage."""
+
+import argparse
+from collections import Counter, defaultdict
+from datetime import datetime
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+REPOSITORY = "shoemoney/squad"
+ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+RESULT = re.compile(r"\b(PASS|FAIL|SKIP|TIMEOUT|ABORT|LEAK)\s+\[[^\]]*\]\s+"
+                    r"(?:\(\s*\d+/\d+\)\s+)?(\S+)\s+(.+?)\s*$")
+SUMMARY = re.compile(r"\bSummary\s+\[([\d.]+)s\]\s+([\d,]+) tests run:\s+([\d,]+) passed(.*)$")
+RUST_JOB = re.compile(r"rust \(([^,]+), (\d+)/2\)")
+
+
+def gh(*args):
+    result = subprocess.run(["gh", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode:
+        raise RuntimeError(f"gh command failed ({result.returncode}): "
+                           + result.stderr.decode(errors="replace").strip())
+    return result.stdout
+
+
+def timestamp(value):
+    if not value or value.startswith("0001-"):
+        return None
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def seconds(start, end):
+    first, last = timestamp(start), timestamp(end)
+    return round((last - first).total_seconds(), 3) if first and last else None
+
+
+def parse_nextest(contents):
+    results = defaultdict(list)
+    summaries = []
+    for raw in contents.splitlines():
+        line = ANSI.sub("", raw)
+        match = RESULT.search(line)
+        if match:
+            status, binary, name = match.groups()
+            results[status].append((binary, name))
+        match = SUMMARY.search(line)
+        if match:
+            duration, run, passed, remainder = match.groups()
+            counts = {key: int(value.replace(",", "")) for value, key in
+                      re.findall(r"([\d,]+) (failed|skipped|leaky|timed out)", remainder)}
+            summaries.append({"seconds": float(duration), "run": int(run.replace(",", "")),
+                              "passed": int(passed.replace(",", "")), **counts})
+    return dict(results), summaries
+
+
+def compare(expected, passed):
+    wanted, got = Counter(expected), Counter(passed)
+    return {"expected_count": len(expected), "passed_count": len(passed),
+            "missing": sorted((wanted - got).elements()),
+            "extra": sorted((got - wanted).elements()),
+            "duplicates": sorted(pair for pair, count in got.items() if count != 1)}
+
+
+def names(path):
+    result = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        pair = json.loads(line)
+        if not isinstance(pair, list) or len(pair) != 2 or not all(isinstance(x, str) for x in pair):
+            raise ValueError(f"Invalid binary/test pair in {path.name}")
+        result.append(tuple(pair))
+    if not result:
+        raise ValueError(f"Empty test inventory: {path.name}")
+    return result
+
+
+def save_json(path, value):
+    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+
+
+def save_names(path, values):
+    path.write_text("".join(json.dumps(pair) + "\n" for pair in sorted(values)), encoding="utf-8")
+
+
+def collect(run_id, output):
+    output.mkdir(parents=True, exist_ok=True)
+    errors = []
+    run = json.loads(gh("api", f"repos/{REPOSITORY}/actions/runs/{run_id}"))
+    pages = json.loads(gh("api", "--paginate", "--slurp",
+                         f"repos/{REPOSITORY}/actions/runs/{run_id}/jobs?per_page=100"))
+    jobs = [job for page in pages for job in page["jobs"]]
+    end_times = [job["completed_at"] for job in jobs if timestamp(job.get("completed_at"))]
+    ended = max(end_times) if end_times and run["status"] == "completed" else None
+    timings = {"run_id": run_id, "run_attempt": run.get("run_attempt"),
+               "url": run["html_url"], "head_sha": run["head_sha"],
+               "branch": run["head_branch"], "status": run["status"], "conclusion": run["conclusion"],
+               "created_at": run["created_at"], "completed_at": ended,
+               "updated_at": run["updated_at"],
+               "wall_seconds": seconds(run["created_at"], ended),
+               "completion_source": "latest job completed_at", "jobs": []}
+    for job in jobs:
+        timings["jobs"].append({"id": job["id"], "name": job["name"],
+                                "status": job["status"], "conclusion": job["conclusion"],
+                                "runner": job.get("runner_name"),
+                                "started_at": job.get("started_at"),
+                                "completed_at": job.get("completed_at"),
+                                "seconds": seconds(job.get("started_at"), job.get("completed_at")),
+                                "steps": [{"name": step["name"], "conclusion": step["conclusion"],
+                                           "started_at": step.get("started_at"),
+                                           "completed_at": step.get("completed_at"),
+                                           "seconds": seconds(step.get("started_at"), step.get("completed_at"))}
+                                          for step in job.get("steps", [])]})
+    save_json(output / "timings.json", timings)
+    if run["status"] != "completed" or run["conclusion"] != "success":
+        errors.append("Workflow is incomplete or unsuccessful")
+    if run.get("name") != "CI":
+        errors.append("Run is not the CI workflow")
+    if not jobs or any(job["conclusion"] != "success" for job in jobs):
+        errors.append("Not every workflow job completed successfully")
+    proofs = {"run_id": run_id, "head_sha": run["head_sha"], "jobs": [], "platforms": {},
+              "errors": errors}
+    with tempfile.TemporaryDirectory(prefix="squad-ci-speed-") as directory:
+        temporary = Path(directory)
+        try:
+            log_path = temporary / "workflow-logs.zip"
+            log_path.write_bytes(gh("api", f"repos/{REPOSITORY}/actions/runs/{run_id}/logs"))
+            archive = zipfile.ZipFile(log_path)
+            # Inspect in memory: do not extract arbitrary archive paths or publish full job logs.
+            proofs["workflow_log_files"] = len(archive.namelist())
+            log_summaries = {}
+            for entry in archive.namelist():
+                if "/" not in entry and "rust (" in entry and entry.endswith(".txt"):
+                    _, summaries = parse_nextest(archive.read(entry).decode(errors="replace"))
+                    log_summaries[entry] = summaries
+            proofs["workflow_log_summaries"] = log_summaries
+            archive.close()
+        except (RuntimeError, zipfile.BadZipFile) as error:
+            errors.append(str(error))
+        try:
+            gh("run", "download", str(run_id), "--repo", REPOSITORY,
+               "--pattern", "test-inventory-*", "--dir", str(temporary))
+        except RuntimeError as error:
+            errors.append(str(error))
+        platform_references = {}
+        platform_expected = defaultdict(list)
+        platform_passed = defaultdict(list)
+        platform_summaries = defaultdict(list)
+        platform_partitions = defaultdict(list)
+        rust_jobs = [job for job in jobs if job["name"].startswith("rust (")]
+        if not rust_jobs:
+            errors.append("No Rust jobs found")
+        for job in rust_jobs:
+            match = RUST_JOB.fullmatch(job["name"])
+            if not match:
+                errors.append(f"Rust job has no partition identity: {job['name']}")
+                continue
+            os_name, partition_text = match.groups()
+            partition = int(partition_text)
+            label = f"{os_name}-{partition}"
+            proof = {"job": job["name"], "partition": partition, "os": os_name}
+            proofs["jobs"].append(proof)
+            platform_partitions[os_name].append(partition)
+            artifact = temporary / f"test-inventory-{label}"
+            # gh puts a single matched artifact directly in --dir on some versions.
+            if not artifact.is_dir() and (temporary / "nextest.log").exists() and len(rust_jobs) == 1:
+                artifact = temporary
+            try:
+                reference = names(artifact / "reference-tests.txt")
+                expected = names(artifact / ("reference-tests.txt" if partition == 0
+                                             else f"partition-{partition}-tests.txt"))
+                if os_name in platform_references and Counter(reference) != Counter(platform_references[os_name]):
+                    errors.append(f"Reference inventories differ between {os_name} runners")
+                platform_references[os_name] = reference
+                results, summaries = parse_nextest((artifact / "nextest.log").read_text(encoding="utf-8"))
+                passed = results.get("PASS", [])
+                proof.update(compare(expected, passed))
+                proof["summaries"] = summaries
+                proof["result_counts"] = {status: len(values) for status, values in results.items()}
+                if any(proof[key] for key in ("missing", "extra", "duplicates")):
+                    errors.append(f"Executed identities mismatch in {job['name']}")
+                if any(results.get(status) for status in ("FAIL", "TIMEOUT", "ABORT", "LEAK")):
+                    errors.append(f"Nonpassing test results in {job['name']}")
+                if (len(summaries) != 1 or summaries[0]["run"] != len(expected)
+                        or summaries[0]["passed"] != len(expected)
+                        or summaries[0].get("failed", 0) or summaries[0].get("timed out", 0)):
+                    errors.append(f"Nextest summary missing or mismatched in {job['name']}")
+                save_names(output / f"executed-{label}.txt", passed)
+                save_names(output / f"skipped-{label}.txt", results.get("SKIP", []))
+                save_names(output / f"reference-{os_name}.txt", reference)
+                platform_expected[os_name].extend(expected)
+                platform_passed[os_name].extend(passed)
+                platform_summaries[os_name].extend(summaries)
+            except (OSError, ValueError, KeyError) as error:
+                proof["error"] = str(error)
+                errors.append(f"Missing or invalid evidence for {job['name']}: {error}")
+        if set(platform_partitions) != {"macos-latest", "ubuntu-latest"}:
+            errors.append("Expected both macOS and Linux Rust platforms")
+        for os_name, partitions in platform_partitions.items():
+            if sorted(partitions) not in ([0], [1, 2]):
+                errors.append(f"Incomplete or duplicate partition jobs for {os_name}: {partitions}")
+        for os_name, reference in platform_references.items():
+            union = compare(reference, platform_passed[os_name])
+            union["partitions"] = sorted(platform_partitions[os_name])
+            union["summary_run_total"] = sum(summary["run"] for summary in platform_summaries[os_name])
+            union["summary_passed_total"] = sum(summary["passed"] for summary in platform_summaries[os_name])
+            if any(union[key] for key in ("missing", "extra", "duplicates")):
+                errors.append(f"Executed partition union mismatch on {os_name}")
+            if Counter(platform_expected[os_name]) != Counter(reference):
+                errors.append(f"Selected partition union mismatch on {os_name}")
+            proofs["platforms"][os_name] = union
+            save_names(output / f"executed-{os_name}.txt", platform_passed[os_name])
+    proofs["valid"] = not errors
+    save_json(output / "execution-proof.json", proofs)
+    print(json.dumps({"run_id": run_id, "wall_seconds": timings["wall_seconds"],
+                      "valid": proofs["valid"], "errors": errors}, indent=2))
+    print("Next: review timings.json and execution-proof.json; "
+          + ("continue the consecutive-run measurement." if proofs["valid"] else "fix the reported evidence or CI failure and rerun."))
+    return 0 if proofs["valid"] else 1
+
+
+class ParsingTests(unittest.TestCase):
+    def test_ansi_counters_and_summary(self):
+        results, summaries = parse_nextest(
+            "2026-12-03T00:00:00Z \x1b[32;1m PASS\x1b[0m [ 0.012s] ( 1/2) squad-core::suite test::one\n"
+            " PASS [ 0.02s] squad-core test::two\n"
+            " SKIP [        ] squad-core ignored::one\n"
+            " Summary [12.345s] 2 tests run: 2 passed (1 slow), 1 skipped\n")
+        self.assertEqual(results["PASS"], [("squad-core::suite", "test::one"), ("squad-core", "test::two")])
+        self.assertEqual(len(results["SKIP"]), 1)
+        self.assertEqual(summaries, [{"seconds": 12.345, "run": 2, "passed": 2, "skipped": 1}])
+
+    def test_failures_and_incomplete_run(self):
+        results, summaries = parse_nextest(" FAIL [0.2s] pkg::suite bad\n")
+        self.assertEqual(results, {"FAIL": [("pkg::suite", "bad")]})
+        self.assertEqual(summaries, [])
+
+    def test_duplicate_does_not_replace_missing_identity(self):
+        proof = compare([("pkg", "one"), ("pkg", "two")], [("pkg", "one"), ("pkg", "one")])
+        self.assertEqual(proof["missing"], [("pkg", "two")])
+        self.assertEqual(proof["duplicates"], [("pkg", "one")])
+
+    def test_failed_summary(self):
+        _, summary = parse_nextest(" Summary [1.23s] 3,611 tests run: 3,610 passed, 1 failed, 16 skipped")
+        self.assertEqual(summary[0]["failed"], 1)
+        self.assertEqual(summary[0]["run"], 3611)
+
+    def test_timestamp_missing_and_duration(self):
+        self.assertIsNone(seconds("2026-12-03T00:00:00Z", "0001-01-01T00:00:00Z"))
+        self.assertEqual(seconds("2026-12-03T00:00:00Z", "2026-12-03T00:01:02Z"), 62)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", required=True, type=int)
+    parser.add_argument("--output-dir", required=True, type=Path)
+    args = parser.parse_args()
+    try:
+        return collect(args.run, args.output_dir)
+    except (RuntimeError, ValueError, KeyError, OSError) as error:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        save_json(args.output_dir / "collection-error.json", {"run_id": args.run, "error": str(error)})
+        print(f"Collection failed: {error}. Next: correct access/input and rerun; exit status 1.", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        unittest.main(argv=[sys.argv[0]])
+    else:
+        sys.exit(main())
