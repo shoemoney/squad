@@ -137,6 +137,6 @@ This builds the checked-out beta, not the latest stable. The branch must still e
 
 ## 🔑 Next
 
-Run `squad` and complete key setup. An OpenRouter key is required even for free models. [You should see these steps](getting-started.md).
+Run `squad --version`, then `squad setup` to complete key/roster setup, then `squad`. The stable install does not automatically open setup from bare `squad` with a missing key; the beta can. An OpenRouter key is required even for free models. [You should see these steps](getting-started.md).
 
 Before upgrading, close Squad and copy its data directory. Databases migrate forward; an older version cannot open a newer schema. Keep the backup if you might roll back. [Data paths](getting-started.md#-sessions-and-saved-files).

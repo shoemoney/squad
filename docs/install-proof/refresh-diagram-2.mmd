@@ -1,8 +1,5 @@
-flowchart LR
-    Q[Your question] --> E[Independent entries]
-    E --> B[Blind peer or judge ranking]
-    B --> R[Eliminate and revise]
-    R --> B
+flowchart TD
+    Q[Question] --> E[Independent drafts]
+    E --> B[Blind ranking]
     B --> W[Champion]
-    W --> A[Attack and patch]
-    A --> P[Saved PRD]
+    W --> P[Attack, patch, save]

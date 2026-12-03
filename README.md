@@ -15,22 +15,26 @@
 
 ✨ **Potential:** What if several models tackled the question independently, challenged the alternatives, and left you with a plan that survived?
 
-✅ **Proof:** One real-model guided chain cost **$1.15** on the room ledger ([2026-12-02, commit baab6cb4; one run, your cost will vary](docs/live-run-costs.md)). The recording below uses the **offline fixture with synthetic answers**, demonstrating the workflow rather than live quality or cost.
+✅ **Proof:** A supplied real-run measurement: **$1.15** for one guided chain ([date, revision and limits](docs/live-run-costs.md)). The demo uses synthetic offline answers.
 
-![Current beta offline tournament: blind entries, peer scores, elimination and champion; synthetic answers](docs/media/v0.9.0/hero.gif)
+**Squad is a terminal app where models compete through OpenRouter.**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-**Squad — many minds, one room, a plan you can take away.** A Rust/Ratatui terminal app for models competing through OpenRouter.
+![Current beta offline tournament: blind entries, peer scores, elimination and champion; synthetic answers](docs/media/v0.9.0/hero.gif)
+
+Independent entries become a named champion. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/hero.gif).
+
+**Many minds, one room, a plan you can take away.**
 
 > 🧪 **Prerelease:** this branch reports **0.9.0-beta.1**. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
 
 ## 🗺️ Contents
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Navigation</summary>
 
 | Start | Explore | Reference |
 |:--|:--|:--|
@@ -43,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 ## 🥋 Why it is different
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Comparison</summary>
 
 | With one chat | With Squad |
 |:--|:--|
@@ -63,11 +67,9 @@ Agreement does not establish truth. Peer judging and a separate judge can both m
 ```mermaid
 mindmap
   root((Squad))
-    Independent drafts
-    Blind comparisons
-    Explicit critique
-    Checked costs
-    Saved decisions
+    Draft
+    Challenge
+    Save
 ```
 
 ## 🧠 How it works
@@ -75,14 +77,11 @@ mindmap
 The tournament starts blind; later rounds deliberately share anonymous critiques. Other modes have their own visibility rules.
 
 ```mermaid
-flowchart LR
-    Q[Your question] --> E[Independent entries]
-    E --> B[Blind peer or judge ranking]
-    B --> R[Eliminate and revise]
-    R --> B
+flowchart TD
+    Q[Question] --> E[Independent drafts]
+    E --> B[Blind ranking]
     B --> W[Champion]
-    W --> A[Attack and patch]
-    A --> P[Saved PRD]
+    W --> P[Attack, patch, save]
 ```
 
 <details>
@@ -111,9 +110,11 @@ The app sends model requests through OpenRouter and persists room events in SQLi
 
 ![Current beta start menu: Build a plan, Break something, Just chat and mode preview; offline synthetic fixture](docs/media/v0.9.0/start-menu.gif)
 
+Choose Build a plan, Break something or Just chat. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/start-menu.gif).
+
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Chain steps</summary>
 
 | Step | What happens |
 |:--|:--|
@@ -129,10 +130,14 @@ Follow the highlighted action after each result. You can choose Write the PRD ea
 
 ![Offline chain: stale-worker finding, fenced-write patch and saved PRD headings; synthetic responses from Squad 0.9.0-beta.1](docs/media/v0.9.0/chain.gif)
 
+The default chain ends in a saved PRD and reader. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/chain.gif).
+
 ## 🥊 Modes
 
-<details open>
-<summary>📋 Explore</summary>
+🏆 Build: Tournament · 💣 Challenge: Blow it up · 📋 Finish: Bass Ackwards PRD.
+
+<details>
+<summary>🥊 All 19 modes</summary>
 
 | Mode | What you get |
 |:--|:--|
@@ -164,28 +169,34 @@ Use `squad modes` for the offline inventory. [Input formats and detailed mode pa
 
 ![Current beta saved-result reader: filename, champion, answer, rankings and navigation; offline synthetic fixture](docs/media/v0.9.0/result-reader.gif)
 
+Read the saved answer before opening supporting details. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/result-reader.gif).
+
 The saved document leads with the result. Supporting evidence and Run details stay available. [Sessions and saved files](docs/getting-started.md#-sessions-and-saved-files).
 
 ## 💸 Pricing and limits
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Cost preview</summary>
 
 | Before you start | What it means |
 |:--|:--|
 | **Expected cost** | A forecast based on the selected models and work; not a fixed price |
 | **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
-| **Confirmation** | Expected cost above `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) requires approval; guided setup also shows a checked summary |
-| **Daily limit** | `SQUAD_DAILY_MAX_USD` defaults to **$150**; each attempt must fit its reservation before dispatch |
+| **Confirmation** | Expected cost above **$2** requires approval by default; guided setup also shows a checked summary |
+| **Daily limit** | Default **$150**; each attempt must fit its reservation before dispatch |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 
 </details>
+
+Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the daily limit. [Full settings and explanations](docs/pricing-and-limits.md).
 
 Paid models spend your OpenRouter credit. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 
 ## 🛟 Member fail-over
 
 ![Current beta free preview, Gemini failure, OpenAI takeover and completed patch; offline synthetic fixture](docs/media/v0.9.0/member-failover.gif)
+
+Gemini fails; OpenAI takes over the patch and finishes. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/member-failover.gif).
 
 
 When an eligible step exhausts its attempts, Squad can replace the failed model with another room member, preserving the role and input. Paid replacements must fit the original call bound; free replacements stay free. Completed work is retained and recovery is disclosed.
@@ -211,19 +222,23 @@ Use the same roster and daily budget from a coding client over stdio or authenti
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad setup
 squad
 ```
 
-You should see key setup if no key is configured, then the model picker and guided start. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
+The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, bare `squad` can open key setup automatically. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
 
 ![Offline setup: masked fixture key followed by free model roster in the current beta](docs/media/v0.9.0/setup.gif)
+
+The key is masked; setup then offers the free roster. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/setup.gif).
 
 [First-run walkthrough and keys](docs/getting-started.md). `squad doctor` checks setup offline; `squad -r` resumes the newest session. A bare `squad` starts a new session.
 
 ## ⌨️ Command reference
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Commands</summary>
 
 | Command | Purpose |
 |:--|:--|
@@ -247,22 +262,24 @@ Generated from the branch binary's `--help`; [captured output](docs/install-proo
 ## 📦 Platform grid
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Platforms</summary>
 
-| Platform | Prerequisites | Route |
-|:--|:--|:--|
-| macOS Apple silicon | Bash, curl, trusted certificates, tar and xz | One-line installer above, [Homebrew or manual archive](docs/install.md) |
-| Linux x64 | Same tools; **glibc 2.35+** | Installer, [Homebrew or manual archive](docs/install.md) |
-| Source on supported platforms | Git, pinned Rust **1.99.1**, a C compiler/linker; Xcode Command Line Tools on macOS | [Locked Cargo build](docs/install.md#from-source) |
+| Platform | Install |
+|:--|:--|
+| macOS arm64 | [Installer or archive](docs/install.md) |
+| Linux x64 | [Installer or archive](docs/install.md) |
+| Source | [Locked build](docs/install.md#from-source) |
 
 </details>
+
+Prerequisites: Bash, curl, CA certificates, tar and xz. Linux needs glibc **2.35+**. Source needs Git, Rust **1.99.1** and a C compiler/linker (Xcode Command Line Tools on macOS).
 
 No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula, currently v0.8.0; the tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
 
 ## 🔧 Troubleshooting
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Recovery</summary>
 
 | You see | Next step |
 |:--|:--|
@@ -281,14 +298,14 @@ No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. 
 ## 📍 Roadmap
 
 ```mermaid
-flowchart LR
-    D[Guided workflows implemented] --> V[Beta validation in progress]
-    V --> R[Planned stable release]
+flowchart TD
+    D[Guided chain] --> V[Beta validation]
+    V --> R[Stable release]
 ```
 
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Release states</summary>
 
 | State | Work |
 |:--|:--|
@@ -303,7 +320,7 @@ flowchart LR
 ## 🧪 Evidence and limits
 
 <details open>
-<summary>📋 Explore</summary>
+<summary>📋 Verification scope</summary>
 
 | Evidence | Scope |
 |:--|:--|

@@ -44,6 +44,11 @@
     },
     {
       "file": "README.md",
+      "target": "docs/media/v0.9.0/hero.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
       "target": "docs/install.md",
       "exists": true
     },
@@ -69,12 +74,27 @@
     },
     {
       "file": "README.md",
+      "target": "docs/media/v0.9.0/start-menu.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/chain.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
       "target": "docs/media/v0.9.0/chain.gif",
       "exists": true
     },
     {
       "file": "README.md",
       "target": "docs/modes/README.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/result-reader.gif",
       "exists": true
     },
     {
@@ -94,7 +114,17 @@
     },
     {
       "file": "README.md",
+      "target": "docs/pricing-and-limits.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
       "target": "docs/costs.md",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "target": "docs/media/v0.9.0/member-failover.gif",
       "exists": true
     },
     {
@@ -129,12 +159,17 @@
     },
     {
       "file": "README.md",
+      "target": "docs/media/v0.9.0/setup.gif",
+      "exists": true
+    },
+    {
+      "file": "README.md",
       "target": "docs/getting-started.md",
       "exists": true
     },
     {
       "file": "README.md",
-      "target": "docs/install-proof/branch-offline.txt",
+      "target": "docs/install-proof/refresh-branch-offline.txt",
       "exists": true
     },
     {
@@ -174,7 +209,7 @@
     },
     {
       "file": "README.md",
-      "target": "docs/install-proof/offline-journeys.json",
+      "target": "docs/install-proof/refresh-offline-journeys.json",
       "exists": true
     },
     {
@@ -820,6 +855,56 @@
     {
       "file": "docs/install-proof/README.md",
       "target": "links.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../media/v0.9.0/index.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "../live-run-costs.md",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-build.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-offline-journeys.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-keys.json",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-branch-offline.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-source.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-macos-installer.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-macos-archive.txt",
+      "exists": true
+    },
+    {
+      "file": "docs/install-proof/README.md",
+      "target": "refresh-macos-homebrew.txt",
       "exists": true
     }
   ],
