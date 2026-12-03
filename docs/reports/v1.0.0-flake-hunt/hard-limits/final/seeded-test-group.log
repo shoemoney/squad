@@ -1,0 +1,4 @@
+group: wall-clock-completion (max threads = 1)
+  * override for default profile with filter 'binary_id(=squad-tui::now_what_workflows) & test(=realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts)' (from /home/shoemoney/squad-targets/flakes-tools/shuffle-10001.toml):
+      squad-tui::now_what_workflows:
+          realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts

@@ -36,12 +36,12 @@
       "product_bug": true
     },
     "workflow_progress": {
-      "cause": "A shared 15-second guard timed the complete multi-stage workflow under CPU/disk load.",
+      "cause": "Shared runner CPU and the physical temporary-filesystem fsync queue made complete wait operations exceed their original fixed total caps under load. Renewing those caps was an incorrect workaround.",
       "fix": "Restore the original hard total 15/25/30/90-second guards and polling loops; remove progress renewal and its two tests. Isolate the affected strict real-time fixtures on unique Linux tmpfs directories, with actual SQLite WAL/synchronous settings and unchanged ledger/terminal/provider assertions. The 16-thread storage-isolated probe passed these cases without serial scheduling.",
       "product_bug": false
     },
     "large_snapshot": {
-      "cause": "The full large-plan workflow exceeded a total 45-second guard; polling repeatedly cloned large snapshots for streaming deltas.",
+      "cause": "The fixture repeatedly restored large event histories while workflows streamed, causing unnecessary snapshot replay work and real CPU/memory contention inside the original 45-second total settle cap.",
       "fix": "Keep subscription-before-inspection and snapshot coalescing, restore the original 45-second total settle cap, and isolate fixture storage. The all-menu-options case passed concurrently; the five-large-plan case alone still requires exclusive CPU scheduling and is explicitly serialized rather than claimed fixed.",
       "product_bug": false
     },
@@ -51,12 +51,12 @@
       "product_bug": false
     },
     "mcp_completion": {
-      "cause": "A five-second HTTP-body or ten-second generic RPC guard included the complete direct-tool workflow.",
+      "cause": "Direct tools perform multiple durable workflow steps; shared slow temporary storage made some complete replies exceed their fixed five-second HTTP-body or ten-second RPC budget.",
       "fix": "Restore the original 10-second total RPC and five-second HTTP body caps, plus the combined ten-second startup/first-response cap. Isolate strict real-time fixtures from the shared physical fsync queue using unique tmpfs directories. Preserve correlated replies, ephemeral owned listeners and every schema/round/cost assertion; concurrent probe passed.",
       "product_bug": false
     },
     "mcp_jury": {
-      "cause": "The peer-vote workflow was enclosed in one total 15-second polling deadline.",
+      "cause": "Peer-ballot processing and durable writes on shared slow fixture storage sometimes exceeded the original total 15-second completion budget.",
       "fix": "Restore the original 15-second total peer-jury loop and isolate the fixture filesystem. Keep complete-status, voting estimate, jury-rule and export assertions; concurrent probe passed.",
       "product_bug": false
     },
@@ -66,7 +66,7 @@
       "product_bug": false
     },
     "mailbox_ack": {
-      "cause": "One five-second guard covered the whole queued batch of durable ingress acknowledgements.",
+      "cause": "The whole durable ingress batch competed for the shared filesystem sync queue and missed its original total five-second acknowledgement budget.",
       "fix": "Restore the original five-second total acknowledgement batch. Use isolated fixture storage; keep initial wake delivery, capacity-one and recovered-work assertions. Concurrent probe passed.",
       "product_bug": false
     },
@@ -91,7 +91,7 @@
       "product_bug": false
     },
     "pty_watchdog": {
-      "cause": "A total 60-second subprocess guard timed an entire multi-screen scenario despite accepted checkpoints.",
+      "cause": "Shared CPU and physical fixture-storage contention made multi-screen scenarios miss their original fixed 60-second process-tree budget; accepted checkpoints did not justify extending it.",
       "fix": "Restore the original nonrenewable 60-second process-tree supervisor, including setup and cleanup. Isolate fixture storage and retain structural UI barriers and screen guards; concurrent probe passed.",
       "product_bug": false
     },
@@ -101,7 +101,7 @@
       "product_bug": false
     },
     "pty_chain": {
-      "cause": "The original 8192-token failures exhausted an additional total 45-second chain guard while Nancy was making progress. A later verification failure exposed the separate PRODUCT Patch commit-delivery race described above.",
+      "cause": "Shared fixture-storage/CPU contention could exhaust the original fixed 45-second chain budget. A separate verification failure exposed the PRODUCT Patch commit-delivery race described above.",
       "fix": "Restore the original unscaled 45-second total chain cap and the nonrenewable outer supervisor. Isolate fixture storage, keep the product split-commit fix and every roster/refusal/forced-replacement/saved-PRD assertion. Concurrent probe passed.",
       "product_bug": true
     },
