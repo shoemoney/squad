@@ -98,22 +98,22 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-settings-q-escape | Settings: q | crates/squad-tui/src/help/bindings.rs:415 | GAP |
 | tui-binding-transcript-q-quit | Transcript: q | crates/squad-tui/src/help/bindings.rs:439 | GAP |
 | tui-binding-wizardkey-alt-o-setup | WizardKey: Alt+o | crates/squad-tui/src/help/bindings.rs:86 | GAP |
-| tui-cancel-mid-run | Cancel active work and complete retry | crates/squad-cli/tests/pty.rs:1976 | pty:keyboard_contract_interrupt_retains_completed_sibling_output |
+| tui-cancel-mid-run | Cancel active work and complete retry | crates/squad-tui/src/now_what.rs:20 | pty:keyboard_contract_interrupt_retains_completed_sibling_output |
 | tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:108 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
-| tui-chain-free | Enter-only free chain through saved PRD and reader | crates/squad-cli/tests/support/guided_pty.rs:426 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-chain-prd-budget | Enter-only paid chain with insufficient PRD budget recovers | crates/squad-cli/tests/support/guided_pty.rs:530 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
-| tui-chain-resume-attack | Quit and resume guided chain at attack | crates/squad-tui/src/plan_chain.rs:1 | GAP |
-| tui-chain-resume-nancy | Quit and resume guided chain at nancy | crates/squad-tui/src/plan_chain.rs:1 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
-| tui-chain-resume-patch | Quit and resume guided chain at patch | crates/squad-tui/src/plan_chain.rs:1 | GAP |
-| tui-chain-resume-prd | Quit and resume guided chain at prd | crates/squad-tui/src/plan_chain.rs:1 | pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume |
-| tui-chain-resume-tournament | Quit and resume guided chain at tournament | crates/squad-tui/src/plan_chain.rs:1 | GAP |
-| tui-chain-small-context | Enter-only paid small-context chain recovers | crates/squad-cli/tests/support/guided_pty.rs:522 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
+| tui-chain-free | Enter-only free chain through saved PRD and reader | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-chain-prd-budget | Enter-only paid chain with insufficient PRD budget recovers | crates/squad-tui/src/followup_recovery.rs:379 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
+| tui-chain-resume-attack | Quit and resume guided chain at attack | crates/squad-tui/src/plan_chain.rs:28 | GAP |
+| tui-chain-resume-nancy | Quit and resume guided chain at nancy | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
+| tui-chain-resume-patch | Quit and resume guided chain at patch | crates/squad-tui/src/plan_chain.rs:28 | GAP |
+| tui-chain-resume-prd | Quit and resume guided chain at prd | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume |
+| tui-chain-resume-tournament | Quit and resume guided chain at tournament | crates/squad-tui/src/plan_chain.rs:28 | GAP |
+| tui-chain-small-context | Enter-only paid small-context chain recovers | crates/squad-tui/src/followup_recovery.rs:379 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
 | tui-command-controls | Typed /help, /who, /set, /regen and /clear with rendered/durable effects | scripts/e2e/tui.py:262 | commands |
 | tui-editor-controls | Composer editing, multiline input, history, focus and suspend notice | scripts/e2e/tui.py:301 | editor |
 | tui-failure-cancel | Tournament cancel failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:cancel |
 | tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:network |
 | tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:rate |
-| tui-guided-expert | Ctrl+G persists expert/guided preference | crates/squad-tui/src/guided.rs:1 | navigation |
+| tui-guided-expert | Ctrl+G persists expert/guided preference | crates/squad-tui/src/guided.rs:175 | navigation |
 | tui-help-account-credits | Help topic account-credits opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:171 | GAP |
 | tui-help-actions | Help topic actions opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:92 | GAP |
 | tui-help-admission-wait | Help topic admission-wait opens and returns to origin | crates/squad-tui/src/help/content/room.rs:227 | GAP |
@@ -557,7 +557,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-tune-resume | tune: resume | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
 | tui-mode-tune-running | tune: running | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
 | tui-mode-tune-save | tune: save | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
-| tui-no-color | NO_COLOR renders without colour SGR | crates/squad-tui/src/fx/caps.rs:1 | no-color |
+| tui-no-color | NO_COLOR renders without colour SGR | crates/squad-tui/src/fx/caps.rs:88 | no-color |
 | tui-overlay-action-menu | Interactive overlay action_menu | crates/squad-tui/src/app.rs:94 | GAP |
 | tui-overlay-completion-open | Interactive overlay completion_open | crates/squad-tui/src/app.rs:83 | GAP |
 | tui-overlay-debug-open | Interactive overlay debug_open | crates/squad-tui/src/app.rs:120 | GAP |
@@ -571,12 +571,12 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:70 | navigation |
 | tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:117 | GAP |
 | tui-overlay-transient | Interactive overlay transient | crates/squad-tui/src/app.rs:119 | GAP |
-| tui-palette-insert | Palette effect Insert | crates/squad-tui/src/palette.rs:1 | GAP |
-| tui-palette-key | Palette effect Key | crates/squad-tui/src/palette.rs:1 | GAP |
-| tui-palette-local | Palette effect Local | crates/squad-tui/src/palette.rs:1 | GAP |
-| tui-palette-sessions | Palette effect Sessions | crates/squad-tui/src/palette.rs:1 | GAP |
-| tui-palette-theme | Palette effect Theme | crates/squad-tui/src/palette.rs:1 | navigation |
-| tui-palette-topic | Palette effect Topic | crates/squad-tui/src/palette.rs:1 | GAP |
+| tui-palette-insert | Palette effect Insert | crates/squad-tui/src/palette.rs:12 | GAP |
+| tui-palette-key | Palette effect Key | crates/squad-tui/src/palette.rs:12 | GAP |
+| tui-palette-local | Palette effect Local | crates/squad-tui/src/palette.rs:12 | GAP |
+| tui-palette-sessions | Palette effect Sessions | crates/squad-tui/src/palette.rs:12 | GAP |
+| tui-palette-theme | Palette effect Theme | crates/squad-tui/src/palette.rs:12 | navigation |
+| tui-palette-topic | Palette effect Topic | crates/squad-tui/src/palette.rs:12 | GAP |
 | tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:733 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
 | tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2595 | pty:help_coverage_live_results_and_reader_roundtrip |
 | tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2532 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
@@ -630,11 +630,11 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-result-action-save | Result/recovery action Save | crates/squad-tui/src/now_what.rs:33 | GAP |
 | tui-result-action-usesummary | Result/recovery action UseSummary | crates/squad-tui/src/now_what.rs:37 | GAP |
 | tui-result-action-withoutsmallest | Result/recovery action WithoutSmallest | crates/squad-tui/src/now_what.rs:36 | GAP |
-| tui-session-delete | TUI-002: no TUI delete control | crates/squad-tui/src/session_picker.rs:1 | expected:TUI-002 |
-| tui-session-list | List saved sessions | crates/squad-tui/src/session_picker.rs:1 | navigation |
-| tui-session-rename | TUI-001: no TUI rename control | crates/squad-tui/src/session_picker.rs:1 | expected:TUI-001 |
-| tui-session-switch | Switch sessions preserving draft | crates/squad-cli/tests/pty.rs:1820 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
-| tui-size-guard | Resize below 80x24, recover to same state | crates/squad-tui/src/layout.rs:1 | navigation |
+| tui-session-delete | TUI-002: no TUI delete control | crates/squad-tui/src/session_picker.rs:31 | expected:TUI-002 |
+| tui-session-list | List saved sessions | crates/squad-tui/src/session_picker.rs:31 | navigation |
+| tui-session-rename | TUI-001: no TUI rename control | crates/squad-tui/src/session_picker.rs:31 | expected:TUI-001 |
+| tui-session-switch | Switch sessions preserving draft | crates/squad-tui/src/session_picker.rs:31 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
+| tui-size-guard | Resize below 80x24, recover to same state | crates/squad-tui/src/layout.rs:4 | navigation |
 | tui-slash-accept | /accept dispatched inside app | crates/squad-protocol/src/parser/parser.rs:727 | mode:crosscheck |
 | tui-slash-answer | /answer dispatched inside app | crates/squad-protocol/src/parser/parser.rs:715 | mode:debug |
 | tui-slash-clear | /clear dispatched inside app | crates/squad-protocol/src/parser/parser.rs:719 | commands |
@@ -670,7 +670,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:52 | GAP |
 | tui-theme-catppuccin-latte | Apply catppuccin-latte and render screen | crates/squad-tui/src/theme/builtins.rs:15 | themes |
 | tui-theme-catppuccin-mocha | Apply catppuccin-mocha and render screen | crates/squad-tui/src/theme/builtins.rs:14 | themes |
-| tui-theme-dark | Apply dark and render screen | crates/squad-tui/src/theme/builtins.rs:18 | themes |
+| tui-theme-dark | Apply dark and render screen | crates/squad-tui/src/theme/data.rs:344 | themes |
 | tui-theme-dracula | Apply dracula and render screen | crates/squad-tui/src/theme/builtins.rs:2 | themes |
 | tui-theme-everforest-dark | Apply everforest-dark and render screen | crates/squad-tui/src/theme/builtins.rs:10 | themes |
 | tui-theme-github-dark | Apply github-dark and render screen | crates/squad-tui/src/theme/builtins.rs:12 | themes |
@@ -678,8 +678,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-theme-gruvbox-dark | Apply gruvbox-dark and render screen | crates/squad-tui/src/theme/builtins.rs:3 | themes |
 | tui-theme-gruvbox-light | Apply gruvbox-light and render screen | crates/squad-tui/src/theme/builtins.rs:4 | themes |
 | tui-theme-kanagawa | Apply kanagawa and render screen | crates/squad-tui/src/theme/builtins.rs:11 | themes |
-| tui-theme-light | Apply light and render screen | crates/squad-tui/src/theme/builtins.rs:18 | themes |
-| tui-theme-mono | Apply mono and render screen | crates/squad-tui/src/theme/builtins.rs:18 | themes |
+| tui-theme-light | Apply light and render screen | crates/squad-tui/src/theme/data.rs:344 | themes |
+| tui-theme-mono | Apply mono and render screen | crates/squad-tui/src/theme/data.rs:344 | themes |
 | tui-theme-monokai | Apply monokai and render screen | crates/squad-tui/src/theme/builtins.rs:17 | themes |
 | tui-theme-nord | Apply nord and render screen | crates/squad-tui/src/theme/builtins.rs:5 | themes |
 | tui-theme-one-dark | Apply one-dark and render screen | crates/squad-tui/src/theme/builtins.rs:16 | themes |

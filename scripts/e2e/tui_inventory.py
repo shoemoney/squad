@@ -65,7 +65,9 @@ def inventory():
             add('slash-'+match[1][1:],match[1]+' dispatched inside app',path,offset+match.start())
     path='crates/squad-tui/src/theme/builtins.rs'; text=source(path)
     for name in ['dark','light','mono']+re.findall(r'^\s*\(\s*"([a-z0-9-]+)"',text,re.M):
-        add('theme-'+name,'Apply '+name+' and render screen',path,text.find('"'+name+'"'), 'themes')
+        theme_path='crates/squad-tui/src/theme/data.rs' if name in ('dark','light','mono') else path
+        position=source(theme_path).find('let mut names = vec!') if theme_path!=path else text.find('"'+name+'"')
+        add('theme-'+name,'Apply '+name+' and render screen',theme_path,position,'themes')
     for mode in modes:
         key='tui-help-'+slug(mode)
         if key in rows: rows[key]['test']='mode:'+mode
@@ -77,7 +79,7 @@ def inventory():
         add('result-action-'+slug(name),'Result/recovery action '+name,path,text.index('    '+name+','))
     path='crates/squad-tui/src/palette.rs'; text=source(path)
     for match in re.finditer(r'^\s*(\w+)(?:\([^\n]+\))?,',text.split('pub enum Effect {')[-1].split('}')[0],re.M):
-        add('palette-'+slug(match[1]),'Palette effect '+match[1],path)
+        add('palette-'+slug(match[1]),'Palette effect '+match[1],path,text.index('pub enum Effect'))
     for identifier,description,path,test in [
         ('session-list','List saved sessions','session_picker.rs','navigation'),
         ('session-switch','Switch sessions preserving draft','session_picker.rs','GAP'),
@@ -90,7 +92,10 @@ def inventory():
         ('chain-small-context','Enter-only paid small-context chain recovers','followup_recovery.rs','GAP'),
         ('chain-prd-budget','Enter-only paid chain with insufficient PRD budget recovers','followup_recovery.rs','GAP'),
         ('cancel-mid-run','Cancel active work and complete retry','now_what.rs','GAP'),
-    ]: add(identifier,description,'crates/squad-tui/src/'+path,0,test)
+    ]:
+        full_path='crates/squad-tui/src/'+path
+        anchor={'session_picker.rs':'pub fn open_sessions','layout.rs':'pub const MIN_WIDTH','fx/caps.rs':'let no_color','guided.rs':'pub fn toggle_guidance','plan_chain.rs':'pub struct PlanChain','followup_recovery.rs':'pub fn show_followup_recovery','now_what.rs':'pub enum Action'}[path]
+        add(identifier,description,full_path,source(full_path).index(anchor),test)
     path='scripts/review-kit/v2/journeys.py'; text=source(path)
     for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
         add('journey-'+name,'Offline recovery/setup journey '+name,path,text.index(" '"+name+"':"),'kit:'+name)
@@ -107,7 +112,6 @@ def inventory():
     }
     for identifier,(name,path) in existing.items():
         row=rows['tui-'+identifier];row['test']='pty:'+name
-        row['source']=path+':'+str(source(path)[:source(path).index('async fn '+name.split('::')[-1])].count('\n')+1)
     for name in ('help_coverage_live_topics_and_origin_roundtrip','help_coverage_live_setup_topics_and_origin_roundtrip','help_coverage_live_results_and_reader_roundtrip','startup_ping_recovery_cases_at_both_sizes','wizard_free_path_and_room_picker_work_at_both_sizes','help_setup_key_and_picker_restore_exact_input_and_selection','signals_during_stream_leave_work_resumable','hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers'):
         path='crates/squad-cli/tests/pty.rs'; text=source(path)
         add('pty-'+name.replace('_','-'),'Existing real-binary PTY contract: '+name,path,text.index('async fn '+name),'pty:'+name)
@@ -133,7 +137,7 @@ def inventory():
     for name,test in [('palette','navigation'),('session-picker','navigation'),('help','mode:tournament'),('export-path','mode:tournament')]:
         rows['tui-overlay-'+name]['test']=test
     for stage in ('tournament','attack','patch','nancy','prd'):
-        add('chain-resume-'+stage,'Quit and resume guided chain at '+stage,'crates/squad-tui/src/plan_chain.rs')
+        add('chain-resume-'+stage,'Quit and resume guided chain at '+stage,'crates/squad-tui/src/plan_chain.rs',source('crates/squad-tui/src/plan_chain.rs').index('pub struct PlanChain'))
     rows['tui-chain-resume-nancy']['test']='pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop'
     rows['tui-chain-resume-prd']['test']='pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume'
     add('reader-controls','Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip','scripts/e2e/tui.py',source('scripts/e2e/tui.py').index("if self.case=='reader':\n                assert"),'reader-controls')
@@ -195,8 +199,41 @@ def document(rows):
         lines.append('| '+ ' | '.join(str(r[k]).replace('|','/').replace('\n',' ') for k in ('id','feature','source','test'))+' |')
     return '\n'.join(lines)+'\n'
 
+def self_test():
+    # Exercise the actual --check failure path without mutating a shared source
+    # tree while another owner or workspace test is reading it.
+    import contextlib
+    import io
+    import sys
+    global source
+    original=source; argv=sys.argv
+    changes=[
+        ('crates/squad-tui/src/help/bindings.rs','pub const BINDINGS: &[Binding] = &[','\n b!("F13", KeyCode::F(13), M::NONE, Debug, "Synthetic additional key"),'),
+        ('crates/squad-tui/src/review_state.rs','pub fn surface','const EXTRA: &str = "e2e.extra";\n'),
+        ('crates/squad-protocol/src/parser/parser.rs','pub const SLASH_COMMANDS: &[(&str, &str)] = &[','\n ("/e2e_extra", ""),'),
+        ('crates/squad-tui/src/theme/builtins.rs','pub const BUILTINS: &[(&str, bool, &str)] = &[','\n ("e2e-extra", false, "synthetic"),'),
+    ]
+    try:
+        for path,needle,addition in changes:
+            def modified(candidate,p=path,n=needle,a=addition):
+                value=original(candidate)
+                if candidate==p:
+                    assert n in value
+                    return value.replace(n,(a+n if n=='pub fn surface' else n+a),1)
+                return value
+            source=modified;sys.argv=[__file__,'--check']
+            with contextlib.redirect_stderr(io.StringIO()),contextlib.redirect_stdout(io.StringIO()):
+                try:main()
+                except SystemExit as error:
+                    assert error.code==1,(path,error.code)
+                else:raise AssertionError('Uninventoried addition passed: '+path)
+    finally:source=original;sys.argv=argv
+    print('Staleness negative checks: screen, binding, slash command and theme rejected')
+
+
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--write',action='store_true');parser.add_argument('--check',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--write',action='store_true');parser.add_argument('--check',action='store_true');parser.add_argument('--self-test',action='store_true');args=parser.parse_args()
+    if args.self_test:self_test();return
     rows=inventory(); expected=document(rows); expected_lock=json.dumps(lock(),indent=2)+'\n'
     if args.write:
         DOC.parent.mkdir(exist_ok=True);DOC.write_text(expected);LOCK.write_text(expected_lock)

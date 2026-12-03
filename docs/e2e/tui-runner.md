@@ -19,8 +19,8 @@ scripts/e2e/run-tui.sh "$CARGO_TARGET_DIR/debug/squad" \
   --output /tmp/squad-tui-release-new
 ```
 
-The sole required positional argument is the candidate binary. Its companion
-fixture must be at `examples/mock_openrouter` beside it. Without `--pty-harness`,
+The sole required positional argument is the candidate binary. The runner discovers a prebuilt harness beside it (`e2e-pty`) or in its Cargo build directory; `SQUAD_E2E_PTY_HARNESS` and `--pty-harness` select an explicit helper. Its companion
+fixture must be at `examples/mock_openrouter` beside it. Without an available compatible harness,
 existing PTY-only contracts are explicitly NOT_RUN and the release check fails.
 The harness must be built from this branch: `SQUAD_E2E_BINARY` selects the supplied
 candidate instead of the binary baked into Cargo's test executable.
