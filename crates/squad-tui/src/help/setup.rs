@@ -1,6 +1,26 @@
 //! Specific repairs for every setup failure construction site.
 pub const REPAIRS: &[(&str, &str)] = &[
     (
+        "The parent path is not a directory. Choose another file or continue session-only.",
+        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+    ),
+    (
+        "The settings file is read-only. Choose another file or continue session-only.",
+        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+    ),
+    (
+        "This input file cannot store private settings. Choose another file or continue session-only.",
+        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+    ),
+    (
+        "The settings directory is read-only. Choose another file or continue session-only.",
+        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+    ),
+    (
+        "Choose a regular settings file, or continue session-only.",
+        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+    ),
+    (
         "Cannot draw judge recovery choices.",
         "Use a working interactive terminal at least 80 columns by 24 rows. Your saved room, members and retained trees remain available. Resume with squad -r, then reopen the recovery choice. After reopening, Enter chooses the highlighted action; Esc or q returns without changing the saved room.",
     ),

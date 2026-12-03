@@ -605,12 +605,25 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let mut upgrade_notice =
         if matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_))) {
             if let Ok(config) = &config {
+                // An explicitly saved copy of the shipped roster needs the
+                // same fee disclosure as an implicit legacy default roster.
+                let configured_default_roster = config.agents.len()
+                    == squad_protocol::config::DEFAULT_MODELS.len()
+                    && squad_protocol::config::DEFAULT_MODELS
+                        .iter()
+                        .all(|(nick, model)| {
+                            config.agents.iter().any(|agent| {
+                                agent.nick.as_str().eq_ignore_ascii_case(nick)
+                                    && agent.model == *model
+                            })
+                        });
                 let default_roster = config
                     .agents
                     .iter()
                     .any(|a| a.nick.as_str() == "perplexity")
-                    && effective.source("SQUAD_MODEL_PERPLEXITY")
-                        == squad_protocol::config::VariableSource::Default;
+                    && (effective.source("SQUAD_MODEL_PERPLEXITY")
+                        == squad_protocol::config::VariableSource::Default
+                        || configured_default_roster);
                 squad_cli::onboarding::perplexity_upgrade_notice(
                     log_dir.as_deref().unwrap_or(&config.data_dir),
                     default_roster,

@@ -2368,6 +2368,24 @@ fn paid_mid_price_default_never_promotes_ready_but_unproven_models() {
 }
 
 #[test]
+fn paid_partial_chat_keeps_its_only_proven_model_without_selecting_unproven_rows() {
+    let mut picker = released_paid_roster_fixture(false);
+    for result in &mut picker.results {
+        if result.model != "fixture/cheap0" {
+            result.ok = false;
+        }
+    }
+    picker.apply_proven(["fixture/cheap0".to_owned()].into());
+    let selected = picker
+        .results
+        .iter()
+        .zip(&picker.checked)
+        .filter_map(|(result, checked)| checked.then_some(result.model.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(selected, ["fixture/cheap0"]);
+}
+
+#[test]
 fn paid_price_presets_discover_catalog_proven_models_beyond_premium_defaults() {
     let catalog = squad_agents::catalog::LoadedCatalog {
         proven: [

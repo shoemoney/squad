@@ -2778,6 +2778,7 @@ fn audited_picker_cause(category: &str, variant: &str) {
             "NoAccess" => "no access",
             "NeedsCredits" => "no access; needs credits",
             "NotFound" => "not found",
+            "PriceUnavailable" => "price unavailable; no current price is known",
             "TimedOut" => "timed out",
             "NotChecked" => "provider error; paid scan not approved",
             "CheckBlocked" => "budget/accounting refused",
@@ -2790,6 +2791,9 @@ fn audited_picker_cause(category: &str, variant: &str) {
             _ => panic!("new failure needs an audited fixture: {variant}"),
         }
         .into();
+        if variant == "PriceUnavailable" {
+            result.price_known = false;
+        }
         assert_eq!(
             format!("{:?}", FailureKind::from_detail(&result.detail)),
             variant
