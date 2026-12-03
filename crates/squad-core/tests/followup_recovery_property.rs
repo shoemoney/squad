@@ -474,3 +474,65 @@ fn patch_summary_cannot_quote_material_that_omits_required_finding_ids() {
         "summary must not promise an impossible validated patch: {result:?}"
     );
 }
+
+#[test]
+fn forge_summary_keeps_every_requested_final_entry_in_the_admitted_material() {
+    let (mut router, mut source, _root) = fixture(2_000_000, 4, 200_000_000, false);
+    let other = router.store.call(|db| {
+        let tx = db.transaction()?;
+        let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
+        let event = squad_core::router::envelope(EventId::new(), Actor::System, vec![Recipient::Me], EnvelopePayload::ContestReport(ContestReport {
+            contest_id: ContestId::new(), step_id: StepId::new(), artifact_event_ids: vec![], skipped_work_ids: vec![],
+            data: serde_json::json!({"body":"FORGE_KEEP_SECOND_ENTRY: retain the independent retry plan."}),
+        }));
+        let id = event.base.id;
+        group.push(&tx, event)?;
+        tx.execute("UPDATE room_meta SET next_event_seq=4", [])?;
+        tx.commit()?;
+        Ok(id)
+    }).unwrap();
+    source.mode = FollowupMode::Forge;
+    source.summary = true;
+    source.final_entries = vec![source.plan.unwrap(), other];
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(&result, RequestResult::Rejected { .. }),
+        "{result:?}"
+    );
+    if let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    {
+        let result = router
+            .process(
+                Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: plan.contest_id,
+                    plan_id: plan.plan_id,
+                },
+                None,
+            )
+            .unwrap()
+            .result;
+        assert!(!matches!(result, RequestResult::Rejected { .. }));
+    }
+    let preserved = router.store.call(|db| {
+        Ok(squad_store::events::page(db, None, usize::MAX)?.iter().any(|event| {
+            matches!(&event.content, EnvelopePayload::ForgeSetup(setup) if setup.settings.to_string().contains("FORGE_KEEP_SECOND_ENTRY") && setup.settings.to_string().contains("Bound demand"))
+        }))
+    }).unwrap();
+    assert!(
+        preserved,
+        "a summary must retain material from each requested final entry"
+    );
+}

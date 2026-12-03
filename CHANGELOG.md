@@ -22,6 +22,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep an excerpt of every requested Forge entry when recovering with summaries.
+
 - Repair refused small-context rosters with larger proven models, prefer the same price class, disclose a free fallback, preserve guided material across model selection, preselect confirmation on the repaired admission quote, and leave an editable brief when saved sources or replacement rosters are unavailable.
 
 - Treat printable setup-key characters as text, select useful empty-picker actions, route healthy work to stage help, and context-size saved follow-ups across stages.

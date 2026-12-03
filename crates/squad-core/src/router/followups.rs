@@ -106,7 +106,9 @@ pub fn resolve(
             })
             .collect(),
     });
-    let material = if source.summary {
+    // Forge must retain an excerpt of every final entry. Its existing per-entry
+    // summaries are checked by the same authoritative quote as the other inputs.
+    let material = if source.summary && source.mode != FollowupMode::Forge {
         let smallest = source
             .participants
             .iter()
