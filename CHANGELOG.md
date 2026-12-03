@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+User-facing overview: [beta release-note draft](docs/release/notes-v0.9.0-beta.1.md).
+This branch is not a published 1.0 release; [1.0 notes](docs/release/notes-v1.0.0.md) remain a planning draft.
+
 - Guard all 19 result writers with healthy and failed-member offline runs, keep saved Run details short, and round displayed scores with explicit units.
 
 - Make saved results title-first, name Probe possibilities and checks, replace opaque references with readable labels, move provenance to plain Markdown Run details, disclose failed replies, and convert wide tables to lists.
