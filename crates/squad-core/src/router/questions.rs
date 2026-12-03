@@ -57,7 +57,9 @@ pub fn prepare(
             alternatives: vec![],
             template: super::bounds::template(&pack, "reply")?,
             schema: 0,
-            data: history + body.len() as u64 + 512,
+            data: history
+                .saturating_add(body.len() as u64)
+                .saturating_add(512),
             visible: constants::REPLY_VISIBLE_TOKENS,
             calls: 1,
             attempts: 2,

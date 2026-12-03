@@ -242,7 +242,7 @@ pub fn prepare(
             step.kind,
             WorkKind::DecideCriteria | WorkKind::DecideScore | WorkKind::DecideExplain
         ) {
-            step.data += extra;
+            step.data = step.data.saturating_add(extra);
         }
     }
     let priced = super::bounds::price(tx, &setup.models, &step_bounds)?;

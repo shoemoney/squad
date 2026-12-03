@@ -331,15 +331,15 @@ fn clean(body: &str) -> String {
 }
 fn squeeze(text: &str) -> String {
     let mut out = String::new();
-    let mut blank = 0;
+    let mut blank = false;
     for line in text.lines() {
         if line.trim().is_empty() {
-            blank += 1;
-            if blank > 1 {
+            if blank {
                 continue;
             }
+            blank = true;
         } else {
-            blank = 0;
+            blank = false;
         }
         out.push_str(line.trim_end());
         out.push('\n');

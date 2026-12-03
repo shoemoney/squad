@@ -176,11 +176,11 @@ pub fn prepare(
     // answer, each bounded by its output ceiling, and one rebuilt plan per round.
     let griller_count = setup.grillers.len() as u64;
     let floor_base = super::bounds::json_text(&setup.initial_plan)
-        + super::bounds::json_text(&setup.focus)
-        + 1024;
+        .saturating_add(super::bounds::json_text(&setup.focus))
+        .saturating_add(1024);
     let visible = constants::DEBATE_TURN_VISIBLE_TOKENS;
     let question = super::bounds::limited(visible, constants::GRILL_QUESTION_WORDS);
-    let exchange = question + super::bounds::limited(visible, frozen.answer_words);
+    let exchange = question.saturating_add(super::bounds::limited(visible, frozen.answer_words));
     let rebuilt = super::bounds::limited(constants::PLAN_VISIBLE_TOKENS, frozen.plan_words);
     let mut steps: Vec<super::bounds::Step> = vec![];
     for round in 1..=setup.total_rounds {
@@ -223,10 +223,14 @@ pub fn prepare(
                     if version != round {
                         continue;
                     }
-                    let prior = u64::from(round - 1) * griller_count + u64::from(turn);
-                    let floor = floor_base + prior * exchange + u64::from(round - 1) * rebuilt;
+                    let prior = u64::from(round - 1)
+                        .saturating_mul(griller_count)
+                        .saturating_add(u64::from(turn));
+                    let floor = floor_base
+                        .saturating_add(prior.saturating_mul(exchange))
+                        .saturating_add(u64::from(round - 1).saturating_mul(rebuilt));
                     let asked = if w.kind == WorkKind::GrillQuestion {
-                        prior * question
+                        prior.saturating_mul(question)
                     } else {
                         0
                     };
@@ -240,7 +244,7 @@ pub fn prepare(
                             w.kind.grill_composition().ok_or_else(invalid)?,
                         )?,
                         schema: 0,
-                        data: floor + asked + exchange,
+                        data: floor.saturating_add(asked).saturating_add(exchange),
                         visible: w.max_output_tokens.unwrap_or(2048),
                         calls: 1,
                         attempts: 2,
@@ -306,11 +310,13 @@ pub fn prepare(
         state.state = GrillStatus::Preflight;
     }
     if replacing {
-        state.state_version = tx.query_row(
-            "SELECT state_version+1 FROM contests WHERE contest_id=?",
+        let previous: i64 = tx.query_row(
+            "SELECT state_version FROM contests WHERE contest_id=?",
             [setup.contest_id.to_string()],
-            |r| r.get::<_, i64>(0),
-        )? as u64;
+            |r| r.get(0),
+        )?;
+        let previous = crate::state::saved_count(previous, "Grill state version")?;
+        state.state_version = previous.checked_add(1).ok_or_else(invalid)?;
         tx.execute("UPDATE contests SET state_version=?,state_json=?,plan_id=?,plan_json=?,expires_at=? WHERE contest_id=?",params![i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(&state)?,plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339(),setup.contest_id.to_string()])?;
     } else {
         tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json,expires_at) VALUES (?,'grill',(SELECT epoch FROM room_meta),1,?,1,?,?,?)",params![setup.contest_id.to_string(),serde_json::to_string(&state)?,plan.plan_id.to_string(),serde_json::to_string(&plan)?,plan.expires_at.to_rfc3339()])?;

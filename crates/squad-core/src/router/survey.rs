@@ -27,7 +27,7 @@ pub fn save(
             EnvelopePayload::SurveyState(state.clone()),
         ),
     )?;
-    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND kind='survey' AND state_version=?",params![i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(state)?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),version as i64])?!=1 {return Err(invalid());}
+    if tx.execute("UPDATE contests SET state_version=?,state_json=?,active=?,updated_seq=? WHERE contest_id=? AND kind='survey' AND state_version=?",params![i64::try_from(state.state_version).map_err(|_| squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, "Stored state version overflow"))?,serde_json::to_string(state)?,!state.state.is_terminal(),seq.get(),state.contest_id.to_string(),squad_store::error::sqlite_integer(version)?])?!=1 {return Err(invalid());}
     squad_store::contests::associate(tx, state.contest_id, ContestKind::Survey, seq)?;
     if state.state.is_terminal() {
         let mut query =

@@ -27,12 +27,15 @@ pub fn convergence(rounds: &[squad_store::readback::Round]) -> Vec<ReadbackConve
         .iter()
         .enumerate()
         .map(|(i, r)| {
-            let entries = r.ledger.as_ref().map_or(0, |l| l.entries.len()) as u32;
-            let resolved = r.choices.as_ref().map_or(0, |c| c.answers.len()) as u32;
+            let entries =
+                u32::try_from(r.ledger.as_ref().map_or(0, |l| l.entries.len())).unwrap_or(u32::MAX);
+            let resolved = u32::try_from(r.choices.as_ref().map_or(0, |c| c.answers.len()))
+                .unwrap_or(u32::MAX);
             ReadbackConvergence {
-                round: i as u32 + 1,
-                spec_version: i as u32 + 1,
-                accepted_interpretations: r.interpretations.len() as u32,
+                round: u32::try_from(i).unwrap_or(u32::MAX).saturating_add(1),
+                spec_version: u32::try_from(i).unwrap_or(u32::MAX).saturating_add(1),
+                accepted_interpretations: u32::try_from(r.interpretations.len())
+                    .unwrap_or(u32::MAX),
                 ledger_entries: entries,
                 resolved,
                 open: entries.saturating_sub(resolved),

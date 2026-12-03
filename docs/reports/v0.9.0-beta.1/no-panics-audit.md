@@ -6,7 +6,7 @@ Scope: squad-protocol, squad-store, squad-agents, squad-core, and non-screen squ
 
 This is a hardening patch, **not a completed exhaustive no-panic certification**. The machine inventory contains 1,720 original library candidates: 1,463 owned cases with recorded invariants, 245 rewritten owned expressions and 12 observed screen-owner expressions, with no pending classifications in this original Clippy list. Rewritten expression counts are not independent vulnerability counts. Binary/example-only code, byte/string slicing and arithmetic require additional source-level classification beyond these four Clippy diagnostics. See [the inventory](no-panics-inventory.json) for original locations, expressions and the limits of the automated classification.
 
-The broader reproducible AST scan currently records 4,255 candidates with zero parse errors: 2,786 reviewed expressions, four observed CLI screen lifecycle expressions and 1,465 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
+At source snapshot `a41b031e`, the broader reproducible AST scan records 3,989 candidates with zero parse errors: 3,400 reviewed expressions, four observed CLI screen lifecycle expressions and 585 still pending source-level classification. It includes arithmetic, casts, bounds methods and opaque macro bodies, so its counts are not comparable to unique Clippy warning counts. See [the source inventory](no-panics-source-inventory.json) and [the scanner](../../../scripts/no-panics-audit/README.md). The stored file hashes identify its current source snapshot.
 
 ## Implemented
 
@@ -58,6 +58,8 @@ Non-test crate roots deny `clippy::unwrap_used`, `clippy::panic`, `clippy::todo`
 Accounting, history, round-score, human-answer, PRD orchestration and provider SSE modules additionally deny `clippy::expect_used` and `clippy::indexing_slicing`. These latter two lints are not denied throughout every owned crate; remaining exceptions need individual audit before broadening them.
 
 ## Validation
+
+- The remaining budget additions/version-conversion checkpoint passed workspace Clippy, all core library tests, overflowing budget bounds, Decide/Grill/Readback workflows and export tests. Readback report counts now clamp instead of narrowing, and repeated blank export lines use a boolean rather than an incrementing counter.
 
 - The timezone/replay checkpoint passed workspace Clippy, all three clock/timezone boundary tests, all nine malformed-row tests, all 13 Tune workflows and all 15 doctor tests. A generated TZif file reproduced the original panic before the fix; the CLI regression now returns a clear error without panic.
 

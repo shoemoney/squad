@@ -875,9 +875,11 @@ fn allocate(
     }
     let r = run.rounds.last().ok_or_else(invalid)?;
     let words = if kind == WorkKind::ReadbackRewrite {
-        setup
-            .plan_words
-            .max(setup.spec.split_whitespace().count() as u32 * 2)
+        setup.plan_words.max(
+            u32::try_from(setup.spec.split_whitespace().count())
+                .unwrap_or(u32::MAX)
+                .saturating_mul(2),
+        )
     } else if judge {
         setup.plan_words
     } else {
