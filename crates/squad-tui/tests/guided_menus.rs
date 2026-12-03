@@ -491,6 +491,14 @@ fn expert_offer_defaults_to_keep_guidance_and_explains_the_change() {
     let text = frame(&mut a, 80, 24);
     assert!(text.contains("Keep guidance"));
     assert!(text.contains("one-line shortcuts") && text.contains("Ctrl+G brings guidance back"));
+    key(&mut a, KeyCode::Down);
+    assert_eq!(a.guided.selected, 2);
+    a.track_completed_contests();
+    assert_eq!(
+        a.guided.selected, 2,
+        "refresh must preserve the open offer selection"
+    );
+    key(&mut a, KeyCode::Up);
     a.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
