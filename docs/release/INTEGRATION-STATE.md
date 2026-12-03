@@ -132,3 +132,19 @@ the fix lane must refuse before scanning and offer a writable destination or
 intentional session-only mode. Picker unavailable/proven labels and the7-versus13
 paid-scan count are also unresolved. No PRD/whole-chain success is established.
 This summary's recorded spend is worker evidence, not new spending by integrator.
+
+## Active CI infrastructure incident
+
+CI47193513601 Debian doctor setup failed at20:26:10 UTC resolving
+static.rust-lang.org. Full dummy-credential setup passed. The coordinator confirms
+journal evidence: the ARM64 lane launched a second dockerd in the host network
+namespace at19:58:13 and20:25:53; docker0 vanished at19:58:15 and20:25:53.
+The bridge was rebuilt at20:30, both Linux runners are online, and that lane is
+forbidden from starting another daemon there. The CI worker removes leftovers
+when idle. Do not change product code to hide this failure.
+
+Let this full run finish, then rerun only Debian's failed job and count that
+rerun, per explicit coordinator instruction. If either Rust job has a network-
+shaped failure in the20:25–20:30 interval, rerun that affected job too and state
+it in the receipt. Preserve initial failure and rerun scopes. Normal remote push
+hold remains on4f until this run/rerun settles.
