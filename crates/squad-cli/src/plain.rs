@@ -222,6 +222,7 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
                     | "Model checks"
                     | "Next step"
                     | "Recovery"
+                    | "Send message"
                     | "Free model quota exhausted"
             );
             if self.fresh {
@@ -852,6 +853,7 @@ async fn session_loop(
     let mut app = app(config, id)?;
     let mut next: Option<Request> = None;
     let mut draft: Option<String> = None;
+    let mut chatting = false;
     // Restore durable pending approvals and human pauses before offering new work.
     let state = RoomApi::state(room).await;
     let snapshot = squad_tui::room_adapter::snapshot(&state.room, state.events.clone());
@@ -894,6 +896,28 @@ async fn session_loop(
                 match result {
                     RequestResult::Accepted { request_id, .. } => {
                         wait(input, room, request_id).await?;
+                        if chatting {
+                            let state = RoomApi::state(room).await;
+                            let related = crate::adapter::related(&state, request_id);
+                            for event in state
+                                .events
+                                .iter()
+                                .filter(|event| related.contains(&event.base.id))
+                            {
+                                if let EnvelopePayload::MessageFinal(reply)
+                                | EnvelopePayload::AgentReply(reply) = &event.content
+                                {
+                                    let name = match &event.base.sender {
+                                        Actor::Member(name) => name.to_string(),
+                                        _ => "Judge".into(),
+                                    };
+                                    say(&format!("Reply from {name}."))?;
+                                    if !document(input, &reply.content).await? {
+                                        return Ok(0);
+                                    }
+                                }
+                            }
+                        }
                         if !cancelled {
                             draft = None;
                         }
@@ -1069,6 +1093,45 @@ async fn session_loop(
                 }
             }
         }
+        if chatting {
+            say(
+                "Chat. Address a model by name, or use @all. Back returns to mode choices. A message can spend within your daily limit.",
+            )?;
+            let message = match input.text("Room message:", "@all hello", false).await? {
+                Answer::Text(message) => {
+                    if message.starts_with('@') {
+                        message
+                    } else {
+                        format!("@all {message}")
+                    }
+                }
+                Answer::Back => {
+                    chatting = false;
+                    continue;
+                }
+                Answer::Quit => return Ok(0),
+            };
+            match parse_request(&state, &message) {
+                Ok(request) => {
+                    if input
+                        .menu(
+                            "Send message",
+                            &choices(&["Send within my daily limit", "Cancel message"]),
+                            0,
+                        )
+                        .await?
+                        == Answer::Text("0".into())
+                    {
+                        next = Some(request);
+                    }
+                    if input.quitting {
+                        return Ok(0);
+                    }
+                }
+                Err(reason) => say(&reason.message)?,
+            }
+            continue;
+        }
         if let Some(saved) = draft.take() {
             say("Draft request. Mode, targets and text are retained.")?;
             say(&saved)?;
@@ -1115,11 +1178,20 @@ async fn session_loop(
         let modes = parser::export_scopes()
             .into_iter()
             .filter(|name| *name != "room")
+            .chain(std::iter::once("chat"))
             .map(str::to_owned)
             .collect::<Vec<_>>();
         let labels = modes
             .iter()
-            .map(|mode| mode.replace('_', " "))
+            .map(|mode| {
+                if mode == "chat" {
+                    "Just chat".into()
+                } else if mode == "bass_ackwards_prd" {
+                    "Write the PRD".into()
+                } else {
+                    mode.replace('_', " ")
+                }
+            })
             .collect::<Vec<_>>();
         let mode = match input
             .menu(
@@ -1136,6 +1208,10 @@ async fn session_loop(
             Answer::Back => return Ok(1),
             Answer::Quit => return Ok(0),
         };
+        if mode == "chat" {
+            chatting = true;
+            continue;
+        }
         say(
             "Type the task on one line.\nUse backslash n for a line break.\nOptionally begin with target names such as @member0.\nEnter uses Build a task service.\nType back to choose a mode, or quit to leave.",
         )?;

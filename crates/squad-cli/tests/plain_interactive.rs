@@ -1001,3 +1001,39 @@ async fn large_result_pages_are_speakable_and_bounded_before_navigation() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn just_chat_sends_addressed_messages_and_prints_replies() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        let modes = p.until("Choice:");
+        assert!(modes.contains("Just chat"));
+        p.send("Just chat\n");
+        p.until("Room message:");
+        p.send("@all hello\n");
+        p.until("Choice:");
+        p.send("\n");
+        let replies = p.until("Room message:");
+        assert!(
+            replies.contains("Reply from member0.") && replies.contains("Reply from member5."),
+            "{replies}"
+        );
+        p.send("@member0 follow up\n");
+        p.until("Choice:");
+        p.send("\n");
+        let reply = p.until("Room message:");
+        assert!(
+            reply.contains("Reply from member0.") && !reply.contains("Reply from member1."),
+            "{reply}"
+        );
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
