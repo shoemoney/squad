@@ -18,6 +18,16 @@ pub(super) fn respond(v: &Value, scenario: &str) -> Option<ResponseTemplate> {
         }
     }
     let mut entries = data["entries"].as_array()?.iter().collect::<Vec<_>>();
+    if scenario == "patch-five-failover" {
+        // Stable complete rankings retain the existing physical-binding order
+        // across elimination rounds without relying on randomized blind labels.
+        entries.sort_by_key(|entry| {
+            let answer = entry["answer"].as_str().unwrap_or("");
+            (0..5)
+                .find(|i| answer.contains(&format!("PATCH_ORDER_{i}")))
+                .unwrap_or(5)
+        });
+    }
     if matches!(
         scenario,
         "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192" | "run13-patch-cycle"

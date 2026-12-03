@@ -1326,6 +1326,179 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
     assert_restored(&resumed);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only() {
+    if pty_deadline::run_test(
+        "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only",
+    ) {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start_sized("patch-five-failover", 0, 0, 5)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut env = environment(&server.base_url);
+    env.push(("SQUAD_MODEL_MEMBER3", "fixture/member3"));
+    env.push(("SQUAD_MODEL_MEMBER4", "fixture/member4"));
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
+    pty.wait_for("five-member start", |s| {
+        s.contains("What are you here to do?")
+    });
+    pty.send(b"\r");
+    pty.wait_for("five-member build", |s| {
+        s.contains("Compete to choose the best plan")
+    });
+    pty.send(b"\r");
+    pty.wait_for("five-member question", |s| s.contains("Type below"));
+    pty.send(b"Design a queue with measurable automatic recovery\r");
+    pty.wait_for("five-member participants", |s| s.contains("Who takes part"));
+    pty.send(b"\r");
+    let mut decisions = std::collections::BTreeSet::new();
+    for (stage, saved) in [
+        ("tournament", "Congratulations!"),
+        ("attack", "-blown-up.md"),
+        ("patch", "Champion patched the plan"),
+        ("nancy", "-nancy.md"),
+        ("prd", "PRD saved:"),
+    ] {
+        pty.wait_for("automatic failover chain result", |screen| {
+            if stage == "patch" && screen.contains("Now what?") && screen.contains("Retry with") {
+                let pending = work_statuses(root.path()).iter().any(|(_, status)| {
+                    matches!(status.as_str(), "queued" | "running")
+                });
+                assert!(pending, "an eligible fifth Patch author must be tried automatically before offering a terminal Retry: {screen}");
+            }
+            screen.contains(saved)
+                && screen.contains("Now what?")
+                && (screen.contains("Saved to") || screen.contains("PRD saved:"))
+        });
+        let frame = pty.contents();
+        assert!(
+            decisions.insert((
+                stage,
+                frame.split_whitespace().collect::<Vec<_>>().join(" ")
+            )),
+            "identical chain decision repeated at {stage}"
+        );
+        capture(&pty, &format!("patch-five-{stage}"));
+        if stage != "prd" {
+            pty.send(b"\r");
+            pty.wait_for("automatic failover next-stage quote", |s| {
+                s.contains("Continue to admission")
+            });
+            pty.send(b"\r");
+        }
+    }
+    let session = super::session_dir(root.path());
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    let patch_work: Vec<(String,String,String,Option<String>)> = db.prepare(
+        "SELECT status,json_extract(scheduling_meta,'$.binding.model'),trigger_event_id,json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE kind='reply' AND context_id LIKE 'followup:%' ORDER BY rowid"
+    ).unwrap().query_map([], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))
+        .unwrap().collect::<Result<Vec<_>, _>>().unwrap();
+    assert_eq!(
+        patch_work.len(),
+        5,
+        "all five eligible physical Patch bindings must be tried once"
+    );
+    for (i, (status, model, trigger, replacement)) in patch_work.iter().enumerate() {
+        assert_eq!(
+            model,
+            &format!("fixture/member{i}"),
+            "retain the existing ranked failover order"
+        );
+        assert_eq!(
+            trigger, &patch_work[0].2,
+            "automatic alternates must keep the same stage/request"
+        );
+        assert_eq!(status, if i < 4 { "failed" } else { "completed" });
+        assert_eq!(
+            replacement.is_some(),
+            i < 4,
+            "every failed binding must point to its automatic replacement"
+        );
+    }
+    let patch_requests: Vec<_> = server
+        .chat_bodies()
+        .into_iter()
+        .filter(|r| {
+            r["messages"]
+                .to_string()
+                .contains("Rewrite the current best plan against every unresolved finding.")
+        })
+        .collect();
+    let mut tried = Vec::new();
+    for request in &patch_requests {
+        let model = request["model"].as_str().unwrap();
+        if tried.last().is_none_or(|previous| previous != model) {
+            tried.push(model.to_owned());
+        }
+        let task = request["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|m| m["content"].as_str())
+            .find(|s| {
+                s.starts_with("Rewrite the current best plan against every unresolved finding.")
+            })
+            .unwrap();
+        assert!(
+            task.contains("PATCH_ORDER_0"),
+            "every replacement must retain the canonical champion plan"
+        );
+        assert_eq!(
+            task.matches("\nSaved evidence ").count(),
+            17,
+            "all seventeen findings must survive every automatic replacement"
+        );
+    }
+    assert_eq!(
+        tried,
+        (0..5)
+            .map(|i| format!("fixture/member{i}"))
+            .collect::<Vec<_>>(),
+        "format repairs may repeat an active binding, but a failed binding must never be offered again"
+    );
+    for kind in ["negative_nancy", "bass_ackwards_prd"] {
+        let completed: i64 = db.query_row(
+            "SELECT COUNT(*) FROM contests WHERE kind=? AND active=0 AND json_extract(state_json,'$.state')='COMPLETE'",
+            [kind], |row| row.get(0),
+        ).unwrap();
+        assert_eq!(
+            completed, 1,
+            "the Enter-only chain must complete {kind} on its first request"
+        );
+    }
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("plan-chains.json")).unwrap()).unwrap();
+    let saved = manifest["result"]["saved"]["path"].as_str().unwrap();
+    assert!(
+        saved.ends_with(".md") && !saved.contains("partial-prd"),
+        "{saved}"
+    );
+    assert!(
+        std::fs::read_to_string(saved)
+            .unwrap()
+            .contains("## Requirements")
+    );
+    pty.send(b"\r");
+    pty.wait_for("five-member PRD reader", |s| {
+        s.contains("Enter/q: room") && !s.contains("Now what?")
+    });
+    pty.send(b"\r");
+    pty.wait_for("five-member chain finished", |s| {
+        s.contains("What are you here to do?") || s.contains("Switch to expert mode?")
+    });
+    if pty.contents().contains("Switch to expert mode?") {
+        pty.send(b"\r");
+        pty.wait_for("five-member normal start", |s| {
+            s.contains("What are you here to do?")
+        });
+    }
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
 async fn run_enter_only_chaos_chain(paid_small_context: bool) {
     let scenario = if paid_small_context {
         "chaos-chain-paid"

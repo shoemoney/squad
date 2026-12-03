@@ -38,6 +38,7 @@ pub const SCENARIOS: &[&str] = &[
     "chaos-chain",
     "chaos-chain-paid",
     "run13-patch-cycle",
+    "patch-five-failover",
     "run12-paid-admission",
     "run12-paid-refusal",
     "run12-free-recovery",
@@ -475,6 +476,20 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             })
         })
     }) {
+        if scenario == "patch-five-failover" {
+            match v["model"].as_str().unwrap_or("") {
+                "fixture/member0" | "fixture/member2" => {
+                    return streaming("A truncated automatic patch", "length");
+                }
+                "fixture/member1" | "fixture/member3" => {
+                    return streaming(
+                        "This patch omits the required finding dispositions.",
+                        "stop",
+                    );
+                }
+                _ => {}
+            }
+        }
         if scenario == "run13-patch-cycle" {
             match v["model"].as_str().unwrap_or("") {
                 "fixture/member0" => return streaming("A truncated Deepseek patch", "length"),
@@ -645,6 +660,20 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
+            if scenario == "patch-five-failover" && ordinary_answer {
+                let model = v["model"].as_str().unwrap_or("");
+                if let Some(index) = model
+                    .strip_prefix("fixture/member")
+                    .and_then(|s| s.parse::<u32>().ok())
+                {
+                    return streaming(
+                        &format!(
+                            "PATCH_ORDER_{index}: authenticate requests, bound queues and verify recovery before release."
+                        ),
+                        "stop",
+                    );
+                }
+            }
             if scenario == "run13-patch-cycle" && v["model"] == "fixture/member0" && ordinary_answer
             {
                 return streaming(

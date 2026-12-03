@@ -111,7 +111,7 @@ impl Answers {
         } else {
             json!({"findings":[{"findingId":"f1","title":"Unauthenticated arbitrary requests","sourceVectorIds":data["vectors"].as_array().unwrap().iter().map(|v|v["vectorId"].clone()).collect::<Vec<_>>(),"severity":"high","likelihood":"likely","exploit":"Any outsider submits requests.","blastRadius":"All stored data","mitigation":"Authenticate and authorize each request.","rebuttalStatus":"survived","residual":"Credentials may still be abused.","challengeRejection":null}],"killedNotes":[]})
         };
-        if scenario == "run13-patch-cycle" && stage == "rule" {
+        if matches!(scenario, "run13-patch-cycle" | "patch-five-failover") && stage == "rule" {
             let finding = output["findings"][0].clone();
             output["findings"] = json!(
                 (1..=17)
