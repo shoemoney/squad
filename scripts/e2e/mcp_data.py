@@ -28,6 +28,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 import uuid
 import unicodedata
 from datetime import date, datetime
@@ -515,6 +516,8 @@ def validate_task(value, home):
 
 
 def http(url, value=None, headers=None, wanted=None):
+    check(urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "::1", "localhost"),
+          "fixture HTTP endpoint must be loopback")
     """Read one RPC response from JSON or SSE without waiting for SSE EOF."""
     data = None if value is None else json.dumps(value).encode()
     request = urllib.request.Request(url, data=data, headers=headers or {})
@@ -889,6 +892,8 @@ class Server:
                 if line.startswith(b"Squad MCP HTTP listening on "):
                     self.url = "http://" + line.decode().strip().split(" on ", 1)[1]
                     self.url = self.url.replace("http://0.0.0.0:", "http://127.0.0.1:")
+                    check(urllib.parse.urlsplit(self.url).hostname in ("127.0.0.1", "::1", "localhost"),
+                          "MCP fixture advertised a non-loopback endpoint")
                     break
             self.drain = asyncio.create_task(self.drain_stderr())
             self.headers = {"Accept": "application/json, text/event-stream",
@@ -2572,6 +2577,11 @@ async def prerequisites_case():
 
 
 def write_report():
+    for pin in PINS.values():
+        try:
+            pin.verify()
+        except AssertionError as error:
+            RESULTS["data-e2e-prerequisites"] = {"status":"FAIL", "detail":"final artifact identity mismatch: "+str(error)}
     destination = Path(os.environ.get("SQUAD_E2E_RESULT", ROOT / "mcp-data-results.json"))
     destination.write_text(json.dumps({"schemaVersion": 1, "artifacts": ARTIFACT_HEADER, "negativeChecks": NEGATIVE_CHECKS, "transports": TRANSPORT_RESULTS, "binary": str(SOURCE_BINARY or BINARY),
                                       "executionSnapshot": SNAPSHOT is not None,

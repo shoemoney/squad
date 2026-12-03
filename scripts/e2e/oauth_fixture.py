@@ -18,7 +18,8 @@ SEED=0x719
 def b64(value):return base64.urlsafe_b64encode(value).rstrip(b'=').decode()
 
 def run(*args,**kw):
-    return subprocess.run(['openssl',*map(str,args)],check=True,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**kw).stdout
+    home=next((arg.parent for arg in args if isinstance(arg,Path)),Path('/tmp'))
+    return subprocess.run(['openssl',*map(str,args)],check=True,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env={'HOME':str(home),'PATH':'/usr/bin:/bin'},**kw).stdout
 
 def jwk(key,kid):
     modulus=run('rsa','-in',key,'-modulus','-noout').decode().strip().split('=',1)[1]
@@ -87,7 +88,7 @@ async def oauth_case(m):
                         url=server.url if server.url.endswith('/mcp') else server.url+'/mcp'
                         req=urllib.request.Request(url,data=body,headers={'Accept':'application/json, text/event-stream','Content-Type':'application/json','Host':'squad.example','Authorization':'Bearer '+bearer})
                         try:
-                            with urllib.request.urlopen(req,timeout=10) as response:return response.status,dict(response.headers),response.read()
+                            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=10) as response:return response.status,dict(response.headers),response.read()
                         except urllib.error.HTTPError as error:return error.code,dict(error.headers),error.read()
                     async def denied(label,bearer):
                         status,headers,body=await asyncio.to_thread(request,bearer)

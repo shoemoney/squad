@@ -14,7 +14,12 @@ SEED=0x5A17
 
 async def seeded_fault(m,kind):
     rng=random.Random(SEED)
-    if kind in ('sha256','version','sourceCommit'):
+    if kind=='sha256':
+        path=m.PINS['binary'].path
+        with path.open('r+b') as stream:
+            stream.seek(rng.randrange(path.stat().st_size));byte=stream.read(1);stream.seek(-1,1);stream.write(bytes([byte[0]^1]))
+        m.PINS['binary'].verify()
+    elif kind in ('version','sourceCommit'):
         pin=copy.copy(m.PINS['binary']);pin.record=dict(pin.record)
         pin.record[kind]=('0'*64 if kind=='sha256' else 'seeded-wrong-'+str(rng.randrange(10000)))
         pin.verify()
@@ -71,7 +76,7 @@ async def negative_checks(m):
                  'SQUAD_E2E_MCP_TESTS':str(m.COMPANION),'SQUAD_E2E_TOOLS_MANIFEST':str(manifest),
                  'SQUAD_E2E_RESULT':str(report),'SQUAD_E2E_NEGATIVE':kind}
             if kind=='true-companion':env['SQUAD_E2E_MCP_TESTS']=shutil.which('true') or '/bin/true'
-            if kind in ('sha256','version','sourceCommit'):
+            if kind in ('version','sourceCommit'):
                 setting={'sha256':'SHA256','version':'VERSION','sourceCommit':'SOURCE_COMMIT'}[kind]
                 env['SQUAD_E2E_EXPECT_BINARY_'+setting]='0'*64 if kind=='sha256' else 'seeded-wrong' 
             process=await asyncio.create_subprocess_exec(sys.executable,str(m.ROOT/'scripts/e2e/mcp_data.py'),str(m.BINARY),cwd=m.ROOT,env=env,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT)
@@ -81,6 +86,20 @@ async def negative_checks(m):
             m.check(process.returncode==1 and report.exists(),'seeded '+kind+' did not produce a failing suite JSON: '+out.decode()[-1000:])
             value=json.loads(report.read_text());failures=[r for r in value['features'].values() if r['status']=='FAIL']
             m.check(failures,'seeded '+kind+' falsely passed')
+            expected={
+                'sha256':'sha256','version':'version pin mismatch','sourceCommit':'sourceCommit pin mismatch',
+                'true-companion':'helper SHA-256 mismatch before use: companion',
+                'empty-companion':'companion did not execute every pinned test',
+                'async-leak':'case leaked','async-entry':'seeded async entry failure',
+                'http-failure':'transport proof failed','delete-consent':'unconfirmed deletion was not explicitly refused',
+                'presence':'unsupported probe-derived presence error','clock':'did not exercise SDK expiry',
+                'race':'never reached post-validation barrier'}[kind]
+            m.check(any(expected in failure.get('detail','') for failure in failures),
+                    'seeded '+kind+' failed for the wrong reason: '+str(failures))
+            if kind not in ('version','sourceCommit','true-companion','sha256'):
+                m.check(value['features']['data-e2e-prerequisites']['status']=='PASS',
+                        'seeded fault was masked by a prerequisite failure')
+
             if kind=='async-entry':m.check(value['negativeChecks'][0]['processStopped'],'entry child survived failure')
             if kind=='http-failure':
                 statuses=value['transports']['_seeded_fault']

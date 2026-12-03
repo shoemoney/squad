@@ -4,7 +4,6 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <time.h>
-#include <mach/mach_time.h>
 static uint64_t offset(void) {
     const char *path = getenv("SQUAD_E2E_CLOCK_FILE");
     if (!path) return 0;
@@ -15,13 +14,6 @@ static uint64_t offset(void) {
     close(fd);
     return count > 0 ? strtoull(data, NULL, 10) : 0;
 }
-static uint64_t ticks(void) {
-    mach_timebase_info_data_t info;
-    mach_timebase_info(&info);
-    return offset() * info.denom / info.numer;
-}
-static uint64_t injected_absolute(void) { return mach_absolute_time() + ticks(); }
-static uint64_t injected_continuous(void) { return mach_continuous_time() + ticks(); }
 static int injected_clock(clockid_t id, struct timespec *out) {
     int result = clock_gettime(id, out);
     if (!result && id != CLOCK_REALTIME) {
@@ -34,6 +26,4 @@ static int injected_clock(clockid_t id, struct timespec *out) {
 #define INTERPOSE(replacement, original) \
 __attribute__((used)) static struct { const void *a; const void *b; } pair_##original \
 __attribute__((section("__DATA,__interpose"))) = {(const void *)&replacement, (const void *)&original};
-INTERPOSE(injected_absolute, mach_absolute_time)
-INTERPOSE(injected_continuous, mach_continuous_time)
 INTERPOSE(injected_clock, clock_gettime)

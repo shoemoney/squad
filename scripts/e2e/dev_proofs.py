@@ -59,7 +59,7 @@ async def clock_transport(m, transport):
                 clock.write_text(str(seconds*1_000_000_000))
                 state=await server.call('tasks/get',{'taskId':task['taskId']})
                 if seconds < 1800:
-                    m.check(state['status']=='working','task expired before its advertised TTL')
+                    m.check(state['status']=='working','task expired before its advertised TTL at injected second '+str(seconds))
                 if state['status']=='failed':break
             assert_expiry(m,state)
             m.check(not await provider.traffic(),'clock fixture generated completions')
