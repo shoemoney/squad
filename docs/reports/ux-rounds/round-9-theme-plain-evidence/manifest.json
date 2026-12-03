@@ -1,7 +1,7 @@
 {
   "before_source": "0ca285310373e93d53f6a941007ab67dc08debd5",
-  "after_source": "129207c8522c0e9c3f143f24fca7816900775444",
-  "merged_integration": "185f999906736066b93f03e3f3150814e449c85c",
+  "after_source": "92debe6a0cb7b52c0e771522970e04fa2a8dc2da",
+  "merged_integration": "32708bc09c08b7e795672f448b638e2a476ed84e",
   "geometry": "80x24",
   "host": "reek, macOS Apple Silicon",
   "capture": "review-kit PTY ANSI/text; no native screenshots or raster substitutes",
@@ -12,9 +12,19 @@
   ],
   "binaries": {
     "before": "d200ebf560583c4562e31dcc766ee9407fc4a45a4be0c6c17248486c79b68674",
-    "after": "86b16aa7110c4bbc62634db87b4158b30eb820c8907356df78195ffabc1df0c2"
+    "after": "ab2ea95432bf957e2925496cfe3f47a26ae34598f80d66da744502dbac4351ec"
   },
-  "provider_sha256": "029df31dbc9a3647a2b2ef47ea2a9883b0ac69c980b7a01793c2c141b5400eaf",
   "safety": "Kit-only synthetic provider, env -i, private HOME, --env-file /dev/null; no real provider calls",
-  "gate_source": "129207c8522c0e9c3f143f24fca7816900775444"
+  "gate_source": "cfc73c89b2514fb666fa3053d4a1e085c9aa1253",
+  "native_build_features": [
+    "review-state"
+  ],
+  "native_binary_format": "Mach-O 64-bit executable arm64",
+  "host_machine": "arm64",
+  "capture_script_sha256": "6c8d1495813d2975985d120645be9e970e93d8f435b9576a9ddf307e6f59fc48",
+  "after_application_rust_source": "cfc73c89b2514fb666fa3053d4a1e085c9aa1253",
+  "providers_sha256": {
+    "before": "029df31dbc9a3647a2b2ef47ea2a9883b0ac69c980b7a01793c2c141b5400eaf",
+    "after": "adecaf87d555db96b28c5f4266f575ebca27e3b751cccaa89720c5669a395388"
+  }
 }
