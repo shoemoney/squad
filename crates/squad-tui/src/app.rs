@@ -2391,6 +2391,7 @@ impl App {
                     }
                     _ if (bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
+                        || key.code == KeyCode::Char('q')
                         || key.code == KeyCode::Enter)
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>

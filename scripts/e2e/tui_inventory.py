@@ -209,6 +209,10 @@ def inventory():
     setup_tests={'setup.key':'kit:setup-good-key','setup.consent':'kit:paid-scan','setup.picker':'kit:paid-scan','setup.quit':'pty:keyboard_contract_setup_root_routes_and_terminal_restoration'}
     for match in re.finditer(r'"(setup\.[a-z_]+)"',text):
         add('state-'+slug(match[1]),'Setup structural step '+match[1],path,match.start(),setup_tests.get(match[1],'GAP'))
+    for mapping in sorted((ROOT/'scripts/e2e').glob('tui_slice_*.json')):
+        for identifier, test in json.loads(mapping.read_text()).items():
+            if identifier in rows:
+                rows[identifier]['test'] = test
     return sorted(rows.values(),key=lambda r:r['id'])
 
 def lock():

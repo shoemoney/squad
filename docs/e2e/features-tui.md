@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 375 mapped to candidate journeys; 302 GAP rows.
+677 feature rows; 468 mapped to candidate journeys; 209 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -15,31 +15,31 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 
 | Feature ID | Behavior | Code | Candidate journey |
 |---|---|---|---|
-| tui-binding-actions-q-escape | Actions: q | crates/squad-tui/src/help/bindings.rs:423 | GAP |
-| tui-binding-commands-g-globals | Commands: g | crates/squad-tui/src/help/bindings.rs:391 | GAP |
-| tui-binding-commands-tab-editor | Commands: Tab | crates/squad-tui/src/help/bindings.rs:447 | GAP |
+| tui-binding-actions-q-escape | Actions: q | crates/squad-tui/src/help/bindings.rs:423 | slice-c:actions |
+| tui-binding-commands-g-globals | Commands: g | crates/squad-tui/src/help/bindings.rs:391 | slice-c:help-controls |
+| tui-binding-commands-tab-editor | Commands: Tab | crates/squad-tui/src/help/bindings.rs:447 | slice-c:help-controls |
 | tui-binding-composer-alt-enter-editor | Composer: Alt+Enter | crates/squad-tui/src/help/bindings.rs:279 | editor |
 | tui-binding-composer-backspace-editor | Composer: Backspace | crates/squad-tui/src/help/bindings.rs:479 | editor |
 | tui-binding-composer-ctrl-a-editor | Composer: Ctrl+A | crates/squad-tui/src/help/bindings.rs:303 | editor |
 | tui-binding-composer-ctrl-j-editor | Composer: Ctrl+J | crates/squad-tui/src/help/bindings.rs:271 | editor |
-| tui-binding-composer-ctrl-r-editor | Composer: Ctrl+R | crates/squad-tui/src/help/bindings.rs:383 | GAP |
+| tui-binding-composer-ctrl-r-editor | Composer: Ctrl+R | crates/squad-tui/src/help/bindings.rs:383 | slice-c:composer |
 | tui-binding-composer-delete-editor | Composer: Delete | crates/squad-tui/src/help/bindings.rs:487 | editor |
-| tui-binding-composer-esc-editor | Composer: Esc | crates/squad-tui/src/help/bindings.rs:295 | GAP |
+| tui-binding-composer-esc-editor | Composer: Esc | crates/squad-tui/src/help/bindings.rs:295 | slice-c:composer |
 | tui-binding-composer-home-editor | Composer: Home | crates/squad-tui/src/help/bindings.rs:471 | editor |
 | tui-binding-composer-left-click-editor | Composer: Left click | crates/squad-tui/src/help/bindings.rs:375 | editor |
 | tui-binding-composer-left-editor | Composer: Left | crates/squad-tui/src/help/bindings.rs:455 | editor |
-| tui-binding-composer-mouse-wheel-editor | Composer: Mouse wheel | crates/squad-tui/src/help/bindings.rs:367 | GAP |
+| tui-binding-composer-mouse-wheel-editor | Composer: Mouse wheel | crates/squad-tui/src/help/bindings.rs:367 | slice-c:transcript-controls |
 | tui-binding-composer-right-editor | Composer: Right | crates/squad-tui/src/help/bindings.rs:463 | editor |
-| tui-binding-composer-shift-down-editor | Composer: Shift+Down | crates/squad-tui/src/help/bindings.rs:335 | GAP |
+| tui-binding-composer-shift-down-editor | Composer: Shift+Down | crates/squad-tui/src/help/bindings.rs:335 | slice-c:composer |
 | tui-binding-composer-shift-end-editor | Composer: Shift+End | crates/squad-tui/src/help/bindings.rs:351 | editor |
 | tui-binding-composer-shift-home-editor | Composer: Shift+Home | crates/squad-tui/src/help/bindings.rs:343 | editor |
 | tui-binding-composer-shift-left-editor | Composer: Shift+Left | crates/squad-tui/src/help/bindings.rs:311 | editor |
 | tui-binding-composer-shift-right-editor | Composer: Shift+Right | crates/squad-tui/src/help/bindings.rs:319 | editor |
-| tui-binding-composer-shift-tab-editor | Composer: Shift+Tab | crates/squad-tui/src/help/bindings.rs:359 | GAP |
-| tui-binding-composer-shift-up-editor | Composer: Shift+Up | crates/squad-tui/src/help/bindings.rs:327 | GAP |
+| tui-binding-composer-shift-tab-editor | Composer: Shift+Tab | crates/squad-tui/src/help/bindings.rs:359 | slice-c:composer |
+| tui-binding-composer-shift-up-editor | Composer: Shift+Up | crates/squad-tui/src/help/bindings.rs:327 | slice-c:composer |
 | tui-binding-composer-up-down-editor | Composer: Up / Down | crates/squad-tui/src/help/bindings.rs:287 | editor |
-| tui-binding-confirm-q-cancel | Confirm: q | crates/squad-tui/src/help/bindings.rs:431 | GAP |
-| tui-binding-debug-q-escape | Debug: q | crates/squad-tui/src/help/bindings.rs:407 | GAP |
+| tui-binding-confirm-q-cancel | Confirm: q | crates/squad-tui/src/help/bindings.rs:431 | slice-c:confirm-q |
+| tui-binding-debug-q-escape | Debug: q | crates/squad-tui/src/help/bindings.rs:407 | slice-c:room-help |
 | tui-binding-global-alt-down-historynext | Alt+Down: Recall next submitted input | crates/squad-tui/src/help/bindings.rs:236 | editor |
 | tui-binding-global-alt-up-historyprevious | Alt+Up: Recall previous submitted input | crates/squad-tui/src/help/bindings.rs:229 | editor |
 | tui-binding-global-ctrl-c-quit | Ctrl+C: Cancel running work; otherwise quit | crates/squad-tui/src/help/bindings.rs:198 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
@@ -47,57 +47,57 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-global-ctrl-f-search | Ctrl+F: Search | crates/squad-tui/src/help/bindings.rs:196 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-binding-global-ctrl-g-guidance | Ctrl+G: Toggle expert / guided menus | crates/squad-tui/src/help/bindings.rs:150 | navigation |
 | tui-binding-global-ctrl-k-killline | Ctrl+K: Delete to end of line | crates/squad-tui/src/help/bindings.rs:257 | editor |
-| tui-binding-global-ctrl-l-redraw | Ctrl+L: Clear and repaint the screen | crates/squad-tui/src/help/bindings.rs:164 | GAP |
+| tui-binding-global-ctrl-l-redraw | Ctrl+L: Clear and repaint the screen | crates/squad-tui/src/help/bindings.rs:164 | slice-c:redraw |
 | tui-binding-global-ctrl-p-palette | Ctrl+P: commands | crates/squad-tui/src/help/bindings.rs:157 | navigation |
 | tui-binding-global-ctrl-u-clearline | Ctrl+U: Clear to line start | crates/squad-tui/src/help/bindings.rs:209 | editor |
 | tui-binding-global-ctrl-w-deleteword | Ctrl+W: Delete previous word | crates/squad-tui/src/help/bindings.rs:250 | editor |
-| tui-binding-global-ctrl-y-copy | Ctrl+Y: Copy | crates/squad-tui/src/help/bindings.rs:197 | GAP |
+| tui-binding-global-ctrl-y-copy | Ctrl+Y: Copy | crates/squad-tui/src/help/bindings.rs:197 | slice-c:actions |
 | tui-binding-global-ctrl-z-suspend | Ctrl+Z: Suspend unavailable: notice explains Ctrl+C to quit | crates/squad-tui/src/help/bindings.rs:171 | editor |
 | tui-binding-global-down-down | Down: Next | crates/squad-tui/src/help/bindings.rs:206 | themes |
 | tui-binding-global-end-end | End: Return live | crates/squad-tui/src/help/bindings.rs:195 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-binding-global-enter-enter | Enter: Open / submit | crates/squad-tui/src/help/bindings.rs:207 | mode:tournament |
 | tui-binding-global-esc-escape | Esc: Back one step; press twice to stop a contest | crates/squad-tui/src/help/bindings.rs:180 | mode:tournament |
 | tui-binding-global-f1-help | F1: Help | crates/squad-tui/src/help/bindings.rs:178 | mode:tournament |
-| tui-binding-global-f12-debug | F12: Diagnostics | crates/squad-tui/src/help/bindings.rs:192 | GAP |
-| tui-binding-global-f5-grid | F5: Grid | crates/squad-tui/src/help/bindings.rs:190 | GAP |
+| tui-binding-global-f12-debug | F12: Diagnostics | crates/squad-tui/src/help/bindings.rs:192 | slice-c:room-help |
+| tui-binding-global-f5-grid | F5: Grid | crates/squad-tui/src/help/bindings.rs:190 | slice-c:report-crosscheck |
 | tui-binding-global-f6-focus | F6: Focus | crates/squad-tui/src/help/bindings.rs:187 | editor |
-| tui-binding-global-f7-detail | F7: Details | crates/squad-tui/src/help/bindings.rs:189 | GAP |
-| tui-binding-global-f8-participants | F8: Models | crates/squad-tui/src/help/bindings.rs:188 | GAP |
-| tui-binding-global-f9-trace | F9: Trace claim | crates/squad-tui/src/help/bindings.rs:191 | GAP |
-| tui-binding-global-n-cancel | n: Cancel plan | crates/squad-tui/src/help/bindings.rs:228 | GAP |
-| tui-binding-global-pgdn-pagedown | PgDn: Page down | crates/squad-tui/src/help/bindings.rs:194 | GAP |
-| tui-binding-global-pgup-pageup | PgUp: Page up | crates/squad-tui/src/help/bindings.rs:193 | GAP |
+| tui-binding-global-f7-detail | F7: Details | crates/squad-tui/src/help/bindings.rs:189 | slice-c:details |
+| tui-binding-global-f8-participants | F8: Models | crates/squad-tui/src/help/bindings.rs:188 | slice-c:room-help |
+| tui-binding-global-f9-trace | F9: Trace claim | crates/squad-tui/src/help/bindings.rs:191 | slice-c:report-trace |
+| tui-binding-global-n-cancel | n: Cancel plan | crates/squad-tui/src/help/bindings.rs:228 | slice-c:confirm-n |
+| tui-binding-global-pgdn-pagedown | PgDn: Page down | crates/squad-tui/src/help/bindings.rs:194 | slice-c:transcript-controls |
+| tui-binding-global-pgup-pageup | PgUp: Page up | crates/squad-tui/src/help/bindings.rs:193 | slice-c:transcript-controls |
 | tui-binding-global-r-regenerate | r: Regenerate reply | crates/squad-tui/src/help/bindings.rs:219 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
-| tui-binding-global-shift-enter-searchprevious | Shift+Enter: Previous search match; newline in the composer (Kitty) | crates/squad-tui/src/help/bindings.rs:243 | GAP |
+| tui-binding-global-shift-enter-searchprevious | Shift+Enter: Previous search match; newline in the composer (Kitty) | crates/squad-tui/src/help/bindings.rs:243 | slice-c:transcript-controls |
 | tui-binding-global-space-select | Space: Select reply | crates/squad-tui/src/help/bindings.rs:217 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
-| tui-binding-global-t-retry | t: Retry reply | crates/squad-tui/src/help/bindings.rs:218 | GAP |
-| tui-binding-global-tab-complete | Tab: Complete | crates/squad-tui/src/help/bindings.rs:216 | GAP |
-| tui-binding-global-u002f-filter | /: Filter topics | crates/squad-tui/src/help/bindings.rs:208 | GAP |
+| tui-binding-global-t-retry | t: Retry reply | crates/squad-tui/src/help/bindings.rs:218 | slice-c:retry-reply |
+| tui-binding-global-tab-complete | Tab: Complete | crates/squad-tui/src/help/bindings.rs:216 | slice-c:composer |
+| tui-binding-global-u002f-filter | /: Filter topics | crates/squad-tui/src/help/bindings.rs:208 | slice-c:help-controls |
 | tui-binding-global-u003f-help | ?: Help | crates/squad-tui/src/help/bindings.rs:179 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-binding-global-up-up | Up: Previous | crates/squad-tui/src/help/bindings.rs:205 | themes |
-| tui-binding-global-x-stop | x: Stop reply | crates/squad-tui/src/help/bindings.rs:226 | GAP |
+| tui-binding-global-x-stop | x: Stop reply | crates/squad-tui/src/help/bindings.rs:226 | slice-c:stop-reply |
 | tui-binding-global-y-confirm | y: Confirm plan | crates/squad-tui/src/help/bindings.rs:227 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
-| tui-binding-guidedmenus-0-setup | GuidedMenus: 0 | crates/squad-tui/src/help/bindings.rs:142 | GAP |
-| tui-binding-guidedmenus-u0024-setup | GuidedMenus: $ | crates/squad-tui/src/help/bindings.rs:70 | GAP |
-| tui-binding-guidedmenus-u0040-setup | GuidedMenus: @ | crates/squad-tui/src/help/bindings.rs:78 | GAP |
-| tui-binding-guidedmenus-w-menuchoice | GuidedMenus: w | crates/squad-tui/src/help/bindings.rs:511 | GAP |
-| tui-binding-modelpicker-e-setup | ModelPicker: e | crates/squad-tui/src/help/bindings.rs:94 | GAP |
-| tui-binding-modelpicker-f-setup | ModelPicker: f | crates/squad-tui/src/help/bindings.rs:102 | GAP |
-| tui-binding-modelpicker-j-setup | ModelPicker: j | crates/squad-tui/src/help/bindings.rs:126 | GAP |
-| tui-binding-modelpicker-k-setup | ModelPicker: k | crates/squad-tui/src/help/bindings.rs:134 | GAP |
-| tui-binding-modelpicker-s-setup | ModelPicker: s | crates/squad-tui/src/help/bindings.rs:118 | GAP |
-| tui-binding-modelpicker-u-setup | ModelPicker: u | crates/squad-tui/src/help/bindings.rs:110 | GAP |
-| tui-binding-participants-q-escape | Participants: q | crates/squad-tui/src/help/bindings.rs:399 | GAP |
-| tui-binding-resultreader-d-resultdetails | ResultReader: d | crates/squad-tui/src/help/bindings.rs:519 | GAP |
-| tui-binding-resultreader-end-end | ResultReader: End | crates/squad-tui/src/help/bindings.rs:543 | GAP |
-| tui-binding-resultreader-g-end | ResultReader: G | crates/squad-tui/src/help/bindings.rs:551 | GAP |
-| tui-binding-resultreader-g-up | ResultReader: g | crates/squad-tui/src/help/bindings.rs:535 | GAP |
-| tui-binding-resultreader-home-up | ResultReader: Home | crates/squad-tui/src/help/bindings.rs:527 | GAP |
-| tui-binding-scanconsent-a-confirm | ScanConsent: a | crates/squad-tui/src/help/bindings.rs:503 | GAP |
-| tui-binding-scanconsent-f-select | ScanConsent: f | crates/squad-tui/src/help/bindings.rs:495 | GAP |
-| tui-binding-settings-q-escape | Settings: q | crates/squad-tui/src/help/bindings.rs:415 | GAP |
-| tui-binding-transcript-q-quit | Transcript: q | crates/squad-tui/src/help/bindings.rs:439 | GAP |
-| tui-binding-wizardkey-alt-o-setup | WizardKey: Alt+o | crates/squad-tui/src/help/bindings.rs:86 | GAP |
+| tui-binding-guidedmenus-0-setup | GuidedMenus: 0 | crates/squad-tui/src/help/bindings.rs:142 | slice-c:guided |
+| tui-binding-guidedmenus-u0024-setup | GuidedMenus: $ | crates/squad-tui/src/help/bindings.rs:70 | slice-c:guided |
+| tui-binding-guidedmenus-u0040-setup | GuidedMenus: @ | crates/squad-tui/src/help/bindings.rs:78 | slice-c:guided-member |
+| tui-binding-guidedmenus-w-menuchoice | GuidedMenus: w | crates/squad-tui/src/help/bindings.rs:511 | slice-c:reader |
+| tui-binding-modelpicker-e-setup | ModelPicker: e | crates/squad-tui/src/help/bindings.rs:94 | slice-c:setup-picker |
+| tui-binding-modelpicker-f-setup | ModelPicker: f | crates/squad-tui/src/help/bindings.rs:102 | slice-c:setup-picker |
+| tui-binding-modelpicker-j-setup | ModelPicker: j | crates/squad-tui/src/help/bindings.rs:126 | slice-c:setup-picker |
+| tui-binding-modelpicker-k-setup | ModelPicker: k | crates/squad-tui/src/help/bindings.rs:134 | slice-c:setup-picker |
+| tui-binding-modelpicker-s-setup | ModelPicker: s | crates/squad-tui/src/help/bindings.rs:118 | slice-c:include-shaky |
+| tui-binding-modelpicker-u-setup | ModelPicker: u | crates/squad-tui/src/help/bindings.rs:110 | slice-c:use-ready |
+| tui-binding-participants-q-escape | Participants: q | crates/squad-tui/src/help/bindings.rs:399 | slice-c:room-help |
+| tui-binding-resultreader-d-resultdetails | ResultReader: d | crates/squad-tui/src/help/bindings.rs:519 | slice-c:reader |
+| tui-binding-resultreader-end-end | ResultReader: End | crates/squad-tui/src/help/bindings.rs:543 | slice-c:reader |
+| tui-binding-resultreader-g-end | ResultReader: G | crates/squad-tui/src/help/bindings.rs:551 | slice-c:reader |
+| tui-binding-resultreader-g-up | ResultReader: g | crates/squad-tui/src/help/bindings.rs:535 | slice-c:reader |
+| tui-binding-resultreader-home-up | ResultReader: Home | crates/squad-tui/src/help/bindings.rs:527 | slice-c:reader |
+| tui-binding-scanconsent-a-confirm | ScanConsent: a | crates/squad-tui/src/help/bindings.rs:503 | slice-c:setup-picker |
+| tui-binding-scanconsent-f-select | ScanConsent: f | crates/squad-tui/src/help/bindings.rs:495 | slice-c:setup-scan-free |
+| tui-binding-settings-q-escape | Settings: q | crates/squad-tui/src/help/bindings.rs:415 | slice-c:room-help |
+| tui-binding-transcript-q-quit | Transcript: q | crates/squad-tui/src/help/bindings.rs:439 | slice-c:transcript-quit |
+| tui-binding-wizardkey-alt-o-setup | WizardKey: Alt+o | crates/squad-tui/src/help/bindings.rs:86 | slice-c:open-key-page |
 | tui-cancel-mid-run | Cancel active work and complete retry | crates/squad-tui/src/now_what.rs:20 | pty:keyboard_contract_interrupt_retains_completed_sibling_output |
 | tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:108 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-chain-free | Enter-only free chain through saved PRD and reader | crates/squad-tui/src/plan_chain.rs:28 | kit:chaos-chain |
@@ -114,80 +114,80 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:network |
 | tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:rate |
 | tui-guided-expert | Ctrl+G persists expert/guided preference | crates/squad-tui/src/guided.rs:175 | navigation |
-| tui-help-account-credits | Help topic account-credits opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:171 | GAP |
-| tui-help-actions | Help topic actions opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:92 | GAP |
-| tui-help-admission-wait | Help topic admission-wait opens and returns to origin | crates/squad-tui/src/help/content/room.rs:227 | GAP |
+| tui-help-account-credits | Help topic account-credits opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:171 | slice-c:startup-credits |
+| tui-help-actions | Help topic actions opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:92 | slice-c:actions |
+| tui-help-admission-wait | Help topic admission-wait opens and returns to origin | crates/squad-tui/src/help/content/room.rs:227 | slice-c:admission-wait |
 | tui-help-bass-ackwards-prd | Help topic bass_ackwards_prd opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:540 | mode:bass_ackwards_prd |
 | tui-help-blow-it-up | Help topic blow_it_up opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:327 | mode:blow_it_up |
-| tui-help-case | Help topic case opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:107 | GAP |
-| tui-help-catalog-wait | Help topic catalog-wait opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:155 | GAP |
+| tui-help-case | Help topic case opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:107 | slice-c:report-tournament |
+| tui-help-catalog-wait | Help topic catalog-wait opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:155 | slice-c:catalog-wait |
 | tui-help-census | Help topic census opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:93 | mode:census |
-| tui-help-censusreport | Help topic censusreport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:124 | GAP |
-| tui-help-commands | Help topic commands opens and returns to origin | crates/squad-tui/src/help/content/room.rs:167 | GAP |
-| tui-help-composer | Help topic composer opens and returns to origin | crates/squad-tui/src/help/content/room.rs:4 | GAP |
-| tui-help-confirm | Help topic confirm opens and returns to origin | crates/squad-tui/src/help/content/room.rs:69 | GAP |
-| tui-help-contest-readiness | Help topic contest-readiness opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:190 | GAP |
+| tui-help-censusreport | Help topic censusreport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:124 | slice-c:report-census |
+| tui-help-commands | Help topic commands opens and returns to origin | crates/squad-tui/src/help/content/room.rs:167 | slice-c:help-controls |
+| tui-help-composer | Help topic composer opens and returns to origin | crates/squad-tui/src/help/content/room.rs:4 | slice-c:room-help |
+| tui-help-confirm | Help topic confirm opens and returns to origin | crates/squad-tui/src/help/content/room.rs:69 | slice-c:confirm-n |
+| tui-help-contest-readiness | Help topic contest-readiness opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:190 | slice-c:readiness |
 | tui-help-crosscheck | Help topic crosscheck opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:122 | mode:crosscheck |
-| tui-help-crosscheckreport | Help topic crosscheckreport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:144 | GAP |
+| tui-help-crosscheckreport | Help topic crosscheckreport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:144 | slice-c:report-crosscheck |
 | tui-help-debate | Help topic debate opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:4 | mode:debate |
 | tui-help-debug | Help topic debug opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:421 | mode:debug |
-| tui-help-debug-panel | Help topic debug-panel opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:18 | GAP |
+| tui-help-debug-panel | Help topic debug-panel opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:18 | slice-c:room-help |
 | tui-help-decide | Help topic decide opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:269 | mode:decide |
-| tui-help-detail | Help topic detail opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:42 | GAP |
-| tui-help-error | Help topic error opens and returns to origin | crates/squad-tui/src/help/content/errors.rs:4 | GAP |
-| tui-help-exportpath | Help topic exportpath opens and returns to origin | crates/squad-tui/src/help/content/room.rs:114 | GAP |
-| tui-help-followup-approval | Help topic followup-approval opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:142 | GAP |
+| tui-help-detail | Help topic detail opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:42 | slice-c:report-survey |
+| tui-help-error | Help topic error opens and returns to origin | crates/squad-tui/src/help/content/errors.rs:4 | slice-c:error |
+| tui-help-exportpath | Help topic exportpath opens and returns to origin | crates/squad-tui/src/help/content/room.rs:114 | slice-c:export |
+| tui-help-followup-approval | Help topic followup-approval opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:142 | slice-c:reader |
 | tui-help-forecast | Help topic forecast opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:240 | mode:forecast |
 | tui-help-forge | Help topic forge opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:211 | mode:forge |
-| tui-help-grid | Help topic grid opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:30 | GAP |
+| tui-help-grid | Help topic grid opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:30 | slice-c:report-crosscheck |
 | tui-help-grill | Help topic grill opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:33 | mode:grill |
-| tui-help-guided-break | Help topic guided-break opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:46 | GAP |
-| tui-help-guided-build | Help topic guided-build opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:27 | GAP |
-| tui-help-guided-material | Help topic guided-material opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:65 | GAP |
-| tui-help-guided-menus | Help topic guided-menus opens and returns to origin | crates/squad-tui/src/help/content/room.rs:200 | GAP |
-| tui-help-guided-offer | Help topic guided-offer opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:99 | GAP |
+| tui-help-guided-break | Help topic guided-break opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:46 | slice-c:guided |
+| tui-help-guided-build | Help topic guided-build opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:27 | slice-c:guided |
+| tui-help-guided-material | Help topic guided-material opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:65 | reference:help/mod.rs:865 mode_input_context routes every registered mode to its named topic; material is an unknown-mode fallback |
+| tui-help-guided-menus | Help topic guided-menus opens and returns to origin | crates/squad-tui/src/help/content/room.rs:200 | reference:help/mod.rs:802 surface_context replaces the general reference with the current guided screen topic |
+| tui-help-guided-offer | Help topic guided-offer opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:99 | slice-c:guided-offer |
 | tui-help-guided-participants | Help topic guided-participants opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:82 | mode:tournament |
 | tui-help-guided-start | Help topic guided-start opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:8 | mode:tournament |
-| tui-help-humanstep | Help topic humanstep opens and returns to origin | crates/squad-tui/src/help/content/room.rs:144 | GAP |
-| tui-help-key-check | Help topic key-check opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:139 | GAP |
-| tui-help-missingkey | Help topic missingkey opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:17 | GAP |
-| tui-help-model-scan | Help topic model-scan opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:124 | GAP |
+| tui-help-humanstep | Help topic humanstep opens and returns to origin | crates/squad-tui/src/help/content/room.rs:144 | slice-c:report-census |
+| tui-help-key-check | Help topic key-check opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:139 | slice-c:setup-key-check |
+| tui-help-missingkey | Help topic missingkey opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:17 | reference:help/mod.rs:34 reference-only topic; missing configuration enters WizardKey, no MissingKey origin exists |
+| tui-help-model-scan | Help topic model-scan opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:124 | slice-c:setup-scan-free |
 | tui-help-models | Help topic models opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:71 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
 | tui-help-negative-nancy | Help topic negative_nancy opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:356 | mode:negative_nancy |
 | tui-help-negotiate | Help topic negotiate opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:298 | mode:negotiate |
-| tui-help-palette | Help topic palette opens and returns to origin | crates/squad-tui/src/help/content/palette.rs:7 | GAP |
-| tui-help-participants | Help topic participants opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:4 | GAP |
-| tui-help-patch-running | Help topic patch_running opens and returns to origin | crates/squad-tui/src/help/content/room.rs:310 | GAP |
-| tui-help-pick | Help topic pick opens and returns to origin | crates/squad-tui/src/help/content/room.rs:132 | GAP |
+| tui-help-palette | Help topic palette opens and returns to origin | crates/squad-tui/src/help/content/palette.rs:7 | slice-c:room-help |
+| tui-help-participants | Help topic participants opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:4 | slice-c:room-help |
+| tui-help-patch-running | Help topic patch_running opens and returns to origin | crates/squad-tui/src/help/content/room.rs:310 | slice-c:patch-running |
+| tui-help-pick | Help topic pick opens and returns to origin | crates/squad-tui/src/help/content/room.rs:132 | slice-c:pick |
 | tui-help-ping | Help topic ping opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:91 | commands |
 | tui-help-probe | Help topic probe opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:181 | mode:probe |
-| tui-help-probereport | Help topic probereport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:184 | GAP |
-| tui-help-quit-confirm | Help topic quit-confirm opens and returns to origin | crates/squad-tui/src/help/content/room.rs:83 | GAP |
+| tui-help-probereport | Help topic probereport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:184 | slice-c:report-probe |
+| tui-help-quit-confirm | Help topic quit-confirm opens and returns to origin | crates/squad-tui/src/help/content/room.rs:83 | slice-c:room-help |
 | tui-help-rank | Help topic rank opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:481 | mode:rank |
 | tui-help-read-result | Help topic read-result opens and returns to origin | crates/squad-tui/src/help/content/room.rs:243 | mode:tournament |
 | tui-help-readback | Help topic readback opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:391 | mode:readback |
-| tui-help-reports | Help topic reports opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:78 | GAP |
+| tui-help-reports | Help topic reports opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:78 | slice-c:report-tournament |
 | tui-help-result-menu | Help topic result-menu opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:118 | mode:tournament |
-| tui-help-retry | Help topic retry opens and returns to origin | crates/squad-tui/src/help/content/errors.rs:26 | GAP |
-| tui-help-roomlocked | Help topic roomlocked opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:43 | GAP |
+| tui-help-retry | Help topic retry opens and returns to origin | crates/squad-tui/src/help/content/errors.rs:26 | reference:app.rs:220 failed replies open Error context; Retry is an explicit reference page, no independent retry screen |
+| tui-help-roomlocked | Help topic roomlocked opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:43 | reference:help/mod.rs:34 reference-only topic; room locking fails before the room help handler |
 | tui-help-scan-approval | Help topic scan-approval opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:107 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
-| tui-help-search | Help topic search opens and returns to origin | crates/squad-tui/src/help/content/room.rs:37 | GAP |
-| tui-help-sessions | Help topic sessions opens and returns to origin | crates/squad-tui/src/help/content/room.rs:189 | GAP |
-| tui-help-settings | Help topic settings opens and returns to origin | crates/squad-tui/src/help/content/room.rs:178 | GAP |
+| tui-help-search | Help topic search opens and returns to origin | crates/squad-tui/src/help/content/room.rs:37 | slice-c:room-help |
+| tui-help-sessions | Help topic sessions opens and returns to origin | crates/squad-tui/src/help/content/room.rs:189 | slice-c:room-help |
+| tui-help-settings | Help topic settings opens and returns to origin | crates/squad-tui/src/help/content/room.rs:178 | slice-c:room-help |
 | tui-help-setup-key | Help topic setup-key opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:56 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
-| tui-help-startup | Help topic startup opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:4 | GAP |
-| tui-help-status-details | Help topic status-details opens and returns to origin | crates/squad-tui/src/help/content/room.rs:290 | GAP |
+| tui-help-startup | Help topic startup opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:4 | slice-c:startup-credits |
+| tui-help-status-details | Help topic status-details opens and returns to origin | crates/squad-tui/src/help/content/room.rs:290 | slice-c:room-help |
 | tui-help-survey | Help topic survey opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:152 | mode:survey |
-| tui-help-surveyreport | Help topic surveyreport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:164 | GAP |
-| tui-help-theme-picker | Help topic theme-picker opens and returns to origin | crates/squad-tui/src/help/content/room.rs:270 | GAP |
-| tui-help-toosmall | Help topic toosmall opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:30 | GAP |
+| tui-help-surveyreport | Help topic surveyreport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:164 | slice-c:report-survey |
+| tui-help-theme-picker | Help topic theme-picker opens and returns to origin | crates/squad-tui/src/help/content/room.rs:270 | slice-c:room-help |
+| tui-help-toosmall | Help topic toosmall opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:30 | slice-c:small |
 | tui-help-tournament | Help topic tournament opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:63 | mode:tournament |
 | tui-help-trace | Help topic trace opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:451 | mode:trace |
-| tui-help-traceclaim | Help topic traceclaim opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:54 | GAP |
+| tui-help-traceclaim | Help topic traceclaim opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:54 | slice-c:report-trace |
 | tui-help-transcript | Help topic transcript opens and returns to origin | crates/squad-tui/src/help/content/room.rs:20 | editor |
 | tui-help-tune | Help topic tune opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:510 | mode:tune |
-| tui-help-typeahead | Help topic typeahead opens and returns to origin | crates/squad-tui/src/help/content/room.rs:53 | GAP |
-| tui-help-verdict | Help topic verdict opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:66 | GAP |
+| tui-help-typeahead | Help topic typeahead opens and returns to origin | crates/squad-tui/src/help/content/room.rs:53 | slice-c:room-help |
+| tui-help-verdict | Help topic verdict opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:66 | slice-c:report-tournament |
 | tui-hint-actions-copy | Actions: canonical Copy binding | crates/squad-tui/src/help/content/panels.rs:91 | GAP |
 | tui-hint-actions-enter | Actions: canonical Enter binding | crates/squad-tui/src/help/content/panels.rs:91 | GAP |
 | tui-hint-actions-select | Actions: canonical Select binding | crates/squad-tui/src/help/content/panels.rs:91 | GAP |
