@@ -1,0 +1,30 @@
+Resumed: Step finished; choose the next step.
+Negative Nancy revised and tested the plan
+18 failure reasons remain. Review the findings before using the revised plan.
+Saved to design-a-public-stat-1-nancy.md
+Now what?
+Tournament → Blow it up → Patch → [Negative Nancy] → PRD
+
+> [w] ▤  Write the PRD (build spec) · quote at start
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Turn everything so far into a build spec and save it
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

@@ -1,0 +1,30 @@
+┏ Choose models · 5 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                   ┃
+┃ > [x] super          FREE ✓ proven           reads images and video                              ┃
+┃   [x] ultra          FREE ✓ proven           large open model                                    ┃
+┃   [x] nano           FREE ✓ proven           small open model                                    ┃
+┃   [ ] flint          FREE ✓ proven           built for coding                                    ┃
+┃   [ ] ernie          FREE ✓ ready            general chat and reasoning                          ┃
+┃   [ ] lightning      FREE ✓ ready            open model for chat                                 ┃
+┃   [ ] gemma          FREE ✓ ready            Google open model for chat                          ┃
+┃   [ ] particle       FREE ✓ ready            general chat; lightly tested                        ┃
+┃   [ ] gemma_26b      FREE ✓ ready            open model for chat                                 ┃
+┃ PAID  need credits on your OpenRouter account                                                    ┃
+┃   [ ] claude         PAID ○ needs credits    about $0.002 per reply                              ┃
+┃   [ ] fable          PAID ○ needs credits    about $0.002 per reply                              ┃
+┃   [ ] openai         PAID ○ needs credits    about $0.002 per reply                              ┃
+┃   [ ] gemini         PAID ✓ proven           about $0.002 per reply                              ┃
+┃   [ ] grok           PAID ○ needs credits    about $0.002 per reply                              ┃
+┃   [ ] muse           PAID ○ needs credits    about $0.002 per reply                              ┃
+┃   [ ] perplexity     PAID ○ needs credits    about $0.027 per reply                              ┃
+┃                                                                                                  ┃
+┃                                                                                                  ┃
+┃ super  OpenRouter ID: nvidia/nemotron-3.5-super-vl:free                                          ┃
+┃ Strict ballot JSON and labels passed                                                             ┃
+┃ 3 ticked. You can tick up to 12.                                                                 ┃
+┃ flint will judge debates; it is not in the room (FREE)                                           ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                              ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                          ┃
+┃                                                                                                  ┃
+┃ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -1,0 +1,30 @@
+ SQUAD / Design a public status page for
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.03 · remaining $199.96
+member0 · 0           me · complete
+thinking                Design a public status page for a model-routing API
+member1 · 1
+thinking              ▾ TOURNAMENT · ANSWERING
+member2 · 2           Design a public status page for a model-routing API
+thinking              Judge fixture/judge · round 1 · survivors member0, member1, member2, member3
+member3 · 3           @member0
+thinking              @member1
+                      @member2
+                      @member3
+                      ▾ ROUND 1 · 4 REMAIN
+                      @member0 · waiting
+
+                      @member1 · waiting
+
+                      @member2 · waiting
+
+                      @member3 · waiting
+
+
+
+
+
+
+member1: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

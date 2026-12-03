@@ -1,0 +1,106 @@
+{
+  "captured_at_utc": "2026-12-03T04:58:21.327597+00:00",
+  "source_commit": "b5bd0975061c5f2a4b7ad9dac65b2b2495bde2de",
+  "binary_source_commit": "a244882b5bf76b6081498ec01dadb8c0344ba270",
+  "resume_after_preparer_exit_and_target_cleanup": "passed",
+  "cargo_target_removed": true,
+  "integration_base": "baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43",
+  "provider": "mock_openrouter on loopback; synthetic responses, failures and prices; live paths not run",
+  "backend": "review-kit v2 harness, review-state telemetry, tmux PTY text; no native screenshot claim",
+  "prepared_root": "/home/shoemoney/squad-demo/v0.9.0-recording-20261202-portable",
+  "binary": "/home/shoemoney/squad-demo/v0.9.0-bin-20261202-final/squad",
+  "driver_sha256": "6a68b1cdb057d1e885c0bbde473cc51b192ad7e2c01b6be295f7e79ce5f212e1",
+  "preflight_sha256": "dc5b6f153af322930c830817ff498779864a4ddc41feb09e413aaa94990cacd9",
+  "runs": [
+    {
+      "run": "chain-100x30",
+      "frames": 61,
+      "theme": "dark",
+      "geometry": "100x30",
+      "source": "b5bd0975061c5f2a4b7ad9dac65b2b2495bde2de",
+      "binary_sha256": "e0af01b15ef8cb9d7d6dbc1fb507b02f00ec69f65d7733bc516fcf46b8dea8a7",
+      "kind": "offline fixture; synthetic replies and prices",
+      "replacement_notices": 6
+    },
+    {
+      "run": "chain-120x36",
+      "frames": 62,
+      "theme": "dark",
+      "geometry": "120x36",
+      "source": "b5bd0975061c5f2a4b7ad9dac65b2b2495bde2de",
+      "binary_sha256": "e0af01b15ef8cb9d7d6dbc1fb507b02f00ec69f65d7733bc516fcf46b8dea8a7",
+      "kind": "offline fixture; synthetic replies and prices",
+      "replacement_notices": 6
+    },
+    {
+      "run": "setup-100x30",
+      "frames": 8,
+      "theme": "dark",
+      "geometry": "100x30"
+    },
+    {
+      "run": "setup-120x36",
+      "frames": 8,
+      "theme": "dark",
+      "geometry": "120x36"
+    }
+  ],
+  "total_text_frames": 139,
+  "full_gate": {
+    "exit_code": 101,
+    "failed_targets": {
+      "squad-core": [
+        "decide_workflows",
+        "no_panics",
+        "provider_rejections",
+        "readback_workflows",
+        "survey_saved_result",
+        "tournament_deadlines",
+        "tournament_workflows",
+        "ux_r4_artifacts"
+      ],
+      "squad-tui": [
+        "decide_view",
+        "now_what_workflows",
+        "peer_display",
+        "polish_d",
+        "ux_r4_outcomes"
+      ]
+    },
+    "passed_groups": 398,
+    "failed_groups": 13,
+    "scope": "Complete aggregate before integration refresh; no second full aggregate after merge"
+  },
+  "post_merge_recheck": {
+    "exit_code": 0,
+    "targets": {
+      "squad-core": [
+        "decide_workflows",
+        "no_panics",
+        "provider_rejections",
+        "readback_workflows",
+        "survey_saved_result",
+        "tournament_deadlines",
+        "tournament_workflows",
+        "ux_r4_artifacts"
+      ],
+      "squad-tui": [
+        "decide_view",
+        "now_what_workflows",
+        "peer_display",
+        "polish_d",
+        "ux_r4_outcomes"
+      ]
+    },
+    "format_and_clippy": "passed"
+  },
+  "additional_regressions": [
+    "Forge summary retains every requested final entry: passed",
+    "Patch replacement and known saved session ID: passed"
+  ],
+  "script_tests": {
+    "passed": 8,
+    "transport": "live probes mocked; real provider execution unverified"
+  },
+  "command": "UV_OFFLINE=1 scripts/demo/prepare-session.sh --capture --output /home/shoemoney/squad-demo/v0.9.0-recording-20261202-portable --binary /home/shoemoney/squad-demo/v0.9.0-bin-20261202-final/squad"
+}
