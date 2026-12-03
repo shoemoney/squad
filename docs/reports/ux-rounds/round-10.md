@@ -77,3 +77,4 @@ Durable storage for the entire run would have prevented this evidence loss. A ph
 The review is being resumed in priority order. Earlier provisional scores remain unverified until the final replacement report.
 - [Group 1 checkpoint](round-10-evidence/group1/index.md): 18 journeys recorded durably.
 - [Group 2 checkpoint](round-10-evidence/group2/index.md): 36 journeys recorded durably.
+- [Group 3 checkpoint](round-10-evidence/group3/index.md): 42 journeys recorded durably.
