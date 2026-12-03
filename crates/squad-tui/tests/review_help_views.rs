@@ -84,3 +84,19 @@ fn every_topic_has_content_under_each_displayed_section() {
         }
     }
 }
+
+#[test]
+fn overlays_above_panels_keep_their_own_help_priority() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+    app.debug_open = true;
+    app.palette = Some(squad_tui::palette::Palette::from_app(&app));
+    assert_eq!(
+        HelpState::from_app(&app, app.help_context()).display_context(),
+        HelpContext::Palette
+    );
+    app.quit_confirmation = true;
+    assert_eq!(
+        HelpState::from_app(&app, app.help_context()).display_context(),
+        HelpContext::QuitConfirm
+    );
+}

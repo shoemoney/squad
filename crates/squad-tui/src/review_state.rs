@@ -56,7 +56,7 @@ pub fn snapshot(app: &App) -> Value {
             Some(Screen::Offer) => ("wizard.expert_offer", None),
             None if app.now_what.reading => ("reader.ready", None),
             None if app.now_what.confirmation.is_some() => ("decision.admission", None),
-            None if !app.session.snapshot.preflights.is_empty() => ("cost.confirmation", None),
+            None if app.cost_review().is_some() => ("cost.confirmation", None),
             None if app.now_what.menu.is_some() => ("decision.ready", None),
             None if app.session.active_contest() => ("contest.running", None),
             None if app.session.last_error.is_some() => ("failure.ready", None),

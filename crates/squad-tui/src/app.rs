@@ -224,6 +224,30 @@ impl App {
                 .as_ref()
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
+    /// Only plans still requiring a user decision appear as a cost review.
+    pub fn cost_review(&self) -> Option<&PendingPreflight> {
+        self.session.snapshot.preflights.iter().find(|pending| {
+            let (id, reserve) = match pending {
+                PendingPreflight::Contest(plan) => (plan.plan_id, plan.estimate.reserved_usd),
+                PendingPreflight::Debate(plan) => (plan.plan_id, plan.estimate.reserved_usd),
+            };
+            if self.now_what.confirming_plan == Some(id) { return false; }
+            let authorized = self.now_what.authorized_cost.is_some_and(|(request_id, bound)| {
+                reserve <= bound
+                    && matches!(&self.now_what.pending_request, Some(Request::FollowupStart { request_id: active, .. }) if *active == request_id)
+                    && self.session.snapshot.events.iter().any(|event| {
+                        event.base.correlation_id == request_id
+                            && matches!(&event.content,
+                                EnvelopePayload::BlowItUpPreflight(plan)
+                                | EnvelopePayload::NegativeNancyPreflight(plan)
+                                | EnvelopePayload::ForgePreflight(plan)
+                                | EnvelopePayload::BassAckwardsPrdPreflight(plan)
+                                | EnvelopePayload::ContestPreflight(plan) if plan.plan_id == id)
+                    })
+            });
+            !authorized
+        })
+    }
     pub fn help_context(&self) -> crate::help::HelpContext {
         if self.viewport_size.width < crate::layout::MIN_WIDTH
             || self.viewport_size.height < crate::layout::MIN_HEIGHT
@@ -265,7 +289,7 @@ impl App {
         if self.completion_open {
             return H::Typeahead;
         }
-        if !self.session.snapshot.preflights.is_empty() || self.stop_confirmation.is_some() {
+        if self.cost_review().is_some() || self.stop_confirmation.is_some() {
             return H::Confirm;
         }
         if self.action_menu {
@@ -702,6 +726,8 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                self.now_what.confirming_plan = None;
+                self.now_what.authorized_cost = None;
                 if matches!(&self.now_what.pending_request,
                     Some(Request::FollowupStart { source, .. }) if source.mode == FollowupMode::Prd)
                 {
@@ -772,11 +798,23 @@ impl App {
                 if let Some((authorized_id, bound)) = self.now_what.authorized_cost.take()
                     && authorized_id == request_id
                 {
-                    let reserve = match &preflight {
-                        PendingPreflight::Contest(plan) => plan.estimate.reserved_usd,
-                        PendingPreflight::Debate(plan) => plan.estimate.reserved_usd,
+                    let (reserve, plan_id) = match &preflight {
+                        PendingPreflight::Contest(plan) => {
+                            (plan.estimate.reserved_usd, plan.plan_id)
+                        }
+                        PendingPreflight::Debate(plan) => {
+                            (plan.estimate.reserved_usd, plan.plan_id)
+                        }
                     };
                     if reserve <= bound {
+                        self.now_what.confirming_plan = Some(plan_id);
+                        self.session
+                            .snapshot
+                            .preflights
+                            .retain(|pending| match pending {
+                                PendingPreflight::Contest(plan) => plan.plan_id != plan_id,
+                                PendingPreflight::Debate(plan) => plan.plan_id != plan_id,
+                            });
                         self.queue(actions::preflight(&preflight, true));
                         return;
                     }
@@ -808,10 +846,12 @@ impl App {
                 return;
             }
             RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
-                self.now_what.quote_pending = false;
-                self.now_what.quoted_cost = Some(estimate.clone());
+                let quote_expected = std::mem::take(&mut self.now_what.quote_pending)
+                    && self.now_what.confirmation.is_some();
+                self.now_what.quoted_cost = quote_expected.then(|| estimate.clone());
                 let over_limit = estimate.estimated_usd > self.confirmation_limit_usd;
-                if let Some(menu) = self.now_what.menu.as_mut()
+                if quote_expected
+                    && let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
                         .title
                         .iter_mut()

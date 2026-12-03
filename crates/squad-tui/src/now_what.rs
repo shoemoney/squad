@@ -114,6 +114,7 @@ pub struct NowWhat {
     pub quote_pending: bool,
     pub quoted_cost: Option<DebateEstimate>,
     pub authorized_cost: Option<(EventId, f64)>,
+    pub confirming_plan: Option<PlanId>,
     pub saving: bool,
     pub reading: bool,
     pub read_scroll: usize,
@@ -1870,6 +1871,7 @@ impl App {
         }
 
         if matches!(action, Action::Back | Action::Leave) {
+            self.now_what.quoted_cost = None;
             self.now_what.quote_pending = false;
             if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
                 self.pending = None;

@@ -3257,7 +3257,9 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
                 );
             }
             app.handle(
-                key(if approve {
+                key(if approve && !over {
+                    KeyCode::Enter
+                } else if approve {
                     KeyCode::Char('y')
                 } else if over {
                     KeyCode::Enter
@@ -3271,32 +3273,85 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
                 assert_eq!(app.now_what.result.as_ref().unwrap().id, retained);
                 assert!(app.now_what.menu.is_some());
                 assert!(!app.input.text().contains("Saved follow-up:"));
-                continue;
-            }
-            let Some(Request::FollowupStart { request_id, .. }) = app.pending.take() else {
-                panic!("approved follow-up must start")
-            };
-            let plan_id = PlanId::new();
-            app.acknowledge(RequestResult::PendingConfirmation {
-                request_id,
-                cursor: Cursor::new(1).unwrap(),
-                preflight: PendingPreflight::Contest(ContestPreflight {
-                    contest_id: ContestId::new(),
-                    kind: ContestKind::BlowItUp,
-                    plan_id,
-                    expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+                app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
                     estimate: DebateEstimate {
                         estimated_usd: 0.5,
                         reserved_usd: 1.25,
                         remaining_usd: 6.0,
                         model_calls: 9,
                     },
-                    participants: vec![],
-                    confirmation_required: true,
-                    warning: None,
-                    settings: serde_json::json!({}),
-                }),
+                }));
+                assert!(
+                    app.now_what.quoted_cost.is_none(),
+                    "a late quote cannot authorize a later action"
+                );
+                continue;
+            }
+            let Some(Request::FollowupStart { request_id, .. }) = app.pending.take() else {
+                panic!("approved follow-up must start")
+            };
+            let plan_id = PlanId::new();
+            let plan = ContestPreflight {
+                contest_id: ContestId::new(),
+                kind: ContestKind::BlowItUp,
+                plan_id,
+                expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+                estimate: DebateEstimate {
+                    estimated_usd: 0.5,
+                    reserved_usd: 1.25,
+                    remaining_usd: 6.0,
+                    model_calls: 9,
+                },
+                participants: vec![],
+                confirmation_required: true,
+                warning: None,
+                settings: serde_json::json!({}),
+            };
+            let event =
+                saved_followups::committed(EnvelopePayload::BlowItUpPreflight(plan.clone()));
+            app.session.snapshot.events.push(event);
+            app.session
+                .snapshot
+                .preflights
+                .push(PendingPreflight::Contest(plan.clone()));
+            assert!(
+                app.cost_review().is_some(),
+                "unrelated reviews must remain visible"
+            );
+            app.session
+                .snapshot
+                .events
+                .last_mut()
+                .unwrap()
+                .base
+                .correlation_id = request_id;
+            assert!(
+                app.cost_review().is_none(),
+                "the authorized feed event must not flash another review"
+            );
+            app.acknowledge(RequestResult::PendingConfirmation {
+                request_id,
+                cursor: Cursor::new(1).unwrap(),
+                preflight: PendingPreflight::Contest(plan.clone()),
             });
+            app.session
+                .snapshot
+                .preflights
+                .push(PendingPreflight::Contest(plan.clone()));
+            assert!(
+                app.cost_review().is_none(),
+                "a late feed event cannot reopen the authorized review"
+            );
+            let mut unrelated = plan.clone();
+            unrelated.plan_id = PlanId::new();
+            app.session
+                .snapshot
+                .preflights
+                .push(PendingPreflight::Contest(unrelated));
+            assert!(
+                app.cost_review().is_some(),
+                "a different plan still requires its own decision"
+            );
             assert!(
                 matches!(app.pending, Some(Request::ContestConfirm { plan_id: id, .. }) if id == plan_id)
             );

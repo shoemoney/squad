@@ -84,7 +84,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let work = app.contest_running() || app.reply_running();
         let action = if app.awaiting_ack && app.preflight_cancel_pending {
             "Quit after cancel"
-        } else if !app.session.snapshot.preflights.is_empty() && !app.awaiting_ack {
+        } else if app.cost_review().is_some() && !app.awaiting_ack {
             "Cancel preview"
         } else if work || (app.awaiting_ack && !app.now_what.quote_pending) {
             "Cancel work"
@@ -995,7 +995,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
     let mut dialog: Option<Rect> = None;
-    if let Some(plan) = app.session.snapshot.preflights.first() {
+    if let Some(plan) = app.cost_review() {
         let view = PreflightView {
             plan: plan.clone(),
             pending: app.awaiting_ack,
