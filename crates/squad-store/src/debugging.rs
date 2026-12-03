@@ -51,13 +51,20 @@ pub fn setup(db: &Connection, id: ContestId) -> Result<DebuggingSetup> {
     crate::error::decode_state(&s, DebuggingSetup::validate)
 }
 pub fn run(db: &Connection, id: ContestId) -> Result<Run> {
-    let s: String = db.query_row(
-        "SELECT data_json FROM debugging_runs WHERE contest_id=?",
+    let (data, saved_setup): (String, String) = db.query_row(
+        "SELECT data_json,setup_json FROM debugging_runs WHERE contest_id=?",
         [id.to_string()],
-        |r| r.get(0),
+        |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
-    let run: Run = serde_json::from_str(&s)?;
-    let limit = u32::from(setup(db, id)?.rounds);
+    let run: Run = serde_json::from_str(&data)?;
+    // Historical/empty snapshots may retain an incomplete roster. This reader
+    // only uses the round limit; live execution separately calls setup(), which
+    // validates the full admission contract before allocating work.
+    let setup: DebuggingSetup =
+        crate::error::decode_state(&saved_setup, |setup: &DebuggingSetup| {
+            validation::ensure((1..=6).contains(&setup.rounds), "invalid debug round limit")
+        })?;
+    let limit = u32::from(setup.rounds);
     if run
         .differential
         .iter()

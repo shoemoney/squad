@@ -412,6 +412,31 @@ fn corrupt_debugging_consistency_counts_fail_at_load() {
             );
         }
     }
+    // Round-domain validation remains mandatory even for historical snapshots.
+    for bad in [
+        serde_json::json!(0),
+        serde_json::json!(7),
+        serde_json::json!(255),
+        serde_json::json!(256),
+        serde_json::json!(u64::MAX),
+        serde_json::json!("2"),
+        serde_json::Value::Null,
+    ] {
+        let mut saved = serde_json::to_value(&setup).unwrap();
+        saved["rounds"] = bad;
+        db.execute(
+            "UPDATE debugging_runs SET setup_json=? WHERE contest_id=?",
+            rusqlite::params![saved.to_string(), id.to_string()],
+        )
+        .unwrap();
+        let error = squad_store::debugging::run(&db, id).unwrap_err();
+        assert!(matches!(
+            error,
+            squad_store::StoreError::Domain(ErrorCode::INVALID_REFERENCE, _)
+                | squad_store::StoreError::Json(_)
+        ));
+        assert!(!error.to_string().is_empty());
+    }
 }
 
 #[test]
