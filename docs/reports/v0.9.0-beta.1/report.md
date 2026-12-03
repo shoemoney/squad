@@ -462,3 +462,7 @@ Checkpoint CI [46987264054](https://github.com/shoemoney/squad/actions/runs/4698
 ## Saved counts and Unicode session prefix integration
 
 Sourceaaf50c89 merged7cfc93c4. All192 parent focused cases pass, including30 tournament workflows, pricing/guard units, malformed stored rows, protocol units, Negotiate release tallies and seven CLI error paths. Formatting and strict workspace all-target review-state Clippy pass. Eight test-runner threads and unchanged deadlines were used without a timeout multiplier. The separately confirmed MCP cancellation failure still awaits its production repair and fresh full gate.
+
+## Timestamp and diagnostic bounds integration
+
+Source05747cf5 (code8b9886e7) merged0d1f0da4. Both CLI amount-diagnostic tests and the catalog timestamp boundary regression pass, with strict workspace all-target review-state Clippy and formatting. Valid display rounding remains; unrepresentable saved dates and amounts fail explicitly. The broader audit now reports1465 pending source classifications and remains explicitly incomplete. The MCP cancellation repair and final updated gate/CI are still outstanding.
