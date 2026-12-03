@@ -2922,8 +2922,8 @@ fn champion_preview_cannot_forge_participation_failures() {
 
 fn run13_patch_author_sequence(with_usage: bool) {
     let mut shell = app();
-    shell.session.snapshot.context.roster.truncate(2);
-    shell.session.snapshot.models = (0..2)
+    shell.session.snapshot.context.roster.truncate(3);
+    shell.session.snapshot.models = (0..3)
         .map(|i| Model {
             nick: Actor::Member(format!("member{i}").parse().unwrap()),
             requested_slug: Text::new(format!("fixture/member{i}")).unwrap(),
@@ -2983,7 +2983,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
         let work_id = WorkId::new();
         let target = Target::Member(format!("member{author}").parse().unwrap());
         let context = ContextId(format!("followup:{request}:member{author}"));
-        let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":"MODE_INVALID_OUTPUT","text":"The patch was cut off after its shorter repair.","retryable":false,"workId":work_id,"recovery":{"options":[{"key":"m","label":"Choose different models","selected":true,"action":"models"}],"details":{"patchFailedModel":format!("fixture/member{author}")}}})).unwrap();
+        let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":"MODE_INVALID_OUTPUT","text":"The patch was cut off after its shorter repair.","retryable":false,"workId":work_id,"recovery":{"options":[{"key":"m","label":"Choose different models","selected":true,"action":"models"}],"details":{"patchFailedModel":format!("fixture/member{author}"),"patchRoomBindings":{"member0":"fixture/member0","member1":"fixture/member1","member2":"fixture/member2"}}}})).unwrap();
         shell
             .session
             .snapshot
@@ -3059,6 +3059,11 @@ fn run13_patch_author_sequence(with_usage: bool) {
         menu.options[menu.selected].action,
         Action::Models,
         "a retained retry must not repeat either failed physical author"
+    );
+    let reason = menu.options[menu.selected].description.to_lowercase();
+    assert!(
+        reason.contains("failed") && reason.contains("saved"),
+        "the selected model-change row must explain author exhaustion and retained evidence: {reason}"
     );
     assert!(
         menu.options

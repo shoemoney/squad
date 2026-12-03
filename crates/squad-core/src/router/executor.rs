@@ -81,8 +81,62 @@ pub(crate) fn terminal(
     group: &mut CommitGroup,
     id: EventId,
     work: &Work,
-    failure: ErrorPayload,
+    mut failure: ErrorPayload,
 ) -> Result<()> {
+    let meta: String = tx.query_row(
+        "SELECT scheduling_meta FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |row| row.get(0),
+    )?;
+    let meta: serde_json::Value = serde_json::from_str(&meta)?;
+    if meta
+        .get("patchValidation")
+        .is_some_and(|value| !value.is_null())
+    {
+        let model = meta["binding"]["model"]
+            .as_str()
+            .ok_or(StoreError::Unavailable)?;
+        let room = super::followups::patch_room_bindings(tx)?;
+        let recovery = failure.recovery.get_or_insert_with(|| RecoveryDecision {
+            options: vec![
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "m".into(),
+                    label: "Choose different models".into(),
+                    selected: true,
+                    action: RecoveryAction::Models,
+                    draft: None,
+                },
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "e".into(),
+                    label: "Edit a fresh brief; keep the saved result".into(),
+                    selected: false,
+                    action: RecoveryAction::Edit,
+                    draft: None,
+                },
+                RecoveryOption {
+                    entry_tokens: None,
+                    key: "q".into(),
+                    label: "Back to the saved result".into(),
+                    selected: false,
+                    action: RecoveryAction::Cancel,
+                    draft: None,
+                },
+            ],
+            details: serde_json::json!({}),
+        });
+        if !recovery.details.is_object() {
+            let previous = std::mem::replace(&mut recovery.details, serde_json::json!({}));
+            if !previous.is_null() {
+                recovery.details["previousDetails"] = previous;
+            }
+        }
+        recovery.details["patchFailedModel"] = model.into();
+        if !room.is_empty() {
+            recovery.details["patchRoomBindings"] = serde_json::to_value(room)?;
+        }
+    }
     let seq = group.push(
         tx,
         envelope(

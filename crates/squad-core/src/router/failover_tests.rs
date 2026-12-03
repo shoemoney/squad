@@ -326,11 +326,11 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         }));
         let plan_id = plan.base.id;
         group.push(&tx, plan).expect("valid canonical plan envelope");
-        for (nick, order, model) in [("eve",0,"fixture/free"),("alice",1,"fixture/alice"),("bob",2,"fixture/bob")] {
+        for (nick, order, model) in [("eve",0,"fixture/free"),("alice",1,"fixture/alice"),("bob",2,"fixture/bob"),("carol",3,"fixture/carol")] {
             review_candidate(&tx,nick,order,model)?;
         }
         tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}' WHERE slug!='fixture/free'",[])?;
-        let roster: Vec<MemberNick> = ["alice","bob","eve"].into_iter().map(|n|n.parse().unwrap()).collect();
+        let roster: Vec<MemberNick> = ["alice","bob","eve","carol"].into_iter().map(|n|n.parse().unwrap()).collect();
         let bindings: std::collections::BTreeMap<String,ExecutorBinding> = roster.iter().map(|nick|(nick.to_string(),ExecutorBinding {
             model: Text::new(format!("fixture/{}",if nick.as_str()=="eve" {"free"}else{nick.as_str()})).unwrap(), effort:ReasoningEffort::Low,
         })).collect();
@@ -346,12 +346,17 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         assert!(original_history.iter().any(|entry|entry.content.contains("F1") && entry.content.contains("Bound queue admission")));
         let grant = ExecutionGrant { work:work.clone(),binding,owner:ExecutorKey::Member(roster[0].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None };
         squad_store::accounting::start_priced(&tx,&grant,chrono::Utc::now(),"2026-12-03",Some(4096),1_000_000)?;
+        let settle_zero = |grant:&ExecutionGrant| squad_store::accounting::reconcile(&tx,&UsageRecord {
+            provider_metadata:Default::default(),work_id:grant.work.work_id,attempt:grant.work.attempt,target:grant.work.target.clone(),context_id:grant.work.context_id.clone(),provider_request_id:None,model:grant.binding.model.clone(),started_at:chrono::Utc::now(),ended_at:Some(chrono::Utc::now()),outcome:UsageOutcome::Failed,usage:Some(Usage {input_tokens:0,output_tokens:0,cost_usd:Some(0.)}),estimated_cost_usd:Some(0.),debate_id:grant.work.debate_id,case_id:grant.work.case_id,contest_id:grant.work.contest_id,response_model:None,day:"2026-12-03".into(),
+        });
+        settle_zero(&grant)?;
         let mut failure = super::super::error(ErrorCode::MODE_INVALID_OUTPUT,"fixture unusable first Patch");
         failure.work_id=Some(work.work_id);
         assert!(try_next(&tx,&mut group,id,&work,&failure)?,"small frozen paid prompt must fit the retained attempt ceiling");
         let durable_failure:String=tx.query_row("SELECT error_json FROM work WHERE work_id=?",[work.work_id.to_string()],|row|row.get(0))?;
         let durable_failure:serde_json::Value=serde_json::from_str(&durable_failure)?;
         assert_eq!(durable_failure["recovery"]["details"]["patchFailedModel"],"fixture/alice","the failed binding must survive even if no UsageRecord is emitted");
+        assert_eq!(durable_failure["recovery"]["details"]["patchRoomBindings"]["alice"],"fixture/alice");
         let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
         let (replacement,binding) = squad_store::work::template(&tx,next.parse().unwrap())?.unwrap();
         assert_eq!(binding.model.as_str(),"fixture/bob","free candidate cannot replace a paid Patch automatically");
@@ -367,10 +372,21 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         let replacement_grant = ExecutionGrant {work:replacement.clone(),binding:binding.clone(),owner:ExecutorKey::Member(roster[1].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
         // Dispatch's unknown-size first check must use the same retained bound.
         squad_store::accounting::start_priced(&tx,&replacement_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
+        settle_zero(&replacement_grant)?;
         failure.work_id=Some(replacement.work_id);
-        assert!(!try_next(&tx,&mut group,id,&replacement,&failure)?,"every eligible binding was already tried");
+        assert!(!try_next(&tx,&mut group,id,&replacement,&failure)?,"only one automatic Patch alternate may be admitted");
+        super::super::executor::terminal(&tx,&mut group,id,&replacement,failure)?;
+        let retry=super::super::followups::resolve(&tx,EventId::new(),source.clone(),&roster,&bindings).err().expect("the same room cannot default another identical Patch after both authors fail");
+        let StoreError::Refusal(refusal)=retry else {panic!("expected explicit model-change recovery: {retry}")};
+        assert!(refusal.recovery.unwrap().options.iter().any(|option|option.selected && option.action==RecoveryAction::Models));
+        let mut repaired=bindings.clone();
+        repaired.get_mut("alice").unwrap().model=Text::new("fixture/repaired_alice").unwrap();
+        tx.execute("UPDATE models SET resolved_slug='fixture/repaired_alice' WHERE nick='alice'",[])?;
+        let next=super::super::followups::resolve(&tx,EventId::new(),source.clone(),&roster,&repaired)?;
+        let retained:SavedFollowup=serde_json::from_str(next.input.text.as_str().strip_prefix(SAVED_FOLLOWUP_PREFIX).unwrap())?;
+        assert_eq!(retained.plan,source.plan);assert_eq!(retained.findings,source.findings);
         let failed=super::super::followups::failed_patch_models(&tx,&source)?;
-        assert!(failed.contains("fixture/alice"));
+        assert!(failed.contains("fixture/alice") && failed.contains("fixture/bob"));
         Ok(())
     }).unwrap();
 }

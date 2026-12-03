@@ -120,6 +120,72 @@ pub(super) fn failed_patch_models(
     Ok(failed)
 }
 
+/// One canonical room fingerprint for failure persistence and retry admission.
+pub(super) fn patch_room_bindings(db: &Connection) -> Result<BTreeMap<String, String>> {
+    let mut query = db.prepare("SELECT nick,resolved_slug FROM models WHERE role='member'")?;
+    Ok(query
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
+/// One automatic Patch alternate exhausts this request. A changed room can
+/// admit a fresh binding, while all failed physical models stay excluded.
+pub(super) fn patch_requires_model_change(db: &Connection, source: &SavedFollowup) -> Result<bool> {
+    let current = patch_room_bindings(db)?;
+    let fingerprint = serde_json::to_value(&current)?;
+    let mut query=db.prepare("SELECT e.payload,w.trigger_event_id,json_extract(w.scheduling_meta,'$.binding.model'),w.error_json FROM work w JOIN events e ON e.id=w.trigger_event_id WHERE w.status='failed' AND json_extract(w.scheduling_meta,'$.patchValidation') IS NOT NULL ORDER BY w.rowid")?;
+    let rows = query.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, Option<String>>(3)?,
+        ))
+    })?;
+    let mut requests = BTreeMap::<
+        String,
+        (
+            std::collections::BTreeSet<String>,
+            Option<serde_json::Value>,
+        ),
+    >::new();
+    for row in rows {
+        let (raw, request, model, failure) = row?;
+        let message: UserMessage = serde_json::from_str(&raw)?;
+        if !saved_followup_source(message.input.text.as_str())
+            .is_some_and(|previous| source.same_patch_material(&previous))
+        {
+            continue;
+        }
+        let (tried, room) = requests.entry(request).or_default();
+        tried.insert(model);
+        if let Some(failure) = failure {
+            let failure: ErrorPayload = serde_json::from_str(&failure)?;
+            if let Some(saved) = failure
+                .recovery
+                .as_ref()
+                .and_then(|recovery| recovery.details.get("patchRoomBindings"))
+                .filter(|value| value.is_object())
+            {
+                *room = Some(saved.clone());
+            }
+        }
+    }
+    Ok(requests.values().any(|(tried, room)| {
+        tried.len() >= 2
+            && room.as_ref().map_or_else(
+                || {
+                    tried
+                        .iter()
+                        .all(|model| current.values().any(|binding| binding == model))
+                },
+                |room| room == &fingerprint,
+            )
+    }))
+}
+
 struct PrdFields {
     goal: String,
     today: Option<String>,
@@ -352,6 +418,42 @@ pub fn resolve(
     }
     if source.mode == FollowupMode::Patch {
         let failed = failed_patch_models(db, &source)?;
+        if patch_requires_model_change(db, &source)? {
+            let mut error = super::error(
+                ErrorCode::MODEL_UNAVAILABLE,
+                "The Patch author and automatic alternate both failed. Choose different models; the saved plan and findings are kept.",
+            );
+            error.recovery = Some(RecoveryDecision {
+                options: vec![
+                    RecoveryOption {
+                        entry_tokens: None,
+                        key: "m".into(),
+                        label: "Choose different models".into(),
+                        selected: true,
+                        action: RecoveryAction::Models,
+                        draft: Some(serde_json::to_string(&source)?),
+                    },
+                    RecoveryOption {
+                        entry_tokens: None,
+                        key: "e".into(),
+                        label: "Edit a fresh brief; keep the saved result".into(),
+                        selected: false,
+                        action: RecoveryAction::Edit,
+                        draft: Some(source.mode.editor_prefix().into()),
+                    },
+                    RecoveryOption {
+                        entry_tokens: None,
+                        key: "q".into(),
+                        label: "Back to the saved result".into(),
+                        selected: false,
+                        action: RecoveryAction::Cancel,
+                        draft: None,
+                    },
+                ],
+                details: serde_json::json!({"failedModels":failed}),
+            });
+            return Err(StoreError::Refusal(Box::new(error)));
+        }
         let available = |nick: &&MemberNick| {
             bindings
                 .get(nick.as_str())

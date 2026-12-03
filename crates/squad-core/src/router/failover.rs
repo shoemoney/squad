@@ -77,6 +77,14 @@ pub(crate) fn try_next(
     )?;
     let meta: serde_json::Value = serde_json::from_str(&raw)?;
     let binding: ExecutorBinding = serde_json::from_value(meta["binding"].clone())?;
+    if patch
+        && meta
+            .get("failedModels")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|models| !models.is_empty())
+    {
+        return Ok(false);
+    }
     let mut tried: Vec<String> = meta
         .get("failedModels")
         .cloned()
