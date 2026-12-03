@@ -1,0 +1,184 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID 48ffb603-15a2-42f7-99fd-0997c1f00187 with nextest profile: ci
+    Starting 102 tests across 2 binaries (405 binaries skipped)
+        PASS [   0.030s] (  1/102) squad-cli::pty guided_offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.037s] (  2/102) squad-cli::pty onramp_provider::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.037s] (  3/102) squad-cli::pty guided_offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.038s] (  4/102) squad-cli::onramp two_model_warning_counts_concrete_models_instead_of_alias_rows
+        PASS [   0.372s] (  5/102) squad-cli::pty foreground_browser_opener_does_not_block_wizard_quit
+        PASS [   0.037s] (  6/102) squad-cli::onramp an_untried_paid_row_does_not_claim_that_free_requests_need_credits
+        PASS [   0.812s] (  7/102) squad-cli::pty default_roster_upgrade_notice_stays_visible_before_any_provider_call
+        PASS [   0.022s] (  8/102) squad-cli::onramp default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes
+        PASS [   0.869s] (  9/102) squad-cli::pty keyboard_contract_setup_root_routes_and_terminal_restoration
+        PASS [   0.021s] ( 10/102) squad-cli::onramp judge_defaults_never_enable_an_unticked_paid_model
+        PASS [   1.182s] ( 11/102) squad-cli::onramp review_mcp_starts_with_survivors_and_rejects_named_unavailable_member
+        PASS [   0.024s] ( 12/102) squad-cli::onramp offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   1.870s] ( 13/102) squad-cli::onramp ordinary_startup_reuses_paid_readiness_without_introducing_paid_probes
+        PASS [   0.035s] ( 14/102) squad-cli::onramp a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes
+        PASS [   1.965s] ( 15/102) squad-cli::pty wizard_all_failed_picker_has_retry_back_and_quit
+        PASS [   0.769s] ( 16/102) squad-cli::onramp picker_limits_failed_toggles_and_screens_at_both_sizes
+        PASS [   3.811s] ( 17/102) squad-cli::pty guided_pty::guided_pty_back_escape_expert_and_saved_offer
+        PASS [   3.863s] ( 18/102) squad-cli::pty startup_signals_discard_empty_new_sessions
+        PASS [   4.017s] ( 19/102) squad-cli::pty master_close_idle_and_overlay_exit_without_a_signal
+        PASS [   0.021s] ( 20/102) squad-cli::onramp tiny_paid_prices_never_look_like_a_zero_charge
+        PASS [   0.024s] ( 21/102) squad-cli::pty onramp_provider::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.629s] ( 22/102) squad-cli::onramp forced_exit_cleanup_works_while_startup_allocation_is_alive
+        PASS [   0.030s] ( 23/102) squad-cli::onramp ping_cli_flags_are_global_and_mutually_exclusive
+        PASS [   0.025s] ( 24/102) squad-cli::onramp picker_explains_one_member_and_uses_one_payment_summary_and_fixed_columns
+        PASS [   0.023s] ( 25/102) squad-cli::onramp offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   4.500s] ( 26/102) squad-cli::pty a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer
+        PASS [   0.039s] ( 27/102) squad-cli::onramp offline_fixture_stream_costs_match_its_free_and_paid_metadata
+        PASS [   4.294s] ( 28/102) squad-cli::pty no_color_renders_without_colour_and_colour_is_the_default
+        PASS [   3.878s] ( 29/102) squad-cli::pty a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden
+        PASS [   0.020s] ( 30/102) squad-cli::onramp paid_answers_require_a_tick_and_unknown_notes_show_only_the_maker
+        PASS [   0.030s] ( 31/102) squad-cli::onramp crowded_later_check_keeps_each_reason_names_and_all_available_actions
+        PASS [   0.556s] ( 32/102) squad-cli::onramp startup_reservation_includes_fixed_search_fees
+        PASS [   3.276s] ( 33/102) squad-cli::pty help_coverage_live_setup_topics_and_origin_roundtrip
+        PASS [   1.200s] ( 34/102) squad-cli::onramp review_cancelled_paid_scan_releases_inflight_holds
+        PASS [   0.574s] ( 35/102) squad-cli::onramp paid_ping_is_refused_at_zero_budget_without_a_request
+        PASS [   0.145s] ( 36/102) squad-cli::onramp explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_without_auth
+        PASS [   0.026s] ( 37/102) squad-cli::onramp wrapped_failure_reasons_keep_every_recovery_choice_visible
+        PASS [   1.016s] ( 38/102) squad-cli::onramp duplicate_model_seats_share_one_fresh_check_and_accounting_charge
+        PASS [   1.983s] ( 39/102) squad-cli::pty too_small_terminal_shows_the_resize_message_and_recovers_on_resize
+        PASS [   0.041s] ( 40/102) squad-cli::onramp rejected_catalog_reason_reaches_startup_status_line
+        PASS [   5.906s] ( 41/102) squad-cli::onramp failures_are_named_not_cached_and_headless_keeps_available_models
+        PASS [   0.024s] ( 42/102) squad-cli::onramp recovery_and_scan_help_clear_underlying_controls_at_80x24
+        PASS [   0.841s] ( 43/102) squad-cli::onramp review_all_failed_headless_checks_return_the_model_report
+        PASS [   6.154s] ( 44/102) squad-cli::onramp headless_rate_limit_is_structured_and_doctor_stays_offline
+        PASS [   0.019s] ( 45/102) squad-cli::onramp unconfirmed_free_hint_is_never_selected_even_with_pings_off
+        PASS [   7.193s] ( 46/102) squad-cli::pty wizard_paid_scan_needs_consent_and_defaults_to_free_seats
+        PASS [   1.931s] ( 47/102) squad-cli::onramp catalog_proof_uses_four_real_contracts_and_requires_a_paid_budget
+        PASS [   2.327s] ( 48/102) squad-cli::pty keyboard_contract_interrupt_retains_completed_sibling_output
+        PASS [   0.017s] ( 49/102) squad-cli::pty onramp_provider::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   2.160s] ( 50/102) squad-cli::pty wizard_rejected_key_retries_and_quit_leaves_no_config
+        PASS [   1.671s] ( 51/102) squad-cli::pty sigint_exits_130_after_restoring_the_terminal
+        PASS [   0.409s] ( 52/102) squad-cli::onramp free_suffix_with_request_fee_is_shown_as_paid
+        PASS [   4.162s] ( 53/102) squad-cli::onramp free_mixed_and_paid_use_the_same_flag_and_free_zero_cap_is_allowed
+        PASS [   0.224s] ( 54/102) squad-cli::pty missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving
+        PASS [   8.441s] ( 55/102) squad-cli::pty session_switch_then_models_keeps_destination_and_scan_ledger
+        PASS [   0.042s] ( 56/102) squad-cli::onramp saved_free_selection_has_resolvable_independent_fallbacks
+        PASS [   1.968s] ( 57/102) squad-cli::onramp review_headless_keeps_answering_members_and_rate_limited_models
+        PASS [   0.044s] ( 58/102) squad-cli::onramp key_validation_rejects_bad_and_distinguishes_free_and_paid
+        PASS [   0.070s] ( 59/102) squad-cli::pty stdin_eof_from_start_exits
+        PASS [   0.029s] ( 60/102) squad-cli::onramp paths_wrap_at_separators_and_unknown_codes_stay_distinct
+        PASS [   0.029s] ( 61/102) squad-cli::onramp unresolved_picker_preserves_free_hint_and_reports_unknown_price
+        PASS [   4.968s] ( 62/102) squad-cli::pty guided_pty::guided_pty_each_door_starts_a_real_offline_contest
+        PASS [   0.023s] ( 63/102) squad-cli::onramp offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.037s] ( 64/102) squad-cli::pty dumb_terminal_refuses_fullscreen_before_configuration
+        PASS [   0.023s] ( 65/102) squad-cli::onramp picker_that_can_tick_nothing_never_offers_save
+        PASS [   2.314s] ( 66/102) squad-cli::pty c_locale_tui_draws_only_ascii_glyphs
+        PASS [   3.963s] ( 67/102) squad-cli::onramp ping_is_parallel_cached_across_sessions_forced_and_billed
+        PASS [   1.719s] ( 68/102) squad-cli::onramp diagnostic_initializes_config_defaults_once_and_keeps_session_choices
+        PASS [   0.024s] ( 69/102) squad-cli::onramp paid_judge_is_disclosed_and_included_once_in_the_cost_count
+        PASS [   1.118s] ( 70/102) squad-cli::onramp free_example_opens_without_paid_spend_and_notes_match_roster_data
+        PASS [   3.500s] ( 71/102) squad-cli::pty startup_picker_back_returns_to_recovery_instead_of_exiting
+        PASS [  13.155s] ( 72/102) squad-cli::onramp readiness_repairs_extracts_expires_and_invalidates_forced_results
+        PASS [   0.018s] ( 73/102) squad-cli::pty guided_offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [  14.360s] ( 74/102) squad-cli::pty guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves
+        PASS [   9.341s] ( 75/102) squad-cli::pty help_coverage_live_results_and_reader_roundtrip
+        PASS [   0.693s] ( 76/102) squad-cli::pty startup_draws_before_catalog_and_ctrl_c_cancels_and_restores
+        PASS [   0.358s] ( 77/102) squad-cli::onramp commit_only_ping_and_headless_picker_are_refused_without_dispatch
+        PASS [   0.031s] ( 78/102) squad-cli::onramp setup_saves_atomically_preserves_settings_and_is_private
+        PASS [   0.025s] ( 79/102) squad-cli::onramp paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation
+        PASS [   3.249s] ( 80/102) squad-cli::pty startup_reports_each_seat_before_the_last_probe_finishes
+        PASS [   5.632s] ( 81/102) squad-cli::pty help_coverage_live_topics_and_origin_roundtrip
+        PASS [   1.231s] ( 82/102) squad-cli::pty key_validation_finishes_inside_help_without_dismissing_the_answer
+        PASS [   1.029s] ( 83/102) squad-cli::onramp every_onramp_state_keeps_warnings_and_controls_at_80_columns
+        PASS [   8.987s] ( 84/102) squad-cli::pty guided_pty::keyboard_contract_root_exits_restore_terminal
+        PASS [  12.367s] ( 85/102) squad-cli::pty terminating_signals_after_master_close_are_bounded
+        PASS [   2.104s] ( 86/102) squad-cli::pty at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal
+        PASS [   0.671s] ( 87/102) squad-cli::pty master_close_during_startup_exits
+        PASS [   3.185s] ( 88/102) squad-cli::pty help_setup_key_and_picker_restore_exact_input_and_selection
+        PASS [   3.009s] ( 89/102) squad-cli::pty signal_mid_stream_restart_accounts_each_provider_call_once
+        PASS [  18.995s] ( 90/102) squad-cli::pty startup_ping_recovery_cases_at_both_sizes
+        PASS [   2.555s] ( 91/102) squad-cli::pty setup_command_with_a_valid_key_opens_the_picker_then_the_room
+        PASS [   2.917s] ( 92/102) squad-cli::pty hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers
+        PASS [   6.111s] ( 93/102) squad-cli::pty signals_during_stream_leave_work_resumable
+        PASS [   6.623s] ( 94/102) squad-cli::pty an_explicit_theme_or_no_color_never_asks_the_terminal_anything
+        PASS [  24.424s] ( 95/102) squad-cli::pty guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back
+        PASS [  16.885s] ( 96/102) squad-cli::pty guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume
+        PASS [  24.447s] ( 97/102) squad-cli::pty guided_pty::enter_only_chaos_chain_is_the_v090_release_bar
+        PASS [  17.528s] ( 98/102) squad-cli::pty guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop
+        PASS [  24.593s] ( 99/102) squad-cli::pty wizard_free_path_and_room_picker_work_at_both_sizes
+        PASS [  30.613s] (100/102) squad-cli::pty guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
+        PASS [  25.345s] (101/102) squad-cli::pty guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd
+        FAIL [  34.925s] (102/102) squad-cli::pty canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+  output ───
+
+    running 1 test
+
+    thread 'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery' (3376661) panicked at crates/squad-cli/tests/../../squad-agents/tests/support/pty_deadline.rs:39:5:
+    PTY test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery failed under its scaled progress deadline (multiplier=1, ExitStatus(unix_wait_status(25856))):
+
+
+    running 1 test
+
+    thread 'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery' (3376668) panicked at crates/squad-cli/tests/pty.rs:253:13:
+    timed out waiting for pty.rs completion after 30s (SQUAD_TEST_TIMEOUT_MULTIPLIER=1); state: completion still pending; draft consumed or confirmation; screen was:
+     SQUAD / AUDIT_CANONICAL_QUESTION                                                                   
+    $0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99                                          
+    a · 1                 │F7 Expand scores & reasons · Follow up with @judge                          │
+    ready                 ╰────────────────────────────────────────────────────────────────────────────╯
+    1 win, 0 losses                                                                                     
+    28 tok · $0.000       me · complete                                                                 
+    b · 1                   AUDIT_RECALLED                                                              
+    ready                                                                                               
+    0 wins, 1 loss        a · complete                                                                  
+    28 tok · $0.000         AUDIT_ANSWER_6 independent proposal                                         
+                                                                                                        
+                          b · complete                                                                  
+                            AUDIT_ANSWER_7 independent proposal                                         
+                                                                                                        
+                          me · complete                                                                 
+                            AUDIT_ORDINARY                                                              
+                                                                                                        
+                          a · complete                                                                  
+                            AUDIT_ANSWER_8 independent proposal                                         
+                                                                                                        
+                          me · complete                                                                 
+                            AUDIT_QUOTED                                                                
+                                                                                                        
+                          b · superseded                                                                
+                            ⟳ Replaced by @b. This earlier attempt is kept for reference.               
+                            AUDIT_ANSWER_9 independent proposal                                         
+                                                                                                        
+                          b · complete                                                                  
+                            AUDIT_ANSWER_10 independent proposal                                        
+                                                                                                        
+                          me · complete                                                                 
+                            AUDIT_STOP                                                                  
+                                                                                                        
+                          a · incomplete · cancelled                                                    
+                            Work cancelled before output. send again: Up recalls it                     
+                            — Output stopped: cancelled before it finished.                             
+                                                                                                        
+    ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────
+    > /export room                                                                                      
+    INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands                          
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... FAILED
+
+    failures:
+
+    failures:
+        canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 34.87s
+
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    test canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery ... FAILED
+
+    failures:
+
+    failures:
+        canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 34.91s
+
+
+────────────
+     Summary [  43.246s] 102 tests run: 101 passed, 1 failed, 0 skipped
+        FAIL [  34.925s] (102/102) squad-cli::pty canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+error: test run failed
