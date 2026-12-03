@@ -9,8 +9,8 @@
     "passed": 44,
     "failed": 0
   },
-  "binary": "/home/shoemoney/squad-targets/e2e-cli/debug/squad",
-  "binarySha256": "dabb67083230a36085175f8505b43fdb093e8484c324ca707d620947d3d4e092",
+  "binary": "/tmp/squad-e2e-final-552d38c13-nmzhmbbf/squad",
+  "binarySha256": "4ea975817b3fdf7544e982f294862ca1387e8e67001a7539ec93ae3889cdbf7f",
   "isolation": [
     {
       "command": [
@@ -91,6 +91,26 @@
       "load": "11:49:31 up 14 days, 21:45,  1 user,  load average: 26.34, 23.74, 30.23",
       "log": "/tmp/squad-e2e-isolation-hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection.log",
       "classification": "FAIL_IN_ISOLATION: CORE-PROVIDER-LIMIT-DEADLINE-001"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "squad-core",
+        "--test",
+        "provider_rejections",
+        "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "load": "13:17:40 up 14 days, 23:13,  1 user,  load average: 7.68, 8.77, 13.64",
+      "seconds": 17.725,
+      "exit": 0,
+      "log": "/tmp/squad-e2e-quiet-provider_rejections.log",
+      "output": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s\n     Running tests/provider_rejections.rs (/home/shoemoney/squad-targets/e2e-cli/debug/deps/provider_rejections-7dad6a6e03fcbd6b)\n\nrunning 1 test\nhidden-limit round-one input: 45015; round-two request count: 1\nHidden provider context reproduction: round 1 input 45015; round 2 input 73847; upstream limit 64000; catalog 1000000; round 2 HTTP requests 1.\ntest hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 17.41s\n\n",
+      "classification": "PASS_IN_ISOLATION: load flake owned by test/v1.0.0-flake-hunt"
     }
   ],
   "isolationEvidence": "cli-isolation-evidence.json.gz",
@@ -116,5 +136,32 @@
       "completions"
     ],
     "status": "PASS: all 8 CLI surface tests pass normally after regenerating reference assets and 3 snapshots."
+  },
+  "isolationClassification": "All four original deadline tests pass in isolation. The provider-limit test initially failed under load, then passed alone at load 7.68 without changing the test or deadline. Owned by test/v1.0.0-flake-hunt.",
+  "sharedSourceLockReview": {
+    "changedFingerprint": "crates/squad-cli/src/main.rs",
+    "featureDocument": "byte-for-byte unchanged",
+    "tests": "both squad-tui e2e_inventory tests pass; negative staleness assertions unchanged",
+    "reason": "Reviewed retained CLI completions, JSON-output and runtime-error changes after the merge. Only the CLI-owned fingerprint changed in the shared lock."
+  },
+  "previousFinalGate": {
+    "commit": "552d38c13aee0c9a42707458df30d721a7656dda",
+    "exit": 101,
+    "passed": 3870,
+    "failed": 1,
+    "ignored": 17,
+    "onlyFailure": "every_interactive_source_change_requires_an_inventory_review; repaired by reviewed CLI main.rs fingerprint refresh"
+  },
+  "optimizedPortableRun": {
+    "passed": 44,
+    "failed": 0,
+    "exit": 0,
+    "counts": {
+      "PASS": 359,
+      "DELEGATED": 409,
+      "NOT_APPLICABLE": 2
+    },
+    "candidateCommit": "552d38c13aee0c9a42707458df30d721a7656dda",
+    "productSources": "unchanged by the subsequent evidence and source-lock update"
   }
 }

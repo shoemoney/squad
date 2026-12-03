@@ -1,8 +1,8 @@
 {
-  "binary": "/home/shoemoney/squad-targets/e2e-cli/debug/squad",
-  "binarySha256": "dabb67083230a36085175f8505b43fdb093e8484c324ca707d620947d3d4e092",
+  "binary": "/tmp/squad-e2e-final-552d38c13-nmzhmbbf/squad",
+  "binarySha256": "4ea975817b3fdf7544e982f294862ca1387e8e67001a7539ec93ae3889cdbf7f",
   "evidence": "cli-process-evidence.json.gz",
-  "evidenceSha256": "fe7f5014e3f23c774225c2dcdbdeeb71efb8508c99093994aa9e80053d400b82",
+  "evidenceSha256": "663080e2449511d1f9204fae6b4e2f6f808834d0c719e24ec756ee33f037d7ce",
   "counts": {
     "PASS": 359,
     "DELEGATED": 409,
@@ -11,7 +11,7 @@
   "tests": {
     "discovery": {
       "status": "PASS",
-      "seconds": 1.845,
+      "seconds": 0.448,
       "commands": [
         {
           "args": [],
@@ -51,7 +51,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 130,
-          "stdoutSha256": "be2c328955a99e84073a28c66cef3f76229e5d0d621033e04c8c03ba7ba4faf8",
+          "stdoutSha256": "458c33d03c54b8822b7cfd33da3fce8f9b70898d4a385a9a72efdb783c5671f4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -73,7 +73,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 130,
-          "stdoutSha256": "be2c328955a99e84073a28c66cef3f76229e5d0d621033e04c8c03ba7ba4faf8",
+          "stdoutSha256": "458c33d03c54b8822b7cfd33da3fce8f9b70898d4a385a9a72efdb783c5671f4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -163,7 +163,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 130,
-          "stdoutSha256": "be2c328955a99e84073a28c66cef3f76229e5d0d621033e04c8c03ba7ba4faf8",
+          "stdoutSha256": "458c33d03c54b8822b7cfd33da3fce8f9b70898d4a385a9a72efdb783c5671f4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -187,7 +187,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 142,
-          "stdoutSha256": "a8f3ffd78f9e64d8852dfb2918e36dad99b1e6fc6473be281eb7f59880ea8973",
+          "stdoutSha256": "8ac5c0d9ffaa442070030b6aaddb97fb0447daac9163ee4b564b712c21034ac9",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -211,7 +211,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 134,
-          "stdoutSha256": "d805e3e22dcf2798a50249a4a53c362c8c1885e436748d6240c23aa825e94128",
+          "stdoutSha256": "62aecf5631896fbccea181fa0e074643bf8127e3ad224ba9e107db325bc6da89",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -235,7 +235,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 136,
-          "stdoutSha256": "36fb8a2f041abb4e911921e1d60ba7ad3ff3ab1e9e0210d0233a0924e1e19a1a",
+          "stdoutSha256": "606475d7a349d3c428f7d836ee2e0acb6797506e69e755601020ba5d83945c49",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -259,7 +259,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 134,
-          "stdoutSha256": "2a28f4f8a28b5195070f07c1466551712944c67b21331de4086116596ee0e711",
+          "stdoutSha256": "37c107c2fe299275b51b99585f3ee3a9328c57118f59603600145a48c7343356",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -285,7 +285,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 139,
-          "stdoutSha256": "4429c437e5305f4b518170c8cf345dc24b35f683daf677637822f34cc4d2e0bd",
+          "stdoutSha256": "8c1f877330340444616a2dfc7f89aeff6002e94c89f4614e77337401b2e4b205",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -347,7 +347,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 136,
-          "stdoutSha256": "f20769f0067689193b92f8c0947476e29e67becfb04e2156e88889fa56828daf",
+          "stdoutSha256": "0eae14135fcc36dcf58db3e3a823cfa3d3019ccbf4023350354061d8ebe68388",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -373,7 +373,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 141,
-          "stdoutSha256": "123a834a47bfffafc9637f2dee5f346046e0dfce879daa505dad354bf10be6fd",
+          "stdoutSha256": "bdfce1dac69682015d383af8bbe8de53122045930e8805ae0107fc77abaf594c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -399,7 +399,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 140,
-          "stdoutSha256": "0a242da89fa5a6ab70351e6afd15ead7d699eb27e916f1e5971c351d2f46ee64",
+          "stdoutSha256": "2caad947aa7c36f36c409c59e4092b199d53ecdaa84a7ca8cc745cf22716eece",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -474,7 +474,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 136,
-          "stdoutSha256": "a9aaec246185421edad6fe0fa13b2615711e9a4cec9ee72f824feb02f8b54428",
+          "stdoutSha256": "42bf75f6d7713a376b810e54a9eb3cc5b6fe0785d9e9689419f7e59f18f7cfd7",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -498,7 +498,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 134,
-          "stdoutSha256": "81bcdeaab444c1bab82d4e985cc86cfcca30fda46f04913324e350b16693457e",
+          "stdoutSha256": "749e173e2c7eec4fd637ff24e0b92c11100825f73ffbe8b768b0cf2b86220422",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -522,7 +522,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 135,
-          "stdoutSha256": "f7853f3f8c53ada2cb7d4fd2ad3ae689c60824b8eb3f453675c64af041babdeb",
+          "stdoutSha256": "7363f5909240e992cc264a916d89eb7250ae781cdddadcf06707ea9965c7575e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -546,7 +546,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 137,
-          "stdoutSha256": "3d13a6cb67bd1fcb4f351a2a152d2ec87382e2a2014d2e95a9b23330cf614616",
+          "stdoutSha256": "98a5663cc8906647d3fa678fd3abb70ed4d559f974de61119f814b297cd5bf2c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -572,7 +572,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 142,
-          "stdoutSha256": "54fc21f3ee6e6ddfa6180c36dd9977581f10b117adc189cc8466a88ca400ebb1",
+          "stdoutSha256": "18dc5d20a5ba8c47cfb90e50324f1de7732bc9c25b543124407af08f153dc88f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -598,7 +598,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 144,
-          "stdoutSha256": "06ed77e3ef68c9b26dd8cd356003cea4b7c9a9f891791423f051c14636c5a775",
+          "stdoutSha256": "c476497a7e62b5d1eb6ec545876237c219a2fc1a7eadecf703151a9d29393158",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -624,7 +624,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 143,
-          "stdoutSha256": "de425aafcce408429c79332a945433eaf8476ee230a27a9840240164b5d37236",
+          "stdoutSha256": "5c8a43f526c9d104d31ea1042e086698f140fb14b5f6f9d739f3b53ccd8b611d",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -650,7 +650,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 148,
-          "stdoutSha256": "b24aa75e586cbe697bf1a2cd3a57ab7316409adef9180fdc9e965002484c9d84",
+          "stdoutSha256": "c569a68ee58752324680188458b9a0e8579a544d0dc5d38c5a40b742b11c267d",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -676,7 +676,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 144,
-          "stdoutSha256": "8cff1616cfd2fc18c4cda05674ef2b8eeafc19550486865d0837057a266a319d",
+          "stdoutSha256": "9eebe7517503cf2f99f5accfc9e2db8d4e0e839705039ed3c469b53934a9f338",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -702,7 +702,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 148,
-          "stdoutSha256": "434c034f8f2bb1e9ead6c6eab7aa2a4c697aeda0d6c17fb6148b04ecddcad81e",
+          "stdoutSha256": "f6ccb283bb48b68dfeadc6e029c2a08e2c045fb2f9bb1258f50e09ec21a16967",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -728,7 +728,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 144,
-          "stdoutSha256": "15c31d9354662d04997cb617ef2be5a43909d34a8502db046b3a9a3e4a912a70",
+          "stdoutSha256": "6b6a1ab887efe4399adf1190ecb4475d8582d358cbd6991a12884d2ba48b6b4d",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -754,7 +754,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 143,
-          "stdoutSha256": "f62b36eb5c7d81a942a954777b0ad8d0eed95be4598fc0dd05c7b102adef8aa7",
+          "stdoutSha256": "a8581d232025ed00cadcddd95e4afe69415b9a0ce65919367f35a3ab8f35a224",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -780,7 +780,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 143,
-          "stdoutSha256": "476fdd4c9363dd162e099dee5ef6d7e07aadc28f9aa162cae415b09277642389",
+          "stdoutSha256": "32788438b684855eb4791133936664d12b0c77e9b7b0f0fa37706bf580775364",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -806,7 +806,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 142,
-          "stdoutSha256": "26dedc83434a15e7ca6e4b8bfb1a5b11289958f8ffae8fad79b32f2c0f513011",
+          "stdoutSha256": "70dacd43db26a7e76199f496412d94c98004906b6c36e6931562e37ec691193f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -832,7 +832,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 155,
-          "stdoutSha256": "b9a3deaf0d6a820f2ed4e534e3d75684fbf6dd7d3a60e6d39cf39995f504c4a2",
+          "stdoutSha256": "09937e5c545aae2b2a47796f0122c972ec2d16272bfe44bdb448bd661a1ef2b1",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -858,7 +858,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 146,
-          "stdoutSha256": "991ae80754bf5e221cec4135f6c0eab5a702ad0f58b44a3dbec1a093c9804193",
+          "stdoutSha256": "4f3f318b40d55bad39032c4f28136c3a652cd248ef12f08ff8da623141bb1cdb",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -884,7 +884,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 144,
-          "stdoutSha256": "55e89254f06b4546df82fb9b39b4708c4db08f1fc4a14b5c56c4d224c4220fcb",
+          "stdoutSha256": "9e0bc49aeaa570718e1fb24e0f12473ba199f53705011fe70ffa64d9cdd0974c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -910,7 +910,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 147,
-          "stdoutSha256": "d610ca02e83602247ec67a12a132be33f5ff67e87c2220fe586329060aef4f6c",
+          "stdoutSha256": "f9ed513c82812bf44e18dff7aed3b6f135899d00e3719ce2ce026d97ffc99806",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -936,7 +936,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 148,
-          "stdoutSha256": "1e5a7961e77578ab7b12667e6849db76343b1940f8ace10b01101748fd32d066",
+          "stdoutSha256": "510d366b79e754acffdca9fab0616645d610897913f1b199091de7f598729ccc",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -962,7 +962,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 152,
-          "stdoutSha256": "2e562d669d59b7599d104fb301a4774e2ec00206fdfc014131697804bfbcabec",
+          "stdoutSha256": "37fe03fe3fa7858137471b64d9d5e272b9f2ac8f3426de2855e9b4ffafebee33",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -988,7 +988,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 146,
-          "stdoutSha256": "ed61f1207f2bc0a49d53c9e906d9b71882729925f8321c790b5b25890c11e933",
+          "stdoutSha256": "8c300eaadabf29dec8844be741ad9a5533e9a91024ca488374c6fd535a73161a",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -1014,7 +1014,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 143,
-          "stdoutSha256": "85391a298c738caa7caeab88116dd440f9b40c07a5ca744d8865c2b95095b6eb",
+          "stdoutSha256": "3aea8c4c7c368c4a86a254a60560372ac880204760849f50096a513eadc77c08",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -1040,7 +1040,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 143,
-          "stdoutSha256": "fd2ec5b812163ea4e61881b1fb141146441953149eb3d0652e1086ce3994b546",
+          "stdoutSha256": "7c8a68c8d990b2845501a71eb9fba55c124c2afb3138b587c4ad58f02ce544e9",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -1066,7 +1066,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 142,
-          "stdoutSha256": "d3d11bce7f15832fd72820c96a6d5b18779c32e2b2a2f7b17deaaa8df3e3603b",
+          "stdoutSha256": "bce6e95c2f6a253264c2aad93c04b7c20213fe3b0d6d169aff8c94cb12354664",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -1375,7 +1375,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 138,
-          "stdoutSha256": "b954193b08af58d20822e37c6c664b2e123eb700bc2fe67cc6ccab097a048459",
+          "stdoutSha256": "438a5b5a493a38f7e7e4757a422e7271da6ee5d2cea9030eff172294ac2ec239",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -1401,7 +1401,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 144,
-          "stdoutSha256": "cef7386f519595e8e71632daabf311de6e13477c0808300149e80c1f06b040b1",
+          "stdoutSha256": "8de2342e63d6e27da9700585e531a89b213dbf1114d074cd1bd676683145169e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -1463,7 +1463,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 137,
-          "stdoutSha256": "60a3f4e02665eb210c757caf2ff3ea7f00cc081390e1803abdbbf64cbdaa0564",
+          "stdoutSha256": "1f5bd53f68deb06e4f8f0e2519e49bbf48611d350f8e77b26b1da7ba8acb74fd",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -1487,7 +1487,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 139,
-          "stdoutSha256": "b198f6d35c99ee37168cc9ea01423b116a1ea121267fd7b5b1ba4b4dfab014ea",
+          "stdoutSha256": "d6dabbe502d0cd402293d6d06c82ec70d04c03dc2dc637a882e23696d942432a",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -1511,7 +1511,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 137,
-          "stdoutSha256": "e6aca19a4e046f309100ea3eb3d0de7e782f9d252ce4e0815c1795ca4520e477",
+          "stdoutSha256": "51249382eda82eaf06afba02f6ff002877fc88d748cdd4af642e69a1ba747a6b",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2010,7 +2010,7 @@
     },
     "completions": {
       "status": "PASS",
-      "seconds": 1.183,
+      "seconds": 0.111,
       "commands": [
         {
           "args": [
@@ -2099,7 +2099,7 @@
     },
     "manual": {
       "status": "PASS",
-      "seconds": 0.075,
+      "seconds": 0.018,
       "commands": [
         {
           "args": [
@@ -2154,7 +2154,7 @@
     },
     "version_identity": {
       "status": "PASS",
-      "seconds": 0.027,
+      "seconds": 0.011,
       "commands": [
         {
           "args": [
@@ -2163,7 +2163,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 130,
-          "stdoutSha256": "be2c328955a99e84073a28c66cef3f76229e5d0d621033e04c8c03ba7ba4faf8",
+          "stdoutSha256": "458c33d03c54b8822b7cfd33da3fce8f9b70898d4a385a9a72efdb783c5671f4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2178,7 +2178,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 130,
-          "stdoutSha256": "be2c328955a99e84073a28c66cef3f76229e5d0d621033e04c8c03ba7ba4faf8",
+          "stdoutSha256": "458c33d03c54b8822b7cfd33da3fce8f9b70898d4a385a9a72efdb783c5671f4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2190,7 +2190,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 178,
-          "stdoutSha256": "bba0d09027aa12d30e1ad808c4d58595b4cea2560aa89fd50980236b7e8f3cf0",
+          "stdoutSha256": "04f3a4037bb2c4e281788d42e3e6927fe002b6559273677aba96ebc56657dd45",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -2198,7 +2198,7 @@
     },
     "sessions": {
       "status": "PASS",
-      "seconds": 0.658,
+      "seconds": 0.294,
       "commands": [
         {
           "args": [
@@ -2234,7 +2234,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4362,
-          "stdoutSha256": "b032256df60c7cee9a832ceea304fe3f22f17882df081697d7bc579144f11954",
+          "stdoutSha256": "d764346b82341788db0e80f745fa87cba1909b797432420b3baf17358a3f04a9",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2246,7 +2246,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 334,
-          "stdoutSha256": "ed3676241f329aa9e1cbdf498313b6b231d476d6a9ac7180a3b2e3581649272b",
+          "stdoutSha256": "96dc20e36f0ec5427be33ad76f9f3e24199b0c4d5d32b8ef39c0f125688d94d6",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2257,14 +2257,14 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 185,
-          "stdoutSha256": "3372a27ba58569d58ec4c1867e0595edeb21e3dd99f70b90c3bb72b523d6bcf7",
+          "stdoutSha256": "9a054f21086f5be9c910cb6cb9ffa00f8e2164c2b09cf3a6af5ad72cdbdffe47",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "args": [
             "-r",
-            "01a23d08",
+            "01a23d41",
             "send",
             "@member0 resumed listed session",
             "--json"
@@ -2272,7 +2272,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4366,
-          "stdoutSha256": "4cd5e5dc6575398afbe0d4f649c2d993e29c069336598657cfcab8be7b37c874",
+          "stdoutSha256": "a205864523b5d75613b79fa054e101394a403cee259e97ee01f029f9cbc5b1e3",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2284,7 +2284,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 334,
-          "stdoutSha256": "20d0612da91fb75af25275976dd1d55473a38ef35d6bfa2352e2feb73d09ecb4",
+          "stdoutSha256": "948d3f570d093690f30c1389401f35d6c84334feddbf91d60d0f7c3aeea2c68f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2316,7 +2316,7 @@
     },
     "invalid_arguments": {
       "status": "PASS",
-      "seconds": 0.583,
+      "seconds": 0.138,
       "commands": [
         {
           "args": [
@@ -2781,7 +2781,7 @@
           "args": [
             "send",
             "--file",
-            "/tmp/squad-cli-e2e-z2jbj0w5/not-utf8"
+            "/tmp/squad-cli-e2e-ftlxq_8h/not-utf8"
           ],
           "environment": [],
           "exit": 2,
@@ -2809,7 +2809,7 @@
             "send",
             "@all hi",
             "--file",
-            "/tmp/squad-cli-e2e-z2jbj0w5/not-utf8"
+            "/tmp/squad-cli-e2e-ftlxq_8h/not-utf8"
           ],
           "environment": [],
           "exit": 2,
@@ -2834,7 +2834,7 @@
     },
     "doctor": {
       "status": "PASS",
-      "seconds": 0.833,
+      "seconds": 0.253,
       "commands": [
         {
           "args": [
@@ -2845,7 +2845,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 9532,
-          "stdoutSha256": "8052ea411d20f23841c7de6bcf98c3ff1a9a4ec5e3c901a71feafec40282e441",
+          "stdoutSha256": "7c1bd6e31002d53f8ac746022b12dcdf1eb53ec13f3bd2f697193c65bc5ef150",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2859,7 +2859,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5066,
-          "stdoutSha256": "610b7d7d4c0b243b7adabefb7ef066d35e6be015704471b4c7709c8150f929c5",
+          "stdoutSha256": "2c2cdbe799ea897e83dd4057c0a6617cf100acb6870645aac56edbcc741df2d6",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2872,7 +2872,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 9694,
-          "stdoutSha256": "59422cc2723e85f87b2522e735c7d277d1118d1a50ecb26d967dc7e5de993fb0",
+          "stdoutSha256": "0d27802db7800cf74792ccdb952fbf16c566a8341b6419dc2a13e054653c1afb",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2886,7 +2886,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 1970,
-          "stdoutSha256": "d79d1edd9b25b0ba73495c443db01f44869628a511ec7739e4573d1c5b49184f",
+          "stdoutSha256": "a46f9d2daabe0a20d92142f937069e1284ee40ee3aa413443005e131e07bb227",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2899,20 +2899,20 @@
           ],
           "exit": 1,
           "stdoutBytes": 1416,
-          "stdoutSha256": "b4a17c7eeff39de082e6b6f7b117432cdb285a2bfaf329c146a8f4f23fdbb137",
+          "stdoutSha256": "cf2781b8cae92ec511f0316a0fd22b799c572d928ce4c45f9659d0c54c6d2735",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "args": [
             "--data-dir",
-            "/tmp/squad-cli-e2e-3bdle1rv/data-is-file",
+            "/tmp/squad-cli-e2e-2i36vjyl/data-is-file",
             "doctor"
           ],
           "environment": [],
           "exit": 1,
           "stdoutBytes": 5258,
-          "stdoutSha256": "76a7cc79d325717b263bff03c66941c7297449f7aea7ba3d1d928c53d4f5755e",
+          "stdoutSha256": "946b3e2b350fd5159208b42e698e67e0d5f8643c4372a507c7a77775107a88e9",
           "stderrBytes": 139,
           "stderrSha256": "ead64aacbb658a51ee5240f1f017b4dc109e78e16947b71bc48cd04bb52f2553"
         },
@@ -2925,7 +2925,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4350,
-          "stdoutSha256": "26d68caab1c8c102483021ee615ad285c518255ef567d1cad3b6a87de121774b",
+          "stdoutSha256": "7c4f05be0f0a96f57336abdcc6df0cebf0c228eb6fadd17a102743926083b54e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2938,7 +2938,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 185,
-          "stdoutSha256": "e234fb07b4858d5a0a3fa1a4948402b2edecd5753369033022b3f9dab71753ba",
+          "stdoutSha256": "bab7fc88b1908cba460cbf8c4c936a30af93f889c00f9ada2847708741167434",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -2951,7 +2951,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 10334,
-          "stdoutSha256": "a3fc55e974c8ddcb548ba696fe18a736cff005a49b80cf12039db0d76378987f",
+          "stdoutSha256": "75cdc75ba42354e744b493a95dbf810f7d33843356aac8d86febb247cae42ed4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -2959,12 +2959,12 @@
     },
     "configuration": {
       "status": "PASS",
-      "seconds": 0.461,
+      "seconds": 0.09,
       "commands": [
         {
           "args": [
             "--env-file",
-            "/tmp/squad-cli-e2e-ifl4vldj/synthetic-config",
+            "/tmp/squad-cli-e2e-d7p8qirv/synthetic-config",
             "doctor",
             "--env"
           ],
@@ -2973,14 +2973,14 @@
           ],
           "exit": 0,
           "stdoutBytes": 9583,
-          "stdoutSha256": "919cfc544726128afbdafed0293f9aa6ffc18543fac86dd1c06c2be54d52cd54",
+          "stdoutSha256": "14af588c9ee08095a262bcd1dfbc2b3042a65ebb51c2ace3e6c99dc953764a47",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "args": [
             "--env-file",
-            "/tmp/squad-cli-e2e-ifl4vldj/synthetic-config",
+            "/tmp/squad-cli-e2e-d7p8qirv/synthetic-config",
             "doctor",
             "--env"
           ],
@@ -2989,14 +2989,14 @@
           ],
           "exit": 0,
           "stdoutBytes": 9541,
-          "stdoutSha256": "e8ebbcaff118cc79ea102dce5464ba87272634e02e4df43e9b7ca63b65a55a38",
+          "stdoutSha256": "13f260b8c0bbf050550d1a3bc9f974cb6914692cec3df0858ff555b05efa7dd0",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "args": [
             "--data-dir",
-            "/tmp/squad-cli-e2e-ifl4vldj/flag-data",
+            "/tmp/squad-cli-e2e-d7p8qirv/flag-data",
             "doctor"
           ],
           "environment": [
@@ -3004,14 +3004,14 @@
           ],
           "exit": 0,
           "stdoutBytes": 5006,
-          "stdoutSha256": "3f82789a081b53b93acc5bd7f0925987b816defb4cf872a747f5f65b47664662",
+          "stdoutSha256": "37bcbad4f8032fc8c8b67400de612be6094fb70fc4c6fff8a51aee7bd2294b48",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "args": [
             "--env-file",
-            "/tmp/squad-cli-e2e-ifl4vldj/synthetic-config",
+            "/tmp/squad-cli-e2e-d7p8qirv/synthetic-config",
             "doctor"
           ],
           "environment": [
@@ -3019,14 +3019,14 @@
           ],
           "exit": 0,
           "stdoutBytes": 5044,
-          "stdoutSha256": "5ed275e41a8e0aabf419eb7414cc55cef8634c695eae80f3715f0717c020acc0",
+          "stdoutSha256": "0accc2af29dd95615d9160f1deedb29f5d5fdb88e4ccb1a8821f4a90079a014f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "args": [
             "--env-file",
-            "/tmp/squad-cli-e2e-ifl4vldj/synthetic-config",
+            "/tmp/squad-cli-e2e-d7p8qirv/synthetic-config",
             "doctor"
           ],
           "environment": [
@@ -3034,7 +3034,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5041,
-          "stdoutSha256": "79e729e00c005246872b25cb6904e0eb3ceb87ac1015b6177fde48c1d75a4d3d",
+          "stdoutSha256": "c0021dd99aa8dde88ba593dd7b325b136891600f088888efcddb891d5371c630",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3133,14 +3133,14 @@
           "args": [
             "models",
             "--env-file",
-            "/tmp/squad-cli-e2e-ifl4vldj/absent"
+            "/tmp/squad-cli-e2e-d7p8qirv/absent"
           ],
           "environment": [],
           "exit": 3,
           "stdoutBytes": 0,
           "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "stderrBytes": 156,
-          "stderrSha256": "ce9ed8df8c75a8218ae7d762d5f54a3bf1be212d501af50a7f44cb1d35fb181a"
+          "stderrSha256": "40b2058b61a9a51d2d8c453f74c26b0b392ea05528e9593f9270beac0981da5e"
         },
         {
           "args": [
@@ -3153,7 +3153,7 @@
           ],
           "exit": 3,
           "stdoutBytes": 890,
-          "stdoutSha256": "f4bff894a78666c09d472b5e6fdd67ff90b999e2aeb72fa6270ab6e681a80b4e",
+          "stdoutSha256": "6bf941019dbf9729966e1bd14ffb0a3b21f15ab87741e59be898e727007de2b3",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3167,7 +3167,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 9569,
-          "stdoutSha256": "a931054ed9232efcc824b7ed286e82b28d7b50c62fd2a5a475724bac84ccd60e",
+          "stdoutSha256": "ec494db90dec5edb8c0729532a632cb72c46c89a7c846efefa721cd56f35bd7c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3180,7 +3180,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 1584,
-          "stdoutSha256": "c40a158cbdcfc68d7b53c32c6a6ad006fa35fb6f7fffcc689f71877e11675f5d",
+          "stdoutSha256": "e5725115a9fb110e673d3216131cd5c131cc9621ea10cf4a14166a6a0bc8323d",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3194,7 +3194,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 9597,
-          "stdoutSha256": "525b89b9446556c4bb2c44692b39c31fcd1aeeef1cfd2d27ef48734dd7eeb931",
+          "stdoutSha256": "f2b4b1a9543d0b7705430819e469ca6c8768b2be644da619461d86436ae526e5",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3202,7 +3202,7 @@
     },
     "models_catalog": {
       "status": "PASS",
-      "seconds": 0.734,
+      "seconds": 0.225,
       "commands": [
         {
           "args": [
@@ -3213,7 +3213,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4338,
-          "stdoutSha256": "fb501a9c34946e427a409f0f69afca9e3c4fd9d8a466810bb4e766989418a359",
+          "stdoutSha256": "c503f4dac673506f64cea851f3178bd23ca95a30874f545c6a6ad2298755fc20",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3341,7 +3341,7 @@
     },
     "themes": {
       "status": "PASS",
-      "seconds": 0.067,
+      "seconds": 0.017,
       "commands": [
         {
           "args": [
@@ -3366,7 +3366,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 165,
-          "stdoutSha256": "b374998a8fc19928a64420f2bce2dafdecd3e72fc3314e9c8c8caa0768ac7f43",
+          "stdoutSha256": "7789677a9aa55137e78b77363edba2309a5bb08f038eba8cf744ea878b1da4df",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3415,7 +3415,7 @@
     },
     "send_resume_export": {
       "status": "PASS",
-      "seconds": 2.703,
+      "seconds": 0.98,
       "commands": [
         {
           "args": [
@@ -3426,8 +3426,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 6581,
-          "stdoutSha256": "c0f372f495323615b17f9a4990e1e553c421078e8ea0ec3c36ec81b10fb0a855",
+          "stdoutBytes": 6578,
+          "stdoutSha256": "527c62fe5672b587a25f2e48b5d25a510f4f8ff18ab90f1e0861d30954cf084b",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3439,14 +3439,14 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 316,
-          "stdoutSha256": "a46de731fcf5d858943c9ef9ec28f55f85c7457b7c439a7b6ad0e40ce5dc3a9b",
+          "stdoutSha256": "563f003ec2943c97e8a7ae02dbbc2dcf2df12087bb76481fa68394f29d16f9ad",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "args": [
             "--resume",
-            "01a23d08",
+            "01a23d41",
             "send",
             "@member0 again",
             "--json"
@@ -3454,14 +3454,14 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4332,
-          "stdoutSha256": "0a8992514047c3a011b4d926cb88a44052e625821fab2d7f10773d4678b43077",
+          "stdoutSha256": "80397d5f22c4861160142734e38c0b0d718a150c0496b968ad2ba88f59266937",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "args": [
             "-r",
-            "01a23d08-2ba6-7214-ae04-9b028beadac0",
+            "01a23d41-285b-71e8-91cb-3dd75395218c",
             "send",
             "@member0 quoted",
             "--quote",
@@ -3471,7 +3471,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4463,
-          "stdoutSha256": "9e9451dd36c3a50ae210c7fa88834b0e30325295bf6d6e99b5d63dc15e8e24c0",
+          "stdoutSha256": "bb3e446a53d19a967c16eaf334fcb373eee79ea675e4013d91730afe25af6cb3",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3479,13 +3479,13 @@
           "args": [
             "send",
             "--file",
-            "/tmp/squad-cli-e2e-xpk_a92q/message.txt",
+            "/tmp/squad-cli-e2e-cvw9yjvu/message.txt",
             "--json"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4342,
-          "stdoutSha256": "cb403f26eac01eeb678db7d22e0c07817a59de9005becea2ea15b978bbbf9413",
+          "stdoutSha256": "affeeeb7eaf90b0da28ed1f6f9852674b479bff0dd6100f9bb8370b8d431d024",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3518,7 +3518,7 @@
           "args": [
             "send",
             "--file",
-            "/tmp/squad-cli-e2e-xpk_a92q/missing"
+            "/tmp/squad-cli-e2e-cvw9yjvu/missing"
           ],
           "environment": [],
           "exit": 2,
@@ -3530,7 +3530,7 @@
         {
           "args": [
             "--bus-log",
-            "/tmp/squad-cli-e2e-xpk_a92q/bus.jsonl",
+            "/tmp/squad-cli-e2e-cvw9yjvu/bus.jsonl",
             "--bus-log-bodies",
             "send",
             "@member0 bus",
@@ -3539,7 +3539,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4329,
-          "stdoutSha256": "5c88317b392df4580623667753feba505559d602a0c43b16dd4fd4dc4fbea22a",
+          "stdoutSha256": "dc3069510b283293042e74e898063626f48279241d0fd022a6d689834d5f50af",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3549,12 +3549,12 @@
             "export",
             "room",
             "-o",
-            "/tmp/squad-cli-e2e-xpk_a92q/transcript.md"
+            "/tmp/squad-cli-e2e-cvw9yjvu/transcript.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 42,
-          "stdoutSha256": "07243c63bb674b3ff9566485f01bab4b42f5fd466c9408406c84cbaddea186a1",
+          "stdoutSha256": "806f1411e27be78d81d7b3b29666981d3f4eda29005048ff8bc4ee2620b55f43",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3583,7 +3583,7 @@
           "stdoutBytes": 0,
           "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
           "stderrBytes": 234,
-          "stderrSha256": "80ade39505d8c3b23eb1331c53c7b8fb4004e99c07de1372dd21c2b6d4582698"
+          "stderrSha256": "6fcb61edc297d49c7d6ae81ec922c543878b0c2dca6ab463c127be88ac6e1c1e"
         },
         {
           "args": [
@@ -3595,7 +3595,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 150,
-          "stdoutSha256": "eee7690b16ec25ad60e606e44bb9879e0ecefb41b8f8b0a2e1bf7f2be78c94c0",
+          "stdoutSha256": "8e09b6569eda4c189b59aff952cbe211cf7b8d43e9a1f4671cc516eae7d7c0a1",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3608,8 +3608,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 3607,
-          "stdoutSha256": "866633a80d2f091c5256399318cb3774abbc8b595ed3007937e79fb7a5b11575",
+          "stdoutBytes": 4341,
+          "stdoutSha256": "e01509fe03dd92d062be55e9937dd8a8ec49b8999ae9cac265ade742f4b00cb3",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3617,7 +3617,7 @@
     },
     "mode_debate": {
       "status": "PASS",
-      "seconds": 1.872,
+      "seconds": 0.515,
       "commands": [
         {
           "args": [
@@ -3629,7 +3629,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 46455,
-          "stdoutSha256": "9579afb50a2902fdb0705871e877d5d9c35f3ab6075e60765c65298bd5a48cb4",
+          "stdoutSha256": "3c26ecbb9e98ec21ec6619b79ddd7f779b86ad091fef46ccd9630a948c7d8bf6",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3637,14 +3637,14 @@
           "args": [
             "export",
             "debate",
-            "01a23d08-37b4-7468-8657-e349aa7512d9",
+            "01a23d41-2c8e-75f5-8537-e69be2337104",
             "-o",
-            "/tmp/squad-cli-e2e-f36s7xo_/debate.md"
+            "/tmp/squad-cli-e2e-lej1kmwg/debate.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 38,
-          "stdoutSha256": "fdd6a74f5ea97d618d64269eee95bdaeff1bd2dea7e233f570b81991377de7af",
+          "stdoutSha256": "a1d1ecb654717fff624f7c4ce8d80490cd2e3dc8a3d2a64cb2ec8cd4a3393856",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3652,7 +3652,7 @@
     },
     "mode_tournament": {
       "status": "PASS",
-      "seconds": 8.677,
+      "seconds": 1.096,
       "commands": [
         {
           "args": [
@@ -3663,7 +3663,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4356,
-          "stdoutSha256": "c0e24b33e13a0fc8083438a15d6e6152217f9c3a67bd4c68dde7504f981b6fb9",
+          "stdoutSha256": "2c7eb7702dd19528ee6577684414e02249a568ddc278ee9a879319d6c6ab3dd7",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3679,8 +3679,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 218235,
-          "stdoutSha256": "c98c4df1b1317ed68b11908a976c794fcf1253732351ba9ea4c4bc1288158e64",
+          "stdoutBytes": 217418,
+          "stdoutSha256": "737d03a04abfc090c4747a1b1a80094ab4a5745c61b2a8ad1ec11636d28dd151",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3688,14 +3688,14 @@
           "args": [
             "export",
             "tournament",
-            "01a23d08-3fbc-73ad-bce5-fb7e51535159",
+            "01a23d41-2ee0-75b7-ac1e-f9f8fe5e4efb",
             "-o",
-            "/tmp/squad-cli-e2e-cq5ymmrw/tournament.md"
+            "/tmp/squad-cli-e2e-335mvgdk/tournament.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 42,
-          "stdoutSha256": "2be0763dd585cb9e0d9fc7854ef9251a8541e780935c0a288fddd757a830cd81",
+          "stdoutSha256": "0b20c20b973145d378b3980406bee12c70b6e6a906f7939adac4f826e40e92ea",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3703,7 +3703,7 @@
     },
     "mode_grill": {
       "status": "PASS",
-      "seconds": 8.646,
+      "seconds": 1.2,
       "commands": [
         {
           "args": [
@@ -3715,7 +3715,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 30241,
-          "stdoutSha256": "e8251ec61f918d6bb8f15291eca86418bfa62ad7e241fd28162e12db51bb146e",
+          "stdoutSha256": "1c70904e1a07fe7a25a7b1dc0493c5139f81b340e57389cf02266d580cf83d24",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3730,7 +3730,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 187159,
-          "stdoutSha256": "7f0667ecbceceb628d85da1346a380626e6520b4e84cf7beb420d39c5b9285aa",
+          "stdoutSha256": "7ef8ff91a47294173b61d9f6860a31ec6f0492c82908d1d68ae95451163a8673",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3738,14 +3738,14 @@
           "args": [
             "export",
             "grill",
-            "01a23d08-60d9-7154-998c-00e89b9ac81a",
+            "01a23d41-32d5-7299-af82-7af05b8ea301",
             "-o",
-            "/tmp/squad-cli-e2e-yscvikvo/grill.md"
+            "/tmp/squad-cli-e2e-4dzho8ub/grill.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 37,
-          "stdoutSha256": "c6fc30ae09b4b3aa2a95441c4d95a08c1b29f9656dac1152728a27c8600ceea4",
+          "stdoutSha256": "f835405e9d29cf993ac1d98d419e578d262b32fc50d56a97e7c06104d6ec1ab5",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3753,7 +3753,7 @@
     },
     "mode_census": {
       "status": "PASS",
-      "seconds": 6.266,
+      "seconds": 1.344,
       "commands": [
         {
           "args": [
@@ -3764,8 +3764,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 117456,
-          "stdoutSha256": "62ba62c51af5282c86d55eb796df4e4ffc974e4ecbf649490d5349fdaeb18c6f",
+          "stdoutBytes": 117457,
+          "stdoutSha256": "5c3e60d5b8a487a5b16e29d264f6c39ab2eb4148da78a963e14d6f0c3dac4c37",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3779,8 +3779,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 120408,
-          "stdoutSha256": "5f6d5f0c3a7e9f280cf034a8b80fd6d84147c24b491535d7f328337e001de8d9",
+          "stdoutBytes": 120409,
+          "stdoutSha256": "9ee846561b2ba50291d73b32b9419a16b05bc64ae58e2149a62ae980e40fb313",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3788,14 +3788,14 @@
           "args": [
             "export",
             "census",
-            "01a23d08-8230-718c-a266-b5459d1343ff",
+            "01a23d41-37a7-77cc-8ea5-0f9439725598",
             "-o",
-            "/tmp/squad-cli-e2e-i4rlhdgc/census.md"
+            "/tmp/squad-cli-e2e-c69fywen/census.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 38,
-          "stdoutSha256": "23d62131581031e91491fb5798ac6506a161de027febf193c3f4c4df274b0331",
+          "stdoutSha256": "ba1c93346400e4387076cdc5e04077dadb2723e1a4767ef6ffa9543dd31d35f4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3803,7 +3803,7 @@
     },
     "mode_crosscheck": {
       "status": "PASS",
-      "seconds": 3.46,
+      "seconds": 0.992,
       "commands": [
         {
           "args": [
@@ -3814,8 +3814,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 401582,
-          "stdoutSha256": "69402b8ec98d99c58d9176b59b164949f4251fc0f4a4fd353ad23ae1d4aaaa17",
+          "stdoutBytes": 401000,
+          "stdoutSha256": "ff0f9ed4562c0606453306afd55e343dac765f4a6c7f6d626c5b4abfde9cecd1",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3823,14 +3823,14 @@
           "args": [
             "export",
             "crosscheck",
-            "01a23d08-9aa0-7687-9d20-6a60e55e1e63",
+            "01a23d41-3cc3-71d5-a287-476eff8891e1",
             "-o",
-            "/tmp/squad-cli-e2e-nqgnm8v7/crosscheck.md"
+            "/tmp/squad-cli-e2e-ct01jp0j/crosscheck.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 42,
-          "stdoutSha256": "e3d5d6f8a08ff882449cf47979d05e3029e0879098491fa55a3c01ea4def0b6b",
+          "stdoutSha256": "a03c0f7f669a5dca55b13688f9815162e6863abcd8d20be1cb979524ea51a2dd",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3838,7 +3838,7 @@
     },
     "mode_survey": {
       "status": "PASS",
-      "seconds": 2.654,
+      "seconds": 0.729,
       "commands": [
         {
           "args": [
@@ -3849,8 +3849,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 171351,
-          "stdoutSha256": "6b95871d03069b6dcaa2c62dac87d1041933c4265d567dbd7382bb3f0b050f27",
+          "stdoutBytes": 171354,
+          "stdoutSha256": "81cd86c8aaf8f2d547d8d1aafd528b1b510b0a2bf3e1dffb77da84d8f10b7817",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3858,14 +3858,14 @@
           "args": [
             "export",
             "survey",
-            "01a23d08-a80b-76e4-b462-348a5ab8e41d",
+            "01a23d41-40c8-756e-a529-b8d514d4d44a",
             "-o",
-            "/tmp/squad-cli-e2e-_dcrsbmh/survey.md"
+            "/tmp/squad-cli-e2e-s6403ax1/survey.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 38,
-          "stdoutSha256": "4fe80694df3d61814db342c35b156bf090ed7c6e8eeba345baec7f1d0e398741",
+          "stdoutSha256": "8dc5b31e9c4107b826dec1b0b89497cb522089fdefe9d871dc26cf243981a60e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3873,7 +3873,7 @@
     },
     "mode_probe": {
       "status": "PASS",
-      "seconds": 0.956,
+      "seconds": 0.429,
       "commands": [
         {
           "args": [
@@ -3884,8 +3884,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 208999,
-          "stdoutSha256": "fc8870ad2cbff2a26d8f7110250e7a9dd75b8b931a7ca10aa3bf01a16baed447",
+          "stdoutBytes": 208998,
+          "stdoutSha256": "1890a685ca19f44472b558ed540eb59e897fdb458d7944d525cd040ed81cdf6f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3893,14 +3893,14 @@
           "args": [
             "export",
             "probe",
-            "01a23d08-b25b-711a-a28e-06f4b1443aa7",
+            "01a23d41-43a3-73f0-92fe-584c0485ee98",
             "-o",
-            "/tmp/squad-cli-e2e-79kq950h/probe.md"
+            "/tmp/squad-cli-e2e-h3snr8cx/probe.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 37,
-          "stdoutSha256": "f8797e10ff12bfde7e69c6549a1bbf1ea46c168df1d1e0f0c6ea30fdd0f6857a",
+          "stdoutSha256": "b14ec37411ab56e9a9070668e2e750bd45d55205b3d8c15e873f1df5adc07883",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3908,7 +3908,7 @@
     },
     "mode_forge": {
       "status": "PASS",
-      "seconds": 3.104,
+      "seconds": 0.886,
       "commands": [
         {
           "args": [
@@ -3919,8 +3919,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 130496,
-          "stdoutSha256": "5ba894282cf599a1ead28d777f17d382805b7894433b3ad7612d87acc8e66cc4",
+          "stdoutBytes": 130622,
+          "stdoutSha256": "bd5b3792be2370ccd0c373e9f17e75b793a2729a87c29060620b1aa6db8bc9d8",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3928,14 +3928,14 @@
           "args": [
             "export",
             "forge",
-            "01a23d08-b629-7358-8848-9a13864ed209",
+            "01a23d41-4552-732b-a322-ee68016274ea",
             "-o",
-            "/tmp/squad-cli-e2e-tnw0jdhy/forge.md"
+            "/tmp/squad-cli-e2e-ahnuxhkm/forge.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 37,
-          "stdoutSha256": "f8b7b89a304c2609415ff3d293fc36f105a81a6286c353170e9c40a54e95f132",
+          "stdoutSha256": "102e371f054c179fe4895f1041ef920381008a68636e0c6f15995f3c7107681b",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3943,7 +3943,7 @@
     },
     "mode_forecast": {
       "status": "PASS",
-      "seconds": 2.673,
+      "seconds": 0.728,
       "commands": [
         {
           "args": [
@@ -3954,8 +3954,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 156740,
-          "stdoutSha256": "1b05925cadafa069e8bdefbbba786c81edcac87b35f1098c1bb7582632030a1b",
+          "stdoutBytes": 156739,
+          "stdoutSha256": "8994da70aba07dd9267a798d6a8bf9ad244d9a37665673a2ed874111e051d45e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3963,14 +3963,14 @@
           "args": [
             "export",
             "forecast",
-            "01a23d08-c269-7048-b2b8-7c2e9c9924f8",
+            "01a23d41-48c7-7197-9016-950d2b542b20",
             "-o",
-            "/tmp/squad-cli-e2e-8pgm2_38/forecast.md"
+            "/tmp/squad-cli-e2e-uth8bk0e/forecast.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 40,
-          "stdoutSha256": "9bd15203123a3ccf1ab43ed7726c12f562a6c1f9acb7ed3a241378fe00d7e8aa",
+          "stdoutSha256": "0ac5e4743ceda80c4c6d4661d904b2b0c5328d0c0b55f629a2210f4be1a0c260",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -3978,7 +3978,7 @@
     },
     "mode_decide": {
       "status": "PASS",
-      "seconds": 3.645,
+      "seconds": 0.885,
       "commands": [
         {
           "args": [
@@ -3989,8 +3989,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 169606,
-          "stdoutSha256": "210fbcb7ab40a9e7c358619ded10890be74cf390e37bf268faccd81707fe7cc3",
+          "stdoutBytes": 169605,
+          "stdoutSha256": "a36ecb31ba763451ac65490480fa6f85959550d2c9139112f8807d33870c42f7",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -3998,14 +3998,14 @@
           "args": [
             "export",
             "decide",
-            "01a23d08-cd15-714c-82e6-41af1d1fb7f8",
+            "01a23d41-4ba0-775d-84d4-4b36cd36328b",
             "-o",
-            "/tmp/squad-cli-e2e-olm5u_vv/decide.md"
+            "/tmp/squad-cli-e2e-_fglex8y/decide.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 38,
-          "stdoutSha256": "0941711d1128ce4c2c70c8921840de18e5a506a4a47697c220de939473134143",
+          "stdoutSha256": "53811d38aa90f9d9dee797a1dd5dd35303b7532c29a238f03f587f98bae07c07",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4013,7 +4013,7 @@
     },
     "mode_negotiate": {
       "status": "PASS",
-      "seconds": 7.936,
+      "seconds": 1.611,
       "commands": [
         {
           "args": [
@@ -4024,8 +4024,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 457270,
-          "stdoutSha256": "c69cc44955c3027951dc06cd34ab167e5135023e05193d996f2bde604cac8713",
+          "stdoutBytes": 457217,
+          "stdoutSha256": "192d546fb8e43e931b22f99dd41d4005ea08731d04bd69637641a803f7f6f669",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4033,14 +4033,14 @@
           "args": [
             "export",
             "negotiate",
-            "01a23d08-db3e-727d-9007-d8867c637f5f",
+            "01a23d41-4f10-73b6-9735-ef59e9066046",
             "-o",
-            "/tmp/squad-cli-e2e-ij6u9u80/negotiate.md"
+            "/tmp/squad-cli-e2e-m_25hq9d/negotiate.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 41,
-          "stdoutSha256": "1c1567d4631187b43bb43fa3ad020a68a9a46f5fd6c07303c9bf5d2c25b7adf6",
+          "stdoutSha256": "ffc62610052d3a5f947bffe07b470ee68db1522d1316347c727c7f59a2680f37",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4048,7 +4048,7 @@
     },
     "mode_blow_it_up": {
       "status": "PASS",
-      "seconds": 2.068,
+      "seconds": 0.588,
       "commands": [
         {
           "args": [
@@ -4059,8 +4059,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 243337,
-          "stdoutSha256": "8bfc492fa81e1d4cd1aca664bfab5b2c3cc403bcbce9bef3422721a01dfb9cb1",
+          "stdoutBytes": 243338,
+          "stdoutSha256": "c4933f7d42e813b33257918848db52330d14a679e91cc427f8dc35e6836b99bf",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4068,14 +4068,14 @@
           "args": [
             "export",
             "blow_it_up",
-            "01a23d08-fa47-7794-998e-d594c1592591",
+            "01a23d41-555e-7503-8b55-034ab7a399c3",
             "-o",
-            "/tmp/squad-cli-e2e-cysl0xan/blow_it_up.md"
+            "/tmp/squad-cli-e2e-vgwguoi4/blow_it_up.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 42,
-          "stdoutSha256": "cf56ee3c220cd366ccd4bd76588d61b7dd11e524da2b3476269f16f1d0cc49b4",
+          "stdoutSha256": "bb764526af6137f171cd8b70326b52fe3a1ecfca12ac05c44044859d0d62e5ee",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4083,7 +4083,7 @@
     },
     "mode_negative_nancy": {
       "status": "PASS",
-      "seconds": 7.59,
+      "seconds": 1.443,
       "commands": [
         {
           "args": [
@@ -4095,7 +4095,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 335842,
-          "stdoutSha256": "61023100b24600028fd2ed07565b1f7a5603aae628999e72a5d63ed69fa6f36d",
+          "stdoutSha256": "f00db18ed6f3d7670bd7e4b917f0053919b6e9af826b57635ddca526190d3b99",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4103,14 +4103,14 @@
           "args": [
             "export",
             "negative_nancy",
-            "01a23d09-0266-734a-b8dc-9bc551262c6a",
+            "01a23d41-57a5-7278-89ac-541155a45e4e",
             "-o",
-            "/tmp/squad-cli-e2e-ztf6h0jp/negative_nancy.md"
+            "/tmp/squad-cli-e2e-0s8d2rq6/negative_nancy.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 46,
-          "stdoutSha256": "104ada58ca2b93152f265a74c4de0cbe1b9d488e5d9ea20288ac73d5a8a8d997",
+          "stdoutSha256": "ac51053db9710c88520f7d1b0126b3a1e44eef254707b424f63a1bbcb6d09e0c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4118,7 +4118,7 @@
     },
     "mode_readback": {
       "status": "PASS",
-      "seconds": 1.44,
+      "seconds": 0.423,
       "commands": [
         {
           "args": [
@@ -4129,8 +4129,8 @@
           ],
           "environment": [],
           "exit": 1,
-          "stdoutBytes": 57623,
-          "stdoutSha256": "1e295d2b967b7dbd285911ba30ca9cdba04660c46d6bdec1528e18193803551d",
+          "stdoutBytes": 57621,
+          "stdoutSha256": "99bf1a779e7c6ca4e821187a79f733054cdbcd25b639db2254a9d1cb84ba96e3",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4145,7 +4145,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 6832,
-          "stdoutSha256": "6203578504dd81f7b61a26f282ba875eeb3e9ee8b5cb58476ae0cd2bcbdec370",
+          "stdoutSha256": "8a65b97afb2e2725fcccdba735b964694c97dd9ab62637a7d944e8da6bd49c01",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4153,14 +4153,14 @@
           "args": [
             "export",
             "readback",
-            "01a23d09-1fd8-77ed-8355-5a795c0b8c85",
+            "01a23d41-5d3f-7324-9d42-0e91fd2bee82",
             "-o",
-            "/tmp/squad-cli-e2e-n5aoaw32/readback.md"
+            "/tmp/squad-cli-e2e-eu8f_ax2/readback.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 40,
-          "stdoutSha256": "177d7a1e8412e0a4fadafbce29d209459fe08d4d5bc3ef1f72c6970daa774d22",
+          "stdoutSha256": "d4e157766634f2f2b4c5b8b4c49a7c597dd81b27d9a44ac752aa46e89b46f6cb",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4168,7 +4168,7 @@
     },
     "mode_debug": {
       "status": "PASS",
-      "seconds": 2.46,
+      "seconds": 0.71,
       "commands": [
         {
           "args": [
@@ -4179,8 +4179,8 @@
           ],
           "environment": [],
           "exit": 1,
-          "stdoutBytes": 107397,
-          "stdoutSha256": "852c524b85f874ac4828a735d4b3b4d7f959388a0bfe30fc99975ccb515eefd6",
+          "stdoutBytes": 107384,
+          "stdoutSha256": "2c06b8ee70df08588cb8801d86e4660e7ecad49e8f766b3b137f72746ec64081",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4195,7 +4195,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 23196,
-          "stdoutSha256": "e5d67307df9ac161f43b97cf1f90defc53ccdfcc501dc4aa9fbc69cb5a4d564d",
+          "stdoutSha256": "d794707cde2e879049995aa0bfb71ef744424fee341ec7fc4a105c2f1b02fed1",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4203,14 +4203,14 @@
           "args": [
             "export",
             "debug",
-            "01a23d09-2578-75b1-8c61-08d557e821fe",
+            "01a23d41-5ed1-753d-abb8-db62cfa3fa88",
             "-o",
-            "/tmp/squad-cli-e2e-apbq6lm8/debug.md"
+            "/tmp/squad-cli-e2e-9awsyujr/debug.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 37,
-          "stdoutSha256": "5a6400f9235b1e02ae8bd1f54b2549b37f73326ba049ff9ed62fe93671ff16d5",
+          "stdoutSha256": "31e4026573e63ce73d96ac169d45a05b9db6cb057fcbbbdb140af5dd2bca996e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4218,7 +4218,7 @@
     },
     "mode_bass_ackwards_prd": {
       "status": "PASS",
-      "seconds": 10.798,
+      "seconds": 1.169,
       "commands": [
         {
           "args": [
@@ -4229,8 +4229,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 248679,
-          "stdoutSha256": "76411dd0c7b4076b707ecdd75106d7a8de50f7e71c7f74140614d79f5b8bf9ed",
+          "stdoutBytes": 248656,
+          "stdoutSha256": "359b21333ee41a98e1e754bfb2eedf620193df1869661778c52ca57a46abbe54",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4238,14 +4238,14 @@
           "args": [
             "export",
             "bass_ackwards_prd",
-            "01a23d09-2ef3-7537-b1ea-ba9a9356541d",
+            "01a23d41-61ba-7136-97c0-34281be30537",
             "-o",
-            "/tmp/squad-cli-e2e-jtc6au6x/bass_ackwards_prd.md"
+            "/tmp/squad-cli-e2e-d0dmam38/bass_ackwards_prd.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 49,
-          "stdoutSha256": "3522bc42ffbc1c1904e0a08b1a0e405bd8f2bc1948f105fb761032db64489c65",
+          "stdoutSha256": "766b79b030364d5f247426d20fa04839eeecbb8259491dfa48dd4203167ccf81",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4253,7 +4253,7 @@
     },
     "mode_trace": {
       "status": "PASS",
-      "seconds": 2.271,
+      "seconds": 0.432,
       "commands": [
         {
           "args": [
@@ -4264,8 +4264,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 111843,
-          "stdoutSha256": "536df40fb09407910af65beb39ee5abf83a96317922291c633fa2b86a9c1208c",
+          "stdoutBytes": 111842,
+          "stdoutSha256": "192d25ef6eee8f3df88a25f31dd7b0e0e47cf9842aade9339fd6c52349e73ba8",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4273,14 +4273,14 @@
           "args": [
             "export",
             "trace",
-            "01a23d09-5996-72f8-8d91-2f15b4e9addf",
+            "01a23d41-662f-73f8-a15c-33a0132ba492",
             "-o",
-            "/tmp/squad-cli-e2e-l7egbbs6/trace.md"
+            "/tmp/squad-cli-e2e-5t5j0wps/trace.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 37,
-          "stdoutSha256": "672c284be07cbc8a066daaf70fa63a59814191ceb34bf948406163252195bb2c",
+          "stdoutSha256": "4c0a0c141bd0290d8c69b66bc717a7efd888aa115b2d78c940e65ed948d9e132",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4288,7 +4288,7 @@
     },
     "mode_rank": {
       "status": "PASS",
-      "seconds": 1.251,
+      "seconds": 0.322,
       "commands": [
         {
           "args": [
@@ -4299,8 +4299,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 60212,
-          "stdoutSha256": "81ee86bcf5440dcc549eee6ab1fe7909a62f97f2fdddcd30bfd7c024351a4231",
+          "stdoutBytes": 60289,
+          "stdoutSha256": "b87634f087e7ec1d75cd54098645c6d7ad41a83221d0dbf8c04dcc6f8be82c34",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4308,14 +4308,14 @@
           "args": [
             "export",
             "rank",
-            "01a23d09-6272-71f2-bf27-8d610e97b27f",
+            "01a23d41-67fb-7052-aa42-aa38744f18a4",
             "-o",
-            "/tmp/squad-cli-e2e-1swdvxyz/rank.md"
+            "/tmp/squad-cli-e2e-8jyoooin/rank.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 36,
-          "stdoutSha256": "0dca1ccec6839d18e3e64dbaf53edb6fe4e579f682778a4bcc38e2f07dc17583",
+          "stdoutSha256": "e895cc38186a8214c851e1b553fff754ba3a6a5b3a2096c82091c678fd25ebb2",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4323,7 +4323,7 @@
     },
     "mode_tune": {
       "status": "PASS",
-      "seconds": 7.321,
+      "seconds": 1.278,
       "commands": [
         {
           "args": [
@@ -4334,8 +4334,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 420172,
-          "stdoutSha256": "c3a19d3e3350dc1d11da718a6e36606b05f9131fa36f37a41946f0f108443926",
+          "stdoutBytes": 419967,
+          "stdoutSha256": "137e34282c92c32455fe269f2c3fdf9c8b0e404de21f3780e9f6c01273a07092",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4343,14 +4343,14 @@
           "args": [
             "export",
             "tune",
-            "01a23d09-676a-77b2-ad5c-5aa04c5ddf36",
+            "01a23d41-6923-7009-88f1-b20ecbeff4d0",
             "-o",
-            "/tmp/squad-cli-e2e-4qm5wf3_/tune.md"
+            "/tmp/squad-cli-e2e-wdjbdii1/tune.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 36,
-          "stdoutSha256": "31ab3df37485c7d77c82eff622f91f9d3af231fd3e1df58f16df229fac9ce21f",
+          "stdoutSha256": "9373820b7f24304d50cdf6aacd96d1e6566c9e0c2f3e6f8babf601b4bdda398f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4358,7 +4358,7 @@
     },
     "runtime_environment": {
       "status": "PASS",
-      "seconds": 0.441,
+      "seconds": 0.202,
       "commands": [
         {
           "args": [
@@ -4371,7 +4371,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 4346,
-          "stdoutSha256": "d2b8e03d073d881cab6ad762bf5cbea4c002d55e4d0a5bdfb4a888e1706146bb",
+          "stdoutSha256": "ff69138e9de2dca4a2430666187fd4e1459fbe0082165f5839c43a858884f26e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4424,7 +4424,7 @@
     },
     "paths": {
       "status": "PASS",
-      "seconds": 0.419,
+      "seconds": 0.183,
       "commands": [
         {
           "args": [
@@ -4460,7 +4460,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5011,
-          "stdoutSha256": "2435d1823260e8adcb8ce09254c8784b51d5127ac0b06726f264fa07b82cc011",
+          "stdoutSha256": "f1d7b714d38fd9982833bb1f5fd39784aa5bbeb955551200c2124504d2a3b784",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4500,7 +4500,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 163,
-          "stdoutSha256": "65a3fb8fb1169ddd5515c44d475b23570a65abd6f1759359cecca53be7f7c76c",
+          "stdoutSha256": "0aa2c31abba2ca8ab6d8aa7f4d07011dbf9460947c34835f426dcec71c159545",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4515,7 +4515,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 4348,
-          "stdoutSha256": "e1f5b1984daabe741d4e6ebdfbf789ca5f6e3bae9855208d17ed0740d9fd77fd",
+          "stdoutSha256": "952ab7ef5304a2eb7b0fb4da67f97b59bfe7ae71db82fd7aa8c2d80d1d9fc0c4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4526,7 +4526,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 5020,
-          "stdoutSha256": "d63dd467dd04e4862b0c7a79ede70bdd49a60654a10c26c6c8b6526fa3f45d81",
+          "stdoutSha256": "dc8620fc105b7bd4c8edb920ec901faf4f0e8d6b4a935efc11200c5feff5682a",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4534,7 +4534,7 @@
     },
     "nancy_options": {
       "status": "PASS",
-      "seconds": 1.993,
+      "seconds": 0.509,
       "commands": [
         {
           "args": [
@@ -4545,7 +4545,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 466,
-          "stdoutSha256": "5ddc99240ec1a8e85ed5d89d8508db7c59a34bdf273367019139b80c9d82b7ca",
+          "stdoutSha256": "d99b6b595e0c365c1f87e773f62010e8b0fed93047cd16b524738f44b26473bb",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4558,7 +4558,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 466,
-          "stdoutSha256": "3a511466bf3a27e4908a936227a38659b0cd93c431efe6951ad7e1ca634b7607",
+          "stdoutSha256": "68f9aa8f69c88b72c15d4dd942c08ade0a0ab3846633731117697c9b812ede62",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4571,7 +4571,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 466,
-          "stdoutSha256": "f745313ed81db265c7f0ada6c183f3489ab788395b908cce7f6e7df78f5d8f00",
+          "stdoutSha256": "71d717ecb562d264d78988945ffc9dce8100d6b74c91de8427389cee6faedc40",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4584,7 +4584,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 466,
-          "stdoutSha256": "47b52479688a0d3ea9bfee6f52213bd9a5a9defdf0f63f60d23e929a7cffe0f6",
+          "stdoutSha256": "dcb69c3a49b5e7d978c575a5adda96bd94618e12af76c9537e0e747c73821098",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4597,7 +4597,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 466,
-          "stdoutSha256": "5248bd83235dc8e2cd6a1d6e895dc0d20e7db290d5b88996521447f42c2436dc",
+          "stdoutSha256": "a08fd1f42c4339d473bd3b9a303e7d1fb0586fbeb9f9e83e35d5fc25eecf55f5",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4610,7 +4610,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 466,
-          "stdoutSha256": "5c19c5fb1aebf6cfbdc5e0d3ec108e05f0fb85af5b47784e49fb837196dfce85",
+          "stdoutSha256": "2b8583f12b99fa7db5f80cf1ca0e7d1ae66b851b35c94fbef3a65555432b9ccc",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4623,8 +4623,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 160562,
-          "stdoutSha256": "0ae68979acd7098cc6858127200c609cc3bd3bc0b47dd427338fccd89f29e7bc",
+          "stdoutBytes": 160564,
+          "stdoutSha256": "3a3d1948785a019af7a567258a242dbaef1470aff975db4f50f32064c8c096bc",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4632,14 +4632,14 @@
           "args": [
             "export",
             "negative_nancy",
-            "01a23d09-887d-758b-b19e-d76900799ae5",
+            "01a23d41-7009-7040-9cbc-005115a08de5",
             "-o",
-            "/tmp/squad-cli-e2e-k3svh9yz/nancy-options.md"
+            "/tmp/squad-cli-e2e-4uxfr8t1/nancy-options.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 45,
-          "stdoutSha256": "c9522f0d626766e2b44596b9d827bd39ba0acb43b539e76b42c97f21889f6e12",
+          "stdoutSha256": "c7b041c94cb729851cc485932b7d93e10f1aebb2561423f8d2ba66d7679835d5",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4647,7 +4647,7 @@
     },
     "catalog_free": {
       "status": "PASS",
-      "seconds": 0.358,
+      "seconds": 0.171,
       "commands": [
         {
           "args": [
@@ -4667,7 +4667,7 @@
     },
     "catalog_proof": {
       "status": "PASS",
-      "seconds": 0.858,
+      "seconds": 0.232,
       "commands": [
         {
           "args": [
@@ -4819,7 +4819,7 @@
     },
     "failover": {
       "status": "PASS",
-      "seconds": 1.504,
+      "seconds": 0.419,
       "commands": [
         {
           "args": [
@@ -4830,8 +4830,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 207783,
-          "stdoutSha256": "07b122a4c1f1812409dadc07316de57f1d690f14a8baabac53906f747538c94a",
+          "stdoutBytes": 207782,
+          "stdoutSha256": "e41ee8da18a4d1e49b8ccb16eaa9351b1d47ba15bf1e164efd8bf4fddea917e7",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4839,14 +4839,14 @@
           "args": [
             "export",
             "blow_it_up",
-            "01a23d09-91bd-7497-b181-9fca7437f11e",
+            "01a23d41-7324-754a-a63d-f470a8144dc3",
             "-o",
-            "/tmp/squad-cli-e2e-bwlnqdtu/blow_it_up.md"
+            "/tmp/squad-cli-e2e-ga99bnvt/blow_it_up.md"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 42,
-          "stdoutSha256": "9c1393f4dab3efe36d58a7f4ab79d7ff7bfbfabfb22a345adbe9a1798eb1dc7c",
+          "stdoutSha256": "121214380bf1171c8c05475a358288f5870757a4cf2ca72977570d793741111a",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4854,7 +4854,7 @@
     },
     "verbs": {
       "status": "PASS",
-      "seconds": 8.499,
+      "seconds": 1.026,
       "commands": [
         {
           "args": [
@@ -4865,7 +4865,7 @@
           "environment": [],
           "exit": 1,
           "stdoutBytes": 210,
-          "stdoutSha256": "30d6395eeb0ba1ab1824adffba29801c7c25cbf9ea536e10053210fb386978e3",
+          "stdoutSha256": "22fdef51a4baf08d0026ae837b9ac658b2a082179a4bb118003e300c63f1f673",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4878,7 +4878,7 @@
           "environment": [],
           "exit": 1,
           "stdoutBytes": 210,
-          "stdoutSha256": "71afd00aade7400cbe0e749fead90cd65e0b609394dbae10e07cd7aaed1dad48",
+          "stdoutSha256": "b74a422e6a440d80ce55e862e90b8038eb6ab503d454fbc1fd2c795ea0a62702",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4891,7 +4891,7 @@
           "environment": [],
           "exit": 1,
           "stdoutBytes": 208,
-          "stdoutSha256": "8b25a990b1d45573348040e8f148517f2cb8b5fe38b66fa9c7ffb591f48a801f",
+          "stdoutSha256": "5b08d7d95d2d5b0618736405f6f0bba20d48bbef13d023d29df16915a76d64f8",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4904,7 +4904,7 @@
           "environment": [],
           "exit": 1,
           "stdoutBytes": 213,
-          "stdoutSha256": "edb9f97fe53508ca5e9e420dde8cd539ba13b81879ed6884a77bf26bba234eea",
+          "stdoutSha256": "5f50fc438fd60aff0b5a3fe8ccddf968f6083150bf5fe06ece43c446a7a2e635",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4917,8 +4917,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 335841,
-          "stdoutSha256": "bd64d2364c21a1239fcf4580b6d63f293b7dd440707e21f649daaacc677b4f33",
+          "stdoutBytes": 335821,
+          "stdoutSha256": "18e4ea0bc36ad893b8992554fa05c41358dd9165dc176fa20bf9dacedb5bb52e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -4926,7 +4926,7 @@
     },
     "settings": {
       "status": "PASS",
-      "seconds": 2.221,
+      "seconds": 0.904,
       "commands": [
         {
           "args": [
@@ -4937,7 +4937,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4324,
-          "stdoutSha256": "5ba79b44f2176abdbb615c188d89977c207ff8a70b5166c3aba339c2c72b5ce1",
+          "stdoutSha256": "2cfe1e30e6a76123244741ad3aefa5c65d233b140aa44188e1574a4856d241be",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4951,7 +4951,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 10337,
-          "stdoutSha256": "0561babc0e91b055a64ef0937b60fb5c3ac3a5d2a1cb1a0565e9a78cfd5145b7",
+          "stdoutSha256": "775395d0575eb615d6f1ceab0c3c1fb2a7400215549e16705e4ca559c7cc41ac",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4964,7 +4964,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2097,
-          "stdoutSha256": "07e8fa9393177c96745a6dae2b5e5dd284b3c60b19ec9f81575609a8632ad6a5",
+          "stdoutSha256": "8899f99d8b025edafb353ee5660615dd4df94110ae083a1c0dda64f282077164",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4977,7 +4977,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 178,
-          "stdoutSha256": "78edebd485b3ca97f9f3ab083e7d9beb900b416018235d98971aa4c4e7eb1965",
+          "stdoutSha256": "9fab796ce630983c32ca2a3a1e48bcbbd1ea54e50e4919f7af7605240e734cf5",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -4990,7 +4990,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 413,
-          "stdoutSha256": "9093d90bcb463ad7f2016a82dfd5946eb6ee89ac522e8c5625512f0cd01f134e",
+          "stdoutSha256": "e26bc6fd95555b976b4de3d185d3a4d4c0c1bccf8a79ddfd018a4eb5e6653502",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5005,7 +5005,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 710,
-          "stdoutSha256": "02cb97a72d0f61f49670df18d617e9bcc37fbced34c96fa5eca19c2b8ea95175",
+          "stdoutSha256": "7a4abe3102afcb3b25759bbf34b5553b65716606531bccc4a15a25421dfb63a9",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5019,7 +5019,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 10340,
-          "stdoutSha256": "58012e7c8e53e7dbe849a2b3732ac9969bd10eb152828f582fbedbf321ec504f",
+          "stdoutSha256": "f275e6eee46d27e47d7b4331dcf1c454be91190e503d3589af6f6af432097081",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5032,7 +5032,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2127,
-          "stdoutSha256": "dd84266eebdc9404a8ff40553300cbd829c5cc355b684b161d61fd5dccb0cc3a",
+          "stdoutSha256": "17616710a1c05df99142c78e836929aa0d1dd5f54d2d99e71020a6a6ef1fbe0d",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5045,7 +5045,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 184,
-          "stdoutSha256": "6a71d1342ffde7d918cd9b06d0420de43fbb42dd5f62338f9a84b6e7a77283b5",
+          "stdoutSha256": "d592dff275674838aa6b3055f4150839719824e057adf9d2727954d372b2f631",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5058,7 +5058,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 424,
-          "stdoutSha256": "38790206f43718cf5a3880bbbaf9f693ef3a73236b89cd9c181cd350365fc791",
+          "stdoutSha256": "0eadb6f32e33a249472ad370134fa2e2f205166cf4d9a241a7c24756318242ee",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5073,7 +5073,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 710,
-          "stdoutSha256": "a1495622337aa4f2dc068efa2701224d5490a4ae4ca0aedeecc7a4f414d27b11",
+          "stdoutSha256": "7b8001c40939e491561f054376e8b69f943d9f1d2a1437de4a26bf7a7d675c93",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5087,7 +5087,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 10337,
-          "stdoutSha256": "a9dd8e29a91a22425742010f977d33d05866f68152348381017dd5c7e73112d3",
+          "stdoutSha256": "a8b8d50aa615d0cd8ea1c218eab3256e3d9f410a582866c481fd0c9f882161f2",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5100,7 +5100,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2131,
-          "stdoutSha256": "08be44e9a26988b2bdcf3ddbe8149b010351cd401e001fc975978ad3cfff3bac",
+          "stdoutSha256": "bb8280c412ce6c29318dcf6ff9d72cb7b8fa333fdb0defe8e4e2b68bb7572c13",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5113,7 +5113,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 185,
-          "stdoutSha256": "e9b998f31a9dbbd711b0f0deb672c782134158aae6cd577285edb859ff15b50f",
+          "stdoutSha256": "10a9d46469ba940d0fd7b789e2769c6cfe45c07ae91fdd1f5fbcfaa36e5e2945",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5126,7 +5126,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 425,
-          "stdoutSha256": "57daa39f27ec50d2cc5a80bc27100e9f2ffd389c876e807bd8d4748279833b79",
+          "stdoutSha256": "3ac6c1fb3992cea798e8a2ede5de4ed3d4ef63cbcb8a928eb3c0847850327e66",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5141,7 +5141,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 710,
-          "stdoutSha256": "114a7762f22eb03d632b57d44b444baf9d9d1dfcf726520394736c5560b32ec7",
+          "stdoutSha256": "35130d4a5af35859dc3824ed5ace3446d314c2bdfdc572935ac99e5365dc14f3",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5155,7 +5155,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 10337,
-          "stdoutSha256": "eff42237d4eeef5a6ef29de5bdc113f852b706a0c1f47b42e7edf9fc7253c311",
+          "stdoutSha256": "26682db17f630bf265a7ccf8393375fb7f084187aad085af8c2f732bb12ce3e3",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5168,7 +5168,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2146,
-          "stdoutSha256": "65517a2457844613666d25b75cf960ee2e0a1663f5a96b7ec44fd2681f5e8759",
+          "stdoutSha256": "873db304ace6c8d92914016f764ce7844967f56e5495123a08f579f72d319f9b",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5181,7 +5181,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 188,
-          "stdoutSha256": "81b65a73f86ab56686ae2dfe369a0870b65630d589a70e294c57c8dcd19700ed",
+          "stdoutSha256": "3d3f1dd7dbe0e6f20f7ba068d3da0ceb3c5de743cc3c6d8e81d2357f3fb86680",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5194,7 +5194,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 431,
-          "stdoutSha256": "591bf65c44d754068372641d471a134f29dfdebaf40053e667d6f63bbe6e1278",
+          "stdoutSha256": "aafb1ede12afe7794f37e384cbf0cecce249c20d922bc1aa0b9f95962a826040",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5209,7 +5209,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 710,
-          "stdoutSha256": "59d48da1f411b844e7b0b2926e69326a897336ac92d7e00bf44dcf22b43d958b",
+          "stdoutSha256": "d1b47218bf080953a0087b70af599d411fb46ad219add05a9eaaf4d0350a3693",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5223,7 +5223,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 10337,
-          "stdoutSha256": "08286ecd513a7b36d445672c48cd5ee72432fa7ec2205ee49b66eb67adc26f66",
+          "stdoutSha256": "9e1851f0fe1a2f9cce965f0a1d83e63d5d0116063abeb68a4ac6c3a5641c26c7",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5236,7 +5236,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2141,
-          "stdoutSha256": "c80daf2c98cac41155dffe6e601b45b8623fadff96eef66fe6134cd0fa3e3f0f",
+          "stdoutSha256": "9357d6bc67dad3f268c61a1fc4f4542cbdd1e7b04c324f1510ccdb295603419f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5249,7 +5249,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 187,
-          "stdoutSha256": "465de366d9cfe1d8ae97e1665cfc7c14e1d24eec5af56163d53f497e8b6d14e9",
+          "stdoutSha256": "fa5a4b0c86887d427c614274fc2d4ddb8ac4702eec1da97af25d331d545ba566",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5262,7 +5262,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 429,
-          "stdoutSha256": "2b9f1a0de46d89af83681047f4a9780ab3c1d8e69e03106790fd7478874da975",
+          "stdoutSha256": "5ec54a399aa2ffe31bb45fbf80aaff5fcf34397d4bb66b853828ab418393270b",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5277,7 +5277,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 710,
-          "stdoutSha256": "fd1a33d4b2962f56355077b075336f0342c4446dd5bf25df4abe1db36ec7eeec",
+          "stdoutSha256": "de584e58773ecce15c3ae36f37e8dd1a42fb1606e2d0971dc73672194fea58b6",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5291,7 +5291,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 10337,
-          "stdoutSha256": "bfbf6aa1431932e152c9b6439fa6da4dff340b2706c24ee7b6a108e3eddafc31",
+          "stdoutSha256": "5c1e9e14c6105a8d5665bc2e449c505a37a2b5a6f4d1539e336886fde1b71797",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5304,7 +5304,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2126,
-          "stdoutSha256": "d8dbb0d20d1ab8dda93fa6b568ef43877c61c7521ae9b54a593162528f2eaa79",
+          "stdoutSha256": "e472392dc5e7103a7b075fa73745a13ecbcae516a7dc459180fd113df097e30d",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5317,7 +5317,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 184,
-          "stdoutSha256": "cd6f8591b7710070fe744516a04b3112d137ef57ccd8b91c87ce330a65382c97",
+          "stdoutSha256": "64c8eee98648f7798b3ffd492ac2bd6d6c95203ac28e67be3ebb9f9cb4dbcbad",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5330,7 +5330,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 423,
-          "stdoutSha256": "0923bf4e14649b4bf35a48e3e9ca366b35a524adbf97d8b288c7c8eadca08651",
+          "stdoutSha256": "53645efc41a3b4ad231604214668584a84c127115aabac5b7fc8e97b2d32029c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5345,7 +5345,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 710,
-          "stdoutSha256": "d865b645ffef0091b7ebf49920940687a489f2089f5ce18c4de3fa9a68352e44",
+          "stdoutSha256": "1901a96a8012766a0d8baea08bcdea032a803bf89ea35e66baa4f2081b8e568f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5359,7 +5359,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 10337,
-          "stdoutSha256": "20d0c94a856c5b4511f5b0b159d99b46aa5bf755932b181570ad5730f1e52f0a",
+          "stdoutSha256": "fe4174e00cd6df7aa6e2d1d487ff2a468d46fbaa4a41c9c31f1fa27e43384e8f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5372,7 +5372,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2146,
-          "stdoutSha256": "2af042db1bffcad4f4371e07b3224299a9f2ecc85440afaa951f66c29b68a665",
+          "stdoutSha256": "67a08decaa2b57ae5714bca4083a52811b58fc2cdf48c2a2b56bd61fe2bb2288",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5385,7 +5385,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 188,
-          "stdoutSha256": "9b34a93f98d58165b766d4573132c0c4fe00b483fa31a9291258c19dc1d2f005",
+          "stdoutSha256": "4e66914631c9ad0413e9ff20e8502b36d85fe3a47cbe42963db935452cf9a858",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5398,7 +5398,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 431,
-          "stdoutSha256": "509389942600f44d143d9ff6339cd7d93ba57729b3e6bfa6affba751f15b1d8a",
+          "stdoutSha256": "c5eb91305f153b8a7b733f03f78cb4c1d5f4ec84f53c606a19703aa89c4df096",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5413,7 +5413,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 710,
-          "stdoutSha256": "8b79eebb711849a294da1db7e931d85d039111443b091981d7fd61c90689bfd0",
+          "stdoutSha256": "2de2cf79adbea3deee83e13acf3ce46db77cf0aaf76ffbc4eedab6780c07363e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5427,7 +5427,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 10337,
-          "stdoutSha256": "b807bf1b29fd7afab0ce51b0f372dc46c451024665eaae3853ca13f28b58ad00",
+          "stdoutSha256": "b024ac48c72a935141ad766094d3e146a7a191964560e89670a729bfddf2026a",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5440,7 +5440,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2130,
-          "stdoutSha256": "e573d62d5b845866b8d48eca9e1accd4344225e9dc81a01f3d6c6928ae28b71d",
+          "stdoutSha256": "b1a9c5bbfedaae3987ae779323465f23e7272fe8fc618d222ce1c193a91dd883",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5453,7 +5453,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 188,
-          "stdoutSha256": "99e4f9e28532b3971bf71d5c28a37615725e0d0fc63a4ff1a4da9e89d26af368",
+          "stdoutSha256": "ae0ad260961476e0765977e41b632634071725f578efb10f9e1766ead15b90ce",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5466,7 +5466,7 @@
           "environment": [],
           "exit": 2,
           "stdoutBytes": 431,
-          "stdoutSha256": "dcdcc1e755539a05d3561948d11f959b34bbc54d40890105257c974be3d4f043",
+          "stdoutSha256": "d552b9382b32c7c29293fc9ce7af9c7bdde1af215ae763539b4e4a996489dae6",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5481,7 +5481,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 710,
-          "stdoutSha256": "8d7a7b48df70dc74b19db9020816a0bc0d89f7b0b4bd32b768468ef7a24c84f5",
+          "stdoutSha256": "b73ec64d44e6af56aead9b1575eeec3b288f47bf4496e0d24ee17771e8909545",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -5489,7 +5489,7 @@
     },
     "environment": {
       "status": "PASS",
-      "seconds": 1.622,
+      "seconds": 0.757,
       "commands": [
         {
           "args": [
@@ -5520,7 +5520,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 9518,
-          "stdoutSha256": "1535bf2d92d2f3f14571869ef8cb9b31441e487cdb927851041bcb8d26f06a28",
+          "stdoutSha256": "adb87ee65a15345ef4bf19529196c00414f88d85ce760134efc26d40febaf191",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5554,7 +5554,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 4336,
-          "stdoutSha256": "f8713b7fa65ab84727a0ea4bbb19ebb391476acf176444502686c60759522690",
+          "stdoutSha256": "6282015709743055d24a94d562901e6ac53f9c45ba9f2d021879a22f74461137",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5567,7 +5567,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2144,
-          "stdoutSha256": "32717828295d66ac6e7e74d01cc52a2a1288f9652de99060423be2dca53a8ff8",
+          "stdoutSha256": "78b6ec36876b5598d1c8b37cd1eccdf94881da5c6c1bfb483adcc7b7fa0e4259",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5580,7 +5580,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2174,
-          "stdoutSha256": "4c4545b63111003f807762bccb7965a6d1b66d81d3ecc56fdcfd22a6d12090fb",
+          "stdoutSha256": "13d82058946b6502b2f1067459079037e9a040b9288367d359dc9a2e2e89915c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5593,7 +5593,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2112,
-          "stdoutSha256": "143acbd0946ed3e454f89163c4169b44098c9e3376328a1162beeed84af96988",
+          "stdoutSha256": "f09aad1590efe97b60a554ab08d64a2645b50508c4e10dc17674c3655fe07fde",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5606,7 +5606,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2112,
-          "stdoutSha256": "80825cd7b8184983b9628202cb4ca43732c9b3ce08d109f6fc1b65e40a01b53f",
+          "stdoutSha256": "bb996399cb124a86d178c53f715eb7d9e1e041f8c4498e429243befb2be714df",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5619,7 +5619,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2142,
-          "stdoutSha256": "e23f9a585fc557b05a2ba7c77798d7e704a7d974fe00ac223d21645438b36f32",
+          "stdoutSha256": "0b9262fe22d62a581b2a79b39b98aad51686555abb8922f598387621e3d55950",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5632,7 +5632,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2112,
-          "stdoutSha256": "f47dc0a08aab6ac41a42af160f5ca0b0d31938af87d45fc06657dfe81b2cbd94",
+          "stdoutSha256": "d801c0824697f4a77ec5121ab3eb34efc2216f469dde04cc046e2d9d669ea711",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5645,7 +5645,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2098,
-          "stdoutSha256": "57acf70a1199b41749c7a7ef7f89b56184c97b52f55e4ee6f9a772eb9701193b",
+          "stdoutSha256": "157579cdcfbd10bc8eb72fd3c27741b271883c269b306e98b9b2e0051016ae95",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5658,7 +5658,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2072,
-          "stdoutSha256": "642eb3329a3eac2558f0b1ae55e917968b9001993ed878959e75862ca54fb959",
+          "stdoutSha256": "a9fd877bd580cce1fa872ec6d8681a7cb6fb6fa5f98f0f110f455d6b4754a2e4",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5671,7 +5671,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2073,
-          "stdoutSha256": "d104fe9911cf7cd6e5ee02934c31db8e582021cf74af46faec498f67709944e8",
+          "stdoutSha256": "4dc24c8920fdbb88b6ffd683b4c219b3aefcfcf846764de48b34629adbff854f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5684,7 +5684,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2128,
-          "stdoutSha256": "dcafd2ce9960683c202bc4262f087d41345ba5a23e5f111310eeab382fb0d0ae",
+          "stdoutSha256": "51d22d2501bcc2e4f7701df8f59fd5afc35bca509d38744b36f25367559c5901",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5697,7 +5697,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2178,
-          "stdoutSha256": "12c35b6b029160bca330608dfab90122f7b53f720d7ecfa2547d319c4879737e",
+          "stdoutSha256": "116a168c6a9277f5ec8bfee308f89e9249083e837c92a1586c068c10a618315c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5710,7 +5710,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2178,
-          "stdoutSha256": "12c35b6b029160bca330608dfab90122f7b53f720d7ecfa2547d319c4879737e",
+          "stdoutSha256": "116a168c6a9277f5ec8bfee308f89e9249083e837c92a1586c068c10a618315c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5723,7 +5723,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2178,
-          "stdoutSha256": "12c35b6b029160bca330608dfab90122f7b53f720d7ecfa2547d319c4879737e",
+          "stdoutSha256": "116a168c6a9277f5ec8bfee308f89e9249083e837c92a1586c068c10a618315c",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5736,7 +5736,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2180,
-          "stdoutSha256": "cc89f8cf25a3a090f9a6fe00bc6735a98fce0b6c3a123954f9d8658ab1fd281e",
+          "stdoutSha256": "3414a4fa613a12048ce3d9eaf03e164f0ce32422cb14cbeaa8a9abbbb2250c78",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5749,7 +5749,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 5988,
-          "stdoutSha256": "c364efff2a227de523330b61db7c82053d22d654cd98d40d593227141338dd8d",
+          "stdoutSha256": "9326da0346321b6cdc75d676020310f9c9703bcbabc1382c86e63faae4c7979b",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5762,7 +5762,7 @@
           ],
           "exit": 1,
           "stdoutBytes": 2152,
-          "stdoutSha256": "fe05ed074848e2d61f09e53e90071a80fe72a80b982b27a0aabd6b8ac57e18a7",
+          "stdoutSha256": "ce82b19eea3e2dbd99e19e6c42a65e104a8340fdb2e66a2b991670ade43c841e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5776,7 +5776,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4342,
-          "stdoutSha256": "251a42b8824215da5da889bc431e6372cda2ad657db1876c9731c7014f36256a",
+          "stdoutSha256": "8c7d13579d503c36e68f92826c424c0d5ceb0e2fc6cf25fc85c6dfaf64746373",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5790,7 +5790,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4343,
-          "stdoutSha256": "d2cb301617be71f5ea8675f9c18203845bc1f8243d8ab0af91d83a417b311c38",
+          "stdoutSha256": "cedecd0bcd8fe8ea2b386cc767431caf2ecc4803e4f935ac1859885b19c10186",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5804,7 +5804,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4341,
-          "stdoutSha256": "61ba1b78f5e35a6f5d5a271979606c677fb95bc2ade4bc389260ab0a3195568f",
+          "stdoutSha256": "64009eb8c075e5d7bb81b3e97502c723faf981d041907fdd9840f51a83b35a57",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5818,7 +5818,7 @@
           "environment": [],
           "exit": 0,
           "stdoutBytes": 4343,
-          "stdoutSha256": "0a6998fc07a63bc42f90f23e1172bdf61c4ec8870a4d8bbfd1d56628cc7e7db9",
+          "stdoutSha256": "630f8661236d9cc03a205531e0ba0dede37cd1dc9e6899226828ed237e0b369a",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -5826,7 +5826,7 @@
     },
     "colours": {
       "status": "PASS",
-      "seconds": 0.16,
+      "seconds": 0.051,
       "commands": [
         {
           "args": [
@@ -5838,7 +5838,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5001,
-          "stdoutSha256": "48267029daf0d73a75993966c1b9da4919e86ab9d14152c6d1b7876097ca16a8",
+          "stdoutSha256": "1be778c4251fdcea06d2a16e7bb4b99638bd9d4b74c92bdf4675a4770009e860",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5852,7 +5852,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5008,
-          "stdoutSha256": "a38648bf520bedcec177ad339416ae5c3952b6cdb8b91f89be3f4f8958a019b6",
+          "stdoutSha256": "87c9a5c856549cade19b81a61664526a83cf3063d21fc01cec77e44645b12256",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5866,7 +5866,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5008,
-          "stdoutSha256": "65af892f6384ff37719a889768aa4d0d276f236f4e1e36ecfd2d0d8a6badb6ca",
+          "stdoutSha256": "2f284acb86a8ad5e326fbeff24794969e6d25bb3de43c0995c92799b11a63de7",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5880,7 +5880,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5007,
-          "stdoutSha256": "2fa6e7dc18b3d2ccd9553d9fdd4d505226cafc0dced737d85cfb07cf829bbb08",
+          "stdoutSha256": "bbe317945decde1c046f23ce19a431a22fe7b63a2d4b943a34db2bab20af6080",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5894,7 +5894,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5001,
-          "stdoutSha256": "48267029daf0d73a75993966c1b9da4919e86ab9d14152c6d1b7876097ca16a8",
+          "stdoutSha256": "1be778c4251fdcea06d2a16e7bb4b99638bd9d4b74c92bdf4675a4770009e860",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5909,7 +5909,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5008,
-          "stdoutSha256": "65af892f6384ff37719a889768aa4d0d276f236f4e1e36ecfd2d0d8a6badb6ca",
+          "stdoutSha256": "2f284acb86a8ad5e326fbeff24794969e6d25bb3de43c0995c92799b11a63de7",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5923,7 +5923,7 @@
           ],
           "exit": 0,
           "stdoutBytes": 5008,
-          "stdoutSha256": "a38648bf520bedcec177ad339416ae5c3952b6cdb8b91f89be3f4f8958a019b6",
+          "stdoutSha256": "87c9a5c856549cade19b81a61664526a83cf3063d21fc01cec77e44645b12256",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -5931,21 +5931,21 @@
     },
     "interrupt": {
       "status": "PASS",
-      "seconds": 0.325,
+      "seconds": 0.153,
       "commands": [
         {
           "args": [
             "--env-file",
             "/dev/null",
             "--data-dir",
-            "/tmp/squad-cli-e2e-mtrakmuf/data",
+            "/tmp/squad-cli-e2e-vxj9xlpz/data",
             "send",
             "@member0 interrupt me",
             "--json"
           ],
           "exit": 130,
           "stdoutBytes": 663,
-          "stdoutSha256": "f753ef0f067e306783b11f8b621f1656d465fd3b49c5d9fc140205503ae977ef",
+          "stdoutSha256": "cfea54dffea6f073ce80b65625696e277dbd4184b4a42ab767959053e2179ac1",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -5953,7 +5953,7 @@
     },
     "budgets": {
       "status": "PASS",
-      "seconds": 4.573,
+      "seconds": 0.839,
       "commands": [
         {
           "args": [
@@ -5967,7 +5967,7 @@
           ],
           "exit": 6,
           "stdoutBytes": 539,
-          "stdoutSha256": "83180e947a7e31bd018a19f876a35d765b3fe2f2d63d6bf7136498717467d556",
+          "stdoutSha256": "a5897b728fd5ed6caf70068f7086085d1494a70a8c82ca440b30b457d4a77d5a",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5982,7 +5982,7 @@
           ],
           "exit": 2,
           "stdoutBytes": 2276,
-          "stdoutSha256": "df4beed8146c8e0c790854645ad77e700095138ee4c12d52def2bee04567585b",
+          "stdoutSha256": "c81a542b3085bed4609c51d50a05ee287b6d2365a801b00e8a0f337585a69aeb",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -5995,8 +5995,8 @@
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 218580,
-          "stdoutSha256": "9c1d88e89ae2e8ae79317cbe78861a3fe6ff7a3337cdce1a1b48d53001f1e81c",
+          "stdoutBytes": 218806,
+          "stdoutSha256": "e1a197217a571a31f1ee65e9dc603667095acaec1acae8f66e0b4befb6d696b9",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -6004,7 +6004,7 @@
     },
     "provider_failure": {
       "status": "PASS",
-      "seconds": 0.357,
+      "seconds": 0.163,
       "commands": [
         {
           "args": [
@@ -6015,7 +6015,7 @@
           "environment": [],
           "exit": 5,
           "stdoutBytes": 3642,
-          "stdoutSha256": "c2768774c36ac7d1c8a111999b3c10bbed1a4cf666667bc1948cc1d03f1211bc",
+          "stdoutSha256": "27baa53f78b06cbb5e5e8e608f3630eee7e432a6c84ade09402b64c3b428841e",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -6027,7 +6027,7 @@
           "environment": [],
           "exit": 1,
           "stdoutBytes": 6135,
-          "stdoutSha256": "79a49611a106619e77bd7d74a70b2bf5b0b2502cceb1b6b4ef71d317f7113ebc",
+          "stdoutSha256": "d8432b9667d471fdb2605dbebe34b256a0a64c896d685d8084ae696690eb21c9",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
@@ -6035,7 +6035,7 @@
     },
     "plan": {
       "status": "PASS",
-      "seconds": 136.847,
+      "seconds": 14.792,
       "commands": [
         {
           "args": [
@@ -6043,13 +6043,13 @@
             "plan",
             "Build a task service",
             "-o",
-            "/tmp/squad-cli-e2e-5gyyxmgo/service-prd.md",
+            "/tmp/squad-cli-e2e-7j676gpl/service-prd.md",
             "--json"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 2536,
-          "stdoutSha256": "a1d50ed6597d4778cb76fe2ace4330f57c9998afb512daac14001dce279375cb",
+          "stdoutSha256": "64305215425d971e7bb1710986bce865a1541d29e15f080962882574bfc9fb8f",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -6058,13 +6058,13 @@
             "run",
             "plan",
             "--file",
-            "/tmp/squad-cli-e2e-5gyyxmgo/goal.txt",
+            "/tmp/squad-cli-e2e-7j676gpl/goal.txt",
             "--json"
           ],
           "environment": [],
           "exit": 0,
-          "stdoutBytes": 2642,
-          "stdoutSha256": "4d2be0efd830abad9c53f54e6f8215f02dc97fed569ffee2ea0e4ea9b089e2ca",
+          "stdoutBytes": 2636,
+          "stdoutSha256": "334576dccbdee5388faa6e1d86f64c6a5121a017c970e54dac1bd540f5dde592",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
@@ -6074,13 +6074,13 @@
             "plan",
             "-",
             "--output",
-            "/tmp/squad-cli-e2e-5gyyxmgo/stdin-prd.md",
+            "/tmp/squad-cli-e2e-7j676gpl/stdin-prd.md",
             "--json"
           ],
           "environment": [],
           "exit": 0,
           "stdoutBytes": 2534,
-          "stdoutSha256": "aa3fa12dd87a210d0a3de717a8900435b32d12b529a28fae5091d8161052134c",
+          "stdoutSha256": "0e3f2e89a52e3a3ac66466864cac3ddf2d1fccbb0e40d25818aebd4a11337be9",
           "stderrBytes": 0,
           "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
