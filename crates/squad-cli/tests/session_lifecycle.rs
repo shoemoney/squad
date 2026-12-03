@@ -177,6 +177,7 @@ fn unknown_ambiguous_short_prefix_and_busy_room_are_refused() {
     let first = create(root.path());
     let _second = create(root.path());
     for (id, reason) in [
+        ("", "No session id supplied"),
         ("missing-session", "No such session"),
         (&first.id[..8], "Ambiguous session"),
         (&first.id[..3], "at least 8"),
@@ -185,6 +186,12 @@ fn unknown_ambiguous_short_prefix_and_busy_room_are_refused() {
         assert_eq!(out.status.code(), Some(4));
         assert!(String::from_utf8_lossy(&out.stdout).contains(reason));
     }
+    assert_eq!(
+        cli(root.path(), &["sessions", "delete", "", "--yes"])
+            .status
+            .code(),
+        Some(4)
+    );
     let _lock =
         squad_store::room_lock::RoomLock::acquire(&first.data_dir.join("main.lock")).unwrap();
     let out = cli(root.path(), &["sessions", "delete", &first.id, "--yes"]);
