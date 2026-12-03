@@ -248,9 +248,11 @@ def composer(r):
     r.wait(lambda s: s.get('input_length') == 4)
     visible(r, 'Ydef')
     key(r, 'C-a')
-    r.tm('send-keys', '-t', 'review', '-l', '@')
-    r.wait(lambda s: s.get('input_length') == 1)
-    key(r, 'Tab')
+    key(r, 'BSpace', lambda s: s.get('input_length') == 0)
+    r.wait(lambda s: not s.get('completion_open'))
+    prior_menu = frame(r, 'before-starter-menu')
+    key(r, 'Tab', lambda s: s.get('completion_open'))
+    r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != prior_menu)
     before = r.state()['completion_selected']
     prior = r.tm('capture-pane', '-p', '-e', '-t', 'review')
     key(r, 'BTab', lambda s: s['completion_selected'] != before)
@@ -573,7 +575,10 @@ def report_case(mode, topics, extra_ids=''):
             key(r, 'F6')
             shortcut, topic = {'crosscheck': ('F5', 'grid'), 'survey': ('F7', 'detail'),
                                'trace': ('F9', 'traceclaim')}[mode]
+            prior_card = frame(r, 'before-' + shortcut)
             key(r, shortcut)
+            r.wait(lambda s: r.tm('capture-pane', '-p', '-t', 'review') != prior_card)
+            frame(r, 'changed-' + shortcut)
             help_at(r, topic)
         for topic in topics:
             seek_topic(r, topic)
