@@ -947,6 +947,7 @@ async def cancellation_case(transport):
                     await asyncio.sleep(.02)
                 check(await provider.traffic(), "no in-flight provider call to cancel")
                 request_id = server.seq
+                await server.tool("squad_roster", {})
                 await server.notify("notifications/cancelled", {"requestId": request_id, "reason": "e2e"})
                 # A cancelled RPC may legitimately produce no response.
                 await asyncio.sleep(2)
@@ -1394,6 +1395,9 @@ async def free_paid_case(transport):
     for scenario, free in (("mcp-free", True), ("happy", False)):
         with tempfile.TemporaryDirectory(prefix="squad-pricing-") as directory:
             async with Provider(scenario) as provider, Server(directory, provider, transport) as server:
+                roster = await server.tool("squad_roster", {})
+                check(all(model["free"] is free for model in roster["models"]), "roster free classification wrong")
+                check(bool(roster["freeModelsNotice"]) is free, "free-model notice did not match prices")
                 args = direct_args("squad_grill")
                 del args["max_usd"]
                 result = await server.tool("squad_grill", args, error=not free)
@@ -1515,6 +1519,14 @@ async def fields_case(transport):
             repeated = await server.tool("squad_ask", args)
             check(repeated["runId"] == run["runId"] and len(await provider.traffic()) == before,
                   "completed request_id retry spent twice")
+            preview = await server.tool("squad_tournament_start", {
+                "prompt": "Plan a database with rollback.", "participants": ["member0", "member1", "member2"],
+                "entry_tokens": 256, "jury": "peers"})
+            await server.tool("squad_contest_confirm", {"run_id": preview["runId"], "confirm": True})
+            completed = await terminal(server, preview["runId"])
+            check(completed["status"] == "complete", "peer-jury tournament did not complete")
+            result = await server.tool("squad_contest_result", {"run_id": preview["runId"]})
+            check(result["jury"] == "peers" and result["juryRule"], "peer jury result lost its decision rule")
             args = direct_args("squad_grill")
             args["entrants"] = args.pop("members")
             args["focus"] = "authentication and rollback"
@@ -1727,6 +1739,31 @@ async def save_binary_result(home, provider, scope):
         check("fixture-key" not in text and "/sessions/" not in text, "saved result leaked private material")
         check(destination.stat().st_mode & 0o077 == 0, "saved result file not private")
         before = destination.read_bytes()
+        await asyncio.sleep(.2)
+        numbered = []
+        for _ in range(2):
+            existing = set(Path(home).glob("*.md"))
+            os.write(master, b"\x1b")
+            await asyncio.sleep(.1)
+            os.write(master, b"\x1b[200~/save\x1b[201~\r")
+            for _ in range(400):
+                created = set(Path(home).glob("*.md")) - existing
+                if created:
+                    break
+                await asyncio.sleep(.025)
+            check(len(created) == 1, f"default /save did not create exactly one artifact: {created}; {transcript[-600:]!r}")
+            artifact = created.pop()
+            named = re.fullmatch(r"([a-z0-9][a-z0-9-]*)-(\d+)\.md", artifact.name)
+            check(named is not None, f"invalid default /save filename: {artifact.name}")
+            prior = [int(match[1]) for path in existing
+                     if (match := re.fullmatch(re.escape(named[1]) + r"-(\d+)\.md", path.name))]
+            check(int(named[2]) == max(prior, default=0) + 1, "default /save did not increment highest existing number")
+            check(artifact.read_bytes() == before, "numbered /save changed the saved result")
+            check(artifact.stat().st_mode & 0o077 == 0, "numbered result not private")
+            numbered.append(artifact)
+            await asyncio.sleep(.2)
+        check(numbered[0].stem.rsplit("-", 1)[0] == numbered[1].stem.rsplit("-", 1)[0],
+              "default prompt slug changed between saves")
         os.write(master, b"\x1b[200~" + command + b"\x1b[201~\r")
         await asyncio.sleep(.2)
         check(destination.read_bytes() == before, "explicit /save overwrote an existing file")
@@ -1767,6 +1804,15 @@ ALIASES = {
     "data-money-failover-property": ["data-money-stateful-property"],
     "data-save-room": ["data-export-room-roundtrip"],
     "data-model-deprecated": ["data-model-catalog-load", "data-model-catalog-removed"],
+    "mcp-option-mcp-allow-self-confirm": ["mcp-existing-binary-suite"],
+    "mcp-option-mcp-http": ["mcp-http-bind-policy", "mcp-http-roster"],
+    "mcp-option-mcp-allow-remote": ["mcp-http-bind-policy"],
+    "mcp-option-mcp-allow-path": ["mcp-stdio-path-rules", "mcp-http-path-rules"],
+    "mcp-option-mcp-token-file": ["mcp-http-auth", "mcp-http-bind-policy"],
+    "mcp-option-mcp-public-url": ["mcp-http-bind-policy"],
+    "data-option-export-scope": ["data-export-room-roundtrip", "data-export-debate", "data-export-tournament"],
+    "data-option-export-id": ["data-export-debate", "data-export-tournament"],
+    "data-option-export-output": ["data-export-room-roundtrip"],
 }
 
 

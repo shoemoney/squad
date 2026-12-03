@@ -12,10 +12,7 @@ Money/data defects and limitations come first:
 - The seeded money property now mixes admission, completion, transport failure, decline, cancellation, idempotent retry, fail-over and process resume in one durable session. Every action occurs in each seed; later actions and ordering are randomized. The deterministic seed and per-step ledger checks make failures reproducible.
 
 
-Validation failures recorded during the first workspace gate (assertions retained):
-
-- `modes_material_cannot_change_members_rounds_or_commands`: five-second stdio EOF/shutdown deadline expired in the parallel gate; the standalone 39-test binary MCP matrix passed. No timeout was increased.
-- `every_round_replay_with_maximum_entries_stays_within_bounds_and_shares`: fifteen-second tournament deadline expired after repeated invalid-verdict replacements. Completion/bounds and ledger assertions remain intact; the final gate outcome is recorded below when available.
+The first exact workspace gate passed formatting and Clippy, then reported 3,708 passing test lines and 16 timeout failures across four targets: one in the MCP binary matrix, one in context-fit, seven tournament workflows, and seven tuning workflows. The MCP matrix passed independently. Assertions and deadlines were retained; final gate results are recorded below.
 
 Run `scripts/e2e/run-mcp-data.sh /absolute/path/to/squad`. Build `mock_openrouter` separately, or set `SQUAD_E2E_FIXTURE` to it. Fetch the historical executable with `python3 scripts/e2e/fetch-v080.py CACHE_DIRECTORY`, then set `SQUAD_E2E_V080` to the printed path. The fetcher validates both the published checksum and pinned release digest before extracting only the executable. No real provider credentials or inherited environment are used.
 
@@ -79,32 +76,32 @@ The staleness test extracts MCP tools and argument structs, projection/schema ou
 | `mcp-stdio-contests-list` | `crates/squad-cli/src/mcp/mod.rs:363` | squad_contests_list over stdio: valid, invalid and hostile arguments | `protocol_case` (both valid and invalid/hostile input; files/ledger checked) |
 | `mcp-http-contests-list` | `crates/squad-cli/src/mcp/mod.rs:363` | squad_contests_list over http: valid, invalid and hostile arguments | `protocol_case` (both valid and invalid/hostile input; files/ledger checked) |
 | `mcp-output-room` | `crates/squad-cli/src/mcp/backend.rs:225` | Serialized projection/schema key `room` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-participants` | `crates/squad-cli/src/mcp/backend.rs:827` | Serialized projection/schema key `participants` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-freemodelsnotice` | `crates/squad-cli/src/mcp/backend.rs:227` | Serialized projection/schema key `freeModelsNotice` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-models` | `crates/squad-cli/src/mcp/backend.rs:228` | Serialized projection/schema key `models` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-participants` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `participants` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-freemodelsnotice` | `crates/squad-cli/src/mcp/mod.rs:49` | Serialized projection/schema key `freeModelsNotice` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-models` | `crates/squad-cli/src/mcp/mod.rs:49` | Serialized projection/schema key `models` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-dailyspend` | `crates/squad-cli/src/mcp/backend.rs:229` | Serialized projection/schema key `dailySpend` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-trophies` | `crates/squad-cli/src/mcp/backend.rs:230` | Serialized projection/schema key `trophies` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-runs` | `crates/squad-cli/src/mcp/backend.rs:249` | Serialized projection/schema key `runs` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-status` | `crates/squad-cli/src/mcp/types.rs:17` | Serialized projection/schema key `status` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-champion` | `crates/squad-cli/src/mcp/backend.rs:491` | Serialized projection/schema key `champion` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-status` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `status` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-champion` | `crates/squad-cli/src/mcp/backend/modes.rs:890` | Serialized projection/schema key `champion` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-juryrule` | `crates/squad-cli/src/mcp/backend.rs:495` | Serialized projection/schema key `juryRule` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-winnerplan` | `crates/squad-cli/src/mcp/backend.rs:497` | Serialized projection/schema key `winnerPlan` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-rankings` | `crates/squad-cli/src/mcp/backend.rs:498` | Serialized projection/schema key `rankings` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-placements` | `crates/squad-cli/src/mcp/backend.rs:499` | Serialized projection/schema key `placements` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-placements` | `crates/squad-cli/src/mcp/backend/modes.rs:891` | Serialized projection/schema key `placements` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-markdown` | `crates/squad-cli/src/mcp/backend.rs:500` | Serialized projection/schema key `markdown` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-runid` | `crates/squad-cli/src/mcp/backend.rs:821` | Serialized projection/schema key `runId` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-contestid` | `crates/squad-cli/src/mcp/backend.rs:822` | Serialized projection/schema key `contestId` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-runid` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `runId` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-contestid` | `crates/squad-cli/src/mcp/backend/modes.rs:804` | Serialized projection/schema key `contestId` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-phase` | `crates/squad-cli/src/mcp/backend.rs:824` | Serialized projection/schema key `phase` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-round` | `crates/squad-cli/src/mcp/backend.rs:825` | Serialized projection/schema key `round` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-replay` | `crates/squad-cli/src/mcp/backend.rs:826` | Serialized projection/schema key `replay` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-estimatedusd` | `crates/squad-cli/src/mcp/backend.rs:828` | Serialized projection/schema key `estimatedUsd` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-reservedusd` | `crates/squad-cli/src/mcp/backend.rs:829` | Serialized projection/schema key `reservedUsd` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-worstcaseusd` | `crates/squad-cli/src/mcp/backend.rs:830` | Serialized projection/schema key `worstCaseUsd` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-reservationpolicy` | `crates/squad-cli/src/mcp/backend.rs:831` | Serialized projection/schema key `reservationPolicy` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-expiresat` | `crates/squad-cli/src/mcp/backend.rs:832` | Serialized projection/schema key `expiresAt` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-work` | `crates/squad-cli/src/mcp/backend.rs:833` | Serialized projection/schema key `work` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-usage` | `crates/squad-cli/src/mcp/backend.rs:834` | Serialized projection/schema key `usage` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-errors` | `crates/squad-cli/src/mcp/backend.rs:835` | Serialized projection/schema key `errors` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-estimatedusd` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `estimatedUsd` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-reservedusd` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `reservedUsd` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-worstcaseusd` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `worstCaseUsd` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-reservationpolicy` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `reservationPolicy` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-expiresat` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `expiresAt` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-work` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `work` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-usage` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `usage` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-errors` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `errors` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-jury` | `crates/squad-cli/src/mcp/backend.rs:840` | Serialized projection/schema key `jury` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-votingcalls` | `crates/squad-cli/src/mcp/backend.rs:841` | Serialized projection/schema key `votingCalls` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-modelcalls` | `crates/squad-cli/src/mcp/backend.rs:842` | Serialized projection/schema key `modelCalls` (phase dependent) | GAP — no individual binary semantic assertion yet |
@@ -112,30 +109,30 @@ The staleness test extracts MCP tools and argument structs, projection/schema ou
 | `mcp-output-report-path` | `crates/squad-cli/src/mcp/types.rs:18` | Serialized projection/schema key `report_path` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-findings` | `crates/squad-cli/src/mcp/types.rs:19` | Serialized projection/schema key `findings` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-cost` | `crates/squad-cli/src/mcp/types.rs:20` | Serialized projection/schema key `cost` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-calls` | `crates/squad-cli/src/mcp/types.rs:21` | Serialized projection/schema key `calls` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-costusd` | `crates/squad-cli/src/mcp/types.rs:22` | Serialized projection/schema key `costUsd` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-unknowncalls` | `crates/squad-cli/src/mcp/types.rs:23` | Serialized projection/schema key `unknownCalls` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-code` | `crates/squad-cli/src/mcp/types.rs:35` | Serialized projection/schema key `code` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-message` | `crates/squad-cli/src/mcp/types.rs:35` | Serialized projection/schema key `message` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-fix` | `crates/squad-cli/src/mcp/tasks.rs:13` | Serialized projection/schema key `fix` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-options` | `crates/squad-cli/src/mcp/tasks.rs:14` | Serialized projection/schema key `options` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-calls` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `calls` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-costusd` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `costUsd` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-unknowncalls` | `crates/squad-core/src/router/questions.rs:311` | Serialized projection/schema key `unknownCalls` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-code` | `crates/squad-cli/src/mcp/mod.rs:392` | Serialized projection/schema key `code` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-message` | `crates/squad-cli/src/mcp/mod.rs:392` | Serialized projection/schema key `message` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-fix` | `crates/squad-cli/src/mcp/mod.rs:392` | Serialized projection/schema key `fix` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-options` | `crates/squad-cli/src/mcp/mod.rs:393` | Serialized projection/schema key `options` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-key` | `crates/squad-cli/src/mcp/tasks.rs:16` | Serialized projection/schema key `key` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-selected` | `crates/squad-cli/src/mcp/tasks.rs:16` | Serialized projection/schema key `selected` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-action` | `crates/squad-cli/src/mcp/tasks.rs:16` | Serialized projection/schema key `action` (phase dependent) | GAP — no individual binary semantic assertion yet |
-| `mcp-output-label` | `crates/squad-cli/src/mcp/tasks.rs:16` | Serialized projection/schema key `label` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-selected` | `crates/squad-cli/src/mcp/mod.rs:394` | Serialized projection/schema key `selected` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-action` | `crates/squad-cli/src/mcp/mod.rs:396` | Serialized projection/schema key `action` (phase dependent) | GAP — no individual binary semantic assertion yet |
+| `mcp-output-label` | `crates/squad-cli/src/mcp/mod.rs:396` | Serialized projection/schema key `label` (phase dependent) | GAP — no individual binary semantic assertion yet |
 | `mcp-output-dailyspend-day` | `crates/squad-core/src/state.rs:44` | Roster/result serialized DailySpend.day: `String` | GAP — no individual binary semantic assertion yet |
 | `mcp-output-dailyspend-spent-usd` | `crates/squad-core/src/state.rs:45` | Roster/result serialized DailySpend.spent_usd: `f64` | GAP — no individual binary semantic assertion yet |
 | `mcp-output-dailyspend-reserved-usd` | `crates/squad-core/src/state.rs:46` | Roster/result serialized DailySpend.reserved_usd: `f64` | GAP — no individual binary semantic assertion yet |
 | `mcp-output-dailyspend-limit-usd` | `crates/squad-core/src/state.rs:47` | Roster/result serialized DailySpend.limit_usd: `f64` | GAP — no individual binary semantic assertion yet |
 | `mcp-output-dailyspend-unknown-calls` | `crates/squad-core/src/state.rs:48` | Roster/result serialized DailySpend.unknown_calls: `u64` | GAP — no individual binary semantic assertion yet |
 | `mcp-output-dailyspend-has-unreconciled-charges` | `crates/squad-core/src/state.rs:49` | Roster/result serialized DailySpend.has_unreconciled_charges: `bool` | GAP — no individual binary semantic assertion yet |
-| `mcp-output-model-nick` | `crates/squad-protocol/src/capabilities.rs:30` | Roster/result serialized Model.nick: `Actor, // Member or Judge only` | GAP — no individual binary semantic assertion yet |
-| `mcp-output-model-requested-slug` | `crates/squad-protocol/src/capabilities.rs:31` | Roster/result serialized Model.requested_slug: `Text` | GAP — no individual binary semantic assertion yet |
-| `mcp-output-model-resolved-slug` | `crates/squad-protocol/src/capabilities.rs:32` | Roster/result serialized Model.resolved_slug: `Text` | GAP — no individual binary semantic assertion yet |
-| `mcp-output-model-roster-order` | `crates/squad-protocol/src/capabilities.rs:34` | Roster/result serialized Model.roster_order: `Option<u32>` | GAP — no individual binary semantic assertion yet |
-| `mcp-output-model-context-length` | `crates/squad-protocol/src/capabilities.rs:35` | Roster/result serialized Model.context_length: `u64` | GAP — no individual binary semantic assertion yet |
-| `mcp-output-model-pricing` | `crates/squad-protocol/src/capabilities.rs:36` | Roster/result serialized Model.pricing: `serde_json::Value` | GAP — no individual binary semantic assertion yet |
-| `mcp-output-model-resolved-at` | `crates/squad-protocol/src/capabilities.rs:37` | Roster/result serialized Model.resolved_at: `DateTime` | GAP — no individual binary semantic assertion yet |
+| `mcp-output-model-nick` | `crates/squad-protocol/src/capabilities.rs:68` | Roster/result serialized Model.nick: `Actor, // Member or Judge only` | GAP — no individual binary semantic assertion yet |
+| `mcp-output-model-requested-slug` | `crates/squad-protocol/src/capabilities.rs:69` | Roster/result serialized Model.requested_slug: `Text` | GAP — no individual binary semantic assertion yet |
+| `mcp-output-model-resolved-slug` | `crates/squad-protocol/src/capabilities.rs:70` | Roster/result serialized Model.resolved_slug: `Text` | GAP — no individual binary semantic assertion yet |
+| `mcp-output-model-roster-order` | `crates/squad-protocol/src/capabilities.rs:72` | Roster/result serialized Model.roster_order: `Option<u32>` | GAP — no individual binary semantic assertion yet |
+| `mcp-output-model-context-length` | `crates/squad-protocol/src/capabilities.rs:74` | Roster/result serialized Model.context_length: `u64` | GAP — no individual binary semantic assertion yet |
+| `mcp-output-model-pricing` | `crates/squad-protocol/src/capabilities.rs:75` | Roster/result serialized Model.pricing: `serde_json::Value` | GAP — no individual binary semantic assertion yet |
+| `mcp-output-model-resolved-at` | `crates/squad-protocol/src/capabilities.rs:76` | Roster/result serialized Model.resolved_at: `DateTime` | GAP — no individual binary semantic assertion yet |
 | `data-migration-01` | `crates/squad-store/migrations/0001_initial.sql:1` | Schema v1: initial; creates room_meta, events, events_kind_seq_idx, events_correlation_seq_idx, history, history_context_pos_idx, history_event_idx, contests, contests_one_active_idx, contest_events, contest_events_event_idx, contest_answers, contest_picks, cases, cases_contest_idx, case_events, case_events_event_idx, work, work_context_queue_idx, work_unfinished_lease_idx, work_debate_idx, work_contest_idx, work_held_contest_idx, work_case_idx, work_round_judge_idx, work_step_idx, judge_repairs, round_scores, round_scores_case_idx, contest_steps, contest_assignments, mode_artifacts, mode_artifacts_contest_step_idx, contest_private_maps, receipts, receipts_cursor_idx, vars, spend_daily, attempts, attempts_unresolved_idx, attempts_day_idx, reservations, reservations_work_attempt_idx, reservations_plan_idx, reservations_unresolved_idx, reservations_day_idx, scores, catalog, models, superseded, superseded_member_idx, deferred_history | XFAIL — `migration_case`; E2E-DATA-001: custom work index lost |
 | `data-migration-02` | `crates/squad-store/migrations/0002_tournament.sql:1` | Schema v2: tournament; creates events_new, events_kind_seq_idx, events_correlation_seq_idx, work_new, work_context_queue_idx, work_unfinished_lease_idx, work_debate_idx, work_contest_idx, work_held_contest_idx, work_case_idx, work_round_judge_idx, work_step_idx, tournament_labels, tournament_rounds, tournament_results, tournament_one_accepted_execution, tournament_entry_slot, tournament_work_slot | XFAIL — `migration_case`; E2E-DATA-001: custom work index lost |
 | `data-migration-03` | `crates/squad-store/migrations/0003_census.sql:1` | Schema v3: census; creates events_census, events_kind_seq_idx, events_correlation_seq_idx, work_census, work_context_queue_idx, work_unfinished_lease_idx, work_debate_idx, work_contest_idx, work_held_contest_idx, work_case_idx, work_round_judge_idx, work_step_idx, census_passes, census_finders, census_runs, census_work_inputs, tournament_entry_slot, tournament_work_slot | XFAIL — `migration_case`; E2E-DATA-001: custom work index lost |
@@ -205,7 +202,7 @@ The staleness test extracts MCP tools and argument structs, projection/schema ou
 | `data-logs` | `crates/squad-cli/src/buslog.rs:1` | JSON diagnostics, body opt-in, private storage, credential redaction | `logs_case`: real send with ordinary private JSON logs and bus diagnostics; bodies absent by default and present only with opt-in; synthetic credentials redacted |
 | `data-money-admission` | `crates/squad-core/src/router/preflight.rs:1` | Admission and reservation before dispatch | daily_case + money_property_case |
 | `data-money-reconcile` | `crates/squad-store/src/accounting.rs:1` | Spent equals sum of charged attempts; reserved equals sum of live reservations; nonnegative and within cap | money_property_case |
-| `data-money-failure-refund` | `crates/squad-store/src/accounting.rs:1` | Failed attempts release bounded reservations | money_property_case (fail-once-500) |
+| `data-money-failure-refund` | `crates/squad-store/src/accounting.rs:1` | Failed attempts release bounded reservations | money_property_case (server-500) |
 | `data-money-cancel-refund` | `crates/squad-store/src/accounting.rs:1` | Cancellation settles reservations and stops dispatch | cancellation_case + money_property_case |
 | `data-money-per-run-ceiling` | `crates/squad-cli/src/mcp/backend/modes.rs:449` | Bound includes rounds, repairs, retries and fail-over before any dispatch | `ceiling_case` on both transports plus existing modes_max_usd_covers_all_rounds_and_repairs_before_dispatch (real binary) |
 | `data-money-price-display` | `crates/squad-cli/src/mcp/backend.rs:226` | Roster exposes model prices and daily usage | `protocol_case(roster)` on both transports asserts exact synthetic prompt/completion prices and zero initial spend/reservation plus daily limit |
@@ -226,18 +223,18 @@ The staleness test extracts MCP tools and argument structs, projection/schema ou
 | `mcp-progress` | `crates/squad-cli/src/mcp/mod.rs:1` | Progress notifications during long reviews on stdio and SSE | `existing_mcp_case` runs modes_stdio_nancy_progress_report_chain_and_refusals and modes_http_nancy_progress_and_chain against supplied binary |
 | `mcp-tasks` | `crates/squad-cli/src/mcp/tasks.rs:1` | Task lifecycle, polling, cancellation, per-session isolation and blocking compatibility | `existing_mcp_case` runs task complete/cancel, HTTP session ownership, blocking compatibility regressions against supplied binary |
 | `mcp-limits` | `crates/squad-cli/src/mcp/http.rs:1` | Request body, text/file size, entry tokens, rounds, participants, ceilings and task TTL limits | GAP — binary conformance covers request/file size, entry/round limits; exhaustive task TTL and all budget boundaries not yet asserted |
-| `mcp-option-mcp-allow-self-confirm` | `crates/squad-cli/src/args.rs:311` | Mcp.allow_self_confirm: `bool` | GAP — boundary/semantic test pending |
-| `mcp-option-mcp-http` | `crates/squad-cli/src/args.rs:314` | Mcp.http: `Option<std::net::SocketAddr>` | GAP — boundary/semantic test pending |
-| `mcp-option-mcp-allow-remote` | `crates/squad-cli/src/args.rs:317` | Mcp.allow_remote: `bool` | GAP — boundary/semantic test pending |
-| `mcp-option-mcp-allow-path` | `crates/squad-cli/src/args.rs:320` | Mcp.allow_path: `Vec<PathBuf>` | GAP — boundary/semantic test pending |
-| `mcp-option-mcp-token-file` | `crates/squad-cli/src/args.rs:323` | Mcp.token_file: `Option<PathBuf>` | GAP — boundary/semantic test pending |
-| `mcp-option-mcp-public-url` | `crates/squad-cli/src/args.rs:326` | Mcp.public_url: `Option<reqwest::Url>` | GAP — boundary/semantic test pending |
+| `mcp-option-mcp-allow-self-confirm` | `crates/squad-cli/src/args.rs:311` | Mcp.allow_self_confirm: `bool` | existing binary self-confirmation opt-in matrix |
+| `mcp-option-mcp-http` | `crates/squad-cli/src/args.rs:314` | Mcp.http: `Option<std::net::SocketAddr>` | bind_case plus protocol_case over HTTP |
+| `mcp-option-mcp-allow-remote` | `crates/squad-cli/src/args.rs:317` | Mcp.allow_remote: `bool` | bind_case |
+| `mcp-option-mcp-allow-path` | `crates/squad-cli/src/args.rs:320` | Mcp.allow_path: `Vec<PathBuf>` | paths_case on both transports |
+| `mcp-option-mcp-token-file` | `crates/squad-cli/src/args.rs:323` | Mcp.token_file: `Option<PathBuf>` | auth_case plus bind_case |
+| `mcp-option-mcp-public-url` | `crates/squad-cli/src/args.rs:326` | Mcp.public_url: `Option<reqwest::Url>` | bind_case |
 | `mcp-option-mcp-oauth-issuer` | `crates/squad-cli/src/args.rs:329` | Mcp.oauth_issuer: `Option<reqwest::Url>` | GAP — boundary/semantic test pending |
 | `mcp-option-mcp-oauth-audience` | `crates/squad-cli/src/args.rs:332` | Mcp.oauth_audience: `Option<String>` | GAP — boundary/semantic test pending |
 | `mcp-option-mcp-oauth-subject` | `crates/squad-cli/src/args.rs:335` | Mcp.oauth_subject: `Option<String>` | GAP — boundary/semantic test pending |
-| `data-option-export-scope` | `crates/squad-cli/src/args.rs:368` | Export.scope: `ExportScope` | GAP — boundary/semantic test pending |
-| `data-option-export-id` | `crates/squad-cli/src/args.rs:369` | Export.id: `Option<ContestId>` | GAP — boundary/semantic test pending |
-| `data-option-export-output` | `crates/squad-cli/src/args.rs:370` | Export.output: `Option<PathBuf>` | GAP — boundary/semantic test pending |
+| `data-option-export-scope` | `crates/squad-cli/src/args.rs:368` | Export.scope: `ExportScope` | export_case and export_scope_case for every scope |
+| `data-option-export-id` | `crates/squad-cli/src/args.rs:369` | Export.id: `Option<ContestId>` | export_scope_case selects committed contest UUID |
+| `data-option-export-output` | `crates/squad-cli/src/args.rs:370` | Export.output: `Option<PathBuf>` | export_case reads exact bytes and checks private permissions and symlink refusal |
 | `data-newer-schema-diagnostic` | `crates/squad-store/src/error.rs:68` | Current build refuses future schema with upgrade instruction and byte-preserved database | `newer_schema_case` |
 | `data-migration-24-nancy-branch` | `crates/squad-store/src/schema.rs:95` | Alternative v24 Nancy branch migrated and resumed | `migration_case(24, True)` |
 | `mcp-existing-binary-suite` | `crates/squad-cli/tests/mcp.rs:40` | Existing complete MCP wire regression suite can target supplied binary with SQUAD_E2E_BINARY | `existing_mcp_case` |
@@ -366,7 +363,6 @@ The staleness test extracts MCP tools and argument structs, projection/schema ou
 | `mcp-http-bind-policy` | `crates/squad-cli/src/mcp/http.rs:206` | Unsafe binds and public URLs refused, private token required, explicit reverse-proxy bind works | `bind_case` |
 | `mcp-http-idle-session` | `crates/squad-cli/src/mcp/http.rs:130` | Real HTTP session expires after 300 idle seconds; a fresh initialize can reconnect without spending | `idle_http_session_case` |
 | `mcp-output-description` | `crates/squad-cli/src/mcp/mod.rs:394` | Serialized projection/schema key `description` (phase dependent) | GAP — semantic contract observation pending |
-
-| `mcp-output-model-free` | `crates/squad-protocol/src/capabilities.rs:80` | Computed free classification agrees with every price component | `validate_output` on both roster transports |
+| `mcp-output-model-free` | `crates/squad-protocol/src/capabilities.rs:77` | Computed free classification agrees with every price component | `validate_output` on both roster transports |
 | `mcp-stdio-context-recovery` | `crates/squad-cli/src/mcp/backend/modes.rs:1` | Oversized context refused; smaller entry choice revalidated before spending | `context_recovery_case` (stdio) |
 | `mcp-http-context-recovery` | `crates/squad-cli/src/mcp/backend/modes.rs:1` | Oversized context refused; smaller entry choice revalidated before spending | `context_recovery_case` (HTTP) |
