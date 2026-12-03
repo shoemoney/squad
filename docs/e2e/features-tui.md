@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-672 feature rows; 293 mapped to candidate journeys; 379 GAP rows.
+672 feature rows; 371 mapped to candidate journeys; 301 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -100,7 +100,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-binding-wizardkey-alt-o-setup | WizardKey: Alt+o | crates/squad-tui/src/help/bindings.rs:86 | GAP |
 | tui-cancel-mid-run | Cancel active work and complete retry | crates/squad-tui/src/now_what.rs:20 | pty:keyboard_contract_interrupt_retains_completed_sibling_output |
 | tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:108 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
-| tui-chain-free | Enter-only free chain through saved PRD and reader | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-chain-free | Enter-only free chain through saved PRD and reader | crates/squad-tui/src/plan_chain.rs:28 | kit:chaos-chain |
 | tui-chain-prd-budget | Enter-only paid chain with insufficient PRD budget recovers | crates/squad-tui/src/followup_recovery.rs:379 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
 | tui-chain-resume-attack | Quit and resume guided chain at attack | crates/squad-tui/src/plan_chain.rs:28 | GAP |
 | tui-chain-resume-nancy | Quit and resume guided chain at nancy | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
@@ -152,14 +152,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-key-check | Help topic key-check opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:139 | GAP |
 | tui-help-missingkey | Help topic missingkey opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:17 | GAP |
 | tui-help-model-scan | Help topic model-scan opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:124 | GAP |
-| tui-help-models | Help topic models opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:71 | GAP |
+| tui-help-models | Help topic models opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:71 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
 | tui-help-negative-nancy | Help topic negative_nancy opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:356 | mode:negative_nancy |
 | tui-help-negotiate | Help topic negotiate opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:298 | mode:negotiate |
 | tui-help-palette | Help topic palette opens and returns to origin | crates/squad-tui/src/help/content/palette.rs:7 | GAP |
 | tui-help-participants | Help topic participants opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:4 | GAP |
 | tui-help-patch-running | Help topic patch_running opens and returns to origin | crates/squad-tui/src/help/content/room.rs:310 | GAP |
 | tui-help-pick | Help topic pick opens and returns to origin | crates/squad-tui/src/help/content/room.rs:132 | GAP |
-| tui-help-ping | Help topic ping opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:91 | GAP |
+| tui-help-ping | Help topic ping opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:91 | commands |
 | tui-help-probe | Help topic probe opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:181 | mode:probe |
 | tui-help-probereport | Help topic probereport opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:184 | GAP |
 | tui-help-quit-confirm | Help topic quit-confirm opens and returns to origin | crates/squad-tui/src/help/content/room.rs:83 | GAP |
@@ -170,11 +170,11 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-result-menu | Help topic result-menu opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:118 | mode:tournament |
 | tui-help-retry | Help topic retry opens and returns to origin | crates/squad-tui/src/help/content/errors.rs:26 | GAP |
 | tui-help-roomlocked | Help topic roomlocked opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:43 | GAP |
-| tui-help-scan-approval | Help topic scan-approval opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:107 | GAP |
+| tui-help-scan-approval | Help topic scan-approval opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:107 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
 | tui-help-search | Help topic search opens and returns to origin | crates/squad-tui/src/help/content/room.rs:37 | GAP |
 | tui-help-sessions | Help topic sessions opens and returns to origin | crates/squad-tui/src/help/content/room.rs:189 | GAP |
 | tui-help-settings | Help topic settings opens and returns to origin | crates/squad-tui/src/help/content/room.rs:178 | GAP |
-| tui-help-setup-key | Help topic setup-key opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:56 | GAP |
+| tui-help-setup-key | Help topic setup-key opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:56 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
 | tui-help-startup | Help topic startup opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:4 | GAP |
 | tui-help-status-details | Help topic status-details opens and returns to origin | crates/squad-tui/src/help/content/room.rs:290 | GAP |
 | tui-help-survey | Help topic survey opens and returns to origin | crates/squad-tui/src/help/content/modes.rs:152 | mode:survey |
@@ -193,29 +193,29 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-actions-select | Actions: canonical Select binding | crates/squad-tui/src/help/content/panels.rs:91 | GAP |
 | tui-hint-admissionwaiting-help | AdmissionWaiting: canonical Help binding | crates/squad-tui/src/help/content/room.rs:226 | GAP |
 | tui-hint-admissionwaiting-quit | AdmissionWaiting: canonical Quit binding | crates/squad-tui/src/help/content/room.rs:226 | GAP |
-| tui-hint-bassackwardsprd-escape | BassAckwardsPrd: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:539 | GAP |
-| tui-hint-bassackwardsprd-help | BassAckwardsPrd: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:539 | GAP |
+| tui-hint-bassackwardsprd-escape | BassAckwardsPrd: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:539 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-bassackwardsprd-help | BassAckwardsPrd: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:539 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-bassackwardsprd-pagedown | BassAckwardsPrd: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:539 | GAP |
 | tui-hint-bassackwardsprd-pageup | BassAckwardsPrd: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:539 | GAP |
-| tui-hint-blowitup-escape | BlowItUp: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:326 | GAP |
-| tui-hint-blowitup-help | BlowItUp: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:326 | GAP |
+| tui-hint-blowitup-escape | BlowItUp: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:326 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-blowitup-help | BlowItUp: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:326 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-blowitup-pagedown | BlowItUp: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:326 | GAP |
 | tui-hint-blowitup-pageup | BlowItUp: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:326 | GAP |
 | tui-hint-case-help | Case: canonical Help binding | crates/squad-tui/src/help/content/panels.rs:106 | GAP |
 | tui-hint-case-pagedown | Case: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:106 | GAP |
 | tui-hint-catalogwait-help | CatalogWait: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:154 | GAP |
 | tui-hint-catalogwait-quit | CatalogWait: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:154 | GAP |
-| tui-hint-census-escape | Census: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:92 | GAP |
-| tui-hint-census-help | Census: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:92 | GAP |
+| tui-hint-census-escape | Census: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:92 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-census-help | Census: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:92 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-census-pagedown | Census: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:92 | GAP |
 | tui-hint-census-pageup | Census: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:92 | GAP |
 | tui-hint-censusreport-help | CensusReport: canonical Help binding | crates/squad-tui/src/help/content/panels.rs:123 | GAP |
 | tui-hint-censusreport-pagedown | CensusReport: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:123 | GAP |
-| tui-hint-composer-clearline | Composer: canonical ClearLine binding | crates/squad-tui/src/help/content/room.rs:3 | GAP |
+| tui-hint-composer-clearline | Composer: canonical ClearLine binding | crates/squad-tui/src/help/content/room.rs:3 | editor |
 | tui-hint-composer-complete | Composer: canonical Complete binding | crates/squad-tui/src/help/content/room.rs:3 | GAP |
-| tui-hint-composer-enter | Composer: canonical Enter binding | crates/squad-tui/src/help/content/room.rs:3 | GAP |
-| tui-hint-composer-focus | Composer: canonical Focus binding | crates/squad-tui/src/help/content/room.rs:3 | GAP |
-| tui-hint-composer-help | Composer: canonical Help binding | crates/squad-tui/src/help/content/room.rs:3 | GAP |
+| tui-hint-composer-enter | Composer: canonical Enter binding | crates/squad-tui/src/help/content/room.rs:3 | editor |
+| tui-hint-composer-focus | Composer: canonical Focus binding | crates/squad-tui/src/help/content/room.rs:3 | editor |
+| tui-hint-composer-help | Composer: canonical Help binding | crates/squad-tui/src/help/content/room.rs:3 | editor |
 | tui-hint-confirm-cancel | Confirm: canonical Cancel binding | crates/squad-tui/src/help/content/room.rs:68 | GAP |
 | tui-hint-confirm-confirm | Confirm: canonical Confirm binding | crates/squad-tui/src/help/content/room.rs:68 | GAP |
 | tui-hint-confirm-escape | Confirm: canonical Escape binding | crates/squad-tui/src/help/content/room.rs:68 | GAP |
@@ -224,23 +224,23 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-creditslink-esc | Esc: Back to recovery options | crates/squad-tui/src/help/content/startup.rs:170 | GAP |
 | tui-hint-creditslink-f1 | F1: Help | crates/squad-tui/src/help/content/startup.rs:170 | GAP |
 | tui-hint-creditslink-q | q: Quit | crates/squad-tui/src/help/content/startup.rs:170 | GAP |
-| tui-hint-crosscheck-escape | Crosscheck: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:121 | GAP |
-| tui-hint-crosscheck-help | Crosscheck: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:121 | GAP |
+| tui-hint-crosscheck-escape | Crosscheck: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:121 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-crosscheck-help | Crosscheck: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:121 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-crosscheck-pagedown | Crosscheck: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:121 | GAP |
 | tui-hint-crosscheck-pageup | Crosscheck: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:121 | GAP |
 | tui-hint-crosscheckreport-help | CrosscheckReport: canonical Help binding | crates/squad-tui/src/help/content/panels.rs:143 | GAP |
 | tui-hint-crosscheckreport-pagedown | CrosscheckReport: canonical PageDown binding | crates/squad-tui/src/help/content/panels.rs:143 | GAP |
-| tui-hint-debate-escape | Debate: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:3 | GAP |
-| tui-hint-debate-help | Debate: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:3 | GAP |
+| tui-hint-debate-escape | Debate: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:3 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-debate-help | Debate: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:3 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-debate-pagedown | Debate: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:3 | GAP |
 | tui-hint-debate-pageup | Debate: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:3 | GAP |
 | tui-hint-debug-debug | Debug: canonical Debug binding | crates/squad-tui/src/help/content/panels.rs:17 | GAP |
-| tui-hint-debugging-escape | Debugging: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:420 | GAP |
-| tui-hint-debugging-help | Debugging: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:420 | GAP |
+| tui-hint-debugging-escape | Debugging: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:420 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-debugging-help | Debugging: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:420 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-debugging-pagedown | Debugging: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:420 | GAP |
 | tui-hint-debugging-pageup | Debugging: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:420 | GAP |
-| tui-hint-decide-escape | Decide: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:268 | GAP |
-| tui-hint-decide-help | Decide: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:268 | GAP |
+| tui-hint-decide-escape | Decide: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:268 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-decide-help | Decide: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:268 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-decide-pagedown | Decide: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:268 | GAP |
 | tui-hint-decide-pageup | Decide: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:268 | GAP |
 | tui-hint-detail-detail | Detail: canonical Detail binding | crates/squad-tui/src/help/content/panels.rs:41 | GAP |
@@ -257,17 +257,17 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-followupconfirm-q | q: Back to the result | crates/squad-tui/src/help/content/guided.rs:141 | GAP |
 | tui-hint-followupconfirm-up | Up: Previous choice | crates/squad-tui/src/help/content/guided.rs:141 | GAP |
 | tui-hint-followupconfirm-y | y: Continue to admission | crates/squad-tui/src/help/content/guided.rs:141 | GAP |
-| tui-hint-forecast-escape | Forecast: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:239 | GAP |
-| tui-hint-forecast-help | Forecast: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:239 | GAP |
+| tui-hint-forecast-escape | Forecast: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:239 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-forecast-help | Forecast: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:239 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-forecast-pagedown | Forecast: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:239 | GAP |
 | tui-hint-forecast-pageup | Forecast: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:239 | GAP |
-| tui-hint-forge-escape | Forge: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:210 | GAP |
-| tui-hint-forge-help | Forge: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:210 | GAP |
+| tui-hint-forge-escape | Forge: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:210 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-forge-help | Forge: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:210 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-forge-pagedown | Forge: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:210 | GAP |
 | tui-hint-forge-pageup | Forge: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:210 | GAP |
 | tui-hint-grid-grid | Grid: canonical Grid binding | crates/squad-tui/src/help/content/panels.rs:29 | GAP |
-| tui-hint-grill-escape | Grill: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:32 | GAP |
-| tui-hint-grill-help | Grill: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:32 | GAP |
+| tui-hint-grill-escape | Grill: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:32 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-grill-help | Grill: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:32 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-grill-pagedown | Grill: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:32 | GAP |
 | tui-hint-grill-pageup | Grill: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:32 | GAP |
 | tui-hint-guidedmenus-ctrl-c | Ctrl+C: Cancel work; otherwise quit | crates/squad-tui/src/help/content/room.rs:199 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
@@ -283,18 +283,18 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-keycheck-quit | KeyCheck: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:138 | GAP |
 | tui-hint-missingkey-help | MissingKey: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:16 | GAP |
 | tui-hint-missingkey-quit | MissingKey: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:16 | GAP |
-| tui-hint-modelcheck-help | ModelCheck: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:90 | GAP |
+| tui-hint-modelcheck-help | ModelCheck: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:90 | commands |
 | tui-hint-modelcheck-quit | ModelCheck: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:90 | GAP |
-| tui-hint-modelpicker-help | ModelPicker: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:70 | GAP |
-| tui-hint-modelpicker-quit | ModelPicker: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:70 | GAP |
+| tui-hint-modelpicker-help | ModelPicker: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:70 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
+| tui-hint-modelpicker-quit | ModelPicker: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:70 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
 | tui-hint-modelscan-help | ModelScan: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:123 | GAP |
 | tui-hint-modelscan-quit | ModelScan: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:123 | GAP |
-| tui-hint-negativenancy-escape | NegativeNancy: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:355 | GAP |
-| tui-hint-negativenancy-help | NegativeNancy: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:355 | GAP |
+| tui-hint-negativenancy-escape | NegativeNancy: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:355 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-negativenancy-help | NegativeNancy: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:355 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-negativenancy-pagedown | NegativeNancy: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:355 | GAP |
 | tui-hint-negativenancy-pageup | NegativeNancy: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:355 | GAP |
-| tui-hint-negotiate-escape | Negotiate: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:297 | GAP |
-| tui-hint-negotiate-help | Negotiate: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:297 | GAP |
+| tui-hint-negotiate-escape | Negotiate: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:297 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-negotiate-help | Negotiate: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:297 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-negotiate-pagedown | Negotiate: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:297 | GAP |
 | tui-hint-negotiate-pageup | Negotiate: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:297 | GAP |
 | tui-hint-participants-down | Participants: canonical Down binding | crates/squad-tui/src/help/content/panels.rs:3 | GAP |
@@ -305,8 +305,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-patchrunning-esc | Esc: Press twice to stop active work | crates/squad-tui/src/help/content/room.rs:309 | GAP |
 | tui-hint-patchrunning-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:309 | GAP |
 | tui-hint-pick-help | Pick: canonical Help binding | crates/squad-tui/src/help/content/room.rs:131 | GAP |
-| tui-hint-probe-escape | Probe: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:180 | GAP |
-| tui-hint-probe-help | Probe: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:180 | GAP |
+| tui-hint-probe-escape | Probe: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:180 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-probe-help | Probe: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:180 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-probe-pagedown | Probe: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:180 | GAP |
 | tui-hint-probe-pageup | Probe: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:180 | GAP |
 | tui-hint-probereport-help | ProbeReport: canonical Help binding | crates/squad-tui/src/help/content/panels.rs:183 | GAP |
@@ -316,12 +316,12 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-quitconfirm-enter | QuitConfirm: canonical Enter binding | crates/squad-tui/src/help/content/room.rs:82 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-hint-quitconfirm-escape | QuitConfirm: canonical Escape binding | crates/squad-tui/src/help/content/room.rs:82 | GAP |
 | tui-hint-quitconfirm-help | QuitConfirm: canonical Help binding | crates/squad-tui/src/help/content/room.rs:82 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
-| tui-hint-rank-escape | Rank: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:480 | GAP |
-| tui-hint-rank-help | Rank: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:480 | GAP |
+| tui-hint-rank-escape | Rank: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:480 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-rank-help | Rank: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:480 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-rank-pagedown | Rank: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:480 | GAP |
 | tui-hint-rank-pageup | Rank: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:480 | GAP |
-| tui-hint-readback-escape | Readback: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:390 | GAP |
-| tui-hint-readback-help | Readback: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:390 | GAP |
+| tui-hint-readback-escape | Readback: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:390 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-readback-help | Readback: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:390 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-readback-pagedown | Readback: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:390 | GAP |
 | tui-hint-readback-pageup | Readback: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:390 | GAP |
 | tui-hint-readinessgate-ctrl-c | Ctrl+C: Exit Squad | crates/squad-tui/src/help/content/startup.rs:189 | GAP |
@@ -355,9 +355,9 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-scanconsent-q | q: Back to key | crates/squad-tui/src/help/content/startup.rs:106 | GAP |
 | tui-hint-scanconsent-u003f | ?: Help | crates/squad-tui/src/help/content/startup.rs:106 | GAP |
 | tui-hint-search-down | Search: canonical Down binding | crates/squad-tui/src/help/content/room.rs:36 | GAP |
-| tui-hint-search-enter | Search: canonical Enter binding | crates/squad-tui/src/help/content/room.rs:36 | GAP |
-| tui-hint-search-escape | Search: canonical Escape binding | crates/squad-tui/src/help/content/room.rs:36 | GAP |
-| tui-hint-search-search | Search: canonical Search binding | crates/squad-tui/src/help/content/room.rs:36 | GAP |
+| tui-hint-search-enter | Search: canonical Enter binding | crates/squad-tui/src/help/content/room.rs:36 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
+| tui-hint-search-escape | Search: canonical Escape binding | crates/squad-tui/src/help/content/room.rs:36 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
+| tui-hint-search-search | Search: canonical Search binding | crates/squad-tui/src/help/content/room.rs:36 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-hint-search-up | Search: canonical Up binding | crates/squad-tui/src/help/content/room.rs:36 | GAP |
 | tui-hint-startup-help | Startup: canonical Help binding | crates/squad-tui/src/help/content/startup.rs:3 | GAP |
 | tui-hint-startup-quit | Startup: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:3 | GAP |
@@ -367,8 +367,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-statusdetails-pgdn | PgDn: Next page | crates/squad-tui/src/help/content/room.rs:289 | GAP |
 | tui-hint-statusdetails-pgup | PgUp: Previous page | crates/squad-tui/src/help/content/room.rs:289 | GAP |
 | tui-hint-statusdetails-up | Up: Scroll up | crates/squad-tui/src/help/content/room.rs:289 | GAP |
-| tui-hint-survey-escape | Survey: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:151 | GAP |
-| tui-hint-survey-help | Survey: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:151 | GAP |
+| tui-hint-survey-escape | Survey: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:151 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-survey-help | Survey: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:151 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-survey-pagedown | Survey: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:151 | GAP |
 | tui-hint-survey-pageup | Survey: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:151 | GAP |
 | tui-hint-surveyreport-help | SurveyReport: canonical Help binding | crates/squad-tui/src/help/content/panels.rs:163 | GAP |
@@ -380,23 +380,23 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-hint-themepicker-f1 | F1: Help | crates/squad-tui/src/help/content/room.rs:269 | themes |
 | tui-hint-themepicker-up | Up: Preview the previous theme | crates/squad-tui/src/help/content/room.rs:269 | themes |
 | tui-hint-toosmall-quit | TooSmall: canonical Quit binding | crates/squad-tui/src/help/content/startup.rs:29 | GAP |
-| tui-hint-tournament-escape | Tournament: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:62 | GAP |
-| tui-hint-tournament-help | Tournament: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:62 | GAP |
+| tui-hint-tournament-escape | Tournament: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:62 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-tournament-help | Tournament: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:62 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-tournament-pagedown | Tournament: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:62 | GAP |
 | tui-hint-tournament-pageup | Tournament: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:62 | GAP |
-| tui-hint-trace-escape | Trace: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:450 | GAP |
-| tui-hint-trace-help | Trace: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:450 | GAP |
+| tui-hint-trace-escape | Trace: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:450 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-trace-help | Trace: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:450 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-trace-pagedown | Trace: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:450 | GAP |
 | tui-hint-trace-pageup | Trace: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:450 | GAP |
 | tui-hint-traceclaim-trace | TraceClaim: canonical Trace binding | crates/squad-tui/src/help/content/panels.rs:53 | GAP |
 | tui-hint-transcript-copy | Transcript: canonical Copy binding | crates/squad-tui/src/help/content/room.rs:19 | GAP |
-| tui-hint-transcript-focus | Transcript: canonical Focus binding | crates/squad-tui/src/help/content/room.rs:19 | GAP |
-| tui-hint-transcript-regenerate | Transcript: canonical Regenerate binding | crates/squad-tui/src/help/content/room.rs:19 | GAP |
+| tui-hint-transcript-focus | Transcript: canonical Focus binding | crates/squad-tui/src/help/content/room.rs:19 | editor |
+| tui-hint-transcript-regenerate | Transcript: canonical Regenerate binding | crates/squad-tui/src/help/content/room.rs:19 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-hint-transcript-retry | Transcript: canonical Retry binding | crates/squad-tui/src/help/content/room.rs:19 | GAP |
-| tui-hint-transcript-select | Transcript: canonical Select binding | crates/squad-tui/src/help/content/room.rs:19 | GAP |
+| tui-hint-transcript-select | Transcript: canonical Select binding | crates/squad-tui/src/help/content/room.rs:19 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-hint-transcript-stop | Transcript: canonical Stop binding | crates/squad-tui/src/help/content/room.rs:19 | GAP |
-| tui-hint-tune-escape | Tune: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:509 | GAP |
-| tui-hint-tune-help | Tune: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:509 | GAP |
+| tui-hint-tune-escape | Tune: canonical Escape binding | crates/squad-tui/src/help/content/modes.rs:509 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-hint-tune-help | Tune: canonical Help binding | crates/squad-tui/src/help/content/modes.rs:509 | pty:help_coverage_live_topics_and_origin_roundtrip |
 | tui-hint-tune-pagedown | Tune: canonical PageDown binding | crates/squad-tui/src/help/content/modes.rs:509 | GAP |
 | tui-hint-tune-pageup | Tune: canonical PageUp binding | crates/squad-tui/src/help/content/modes.rs:509 | GAP |
 | tui-hint-typeahead-complete | Typeahead: canonical Complete binding | crates/squad-tui/src/help/content/room.rs:52 | GAP |
@@ -435,7 +435,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-blow_it_up-save | blow_it_up: save | crates/squad-tui/src/typeahead.rs:29 | mode:blow_it_up |
 | tui-mode-census-failure | census: failure | crates/squad-tui/src/typeahead.rs:27 | GAP |
 | tui-mode-census-input | census: input | crates/squad-tui/src/typeahead.rs:27 | mode:census |
-| tui-mode-census-pause | census: pause | crates/squad-tui/src/typeahead.rs:27 | GAP |
+| tui-mode-census-pause | census: pause | crates/squad-tui/src/typeahead.rs:27 | mode:census |
 | tui-mode-census-reader | census: reader | crates/squad-tui/src/typeahead.rs:27 | mode:census |
 | tui-mode-census-result | census: result | crates/squad-tui/src/typeahead.rs:27 | mode:census |
 | tui-mode-census-resume | census: resume | crates/squad-tui/src/typeahead.rs:27 | mode:census |
@@ -458,7 +458,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-debate-save | debate: save | crates/squad-tui/src/typeahead.rs:11 | mode:debate |
 | tui-mode-debug-failure | debug: failure | crates/squad-tui/src/typeahead.rs:38 | GAP |
 | tui-mode-debug-input | debug: input | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
-| tui-mode-debug-pause | debug: pause | crates/squad-tui/src/typeahead.rs:38 | GAP |
+| tui-mode-debug-pause | debug: pause | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
 | tui-mode-debug-reader | debug: reader | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
 | tui-mode-debug-result | debug: result | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
 | tui-mode-debug-resume | debug: resume | crates/squad-tui/src/typeahead.rs:38 | mode:debug |
@@ -523,7 +523,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-rank-save | rank: save | crates/squad-tui/src/typeahead.rs:25 | mode:rank |
 | tui-mode-readback-failure | readback: failure | crates/squad-tui/src/typeahead.rs:45 | GAP |
 | tui-mode-readback-input | readback: input | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
-| tui-mode-readback-pause | readback: pause | crates/squad-tui/src/typeahead.rs:45 | GAP |
+| tui-mode-readback-pause | readback: pause | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
 | tui-mode-readback-reader | readback: reader | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
 | tui-mode-readback-result | readback: result | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
 | tui-mode-readback-resume | readback: resume | crates/squad-tui/src/typeahead.rs:45 | mode:readback |
@@ -565,12 +565,12 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-overlay-help | Interactive overlay help | crates/squad-tui/src/app.rs:75 | mode:tournament |
 | tui-overlay-palette | Interactive overlay palette | crates/squad-tui/src/app.rs:68 | navigation |
 | tui-overlay-participant-details | Interactive overlay participant_details | crates/squad-tui/src/app.rs:95 | GAP |
-| tui-overlay-quit-confirmation | Interactive overlay quit_confirmation | crates/squad-tui/src/app.rs:97 | GAP |
+| tui-overlay-quit-confirmation | Interactive overlay quit_confirmation | crates/squad-tui/src/app.rs:97 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-overlay-recovery-menu-view | Interactive overlay recovery_menu_view | crates/squad-tui/src/app.rs:55 | GAP |
 | tui-overlay-search-open | Interactive overlay search_open | crates/squad-tui/src/app.rs:123 | GAP |
 | tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:70 | navigation |
 | tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:117 | GAP |
-| tui-overlay-transient | Interactive overlay transient | crates/squad-tui/src/app.rs:119 | GAP |
+| tui-overlay-transient | Interactive overlay transient | crates/squad-tui/src/app.rs:119 | commands |
 | tui-palette-insert | Palette effect Insert | crates/squad-tui/src/palette.rs:12 | GAP |
 | tui-palette-key | Palette effect Key | crates/squad-tui/src/palette.rs:12 | GAP |
 | tui-palette-local | Palette effect Local | crates/squad-tui/src/palette.rs:12 | GAP |
@@ -589,16 +589,16 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-caprefusal | Dead-end recovery CapRefusal | crates/squad-tui/src/help/mod.rs:117 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
-| tui-recovery-contestfailure | Dead-end recovery ContestFailure | crates/squad-tui/src/help/mod.rs:117 | GAP |
+| tui-recovery-contestfailure | Dead-end recovery ContestFailure | crates/squad-tui/src/help/mod.rs:117 | kit:malformed |
 | tui-recovery-contextrefusal | Dead-end recovery ContextRefusal | crates/squad-tui/src/help/mod.rs:117 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
-| tui-recovery-credentials | Dead-end recovery Credentials | crates/squad-tui/src/help/mod.rs:117 | GAP |
+| tui-recovery-credentials | Dead-end recovery Credentials | crates/squad-tui/src/help/mod.rs:117 | kit:credential-repair |
 | tui-recovery-emptyroom | Dead-end recovery EmptyRoom | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-error | Dead-end recovery Error | crates/squad-tui/src/help/mod.rs:117 | GAP |
-| tui-recovery-failed | Dead-end recovery Failed | crates/squad-tui/src/help/mod.rs:117 | GAP |
+| tui-recovery-failed | Dead-end recovery Failed | crates/squad-tui/src/help/mod.rs:117 | kit:malformed |
 | tui-recovery-invalidoutput | Dead-end recovery InvalidOutput | crates/squad-tui/src/help/mod.rs:117 | kit:malformed |
 | tui-recovery-membercount | Dead-end recovery MemberCount | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-missingkey | Dead-end recovery MissingKey | crates/squad-tui/src/help/mod.rs:117 | GAP |
-| tui-recovery-modelpicker | Dead-end recovery ModelPicker | crates/squad-tui/src/help/mod.rs:117 | GAP |
+| tui-recovery-modelpicker | Dead-end recovery ModelPicker | crates/squad-tui/src/help/mod.rs:117 | kit:setup-all-fail |
 | tui-recovery-modelselection | Dead-end recovery ModelSelection | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-nojudge | Dead-end recovery NoJudge | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-offlinemember | Dead-end recovery OfflineMember | crates/squad-tui/src/help/mod.rs:117 | GAP |
@@ -606,11 +606,11 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-recovery-provider | Dead-end recovery Provider | crates/squad-tui/src/help/mod.rs:117 | failure:network |
 | tui-recovery-ratelimit | Dead-end recovery RateLimit | crates/squad-tui/src/help/mod.rs:117 | failure:rate |
 | tui-recovery-recipient | Dead-end recovery Recipient | crates/squad-tui/src/help/mod.rs:117 | GAP |
-| tui-recovery-scanconsent | Dead-end recovery ScanConsent | crates/squad-tui/src/help/mod.rs:117 | GAP |
-| tui-recovery-stopped | Dead-end recovery Stopped | crates/squad-tui/src/help/mod.rs:117 | GAP |
+| tui-recovery-scanconsent | Dead-end recovery ScanConsent | crates/squad-tui/src/help/mod.rs:117 | kit:paid-scan |
+| tui-recovery-stopped | Dead-end recovery Stopped | crates/squad-tui/src/help/mod.rs:117 | failure:cancel |
 | tui-recovery-unknowncommand | Dead-end recovery UnknownCommand | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-validation | Dead-end recovery Validation | crates/squad-tui/src/help/mod.rs:117 | GAP |
-| tui-recovery-wizardkey | Dead-end recovery WizardKey | crates/squad-tui/src/help/mod.rs:117 | GAP |
+| tui-recovery-wizardkey | Dead-end recovery WizardKey | crates/squad-tui/src/help/mod.rs:117 | kit:setup-bad-key |
 | tui-result-action-ask | Result/recovery action Ask | crates/squad-tui/src/now_what.rs:30 | GAP |
 | tui-result-action-back | Result/recovery action Back | crates/squad-tui/src/now_what.rs:35 | GAP |
 | tui-result-action-blowup | Result/recovery action BlowUp | crates/squad-tui/src/now_what.rs:23 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
@@ -651,23 +651,23 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-slash-stop | /stop dispatched inside app | crates/squad-protocol/src/parser/parser.rs:716 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-slash-theme | /theme dispatched inside app | crates/squad-tui/src/typeahead.rs:78 | themes |
 | tui-slash-who | /who dispatched inside app | crates/squad-protocol/src/parser/parser.rs:720 | commands |
-| tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:61 | GAP |
-| tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:59 | GAP |
+| tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:61 | mode:tournament |
+| tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:59 | kit:cost-confirmation |
 | tui-state-decision-admission | decision.admission | crates/squad-tui/src/review_state.rs:58 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-decision-ready | decision.ready | crates/squad-tui/src/review_state.rs:60 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-state-details-status | details.status | crates/squad-tui/src/review_state.rs:47 | GAP |
+| tui-state-details-status | details.status | crates/squad-tui/src/review_state.rs:47 | commands |
 | tui-state-failure-ready | failure.ready | crates/squad-tui/src/review_state.rs:62 | GAP |
 | tui-state-models-details | models.details | crates/squad-tui/src/review_state.rs:49 | GAP |
-| tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | GAP |
+| tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:57 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | GAP |
-| tui-state-terminal-small | terminal.small | crates/squad-tui/src/review_state.rs:41 | GAP |
-| tui-state-theme-picker | theme.picker | crates/squad-tui/src/review_state.rs:45 | GAP |
+| tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
+| tui-state-terminal-small | terminal.small | crates/squad-tui/src/review_state.rs:41 | navigation |
+| tui-state-theme-picker | theme.picker | crates/squad-tui/src/review_state.rs:45 | themes |
 | tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:56 | GAP |
-| tui-state-wizard-input | wizard.input | crates/squad-tui/src/review_state.rs:54 | GAP |
-| tui-state-wizard-modes | wizard.modes | crates/squad-tui/src/review_state.rs:53 | GAP |
-| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:194 | GAP |
-| tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:52 | GAP |
+| tui-state-wizard-input | wizard.input | crates/squad-tui/src/review_state.rs:54 | mode:tournament |
+| tui-state-wizard-modes | wizard.modes | crates/squad-tui/src/review_state.rs:53 | mode:tournament |
+| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:194 | mode:tournament |
+| tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:52 | mode:tournament |
 | tui-theme-catppuccin-latte | Apply catppuccin-latte and render screen | crates/squad-tui/src/theme/builtins.rs:15 | themes |
 | tui-theme-catppuccin-mocha | Apply catppuccin-mocha and render screen | crates/squad-tui/src/theme/builtins.rs:14 | themes |
 | tui-theme-dark | Apply dark and render screen | crates/squad-tui/src/theme/data.rs:344 | themes |

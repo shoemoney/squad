@@ -176,6 +176,35 @@ def inventory():
     rows['tui-slash-ping']['test']='commands'
     rows['tui-slash-judge']['test']='judge'
     rows['tui-slash-accept']['test']='mode:crosscheck'
+    rows['tui-chain-free']['test']='kit:chaos-chain'
+    # These assertions already execute in the mapped real-binary journeys.
+    live='pty:help_coverage_live_topics_and_origin_roundtrip'
+    names={'bass_ackwards_prd':'bassackwardsprd','blow_it_up':'blowitup','negative_nancy':'negativenancy','debug':'debugging'}
+    for mode in modes:
+        name=names.get(mode,mode)
+        for key in ('help','escape'):
+            rows['tui-hint-'+name+'-'+key]['test']=live
+    state_tests={
+        'contest-running':'mode:tournament','cost-confirmation':'kit:cost-confirmation',
+        'details-status':'commands','quit-confirmation':root_exit,'room-ready':'navigation',
+        'terminal-small':'navigation','theme-picker':'themes',
+        'wizard-input':'mode:tournament','wizard-modes':'mode:tournament',
+        'wizard-participants':'mode:tournament','wizard-start':'mode:tournament',
+    }
+    for identifier,test in state_tests.items():rows['tui-state-'+identifier]['test']=test
+    setup_live='pty:help_coverage_live_setup_topics_and_origin_roundtrip'
+    for identifier in ('help-setup-key','help-scan-approval','help-models','hint-modelpicker-help','hint-modelpicker-quit'):
+        rows['tui-'+identifier]['test']=setup_live
+    for key in ('clearline','focus','enter','help'):rows['tui-hint-composer-'+key]['test']='editor'
+    for key,test in [('focus','editor'),('select',canonical_test),('regenerate',canonical_test)]:
+        rows['tui-hint-transcript-'+key]['test']=test
+    for key in ('search','enter','escape'):rows['tui-hint-search-'+key]['test']=canonical_test
+    for identifier in ('help-ping','hint-modelcheck-help','overlay-transient'):
+        rows['tui-'+identifier]['test']='commands'
+    rows['tui-overlay-quit-confirmation']['test']=root_exit
+    for mode in ('debug','readback','census'):rows['tui-mode-'+mode+'-pause']['test']='mode:'+mode
+    for identifier,test in [('stopped','failure:cancel'),('failed','kit:malformed'),('contestfailure','kit:malformed'),('credentials','kit:credential-repair'),('scanconsent','kit:paid-scan'),('wizardkey','kit:setup-bad-key'),('modelpicker','kit:setup-all-fail')]:
+        rows['tui-recovery-'+identifier]['test']=test
     return sorted(rows.values(),key=lambda r:r['id'])
 
 def lock():
