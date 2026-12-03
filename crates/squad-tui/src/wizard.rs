@@ -591,6 +591,22 @@ impl Picker {
             && self.results.iter().any(|r| r.readiness.is_some())
             && self.ready_count() < 3
     }
+    pub fn use_ready(&mut self) {
+        self.low_ready_ack = true;
+        self.message.clear();
+        let mut remaining = DEFAULT_ROSTER_SIZE;
+        for (checked, result) in self.checked.iter_mut().zip(&self.results) {
+            *checked = remaining > 0
+                && result.ok
+                && result.price_known
+                && (!self.free_only || result.free)
+                && result.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
+                && (readiness_order(result) == 0 || self.proven.contains(&result.model));
+            if *checked {
+                remaining -= 1;
+            }
+        }
+    }
     pub fn include_shaky(&mut self) {
         self.low_ready_ack = true;
         let mut remaining = DEFAULT_ROSTER_SIZE.saturating_sub(self.count());

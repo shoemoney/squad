@@ -385,7 +385,8 @@ def hold(r, suffix, status=None, transform=None, catalog_free=False):
                 data = transform(body, data)
             with contextlib.suppress(BrokenPipeError, ConnectionResetError):
                 self.send_response(status if status and self.path.endswith('/chat/completions') else response.status)
-                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Type', 'application/json' if status else
+                                 response.getheader('Content-Type', 'application/json'))
                 self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
@@ -945,6 +946,19 @@ def register(execute, binary, output, sizes):
             r.close()
     for size in sizes:
         for name, ids, scenario, setup, extra, defect, fn in CASES:
+            def checked(r, f=fn, d=defect):
+                try:
+                    f(r)
+                except AssertionError as error:
+                    expected = {
+                        'TUI-C-001': 'No selectable case origin',
+                        'TUI-C-002': 'No selectable reports origin',
+                        'TUI-C-003': 'Expected patch_running at its origin;',
+                        'TUI-C-004': 'x did not stop the visible running reply;',
+                    }
+                    if d and not str(error).startswith(expected[d.split(':', 1)[0]]):
+                        raise RuntimeError('Journey setup failed before the named defect: ' + str(error)) from error
+                    raise
             execute('slice-c-' + name + '-' + str(size), ids,
-                    lambda n=name, z=size, s=scenario, f=fn, e=extra, u=setup:
+                    lambda n=name, z=size, s=scenario, f=checked, e=extra, u=setup:
                     owned_case('slice-c-' + n, z, s, f, e, u), defect)

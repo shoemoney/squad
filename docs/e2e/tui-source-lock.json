@@ -5,12 +5,12 @@
   "crates/squad-cli/src/models.rs": "b098a12609d5a8c25b86cf72bc9ddf63384cfa17f402d3d6aaecc5d3ff070f9b",
   "crates/squad-cli/src/onboarding.rs": "ff843534e4cf0974eae559da9a71d1d447ec2c79746d8bbd9cf44e98c027d358",
   "crates/squad-cli/src/sessions.rs": "61b32c1028dbfce522d7bb63b02ecb0098fdcc37f54d906d08ea995f1aa38809",
-  "crates/squad-cli/src/wizard.rs": "a6b15cc7c73ffe742267f15d123cb224c9b486868872c4059ac7354be0df4f4c",
+  "crates/squad-cli/src/wizard.rs": "95d726064993a970e3e1301de905d5073f2156fbdfe3deb72a8e9fdc659a2fc6",
   "crates/squad-protocol/src/parser/parser.rs": "5841b5c9df6708a3304038cf4020d8704b48d8d71a6648095949904dfc1d4a46",
   "crates/squad-tui/src/accessibility.rs": "508ed0217a3340c4d5153e5fa793d8dd405dbd091710a3c04ca296b7c88dd411",
   "crates/squad-tui/src/actions.rs": "6c62bac57ddc513d9ad210f95d92d6c78639102182f520d5d2c0b3b1b19a7c57",
   "crates/squad-tui/src/app/prd_retirement.rs": "55c79a45a5297c37616af0425bfb5fabdd8d20d9033d99f4275c47ad411e606b",
-  "crates/squad-tui/src/app.rs": "c13667c36df5cb974655dd53050272af570130112b9224c95c828ae76411f32a",
+  "crates/squad-tui/src/app.rs": "308e39f490d7435b0a996d4e2ccd83498858a3888decbfe32c5590b4a0dc3f95",
   "crates/squad-tui/src/clipboard.rs": "74630d8d842af8927fa64cbedeaf040b01f83a5828cca07323686108741f84fb",
   "crates/squad-tui/src/composed.rs": "e49b96d717aebbe7e7c9af02a5abbf61591475fefaf9622ebbe90bae37dfe82b",
   "crates/squad-tui/src/event_loop.rs": "0f9c513a48f7619ace26d0c9c975931e633f13e92c45938f0d6347717429cc16",
@@ -151,5 +151,5 @@
   "crates/squad-tui/src/widgets/transcript.rs": "fffee93ebdc96800be69b492d0984c23b05f237cbb98a2163eec2444a1682494",
   "crates/squad-tui/src/widgets/tune.rs": "0d3c31f6fb716968ea44ff5fd52c928b1847fd09bf02148e07da6567d4a88cf3",
   "crates/squad-tui/src/widgets/verdict.rs": "624238c2f64045d4b834bc7d867835f2b012b7e590a6d14ea88c8f870efe7536",
-  "crates/squad-tui/src/wizard.rs": "d3ede3a4766790819cad7f97f8200b03851e52454b1bb15463a1bb11734d00f4"
+  "crates/squad-tui/src/wizard.rs": "f80358900075575743ccd918df9c5a49be82b24d7401489a9e07462687e95eb5"
 }
