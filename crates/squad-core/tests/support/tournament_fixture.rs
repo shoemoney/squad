@@ -1,4 +1,6 @@
 //! Shared real-router tournament fixture; no provider traffic leaves loopback.
+#[path = "committed_progress.rs"]
+mod committed_progress;
 use super::*;
 
 pub(super) struct Fixture {
@@ -98,40 +100,15 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     pub(super) async fn wait(&self, check: impl Fn() -> bool) {
-        let ledger = self.db();
-        async {
-            let budget = Duration::from_secs(15);
-            let mut deadline = squad_test_support::Deadline::new(
-                budget,
-                "tournament_workflows.rs::wait committed progress",
-            );
-            // Lease renewals write SQLite without advancing the workflow.
-            // Only a durable event may renew this inactivity guard.
-            let mut version: i64 = ledger
-                .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
-                    row.get(0)
-                })
-                .unwrap();
-            while !check() {
-                Self::assert_ledger_on(&ledger);
-                let observed: i64 = ledger
-                    .query_row("SELECT COALESCE(MAX(seq),0) FROM events", [], |row| {
-                        row.get(0)
-                    })
-                    .unwrap();
-                if observed != version {
-                    version = observed;
-                    deadline = squad_test_support::Deadline::new(
-                        budget,
-                        "tournament_workflows.rs::wait committed progress",
-                    );
-                } else if deadline.expired() {
-                    return Err(deadline.error().clone());
-                }
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-            Ok(())
-        }
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "tournament_workflows.rs::wait committed progress",
+            check,
+            || Self::assert_ledger_on(&db),
+            Duration::from_millis(20),
+        )
         .await
         .unwrap_or_else(|timeout| {
             let db = self.db();

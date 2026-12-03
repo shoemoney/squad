@@ -1,3 +1,5 @@
+#[path = "support/committed_progress.rs"]
+mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
 use fake_openrouter::*;
@@ -109,32 +111,17 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        squad_test_support::timeout(Duration::from_secs(15), "e2e_room.rs::wait", async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "e2e_room.rs::wait committed progress",
+            check,
+            || self.assert_ledger(),
+            Duration::from_millis(20),
+        )
         .await
-        .unwrap_or_else(|timeout| {
-            let db = self.db();
-            let mut q = db
-                .prepare("SELECT kind,status,attempt,error_json FROM work")
-                .unwrap();
-            let rows = q
-                .query_map([], |r| {
-                    Ok((
-                        r.get::<_, String>(0)?,
-                        r.get::<_, String>(1)?,
-                        r.get::<_, i64>(2)?,
-                        r.get::<_, Option<String>>(3)?,
-                    ))
-                })
-                .unwrap()
-                .collect::<Result<Vec<_>, _>>()
-                .unwrap();
-            panic!("{timeout}; last observed work: {rows:?}")
-        });
+        .expect("room completion");
     }
 }
 fn nick(s: &str) -> MemberNick {

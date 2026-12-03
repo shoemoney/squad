@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+#[path = "committed_progress.rs"]
+mod committed_progress;
 #[path = "../../../squad-agents/tests/support/fake_openrouter.rs"]
 pub mod fake_openrouter;
 use fake_openrouter::*;
@@ -87,11 +89,15 @@ impl Fixture {
         self.db().query_row(sql, [], |r| r.get(0)).unwrap()
     }
     pub async fn wait(&self, condition: impl Fn() -> bool) {
-        squad_test_support::timeout(Duration::from_secs(15), "m6_room.rs::wait", async {
-            while !condition() {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-        })
+        let db = self.db();
+        committed_progress::wait(
+            &db,
+            Duration::from_secs(15),
+            "m6_room.rs::wait committed progress",
+            condition,
+            || {},
+            Duration::from_millis(10),
+        )
         .await
         .expect("M6 condition timed out");
     }
