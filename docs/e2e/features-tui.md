@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 407 mapped to candidate journeys; 270 GAP rows.
+677 feature rows; 413 mapped to candidate journeys; 264 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -611,22 +611,22 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-recovery-unknowncommand | Dead-end recovery UnknownCommand | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-validation | Dead-end recovery Validation | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-wizardkey | Dead-end recovery WizardKey | crates/squad-tui/src/help/mod.rs:117 | kit:setup-bad-key |
-| tui-result-action-ask | Result/recovery action Ask | crates/squad-tui/src/now_what.rs:30 | GAP |
-| tui-result-action-back | Result/recovery action Back | crates/squad-tui/src/now_what.rs:35 | GAP |
+| tui-result-action-ask | Result/recovery action Ask | crates/squad-tui/src/now_what.rs:30 | slice-d:result-ask |
+| tui-result-action-back | Result/recovery action Back | crates/squad-tui/src/now_what.rs:35 | slice-d:result-forge |
 | tui-result-action-blowup | Result/recovery action BlowUp | crates/squad-tui/src/now_what.rs:23 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-chainfolder | Result/recovery action ChainFolder | crates/squad-tui/src/now_what.rs:39 | GAP |
 | tui-result-action-checkkey | Result/recovery action CheckKey | crates/squad-tui/src/now_what.rs:32 | GAP |
 | tui-result-action-errordetails | Result/recovery action ErrorDetails | crates/squad-tui/src/now_what.rs:22 | GAP |
-| tui-result-action-forge | Result/recovery action Forge | crates/squad-tui/src/now_what.rs:27 | GAP |
+| tui-result-action-forge | Result/recovery action Forge | crates/squad-tui/src/now_what.rs:27 | slice-d:result-forge |
 | tui-result-action-freshchain | Result/recovery action FreshChain | crates/squad-tui/src/now_what.rs:38 | GAP |
-| tui-result-action-grill | Result/recovery action Grill | crates/squad-tui/src/now_what.rs:25 | GAP |
-| tui-result-action-leave | Result/recovery action Leave | crates/squad-tui/src/now_what.rs:34 | GAP |
+| tui-result-action-grill | Result/recovery action Grill | crates/squad-tui/src/now_what.rs:25 | slice-d:result-grill |
+| tui-result-action-leave | Result/recovery action Leave | crates/squad-tui/src/now_what.rs:34 | slice-d:result-forge |
 | tui-result-action-models | Result/recovery action Models | crates/squad-tui/src/now_what.rs:31 | GAP |
 | tui-result-action-nancy | Result/recovery action Nancy | crates/squad-tui/src/now_what.rs:24 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-patch | Result/recovery action Patch | crates/squad-tui/src/now_what.rs:26 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-prd | Result/recovery action Prd | crates/squad-tui/src/now_what.rs:28 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-read | Result/recovery action Read | crates/squad-tui/src/now_what.rs:21 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-result-action-rematch | Result/recovery action Rematch | crates/squad-tui/src/now_what.rs:29 | GAP |
+| tui-result-action-rematch | Result/recovery action Rematch | crates/squad-tui/src/now_what.rs:29 | slice-d:failure-tournament |
 | tui-result-action-save | Result/recovery action Save | crates/squad-tui/src/now_what.rs:33 | GAP |
 | tui-result-action-usesummary | Result/recovery action UseSummary | crates/squad-tui/src/now_what.rs:37 | GAP |
 | tui-result-action-withoutsmallest | Result/recovery action WithoutSmallest | crates/squad-tui/src/now_what.rs:36 | GAP |

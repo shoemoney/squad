@@ -46,6 +46,19 @@ def mode_failure(r, mode):
     settle(r)
     r.fixture.restart('happy')
     r.send('r',label='retry-mode-with-healthy-provider')
+    until=time.monotonic()+10
+    while time.monotonic()<until:
+        current=r.state()
+        if current.get('id') in ('contest.running','decision.admission','cost.confirmation') or 'This request needs attention' in r.tm('capture-pane','-p','-t','review'):break
+        time.sleep(.04)
+    else:raise AssertionError('Retry neither dispatched nor exposed a repair route: '+mode)
+    if 'This request needs attention' in r.tm('capture-pane','-p','-t','review'):
+        r.send('Escape',label='follow-repair-edit-draft')
+        r.send('Escape',label='leave-failed-result')
+        if r.state().get('id')=='wizard.start':r.send('c',label='repair-composer')
+        r.send('C-u',label='clear-repaired-draft')
+        r.tm('set-buffer','@all $'+mode+' '+MATERIAL[mode]);r.tm('paste-buffer','-p','-r','-t','review')
+        r.send('Enter',label='resubmit-repaired-mode')
     result=settle(r)
     assert (result.get('outcome') or '').startswith('Complete'), result
     files=[p for p in r.results.glob('*.md') if p.stat().st_size]
@@ -137,7 +150,39 @@ def chain_resumes(r):
     r.send('Escape',label='reader-close')
 
 
+def select_action(r, action):
+    key={'Ask':'a','Forge':'f','Grill':'g'}[action]
+    if '['+key+']' not in r.tm('capture-pane','-p','-t','review'):
+        r.send('Tab',label='expand-result-actions')
+    assert '['+key+']' in r.tm('capture-pane','-p','-t','review'), 'Missing action '+action
+    r.send(key,label='choose-'+action)
+
+
+def result_followup(r, action):
+    from provider import Provider
+    r.fixture.close()
+    r.fixture=Provider(r.binary.parent/'examples/mock_openrouter',r.state_dir,'modes-a')
+    r.env={key:value for key,value in r.env.items() if not key.startswith('SQUAD_MODEL_')}
+    r.env.update(r.fixture.exports)
+    r.launch();r.wait('wizard.start');result=r.contest()
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    initial={p.name:p.read_bytes() for p in r.results.glob('*.md')}
+    select_action(r,action)
+    r.wait('decision.admission')
+    r.send('Escape',label='back-from-followup');r.wait('decision.ready')
+    assert all((r.results/name).read_bytes()==body for name,body in initial.items())
+    select_action(r,action);r.wait('decision.admission')
+    r.send('Enter',label='admit-followup');result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    assert len(list(r.results.glob('*.md')))>len(initial),'Followup did not save a new artifact'
+    r.send('q',label='leave-result')
+    r.wait(lambda s:s.get('id') in ('wizard.start','wizard.expert_offer','room.ready'))
+    assert not (r.out/'exit-code').exists(),'Leave unexpectedly quit the application'
+
+
 def register(add):
+    for action in ('Ask','Forge','Grill'):
+        add('result-'+action.lower(),lambda r,a=action:result_followup(r,a))
     add('chain-resumes',chain_resumes)
     add('palette-actions',palette_actions,fast=True)
     add('overlays',overlays,fast=True)

@@ -33,6 +33,12 @@
     "tui-overlay-search-open": "slice-d:overlays",
     "tui-chain-resume-tournament": "slice-d:chain-resumes",
     "tui-chain-resume-attack": "slice-d:chain-resumes",
-    "tui-chain-resume-patch": "slice-d:chain-resumes"
+    "tui-chain-resume-patch": "slice-d:chain-resumes",
+    "tui-result-action-ask": "slice-d:result-ask",
+    "tui-result-action-forge": "slice-d:result-forge",
+    "tui-result-action-grill": "slice-d:result-grill",
+    "tui-result-action-back": "slice-d:result-forge",
+    "tui-result-action-leave": "slice-d:result-forge",
+    "tui-result-action-rematch": "slice-d:failure-tournament"
   }
 }
