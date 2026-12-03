@@ -2027,7 +2027,7 @@ async def credential_storage_case(edit=False):
                 "--data-dir", "room", "doctor", "--env", cwd=home, env=env,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
             out, err = await asyncio.wait_for(process.communicate(), 30)
-            check(process.returncode == 0 and b"Credential presence: present" in out,
+            check(process.returncode == 0 and b"Credential presence: PASS - present (value hidden)" in out,
                   "stored credential could not be reloaded by the real binary")
             check(b"fixture-key" not in out + err, "stored credential leaked in diagnostics")
             check(b":free" in out, "setup did not persist the selected free roster")
@@ -2479,6 +2479,7 @@ async def main():
                          case("mcp-http-idle-session", idle_http_session_case))
     if not os.environ.get("SQUAD_E2E_FILTER"):
         inventory_results()
+    check(bool(RESULTS), "test filter matched no cases")
     return write_report()
 
 

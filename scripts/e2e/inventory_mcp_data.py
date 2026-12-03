@@ -170,11 +170,13 @@ def self_test():
     """Prove guard sensitivity by mutating an isolated miniature source tree."""
     global ROOT, DOCUMENT
     original_root, original_document = ROOT, DOCUMENT
+    next_migration = 1 + max(int(path.name[:4]) for path in
+                             (ROOT / "crates/squad-store/migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
     mutations = [
         ("crates/squad-cli/src/mcp/mod.rs", "\nasync fn squad_new_release_tool() {}\n"),
         ("crates/squad-cli/src/mcp/types.rs", "\npub struct NewArgs {\n    pub new_field: bool,\n}\n"),
         ("crates/squad-cli/src/mcp/backend.rs", '\nlet new_result = json!({"newOutputField": true});\n'),
-        ("crates/squad-store/migrations/0027_new.sql", "CREATE TABLE new_feature(id INTEGER);"),
+        (f"crates/squad-store/migrations/{next_migration:04d}_new.sql", "CREATE TABLE new_feature(id INTEGER);"),
         ("crates/squad-cli/src/args.rs", "\npub struct Export {\n    pub format: String,\n}\n"),
         ("crates/squad-protocol/src/config.rs", "\npub struct BudgetConfig {\n    pub per_run_ceiling: f64,\n}\n"),
         ("crates/squad-protocol/src/forge.rs", "NESTED_REPORT_FIELD"),

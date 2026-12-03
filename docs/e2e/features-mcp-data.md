@@ -535,3 +535,18 @@ Round two: all 28 historical layouts now compare every semantic sqlite_master co
 Released binaries that upgraded a schema below v20 could have dropped user-defined work indexes. Their arbitrary names/definitions were never recorded elsewhere; a later open cannot infer lost DDL. Recovery of an already-lost custom object requires the user database backup or its original CREATE statement. Application-defined indexes are compared against a fresh schema by every historical-layout test; no missing application index requiring a guessed repair has been identified. The new path prevents further losses rather than inventing user DDL.
 
 OAuth precision: the production discovery client in http/oauth.rs:65 constructs reqwest with rustls-tls (webpki built-in roots), no add_root_certificate hook, no custom-CA argument and no test client injection. A throwaway CA cannot authenticate an offline issuer through that actual client. Claim/audience/subject unit tests exist but do not meet the process bar; these four rows remain explicit gaps until a supported custom-trust-root seam exists. Presence errorCode is non-null only for unavailable resolution seats; current MCP disables startup probes and rejects explicit unavailable IDs before room construction. Its omission is tested by startup_no_probes_case; a non-null wire value is not currently reachable. SDK TaskManager owns TTL scheduling and exposes no clock injection; a deterministic process proof needs a test-clock transport seam rather than changing the host clock or weakening TTL. Directory-swap unit tests control the validation/open interleaving, but the binary exposes no synchronization point; an uncontrolled filesystem stress loop cannot prove that interleaving occurred. These are proof limitations, not positive coverage claims.
+
+
+Remaining proof handoffs (all retained as GAP):
+
+| Feature | Owner area | Required next change / reason |
+| --- | --- | --- |
+| mcp-http-oauth | MCP HTTP/auth | Allow an explicitly supplied trust root for discovery/JWKS; then run a private CA issuer process with signature, expiry, issuer and key-rotation cases. The current webpki-only client cannot trust an offline throwaway CA. |
+| mcp-option-mcp-oauth-issuer | MCP HTTP/auth | Same trust-root seam; verify accepted issuer and mismatched issuer over the actual HTTP server. |
+| mcp-option-mcp-oauth-audience | MCP HTTP/auth | Same trust-root seam; verify accepted and refused JWT audiences over the actual HTTP server. |
+| mcp-option-mcp-oauth-subject | MCP HTTP/auth | Same trust-root seam; verify accepted and refused owner subjects over the actual HTTP server. |
+| mcp-output-presence-error-code | MCP projection | Determine whether unavailable presence seats should be reachable from MCP; presently probing is disabled and unavailable explicit models fail before seat creation. A non-null projection has no process-level trigger. |
+| mcp-output-task-error | MCP / rmcp task scheduling | Supply an injectable timer to the SDK-owned task TTL, preserving the production 30-minute default. Squad's retention clock does not control this timeout; changing it would test another branch. |
+| mcp-material-directory-swap | MCP material path opening | Add a test-build process synchronization seam between path validation and handle traversal. Helper proof controls this interleaving, but ordinary hostile-path process tests cannot demonstrate a swap happened inside that interval. |
+
+Cross-machine handoff delivery was attempted through the supplied T3 environment and rejected because that environment is not linked in this runtime. These owner assignments and exact required changes are preserved here; no delivery is claimed.
