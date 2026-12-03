@@ -34,6 +34,8 @@ sudo apt-get install -y ca-certificates curl tar xz-utils
 sudo dnf install -y ca-certificates curl tar xz
 ```
 
+The installer also checks standard utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux: `coreutils`), plus `sha256sum` or macOS `shasum`. Linux requires `ldd` from glibc; macOS uses system `sysctl` for Rosetta detection. Optional `xattr` removes quarantine. No awk or external text parser is needed. Missing commands are diagnosed before downloads with package-manager instructions.
+
 ## 🚀 Installer — macOS arm64 and Linux x64
 
 ```bash
@@ -70,6 +72,8 @@ bash install.sh --version "$SQUAD_VERSION"
 
 ```bash
 bash install.sh --uninstall
+# For the separate beta location, retain its directory:
+bash install.sh --uninstall --dir "$HOME/.local/bin/squad-beta"
 ```
 
 Uninstall removes the binary and retains configuration and sessions.

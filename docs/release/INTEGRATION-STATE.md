@@ -37,6 +37,7 @@ All earlier beta source lanes, Chain G, late writer/Forge fixes, final round-ten
 | Consolidated docs `8ba177fc8` | `9d03faef1` + `68ee08194` | 11 README image paths/sizes, six recording hashes and primary links pass; restore six historical v0.8 assets byte-for-byte, retaining beta footage at v0.9 paths |
 | TUI infrastructure `61f02660f` | `700cf9f9c` | 53 Rust passes plus editor PTYs at both sizes; exact binding mapping leaves unproved left-click GAP |
 | Released-binary demo `ff0f47362` | `3d8b4ab8b` | 201 Rust / 12 Python passes; safe bounded marker reads/locks and startup cleanup; published Linux beta two complete chains / ten launchers, current union one chain / five launchers |
+| Owner's main installer `9b334e4ac` | Local main merge | No awk, early prerequisite checks, correct custom-dir removal; 41 offline / 18 native / one Rust contract pass; seven container cases skipped in host-only run |
 
 Do not merge `docs/v1.0.0-readme` or recordings separately; they are folded into updatedocs. Preserve historical captions/source versions. The current demo driver accepts both published-beta Continue to admission and current Run this step labels. No assertion or existing deadline was relaxed.
 
@@ -53,7 +54,7 @@ Merge only when the worker's final commit/report records its full green gate. Re
 - `test/v1.0.0-flake-hunt` — final standard green gate and original hard deadline preservation; keep its real lifecycle/accounting/listener fixes.
 - `fix/v0.9.0-r10b-flow` — no exact final green receipt found yet.
 - `ci/v1.0.0-faster` — three actual full green runs required before early integration/push. Verify complete job/step inventory, not a report label.
-- **Installer:** owner merges `fix/v0.9.0-installer-acceptance` to main after its CI; then merge main's installer delta. Never merge that feature branch directly.
+- Installer acceptance is integrated locally from the owner's main commit `9b334e4ac`, not its feature branch. Focus: 41 offline contracts / 18 native acceptance cases / one Rust README-installer contract pass, plus setup/Homebrew/ShellCheck. Seven Docker cases were skipped in the explicit host-only acceptance run, not claimed as fresh container proof.
 
 Leave `feat/v1.0.x-linux-arm64` for after 1.0.0.
 
