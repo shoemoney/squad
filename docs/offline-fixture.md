@@ -16,6 +16,8 @@ prints a complete shell export block, including six concrete member models
 (`member0` through `member5`) and a judge. Concrete IDs avoid alias probes.
 Ctrl+C stops the server. Unknown scenarios fail before listening.
 
+This is a developer fixture: install the pinned Rust toolchain with `./setup.sh` and put `~/.cargo/bin` on PATH first. It supports macOS system Bash 3.2. `--tmux` additionally needs tmux (`brew install tmux` on macOS, `apt-get install tmux` on Debian/Ubuntu); omit that option to use your current terminal. The installed Squad binary itself needs neither Cargo nor tmux.
+
 For an isolated real TUI, run:
 
 ```bash

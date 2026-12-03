@@ -1,0 +1,3 @@
+usage: prepare.py [-h] [--resume-live RESUME_LIVE] [--resume RESUME]
+                  [--binary BINARY] [--output OUTPUT] [--live] [--capture]
+prepare.py: error: Missing tmux. Install tmux (macOS: brew install tmux; Linux: install tmux), then retry

@@ -1,0 +1,1298 @@
+{
+  "original_capture_errors": [
+    {
+      "journey": "key-participants-F1",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-participants-F1",
+      "result": "kit-error",
+      "error": "Owned native Terminal did not attach"
+    },
+    {
+      "journey": "key-running-q",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-q",
+      "result": "kit-error",
+      "error": "Owned native Terminal did not attach"
+    },
+    {
+      "journey": "key-running-Escape",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-Escape",
+      "result": "kit-error",
+      "error": "Owned native Terminal did not attach",
+      "capture_error": "Command '['screencapture', '-x', '-l', '1935', '/Users/shoemoney/squad-review-round-11/suite/80x24/key-running-Escape/001-final.png']' returned non-zero exit status 1."
+    },
+    {
+      "journey": "key-running-C-c",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-C-c",
+      "result": "kit-error",
+      "error": "Owned native Terminal did not attach",
+      "capture_error": "Command '['screencapture', '-x', '-l', '1941', '/Users/shoemoney/squad-review-round-11/suite/80x24/key-running-C-c/001-final.png']' returned non-zero exit status 1."
+    },
+    {
+      "journey": "key-running-question",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-question",
+      "result": "kit-error",
+      "error": "Owned native Terminal did not attach",
+      "capture_error": "Command '['screencapture', '-x', '-l', '1947', '/Users/shoemoney/squad-review-round-11/suite/80x24/key-running-question/001-final.png']' returned non-zero exit status 1."
+    },
+    {
+      "journey": "key-running-F1",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-F1",
+      "result": "kit-error",
+      "error": "Owned native Terminal did not attach",
+      "capture_error": "Command '['screencapture', '-x', '-l', '1953', '/Users/shoemoney/squad-review-round-11/suite/80x24/key-running-F1/001-final.png']' returned non-zero exit status 1."
+    },
+    {
+      "journey": "key-result-q",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-result-q",
+      "result": "kit-error",
+      "error": "Owned native Terminal did not attach",
+      "capture_error": "Command '['screencapture', '-x', '-l', '1959', '/Users/shoemoney/squad-review-round-11/suite/80x24/key-result-q/001-final.png']' returned non-zero exit status 1."
+    }
+  ],
+  "replacement_cases": [
+    {
+      "journey": "key-running-q",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-q",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-Escape",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-Escape",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-C-c",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-C-c",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-question",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-question",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-F1",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-running-F1",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-q",
+      "size": [
+        120,
+        36
+      ],
+      "path": "120x36/key-running-q",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-Escape",
+      "size": [
+        120,
+        36
+      ],
+      "path": "120x36/key-running-Escape",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-C-c",
+      "size": [
+        120,
+        36
+      ],
+      "path": "120x36/key-running-C-c",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-question",
+      "size": [
+        120,
+        36
+      ],
+      "path": "120x36/key-running-question",
+      "result": "pass"
+    },
+    {
+      "journey": "key-running-F1",
+      "size": [
+        120,
+        36
+      ],
+      "path": "120x36/key-running-F1",
+      "result": "pass"
+    },
+    {
+      "journey": "key-participants-F1",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-participants-F1",
+      "result": "pass"
+    },
+    {
+      "journey": "key-result-q",
+      "size": [
+        80,
+        24
+      ],
+      "path": "80x24/key-result-q",
+      "result": "pass"
+    }
+  ],
+  "unresolved": [],
+  "mode_runs": {
+    "recheck": [
+      {
+        "mode": "debate",
+        "state": {
+          "action": "BlowUp",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 0,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/debate/private/results/compare-bounded-queu-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "tournament",
+        "state": {
+          "action": "BlowUp",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 0,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/tournament/private/results/design-a-bounded-que-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "grill",
+        "state": {
+          "action": "BlowUp",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 0,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/grill/private/results/persist-jobs-and-ret-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "census",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/census/private/results/persist-jobs-and-ret-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "crosscheck",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/crosscheck/private/results/make-jobs-reliable-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "survey",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/survey/private/results/how-should-a-small-t-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "probe",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/probe/private/results/why-do-jobs-execute-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "forge",
+        "state": {
+          "action": "BlowUp",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 0,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/forge/private/results/design-a-bounded-que-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "forecast",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/forecast/private/results/will-project-cedar-s-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "decide",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/decide/private/results/choose-storage-for-a-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "negotiate",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/negotiate/private/results/renew-a-supplier-con-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "blow_it_up",
+        "state": {
+          "action": "Patch",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 1,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/blow_it_up/private/results/persist-jobs-and-ret-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "negative_nancy",
+        "state": {
+          "action": "Prd",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 7,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/negative_nancy/private/results/persist-jobs-and-ret-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "readback",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete with open items",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/readback/private/results/the-service-retains-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "debug",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/debug/private/results/requests-time-out-af-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "trace",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/trace/private/results/what-retention-oblig-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "rank",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/rank/private/results/prioritize-by-custom-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "tune",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/tune/private/results/answer-clearly-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "bass_ackwards_prd",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck/bass_ackwards_prd/private/results/build-a-reliable-bou-1.md"
+        ],
+        "status": "completed"
+      }
+    ],
+    "recheck-80": [
+      {
+        "mode": "debate",
+        "state": {
+          "action": "BlowUp",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 0,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/debate/private/results/compare-bounded-queu-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "tournament",
+        "state": {
+          "action": "BlowUp",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 0,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/tournament/private/results/design-a-bounded-que-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "grill",
+        "state": {
+          "action": "BlowUp",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 0,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/grill/private/results/persist-jobs-and-ret-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "census",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/census/private/results/persist-jobs-and-ret-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "crosscheck",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/crosscheck/private/results/make-jobs-reliable-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "survey",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/survey/private/results/how-should-a-small-t-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "probe",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/probe/private/results/why-do-jobs-execute-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "forge",
+        "state": {
+          "action": "BlowUp",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 0,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/forge/private/results/design-a-bounded-que-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "forecast",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/forecast/private/results/will-project-cedar-s-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "decide",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/decide/private/results/choose-storage-for-a-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "negotiate",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/negotiate/private/results/renew-a-supplier-con-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "blow_it_up",
+        "state": {
+          "action": "Patch",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 1,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/blow_it_up/private/results/persist-jobs-and-ret-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "negative_nancy",
+        "state": {
+          "action": "Prd",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 7,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/negative_nancy/private/results/persist-jobs-and-ret-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "readback",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete with open items",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/readback/private/results/the-service-retains-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "debug",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/debug/private/results/requests-time-out-af-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "trace",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/trace/private/results/what-retention-oblig-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "rank",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/rank/private/results/prioritize-by-custom-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "tune",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/tune/private/results/answer-clearly-1.md"
+        ],
+        "status": "completed"
+      },
+      {
+        "mode": "bass_ackwards_prd",
+        "state": {
+          "action": "Read",
+          "cursor": 0,
+          "error": false,
+          "help": null,
+          "id": "decision.ready",
+          "input_length": 0,
+          "menu_selected": 8,
+          "mode": null,
+          "outcome": "Complete",
+          "palette_filter_length": null,
+          "palette_selected": null,
+          "quit": false,
+          "reader_scroll": 0,
+          "save_failed": false,
+          "saving": false,
+          "schema": 1,
+          "selected": 0,
+          "status_scroll": 0,
+          "surface": "decision",
+          "theme_selected": null
+        },
+        "saved": [
+          "/Users/shoemoney/squad-review-round-11/recheck-80/bass_ackwards_prd/private/results/build-a-reliable-bou-1.md"
+        ],
+        "status": "completed"
+      }
+    ]
+  }
+}

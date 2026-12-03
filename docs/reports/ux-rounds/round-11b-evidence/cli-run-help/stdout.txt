@@ -1,0 +1,30 @@
+Draft, critique and revise a plan, then save a product requirements document
+
+Usage: squad run plan [OPTIONS] [GOAL]
+
+Arguments:
+  [GOAL]  Goal to plan, or - for stdin
+
+Options:
+      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
+      --json                   Emit versioned JSON for programs; never prompt
+  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad run plan 'Build a task service' -o service-prd.md
+  squad run plan --file goal.txt --json

@@ -1,0 +1,24 @@
+For: Patch the surviving findings
+Using: The saved author's final plan; word count: 6, 1 surviving finding, 0
+fixed
+Follow-up worst case: priced when you start
+The daily spending limit still applies.
+Remaining today: $200.00.
+
+> 1. [y] Run this step · Enter starts paid work · priced when you start
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter choose · y run · q/Esc result · F1 help · Ctrl+C exit
