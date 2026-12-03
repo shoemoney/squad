@@ -14,7 +14,7 @@
 
 The owner's required 1.0 tag bar is: **all three coverage tables have zero GAP and zero unexplained expected failures on the final commit; all 19 modes complete on real free models; one paid chain passes; CI is green; clean installs are verified.** No silent deferrals. The owner merges and tags after receiving the verified final candidate.
 
-- Owner-supplied real free-roster evidence: **16/19 complete**. Census fails immediately; Negotiate and Probe are unadmitted. Several saved-file headlines contradict their bodies. Live-mode fixes are pending; no new live completion is claimed by offline tests.
+- Owner-supplied real free-roster evidence: **16/19 complete**. Census fails immediately; Negotiate and Probe are unadmitted. Several saved-file headlines contradict their bodies. Live-mode fixes are integrated and offline-green; the real rerun is pending. No new live completion is claimed by offline tests.
 - CLI: 352 of 354 rows proven. **Two Windows-only rows are NOT_APPLICABLE**, because Windows is unsupported. Apply that classification to the consolidated table when integrating it.
 - MCP/data initial report: 438 PASS, 22 XFAIL, eight GAP. Round two is progressing; it must close the migration index defect and proof gaps. Accept only final gated evidence with its binary/source provenance.
 - TUI original receipt: 373/677 PASS, 302 GAP, two XFAIL. Parent found a false left-click mapping; the corrected historical classification is **372 PASS / 303 GAP / two XFAIL** until an actual click assertion replaces it. Original receipts retain their hashes; correction is documented explicitly. The final consolidated branch must supply new coverage.
@@ -39,7 +39,7 @@ All earlier beta source lanes, Chain G, late writer/Forge fixes, final round-ten
 | TUI infrastructure `61f02660f` | `700cf9f9c` | 53 Rust passes plus editor PTYs at both sizes; exact binding mapping leaves unproved left-click GAP |
 | Released-binary demo `ff0f47362` | `3d8b4ab8b` | 201 Rust / 12 Python passes; safe bounded marker reads/locks and startup cleanup; published Linux beta two complete chains / ten launchers, current union one chain / five launchers |
 | Live modes `242939d7a` | `75132d8` plus parent writer repairs | Worker exact gate green on `b2807a215`; 160 parent focused checks and strict workspace Clippy pass; no new live model claims |
-| Owner's main installer `9b334e4ac` | Local main merge | No awk, early prerequisite checks, correct custom-dir removal; 41 offline / 18 native / one Rust contract pass; separate full matrix 25/0/0 after the original host-only run |
+| Owner's main installer `9b334e4ac` | Main merged and pushed via4f | No awk, early prerequisite checks, correct custom-dir removal; 41 offline / 18 native / one Rust contract pass; separate full matrix 25/0/0 after the original host-only run |
 
 Do not merge `docs/v1.0.0-readme` or recordings separately; they are folded into updatedocs. Preserve historical captions/source versions. The current demo driver accepts both published-beta Continue to admission and current Run this step labels. No assertion or existing deadline was relaxed.
 
@@ -86,11 +86,11 @@ Pinned static reviews are not runtime/readiness acceptance; workers may already 
 - Flake fixes must retain the original MCP 10s/5s and workflow outer deadlines; renewable progress alone is not a hard cap. Property additions must not reduce existing case defaults or weaken seeds/domains; diagnostic-on-rejection properties are not independent malformed-input rejection proof.
 - The original security report's larger issues remain explicit: aggregate stream budgets, core automatic-export control sanitization, whole SQLite/parent-directory race hardening, ordinary-input credential handling, caller-supplied credential-file checks, secret heap lifetime, global HTTP quotas and dependency advisories. Leaf-marker/lock fixes do not establish complete filesystem safety. All twelve code-review fixes are integrated; do not restore old unsafe endpoint files during merges.
 
-## Current unpublished repairs
+## Financial repairs in the pushed checkpoint
 
-An offline regression exposed explicit proof/free-readiness code overwriting reported charges with zero. Before repair, one charged response led to four calls and a zero-cost summary. Preserve explicit receipts in both ledger and summary, infer zero only when free cost is absent, and stop the proof after nonzero or invalid billing. Successful and failed receipts retain 123 synthetic microdollars in the regression; invalid cost remains unknown. All 135 broader focused checks and four final proof-contract tests pass. The exact combined gate at `d45eed774` passes 3,870/0/17 plus formatting, strict Clippy and four scripts. This repair remains local under the remote CI hold.
+An offline regression exposed explicit proof/free-readiness code overwriting reported charges with zero. Before repair, one charged response led to four calls and a zero-cost summary. Preserve explicit receipts in both ledger and summary, infer zero only when free cost is absent, and stop the proof after nonzero or invalid billing. Successful and failed receipts retain 123 synthetic microdollars in the regression; invalid cost remains unknown. All 135 broader focused checks and four final proof-contract tests pass. The exact combined gate at `d45eed774` passes 3,870/0/17 plus formatting, strict Clippy and four scripts. This repair is included in pushed4f; the exact76a combined gate verifies its union.
 
-A further local follow-up settles valid cost-only receipts independently of missing token counters. The binary regression reproduced a summary/ledger mismatch, then passes all five receipt variants; 24 focused checks and strict affected-package Clippy pass. Missing counters remain absent. This follow-up needs the next combined exact gate; do not attribute it to the earlier D45 receipt.
+A further local follow-up settles valid cost-only receipts independently of missing token counters. The binary regression reproduced a summary/ledger mismatch, then passes all five receipt variants; 24 focused checks and strict affected-package Clippy pass. Missing counters remain absent. The exact76a combined gate now covers this follow-up; the earlier D45 receipt alone did not.
 
 ## Validation history
 
@@ -100,9 +100,9 @@ A further local follow-up settles valid cost-only receipts independently of miss
 | Stable `e020f3401` | 3,769/0/16; four scripts green | Earlier CI was superseded, not a successful stable platform receipt |
 | `018808f97` | 3,810/1/17 | Reserved-money wording fixed in production by `51fe10bf4`; 104 focused passes |
 | `700cf9f9c` | 3,855/5/17 | Two README contracts and three human/full-export test assumptions repaired by `68ee08194`; six focused passes; no audit assertions removed |
-| **`3d8b4ab8b`** | **3,869/0/17; four scripts green** | Current pushed checkpoint; CI 47164382717 running |
-| **Local `76a3d58`** | **3,900/0/17; 424 targets; four required scripts green** | Live modes and bounded flake integration; remote still held at 3d |
-| Local `d45eed774` | 3,870/0/17; four scripts green | Includes charge preservation and main installer; unpublished while 3d CI runs |
+| **`3d8b4ab8b`** | **3,869/0/17; four scripts green** | Historical checkpoint; official CI success excluded by coordinator after overloaded/offline runner |
+| **Local `76a3d58`** | **3,900/0/17; 424 targets; four required scripts green** | Live modes and bounded flake integration; later pushed as4f with targeted installer/MCP follow-ups |
+| Local `d45eed774` | 3,870/0/17; four scripts green | Historical local checkpoint, later included in pushed4f |
 
 Prior completed CI 47141883961 on `2ba7d618`: Linux 3,806/1/17, Mac 3,804/1/15; both failed only the repaired reserved-money wording, all five setup/shell jobs green. It was allowed to finish. No cancelled run is a green receipt. The 17 ignores are 16 prior Linux ignores plus the newly introduced manual perf benchmark, not weakened existing tests.
 
