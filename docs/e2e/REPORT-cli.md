@@ -1,137 +1,110 @@
-# CLI release evidence after merging the 1.0 trunk
+# CLI inventory and process evidence
 
-## Original deadline failures: all pass in isolation
+The complete release is **not yet proven by this lane**. The fail-closed aggregate
+returns exit 1 for 409 supported non-CLI rows without accepted owner evidence.
+The TUI driver does not attest use of an explicit external fixture and needs its
+current test hooks; the MCP/data runner is absent in this checkout. These remain
+visible prerequisite failures, never PASS or unexplained XFAIL. The sibling
+inventories retain their own evidence and gaps:
+[terminal UI](features-tui.md) and [MCP/data](features-mcp-data.md).
 
-The four original completion-deadline tests are unchanged and now pass alone on
-the merged trunk. They are load flakes owned by `test/v1.0.0-flake-hunt`.
-The provider-limit test initially failed alone while the box was loaded; its
-quiet recheck at load **7.68** passed in **17.41 seconds**, reaching the actual
-45,015-token round-one and 73,847-token round-two context-limit assertions.
-Its earlier failure output is retained, rather than hidden or weakened.
+## Counts and candidate-bound proof
 
-| Target | Test | Latest isolation exit |
-| --- | --- | --- |
-| `squad-cli --test mcp` | `conformance_http_every_direct_tool_schema_validity_and_refusals` | 0 |
-| `squad-cli --test mcp` | `modes_grill_preserves_native_ten_round_limit` | 0 |
-| `squad-core --test context_fit` | `every_round_replay_with_maximum_entries_stays_within_bounds_and_shares` | 0 |
-| `squad-core --test provider_rejections` | `hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection` | 0 |
+The code-derived [master inventory](FEATURES.md) has **770 rows**: **361 CLI**,
+**318 TUI**, **91 MCP/data**. All **359 supported CLI rows** are proven by
+**45 process cases**. The two Windows path variables are **NOT_APPLICABLE**:
+Windows is not a supported platform. There are no CLI GAP rows; the other
+409 rows are DELEGATED until accepted owner evidence arrives.
 
-[Isolation evidence](cli-isolation-evidence.json.gz) preserves exact commands,
-exit statuses, timings, host load and complete output. Commands select the single
-test and end with `-- --exact --nocapture`. [Validation metadata](cli-validation.json)
-includes the quiet recheck and the earlier loaded failure. No test assertion,
-deadline or timeout multiplier was changed and no ignore was added.
+[Compact results](cli-results.json) and [complete process evidence](cli-process-evidence.json.gz)
+record the candidate SHA-256, captured version, source commit and command hashes.
+The runner captures identity before execution, runs a private copy, verifies both
+original and copy at case boundaries, and invalidates earlier PASS results if
+identity changes. The collector refuses mixed candidate hashes, missing commits,
+changed binaries and stale assertion code. It does not assign a new hash to old
+observations at collection time. Exact candidate identity is in the JSON header.
 
-## Table counts and process proof
+All 19 modes reach saved results, including their prescribed human continuations.
+The planning chain saves byte-checked PRDs. JSON output is parsed, output channels
+and exact exit categories are asserted, and saved messages/work tie quiet sends
+and replies to the actual request. Commit-only deferred work is proven queued at
+attempt zero; a later one-shot dispatch deliberately leaves that earlier work
+queued, matching the lifecycle contract. Bus tests tie request IDs to committed
+events and verify both included bodies and default redaction. Doctor success and
+failure rows assert their specific labels, messages, fixes and saved data.
 
-The regenerated [master inventory](FEATURES.md) has **770 rows**:
-**361 CLI**, **318 TUI**, **91 MCP/data**. The optimized binary passes all
-**44 process cases**, proving **359 CLI rows**. **409 rows** delegate to
-[the TUI owner](features-tui.md) and
-[the MCP/data owner](features-mcp-data.md). There are **zero GAP rows**.
-`APPDATA` and `LOCALAPPDATA` are **not applicable: Windows is not a supported
-platform**. They select Windows-only paths and are excluded with that reason,
-never counted as passing tests.
+Each process uses isolated HOME/data/work directories, synthetic credentials and
+an owned loopback fixture. No real provider is called. The optimized candidate
+is selected with the same `SQUAD_BIN` interface used for installed artifacts.
+A CLI-only aggregate still exits 1 because its remaining supported rows are
+DELEGATED; the scoped CLI collector returns 0 for its own complete evidence.
 
-All **19 modes** run through saved terminal results and private Markdown exports.
-The planning chain runs through goal/file/stdin inputs to byte-checked saved PRDs.
-JSON records, output channels, exit categories, doctor pass/fail, configuration
-precedence, budgets, model proofs, failover, resume and interruption cleanup have
-process assertions. Every subprocess has an isolated HOME and data directory and
-uses an owned offline loopback provider.
+## Review findings and seeded rejection proofs
 
-New trunk coverage proves manual-page output, immutable embedded build identity,
-and human/JSON session listings followed by resume using the listed JSON ID.
-The assertions follow trunk's contracts: human listings direct the user to JSON
-for identifiers; doctor labels credentials PASS/FAIL; missing catalog selectors
-and invalid proof budgets return usage exit 2.
+All **15 runner contract tests** pass in `scripts/e2e/test_runner.py`, also invoked
+by the native workspace test `squad-cli/tests/e2e_inventory.rs`.
 
-[Compact results](cli-results.json) include executable SHA-256 and per-feature
-status. [Complete optimized process evidence](cli-process-evidence.json.gz)
-contains one clean 44-case run against a copied release binary outside Cargo's
-target directory. Its embedded commit is `552d38c13aee0c9a42707458df30d721a7656dda`;
-the subsequent commit updates evidence and a source fingerprint, with no product
-source changes. The runner supports arbitrary installed or release binaries
-without building them; see [runner instructions](../../scripts/e2e/README.md).
-The final-commit optimized result is also reported in the completion message.
+| Finding | Seeded negative proof |
+| --- | --- |
+| Binary identity | `test_binary_swap_mid_run_fails_and_invalidates_identity`; `test_collector_rejects_mixed_hashes_at_the_same_binary_path` |
+| Exact registry acceptance | `test_exact_registry_and_candidate_identity_are_required`; `test_owner_omitting_a_registry_row_is_rejected_in_a_process`; `test_delegated_gaps_and_xfails_never_exit_green`; `test_owner_nonzero_exit_cannot_hide_behind_all_pass_rows` |
+| Explicit fixture | `test_ignored_explicit_fixture_fails_loudly`; `test_missing_explicit_fixture_is_not_silently_replaced` |
+| Quiet/deferred/bus/exit/doctor observations | `test_quiet_and_deferred_cannot_pass_without_specific_saved_work`; `test_bus_rows_must_prove_request_commits_and_body_policy`; `test_exit_categories_and_doctor_checks_are_specific` |
+| Palette origins | `test_palette_origin_mutation_is_rejected` |
 
-## Merge reconciliation and inventory review
+The exact required registry must appear once, with the same hash/version/commit.
+Every PASS needs executed command observations or candidate-bound journey
+observations. Missing, duplicate, extra, DELEGATED, GAP, NEEDS_DEV_BUILD and XFAIL
+rows prevent final green. Owners receive identity and canonical required-registry
+files. An explicit fixture needs a matching path/hash attestation; ignoring it
+fails loudly. Palette actions now point to `squad-tui/src/palette.rs`, rather
+than the stale MCP source path. The seeded mutations preserve the intended
+assertions and prove rejection; no product test or deadline was weakened.
 
-The merge retains the seven CLI repairs: local slash JSON responses, Grill
-request lifetime, prompt-pack doctor validation, JSON progress suppression,
-theme usage errors, runtime thread-count validation and tournament-token argument
-normalization. Five-shell completions and trunk's manual command share the live
-Clap parser. Duplicate completion dependencies and token-flag matches were removed.
+## Installed beta and portability
 
-The first gate exposed stale generated CLI reference assets and three help
-snapshots from trunk's three-shell interface. They were regenerated from the
-live five-shell parser; all eight CLI surface tests pass normally.
-
-The next complete gate passed **3,870 tests** and failed only the conservative
-TUI source-lock check. Its feature document matched the generator byte for byte;
-the only changed fingerprint was CLI-owned `crates/squad-cli/src/main.rs`.
-After reviewing that diff, only that entry in the shared source lock was refreshed.
-Both TUI inventory tests then passed, including the negative staleness checks.
-No TUI feature row, TUI test or PTY test was edited.
-
-## Installed artifacts and platform support
-
-`SQUAD_BIN=/absolute/path/to/installed/squad scripts/e2e/run-all.sh` selects
-that artifact for the CLI, TUI and MCP/data owners. It never falls back to a
-development candidate. Owner runners receive the same `SQUAD_BIN`, positional
-path and compatibility `SQUAD_E2E_BINARY`. Requested owners are attempted;
-missing support or dev-only hooks produce **NEEDS_DEV_BUILD**, a reason, a count
-and a failing exit status. An explicit `--areas cli` subset keeps other rows
-DELEGATED. Three process contract tests cover selection, owner passthrough,
-paths with spaces, missing helpers, failures and forbidden GNU utility calls.
-They run in the workspace gate via `squad-cli/tests/e2e_inventory.rs`.
-
-The public installer installed and checksum-verified the published
-`v0.9.0-beta.1` in a temporary HOME and directory. Its full installed-mode run
-attempted all 44 CLI cases and both owners: **27 cases pass, 17 fail** against
-current contracts. Master-row results are **101 PASS, 258 FAIL,
-409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. The latter 409 need owner test support:
-318 TUI rows require the current driver's review-state/adjacent fixture support;
-91 MCP/data rows have no owner driver in this checkout. These are explicit
-prerequisite results, not passing tests. Every beta failure is listed in
-[installed-beta.md](installed-beta.md), with complete output in
+The public installer installed and checksum-verified **v0.9.0-beta.1** in a
+temporary directory. The pinned installed-binary run attempts all **45 cases**:
+**28 PASS, 17 FAIL**. Master totals are **105 PASS, 254 FAIL,
+409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. Each failed journey and mapped feature
+is listed in [installed-beta.md](installed-beta.md), with complete stdout,
+stderr, exit codes, identity and owner failures in
 [installed-beta-evidence.json.gz](installed-beta-evidence.json.gz).
-A failed feature row means its assigned journey did not satisfy the current
-contract, rather than a claim that each row is a separate product defect.
+A failed mapped row means its journey did not complete the current contract,
+rather than claiming each row is a separate beta defect. The old beta has no
+embedded commit; its supplied commit is the peeled published release tag and
+is explicitly labeled caller-supplied in the report.
 
-The same `SQUAD_BIN` interface passes all 44 CLI cases / 359 rows against the
-current optimized artifact. Hashes of the selected binary and both Python
-drivers are included in aggregate results. The shell wrapper passes Bash
-**3.2.57** parsing and dispatch in an isolated official Bash container. Contract
-tests replace `xz`, `gawk`, `gsed`, `timeout` and `sha256sum` with failing stubs;
-none is called. Hashing, paths and process timeouts use Python's standard library.
-No native macOS execution was available in this Linux worktree; the Bash 3.2
-and dependency checks are portability evidence, not a claim of a native Mac run.
+The wrapper passes **ShellCheck 0.12.0** and **Bash 3.2.57** parsing/dispatch.
+Contract tests place failing `xz`, `gawk`, `gsed`, `timeout` and `sha256sum` stubs
+on PATH; none is called. Python handles hashes and timeouts. Native macOS was
+not available: these are portability checks, not a native Mac test claim.
+See [runner instructions](../../scripts/e2e/README.md) for the owner contract.
 
-## Final commit gate
+## Trunk reconciliation and final gate
 
-The full gate runs **after this evidence commit**, so the completion report can
-name its exact tested commit without a later documentation-only commit. Its raw
-output is retained at `/tmp/squad-e2e-release-trunk-gate.log`; the completion
-message reports the actual exit status and test totals. It uses the exact
-format/Clippy/workspace-test command in [cli-validation.json](cli-validation.json),
-with `CARGO_BUILD_JOBS=4` and `RUST_TEST_THREADS=2` on the shared host.
-`uptime` is recorded before starting. No timeout multiplier is increased.
+The lane merged `origin/release-1.0.0` through
+`4f8298ff54fe325756b0d5b7577e98f87dd7b27c`, retaining CLI repairs and incoming
+flake-hunt fixes. Re-derivation still yields 770 master rows; native parser walks
+and source guards reject stale commands, arguments, modes, settings and env reads.
+No sibling feature document or TUI/PTY assertion was edited by this review.
 
-One later attempt started quietly but the load rose above 30 before the provider
-suite and reproduced its seed-reply timeout. Its output is preserved. The final
-attempt uses Cargo's host runner only to queue the three known deadline-sensitive
-test executables (`mcp`, `context_fit`, `provider_rejections`) until host load is
-below 10 **before exec**. The runner passes every argument and the actual exit
-status through unchanged. It performs no retries, changes no test clock, and
-logs queue duration and launch load. Its path and hash are in validation metadata.
-Other tests start immediately. This keeps the requested gate on the final commit
-while running sensitive fixtures on a quiet shared host.
+The four original deadline failures all passed alone, with exact commands and
+output retained in [isolation evidence](cli-isolation-evidence.json.gz). The
+provider-limit check's quiet pass reached the actual 45,015-token round-one and
+73,847-token round-two assertions. Its loaded failure is retained. The flake-hunt
+owner's later fixes arrived through trunk; this lane changed no test deadlines.
 
-ShellCheck **0.12.0**, both source inventories, installed-runner contracts and
-`git diff --check` pass. The dedicated Cargo target and copied/installed binaries
-are removed after validation. Shared services and other workers' directories are
-untouched. Historical pre-trunk results remain in
-[old validation](cli-validation-pre-trunk.json),
-[the old complete gate log](cli-workspace-pre-trunk.log.gz),
-and [the old partial gate log](cli-workspace-initial.log.gz).
+The full gate runs after the evidence commit so the completion report can name
+its exact tested SHA. It runs the requested format, Clippy and workspace-test
+command, with `CARGO_BUILD_JOBS=4`, `RUST_TEST_THREADS=2`, and `uptime` recorded.
+Cargo's host runner queues only the three known deadline-sensitive executables
+until one-minute load is below 10 **before exec**; arguments, clocks, assertions,
+exit codes and results are unchanged, with no retries. The queue is logged.
+[Validation metadata](cli-validation.json) records the command and runner hash;
+`/tmp/squad-e2e-release-trunk-gate.log` retains the final output. The completion
+message supplies the actual final SHA, exit and test counts. Earlier incomplete
+or failing gates are historical evidence, not a final green claim.
+
+The own Cargo target and copied/installed candidate directories are removed
+after validation. Shared services and other workers' targets are untouched.

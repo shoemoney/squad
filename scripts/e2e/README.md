@@ -14,8 +14,12 @@ positional and environment candidates fail usage; the runner never falls back
 to a development candidate. `suite.py` accepts the same `SQUAD_BIN` interface.
 
 By default the aggregate runner executes the CLI suite and attempts both owner
-runners. It forwards the exact selected path as `SQUAD_BIN`, the compatibility
-`SQUAD_E2E_BINARY`, and the positional argument. TUI uses `run-tui.sh`; MCP/data
+runners. It captures SHA-256, `--version` and source commit once, makes a private executable
+copy, and forwards that copy as `SQUAD_BIN`, the compatibility `SQUAD_E2E_BINARY`,
+and the positional argument. It verifies the original and copy at case boundaries;
+a changed hash invalidates the run. Reports retain the originally selected path.
+For older artifacts without an embedded commit, supply the full release commit
+with `SQUAD_SOURCE_COMMIT`; its provenance is recorded as caller-supplied. TUI uses `run-tui.sh`; MCP/data
 uses `run-mcp-data.sh` or `run-mcp.sh`. Alternative owner paths can be supplied
 with `SQUAD_E2E_TUI_RUNNER` and `SQUAD_E2E_MCP_DATA_RUNNER`. Each owner receives
 `SQUAD_E2E_RESULTS`; JSON paths printed as `JSON: PATH` or `JSON results: PATH`
@@ -23,7 +27,9 @@ are also collected. Owner feature records and logs remain attached to the
 aggregate JSON. Package fetches are disabled with `UV_OFFLINE=1`.
 
 `--areas cli` explicitly selects only the command-line half; the other rows stay
-DELEGATED with their owner evidence. `--areas tui,mcp-data` is also available.
+DELEGATED with their owner evidence and the aggregate exits nonzero.
+`--areas tui,mcp-data` is also available for diagnostics. Only the full required
+registry, every supported row PASS exactly once, can return final acceptance.
 An omitted helper or unavailable dev-only hook is never silently skipped: its
 rows say **NEEDS_DEV_BUILD**, include a reason and count, and make the runner fail.
 Missing owner drivers or prerequisites are reported the same way. An owner
@@ -121,3 +127,26 @@ banner and tips settings belong to the TUI owner. CLI cases exercise their
 syntax and validation; visual behavior is linked to the sibling evidence.
 The fullscreen startup itself is also TUI-owned; its refusal without a TTY and
 the plain-mode handoff are separately proven by the CLI process suite.
+
+Owner acceptance contract
+-------------------------
+
+Each owner receives `SQUAD_E2E_IDENTITY` (the captured identity JSON),
+`SQUAD_E2E_REQUIRED_REGISTRY` (its exact canonical master rows), and
+`SQUAD_E2E_RESULTS` (its output path). Its report must include `identity`,
+`runValid: true`, and every required ID exactly once in `masterFeatures` or
+`features`. Missing, duplicate, extra, delegated, GAP and XFAIL rows cannot
+produce final acceptance. A report for another candidate hash is rejected.
+
+Every PASS row must name a PASS `test` with executed `commands` recording
+`binarySha256` and `exit`, or name `journeys` whose PASS records include that
+hash and nonempty `observations`. A nonempty all-PASS list alone proves nothing.
+An explicitly supplied fixture must be honored and attested as
+`fixtureIdentity: {path: ABSOLUTE_PATH, sha256: HASH}`. An absent attestation
+fails loudly, including when the TUI driver ignores an external fixture.
+Unsupported Windows path variables are the only N/A exclusions.
+
+Run `python3 scripts/e2e/test_runner.py` for seeded rejection checks covering
+binary replacement, mixed hashes, incomplete registries, delegated rows, missing
+observations, ignored fixtures, noisy quiet output, unsaved/deferred work,
+missing bus events, incorrect JSON errors, doctor mappings and palette origins.

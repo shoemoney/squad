@@ -1,16 +1,16 @@
 {
-  "releaseTrunk": "3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a",
+  "releaseTrunk": "4f8298ff54fe325756b0d5b7577e98f87dd7b27c",
   "counts": {
     "PASS": 359,
     "DELEGATED": 409,
     "NOT_APPLICABLE": 2
   },
   "processCases": {
-    "passed": 44,
+    "passed": 45,
     "failed": 0
   },
-  "binary": "/tmp/squad-e2e-final-552d38c13-nmzhmbbf/squad",
-  "binarySha256": "4ea975817b3fdf7544e982f294862ca1387e8e67001a7539ec93ae3889cdbf7f",
+  "binary": "/tmp/squad-e2e-merged-review-r4ue868z/squad",
+  "binarySha256": "6cca97687fdc534c7c7d002b5202f4b0f5804fd6904cb768e6189219d2939d94",
   "isolation": [
     {
       "command": [
@@ -123,7 +123,7 @@
       "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER": "/tmp/squad-e2e-quiet-runner.py"
     },
     "log": "/tmp/squad-e2e-release-trunk-gate.log",
-    "result": "Run after this evidence commit; exact commit and outcome are reported in the completion message.",
+    "result": "Run after this evidence commit; exact tested commit, exit and totals are reported in the completion message. Previous incomplete/failing logs are superseded.",
     "queuePolicy": "Only mcp, context_fit and provider_rejections wait before exec until 1-minute host load is below 10; no arguments, assertions, deadlines, results or exit statuses change.",
     "runnerSha256": "2f56d921b91a6f33e6b90a57409f0d934de953f9dbc5e3ffba216fa798c8629a",
     "runnerDispatchProof": "Cargo native test invocation logged e2e_inventory-6ad7924400ca5aa4 with queuedSeconds 0.0, then the actual test passed."
@@ -157,48 +157,112 @@
     "onlyFailure": "every_interactive_source_change_requires_an_inventory_review; repaired by reviewed CLI main.rs fingerprint refresh"
   },
   "optimizedPortableRun": {
-    "passed": 44,
+    "passed": 45,
     "failed": 0,
-    "exit": 0,
+    "cliExit": 0,
+    "aggregateExit": 1,
     "counts": {
       "PASS": 359,
       "DELEGATED": 409,
       "NOT_APPLICABLE": 2
     },
-    "candidateCommit": "552d38c13aee0c9a42707458df30d721a7656dda",
-    "productSources": "unchanged by the subsequent evidence and source-lock update"
+    "candidateCommit": "49f29e739273eb5198668699eec1ffddef6ada07"
   },
   "installedBinary": {
-    "selector": "SQUAD_BIN",
-    "publishedBeta": "v0.9.0-beta.1",
-    "installerExit": 0,
-    "installerChecksum": "verified by public installer",
-    "caseCounts": {
-      "FAIL": 17,
-      "PASS": 27
+    "installer": {
+      "command": [
+        "bash",
+        "/tmp/squad-public-install.sh",
+        "--version",
+        "v0.9.0-beta.1",
+        "--dir",
+        "/tmp/squad-e2e-published-beta-oxzwrdjt/bin"
+      ],
+      "exit": 0,
+      "installerUrl": "https://raw.githubusercontent.com/shoemoney/squad/main/install.sh",
+      "installerSha256": "82f140af8e70ac1711ddd85040646f77dfbabe607aa5425fc10387bfa92da027",
+      "binarySha256": "384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd",
+      "version": "v0.9.0-beta.1"
     },
-    "featureCounts": {
-      "FAIL": 258,
+    "identity": {
+      "binary": "/tmp/squad-e2e-published-beta-oxzwrdjt/bin/squad",
+      "executionBinary": "/tmp/squad-pinned-artifact-vrnmg4n0/squad",
+      "binarySha256": "384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd",
+      "binaryVersion": "squad 0.9.0-beta.1",
+      "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
+      "sourceCommitOrigin": "caller-supplied",
+      "identityValid": true
+    },
+    "counts": {
+      "FAIL": 254,
       "NEEDS_DEV_BUILD": 409,
-      "PASS": 101,
+      "PASS": 105,
       "NOT_APPLICABLE": 2
     },
-    "evidence": "installed-beta-evidence.json.gz",
-    "failures": "installed-beta-results.json",
-    "currentCLI": {
-      "passed": 44,
-      "failed": 0,
-      "featuresPassed": 359
+    "cases": {
+      "FAIL": 17,
+      "PASS": 28
     },
-    "ownerPassthrough": "same candidate in SQUAD_BIN, SQUAD_E2E_BINARY and positional argument; owners attempted by default",
-    "missingSupport": "NEEDS_DEV_BUILD with per-feature reason and count; never PASS"
+    "needsDevBuild": 409,
+    "currentCandidateIdentity": {
+      "binary": "/tmp/squad-e2e-merged-review-r4ue868z/squad",
+      "executionBinary": "/tmp/squad-pinned-artifact-1kr9vc8s/squad",
+      "binarySha256": "6cca97687fdc534c7c7d002b5202f4b0f5804fd6904cb768e6189219d2939d94",
+      "binaryVersion": "squad 0.9.0-beta.1 (commit 49f29e739273eb5198668699eec1ffddef6ada07; built 2026-12-03T20:49:50Z; target x86_64-unknown-linux-gnu)",
+      "sourceCommit": "49f29e739273eb5198668699eec1ffddef6ada07",
+      "sourceCommitOrigin": "embedded",
+      "identityValid": true
+    },
+    "currentCandidateCounts": {
+      "PASS": 359,
+      "DELEGATED": 409,
+      "NOT_APPLICABLE": 2
+    },
+    "currentCandidateCases": {
+      "PASS": 45
+    },
+    "finalAcceptance": false,
+    "currentFinalAcceptance": false,
+    "driverSha256": "ba709fa3c732ecd502bd57fb74a902030064e7c8e16ff32f61ee48994b5a27c1",
+    "headlessDriverSha256": "5a3df5d41adb489742b2ded397aa96e33056b5eac8cca0e9ea03a4c9295837f9",
+    "evidence": "installed-beta-evidence.json.gz",
+    "failures": "installed-beta-results.json"
   },
   "runnerContractTests": {
-    "tests": 3,
+    "tests": 15,
     "status": "PASS",
     "nativeGate": "squad-cli/tests/e2e_inventory.rs::installed_runner_selects_the_supplied_artifact_and_reports_missing_support",
     "bash32": "3.2.57 syntax and shell dispatch PASS",
-    "gnuUtilityTripwires": "xz, gawk, gsed, timeout and sha256sum were replaced by failing stubs; none invoked",
-    "nativeMacExecution": false
-  }
+    "shellcheck": "0.12.0 PASS",
+    "nativeMac": "not run"
+  },
+  "identity": {
+    "binary": "/tmp/squad-e2e-merged-review-r4ue868z/squad",
+    "executionBinary": "/tmp/squad-pinned-artifact-1kr9vc8s/squad",
+    "binarySha256": "6cca97687fdc534c7c7d002b5202f4b0f5804fd6904cb768e6189219d2939d94",
+    "binaryVersion": "squad 0.9.0-beta.1 (commit 49f29e739273eb5198668699eec1ffddef6ada07; built 2026-12-03T20:49:50Z; target x86_64-unknown-linux-gnu)",
+    "sourceCommit": "49f29e739273eb5198668699eec1ffddef6ada07",
+    "sourceCommitOrigin": "embedded",
+    "identityValid": true
+  },
+  "aggregateAccepted": false,
+  "aggregateExit": 1,
+  "aggregateReason": "409 DELEGATED supported rows prevent final green",
+  "reviewNegativeProofs": [
+    "scripts/e2e/test_runner.py::test_environment_selects_installed_binary_and_forwards_all_owners",
+    "scripts/e2e/test_runner.py::test_conflicting_binary_never_falls_back_to_a_development_build",
+    "scripts/e2e/test_runner.py::test_missing_fixture_is_counted_as_needing_development_support",
+    "scripts/e2e/test_runner.py::test_binary_swap_mid_run_fails_and_invalidates_identity",
+    "scripts/e2e/test_runner.py::test_collector_rejects_mixed_hashes_at_the_same_binary_path",
+    "scripts/e2e/test_runner.py::test_exact_registry_and_candidate_identity_are_required",
+    "scripts/e2e/test_runner.py::test_delegated_gaps_and_xfails_never_exit_green",
+    "scripts/e2e/test_runner.py::test_owner_nonzero_exit_cannot_hide_behind_all_pass_rows",
+    "scripts/e2e/test_runner.py::test_owner_omitting_a_registry_row_is_rejected_in_a_process",
+    "scripts/e2e/test_runner.py::test_ignored_explicit_fixture_fails_loudly",
+    "scripts/e2e/test_runner.py::test_missing_explicit_fixture_is_not_silently_replaced",
+    "scripts/e2e/test_runner.py::test_quiet_and_deferred_cannot_pass_without_specific_saved_work",
+    "scripts/e2e/test_runner.py::test_bus_rows_must_prove_request_commits_and_body_policy",
+    "scripts/e2e/test_runner.py::test_exit_categories_and_doctor_checks_are_specific",
+    "scripts/e2e/test_runner.py::test_palette_origin_mutation_is_rejected"
+  ]
 }

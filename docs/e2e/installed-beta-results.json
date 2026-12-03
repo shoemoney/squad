@@ -14,1336 +14,1340 @@
     "binarySha256": "384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd",
     "version": "v0.9.0-beta.1"
   },
+  "identity": {
+    "binary": "/tmp/squad-e2e-published-beta-oxzwrdjt/bin/squad",
+    "executionBinary": "/tmp/squad-pinned-artifact-vrnmg4n0/squad",
+    "binarySha256": "384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd",
+    "binaryVersion": "squad 0.9.0-beta.1",
+    "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
+    "sourceCommitOrigin": "caller-supplied",
+    "identityValid": true
+  },
   "counts": {
-    "FAIL": 258,
+    "FAIL": 254,
     "NEEDS_DEV_BUILD": 409,
-    "PASS": 101,
+    "PASS": 105,
     "NOT_APPLICABLE": 2
   },
   "cases": {
     "FAIL": 17,
-    "PASS": 27
+    "PASS": 28
   },
   "needsDevBuild": 409,
+  "currentCandidateIdentity": {
+    "binary": "/tmp/squad-e2e-merged-review-r4ue868z/squad",
+    "executionBinary": "/tmp/squad-pinned-artifact-1kr9vc8s/squad",
+    "binarySha256": "6cca97687fdc534c7c7d002b5202f4b0f5804fd6904cb768e6189219d2939d94",
+    "binaryVersion": "squad 0.9.0-beta.1 (commit 49f29e739273eb5198668699eec1ffddef6ada07; built 2026-12-03T20:49:50Z; target x86_64-unknown-linux-gnu)",
+    "sourceCommit": "49f29e739273eb5198668699eec1ffddef6ada07",
+    "sourceCommitOrigin": "embedded",
+    "identityValid": true
+  },
   "currentCandidateCounts": {
     "PASS": 359,
     "DELEGATED": 409,
     "NOT_APPLICABLE": 2
   },
+  "currentCandidateCases": {
+    "PASS": 45
+  },
+  "finalAcceptance": false,
+  "currentFinalAcceptance": false,
   "failures": [
     {
       "id": "cli.alias.squad.force-ping",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "cli.alias.squad.skip-ping",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "cli.arg.squad.catalog.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.catalog.prove.cheap",
-      "case": "catalog_proof",
+      "test": "catalog_proof",
       "reason": "Beta treats missing proof selectors as operation failure rather than usage exit 2."
     },
     {
       "id": "cli.arg.squad.catalog.prove.free",
-      "case": "catalog_free",
+      "test": "catalog_free",
       "reason": "Beta emits human catalog-proof progress during JSON output."
     },
     {
       "id": "cli.arg.squad.catalog.prove.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.catalog.prove.max_usd",
-      "case": "catalog_proof",
+      "test": "catalog_proof",
       "reason": "Beta treats missing proof selectors as operation failure rather than usage exit 2."
     },
     {
       "id": "cli.arg.squad.catalog.prove.model_ids",
-      "case": "catalog_proof",
+      "test": "catalog_proof",
       "reason": "Beta treats missing proof selectors as operation failure rather than usage exit 2."
     },
     {
       "id": "cli.arg.squad.catalog.prove.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.catalog.refresh",
-      "case": "models_catalog",
+      "test": "models_catalog",
       "reason": "Beta emits human catalog progress during JSON output."
     },
     {
       "id": "cli.arg.squad.catalog.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.completions.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.completions.shell",
-      "case": "completions",
+      "test": "completions",
       "reason": "Beta predates the completions subcommand."
     },
     {
       "id": "cli.arg.squad.completions.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.doctor.env",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.arg.squad.doctor.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.doctor.online",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.arg.squad.doctor.setup_status",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.arg.squad.doctor.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.bass_ackwards_prd.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.bass_ackwards_prd.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.blow_it_up.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.blow_it_up.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.census.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.census.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.crosscheck.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.crosscheck.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.debate.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.debate.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.debug.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.debug.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.decide.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.decide.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.forecast.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.forecast.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.forge.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.forge.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.grill.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.grill.id",
-      "case": "mode_grill",
+      "test": "mode_grill",
       "reason": "Beta returns while Grill is still QUESTIONING."
     },
     {
       "id": "cli.arg.squad.export.grill.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.negative_nancy.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.negative_nancy.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.negotiate.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.negotiate.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.probe.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.probe.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.rank.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.rank.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.readback.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.readback.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.room.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.room.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.survey.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.survey.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.tournament.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.tournament.id",
-      "case": "mode_tournament",
+      "test": "mode_tournament",
       "reason": "Beta predates tournament-entry-token/resume argument normalization repair."
     },
     {
       "id": "cli.arg.squad.export.tournament.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.trace.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.trace.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.tune.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.tune.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.export.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.force_ping",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "cli.arg.squad.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.json",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.man.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.man.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.models.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.models.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.modes.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.modes.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.no_catalog_update",
-      "case": "models_catalog",
+      "test": "models_catalog",
       "reason": "Beta emits human catalog progress during JSON output."
     },
     {
       "id": "cli.arg.squad.plain",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.quiet",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.run.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.run.plan.file",
-      "case": "plan",
+      "test": "plan",
       "reason": "Beta emits human planning progress during JSON output."
     },
     {
       "id": "cli.arg.squad.run.plan.goal",
-      "case": "plan",
+      "test": "plan",
       "reason": "Beta emits human planning progress during JSON output."
     },
     {
       "id": "cli.arg.squad.run.plan.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.run.plan.output",
-      "case": "plan",
+      "test": "plan",
       "reason": "Beta emits human planning progress during JSON output."
     },
     {
       "id": "cli.arg.squad.run.plan.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.run.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.send.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.send.tournament_entry_tokens",
-      "case": "mode_tournament",
+      "test": "mode_tournament",
       "reason": "Beta predates tournament-entry-token/resume argument normalization repair."
     },
     {
       "id": "cli.arg.squad.send.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.sessions.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.sessions.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.setup.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.setup.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.skip_ping",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "cli.arg.squad.theme.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.theme.list.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.theme.list.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.theme.new.from",
-      "case": "themes",
+      "test": "themes",
       "reason": "Existing theme names return generic exit 1 rather than usage exit 2."
     },
     {
       "id": "cli.arg.squad.theme.new.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.theme.new.name",
-      "case": "themes",
+      "test": "themes",
       "reason": "Existing theme names return generic exit 1 rather than usage exit 2."
     },
     {
       "id": "cli.arg.squad.theme.new.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.theme.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.arg.squad.version",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.catalog",
-      "case": "models_catalog",
+      "test": "models_catalog",
       "reason": "Beta emits human catalog progress during JSON output."
     },
     {
       "id": "cli.command.squad.catalog.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.catalog.help.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.catalog.help.prove",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.catalog.prove",
-      "case": "catalog_proof",
+      "test": "catalog_proof",
       "reason": "Beta treats missing proof selectors as operation failure rather than usage exit 2."
     },
     {
       "id": "cli.command.squad.completions",
-      "case": "completions",
+      "test": "completions",
       "reason": "Beta predates the completions subcommand."
     },
     {
       "id": "cli.command.squad.doctor",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.command.squad.export.grill",
-      "case": "mode_grill",
+      "test": "mode_grill",
       "reason": "Beta returns while Grill is still QUESTIONING."
     },
     {
       "id": "cli.command.squad.export.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.bass_ackwards_prd",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.blow_it_up",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.census",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.crosscheck",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.debate",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.debug",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.decide",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.forecast",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.forge",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.grill",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.negative_nancy",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.negotiate",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.probe",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.rank",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.readback",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.room",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.survey",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.tournament",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.trace",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.help.tune",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.export.tournament",
-      "case": "mode_tournament",
+      "test": "mode_tournament",
       "reason": "Beta predates tournament-entry-token/resume argument normalization repair."
     },
     {
       "id": "cli.command.squad.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.catalog",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.catalog.prove",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.completions",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.doctor",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.bass_ackwards_prd",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.blow_it_up",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.census",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.crosscheck",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.debate",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.debug",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.decide",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.forecast",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.forge",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.grill",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.negative_nancy",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.negotiate",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.probe",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.rank",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.readback",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.room",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.survey",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.tournament",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.trace",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.export.tune",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.man",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.models",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.modes",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.run",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.run.plan",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.send",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.sessions",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.setup",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.theme",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.theme.list",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.help.theme.new",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.man",
-      "case": "manual",
+      "test": "manual",
       "reason": "Beta predates the man subcommand."
     },
     {
       "id": "cli.command.squad.models",
-      "case": "models_catalog",
+      "test": "models_catalog",
       "reason": "Beta emits human catalog progress during JSON output."
     },
     {
       "id": "cli.command.squad.modes",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.run",
-      "case": "plan",
+      "test": "plan",
       "reason": "Beta emits human planning progress during JSON output."
     },
     {
       "id": "cli.command.squad.run.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.run.help.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.run.help.plan",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.run.plan",
-      "case": "plan",
+      "test": "plan",
       "reason": "Beta emits human planning progress during JSON output."
     },
     {
       "id": "cli.command.squad.sessions",
-      "case": "sessions",
+      "test": "sessions",
       "reason": "Human listing contract changed; identifiers remain available in JSON."
     },
     {
       "id": "cli.command.squad.theme",
-      "case": "themes",
+      "test": "themes",
       "reason": "Existing theme names return generic exit 1 rather than usage exit 2."
     },
     {
       "id": "cli.command.squad.theme.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.theme.help.help",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.theme.help.list",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.theme.help.new",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.command.squad.theme.list",
-      "case": "themes",
+      "test": "themes",
       "reason": "Existing theme names return generic exit 1 rather than usage exit 2."
     },
     {
       "id": "cli.command.squad.theme.new",
-      "case": "themes",
+      "test": "themes",
       "reason": "Existing theme names return generic exit 1 rather than usage exit 2."
     },
     {
       "id": "cli.completions",
-      "case": "completions",
+      "test": "completions",
       "reason": "Beta predates the completions subcommand."
     },
     {
       "id": "cli.doctor.census-passes",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.configuration",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.credential-presence",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.daily-accounting",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.data-directory",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.data-directory-mode",
-      "case": "doctor",
-      "reason": "Current PASS/FAIL credential-label output differs."
-    },
-    {
-      "id": "cli.doctor.diagnostics",
-      "case": "doctor",
-      "reason": "Current PASS/FAIL credential-label output differs."
-    },
-    {
-      "id": "cli.doctor.logging",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.model-identity",
-      "case": "doctor",
-      "reason": "Current PASS/FAIL credential-label output differs."
-    },
-    {
-      "id": "cli.doctor.model-resolution",
-      "case": "doctor",
-      "reason": "Current PASS/FAIL credential-label output differs."
-    },
-    {
-      "id": "cli.doctor.online-checks",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.openrouter-key-validity",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.openrouter-reachability",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.overall",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.prompt-pack",
-      "case": "doctor",
-      "reason": "Current PASS/FAIL credential-label output differs."
+      "test": "environment",
+      "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "cli.doctor.storage",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.store-integrity",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.doctor.terminal-capabilities",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.exit.0",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.exit.2",
-      "case": "invalid_arguments",
+      "test": "invalid_arguments",
       "reason": "Current completion-shell validation is unavailable in beta."
     },
     {
       "id": "cli.file.logs",
-      "case": "doctor",
+      "test": "doctor",
       "reason": "Current PASS/FAIL credential-label output differs."
     },
     {
       "id": "cli.file.theme",
-      "case": "themes",
+      "test": "themes",
       "reason": "Existing theme names return generic exit 1 rather than usage exit 2."
     },
     {
       "id": "cli.non-tty",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.output.text",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "cli.value.squad.completions.shell.bash",
-      "case": "completions",
+      "test": "completions",
       "reason": "Beta predates the completions subcommand."
     },
     {
       "id": "cli.value.squad.completions.shell.elvish",
-      "case": "completions",
+      "test": "completions",
       "reason": "Beta predates the completions subcommand."
     },
     {
       "id": "cli.value.squad.completions.shell.fish",
-      "case": "completions",
+      "test": "completions",
       "reason": "Beta predates the completions subcommand."
     },
     {
       "id": "cli.value.squad.completions.shell.powershell",
-      "case": "completions",
+      "test": "completions",
       "reason": "Beta predates the completions subcommand."
     },
     {
       "id": "cli.value.squad.completions.shell.zsh",
-      "case": "completions",
+      "test": "completions",
       "reason": "Beta predates the completions subcommand."
     },
     {
       "id": "env.SQUAD_ALIAS_CACHE_TTL_SECONDS",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_BUILD_COMMIT",
-      "case": "version_identity",
+      "test": "version_identity",
       "reason": "Beta version output predates embedded commit/date/target identity."
     },
     {
       "id": "env.SQUAD_BUILD_DATE",
-      "case": "version_identity",
+      "test": "version_identity",
       "reason": "Beta version output predates embedded commit/date/target identity."
     },
     {
       "id": "env.SQUAD_BUILD_TARGET",
-      "case": "version_identity",
+      "test": "version_identity",
       "reason": "Beta version output predates embedded commit/date/target identity."
     },
     {
       "id": "env.SQUAD_CATALOG",
-      "case": "catalog_proof",
+      "test": "catalog_proof",
       "reason": "Beta treats missing proof selectors as operation failure rather than usage exit 2."
     },
     {
       "id": "env.SQUAD_CENSUS_PASSES",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "env.SQUAD_DEBUG_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "env.SQUAD_FINAL_TURN_WORDS",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_GRILL_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "env.SQUAD_JUDGE_FALLBACKS",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_JUDGE_MODEL",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_JUDGE_REASONING_EFFORT",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_LOG_LEVEL",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_NEGOTIATE_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "env.SQUAD_PERSONA_<NICK>",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_PING",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_PING_CACHE_TTL_SECONDS",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_PING_TIMEOUT_SECONDS",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_PLAIN",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "env.SQUAD_PLAN_WORDS",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_PRD_HUMAN_REVIEW",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "env.SQUAD_PROMPTS_DIR",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_READBACK_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "env.SQUAD_REASONING_EFFORT",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_REASONING_EFFORT_<NICK>",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_ROOM_WORDS",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "env.SQUAD_TEST_CATALOG_HINTS_URL",
-      "case": "catalog_proof",
+      "test": "catalog_proof",
       "reason": "Beta treats missing proof selectors as operation failure rather than usage exit 2."
     },
     {
       "id": "env.SQUAD_TEST_CATALOG_MODELS_URL",
-      "case": "catalog_proof",
+      "test": "catalog_proof",
       "reason": "Beta treats missing proof selectors as operation failure rather than usage exit 2."
     },
     {
       "id": "env.SQUAD_TUNE_GENERATIONS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "env.SQUAD_TURN_WORDS",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.SQUAD_USER_NAME",
-      "case": "environment",
+      "test": "environment",
       "reason": "Beta doctor passes an invalid prompt-pack directory."
     },
     {
       "id": "env.TERM",
-      "case": "discovery",
+      "test": "discovery",
       "reason": "Beta has no completions/manual commands, so the current parser help surface differs."
     },
     {
       "id": "env.TOKIO_WORKER_THREADS",
-      "case": "runtime_environment",
+      "test": "runtime_environment",
       "reason": "Beta panics (101) for an invalid Tokio thread count instead of configuration exit 3."
     },
     {
       "id": "mode.grill",
-      "case": "mode_grill",
+      "test": "mode_grill",
       "reason": "Beta returns while Grill is still QUESTIONING."
     },
     {
       "id": "mode.tournament",
-      "case": "mode_tournament",
+      "test": "mode_tournament",
       "reason": "Beta predates tournament-entry-token/resume argument normalization repair."
     },
     {
       "id": "setting.CENSUS_PASSES",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "setting.DEBUG_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "setting.GRILL_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "setting.NEGOTIATE_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "setting.PRD_HUMAN_REVIEW",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "setting.READBACK_ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "setting.ROUNDS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     },
     {
       "id": "setting.TUNE_GENERATIONS",
-      "case": "settings",
+      "test": "settings",
       "reason": "Beta persists /set, then reports INVALID_ENVELOPE for its local JSON response."
     }
   ],
   "owners": {
     "tui": {
       "status": "NEEDS_DEV_BUILD",
-      "reason": "needs dev build of owner test support or hooks",
+      "validated": false,
+      "reason": "needs dev build of owner test support/hooks; owner run was invalidated or has no run validation; explicit SQUAD_E2E_FIXTURE was not attested as used",
       "command": [
         "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-e2e-invento-8d4d321777b91126/scripts/e2e/run-tui.sh",
-        "/tmp/squad-e2e-published-beta-oxzwrdjt/bin/squad",
+        "/tmp/squad-pinned-artifact-vrnmg4n0/squad",
         "--output",
-        "/tmp/squad-e2e-installed-beta-final-owners-kboagklv/tui"
+        "/tmp/squad-e2e-review-beta-all-owners-1ciqjlyq/tui"
       ],
       "exit": 2,
-      "log": "/tmp/squad-e2e-installed-beta-final-owners-kboagklv/tui.log",
+      "log": "/tmp/squad-e2e-review-beta-all-owners-1ciqjlyq/tui.log",
       "result": null,
       "features": [],
       "counts": {}
     },
     "mcp-data": {
       "status": "NEEDS_DEV_BUILD",
-      "reason": "needs dev build of test support: owner runner is not available in this checkout",
+      "reason": "needs dev build of test support: owner runner is unavailable",
       "features": []
     }
   },
-  "driverSha256": "b359ec90602861b659e1ee0b6c326625b885bc846ea568f35677d7d35439977e",
-  "headlessDriverSha256": "b499df5f2e5a9f98850691c8a6588b1c1d986f2d22edc5e01ca33c3c50396039"
+  "driverSha256": "ba709fa3c732ecd502bd57fb74a902030064e7c8e16ff32f61ee48994b5a27c1",
+  "headlessDriverSha256": "5a3df5d41adb489742b2ded397aa96e33056b5eac8cca0e9ea03a4c9295837f9"
 }

@@ -1,12 +1,16 @@
 # Public installed beta process evidence
 
-The public installer downloaded published `v0.9.0-beta.1` into an isolated temporary HOME and directory and verified the archive checksum. No candidate was built from source. The same runner selected it with `SQUAD_BIN` and attempted all 44 CLI cases plus both owner runners.
+The public installer installed and checksum-verified published `v0.9.0-beta.1` in an isolated temporary HOME and directory. The suite selected it through `SQUAD_BIN`, captured its identity before testing, and executed a private copy. Its release commit is caller-supplied from the peeled public release tag; this old beta embeds only its version.
 
-**27 CLI cases pass; 17 fail** against current contracts. Feature totals: **101 PASS, 258 FAIL, 409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. A feature FAIL means its assigned journey did not complete the current contract; earlier assertions in that journey may have passed. These are 258 unproven rows, not a claim of 258 distinct product defects. No failure is hidden or treated as an expected pass. The 409 development-support rows are 318 TUI rows (the current driver requires review-state and an adjacent fixture) and 91 MCP/data rows (its owner runner is not present in this checkout). Owner logs and the missing-support reasons are included in the JSON.
+Candidate SHA-256: `384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd`. Source commit: `a8dfd63161d32c83c863bd0e2d572dc7130d5efc`.
 
-The paired current optimized binary, selected by the same `SQUAD_BIN` interface, passes **all 44 CLI cases / 359 CLI feature rows**. Its 409 non-CLI rows are explicitly delegated in the `--areas cli` comparison. The table below lists every failing beta feature ID; the reasons describe observed differences from current contracts, with full process output retained as evidence.
+**28 CLI cases PASS; 17 FAIL** across all 45 cases. Master totals: **105 PASS, 254 FAIL, 409 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**. Every failure below remains visible. A feature failure means its assigned journey did not complete the current contract; it is not a claim of 254 separate product defects.
 
-[Installer and complete process evidence](installed-beta-evidence.json.gz) · [Machine-readable failures](installed-beta-results.json)
+The 318 TUI rows explicitly require owner test support and report that the external fixture was not attested as used. The 91 MCP/data rows have no runner in this checkout. Neither owner can manufacture PASS from absent evidence. Final acceptance is **FAIL**, exit 1.
+
+The paired current artifact passes all **45 CLI cases / 359 CLI rows**. The diagnostic `--areas cli` aggregate correctly exits 1 because its 409 supported non-CLI rows remain DELEGATED. Its source commit and hash are in the machine-readable report.
+
+[Complete installer and process evidence](installed-beta-evidence.json.gz) · [Machine-readable results](installed-beta-results.json)
 
 | Feature ID | Case | Beta difference |
 | --- | --- | --- |
@@ -201,15 +205,11 @@ The paired current optimized binary, selected by the same `SQUAD_BIN` interface,
 | `cli.doctor.daily-accounting` | `doctor` | Current PASS/FAIL credential-label output differs. |
 | `cli.doctor.data-directory` | `doctor` | Current PASS/FAIL credential-label output differs. |
 | `cli.doctor.data-directory-mode` | `doctor` | Current PASS/FAIL credential-label output differs. |
-| `cli.doctor.diagnostics` | `doctor` | Current PASS/FAIL credential-label output differs. |
-| `cli.doctor.logging` | `doctor` | Current PASS/FAIL credential-label output differs. |
 | `cli.doctor.model-identity` | `doctor` | Current PASS/FAIL credential-label output differs. |
-| `cli.doctor.model-resolution` | `doctor` | Current PASS/FAIL credential-label output differs. |
-| `cli.doctor.online-checks` | `doctor` | Current PASS/FAIL credential-label output differs. |
 | `cli.doctor.openrouter-key-validity` | `doctor` | Current PASS/FAIL credential-label output differs. |
 | `cli.doctor.openrouter-reachability` | `doctor` | Current PASS/FAIL credential-label output differs. |
 | `cli.doctor.overall` | `doctor` | Current PASS/FAIL credential-label output differs. |
-| `cli.doctor.prompt-pack` | `doctor` | Current PASS/FAIL credential-label output differs. |
+| `cli.doctor.prompt-pack` | `environment` | Beta doctor passes an invalid prompt-pack directory. |
 | `cli.doctor.storage` | `doctor` | Current PASS/FAIL credential-label output differs. |
 | `cli.doctor.store-integrity` | `doctor` | Current PASS/FAIL credential-label output differs. |
 | `cli.doctor.terminal-capabilities` | `doctor` | Current PASS/FAIL credential-label output differs. |
