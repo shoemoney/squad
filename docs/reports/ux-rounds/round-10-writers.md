@@ -143,3 +143,7 @@ env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --al
 The gate used eight build jobs and four test threads in the dedicated `r9-writers` target directory. Formatting, clippy with warnings denied, workspace tests and documentation tests passed. This includes the 24 count checks, 19 menu-summary checks and the healthy/failed-member live writer sweep. The large workflow passed with its original assertions and 45-second per-step deadline; test concurrency was reduced to limit contention on the shared host. No tests or deadlines were weakened. The Census empty-result headline remains available alongside its explicit zero-confirmed-gap count.
 
 See the [validation receipt](round-10-writers-gate.json) and [compressed full log](round-10-writers-gate.log.gz). The reader fence-label follow-up above is separate from the writer gate and remains for its owner.
+
+## Integration preservation repair
+
+Two parent regressions reproduced global underscore replacement in links, paths, email addresses and identifiers, and unrelated case-number changes when a document mentioned case 0. Removed those document-wide rewrites; typed case formatting and the one-based human fixture labels remain. Both regressions now pass, as do all incoming readability/count checks. Parent focused validation: 208 passes, zero failures, strict workspace all-target Clippy exit 0. This is scoped integration evidence; the final union gate and CI remain separate. No snapshot was regenerated and no assertion or deadline was weakened.

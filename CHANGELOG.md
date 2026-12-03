@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Preserve literal links, paths, addresses and cited case numbers while formatting internal writer labels.
+
 - Count each mode’s accepted output in saved and result-menu summaries, humanize coverage labels, use one-based case labels, and keep Tune diffs in valid fenced code blocks.
 
 - Guard all 19 result writers with healthy and failed-member offline runs, keep saved Run details short, and round displayed scores with explicit units.

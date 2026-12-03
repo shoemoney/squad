@@ -15,11 +15,6 @@ static OPAQUE: LazyLock<Regex> = LazyLock::new(|| {
 static CODE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b").expect("constant reason pattern")
 });
-static ENUM: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b").expect("constant enum label pattern")
-});
-static CASE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\bcase ([0-9]+)\b").expect("constant case label pattern"));
 static HTML: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)<!--.*?-->|</?[A-Za-z][^>]*>").expect("constant HTML pattern")
 });
@@ -428,21 +423,6 @@ pub(super) fn document(markdown: &str) -> String {
     let body = CODE.replace_all(&body, |caps: &regex::Captures<'_>| {
         caps[0].to_lowercase().replace('_', " ")
     });
-    let body = ENUM.replace_all(&body, |caps: &regex::Captures<'_>| {
-        caps[0].replace('_', " ")
-    });
-    let body = if CASE.captures_iter(&body).any(|caps| &caps[1] == "0") {
-        CASE.replace_all(&body, |caps: &regex::Captures<'_>| {
-            caps[1]
-                .parse::<u64>()
-                .ok()
-                .and_then(|n| n.checked_add(1))
-                .map_or_else(|| caps[0].to_owned(), |n| format!("Case {n}"))
-        })
-        .into_owned()
-    } else {
-        body.into_owned()
-    };
     let body = SHORT_ID.replace_all(&body, |caps: &regex::Captures<'_>| {
         let kind = match &caps[1] {
             "H" => "Hypothesis",
@@ -784,5 +764,35 @@ mod integration_literal_edge_tests {
     fn an_unclosed_span_cannot_hide_html_across_paragraphs() {
         let rendered = document("# Result\n\n`start\n\n<b>unsafe</b>\n\nend`\n");
         assert!(rendered.contains("&lt;b&gt;unsafe&lt;/b&gt;"), "{rendered}");
+    }
+}
+
+#[cfg(test)]
+mod round_ten_preservation_tests {
+    use super::document;
+
+    #[test]
+    fn lowercase_identifiers_links_paths_and_addresses_remain_verbatim() {
+        let literals = [
+            "[guide](https://example.com/reset_password)",
+            "/tmp/reset_password/report_file.md",
+            "build_bot@example.com",
+            "retry_queue",
+        ];
+        let source = format!("# Result\n\nSummary.\n\n{}\n", literals.join("\n\n"));
+        let rendered = document(&source);
+        for literal in literals {
+            assert!(rendered.contains(literal), "lost {literal:?}: {rendered}");
+        }
+    }
+
+    #[test]
+    fn zero_based_source_mentions_do_not_renumber_unrelated_cases() {
+        let source = "# Result\n\nEvidence cites case 0 and case 42.\n";
+        let rendered = document(source);
+        assert!(
+            rendered.contains("Evidence cites case 0 and case 42."),
+            "{rendered}"
+        );
     }
 }
