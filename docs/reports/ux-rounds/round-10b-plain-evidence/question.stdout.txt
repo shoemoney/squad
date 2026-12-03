@@ -1,0 +1,12 @@
+member4: SOURCE_fixture/member4
+member2: SOURCE_fixture/member2
+member5: SOURCE_fixture/member5
+perplexity: SOURCE_perplexity/sonar-pro-search
+
+Sources
+- https://example.com/fixture-source
+member0: SOURCE_fixture/member0
+member3: SOURCE_fixture/member3
+member1: SOURCE_fixture/member1
+Usage: 7 calls; known cost $0.000315; unknown-cost calls: 0
+Completed.

@@ -728,6 +728,25 @@ fn public_settings(settings: &serde_json::Value) -> serde_json::Value {
     settings
 }
 
+/// Public setting/status names, including camelCase fields, as readable words.
+fn human_key(key: &str) -> String {
+    if key == key.to_ascii_uppercase() {
+        return key.to_ascii_lowercase().replace(['_', '.'], " ");
+    }
+    let mut result = String::new();
+    for (i, ch) in key.chars().enumerate() {
+        if ch == '_' || ch == '.' {
+            result.push(' ');
+        } else {
+            if i > 0 && ch.is_uppercase() {
+                result.push(' ');
+            }
+            result.push(ch.to_ascii_lowercase());
+        }
+    }
+    result
+}
+
 #[cfg(test)]
 mod human_tests {
     use super::*;
@@ -755,23 +774,4 @@ mod human_tests {
             assert!(ratatui::text::Line::from(line).width() <= 12, "{line}");
         }
     }
-}
-
-/// Public setting/status names, including camelCase fields, as readable words.
-fn human_key(key: &str) -> String {
-    if key == key.to_ascii_uppercase() {
-        return key.to_ascii_lowercase().replace(['_', '.'], " ");
-    }
-    let mut result = String::new();
-    for (i, ch) in key.chars().enumerate() {
-        if ch == '_' || ch == '.' {
-            result.push(' ');
-        } else {
-            if i > 0 && ch.is_uppercase() {
-                result.push(' ');
-            }
-            result.push(ch.to_ascii_lowercase());
-        }
-    }
-    result
 }

@@ -12,4 +12,146 @@ The regression matrix runs every headless subcommand, all 19 modes, and the guid
 
 No saved-document writer in squad-core or drawing code in squad-tui was edited. No real provider was called and no service was stopped.
 
-Verification and executed guidance examples follow below.
+The before captures are copied into [plain.before.txt](round-10b-plain-evidence/plain.before.txt) and [dumb.before.txt](round-10b-plain-evidence/dumb.before.txt). Fresh after streams and the literal guidance examples follow below. Native verification ran on reek, Darwin arm64, macOS 27.2.1; PTYs were 80×24.
+
+## Executed plain-guidance examples
+
+These are literal stdout and stderr from the native binary against the development-only happy loopback fixture (six members), TERM=dumb, a cleared environment and private temporary home/data directories. The displayed commands match the plain guidance; the harness supplies only fixture/configuration arguments (`--env-file /dev/null --data-dir ...`). Costs are synthetic fixture values. Model wording is fixture content. All four commands exited 0. Raw streams are retained in [round-10b-plain-evidence/](round-10b-plain-evidence/).
+
+### `squad send '@all What should I build?'`
+
+Exit 0. stdout:
+
+```text
+member4: SOURCE_fixture/member4
+member2: SOURCE_fixture/member2
+member5: SOURCE_fixture/member5
+perplexity: SOURCE_perplexity/sonar-pro-search
+
+Sources
+- https://example.com/fixture-source
+member0: SOURCE_fixture/member0
+member3: SOURCE_fixture/member3
+member1: SOURCE_fixture/member1
+Usage: 7 calls; known cost $0.000315; unknown-cost calls: 0
+Completed.
+```
+
+Stderr:
+
+```text
+Accepted.
+Collecting results. Press Ctrl+C to cancel.
+```
+
+### `squad run plan 'Build a task service' -o service-prd.md`
+
+Exit 0. stdout:
+
+```text
+Completed.
+Saved PRD: service-prd.md
+Usage: 124 calls; known cost $0.005580; unknown-cost calls: 0
+```
+
+Stderr:
+
+```text
+Participants: member0, member1, member2, member3, member4, member5, perplexity
+Planning: tournament
+Planning: attack
+Planning: patch
+Planning: negative Nancy
+Planning: PRD
+```
+
+### `squad modes`
+
+Exit 0. stdout:
+
+```text
+forge
+tune
+bass_ackwards_prd
+forecast
+decide
+negotiate
+blow_it_up
+negative_nancy
+readback
+debug
+trace
+rank
+debate
+tournament
+grill
+census
+crosscheck
+survey
+probe
+```
+
+Stderr:
+
+```text
+(empty)
+```
+
+### `squad --help`
+
+Exit 0. stdout:
+
+```text
+Start a new session and run the TUI
+
+Usage: squad [OPTIONS] [COMMAND]
+
+Commands:
+  modes     List available modes without configuration or provider calls
+  run       Run a planning chain without opening the terminal UI
+  theme     List themes or create a custom TOML theme
+  setup     Set up an OpenRouter key and choose a roster interactively
+  mcp       Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+  send      Open the room headless and submit one message through RoomHandle
+  export    Export saved conversation or contest results without starting model calls
+  catalog   List free tool-capable models; public OpenRouter/repo GETs send no user data
+  models    Print the resolved roster in roster order
+  sessions  List your sessions, newest first, with the id to resume each one
+  doctor    Run independent checks and print one labeled result per check
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (squad theme list shows available names)
+      --expert                 Use compact decision menus (preference persists when toggled in the room)
+      --guided                 Show guided decision menus
+      --no-ping                Skip startup reachability requests
+      --ping                   Check every model even if it passed recently
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+      --mcp-http <ADDR>        Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 130 interrupted
+```
+
+Stderr:
+
+```text
+(empty)
+```

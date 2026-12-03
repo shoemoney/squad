@@ -844,7 +844,7 @@ pub enum ThemeCommand {
 /// Explicit proof uses model generations; catalog discovery alone never does.
 #[derive(clap::Subcommand, Debug, Clone)]
 pub enum CatalogCommand {
-    /// Validate ballot, attack, ruling and revise contracts; emit a catalog JSON patch
+    /// Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch
     #[command(
         after_help = "Examples:\n  squad catalog prove --free\n  squad catalog prove --cheap --max-usd 0.25\n  squad catalog prove vendor/model --max-usd 0.05\nCheap means input + output prices total at most $2 per million tokens. Paid proof requires --max-usd. No catalog file is changed."
     )]

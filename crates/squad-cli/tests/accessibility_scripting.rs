@@ -639,7 +639,7 @@ administration_contract!(catalog_output_contract, ["catalog"]);
 administration_contract!(catalog_refresh_output_contract, ["catalog", "--refresh"]);
 administration_contract!(
     catalog_proof_refusal_output_contract,
-    ["catalog", "prove", "--free", "1"]
+    ["catalog", "prove", "--free"]
 );
 administration_contract!(export_unavailable_output_contract, ["export", "room"]);
 administration_contract!(setup_unavailable_output_contract, ["setup"]);
@@ -945,4 +945,33 @@ async fn populated_export_sessions_models_and_roster_contracts() {
             .unwrap()
             .contains("member0")
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn successful_catalog_proof_contract() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    for json in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let mut cmd = command(root.path(), Some(&server));
+        cmd.args(["catalog", "prove", "fixture/member0", "--max-usd", "1"]);
+        if json {
+            cmd.arg("--json");
+        }
+        let result = cmd.output().unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        if json {
+            assert_machine_contract(&result.stdout);
+        } else {
+            assert_human_contract(&result.stdout);
+            assert_human_contract(&result.stderr);
+            let text = String::from_utf8_lossy(&result.stdout);
+            assert!(text.contains("Proof budget: at most $"));
+            assert!(text.contains("fixture/member0"));
+            assert!(!text.contains("proof_version"));
+        }
+    }
 }
