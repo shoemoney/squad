@@ -1,0 +1,230 @@
+[
+  {
+    "file": "100x30/08-reader.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "c2fd4f0e8c59920dd15db5b4c68b759f91ad900bcffe4854e64d25cbde37fc20"
+  },
+  {
+    "file": "100x30/09-reader-end.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "95aa32951da081620635dea447d464e3df4924d581787fc0698d5961cda9ebd6"
+  },
+  {
+    "file": "100x30/10-run-details.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "969a46d33c237089297c3a87d0217acc40e6b2c9786cba43c67dfe8b466e4747"
+  },
+  {
+    "file": "100x30/resumed-BlowUp.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "172b880206d8c5e4380b981a09bbe2fbb8840f847975f58faa3870b7029157d1"
+  },
+  {
+    "file": "100x30/resumed-Nancy.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "bd529c7577fdb8d56f7e6aeacd81b79d7fbb0eb593da512ccac786e0232db6ea"
+  },
+  {
+    "file": "100x30/resumed-Patch.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "fded22b90c53f9a4364d2e5532ffd5925c30b3a32e631cec982088d1c286cb4e"
+  },
+  {
+    "file": "100x30/resumed-Prd.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "3747d04bf956fbb520446391d85724544f1891a9810ab87c2f325394ab2c71a6"
+  },
+  {
+    "file": "100x30/resumed-Read.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "08e732fbaeebd418743112576a3e5e636576a6d44957b1c7a59a47330ddd5acb"
+  },
+  {
+    "file": "100x30/resumed-failover.png",
+    "native_pixels": [
+      783,
+      545
+    ],
+    "committed_pixels": [
+      705,
+      490
+    ],
+    "sha256": "0a0f9e617c72d7697d35de0e11115532a1e4e5c9f2521950792c9f61e0af2e64"
+  },
+  {
+    "file": "120x36/08-reader.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "0137fe656d61d026dd9b8136ac05535355ec0fd16cea5efe3c69093a4c68a501"
+  },
+  {
+    "file": "120x36/09-reader-end.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "80bfcfbb3211ed63919d6caa24f813343c7c41cbb20a56499488570884f3ae4c"
+  },
+  {
+    "file": "120x36/10-run-details.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "6e3cca48575956d3d1516f8f22280a0c77563ad9c6637a5054dd87129edb9e1b"
+  },
+  {
+    "file": "120x36/resumed-BlowUp.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "1920ea6a5b925a201a29774118221229a204e1e0feac789f497f57065da79290"
+  },
+  {
+    "file": "120x36/resumed-Nancy.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "2e042cb3d5e60f5096a70e9de842919157c47c1cf4c52be19d0928b9676b1ab1"
+  },
+  {
+    "file": "120x36/resumed-Patch.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "5e667dd07d8a2cb6f5275e8e924debe4d91c6d82247d7ad7ff4d0938253a6a48"
+  },
+  {
+    "file": "120x36/resumed-Prd.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "04f9402cf17808fd13a7c941af7177be338a7a052ae113fba9e9b27ea1d98c11"
+  },
+  {
+    "file": "120x36/resumed-Read.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "9c8a06c2bb6186973b63b4cdbf16099967eef1491978efcc3fb3c672f36e43b8"
+  },
+  {
+    "file": "120x36/resumed-failover.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "1484e509263e75e3673ae0b950900569147a56ef6681c69b1557bdb3ddcf630d"
+  },
+  {
+    "file": "f8-contest-member-usage.png",
+    "native_pixels": [
+      923,
+      635
+    ],
+    "committed_pixels": [
+      831,
+      572
+    ],
+    "sha256": "6455288db3e866fcf63c7a8d21f634b767d5b6aee1e9d6c30bf29e007400344a"
+  }
+]

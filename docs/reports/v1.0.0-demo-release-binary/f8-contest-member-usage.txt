@@ -1,0 +1,35 @@
+ SQUAD / Design a public status page for · Resumed: 6 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+                     ╭ Model details ──────────────────────────────────────────────────────────────────────────────────╮
+                     │ ↑/↓ choose · Esc / q / F8 close                                                                 │
+                     │ member1 · 1                                                                                     │
+                     │ ready                                                                                           │
+                     │ 0-0 · trophies 0                                                                                │
+                     │ rate n/a                                                                                        │
+                     │ model fixture/member1                                                                           │
+                     │ Reported session tokens: 392 · cost: $0.000630                                                  │
+                     │ 1 calls: usage/cost not reported by the provider                                                │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     ╰─────────────────────────────────────────────────────────────────────────────────────────────────╯
+                        {"detail":{"title":"Unauthenticated requests expose records 0 fixture/member3"},"handling":"
+                        The full revision now requires an explicit release check.","id":"F6","status":"fixed"}
+                        Imported finding excerpt 7
+                        Exact admitted excerpt; complete originals remain in the saved plan/finding ledger.
+                        {"detail":{"title":"Unauthenticated requests expose records 1 fixture/member3"},"handling":"
+                        The full revision now requires an explicit release check.","id":"F7","status":"fixed"}
+                        Appendix
+                        Checks
+                        • Every line maps to DoD: true
+                        • Every DoD item served: false
+                        • No missing dependency: true
+                        • No dependency cycle: true
+                        • Uncovered DoD: Done item 3
+                        PRD saved to status-page-01a23c7…-b738f3caf2ca-prd.md
+                        /save · /export bass_ackwards_prd · F7 details
+
+bass_ackwards_prd · Complete · Saved spec available
+/save · /export bass_ackwards_prd · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
