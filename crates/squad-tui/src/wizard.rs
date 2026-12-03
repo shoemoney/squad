@@ -697,7 +697,6 @@ impl Picker {
         }
     }
     pub fn select_free(&mut self) {
-        self.message.clear();
         let mut remaining = MAX_MEMBERS;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
             *checked = remaining > 0
@@ -709,6 +708,10 @@ impl Picker {
                 remaining -= 1;
             }
         }
+        self.message = format!(
+            "Selected {} free models. Enter saves this roster; Space changes a member.",
+            self.count()
+        );
     }
     pub fn valid(&mut self) -> bool {
         if self.nothing_works() {

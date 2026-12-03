@@ -382,6 +382,10 @@ fn every_guided_mode_cancellation_keeps_the_original_participant_caret() {
         modes += 1;
         for cancel in [KeyCode::Enter, KeyCode::Esc] {
             let mut a = app();
+            a.session.snapshot.context.roster =
+                ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
+                    .map(|n| n.parse().unwrap())
+                    .to_vec();
             let material = match *mode {
                 "$trace" => "Retention\n--\nRecords are retained for thirty days.",
                 "$crosscheck" => {
@@ -397,7 +401,7 @@ fn every_guided_mode_cancellation_keeps_the_original_participant_caret() {
             let participants = if *mode == "$debate" {
                 "alpha beta"
             } else {
-                "1 2 3"
+                "1 2 3 4 5 6"
             };
             a.input
                 .apply(EditorAction::Insert(participants.into()))

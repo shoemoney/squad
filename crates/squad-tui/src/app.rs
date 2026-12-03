@@ -584,9 +584,6 @@ impl App {
                         self.pending_updates = valid.updates;
                         self.submitted_recipients = valid.recipients;
                         self.submitted_draft = Some(self.input.text().into());
-                        if self.guided.admission_origin.is_none() {
-                            self.submitted_editor = Some(self.input.clone());
-                        }
                         if let Request::Save { ref path } = request {
                             self.session.begin_request(&request);
                             match crate::save::plan(
@@ -630,6 +627,9 @@ impl App {
                             self.export_path = Some(path);
                             self.export_scope = Some((scope, id));
                         } else {
+                            if self.submitted_editor.is_none() {
+                                self.submitted_editor = Some(self.input.clone());
+                            }
                             self.queue(request);
                             self.clear_submitted_input();
                             self.working = Some(self.sending_label());

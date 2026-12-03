@@ -2169,6 +2169,40 @@ async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
             requests,
             "help must not rescan or spend"
         );
+        // Every advertised picker action has a visible effect; Expert must
+        // acknowledge the change even when the current roster is all ready.
+        for (input, expected) in [
+            (b"e".as_slice(), "Expert ON"),
+            (b"e", "Expert model list off"),
+        ] {
+            let before = pty.contents();
+            pty.send(input);
+            pty.wait_for("advertised Expert action", |screen| {
+                screen != before && screen.contains(expected)
+            });
+        }
+        let before = pty.contents();
+        pty.send(b" ");
+        pty.wait_for("advertised tick changes selection", |screen| {
+            screen != before
+        });
+        pty.send(b"f");
+        pty.wait_for("advertised free choice is acknowledged", |screen| {
+            screen.contains("Selected") && screen.contains("free models")
+        });
+        pty.send(b"?");
+        pty.wait_for("advertised question help opens", |screen| {
+            screen.contains("What can I do here?")
+        });
+        pty.send(b"\x1b");
+        pty.wait_for("picker restored after help", |screen| {
+            screen.contains("Choose models") && !screen.contains("What can I do here?")
+        });
+        let requests = server.ping_requests().len();
+        pty.send(b"r");
+        pty.wait_for("advertised retry performs fresh checks", |screen| {
+            screen.contains("Choose models") && server.ping_requests().len() > requests
+        });
         pty.send(b"q");
         pty.wait_for("picker back retains key entry", |s| {
             s.contains("Creating a key is free")

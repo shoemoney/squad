@@ -431,3 +431,14 @@ fn expert_model_list_change_is_visible_even_when_every_model_is_ready() {
         assert_eq!(p.checked, chosen);
     }
 }
+
+#[test]
+fn selecting_already_selected_free_models_acknowledges_the_action() {
+    let mut p = picker(false, 5);
+    p.select_free();
+    let chosen = p.checked.clone();
+    p.message.clear();
+    p.select_free();
+    assert_eq!(p.checked, chosen);
+    assert!(p.message.starts_with("Selected 5 free models"));
+}
