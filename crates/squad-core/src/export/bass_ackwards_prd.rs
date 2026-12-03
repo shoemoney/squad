@@ -115,7 +115,7 @@ pub fn render_document(
             .collect::<Vec<_>>()
             .join(" → ")
     };
-    let task_names = task_references(d, &numbers);
+    let task_names = document_references(s, done, d, &numbers);
     let prose = |text: &str| task_prose(text, &task_names);
     let overview = super::readable::map_prose(&d.overview, |text| {
         let text = if s.today.is_none() {
@@ -199,7 +199,7 @@ pub fn render_document(
             out,
             "\n### Milestone {} — {}\n**Goal:** {}\n**Serves:** {}\n",
             mi + 1,
-            milestone_title(&m.title, mi + 1),
+            milestone_title(&prose(&m.title), mi + 1),
             prose(&m.goal),
             serves
         );
@@ -292,7 +292,7 @@ pub fn render_document(
         for source in used {
             let _ = writeln!(
                 out,
-                "- `{source}`: {}",
+                "- {} (source reference `{source}`)",
                 task_names[&source]
                     .iter()
                     .cloned()
@@ -335,6 +335,65 @@ pub fn render_document(
         }
     }
     out
+}
+
+fn document_references(
+    setup: &BassAckwardsPrdSetup,
+    done: &BassAckwardsPrdDone,
+    document: &BassAckwardsPrdDocument,
+    numbers: &BTreeMap<String, String>,
+) -> BTreeMap<String, std::collections::BTreeSet<String>> {
+    let mut names = task_references(document, numbers);
+    for (i, item) in done.items.iter().enumerate() {
+        names.insert(item.id.clone(), [format!("Done item {}", i + 1)].into());
+    }
+    for (i, milestone) in document.milestones.iter().enumerate() {
+        if let Some(key) = &milestone.key {
+            names.insert(key.clone(), [format!("Milestone {}", i + 1)].into());
+        }
+        for (j, phase) in milestone.phases.iter().enumerate() {
+            if let Some(key) = &phase.key {
+                names.insert(
+                    key.clone(),
+                    [format!("phase {} of milestone {}", j + 1, i + 1)].into(),
+                );
+            }
+        }
+    }
+    for chunk in setup.end_result.split("\nSaved evidence ").skip(1) {
+        let Some((_, raw)) = chunk.split_once('\n') else {
+            continue;
+        };
+        if let Some(Ok(finding)) = serde_json::Deserializer::from_str(raw)
+            .into_iter::<serde_json::Value>()
+            .next()
+            && let (Some(id), Some(title)) =
+                (finding["id"].as_str(), finding["detail"]["title"].as_str())
+        {
+            names.insert(id.into(), [format!("the finding “{title}”")].into());
+        }
+    }
+    names
+}
+
+pub(crate) fn document_prose(
+    setup: &BassAckwardsPrdSetup,
+    done: &BassAckwardsPrdDone,
+    document: &BassAckwardsPrdDocument,
+    text: &str,
+) -> String {
+    let numbers = document
+        .lines()
+        .iter()
+        .enumerate()
+        .map(|(i, item)| {
+            (
+                identity(&item.key, &item.local_id).to_owned(),
+                format!("Task {}", i + 1),
+            )
+        })
+        .collect();
+    task_prose(text, &document_references(setup, done, document, &numbers))
 }
 
 fn milestone_title(title: &str, number: usize) -> String {
@@ -512,6 +571,18 @@ pub fn render(
 
 /// Summarize retained findings once, without source IDs or repeated occurrences.
 pub fn readable_risks(material: &str) -> String {
+    let mut finding_names = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
+    for chunk in material.split("\nSaved evidence ").skip(1) {
+        if let Some((_, raw)) = chunk.split_once('\n')
+            && let Some(Ok(finding)) = serde_json::Deserializer::from_str(raw)
+                .into_iter::<serde_json::Value>()
+                .next()
+            && let (Some(id), Some(title)) =
+                (finding["id"].as_str(), finding["detail"]["title"].as_str())
+        {
+            finding_names.insert(id.into(), [format!("the finding “{title}”")].into());
+        }
+    }
     let mut addressed = Vec::new();
     let mut open = Vec::new();
     let mut sources = String::new();
@@ -577,10 +648,7 @@ pub fn readable_risks(material: &str) -> String {
         let source_note = if excerpts {
             format!(
                 " [Source excerpt {}](#imported-finding-excerpt-{}) (partial title/mitigation as supplied; verify the complete saved finding before implementation).",
-                finding["id"]
-                    .as_str()
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| (index + 1).to_string()),
+                index + 1,
                 index + 1
             )
         } else {
@@ -590,6 +658,7 @@ pub fn readable_risks(material: &str) -> String {
             "- {caption}{who} {}{source_note}\n",
             handling.replace('\n', " ")
         );
+        let line = task_prose(&line, &finding_names);
         let target = if finding["status"].as_str() == Some("fixed") {
             &mut addressed
         } else {

@@ -1529,12 +1529,16 @@ fn full_document(
     d: &BassAckwardsPrdDocument,
     checks: &BassAckwardsPrdChecks,
 ) -> Result<String> {
-    let mut out = crate::export::bass_ackwards_prd::render_document(
-        setup,
-        &done(tx, setup.contest_id)?,
-        d,
-        checks,
-    );
+    let done = done(tx, setup.contest_id)?;
+    let prose = |text: &str| {
+        crate::export::bass_ackwards_prd::document_prose(
+            setup,
+            &done,
+            d,
+            &crate::export::bass_ackwards_prd::review_prose(text),
+        )
+    };
+    let mut out = crate::export::bass_ackwards_prd::render_document(setup, &done, d, checks);
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     out.push_str("\n### Provenance\n\n");
     for m in &d.milestones {
@@ -1547,9 +1551,9 @@ fn full_document(
             .collect::<Vec<_>>();
         out.push_str(&format!(
             "- {}: {} — {}\n",
-            m.title,
+            prose(&m.title),
             names.join(", "),
-            m.provenance.note
+            prose(&m.provenance.note)
         ));
     }
     for (heading, decisions, log) in [
@@ -1569,12 +1573,9 @@ fn full_document(
                         .and_then(|l| l["author"].as_str())
                         .unwrap_or("member");
                     out.push_str(&format!(
-                        "- {} ({}): {}\n",
-                        decision["ref"].as_str().unwrap_or(""),
+                        "- Review by {}: {}\n",
                         author,
-                        crate::export::bass_ackwards_prd::review_prose(
-                            decision["reason"].as_str().unwrap_or("")
-                        )
+                        prose(decision["reason"].as_str().unwrap_or(""))
                     ));
                 }
             }
@@ -1589,11 +1590,7 @@ fn full_document(
         out.push_str("\n### Human notes\n\n");
         let applied: Option<Value> = store::optional(tx, setup.contest_id, "decisions:Applying")?;
         for note in notes {
-            out.push_str(&format!(
-                "- {}: {}",
-                note["ref"].as_str().unwrap_or(""),
-                note["text"].as_str().unwrap_or("")
-            ));
+            out.push_str(&format!("- {}", prose(note["text"].as_str().unwrap_or(""))));
             if let Some(application) = applied
                 .as_ref()
                 .and_then(|v| v["applied"].as_array())

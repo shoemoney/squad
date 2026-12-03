@@ -263,7 +263,7 @@ fn final_task_references_counts_and_parallel_levels_are_readable_without_editing
     ] {
         assert!(body.contains(&literal), "lost {literal}: {body}");
     }
-    assert!(text.contains("`N6`: Task 1"));
+    assert!(text.contains("Task 1 (source reference `N6`)"));
     assert!(
         text.contains(&d.overview),
         "exact supplied overview remains in evidence"
@@ -281,7 +281,7 @@ fn summarized_risk_fragments_are_disclosed_and_empty_imports_do_not_claim_no_ris
     assert!(text.contains("An incomplete retained title frag"));
     assert!(text.contains("Use a bounded retry before"));
     assert!(text.contains(
-        "[Source excerpt F1](#imported-finding-excerpt-1) (partial title/mitigation as supplied;"
+        "[Source excerpt 1](#imported-finding-excerpt-1) (partial title/mitigation as supplied;"
     ));
     assert!(text.contains("### Imported finding excerpt 1"));
     assert!(text.contains("No unresolved imported findings recorded."));
@@ -354,9 +354,70 @@ fn review_bare_local_alias_and_source_suffix_are_disclosed_as_ambiguous() {
         body.contains("needs: N6 complete; Task 2 complete."),
         "{body}"
     );
-    let legend = text.lines().find(|line| line.contains("`N6`: ")).unwrap();
+    let legend = text
+        .lines()
+        .find(|line| line.contains("(source reference `N6`)"))
+        .unwrap();
     assert!(
         legend.contains("Task 1") && legend.contains("Task 2"),
         "{legend}"
     );
+}
+
+#[test]
+fn paid_chain_finding_and_stable_task_references_have_defined_readable_names() {
+    let mut document: BassAckwardsPrdDocument =
+        serde_json::from_value(fixtures::document()).unwrap();
+    mint_keys(&mut document).unwrap();
+    document.milestones[0].phases[0].line_items[0].key = Some("K9".into());
+    document.open_questions = vec!["Review F19, F22, F26 and F27 before K9.".into()];
+    let ledger = [("F19", "Restore epoch guard"), ("F22", "Signed export metadata"), ("F26", "Quota headroom"), ("F27", "Clock change")].into_iter().enumerate().map(|(i,(id,title))| format!("\nSaved evidence {}:\n{}\n", i+1, serde_json::json!({"id":id,"detail":{"title":title},"status":"surviving","handling":"Needs verification"}))).collect::<String>();
+    let setup = BassAckwardsPrdSetup {
+        contest_id: ContestId::new(),
+        end_result: ledger,
+        today: None,
+        participants: vec![],
+        human_review: false,
+        rotation: vec![],
+        models: Default::default(),
+        prompt_refs: Default::default(),
+        room_words: 500,
+        plan_words: 1000,
+        prd_words: 2400,
+        data_dir: "/tmp".into(),
+        redaction_tokens: vec![],
+    };
+    let done = BassAckwardsPrdDone {
+        items: ["D1", "D2", "D3"]
+            .into_iter()
+            .map(|id| BassAckwardsPrdDoneEntry {
+                id: id.into(),
+                test: format!("Verify {id}"),
+                verified_by: "Inspection".into(),
+                support: 2,
+                source_refs: vec![],
+            })
+            .collect(),
+        single_source: vec![],
+    };
+    let text = render_document(&setup, &done, &document, &checks(&document, &done));
+    let questions = text
+        .split("## Open questions")
+        .nth(1)
+        .unwrap()
+        .split("## Risks")
+        .next()
+        .unwrap();
+    for name in [
+        "Restore epoch guard",
+        "Signed export metadata",
+        "Quota headroom",
+        "Clock change",
+        "Task 1",
+    ] {
+        assert!(questions.contains(name), "{questions}");
+    }
+    for code in ["F19", "F22", "F26", "F27", "K9"] {
+        assert!(!questions.contains(code), "{questions}");
+    }
 }
