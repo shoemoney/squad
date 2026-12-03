@@ -312,9 +312,9 @@ pub static PatchRunning: HelpTopic = HelpTopic {
     summary: "A member is revising the saved plan against the finding ledger, recording which findings are fixed or accepted. A reply usually takes seconds to a few minutes; the room shows elapsed time and provider retries. Wait for the patched plan and its next-step menu.",
     keys: &[
         ("Enter", "Keep waiting"),
-        ("Esc", "Press twice to stop active work"),
+        ("Esc", "Stop active work"),
         ("F1", "Help"),
-        ("Ctrl+C", "Quit choices"),
+        ("Ctrl+C", "Cancel active work"),
     ],
     commands: &[("/stop", "Stop the patch")],
     tips: &[

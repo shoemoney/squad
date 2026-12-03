@@ -163,13 +163,24 @@ def scan(r, choice):
 
 
 def paging(r, mode):
+    r.env['COLORFGBG'] = '15;0'
     chat(r)
-    # Long synthetic material guarantees scrollable durable transcript at both sizes.
+    # A durable ordinary message supplies scrollable history without changing
+    # the mode's bounded input grammar (Rank item counts, Trace quote limits).
     from tui import MATERIAL
-    brief = MATERIAL[mode] + '\n' + '\n'.join(f'SLICE-B-{i:03d}: bounded queue acceptance condition.' for i in range(90))
-    r.tm('set-buffer', '@all $'+mode+' '+brief)
+    context = '\n'.join(f'SLICE-B-{i:03d}: bounded queue acceptance condition.' for i in range(90))
+    r.tm('set-buffer', '@member0 '+context)
     r.tm('paste-buffer', '-p', '-r', '-t', 'review')
     r.wait(lambda s: s.get('input_length', 0) > 3000)
+    r.send('Enter', label='seed-scrollable-history')
+    durable(r, 'message.final')
+    material = MATERIAL[mode]
+    if mode == 'trace':
+        material = ('SLICE-B-TWO-CLAIMS: What are the retention periods?\n--\n'
+                    'Records are retained for thirty days. Backups are retained for seven days.')
+    r.tm('set-buffer', '@all $'+mode+' '+material)
+    r.tm('paste-buffer', '-p', '-r', '-t', 'review')
+    r.wait(lambda s: s.get('input_length', 0) > 10)
     r.send('Enter', label='start-'+mode)
     def done(s):
         if s.get('id') == 'cost.confirmation':
@@ -199,26 +210,23 @@ def paging(r, mode):
         r.send('PPage', label='make-room-for-report-page-down')
         up = screen(r); r.send('NPage', label='report-page-down')
         visible(r, lambda t: t != up)
-    if mode == 'tournament':
-        focus_topic(r, 'reports')
+    if mode == 'probe':
+        # Reports is a reference topic for these same shared transcript controls,
+        # not a second report viewer. Exercise search on the actual report card.
         r.send('C-f', label='search-report-transcript')
         r.send(text='SLICE-B-', label='report-search-term')
         visible(r, lambda t: bool(re.search(r'Find:.*[0-9]+/[0-9]+', t)))
         r.send('Escape', label='close-report-search')
-        focus_topic(r, 'verdict')
-        before = screen(r)
-        r.send('F7', label='expand-verdict')
-        visible(r, lambda t: t != before)
-        expanded = screen(r)
-        r.send('F7', label='collapse-verdict')
-        visible(r, lambda t: t != expanded)
     if mode == 'trace':
         r.send('F9', label='select-trace-claim')
-        visible(r, lambda t: 'C1' in t and ('source' in t.lower() or 'claim' in t.lower()))
+        visible(r, 'Trace [C1]')
         focus_topic(r, 'traceclaim')
+        before = screen(r)
         r.send('F9', label='next-trace-claim')
-        # The fixture has exactly one claim, so advancing wraps to that claim.
-        visible(r, 'C1')
+        visible(r, 'Trace [C2]')
+        assert screen(r) != before
+        r.send('F9', label='trace-claim-wrap')
+        visible(r, 'Trace [C1]')
 
 
 def focus_topic(r, wanted):
@@ -250,6 +258,27 @@ def search(r):
 
 
 
+
+def verdict(r):
+    r.env['COLORFGBG'] = '15;0'
+    chat(r)
+    r.command('@member0 @member1 $debate Should a small team use SQLite? @judge')
+    result = r.settled()
+    assert result.get('outcome', '').startswith('Complete'), result
+    durable(r, 'verdict')
+    r.send('Escape', label='leave-debate-menu')
+    if r.state()['id'] == 'wizard.start':
+        r.send('Escape', label='debate-room')
+    if r.state()['focus_input']:
+        r.send('F6', label='focus-verdict')
+    focus_topic(r, 'verdict')
+    before = screen(r)
+    r.send('F7', label='expand-verdict')
+    visible(r, lambda t: t != before)
+    expanded = screen(r)
+    r.send('F7', label='collapse-verdict')
+    visible(r, lambda t: t != expanded)
+
 def readiness(r, exit_key=False):
     # A private, valid cached negative check is the admission precondition.
     # The action under test still goes through the binary's real request path.
@@ -277,7 +306,8 @@ def readiness(r, exit_key=False):
     r.send('Up', label='readiness-previous'); visible(r, lambda t: t != after)
     r.send('Escape', label='cancel-contest-request')
     visible(r, lambda t: 'Not ready for contests' not in t)
-    assert count(r, 'contest.started') == 0
+    with db(r) as conn:
+        assert conn.execute('SELECT count(*) FROM contests').fetchone()[0] == 0
     r.command(command); visible(r, 'Not ready for contests')
     if exit_key:
         r.send('C-c', label='readiness-exit')
@@ -286,7 +316,8 @@ def readiness(r, exit_key=False):
         r.send('Down', label='run-anyway'); r.send('Down', label='select-cancel')
         r.send('Enter', label='choose-cancel')
         visible(r, lambda t: 'Not ready for contests' not in t)
-        assert count(r, 'contest.started') == 0
+        with db(r) as conn:
+            assert conn.execute('SELECT count(*) FROM contests').fetchone()[0] == 0
 
 
 def pick(r):
@@ -312,11 +343,13 @@ def retry(r):
     after = screen(r)
     r.send('Down', label='next-reply'); visible(r, lambda t: t != after)
     # Find the retryable failed work item using the rendered action notice.
+    def retry_hint(text):
+        return any(line.lstrip().startswith('[ ]') and 't Retry' in line for line in text.splitlines())
     for _ in range(8):
-        if re.search(r't[ :·].*[Rr]etry', screen(r)):
+        if retry_hint(screen(r)):
             break
         r.send('Up', label='find-failed-reply')
-    visible(r, lambda t: bool(re.search(r't[ :·].*[Rr]etry', t)))
+    visible(r, retry_hint)
     r.send('t', label='retry-failed-reply')
     durable(r, 'message.final', 2)
     with db(r) as conn:
@@ -324,28 +357,47 @@ def retry(r):
     visible(r, 'SOURCE_fixture/member0')
 
 
-def copy_stop(r):
+def stop(r):
     chat(r)
     r.command('@member0 Synthetic reply to stop')
-    visible(r, lambda t: 'SOURCE_' in t or 'Streaming' in t or 'streaming' in t)
+    visible(r, 'FIRST_TOKEN')
     r.send('F6', label='focus-running-reply')
+    r.send('Up', label='select-running-reply')
     r.send('x', label='stop-focused-reply')
-    r.wait(lambda _: any(json.loads(raw).get('status') == 'cancelled'
-                        for (raw,) in db(r).execute("SELECT payload FROM events WHERE kind='work.state'")), 15)
+    assert 'Stop — only for running replies' not in screen(r), (
+        'TUI-B001: Up/Down select only durable records; the streaming reply '
+        'is absent, so the advertised x action cannot target it')
+    def stopped(_):
+        with db(r) as conn:
+            return conn.execute("SELECT count(*) FROM work WHERE status='cancelled'").fetchone()[0] > 0
+    r.wait(stopped, 8)
     visible(r, lambda t: 'cancel' in t.lower() or 'stopped' in t.lower())
-    r.fixture.restart('happy')
-    r.send('F6', label='composer-after-stop')
+
+
+def copy(r):
+    chat(r)
     r.command('@member0 SLICE-B-COPY')
     durable(r, 'message.final')
     r.send('F6', label='focus-copy-source')
+    r.send('Up', label='select-copy-source')
     r.send('C-y', label='copy-focused-reply')
-    visible(r, lambda t: 'Copy requested' in t or 'Copy not confirmed' in t)
+    visible(r, 'Copy requested')
+    import base64
+    def copied(_):
+        output = ''.join(json.loads(line)[2] for path in r.out.glob('segment-*.cast')
+                         for line in path.read_text().splitlines()[1:])
+        payloads = re.findall(r'\x1b\]52;c;([^\x07]+)\x07', output)
+        return any(base64.b64decode(value).decode().strip() == 'SOURCE_fixture/member0'
+                   for value in payloads)
+    r.wait(copied, 5)
+    (r.out/'copy-proof.json').write_text(json.dumps({'osc52_text': 'SOURCE_fixture/member0'}))
 
 
 def details(r):
     chat(r)
     r.command('@all $tournament Design a synthetic bounded queue')
     r.settled(); r.send('Escape', label='leave-result-menu')
+    origin = r.state()['id']
     r.send('F7', label='status-details')
     r.wait('details.status')
     help_key(r, 'status-details')
@@ -353,23 +405,31 @@ def details(r):
         before = r.state()['status_scroll']
         old = screen(r)
         r.send(key, label='details-'+key)
-        # A short document must clamp at its boundary without losing content.
         after = r.state()['status_scroll']
-        assert after >= before if delta > 0 else after <= before
-        if after != before:
-            visible(r, lambda t: t != old)
-        else:
-            assert screen(r) == old, 'Clamped details changed content'
-    r.send('Escape', label='close-status-details'); r.wait('room.ready')
+        assert after > before if delta > 0 else after < before, 'Details did not scroll'
+        visible(r, lambda t: t != old)
+    r.send('Escape', label='close-status-details'); r.wait(origin)
     visible(r, lambda t: 'Status details' not in t and 'Saved material' not in t)
 
 
 def startup(r):
-    # Override only the harness's --no-ping default to exercise startup itself.
-    launch = r.launch
-    r.launch = lambda **kw: launch(extra_args=('--ping',), **kw)
-    r.launch()
-    visible(r, lambda t: 'Checking' in t or 'checking' in t)
+    # Startup predates the room telemetry; synchronize on its rendered markers.
+    # Attach the recorder before releasing the owned shell's input barrier.
+    import shlex
+    import sys
+    command = ['env', '-i', *[f'{k}={v}' for k, v in r.env.items()],
+               str(r.binary), '--env-file', '/dev/null', '--data-dir',
+               str(r.state_dir/'data'), '--ping']
+    wrapper = r.state_dir/'startup.sh'
+    wrapper.write_text('#!/bin/sh\nstty -g > '+shlex.quote(str(r.out/'stty-before'))+
+                       '\nread task_start\n'+shlex.join(command)+
+                       '\nkit_rc=$?\nstty -g > '+shlex.quote(str(r.out/'stty-after'))+
+                       '\nprintf "%s" "$kit_rc" > '+shlex.quote(str(r.out/'exit-code'))+'\n')
+    wrapper.chmod(0o700)
+    r.tm('respawn-pane', '-k', '-t', 'review', str(wrapper))
+    r.segments.attach('review', HERE.parent/'review-kit/record.py', sys.executable)
+    r.tm('send-keys', '-t', 'review', 'Enter')
+    visible(r, lambda t: 'Checking' in t or 'checking' in t, 15)
     r.send('F1', label='startup-help')
     visible(r, 'What can I do here?')
     r.send('Escape', label='startup-help-return')
@@ -382,15 +442,19 @@ def patch(r, interrupt=False):
     chat(r)
     r.command('@all $tournament Design a synthetic bounded queue'); r.settled()
     r.send('Enter', label='attack-winning-plan'); r.settled()
+    import hashlib
+    saved_before = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in r.results.glob('*.md')}
+    assert len(saved_before) >= 2
     r.fixture.restart('stream-barrier')
     r.send('p', label='patch-the-holes')
     def admission(s):
         if s.get('id') == 'decision.admission':
             r.tm('send-keys', '-t', 'review', 'Enter')
-        return 'Patch' in screen(r) and s.get('id') not in ('decision.admission', 'decision.ready')
+        return s.get('patch_running', False)
     r.wait(admission, 20)
     help_key(r, 'patch_running')
     r.send('Enter', label='keep-waiting')
+    visible(r, 'FIRST_TOKEN')
     assert not (r.out/'exit-code').exists()
     r.send('F1', label='still-patch-running'); r.wait(lambda s: bool(s.get('help')))
     assert r.state()['help']['origin'] == 'patch_running'
@@ -398,10 +462,13 @@ def patch(r, interrupt=False):
     if interrupt:
         r.send('C-c', label='patch-interrupt')
     else:
-        r.send('Escape', label='arm-stop-patch')
         r.send('Escape', label='stop-patch')
     r.wait(lambda s: s.get('id') == 'decision.ready' and not s.get('saving'), 20)
-    visible(r, lambda t: 'Stopped' in t or 'stopped' in t)
+    visible(r, 'Cancelled')
+    with db(r) as conn:
+        assert conn.execute("SELECT count(*) FROM work WHERE status='cancelled'").fetchone()[0] > 0
+    assert all(hashlib.sha256((r.results/name).read_bytes()).hexdigest() == digest
+               for name, digest in saved_before.items()), 'Stopping changed completed evidence'
 
 
 def register(execute, binary, output, sizes):
@@ -417,8 +484,10 @@ def register(execute, binary, output, sizes):
         'readiness-exit': ('happy', lambda r: readiness(r, True), False),
         'pick': ('happy', pick, False),
         'retry': ('server-500', retry, False),
-        'copy-stop': ('stream-barrier', copy_stop, False),
+        'copy': ('happy', copy, False),
+        'stop': ('stream-barrier', stop, False),
         'details': ('happy', details, False),
+        'verdict': ('happy', verdict, False),
         'startup': ('ping-timeout', startup, False),
         'patch': ('happy', patch, False),
         'patch-interrupt': ('happy', lambda r: patch(r, True), False),
@@ -448,12 +517,23 @@ def register(execute, binary, output, sizes):
                     r.wait(lambda s: s.get('id') != 'contest.running', 15)
             r.wait(lambda _: (r.out/'exit-code').exists(), 20)
             r.restore()
+        except Exception:
+            import traceback
+            (r.out/'failure.txt').write_text(traceback.format_exc())
+            raise
         finally:
             r.close()
+    import hashlib
+    (output/'slice-b-manifest.json').write_text(json.dumps({
+        'module_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        'mapping_sha256': hashlib.sha256(MAPPING.read_bytes()).hexdigest(),
+        'sizes': sizes,
+    }, indent=2))
     mapping = json.loads(MAPPING.read_text())
     for size in sizes:
         for case, (scenario, fn, setup) in cases.items():
             name = 'slice-b-'+case
             ids = [key for key, value in mapping.items() if value == name]
             execute(name+'-'+str(size), ids,
-                    lambda n=name, z=size, s=scenario, f=fn, u=setup: owned_case(n, z, s, f, u))
+                    lambda n=name, z=size, s=scenario, f=fn, u=setup: owned_case(n, z, s, f, u),
+                    'TUI-B001' if case == 'stop' else None)

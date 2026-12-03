@@ -624,6 +624,18 @@ pub fn accounting_uncertain(app: &crate::app::App) -> bool {
 
 /// Patch is an ordinary saved-plan reply, so it has no active contest state.
 pub fn patch_running(app: &crate::app::App) -> bool {
+    // Ordinary reply work has no durable WorkState until it settles. The
+    // admitted follow-up owns its live identity throughout that interval.
+    if app.now_what.pending_reply.is_some()
+        && app
+            .now_what
+            .lineage
+            .as_ref()
+            .is_some_and(|(_, action)| *action == crate::now_what::Action::Patch)
+        && app.reply_running()
+    {
+        return true;
+    }
     app.session.snapshot.events.iter().any(|event| {
         let squad_protocol::EnvelopePayload::WorkState(work) = &event.content else {
             return false;
@@ -816,11 +828,7 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if app.theme_picker.is_some() {
         return HelpContext::ThemePicker;
     }
-    if app
-        .transient
-        .as_ref()
-        .is_some_and(|text| text.starts_with("Full error\n"))
-    {
+    if app.scrollable_details() {
         return HelpContext::StatusDetails;
     }
     if app.awaiting_ack
