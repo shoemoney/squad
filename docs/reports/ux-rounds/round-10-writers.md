@@ -134,4 +134,12 @@ Tune’s UUID and targeted export command remain inside the final **Run details*
 
 ## Validation
 
-Focused checks passed for the 19 mode count tests, 19 menu-summary tests, existing menu behavior, readability guard, Probe export and Tune diff parsing. Menu/Probe snapshot diffs were read before acceptance. Full workspace gate pending.
+Focused checks passed for the 19 mode count tests, 19 menu-summary tests, existing menu behavior, readability guard, Probe export and Tune diff parsing. Menu/Probe snapshot diffs were read before acceptance. The exact full workspace gate passed with exit code **0** on `fdec45084cd2cb691e30dba4471ea7d8b43292ff`, after refreshing integration through `9d2c9d314f91cd9103a7b5aec9fc0b5bba6d1522`.
+
+```sh
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+```
+
+The gate used eight build jobs and four test threads in the dedicated `r9-writers` target directory. Formatting, clippy with warnings denied, workspace tests and documentation tests passed. This includes the 24 count checks, 19 menu-summary checks and the healthy/failed-member live writer sweep. The large workflow passed with its original assertions and 45-second per-step deadline; test concurrency was reduced to limit contention on the shared host. No tests or deadlines were weakened. The Census empty-result headline remains available alongside its explicit zero-confirmed-gap count.
+
+See the [validation receipt](round-10-writers-gate.json) and [compressed full log](round-10-writers-gate.log.gz). The reader fence-label follow-up above is separate from the writer gate and remains for its owner.
