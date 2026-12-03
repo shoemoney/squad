@@ -1,0 +1,36 @@
+write-a-launch-plan-1.md
+               [1;4mTournament: Write a launch plan for a public status page with outage alerts.[0m
+               [1mResult[0m
+               perplexity won the tournament after 4 elimination rounds (4 accepted rankings, including
+               replays). Champion's final answer: Deploy a public status page with a bounded request
+               queue, outage alerts and persistent history. Verify recovery with a simulated outage
+               before launch.
+               [1mFull result[0m
+               [1mChampion:[0m perplexity · trophies 1
+               [1;3mFinal placements[0m
+               1. perplexity
+               2. member1
+               3. member3
+               4. member2
+               5. member0
+               [1;3mChampion's final answer[0m
+               Deploy a public status page with a bounded request queue, outage alerts and persistent
+               history. Verify recovery with a simulated outage before launch.
+               [1mHow this was produced[0m
+               • [1mMembers:[0m member0, member1, member2, member3, perplexity
+               • [1mPlanned elimination rounds:[0m 4; replays do not add an elimination round.
+               • [1mCost:[0m $0.0004
+               • [1mDate:[0m 2026-12-03
+               • [1mSession:[0m not recorded
+               [1mAppendix: evidence and provenance[0m
+               [1mSection: Evidence and provenance[0m
+                 • [1mContest ID:[0m [38;5;3m01a23966-67bd-703d-b9f5-209e168d10f7[39m
+                 • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export tournament[39m
+                   [38;5;3m01a23966-67bd-703d-b9f5-209e168d10f7[39m.
+                 [1mAccepted ranking · round 1 · replay 0[0m
+                 1. member3 · 8/10 · Strong proposal; add measurable validation.
+                 2. member1 · 8/10 · Strong proposal; add measurable validation.
+                 3. member2 · 8/10 · Strong proposal; add measurable validation.
+                 4. perplexity · 8/10 · Strong proposal; add measurable validation.
+                 5. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+73% · PgUp/Dn · Home/End · Esc: menu · Enter/q: room · F1
