@@ -55,6 +55,7 @@ fn human_typed_report(kind: &str, value: &Value) -> Option<String> {
 #[derive(Default)]
 pub struct HumanContext {
     survey_claims: std::collections::BTreeMap<String, String>,
+    progress_shown: bool,
 }
 
 pub struct Output<'a> {
@@ -246,6 +247,15 @@ impl Output<'_> {
         latest_round: Option<u32>,
         context: &mut HumanContext,
     ) -> io::Result<()> {
+        // Fast work can already be terminal when the durable page is read.
+        // We still collect its result; do not require observing a transient state.
+        if matches!(event.content, EnvelopePayload::WorkState(_))
+            && !self.quiet
+            && !context.progress_shown
+        {
+            writeln!(self.stderr, "Collecting results. Press Ctrl+C to cancel.")?;
+            context.progress_shown = true;
+        }
         let value = serde_json::to_value(event)?;
         let kind = value["kind"].as_str().unwrap_or("");
         let payload = &value["payload"];

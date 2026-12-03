@@ -1523,11 +1523,10 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
             &a,
             squad_tui::help::HelpContext::Composer,
         );
-        assert!(
-            help.notice
-                .unwrap()
-                .contains(limits.lines().nth(1).unwrap())
-        );
+        let notice = help.notice.unwrap();
+        assert!(notice.contains("Provider calls have time and silence limits."));
+        assert!(notice.contains("F7 opens per-member call details; Esc closes help."));
+        assert!(!notice.contains(limits.lines().nth(1).unwrap()));
         assert!(
             a.session
                 .contest_call_details()

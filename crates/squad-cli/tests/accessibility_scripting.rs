@@ -530,7 +530,12 @@ async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records()
                     stdout.is_empty(),
                     "--quiet must preserve its output suppression: {stdout}"
                 );
+                assert!(
+                    stderr.is_empty(),
+                    "--quiet must suppress progress: {stderr}"
+                );
             } else {
+                assert_eq!(stderr, "Collecting results. Press Ctrl+C to cancel.\n");
                 for member in 0..6 {
                     assert!(stdout.contains(&format!("member{member}: ")), "{stdout}");
                 }

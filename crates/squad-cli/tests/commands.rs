@@ -815,23 +815,8 @@ fn help_help_flag_is_successful_without_configuration() {
 
 fn assert_only_progress(bytes: &[u8]) {
     let text = std::str::from_utf8(bytes).unwrap();
-    let mut rest = text.trim();
-    assert!(
-        !rest.is_empty(),
-        "human sends should expose progress on stderr"
+    assert_eq!(
+        text, "Collecting results. Press Ctrl+C to cancel.\n",
+        "human progress must be present once, with no internal event objects or metadata"
     );
-    while !rest.is_empty() {
-        let after = rest
-            .strip_prefix("system [")
-            .expect("unexpected stderr diagnostic");
-        let (kind, payload) = after.split_once("] ").unwrap();
-        assert!(
-            matches!(kind, "work.state" | "budget.state" | "presence"),
-            "unexpected progress: {kind}"
-        );
-        let mut records =
-            serde_json::Deserializer::from_str(payload).into_iter::<serde_json::Value>();
-        assert!(records.next().unwrap().unwrap().is_object());
-        rest = payload[records.byte_offset()..].trim_start();
-    }
 }
