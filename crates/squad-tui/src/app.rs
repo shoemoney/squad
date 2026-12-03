@@ -138,6 +138,7 @@ pub struct App {
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
     submitted_recipients: Vec<String>,
+    preflight_cancel_pending: bool,
     /// Status-line label shown from submit until the first visible response.
     pub working: Option<String>,
 }
@@ -443,6 +444,7 @@ impl App {
             feed_items: 0,
             max_feed_batch: 0,
             submitted_draft: None,
+            preflight_cancel_pending: false,
             submitted_recipients: vec![],
             working: None,
             recovery_scroll: 0,
@@ -667,6 +669,7 @@ impl App {
         self.awaiting_ack = false;
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });
+        let cancelled_admission = std::mem::take(&mut self.preflight_cancel_pending) && accepted;
         if accepted && self.working.is_some() && !self.submitted_recipients.is_empty() {
             self.working = Some("Waiting for the first response…".into());
         } else {
@@ -723,11 +726,18 @@ impl App {
             RequestResult::Accepted { .. } => {
                 self.recovery_min_context = None;
                 self.recovery_review = false;
-                self.quotes.clear();
+                if cancelled_admission {
+                    let draft = self.submitted_draft.take();
+                    self.restore_cancelled_admission(draft.as_deref());
+                } else {
+                    self.quotes.clear();
+                }
                 if !self.submitted_recipients.is_empty() {
                     self.last_recipients = std::mem::take(&mut self.submitted_recipients);
                 }
-                self.notice = None;
+                if !cancelled_admission {
+                    self.notice = None;
+                }
             }
             RequestResult::PendingConfirmation {
                 request_id,
@@ -751,7 +761,7 @@ impl App {
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
                 if std::mem::take(&mut self.interrupt_pending) {
-                    self.submitted_draft = None;
+                    self.preflight_cancel_pending = true;
                     self.queue(actions::preflight(
                         &self.session.snapshot.preflights[0],
                         false,
@@ -844,6 +854,23 @@ impl App {
         if std::mem::take(&mut self.interrupt_pending) {
             self.queue(actions::stop());
         }
+    }
+    /// Admission did not start work. Return to the editor, retaining attachments.
+    pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
+        if self.input.text().is_empty() {
+            if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
+                self.input.restore_submission(&recipients);
+                self.guided.screen =
+                    Some(crate::guided::Screen::Participants(door, mode, material));
+            } else if let Some(draft) = draft {
+                self.input.restore_submission(draft);
+            }
+        }
+        self.focus_input = true;
+        self.working = None;
+        self.notice = Some("Cost preview cancelled. Your request is kept · Enter reviews it again · Esc keeps editing · Ctrl+C exits.".into());
+        self.refresh_preview();
+        self.dirty = true;
     }
     /// Durable, eligible, non-superseded records in transcript order.
     fn selectable_records(&self) -> Vec<EventId> {
@@ -1348,8 +1375,7 @@ impl App {
             }
             Transient => self.transient = None,
             Plan => {
-                self.submitted_draft = None;
-                self.submitted_recipients.clear();
+                self.preflight_cancel_pending = true;
                 self.queue(actions::preflight(
                     &self.session.snapshot.preflights[0],
                     false,
@@ -1662,7 +1688,7 @@ impl App {
             return;
         }
         if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack {
-            self.submitted_draft = None;
+            self.preflight_cancel_pending = true;
             self.queue(actions::preflight(
                 &self.session.snapshot.preflights[0],
                 false,
@@ -2355,8 +2381,7 @@ impl App {
                         self.recovery_min_context = None;
                         self.recovery_review = false;
                         if !confirm {
-                            self.submitted_draft = None;
-                            self.submitted_recipients.clear();
+                            self.preflight_cancel_pending = true;
                         }
                         self.queue(actions::preflight(
                             &self.session.snapshot.preflights[0],

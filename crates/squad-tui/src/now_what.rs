@@ -382,6 +382,54 @@ impl App {
         {
             return None;
         }
+        // A cancelled admission has no result to recover or export. Use durable
+        // preflight results so replay and live reduction make the same decision.
+        let cancelled_admission = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(|event| match &event.content {
+                EnvelopePayload::ContestPreflightResult(p) if p.contest_id == lifecycle.id => {
+                    Some(p.status == PreflightStatus::Cancelled)
+                }
+                EnvelopePayload::DebatePreflightResult(p)
+                    if p.debate_id.to_string() == lifecycle.id.to_string() =>
+                {
+                    Some(p.status == PreflightStatus::Cancelled)
+                }
+                _ => None,
+            })
+            .unwrap_or(false);
+        if cancelled_admission {
+            self.now_what.seen.insert((lifecycle.id, version));
+            self.composed.dismiss_outcome(Some(lifecycle.id));
+            if self.result_matches_latest_user(lifecycle.id) {
+                let input =
+                    self.session.snapshot.events.iter().rev().find_map(|event| {
+                        match &event.content {
+                            EnvelopePayload::UserMessage(m)
+                                if m.contest_id == Some(lifecycle.id)
+                                    || m.debate_id.is_some_and(|id| {
+                                        id.to_string() == lifecycle.id.to_string()
+                                    }) =>
+                            {
+                                Some(m.input.clone())
+                            }
+                            _ => None,
+                        }
+                    });
+                if let Some(input) = input {
+                    if self.input.text().is_empty() {
+                        self.quotes.ids = input.quote.unwrap_or_default();
+                        self.quotes.reply_to = input.reply_to.unwrap_or_default();
+                    }
+                    self.restore_cancelled_admission(Some(input.text.as_str()));
+                }
+            }
+            return None;
+        }
         if !self.result_matches_latest_user(lifecycle.id) {
             self.now_what.seen.insert((lifecycle.id, version));
             return None;
