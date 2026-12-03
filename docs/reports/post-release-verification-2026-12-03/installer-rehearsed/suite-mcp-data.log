@@ -1,0 +1,485 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/source-mcp-data/scripts/e2e/run-mcp-data.sh
+data-e2e-prerequisites                                            PASS 
+mcp-stdio-negative-nancy                                          PASS 
+mcp-stdio-blow-it-up                                              PASS 
+mcp-stdio-tournament                                              PASS 
+mcp-stdio-grill                                                   PASS 
+mcp-stdio-forge                                                   PASS 
+mcp-stdio-roster                                                  PASS 
+mcp-stdio-ask                                                     PASS 
+mcp-stdio-tournament-start                                        PASS 
+mcp-stdio-contest-confirm                                         PASS 
+mcp-stdio-contest-cancel                                          PASS 
+mcp-stdio-contest-status                                          PASS 
+mcp-stdio-contest-result                                          PASS 
+mcp-stdio-contests-list                                           PASS 
+mcp-stdio-daily-limit                                             PASS 
+mcp-stdio-cumulative-daily                                        PASS 
+mcp-stdio-context-recovery                                        PASS 
+mcp-stdio-concurrent                                              PASS 
+mcp-stdio-cancel-spend                                            PASS 
+mcp-http-negative-nancy                                           PASS 
+mcp-http-blow-it-up                                               PASS 
+mcp-http-tournament                                               PASS 
+mcp-http-grill                                                    PASS 
+mcp-http-forge                                                    PASS 
+mcp-http-roster                                                   PASS 
+mcp-http-ask                                                      PASS 
+mcp-http-tournament-start                                         PASS 
+mcp-http-contest-confirm                                          PASS 
+mcp-http-contest-cancel                                           PASS 
+mcp-http-contest-status                                           PASS 
+mcp-http-contest-result                                           PASS 
+mcp-http-contests-list                                            PASS 
+mcp-http-daily-limit                                              PASS 
+mcp-http-cumulative-daily                                         PASS 
+mcp-http-context-recovery                                         PASS 
+mcp-http-concurrent                                               PASS 
+mcp-http-cancel-spend                                             PASS 
+data-export-room-roundtrip                                        PASS 
+data-money-stateful-property                                      PASS 
+data-released-v080-upgrade                                        FAIL AssertionError: v0.8.0 release prerequisite missing: run scripts/e2e/fetch-v080.py CACHE (mcp_data.py:59)
+data-released-v080-version-step                                   FAIL AssertionError: actual released/current binary pair did not exercise a schema-changing upgrade (mcp_data.py:59)
+data-newer-schema-diagnostic                                      FAIL AssertionError: E2E-DATA-002: newer schema has no clear upgrade diagnostic: storage operation failed: the database could not complete the operation. keep your draft, check the data directory and reopen the session to retry. [store: /users/shoemoney/.t3/worktrees/squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-future-schema-x3yhjh2v/room/sessions/01a23d8b-6943-77ea-8de0-a3d2209831fc/squad.db]
+fix: rerun the command; if it repeats, run squad doctor and keep its output. (mcp_data.py:59)
+data-migration-01                                                 FAIL AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-schema-0d1l3_tf/room/sessions/01a23d8b-7246-71e0-8e4d-48a1fb01a8e6/squad.db]\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:59)
+data-migration-02                                                 FAIL AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-schema-fn2_bovs/room/sessions/01a23d8b-75a6-7437-9023-91a4d81de31d/squad.db]\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:59)
+data-migration-03                                                 FAIL AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-schema-vj05ekvn/room/sessions/01a23d8b-7858-7733-ad74-f15ad3fb68e1/squad.db]\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:59)
+data-migration-04                                                 FAIL AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-schema-sfd3g93h/room/sessions/01a23d8b-7aad-75d1-ba0a-a8d70f85e340/squad.db]\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:59)
+data-migration-05                                                 FAIL AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-schema-rtn6vlmb/room/sessions/01a23d8b-7cf5-77ef-a286-a41d22610c84/squad.db]\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:59)
+data-migration-06                                                 FAIL AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-schema-tjb147ij/room/sessions/01a23d8b-7f26-7306-b770-27a0986e8bb9/squad.db]\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:59)
+data-migration-07                                                 FAIL AssertionError: v7 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-08                                                 FAIL AssertionError: v8 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-09                                                 FAIL AssertionError: v9 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-10                                                 FAIL AssertionError: v10 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-11                                                 FAIL AssertionError: v11 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-12                                                 FAIL AssertionError: v12 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-13                                                 FAIL AssertionError: v13 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-14                                                 FAIL AssertionError: v14 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-15                                                 FAIL AssertionError: v15 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-16                                                 FAIL AssertionError: v16 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-17                                                 FAIL AssertionError: v17 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-18                                                 FAIL AssertionError: v18 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-19                                                 FAIL AssertionError: v19 sqlite_master differs from fresh: {('trigger', 'e2e_work_trigger', 'work', 'CREATE TRIGGER e2e_work_trigger AFTER INSERT ON work BEGIN SELECT 1; END'), ('index', 'e2e_work_custom', 'work', 'CREATE INDEX e2e_work_custom ON work(target)')} (mcp_data.py:59)
+data-migration-20                                                 FAIL AssertionError: migration did not reach latest schema (mcp_data.py:59)
+data-migration-21                                                 FAIL AssertionError: migration did not reach latest schema (mcp_data.py:59)
+data-migration-22                                                 FAIL AssertionError: migration did not reach latest schema (mcp_data.py:59)
+data-migration-23                                                 FAIL AssertionError: migration did not reach latest schema (mcp_data.py:59)
+data-migration-24                                                 FAIL AssertionError: migration did not reach latest schema (mcp_data.py:59)
+data-migration-25                                                 FAIL AssertionError: migration did not reach latest schema (mcp_data.py:59)
+data-migration-26                                                 FAIL AssertionError: migration did not reach latest schema (mcp_data.py:59)
+data-migration-27                                                 FAIL AssertionError: squad_roster: {'code': 'INTERNAL_ERROR', 'message': 'Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-schema-9t01kr50/room/sessions/01a23d8b-d1cb-77d5-ab61-1594f8bf3798/squad.db]\nFix: rerun the command; if it repeats, run squad doctor and keep its output.'} (mcp_data.py:59)
+data-migration-24-nancy-branch                                    FAIL AssertionError: v24 sqlite_master differs from fresh: {('table', 'work', 'work', 'CREATE TABLE "work" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN (\'reply\', \'debate.turn\', \'judge\', \'judge.round\', \'probe.explain\', \'bass_ackwards_prd.done\', \'bass_ackwards_prd.tree\', \'bass_ackwards_prd.review\', \'bass_ackwards_prd.must_have\', \'tune.cases\', \'tune.execute\', \'tune.mutate\', \'forge.draft\', \'forge.rank\', \'forge.fuse\', \'forecast.estimate\', \'forecast.revise\', \'decide.options\', \'decide.criteria\', \'decide.score\', \'negotiate.map\', \'negotiate.package\', \'negotiate.move\', \'negotiate.counter\', \'blow_it_up.attack\', \'negative_nancy.attack\', \'blow_it_up.challenge\', \'negative_nancy.revision\', \'readback.interpret\', \'debug.hypothesize\', \'debug.test\', \'trace.extract\', \'trace.verify\', \'rank.compare\', \'probe.check\', \'probe.predict\', \'probe.report\', \'bass_ackwards_prd.freeze\', \'bass_ackwards_prd.merge\', \'bass_ackwards_prd.revise\', \'bass_ackwards_prd.finalize\', \'bass_ackwards_prd.apply\', \'tune.freeze\', \'tune.execute\', \'tune.score\', \'forge.judge\', \'forecast.frame\', \'forecast.cruxes\', \'decide.shortlist\', \'decide.freeze\', \'decide.explain\', \'negotiate.brief\', \'negotiate.playbook\', \'blow_it_up.rule\', \'readback.diff\', \'readback.rewrite\', \'debug.merge\', \'debug.select\', \'debug.report\', \'trace.merge\', \'trace.assemble\', \'rank.explain\', \'grill.question\', \'grill.answer\', \'grill.rebuild\', \'survey.extract\', \'survey.vote\', \'survey.revote\', \'survey.report\', \'crosscheck.inventory\', \'crosscheck.cell\', \'crosscheck.audit\', \'crosscheck.goal\', \'crosscheck.normalize\', \'crosscheck.rule\', \'judge.tournament\', \'census.hunt\', \'census.rate\', \'census.merge\', \'census.final\')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        \'queued\', \'running\', \'completed\', \'failed\', \'cancelled\'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT \'{}\'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN (\'forge.draft\', \'forge.rank\', \'forge.fuse\', \'forge.judge\', \'forecast.frame\', \'forecast.estimate\', \'forecast.revise\', \'forecast.cruxes\', \'decide.options\', \'decide.shortlist\', \'decide.criteria\', \'decide.freeze\', \'decide.score\', \'decide.explain\', \'negotiate.map\', \'negotiate.brief\', \'negotiate.package\', \'negotiate.move\', \'negotiate.counter\', \'negotiate.playbook\', \'blow_it_up.attack\', \'negative_nancy.attack\', \'blow_it_up.challenge\', \'negative_nancy.revision\', \'blow_it_up.rule\', \'readback.interpret\', \'readback.diff\', \'readback.rewrite\', \'debug.hypothesize\', \'debug.merge\', \'debug.test\', \'debug.select\', \'debug.report\', \'trace.extract\', \'trace.merge\', \'trace.verify\', \'trace.assemble\', \'rank.compare\', \'rank.explain\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN (\'tune.cases\', \'tune.freeze\', \'tune.execute\', \'tune.score\', \'tune.mutate\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind<>\'tune.execute\' OR (prompt_ref IS NULL AND max_output_tokens IS NOT NULL AND max_output_tokens=1024 AND attempt<=2 AND (target=\'judge\' OR context_id=\'contest:\'||contest_id||\':\'||step_id||\':\'||target))),\n    CHECK (kind NOT IN (\'bass_ackwards_prd.done\', \'bass_ackwards_prd.freeze\', \'bass_ackwards_prd.tree\', \'bass_ackwards_prd.merge\', \'bass_ackwards_prd.review\', \'bass_ackwards_prd.revise\', \'bass_ackwards_prd.must_have\', \'bass_ackwards_prd.finalize\', \'bass_ackwards_prd.apply\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN (\'grill.question\',\'grill.answer\',\'grill.rebuild\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN (\'survey.vote\',\'survey.revote\') OR context_id = \'contest:\' || contest_id || \':\' || step_id || \':\' || target),\n    CHECK (kind NOT LIKE \'survey.%\' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE \'probe.%\' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> \'judge.tournament\' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> \'reply\' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> \'reply\' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> \'debate.turn\'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN (\'judge\', \'judge.round\', \'probe.report\', \'bass_ackwards_prd.freeze\', \'bass_ackwards_prd.merge\', \'bass_ackwards_prd.revise\', \'bass_ackwards_prd.finalize\', \'bass_ackwards_prd.apply\', \'tune.freeze\', \'tune.execute\', \'tune.score\', \'forge.judge\', \'forecast.frame\', \'forecast.cruxes\', \'decide.shortlist\', \'decide.freeze\', \'decide.explain\', \'negotiate.brief\', \'negotiate.playbook\', \'blow_it_up.rule\', \'readback.diff\', \'readback.rewrite\', \'debug.merge\', \'debug.select\', \'debug.report\', \'trace.merge\', \'trace.assemble\', \'rank.explain\', \'survey.extract\', \'survey.report\', \'crosscheck.goal\', \'crosscheck.normalize\', \'crosscheck.rule\', \'judge.tournament\', \'census.merge\', \'census.final\') AND target = \'judge\'\n            AND case_id IS NOT NULL AND context_id = \'judge:\' || case_id)\n        OR (kind IN (\'reply\', \'debate.turn\', \'probe.explain\', \'bass_ackwards_prd.done\', \'bass_ackwards_prd.tree\', \'bass_ackwards_prd.review\', \'bass_ackwards_prd.must_have\', \'tune.cases\', \'tune.execute\', \'tune.mutate\', \'forge.draft\', \'forge.rank\', \'forge.fuse\', \'forecast.estimate\', \'forecast.revise\', \'decide.options\', \'decide.criteria\', \'decide.score\', \'negotiate.map\', \'negotiate.package\', \'negotiate.move\', \'negotiate.counter\', \'blow_it_up.attack\', \'negative_nancy.attack\', \'blow_it_up.challenge\', \'negative_nancy.revision\', \'readback.interpret\', \'debug.hypothesize\', \'debug.test\', \'trace.extract\', \'trace.verify\', \'rank.compare\', \'probe.check\', \'probe.predict\', \'grill.question\', \'grill.answer\', \'grill.rebuild\', \'survey.vote\', \'survey.revote\', \'crosscheck.inventory\', \'crosscheck.cell\', \'crosscheck.audit\', \'census.hunt\', \'census.rate\') AND target <> \'judge\'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind=\'reply\' AND contest_id IS NULL AND step_id IS NULL\n                    AND context_id=\'followup:\' || trigger_event_id || \':\' || target)\n                OR (kind IN (\'reply\',\'debate.turn\') AND contest_id IS NOT NULL AND step_id IS NULL\n                    AND context_id=\'contest:\' || contest_id || \':followup:\' || target)\n                OR (kind=\'reply\' AND contest_id IS NULL AND step_id IS NULL\n                    AND context_id=\'followup:\' || trigger_event_id || \':\' || target)\n                OR (kind IN (\'reply\',\'debate.turn\') AND contest_id IS NOT NULL AND step_id IS NULL\n                    AND context_id=\'contest:\' || contest_id || \':followup:\' || target)\n                OR (kind IN (\'reply\', \'probe.explain\', \'bass_ackwards_prd.done\', \'bass_ackwards_prd.tree\', \'bass_ackwards_prd.review\', \'bass_ackwards_prd.must_have\', \'tune.cases\', \'tune.execute\', \'tune.mutate\', \'forge.draft\', \'forge.rank\', \'forge.fuse\', \'forecast.estimate\', \'forecast.revise\', \'decide.options\', \'decide.criteria\', \'decide.score\', \'negotiate.map\', \'negotiate.package\', \'negotiate.move\', \'negotiate.counter\', \'blow_it_up.attack\', \'negative_nancy.attack\', \'blow_it_up.challenge\', \'negative_nancy.revision\', \'readback.interpret\', \'debug.hypothesize\', \'debug.test\', \'trace.extract\', \'trace.verify\', \'rank.compare\', \'probe.check\', \'probe.predict\', \'grill.question\', \'grill.answer\', \'grill.rebuild\', \'survey.vote\', \'survey.revote\', \'crosscheck.inventory\', \'crosscheck.cell\', \'crosscheck.audit\', \'census.hunt\', \'census.rate\') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        \'contest:\' || contest_id || \':\' || step_id || \':\' || target)\n            ))\n    ),\n    CHECK (\n        status <> \'running\'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> \'judge.round\'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT'), ('table', 'work', 'work', 'CREATE TABLE "work" (\n    work_id TEXT PRIMARY KEY,\n    kind TEXT NOT NULL CHECK (kind IN (\'reply\', \'debate.turn\', \'judge\', \'judge.round\', \'probe.explain\', \'bass_ackwards_prd.done\', \'bass_ackwards_prd.tree\', \'bass_ackwards_prd.review\', \'bass_ackwards_prd.must_have\', \'tune.cases\', \'tune.execute\', \'tune.mutate\', \'forge.draft\', \'forge.rank\', \'forge.fuse\', \'forecast.estimate\', \'forecast.revise\', \'decide.options\', \'decide.criteria\', \'decide.score\', \'negotiate.map\', \'negotiate.package\', \'negotiate.move\', \'negotiate.counter\', \'blow_it_up.attack\', \'negative_nancy.attack\', \'blow_it_up.challenge\', \'negative_nancy.revision\', \'readback.interpret\', \'debug.hypothesize\', \'debug.test\', \'trace.extract\', \'trace.verify\', \'rank.compare\', \'probe.check\', \'probe.predict\', \'probe.report\', \'bass_ackwards_prd.freeze\', \'bass_ackwards_prd.merge\', \'bass_ackwards_prd.revise\', \'bass_ackwards_prd.finalize\', \'bass_ackwards_prd.apply\', \'tune.freeze\', \'tune.execute\', \'tune.score\', \'forge.judge\', \'forecast.frame\', \'forecast.cruxes\', \'decide.shortlist\', \'decide.freeze\', \'decide.explain\', \'negotiate.brief\', \'negotiate.playbook\', \'blow_it_up.rule\', \'readback.diff\', \'readback.rewrite\', \'debug.merge\', \'debug.select\', \'debug.report\', \'trace.merge\', \'trace.assemble\', \'rank.explain\', \'grill.question\', \'grill.answer\', \'grill.rebuild\', \'survey.extract\', \'survey.vote\', \'survey.revote\', \'survey.report\', \'crosscheck.inventory\', \'crosscheck.cell\', \'crosscheck.audit\', \'crosscheck.goal\', \'crosscheck.normalize\', \'crosscheck.rule\', \'judge.tournament\', \'census.hunt\', \'census.rate\', \'census.merge\', \'census.final\')),\n    target TEXT NOT NULL,\n    context_id TEXT NOT NULL,\n    trigger_event_seq INTEGER NOT NULL REFERENCES events(seq),\n    trigger_event_id TEXT NOT NULL REFERENCES events(id),\n    message_id TEXT NOT NULL UNIQUE,\n    in_reply_to_message_id TEXT,\n    history_through INTEGER CHECK (history_through >= 1),\n    attempt INTEGER NOT NULL DEFAULT 0 CHECK (attempt >= 0),\n    status TEXT NOT NULL CHECK (status IN (\n        \'queued\', \'running\', \'completed\', \'failed\', \'cancelled\'\n    )),\n    epoch INTEGER NOT NULL CHECK (epoch >= 1),\n    lease_owner TEXT,\n    lease_fence INTEGER NOT NULL DEFAULT 0 CHECK (lease_fence >= 0),\n    lease_until TEXT,\n    execution_deadline TEXT,\n    provider_may_have_started INTEGER NOT NULL DEFAULT 0\n        CHECK (provider_may_have_started IN (0, 1)),\n    runnable INTEGER NOT NULL DEFAULT 0 CHECK (runnable IN (0, 1)),\n    held_by_contest_id TEXT REFERENCES contests(contest_id),\n    scheduling_meta TEXT NOT NULL DEFAULT \'{}\'\n        CHECK (json_valid(scheduling_meta)),\n    contest_id TEXT REFERENCES contests(contest_id),\n    debate_id TEXT REFERENCES contests(contest_id),\n    round INTEGER CHECK (round >= 0),\n    replay INTEGER CHECK (replay IN (0,1)),\n    case_id TEXT REFERENCES cases(case_id),\n    prompt_ref TEXT CHECK (\n        prompt_ref IS NULL OR json_valid(prompt_ref)\n    ),\n    max_output_tokens INTEGER CHECK (max_output_tokens >= 1),\n    error_json TEXT CHECK (\n        error_json IS NULL OR json_valid(error_json)\n    ),\n    completed_event_seq INTEGER REFERENCES events(seq),\n    step_id TEXT REFERENCES contest_steps(step_id),\n    CHECK (kind NOT IN (\'forge.draft\', \'forge.rank\', \'forge.fuse\', \'forge.judge\', \'forecast.frame\', \'forecast.estimate\', \'forecast.revise\', \'forecast.cruxes\', \'decide.options\', \'decide.shortlist\', \'decide.criteria\', \'decide.freeze\', \'decide.score\', \'decide.explain\', \'negotiate.map\', \'negotiate.brief\', \'negotiate.package\', \'negotiate.move\', \'negotiate.counter\', \'negotiate.playbook\', \'blow_it_up.attack\', \'negative_nancy.attack\', \'blow_it_up.challenge\', \'negative_nancy.revision\', \'blow_it_up.rule\', \'readback.interpret\', \'readback.diff\', \'readback.rewrite\', \'debug.hypothesize\', \'debug.merge\', \'debug.test\', \'debug.select\', \'debug.report\', \'trace.extract\', \'trace.merge\', \'trace.verify\', \'trace.assemble\', \'rank.compare\', \'rank.explain\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN (\'tune.cases\', \'tune.freeze\', \'tune.execute\', \'tune.score\', \'tune.mutate\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind<>\'tune.execute\' OR (prompt_ref IS NULL AND max_output_tokens IS NOT NULL AND max_output_tokens=1024 AND attempt<=2 AND (target=\'judge\' OR context_id=\'contest:\'||contest_id||\':\'||step_id||\':\'||target))),\n    CHECK (kind NOT IN (\'bass_ackwards_prd.done\', \'bass_ackwards_prd.freeze\', \'bass_ackwards_prd.tree\', \'bass_ackwards_prd.merge\', \'bass_ackwards_prd.review\', \'bass_ackwards_prd.revise\', \'bass_ackwards_prd.must_have\', \'bass_ackwards_prd.finalize\', \'bass_ackwards_prd.apply\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND in_reply_to_message_id IS NULL)),\n    CHECK (kind NOT IN (\'grill.question\',\'grill.answer\',\'grill.rebuild\') OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round BETWEEN 1 AND 10 AND attempt <= 2)),\n    CHECK (kind NOT IN (\'survey.vote\',\'survey.revote\') OR context_id = \'contest:\' || contest_id || \':\' || step_id || \':\' || target),\n    CHECK (kind NOT LIKE \'survey.%\' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind NOT LIKE \'probe.%\' OR (contest_id IS NOT NULL AND step_id IS NOT NULL AND debate_id IS NULL AND round IS NULL)),\n    CHECK (kind <> \'judge.tournament\' OR (replay IS NOT NULL AND round IS NOT NULL AND round >= 1 AND contest_id IS NOT NULL AND debate_id IS NULL AND attempt <= 3 AND max_output_tokens IS NOT NULL AND max_output_tokens=4096)),\n    CHECK (kind <> \'reply\' OR round IS NULL OR replay IS NOT NULL),\n    CHECK (kind <> \'reply\' OR in_reply_to_message_id IS NOT NULL),\n    CHECK (\n        kind <> \'debate.turn\'\n        OR (debate_id IS NOT NULL AND round IS NOT NULL)\n    ),\n    CHECK (\n        debate_id IS NULL\n        OR (contest_id IS NOT NULL AND contest_id = debate_id)\n    ),\n    CHECK (\n        round IS NULL OR contest_id IS NOT NULL\n    ),\n    CHECK (\n        (kind IN (\'judge\', \'judge.round\', \'probe.report\', \'bass_ackwards_prd.freeze\', \'bass_ackwards_prd.merge\', \'bass_ackwards_prd.revise\', \'bass_ackwards_prd.finalize\', \'bass_ackwards_prd.apply\', \'tune.freeze\', \'tune.execute\', \'tune.score\', \'forge.judge\', \'forecast.frame\', \'forecast.cruxes\', \'decide.shortlist\', \'decide.freeze\', \'decide.explain\', \'negotiate.brief\', \'negotiate.playbook\', \'blow_it_up.rule\', \'readback.diff\', \'readback.rewrite\', \'debug.merge\', \'debug.select\', \'debug.report\', \'trace.merge\', \'trace.assemble\', \'rank.explain\', \'survey.extract\', \'survey.report\', \'crosscheck.goal\', \'crosscheck.normalize\', \'crosscheck.rule\', \'judge.tournament\', \'census.merge\', \'census.final\') AND target = \'judge\'\n            AND case_id IS NOT NULL AND context_id = \'judge:\' || case_id)\n        OR (kind IN (\'reply\', \'debate.turn\', \'probe.explain\', \'bass_ackwards_prd.done\', \'bass_ackwards_prd.tree\', \'bass_ackwards_prd.review\', \'bass_ackwards_prd.must_have\', \'tune.cases\', \'tune.execute\', \'tune.mutate\', \'forge.draft\', \'forge.rank\', \'forge.fuse\', \'forecast.estimate\', \'forecast.revise\', \'decide.options\', \'decide.criteria\', \'decide.score\', \'negotiate.map\', \'negotiate.package\', \'negotiate.move\', \'negotiate.counter\', \'blow_it_up.attack\', \'negative_nancy.attack\', \'blow_it_up.challenge\', \'negative_nancy.revision\', \'readback.interpret\', \'debug.hypothesize\', \'debug.test\', \'trace.extract\', \'trace.verify\', \'rank.compare\', \'probe.check\', \'probe.predict\', \'grill.question\', \'grill.answer\', \'grill.rebuild\', \'survey.vote\', \'survey.revote\', \'crosscheck.inventory\', \'crosscheck.cell\', \'crosscheck.audit\', \'census.hunt\', \'census.rate\') AND target <> \'judge\'\n            AND case_id IS NULL AND (\n                context_id = target\n                OR (kind=\'reply\' AND contest_id IS NULL AND step_id IS NULL\n                    AND context_id=\'followup:\' || trigger_event_id || \':\' || target)\n                OR (kind IN (\'reply\',\'debate.turn\') AND contest_id IS NOT NULL AND step_id IS NULL\n                    AND context_id=\'contest:\' || contest_id || \':followup:\' || target)\n                OR (kind IN (\'reply\', \'probe.explain\', \'bass_ackwards_prd.done\', \'bass_ackwards_prd.tree\', \'bass_ackwards_prd.review\', \'bass_ackwards_prd.must_have\', \'tune.cases\', \'tune.execute\', \'tune.mutate\', \'forge.draft\', \'forge.rank\', \'forge.fuse\', \'forecast.estimate\', \'forecast.revise\', \'decide.options\', \'decide.criteria\', \'decide.score\', \'negotiate.map\', \'negotiate.package\', \'negotiate.move\', \'negotiate.counter\', \'blow_it_up.attack\', \'negative_nancy.attack\', \'blow_it_up.challenge\', \'negative_nancy.revision\', \'readback.interpret\', \'debug.hypothesize\', \'debug.test\', \'trace.extract\', \'trace.verify\', \'rank.compare\', \'probe.check\', \'probe.predict\', \'grill.question\', \'grill.answer\', \'grill.rebuild\', \'survey.vote\', \'survey.revote\', \'crosscheck.inventory\', \'crosscheck.cell\', \'crosscheck.audit\', \'census.hunt\', \'census.rate\') AND contest_id IS NOT NULL AND step_id IS NOT NULL\n                    AND context_id =\n                        \'contest:\' || contest_id || \':\' || step_id || \':\' || target)\n            ))\n    ),\n    CHECK (\n        status <> \'running\'\n        OR (\n            attempt >= 1\n            AND history_through IS NOT NULL\n            AND lease_owner IS NOT NULL\n            AND lease_until IS NOT NULL\n        )\n    ),\n    CHECK (\n        provider_may_have_started = 0\n        OR attempt >= 1\n    ),\n    CHECK (\n        kind <> \'judge.round\'\n        OR (\n            debate_id IS NOT NULL\n            AND round IS NOT NULL\n            AND round BETWEEN 1 AND 20\n            AND attempt <= 2\n            AND max_output_tokens IS NOT NULL\n            AND max_output_tokens = 512\n        )\n    )\n) STRICT')} (mcp_data.py:59)
+mcp-http-oauth                                                    FAIL AssertionError: HTTP server exited before binding: could not fetch MCP OAuth provider metadata
+Fix: check the issuer URL, connectivity and its discovery metadata/signing keys, then restart squad mcp.
+ (mcp_data.py:59)
+mcp-http-auth                                                     PASS 
+mcp-http-bind-policy                                              PASS 
+data-model-catalog-removed                                        PASS 
+data-model-catalog-load                                           PASS 
+data-model-proven                                                 PASS 
+data-model-failover-exhaustion                                    PASS 
+data-model-judge-fallback                                         PASS 
+mcp-stdio-path-rules                                              PASS 
+mcp-stdio-free-paid                                               PASS 
+mcp-stdio-alias-pin-refusal                                       PASS 
+mcp-stdio-startup-no-probes                                       PASS 
+mcp-stdio-redaction                                               PASS 
+mcp-stdio-reflected-credential                                    PASS 
+mcp-stdio-attack-recovery                                         PASS 
+mcp-stdio-rich-report                                             PASS 
+mcp-stdio-ceiling                                                 PASS 
+mcp-stdio-fields                                                  PASS 
+mcp-http-path-rules                                               PASS 
+mcp-http-free-paid                                                PASS 
+mcp-http-alias-pin-refusal                                        PASS 
+mcp-http-startup-no-probes                                        PASS 
+mcp-http-redaction                                                PASS 
+mcp-http-reflected-credential                                     PASS 
+mcp-http-attack-recovery                                          PASS 
+mcp-http-rich-report                                              PASS 
+mcp-http-ceiling                                                  PASS 
+mcp-http-fields                                                   PASS 
+data-logs                                                         PASS 
+data-session-list                                                 PASS 
+data-session-delete-confirmed                                     FAIL AssertionError: error: unexpected argument 'delete' found
+
+Usage: squad sessions [OPTIONS]
+
+For more information, try '--help'.
+Fix: run squad --help, or squad <command> --help for one command.
+ (mcp_data.py:59)
+data-session-rename                                               XFAIL AssertionError: E2E-DATA-003: session rename workflow is not implemented (mcp_data.py:59)
+data-session-delete                                               XFAIL AssertionError: E2E-DATA-004: session delete workflow is not implemented (mcp_data.py:59)
+data-config-storage                                               PASS 
+data-credential-storage                                           FAIL AssertionError: stored credential could not be reloaded by the real binary (mcp_data.py:59)
+data-model-roster-edit                                            FAIL AssertionError: stored credential could not be reloaded by the real binary (mcp_data.py:59)
+data-model-default-roster                                         PASS 
+data-writer-version-marker                                        FAIL FileNotFoundError: [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-sandboxes/squad-release-tybbn7ym/tmp/squad-writer-marker-8vpnkeog/room/writer-version.json' (__init__.py:970)
+data-export-debate                                                PASS 
+data-export-tournament                                            PASS 
+data-export-grill                                                 PASS 
+data-export-census                                                PASS 
+data-export-crosscheck                                            PASS 
+data-export-survey                                                PASS 
+data-export-probe                                                 PASS 
+data-export-forge                                                 PASS 
+data-export-forecast                                              PASS 
+data-export-decide                                                PASS 
+data-export-negotiate                                             PASS 
+data-export-blow-it-up                                            PASS 
+data-export-negative-nancy                                        PASS 
+data-export-readback                                              PASS 
+data-export-debug                                                 PASS 
+data-export-bass-ackwards-prd                                     PASS 
+data-export-trace                                                 PASS 
+data-export-rank                                                  PASS 
+data-export-tune                                                  PASS 
+mcp-existing-binary-suite                                         FAIL AssertionError: build companion tests: cargo test -p squad-cli --test mcp --no-run; or set SQUAD_E2E_MCP_TESTS (mcp_data.py:59)
+mcp-stdio-running-task-limit                                      PASS 
+mcp-http-running-task-limit                                       PASS 
+mcp-http-idle-session: checking actual 300-second idle eviction
+mcp-stdio-task-retention: checking actual 300-second retention
+mcp-http-task-retention: checking actual 300-second retention
+mcp-http-idle-session                                             PASS 
+mcp-stdio-retained-task-limit                                     PASS 
+mcp-http-retained-task-limit                                      PASS 
+mcp-input-startargs-entry-tokens                                  FAIL
+mcp-input-startargs-jury                                          FAIL
+mcp-input-startargs-prompt                                        FAIL
+mcp-input-startargs-participants                                  FAIL
+mcp-input-startargs-request-id                                    FAIL
+mcp-input-startargs-confirm                                       FAIL
+mcp-input-askargs-prompt                                          FAIL
+mcp-input-askargs-participants                                    FAIL
+mcp-input-askargs-request-id                                      FAIL
+mcp-input-askargs-confirm                                         FAIL
+mcp-input-confirmargs-run-id                                      FAIL
+mcp-input-confirmargs-confirm                                     FAIL
+mcp-input-runargs-run-id                                          FAIL
+mcp-input-modeargs-subject                                        FAIL
+mcp-input-modeargs-path                                           FAIL
+mcp-input-modeargs-focus                                          FAIL
+mcp-input-modeargs-members                                        FAIL
+mcp-input-modeargs-max-usd                                        FAIL
+mcp-input-modeargs-rounds                                         FAIL
+mcp-output-room                                                   PASS
+mcp-output-participants                                           PASS
+mcp-output-freemodelsnotice                                       PASS
+mcp-output-models                                                 PASS
+mcp-output-dailyspend                                             PASS
+mcp-output-trophies                                               PASS
+mcp-output-runs                                                   PASS
+mcp-output-status                                                 PASS
+mcp-output-champion                                               PASS
+mcp-output-juryrule                                               PASS
+mcp-output-winnerplan                                             PASS
+mcp-output-rankings                                               PASS
+mcp-output-placements                                             PASS
+mcp-output-markdown                                               PASS
+mcp-output-runid                                                  PASS
+mcp-output-contestid                                              PASS
+mcp-output-phase                                                  PASS
+mcp-output-round                                                  PASS
+mcp-output-replay                                                 PASS
+mcp-output-estimatedusd                                           PASS
+mcp-output-reservedusd                                            PASS
+mcp-output-worstcaseusd                                           PASS
+mcp-output-reservationpolicy                                      PASS
+mcp-output-expiresat                                              PASS
+mcp-output-work                                                   PASS
+mcp-output-usage                                                  PASS
+mcp-output-errors                                                 PASS
+mcp-output-jury                                                   PASS
+mcp-output-votingcalls                                            PASS
+mcp-output-modelcalls                                             PASS
+mcp-output-summary                                                PASS
+mcp-output-report-path                                            PASS
+mcp-output-findings                                               PASS
+mcp-output-cost                                                   PASS
+mcp-output-calls                                                  PASS
+mcp-output-costusd                                                PASS
+mcp-output-unknowncalls                                           PASS
+mcp-output-code                                                   PASS
+mcp-output-message                                                PASS
+mcp-output-fix                                                    PASS
+mcp-output-options                                                PASS
+mcp-output-key                                                    PASS
+mcp-output-selected                                               PASS
+mcp-output-action                                                 PASS
+mcp-output-label                                                  PASS
+mcp-output-dailyspend-day                                         PASS
+mcp-output-dailyspend-spent-usd                                   PASS
+mcp-output-dailyspend-reserved-usd                                PASS
+mcp-output-dailyspend-limit-usd                                   PASS
+mcp-output-dailyspend-unknown-calls                               PASS
+mcp-output-dailyspend-has-unreconciled-charges                    PASS
+mcp-output-model-nick                                             PASS
+mcp-output-model-requested-slug                                   PASS
+mcp-output-model-resolved-slug                                    PASS
+mcp-output-model-roster-order                                     PASS
+mcp-output-model-context-length                                   PASS
+mcp-output-model-pricing                                          PASS
+mcp-output-model-resolved-at                                      PASS
+data-export-room                                                  PASS
+data-budget-daily-max-usd                                         PASS
+data-budget-debate-confirm-usd                                    FAIL
+data-session-create                                               PASS
+data-session-resume                                               PASS
+data-event-replay                                                 PASS
+data-money-admission                                              PASS
+data-money-reconcile                                              PASS
+data-money-failure-refund                                         PASS
+data-money-cancel-refund                                          PASS
+data-money-per-run-ceiling                                        FAIL
+data-money-price-display                                          PASS
+data-money-free-paid                                              PASS
+data-money-failover-property                                      PASS
+data-model-deprecated                                             PASS
+mcp-http-bind-defaults                                            FAIL
+mcp-path-rules                                                    PASS
+mcp-progress                                                      FAIL
+mcp-tasks                                                         FAIL
+mcp-limits                                                        FAIL
+mcp-option-mcp-allow-self-confirm                                 FAIL
+mcp-option-mcp-http                                               PASS
+mcp-option-mcp-allow-remote                                       PASS
+mcp-option-mcp-allow-path                                         PASS
+mcp-option-mcp-token-file                                         PASS
+mcp-option-mcp-public-url                                         PASS
+mcp-option-mcp-oauth-issuer                                       FAIL
+mcp-option-mcp-oauth-audience                                     FAIL
+mcp-option-mcp-oauth-subject                                      FAIL
+data-option-export-scope                                          PASS
+data-option-export-id                                             PASS
+data-option-export-output                                         PASS
+mcp-input-alias-entrants                                          FAIL
+mcp-output-steps                                                  PASS
+mcp-output-command                                                PASS
+mcp-output-call                                                   PASS
+mcp-output-name                                                   PASS
+mcp-output-arguments                                              PASS
+mcp-output-rounds                                                 PASS
+mcp-output-max-usd                                                PASS
+mcp-output-worst-case-usd                                         PASS
+mcp-output-path                                                   PASS
+mcp-output-members                                                PASS
+mcp-output-focus                                                  PASS
+mcp-output-revised-plan                                           PASS
+mcp-output-champion-answer                                        PASS
+mcp-output-warnings                                               PASS
+mcp-output-report                                                 PASS
+mcp-output-rank                                                   PASS
+mcp-output-raised-by                                              PASS
+mcp-output-reason                                                 PASS
+mcp-output-finding                                                PASS
+mcp-output-member                                                 PASS
+mcp-output-answer                                                 PASS
+mcp-output-entries                                                PASS
+mcp-output-cross-examination                                      PASS
+mcp-output-terminal-reason                                        PASS
+mcp-output-unruled                                                PASS
+mcp-output-recovery                                               PASS
+mcp-output-subject                                                PASS
+mcp-output-droppedmembers                                         PASS
+mcp-output-modelchecks                                            PASS
+mcp-output-reply                                                  PASS
+mcp-output-error                                                  PASS
+mcp-output-kind                                                   PASS
+mcp-output-queued                                                 PASS
+mcp-output-running                                                PASS
+mcp-output-completed                                              PASS
+mcp-output-failed                                                 PASS
+mcp-output-cancelled                                              PASS
+mcp-output-replies                                                PASS
+mcp-output-contestactivity-work                                   PASS
+mcp-output-contestactivity-usage                                  PASS
+mcp-output-contestworkcounts-queued                               PASS
+mcp-output-contestworkcounts-running                              PASS
+mcp-output-contestworkcounts-completed                            PASS
+mcp-output-contestworkcounts-failed                               PASS
+mcp-output-contestworkcounts-cancelled                            PASS
+mcp-output-contestusage-calls                                     PASS
+mcp-output-contestusage-input-tokens                              PASS
+mcp-output-contestusage-output-tokens                             PASS
+mcp-output-contestusage-cost-usd                                  PASS
+mcp-output-contestusage-unknown-calls                             PASS
+mcp-output-presence-nick                                          PASS
+mcp-output-presence-status                                        PASS
+mcp-output-presence-work-id                                       GAP
+mcp-output-presence-queue-depth                                   PASS
+mcp-output-presence-error-code                                    GAP
+mcp-output-presence-observed-at                                   PASS
+mcp-output-recoverydecision-options                               PASS
+mcp-output-recoverydecision-details                               PASS
+mcp-output-recoveryoption-entry-tokens                            PASS
+mcp-output-recoveryoption-key                                     PASS
+mcp-output-recoveryoption-label                                   PASS
+mcp-output-recoveryoption-selected                                PASS
+mcp-output-recoveryoption-action                                  PASS
+mcp-output-recoveryoption-draft                                   PASS
+mcp-output-pingresult-readiness                                   PASS
+mcp-output-pingresult-nick                                        PASS
+mcp-output-pingresult-model                                       PASS
+mcp-output-pingresult-free                                        PASS
+mcp-output-pingresult-price-known                                 PASS
+mcp-output-pingresult-ok                                          PASS
+mcp-output-pingresult-detail                                      PASS
+mcp-output-pingresult-response                                    PASS
+mcp-output-pingresult-latency-ms                                  PASS
+mcp-output-pingresult-cached-age-seconds                          PASS
+mcp-output-pingreport-models                                      PASS
+mcp-output-pingreport-notice                                      PASS
+data-save-tune                                                    PASS
+data-save-bass-ackwards-prd                                       PASS
+data-save-forge                                                   PASS
+data-save-forecast                                                PASS
+data-save-decide                                                  PASS
+data-save-negotiate                                               PASS
+data-save-blow-it-up                                              PASS
+data-save-negative-nancy                                          PASS
+data-save-readback                                                PASS
+data-save-debug                                                   PASS
+data-save-trace                                                   PASS
+data-save-rank                                                    PASS
+data-save-room                                                    PASS
+data-save-debate                                                  PASS
+data-save-grill                                                   PASS
+data-save-tournament                                              PASS
+data-save-census                                                  PASS
+data-save-crosscheck                                              PASS
+data-save-survey                                                  PASS
+data-save-probe                                                   PASS
+mcp-output-task-taskid                                            PASS
+mcp-output-task-status                                            PASS
+mcp-output-task-createdat                                         PASS
+mcp-output-task-lastupdatedat                                     PASS
+mcp-output-task-ttlms                                             PASS
+mcp-output-task-pollintervalms                                    PASS
+mcp-output-task-resulttype                                        PASS
+mcp-output-task-result                                            PASS
+mcp-output-task-error                                             GAP
+mcp-output-description                                            PASS
+mcp-output-model-free                                             PASS
+mcp-output-grillappendixentry-question-index                      PASS
+mcp-output-grillappendixentry-griller                             PASS
+mcp-output-grillappendixentry-question                            PASS
+mcp-output-grillappendixentry-answer                              PASS
+mcp-output-grillappendixentry-plan-changes                        PASS
+mcp-output-tournamentplacement-nick                               PASS
+mcp-output-tournamentplacement-placement                          PASS
+mcp-output-forgereport-winner                                     PASS
+mcp-output-forgereport-reason                                     PASS
+mcp-output-forgereport-body                                       PASS
+mcp-output-forgereport-tally                                      PASS
+mcp-output-forgereport-provenance                                 PASS
+mcp-output-forgereport-sources                                    PASS
+mcp-output-forgereport-handled-flaws                              PASS
+mcp-output-forgereport-notes                                      PASS
+mcp-output-forgereport-verdict                                    PASS
+mcp-output-forgereport-skipped                                    PASS
+mcp-output-forgereport-ballot-maps                                PASS
+mcp-output-forgeverdict-ranking                                   PASS
+mcp-output-forgeverdict-reasons                                   PASS
+mcp-output-forgeverdict-seam-issues                               PASS
+mcp-output-forgeseam-label                                        PASS
+mcp-output-forgeseam-issue                                        PASS
+mcp-output-forgereason-label                                      PASS
+mcp-output-forgereason-reason                                     PASS
+mcp-output-forgenote-label                                        PASS
+mcp-output-forgenote-steal                                        PASS
+mcp-output-forgenote-fatal-flaw                                   PASS
+mcp-output-forgehandledflaw-label                                 PASS
+mcp-output-forgehandledflaw-flaw                                  PASS
+mcp-output-forgehandledflaw-handling                              PASS
+mcp-output-forgeprovenance-element                                PASS
+mcp-output-forgeprovenance-source-labels                          PASS
+mcp-output-forgetally-scores                                      PASS
+mcp-output-forgetally-best-original                               PASS
+mcp-output-forgetally-fusers                                      PASS
+mcp-output-forgetally-max-words                                   PASS
+mcp-output-forgescore-author                                      PASS
+mcp-output-forgescore-score                                       PASS
+mcp-output-forgescore-first-places                                PASS
+mcp-output-forgescore-flaw-voters                                 PASS
+mcp-output-blowitupreport-provenance                              PASS
+mcp-output-blowitupreport-participant-judge                       PASS
+mcp-output-blowitupreport-unruled                                 PASS
+mcp-output-blowitupreport-attack-answers                          PASS
+mcp-output-blowitupreport-challenge-answers                       PASS
+mcp-output-blowitupreport-participants                            PASS
+mcp-output-blowitupreport-findings                                PASS
+mcp-output-blowitupreport-killed                                  PASS
+mcp-output-blowitupreport-additions                               PASS
+mcp-output-blowitupreport-unchallenged                            PASS
+mcp-output-blowitupreport-skipped                                 PASS
+mcp-output-skippedmember-member                                   PASS
+mcp-output-skippedmember-step                                     PASS
+mcp-output-pooledvector-vector-id                                 PASS
+mcp-output-pooledvector-title                                     PASS
+mcp-output-pooledvector-target-quote                              PASS
+mcp-output-pooledvector-exploit                                   PASS
+mcp-output-pooledvector-severity                                  PASS
+mcp-output-pooledvector-likelihood                                PASS
+mcp-output-pooledvector-blast-radius                              PASS
+mcp-output-pooledvector-addition                                  PASS
+mcp-output-killedvector-vector                                    PASS
+mcp-output-killedvector-tally                                     PASS
+mcp-output-killedvector-defeating-quotes                          PASS
+mcp-output-killedvector-judge-note                                PASS
+mcp-output-vectortally-vector-id                                  PASS
+mcp-output-vectortally-accepted                                   PASS
+mcp-output-vectortally-false-positive                             PASS
+mcp-output-vectortally-weak                                       PASS
+mcp-output-vectortally-status                                     PASS
+mcp-output-rankedfinding-finding                                  PASS
+mcp-output-rankedfinding-score                                    PASS
+mcp-output-rankedfinding-finder-count                             PASS
+mcp-output-rankedfinding-lone                                     PASS
+mcp-output-rankedfinding-addition                                 PASS
+mcp-output-finding-finding-id                                     PASS
+mcp-output-finding-title                                          PASS
+mcp-output-finding-source-vector-ids                              PASS
+mcp-output-finding-severity                                       PASS
+mcp-output-finding-likelihood                                     PASS
+mcp-output-finding-exploit                                        PASS
+mcp-output-finding-blast-radius                                   PASS
+mcp-output-finding-mitigation                                     PASS
+mcp-output-finding-rebuttal-status                                PASS
+mcp-output-finding-residual                                       PASS
+mcp-output-finding-challenge-rejection                            PASS
+mcp-output-vectorprovenance-vector-id                             PASS
+mcp-output-vectorprovenance-attacker                              PASS
+mcp-output-vectorprovenance-local-id                              PASS
+mcp-output-vectorprovenance-addition                              PASS
+mcp-output-negativenancyreport-reasons                            PASS
+mcp-output-negativenancyreport-revision                           PASS
+mcp-output-negativenancyreport-labelled-replies                   PASS
+mcp-output-negativenancyreport-forfeits                           PASS
+mcp-output-negativenancyreport-summary                            PASS
+mcp-output-negativenancyreport-finished                           PASS
+mcp-output-nancyfinished-revised-plan                             PASS
+mcp-output-nancyfinished-surviving-reasons                        PASS
+mcp-output-rankedreason-reason-id                                 PASS
+mcp-output-rankedreason-title                                     PASS
+mcp-output-rankedreason-severity                                  PASS
+mcp-output-rankedreason-occurrences                               PASS
+mcp-output-rankedreason-member-count                              PASS
+mcp-output-rankedreason-already-raised                            PASS
+mcp-output-rankedreason-status                                    PASS
+mcp-output-reasonoccurrence-member                                PASS
+mcp-output-reasonoccurrence-after-revision                        PASS
+mcp-output-reasonoccurrence-round                                 PASS
+mcp-output-reasonoccurrence-evidence                              PASS
+mcp-output-negativenancyrevision-plan                             PASS
+mcp-output-negativenancyrevision-dispositions                     PASS
+mcp-output-nancydisposition-reason-id                             PASS
+mcp-output-nancydisposition-addressed                             PASS
+mcp-output-nancydisposition-why                                   PASS
+data-export-existing-permissions                                  PASS
+data-logs-existing-permissions                                    PASS
+mcp-material-directory-swap                                       GAP
+data-credential-reflection-storage                                PASS
+data-credential-reflection-error                                  PASS
+JSON: /Users/shoemoney/.t3/worktrees/Squad/test-v1.0.0-post-releas-97360441575ae083/.release-evidence/installer-rehearsed/mcp-data-raw.json
+Feature counts: {"FAIL": 67, "GAP": 4, "NOT_APPLICABLE": 1, "PASS": 397, "XFAIL": 2}
