@@ -20,13 +20,18 @@ fn app() -> App {
     ];
     app
 }
-fn resolve_cost_quote(a: &mut App) {
+fn resolve_cost_quote(a: &mut App) -> FollowupQuoteAuthority {
     assert!(a.now_what.quote_pending);
-    assert!(matches!(
-        a.pending.take(),
-        Some(Request::FollowupQuote { .. })
-    ));
+    let Some(Request::FollowupQuote { request_id, .. }) = a.pending.take() else {
+        panic!("expected authoritative quote")
+    };
+    let authority = FollowupQuoteAuthority {
+        quote_request_id: request_id,
+        fingerprint: "ab".repeat(32),
+        disclosure: None,
+    };
     a.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        approval: Some(authority.clone()),
         estimate: DebateEstimate {
             estimated_usd: 0.,
             reserved_usd: 0.,
@@ -35,6 +40,7 @@ fn resolve_cost_quote(a: &mut App) {
         },
     }));
     assert!(a.pending.is_none(), "pricing must never admit a follow-up");
+    authority
 }
 
 fn result(path: &std::path::Path) -> ResultPlan {
@@ -747,12 +753,18 @@ fn corrupt_chain_menu_preserves_file_and_restores_followups() {
         assert!(a.persist_plan_chains().is_ok());
         key(&mut a, 'n');
         assert_eq!(a.now_what.confirmation, Some(Action::Nancy));
-        resolve_cost_quote(&mut a);
+        let quote = resolve_cost_quote(&mut a);
         key(&mut a, 'y');
-        assert!(
-            matches!(a.pending, Some(Request::FollowupStart { .. })),
-            "fresh chain must admit a follow-up"
-        );
+        let Some(Request::FollowupApprove {
+            quote_request_id,
+            fingerprint,
+            ..
+        }) = &a.pending
+        else {
+            panic!("fresh chain must explicitly approve the quoted follow-up")
+        };
+        assert_eq!(*quote_request_id, quote.quote_request_id);
+        assert_eq!(*fingerprint, quote.fingerprint);
     }
 }
 
@@ -958,4 +970,78 @@ async fn resume_settled_patch_reopens_same_menu_default_and_reminds_user() {
             }
         }
     }
+}
+
+#[tokio::test]
+async fn patch_result_waits_for_complete_failover_commit() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = app();
+    let prior = result(&dir.path().join("plan.md"));
+    let message = MessageId::new();
+    let trigger = EventId::new();
+    let failed = WorkId::new();
+    let replacement = WorkId::new();
+    let room = FakeRoom::default();
+    let state = |work_id, status| {
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id,
+            trigger_event_id: trigger,
+            target: Target::Member("member0".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        })
+    };
+    room.commit(Actor::System, state(failed, WorkStatus::Failed));
+    room.commit(Actor::System, state(replacement, WorkStatus::Queued));
+    room.commit(
+        Actor::System,
+        EnvelopePayload::SystemNotice(SystemNotice {
+            code: Text::new("MODEL_FAILOVER").unwrap(),
+            text: Text::new("Member0 is patching instead.").unwrap(),
+            work_id: Some(failed),
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    );
+    let mut snapshot = room.state().await;
+    for (index, event) in snapshot.events.iter_mut().enumerate() {
+        event.commit.commit_index = index as u32;
+        event.commit.commit_size = 3;
+    }
+    live.now_what.result = Some(prior.clone());
+    live.now_what.lineage = Some((prior, Action::Patch));
+    live.now_what.pending_reply = Some((message, trigger));
+    // The broadcaster may yield after any envelope, including the terminal
+    // failure that precedes its replacement in this single durable transaction.
+    let remainder = snapshot.events.split_off(1);
+    live.session.restore(snapshot);
+    assert!(live.prepare_now_what().is_none());
+    assert_eq!(
+        live.now_what.pending_reply,
+        Some((message, trigger)),
+        "partial commit must not consume the pending Patch"
+    );
+    live.session.snapshot.events.extend(remainder);
+    assert!(live.prepare_now_what().is_none());
+    assert_eq!(
+        live.now_what.pending_reply,
+        Some((message, trigger)),
+        "queued replacement still owns the Patch"
+    );
+    room.commit(Actor::System, state(replacement, WorkStatus::Completed));
+    let completed = room.state().await.events.pop().unwrap();
+    live.session.snapshot.events.push(completed);
+    assert!(live.prepare_now_what().is_none());
+    assert!(live.now_what.pending_reply.is_none());
+    assert_eq!(
+        live.now_what.result.as_ref().unwrap().status,
+        LifecycleStatus::Complete
+    );
 }

@@ -1,0 +1,36 @@
+survey · Complete
+4 members on the survey roster. Complete: all required survey participation accepted. 1 unique claims: 1 classified, 0
+unresolved; 1 repeated band memberships. Strongest consensus: “Testing catches regressions.”
+Saved to why-test-software-1.md
+Now what?
+[survey] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

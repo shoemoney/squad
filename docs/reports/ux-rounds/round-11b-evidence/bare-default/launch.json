@@ -1,0 +1,14 @@
+{
+  "env": {
+    "HOME": "/Users/shoemoney/squad-review-round-11b/bare-default/home",
+    "PATH": "/opt/homebrew/bin:/usr/bin:/bin",
+    "TERM": "xterm-256color",
+    "LANG": "en_US.UTF-8",
+    "SQUAD_FX": "off",
+    "OPENROUTER_BASE_URL": "http://127.0.0.1:9/api/v1/"
+  },
+  "args": [
+    "/Users/shoemoney/squad-review-round-11b/squad"
+  ],
+  "cwd": "/Users/shoemoney/squad-review-round-11b/bare-default/cwd"
+}

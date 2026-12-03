@@ -12,7 +12,7 @@
 # shellcheck disable=SC2034  # read by fixture-shell.sh
 SQUAD_FIXTURE_ARGS="--members 5 --delay-ms ${PEER_DELAY_MS:-450}"
 # shellcheck disable=SC1091
-. "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/fixture-shell.sh" peer-showcase
+. "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/fixture-shell.sh" peer-showcase || return $?
 unset SQUAD_FIXTURE_ARGS
 while read -r name; do unset "$name"; done < <(compgen -e | grep '^SQUAD_MODEL_')
 export SQUAD_MODEL_CLAUDE=fixture/member0 SQUAD_MODEL_FABLE=fixture/member1 \

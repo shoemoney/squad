@@ -17,7 +17,7 @@ Homebrew has no beta formula. A branch version is not evidence that a release ex
 
 | Platform | Release support | Required tools |
 |:--|:--|:--|
-| macOS Apple silicon | Native arm64 archive | Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route |
+| macOS Apple silicon | Native arm64 archive | Bash, curl, CA certificates and system tar (built-in xz support); install Homebrew separately for the brew route |
 | Linux x64 | GNU archive, glibc **2.35+** | Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route |
 | Intel Mac, Windows, Linux arm64, Alpine/musl | No prebuilt release | No verified install route in this guide |
 
@@ -33,6 +33,8 @@ sudo apt-get install -y ca-certificates curl tar xz-utils
 # Fedora
 sudo dnf install -y ca-certificates curl tar xz
 ```
+
+The installer also checks standard utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux: `coreutils`), plus `sha256sum` or macOS `shasum`. Linux requires `ldd` from glibc; macOS uses system `sysctl` for Rosetta detection. Optional `xattr` removes quarantine. No awk or external text parser is needed. Missing commands are diagnosed before downloads with package-manager instructions.
 
 ## 🚀 Installer — macOS arm64 and Linux x64
 
@@ -70,6 +72,8 @@ bash install.sh --version "$SQUAD_VERSION"
 
 ```bash
 bash install.sh --uninstall
+# For the separate beta location, retain its directory:
+bash install.sh --uninstall --dir "$HOME/.local/bin/squad-beta"
 ```
 
 Uninstall removes the binary and retains configuration and sessions.
@@ -97,7 +101,7 @@ brew upgrade squad
 
 ## 📥 Manual archive
 
-Requires curl, tar, xz and a checksum utility. Run in an empty download directory.
+Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory.
 
 **macOS arm64:**
 
@@ -147,3 +151,16 @@ This builds the published beta tag. To build the latest stable documented here i
 Run `squad --version`, then `squad setup` to complete key/roster setup, then `squad`. The stable install does not automatically open setup from bare `squad` with a missing key; the beta can. An OpenRouter key is required even for free models. [You should see these steps](getting-started.md).
 
 Before upgrading, close Squad and copy its data directory. Databases migrate forward; an older version cannot open a newer schema. Keep the backup if you might roll back. [Data paths](getting-started.md#-sessions-and-saved-files).
+
+### Stock-machine recovery and checks
+
+| Symptom | Next step |
+|:--|:--|
+| Download fails or returns HTTP404 | Check the selected tag in Releases, then connectivity/proxy settings. The existing binary is retained. |
+| Destination is unwritable or `squad` is a directory | Choose `--dir "$HOME/bin"`, or move the obstructing directory aside; add the printed PATH line. No sudo is needed. |
+| Shell profile cannot be updated | The binary remains installed. Apply the printed PATH line manually. |
+| A demo tool reports missing Cargo, tmux or Python | These are demo/source prerequisites, separate from binary installation. Follow the offline-fixture or walkthrough guide; omit `--tmux` for an ordinary terminal. |
+
+`python3 scripts/test-stock-machine.py` tests native user-entry paths with a fresh
+HOME and stock system PATH. `--seed-missing-tool` must fail. The closed-PATH
+installer contracts run through `scripts/test-setup.sh` without modifying the host.

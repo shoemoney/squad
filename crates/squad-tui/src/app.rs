@@ -66,6 +66,10 @@ pub struct App {
     retired_prd_requests: std::collections::BTreeSet<EventId>,
     pub picker_requested: bool,
     pub prd_free_scan_requested: bool,
+    pub prd_judge_repair: Option<Vec<String>>,
+    pub guided_chain_review: Option<crate::guided_chain_review::Review>,
+    pub guided_chain_price_class: Option<crate::wizard::PaidPriceClass>,
+    pub(crate) guided_chain_reviewed: std::collections::BTreeSet<PlanId>,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
@@ -146,7 +150,7 @@ pub struct App {
     pub(crate) submitted_draft: Option<String>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
-    preflight_restore_pending: bool,
+    pub(crate) preflight_restore_pending: bool,
     /// Status-line label shown from submit until the first visible response.
     pub working: Option<String>,
 }
@@ -249,6 +253,9 @@ impl App {
         })
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if self.guided_chain_review.is_some() {
+            return crate::help::HelpContext::GuidedMenus;
+        }
         if self.viewport_size.width < crate::layout::MIN_WIDTH
             || self.viewport_size.height < crate::layout::MIN_HEIGHT
         {
@@ -476,6 +483,10 @@ impl App {
             readiness_admission: Default::default(),
             picker_requested: false,
             prd_free_scan_requested: false,
+            prd_judge_repair: None,
+            guided_chain_review: None,
+            guided_chain_price_class: None,
+            guided_chain_reviewed: Default::default(),
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
             theme,
@@ -507,6 +518,7 @@ impl App {
         self.clock.now()
     }
     pub fn queue(&mut self, mut request: Request) {
+        self.prepare_guided_chain_request(&mut request);
         if !self.awaiting_ack && !self.palette_replay && self.readiness_intercept(&request) {
             return;
         }
@@ -540,6 +552,7 @@ impl App {
                     &self.session,
                 ));
             self.track_prd_admission(&request);
+            self.track_guided_initial_admission(&request);
             self.session.begin_request(&request);
             self.pending = Some(request);
             self.awaiting_ack = true;
@@ -701,6 +714,20 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        if let RequestResult::Internal(InternalResult::FollowupQuote {
+            approval: Some(authority),
+            ..
+        }) = &result
+            && !self.now_what.quoted_stage.as_ref().is_some_and(|quoted| {
+                self.now_what.quote_pending && quoted.request_id == authority.quote_request_id
+            })
+        {
+            // A late/cancelled quote cannot acknowledge a newer request or
+            // resurrect its old price panel, even after PRD completion.
+            return;
+        }
+
+        self.finish_guided_chain_change(&result);
         if self.retired_prd_result(&result) {
             return;
         }
@@ -710,6 +737,7 @@ impl App {
         } else {
             None
         };
+        let guided_initial_review = self.acknowledge_guided_initial_admission(&result);
         self.session.note_result(&result);
         if matches!(&result, RequestResult::Rejected { .. }) {
             self.observe_prd_refusal();
@@ -729,7 +757,7 @@ impl App {
                 self.now_what.confirming_plan = None;
                 self.now_what.authorized_cost = None;
                 if matches!(&self.now_what.pending_request,
-                    Some(Request::FollowupStart { source, .. }) if source.mode == FollowupMode::Prd)
+                    Some(Request::FollowupStart { source, .. } | Request::FollowupApprove {source,..}) if source.mode == FollowupMode::Prd)
                 {
                     self.recovery_review = false;
                 }
@@ -831,8 +859,15 @@ impl App {
                         && matches!(&preflight, PendingPreflight::Contest(plan)
                             if plan.kind == ContestKind::BassAckwardsPrd);
                 }
+                self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
-                self.notice = Some(bindings::admission_hint());
+                self.notice = Some(if guided_initial_review {
+                    "Review this guided request and its frozen limits · Enter/y confirms (selected) · Esc/n cancels".into()
+                } else if self.recovery_review {
+                    "Review the changed frozen stage plan · Enter/y confirms (selected) · Esc/n cancels".into()
+                } else {
+                    bindings::admission_hint()
+                });
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
                 if std::mem::take(&mut self.interrupt_pending) {
@@ -845,7 +880,27 @@ impl App {
                 }
                 return;
             }
-            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => {
+            RequestResult::Internal(InternalResult::FollowupQuote { estimate, approval }) => {
+                let disclosure = approval
+                    .as_ref()
+                    .and_then(|authority| authority.disclosure.clone());
+                if self.now_what.quote_pending
+                    && let Some(quoted) = &mut self.now_what.quoted_stage
+                    && let Some(authority) = approval
+                    && authority.quote_request_id == quoted.request_id
+                {
+                    quoted.authority = Some(authority);
+                }
+                let patch_alternates = self
+                    .now_what
+                    .quoted_stage
+                    .as_ref()
+                    .filter(|quote| quote.source.mode == FollowupMode::Patch)
+                    .map(|_| {
+                        estimate.model_calls
+                            / u32::from(constants::attempt_limit(&WorkKind::Reply)).max(1)
+                    })
+                    .map(|authors| authors.saturating_sub(1));
                 let quote_expected = std::mem::take(&mut self.now_what.quote_pending)
                     && self.now_what.confirmation.is_some();
                 self.now_what.quoted_cost = quote_expected.then(|| estimate.clone());
@@ -875,6 +930,14 @@ impl App {
                             }
                         )
                     };
+                    if let Some(alternates) = patch_alternates {
+                        menu.title.push(format!("Maximum covers {alternates} alternate author{} with the existing bounded repair allowance.",if alternates==1 {""} else {"s"}));
+                    }
+                    if let Some(disclosure) = disclosure
+                        && !menu.title.contains(&disclosure)
+                    {
+                        menu.title.push(disclosure);
+                    }
                     menu.options[0].label = if estimate.reserved_usd == 0.0 {
                         "Run this step".into()
                     } else {
@@ -890,6 +953,7 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
+                    menu.selected = 0;
                     if over_limit {
                         menu.title.push(format!(
                             "Approval needs Y: above your ${} limit.",
@@ -1632,6 +1696,7 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        self.ensure_guided_chain_review();
         self.retire_prd_stage_admissions();
         crate::recovery::ensure_decision(self);
         let storage_error = self
@@ -1874,6 +1939,10 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        self.ensure_guided_chain_review();
+        if self.guided_chain_event(&event) {
+            return;
+        }
         self.retire_prd_stage_admissions();
         #[cfg(feature = "review-state")]
         let origin = crate::review_state::surface(self);
@@ -1898,6 +1967,7 @@ impl App {
     /// Interrupt work before considering application exit. Stored results are durable;
     /// only a local draft or an unfinished export needs discard confirmation.
     pub fn interrupt(&mut self) {
+        self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
         if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
             // A read-only price request is not provider work to stop.

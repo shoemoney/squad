@@ -2390,8 +2390,8 @@
     "row": 148,
     "input": "@grok @grok @gemini @claude $probe Requests stall.",
     "condition": "None",
-    "description": "`$probe needs at least four members; an odd selection leaves the last member out.`",
-    "error": "$probe needs at least four members; an odd selection leaves the last member out.",
+    "description": "`$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.`",
+    "error": "$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out.",
     "code": "PROBE_PARTICIPANTS_REQUIRED",
     "span": {
       "end": 50,
@@ -2812,7 +2812,7 @@
     "row": 191,
     "input": "@a $negotiate our terms",
     "m8": true,
-    "error": "$negotiate needs at least four members.",
+    "error": "$negotiate needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief.",
     "condition": "small"
   },
   {

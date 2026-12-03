@@ -1,0 +1,7 @@
+info: using target runner `/usr/bin/python3 /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/scripts/flake-hunt/clock-runner.py` defined by environment variable `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER`
+────────────
+ Nextest run ID 74834c03-826b-4d2a-9855-d509ed2c7518 with nextest profile: ci
+    Starting 1 test across 1 binary (1 test and 406 binaries skipped)
+        PASS [   0.040s] (1/1) squad-core::lease_renewal renewal_is_a_third_of_the_lease_contract
+────────────
+     Summary [   0.043s] 1 test run: 1 passed, 1 skipped

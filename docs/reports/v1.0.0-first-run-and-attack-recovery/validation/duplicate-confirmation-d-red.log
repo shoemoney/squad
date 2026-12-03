@@ -1,0 +1,22 @@
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.41s
+     Running tests/stage_admission.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/stage_admission-65d284f605b46244)
+
+running 1 test
+test d_shaped_nancy_quote_continue_is_the_only_stage_approval ... FAILED
+
+failures:
+
+---- d_shaped_nancy_quote_continue_is_the_only_stage_approval stdout ----
+
+thread 'd_shaped_nancy_quote_continue_is_the_only_stage_approval' (3813938) panicked at crates/squad-cli/tests/stage_admission.rs:204:5:
+the same frozen, affordable Nancy plan must consume its first explicit quote approval instead of opening a second cancel-default panel: PendingConfirmation { request_id: EventId(01a23d28-8b6e-72c5-abb4-6364bc355d9c), preflight: Contest(ContestPreflight { contest_id: ContestId(01a23d28-8b6f-771b-8dc7-c8fa47911af9), kind: NegativeNancy, plan_id: PlanId(01a23d28-8b74-7191-96f8-9a9244258713), expires_at: 2026-12-03T18:36:37.038887810Z, estimate: DebateEstimate { estimated_usd: 0.686159, reserved_usd: 6.18911, remaining_usd: 18.84, model_calls: 31 }, participants: [Nick("member0"), Nick("member1"), Nick("member2"), Nick("member3"), Nick("member4")], confirmation_required: true, warning: None, settings: Object {"admissionMaxMicros": Number(20000000), "attemptShares": Object {"negative_nancy.attack:member0": Number(99359), "negative_nancy.attack:member1": Number(99359), "negative_nancy.attack:member2": Number(99359), "negative_nancy.attack:member3": Number(99359), "negative_nancy.attack:member4": Number(99359), "negative_nancy.revision": Number(113785)}, "bindings": Object {"judge": Object {"effort": String("low"), "model": String("openai/gpt-6.1-sol")}, "member0": Object {"effort": String("low"), "model": String("anthropic/claude-haiku-5.5")}, "member1": Object {"effort": String("low"), "model": String("openai/gpt-6.1-sol")}, "member2": Object {"effort": String("low"), "model": String("google/gemini-4-neon")}, "member3": Object {"effort": String("low"), "model": String("x-ai/grok-4.3")}, "member4": Object {"effort": String("low"), "model": String("deepseek/deepseek-v4.1-flash")}}, "estimateMethod": String("Likely forecast: UTF-8 bytes/4 input and one-quarter output/reasoning allowance, blended with up to 32 same-model/kind completed first attempts using three cold priors; har [long diagnostic truncated; full local receipt: /tmp/first-run-d-confirmation-red-corrected.log]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    d_shaped_nancy_quote_continue_is_the_only_stage_approval
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p squad-cli --test stage_admission`

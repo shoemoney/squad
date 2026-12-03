@@ -48,7 +48,7 @@ fn registered_result_wraps_every_row_at_80_columns() {
             "round 2",
             "REVISED PLAN",
             "Reasons this will fail",
-            "What the revision fixed",
+            "What the author proposes to address",
             "Authenticate requests",
             "/save",
             "Ctrl+C when idle: leave",

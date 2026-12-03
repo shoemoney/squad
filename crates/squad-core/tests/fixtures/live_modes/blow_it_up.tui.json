@@ -1,0 +1,487 @@
+[
+  {
+    "kind": "contest.artifact",
+    "payload": {
+      "actor": "system",
+      "artifactKind": "blow_it_up.report",
+      "audience": {
+        "kind": "human"
+      },
+      "body": {
+        "additions": [
+          {
+            "addition": true,
+            "blastRadius": "The server hosting /srv/uploads and any network\u2011accessible services",
+            "exploit": "Attacker uploads a file named 'shell.js' which the web server executes as JavaScript, leading to remote code execution.",
+            "likelihood": "possible",
+            "severity": "critical",
+            "targetQuote": "serves every stored file publicly",
+            "title": "Unauthenticated file type execution",
+            "vectorId": "13b6ffe6-e4b2-478e-9454-ec4dc41de0f3"
+          },
+          {
+            "addition": true,
+            "blastRadius": "Disk capacity and service availability",
+            "exploit": "Attacker uploads a file with an extremely long filename, causing buffer overflow or resource exhaustion in the upload handler.",
+            "likelihood": "likely",
+            "severity": "high",
+            "targetQuote": "Anyone on the office network can upload without an account",
+            "title": "Denial of service via filename length",
+            "vectorId": "6108ce51-0aad-4444-8eab-837244d39bd9"
+          },
+          {
+            "addition": true,
+            "blastRadius": "Integrity of every uploaded file and any downstream consumer that opens it",
+            "exploit": "Attacker uploads a file with the same name as an existing upload; because any filename is accepted, the prior file is silently replaced and consumers read attacker-controlled data.",
+            "likelihood": "possible",
+            "severity": "high",
+            "targetQuote": "accepts any filename, stores uploads under /srv/uploads using that filename",
+            "title": "Unauthenticated upload silently overwrites existing files",
+            "vectorId": "b68360ca-9750-4ae6-b9e3-5f2ebf1bebc9"
+          },
+          {
+            "addition": true,
+            "blastRadius": "All downloaders of publicly served uploads",
+            "exploit": "Attacker uploads a malicious binary; because every stored file is served publicly with no scanning stated, downloaders who open it are exposed to malware.",
+            "likelihood": "possible",
+            "severity": "high",
+            "targetQuote": "serves every stored file publicly",
+            "title": "Malware distributed through public uploads",
+            "vectorId": "dfc1c500-482d-4026-885e-9982674da2bb"
+          },
+          {
+            "addition": true,
+            "blastRadius": "Filesystem inode table and service availability",
+            "exploit": "An attacker uploads millions of tiny files using arbitrary filenames. With no account requirement, no rate limit, and no quota, the filesystem inodes are exhausted, preventing new file creation and crashing the upload service and co-located services.",
+            "likelihood": "likely",
+            "severity": "high",
+            "targetQuote": "Anyone on the office network can upload without an account.",
+            "title": "Unauthenticated inode exhaustion via mass tiny uploads",
+            "vectorId": "a49fd916-4aea-440b-af37-1af443417aed"
+          },
+          {
+            "addition": true,
+            "blastRadius": "Office network bandwidth and upstream internet links",
+            "exploit": "Because every stored file is served publicly without authentication or referrer checks, external sites or insiders can hotlink large uploaded files (e.g., ISOs, videos). Automated scrapers or shared links consume all available bandwidth, denying service to legitimate users and potentially saturating upstream connections.",
+            "likelihood": "possible",
+            "severity": "medium",
+            "targetQuote": "serves every stored file publicly",
+            "title": "Public hotlinking enables bandwidth theft",
+            "vectorId": "0d4c864b-b508-453e-aeeb-99cc1da6b4b4"
+          }
+        ],
+        "attackAnswers": 3,
+        "challengeAnswers": 3,
+        "findings": [
+          {
+            "addition": false,
+            "finderCount": 3,
+            "finding": {
+              "blastRadius": "Host filesystem and services outside /srv/uploads",
+              "challengeRejection": null,
+              "exploit": "Uncontrolled filenames with traversal segments may cause writes outside /srv/uploads.",
+              "findingId": "f2",
+              "likelihood": "likely",
+              "mitigation": "Reduce names to a safe basename and canonicalize the final path.",
+              "rebuttalStatus": "survived",
+              "residual": "Impact depends on service-user privileges and filesystem behavior.",
+              "severity": "critical",
+              "sourceVectorIds": [
+                "18542bcd-d381-4b34-a250-8bc81e8df936",
+                "d71aec25-e0ac-468c-af1d-72a162d7ab3a",
+                "0a7e87f9-4dae-4bbe-83a7-30eb56bdec8d",
+                "dfcf8468-12c4-483e-b51e-f308ca20e5d7"
+              ],
+              "title": "Path traversal write outside uploads"
+            },
+            "lone": false,
+            "score": 12
+          },
+          {
+            "addition": false,
+            "finderCount": 3,
+            "finding": {
+              "blastRadius": "All stored files and office-network users",
+              "challengeRejection": null,
+              "exploit": "Anyone on the office network can retrieve publicly served uploads, including sensitive files.",
+              "findingId": "f1",
+              "likelihood": "likely",
+              "mitigation": "Require authentication and enforce per-file access controls.",
+              "rebuttalStatus": "survived",
+              "residual": "Authorized users may still share sensitive links.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "eb54c9dd-a07a-4cfe-99d1-daf74b9c8214",
+                "f7d67429-fbf5-4d7e-bbf7-d2196c08845a",
+                "89516353-1d01-4468-9476-1dcc84cef252"
+              ],
+              "title": "Public serving leaks stored files"
+            },
+            "lone": false,
+            "score": 9
+          },
+          {
+            "addition": true,
+            "finderCount": 2,
+            "finding": {
+              "blastRadius": "Upload service and co-located services",
+              "challengeRejection": null,
+              "exploit": "Unauthenticated users can upload very large or numerous files until disk or inodes are exhausted.",
+              "findingId": "f4",
+              "likelihood": "likely",
+              "mitigation": "Add quotas, rate limits, and authentication.",
+              "rebuttalStatus": "survived",
+              "residual": "Distributed or authenticated abuse remains possible.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "774adcbb-888a-49ec-a5a9-156c24b7ff2d",
+                "863050db-ad0b-4651-af2b-e6b4ceee8f71",
+                "a49fd916-4aea-440b-af37-1af443417aed"
+              ],
+              "title": "Unauthenticated storage exhaustion"
+            },
+            "lone": false,
+            "score": 9
+          },
+          {
+            "addition": false,
+            "finderCount": 2,
+            "finding": {
+              "blastRadius": "Office-network users opening uploaded pages",
+              "challengeRejection": null,
+              "exploit": "Uploaded HTML with script is served publicly and executes in a visitor's browser.",
+              "findingId": "f5",
+              "likelihood": "likely",
+              "mitigation": "Serve uploads as downloads and apply strict content security controls.",
+              "rebuttalStatus": "survived",
+              "residual": "Users may still open malicious files outside the web context.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "44a849c3-e8c0-4bdb-be01-fb211ceaa53a",
+                "9912ed76-ae0b-492c-b9c5-28c61b520dc3"
+              ],
+              "title": "Stored XSS via uploaded HTML"
+            },
+            "lone": false,
+            "score": 9
+          },
+          {
+            "addition": true,
+            "finderCount": 1,
+            "finding": {
+              "blastRadius": "Stored files and downstream consumers",
+              "challengeRejection": null,
+              "exploit": "An unauthenticated user can upload a file with an existing name and replace prior content.",
+              "findingId": "f3",
+              "likelihood": "likely",
+              "mitigation": "Authenticate writes and use immutable or versioned filenames.",
+              "rebuttalStatus": "survived",
+              "residual": "Malicious authorized users can still alter data.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "eff35e4c-3008-4bf9-a3b7-74797ba917f1",
+                "b68360ca-9750-4ae6-b9e3-5f2ebf1bebc9"
+              ],
+              "title": "Unauthenticated overwrite of stored files"
+            },
+            "lone": true,
+            "score": 9
+          },
+          {
+            "addition": true,
+            "finderCount": 2,
+            "finding": {
+              "blastRadius": "Server and internal network reachable from it",
+              "challengeRejection": null,
+              "exploit": "If the web server interprets uploaded files or honors .htaccess, uploaded code may execute.",
+              "findingId": "f7",
+              "likelihood": "possible",
+              "mitigation": "Disable script execution in the upload directory and restrict file types.",
+              "rebuttalStatus": "weakened",
+              "residual": "Server misconfiguration could still enable execution.",
+              "severity": "critical",
+              "sourceVectorIds": [
+                "29c2c270-ed01-43a1-803b-6bb873c74a1e",
+                "3ec23738-f7a2-4079-bba0-6f03bc6d2215",
+                "a554a7ac-0cff-4967-a454-8a6fe123be8a",
+                "13b6ffe6-e4b2-478e-9454-ec4dc41de0f3"
+              ],
+              "title": "Possible code execution from uploaded files"
+            },
+            "lone": false,
+            "score": 8
+          },
+          {
+            "addition": false,
+            "finderCount": 1,
+            "finding": {
+              "blastRadius": "Files under /srv/uploads and credential stores if present",
+              "challengeRejection": null,
+              "exploit": "Control characters in filenames may place content into unexpected nested paths.",
+              "findingId": "f8",
+              "likelihood": "possible",
+              "mitigation": "Reject control characters and restrict directory depth.",
+              "rebuttalStatus": "weakened",
+              "residual": "Filesystem-specific behavior is not stated.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "ce548585-7cde-47c2-8577-0028325bb396"
+              ],
+              "title": "Filename injection within uploads"
+            },
+            "lone": true,
+            "score": 6
+          },
+          {
+            "addition": true,
+            "finderCount": 0,
+            "finding": {
+              "blastRadius": "Downloaders of publicly served uploads",
+              "challengeRejection": null,
+              "exploit": "A malicious uploaded binary can be downloaded and opened by network users.",
+              "findingId": "f9",
+              "likelihood": "possible",
+              "mitigation": "Scan uploads and warn users before download.",
+              "rebuttalStatus": "survived",
+              "residual": "Undetected malware may still reach users.",
+              "severity": "high",
+              "sourceVectorIds": [
+                "dfc1c500-482d-4026-885e-9982674da2bb"
+              ],
+              "title": "Malware distributed through public uploads"
+            },
+            "lone": false,
+            "score": 6
+          },
+          {
+            "addition": false,
+            "finderCount": 1,
+            "finding": {
+              "blastRadius": "Incident response and forensic integrity",
+              "challengeRejection": null,
+              "exploit": "Names that collide with logs or contain control characters can disrupt analysis tools.",
+              "findingId": "f6",
+              "likelihood": "possible",
+              "mitigation": "Normalize filenames and handle them safely in operational tooling.",
+              "rebuttalStatus": "survived",
+              "residual": "Legacy tools may still mishandle unusual names.",
+              "severity": "medium",
+              "sourceVectorIds": [
+                "87155e21-8599-44cc-95fc-862e52268037"
+              ],
+              "title": "Log poisoning and forensic tool breakage"
+            },
+            "lone": true,
+            "score": 4
+          },
+          {
+            "addition": true,
+            "finderCount": 0,
+            "finding": {
+              "blastRadius": "Office-network bandwidth and upstream links",
+              "challengeRejection": null,
+              "exploit": "Public files can be hotlinked repeatedly, consuming bandwidth.",
+              "findingId": "f10",
+              "likelihood": "possible",
+              "mitigation": "Apply rate limits and restrict public linking.",
+              "rebuttalStatus": "survived",
+              "residual": "Legitimate shared links may still cause load.",
+              "severity": "medium",
+              "sourceVectorIds": [
+                "0d4c864b-b508-453e-aeeb-99cc1da6b4b4"
+              ],
+              "title": "Public hotlinking enables bandwidth theft"
+            },
+            "lone": false,
+            "score": 4
+          },
+          {
+            "addition": true,
+            "finderCount": 0,
+            "finding": {
+              "blastRadius": "Upload handler and service availability",
+              "challengeRejection": null,
+              "exploit": "Extremely long filenames may cause resource exhaustion in the upload handler.",
+              "findingId": "f11",
+              "likelihood": "possible",
+              "mitigation": "Enforce filename length limits and safe parsing.",
+              "rebuttalStatus": "weakened",
+              "residual": "Buffer overflow is not supported by the supplied design.",
+              "severity": "medium",
+              "sourceVectorIds": [
+                "6108ce51-0aad-4444-8eab-837244d39bd9"
+              ],
+              "title": "Denial of service via filename length"
+            },
+            "lone": false,
+            "score": 4
+          }
+        ],
+        "killed": [],
+        "participants": 3,
+        "provenance": [
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v1",
+            "vectorId": "d71aec25-e0ac-468c-af1d-72a162d7ab3a"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v2",
+            "vectorId": "44a849c3-e8c0-4bdb-be01-fb211ceaa53a"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v3",
+            "vectorId": "863050db-ad0b-4651-af2b-e6b4ceee8f71"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v4",
+            "vectorId": "89516353-1d01-4468-9476-1dcc84cef252"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v5",
+            "vectorId": "87155e21-8599-44cc-95fc-862e52268037"
+          },
+          {
+            "addition": false,
+            "attacker": "ultra",
+            "localId": "v6",
+            "vectorId": "59464b89-13d5-40c1-8f63-2529f66c3ca0"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v1",
+            "vectorId": "dfcf8468-12c4-483e-b51e-f308ca20e5d7"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v2",
+            "vectorId": "eff35e4c-3008-4bf9-a3b7-74797ba917f1"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v3",
+            "vectorId": "eb54c9dd-a07a-4cfe-99d1-daf74b9c8214"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v4",
+            "vectorId": "774adcbb-888a-49ec-a5a9-156c24b7ff2d"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v5",
+            "vectorId": "9912ed76-ae0b-492c-b9c5-28c61b520dc3"
+          },
+          {
+            "addition": false,
+            "attacker": "super",
+            "localId": "v6",
+            "vectorId": "a554a7ac-0cff-4967-a454-8a6fe123be8a"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a1",
+            "vectorId": "3ec23738-f7a2-4079-bba0-6f03bc6d2215"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a2",
+            "vectorId": "18542bcd-d381-4b34-a250-8bc81e8df936"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a3",
+            "vectorId": "f7d67429-fbf5-4d7e-bbf7-d2196c08845a"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a4",
+            "vectorId": "ce548585-7cde-47c2-8577-0028325bb396"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "a5",
+            "vectorId": "29c2c270-ed01-43a1-803b-6bb873c74a1e"
+          },
+          {
+            "addition": false,
+            "attacker": "nano",
+            "localId": "d1",
+            "vectorId": "0a7e87f9-4dae-4bbe-83a7-30eb56bdec8d"
+          },
+          {
+            "addition": true,
+            "attacker": "nano",
+            "localId": "new1",
+            "vectorId": "13b6ffe6-e4b2-478e-9454-ec4dc41de0f3"
+          },
+          {
+            "addition": true,
+            "attacker": "nano",
+            "localId": "new2",
+            "vectorId": "6108ce51-0aad-4444-8eab-837244d39bd9"
+          },
+          {
+            "addition": true,
+            "attacker": "super",
+            "localId": "add-1",
+            "vectorId": "b68360ca-9750-4ae6-b9e3-5f2ebf1bebc9"
+          },
+          {
+            "addition": true,
+            "attacker": "super",
+            "localId": "add-2",
+            "vectorId": "dfc1c500-482d-4026-885e-9982674da2bb"
+          },
+          {
+            "addition": true,
+            "attacker": "ultra",
+            "localId": "inode-exhaustion-01",
+            "vectorId": "a49fd916-4aea-440b-af37-1af443417aed"
+          },
+          {
+            "addition": true,
+            "attacker": "ultra",
+            "localId": "hotlink-bandwidth-02",
+            "vectorId": "0d4c864b-b508-453e-aeeb-99cc1da6b4b4"
+          }
+        ],
+        "skipped": [],
+        "unchallenged": [
+          "Unauthenticated file type execution",
+          "Denial of service via filename length",
+          "Unauthenticated upload silently overwrites existing files",
+          "Malware distributed through public uploads",
+          "Unauthenticated inode exhaustion via mass tiny uploads",
+          "Public hotlinking enables bandwidth theft"
+        ],
+        "unruled": false
+      },
+      "contestId": "01a23bfb-327d-74ea-b673-a9e54a6b9620",
+      "data": {},
+      "kind": "blow_it_up",
+      "round": 0,
+      "sourceRefs": [],
+      "stepId": "01a23bfd-7849-721c-8785-f1e1ee61fb20"
+    }
+  }
+]

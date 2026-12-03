@@ -261,10 +261,9 @@ impl CrosscheckCellReview {
     pub fn validate(&self, plan: &str) -> ValidationResult {
         ensure(
             self.status != CrosscheckDisposition::Covered
-                || self
-                    .citation
-                    .as_ref()
-                    .is_some_and(|c| plan.contains(c.quote.as_str())),
+                || self.citation.as_ref().is_some_and(|c| {
+                    crate::evidence::citation_span(c.quote.as_str(), plan).is_some()
+                }),
             "covered cell requires a plan citation",
         )?;
         ensure(

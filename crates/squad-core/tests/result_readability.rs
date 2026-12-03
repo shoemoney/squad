@@ -1,6 +1,6 @@
 #[path = "support/result_readability.rs"]
 mod readability;
-use readability::violations;
+use readability::{headline_violations, violations};
 
 use squad_core::export::result::{self, ResultMeta};
 use squad_protocol::ContestKind;
@@ -40,6 +40,11 @@ fn every_mode_writes_readable_healthy_and_failed_member_results() {
             .unwrap();
             let saved = result::render(&input, kind, &meta);
             assert!(
+                headline_violations(&saved).is_empty(),
+                "{name}/{state}: {:?}\n{saved}",
+                headline_violations(&saved)
+            );
+            assert!(
                 violations(&saved).is_empty(),
                 "{name}/{state}: {:?}\n{saved}",
                 violations(&saved)
@@ -67,7 +72,8 @@ fn every_mode_writes_readable_healthy_and_failed_member_results() {
                         "member1"
                     } else {
                         "member5"
-                    }) && opening.contains("did not contribute"),
+                    }) && (opening.contains("did not contribute")
+                        || opening.contains("had excluded replies")),
                     "{name}: failure must be disclosed in the outcome: {opening}"
                 );
                 assert_eq!(
@@ -77,7 +83,10 @@ fn every_mode_writes_readable_healthy_and_failed_member_results() {
                 );
             }
             if name == "blow_it_up" {
-                assert!(saved.contains("1 vector survived the attack;"), "{saved}");
+                assert!(
+                    saved.contains("1 retained consolidated finding: 1 survived;"),
+                    "{saved}"
+                );
             }
             if name == "crosscheck" {
                 let body = saved.split("\n## Run details\n").next().unwrap();
@@ -124,4 +133,16 @@ fn guard_rejects_each_forbidden_shape() {
         !violations(&valid.replace("An answer was selected.\nRead the evidence below.", ""))
             .is_empty()
     );
+}
+
+#[test]
+fn guard_rejects_headlines_that_disagree_with_the_body() {
+    for doc in [
+        "# Debate\n\n8 criterion scores assessed.\n\n## Full result\n| alpha | clarity | 8/10 | Clear |\n",
+        "# Survey\n\n25 unique claims.\n\n## Full result\n\n## Supporting evidence\n\n### Accepted claims\n- One claim.\n",
+        "# Blow it up\n\n11 retained consolidated finding: 11 survived.\n\n## Full result\nRebuttal: weakened. Residual: Open.\n",
+        "# Crosscheck\n\n1 gap found on the coverage grid.\n\n## Full result\n| gap: Missing handling | 37 |\n",
+    ] {
+        assert!(!headline_violations(doc).is_empty(), "guard accepted {doc}");
+    }
 }

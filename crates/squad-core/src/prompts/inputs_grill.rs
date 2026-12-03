@@ -66,6 +66,13 @@ impl PromptPack {
         if work.target != Target::Member(expected.clone()) {
             return Err(invalid());
         }
+        let plan_limit =
+            crate::constraints::word_ceiling(&setup.focus).map_or(frozen.plan_words, |limit| {
+                frozen
+                    .plan_words
+                    .min(u32::try_from(limit).unwrap_or(u32::MAX))
+                    .max(1)
+            });
         let mut values = member_inputs(config, work, binding)?;
         values.extend(Inputs::from([
             ("contest_id".into(), json!(setup.contest_id)),
@@ -87,11 +94,8 @@ impl PromptPack {
                 "grill_changes_part_words".into(),
                 json!((frozen.answer_words * 3 / 30).max(1)),
             ),
-            ("plan_word_limit".into(), json!(frozen.plan_words)),
-            (
-                "plan_target_words".into(),
-                json!((frozen.plan_words / 2).max(1)),
-            ),
+            ("plan_word_limit".into(), json!(plan_limit)),
+            ("plan_target_words".into(), json!((plan_limit / 2).max(1))),
             ("grill_focus_json".into(), json!(setup.focus)),
             ("grill_asked_json".into(), json!(record.asked_questions)),
             ("grill_floor_json".into(), json!(record.floor)),

@@ -15,9 +15,16 @@ pub fn expected(
 ) -> Result<f64> {
     let mut total = 0.;
     for step in steps {
-        let targets: Vec<_> = std::iter::once(&step.target)
-            .chain(&step.alternatives)
-            .collect();
+        // Native stages have one frozen primary. Alternatives are failure
+        // recovery, not equally probable first callers. Tournament survivor
+        // alternatives retain the existing weighted forecast.
+        let targets: Vec<_> = if step.kind.new_mode_kind().is_some() {
+            vec![&step.target]
+        } else {
+            std::iter::once(&step.target)
+                .chain(&step.alternatives)
+                .collect()
+        };
         for target in &targets {
             let binding = bindings.get(*target).ok_or(StoreError::Domain(
                 ErrorCode::MODEL_UNAVAILABLE,
@@ -53,9 +60,13 @@ pub fn expected(
             let cold_output =
                 u64::from(step.visible).saturating_add(u64::from(reasoning)) as f64 / 4.;
             let kind = super::bounds::kind_key(&step.kind);
+            let mode = step
+                .kind
+                .new_mode_kind()
+                .map_or("tournament", |kind| kind.as_str());
             let (n, input, output): (f64, f64, f64) = db.query_row(
-                "SELECT COUNT(*),COALESCE(SUM(json_extract(usage_json,'$.inputTokens')),0),COALESCE(SUM(json_extract(usage_json,'$.outputTokens')),0) FROM (SELECT a.usage_json FROM attempts a JOIN work w ON w.work_id=a.work_id JOIN contests c ON c.contest_id=a.contest_id WHERE c.kind='tournament' AND a.model=? AND w.kind=? AND a.attempt=1 AND a.outcome='completed' AND a.unresolved=0 AND json_type(a.usage_json,'$.inputTokens')='integer' AND json_type(a.usage_json,'$.outputTokens')='integer' ORDER BY a.started_at DESC LIMIT 32)",
-                rusqlite::params![binding.model.as_str(), kind],
+                "SELECT COUNT(*),COALESCE(SUM(json_extract(usage_json,'$.inputTokens')),0),COALESCE(SUM(json_extract(usage_json,'$.outputTokens')),0) FROM (SELECT a.usage_json FROM attempts a JOIN work w ON w.work_id=a.work_id JOIN contests c ON c.contest_id=a.contest_id WHERE c.kind=? AND a.model=? AND w.kind=? AND a.attempt=1 AND a.outcome='completed' AND a.unresolved=0 AND json_type(a.usage_json,'$.inputTokens')='integer' AND json_type(a.usage_json,'$.outputTokens')='integer' ORDER BY a.started_at DESC LIMIT 32)",
+                rusqlite::params![mode,binding.model.as_str(), kind],
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )?;
             let input = token_estimate(((3. * cold_input + input) / (3. + n)).ceil())?;
@@ -191,6 +202,84 @@ mod tests {
         assert_eq!(
             constants::effective_effort(&WorkKind::JudgeTournament, ReasoningEffort::Low),
             ReasoningEffort::High
+        );
+    }
+    #[test]
+    fn captured_c_prd_receipts_calibrate_likely_cost_without_relaxing_dispatch_bounds() {
+        let captured: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/fixtures/captured-c-costs.json"))
+                .unwrap();
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog(slug TEXT,context_length INTEGER,pricing_json TEXT,supported_params_json TEXT,max_output INTEGER); CREATE TABLE contests(contest_id TEXT,kind TEXT); CREATE TABLE work(work_id TEXT,kind TEXT); CREATE TABLE attempts(work_id TEXT,contest_id TEXT,model TEXT,attempt INTEGER,outcome TEXT,unresolved INTEGER,usage_json TEXT,started_at TEXT); INSERT INTO contests VALUES('captured','bass_ackwards_prd');").unwrap();
+        for model in captured["catalog"].as_array().unwrap() {
+            db.execute(
+                "INSERT INTO catalog VALUES(?,?,?,?,?)",
+                rusqlite::params![
+                    model["id"].as_str().unwrap(),
+                    model["context"].as_i64().unwrap(),
+                    model["pricing"].to_string(),
+                    model["supported"].to_string(),
+                    model["outputLimit"].as_i64().unwrap()
+                ],
+            )
+            .unwrap();
+        }
+        let bindings: BTreeMap<String, ExecutorBinding> =
+            serde_json::from_value(captured["bindings"].clone()).unwrap();
+        let setup = squad_protocol::bass_ackwards_prd::BassAckwardsPrdSetup {
+            contest_id: ContestId::new(),
+            end_result: captured["goal"].as_str().unwrap().into(),
+            today: None,
+            participants: serde_json::from_value(captured["participants"].clone()).unwrap(),
+            human_review: false,
+            rotation: vec![],
+            models: bindings.clone(),
+            prompt_refs: Default::default(),
+            room_words: 500,
+            plan_words: 1200,
+            prd_words: 2400,
+            data_dir: ".".into(),
+            redaction_tokens: vec![],
+        };
+        let pack = crate::prompts::PromptPack::from_override_dir(None).unwrap();
+        let steps = super::super::bass_ackwards_prd::steps(&setup, &pack).unwrap();
+        let hard_before = super::super::bounds::price(&db, &bindings, &steps)
+            .unwrap()
+            .reserved_micros;
+        let cold = expected(&db, &bindings, &steps).unwrap();
+        for (index, attempt) in captured["attempts"].as_array().unwrap().iter().enumerate() {
+            let work = format!("receipt-{index}");
+            db.execute(
+                "INSERT INTO work VALUES(?,?)",
+                rusqlite::params![work, attempt["kind"].as_str().unwrap()],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO attempts VALUES(?,'captured',?,?,?,?,?,?)",
+                rusqlite::params![
+                    work,
+                    attempt["model"].as_str().unwrap(),
+                    attempt["attempt"].as_i64().unwrap(),
+                    attempt["outcome"].as_str().unwrap(),
+                    0,
+                    attempt["usage"].to_string(),
+                    format!("2026-12-03T17:{index:02}:00Z")
+                ],
+            )
+            .unwrap();
+        }
+        let observed = expected(&db, &bindings, &steps).unwrap();
+        assert!(
+            observed < cold,
+            "native stage first-attempt receipts must inform likely cost instead of being ignored: cold={cold}, observed={observed}"
+        );
+        assert!(observed < captured["quoted"]["remainingUsd"].as_f64().unwrap());
+        assert_eq!(
+            super::super::bounds::price(&db, &bindings, &steps)
+                .unwrap()
+                .reserved_micros,
+            hard_before,
+            "empirical estimates must never weaken a dispatch ceiling"
         );
     }
 }

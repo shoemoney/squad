@@ -23,6 +23,10 @@ TOOLS = ("uname", "mkdir", "mktemp", "rm", "cp", "mv", "chmod", "tar", "xz")
 if not MACOS:
     TOOLS += ("ldd",)
 REAL = {name: shutil.which(name) for name in TOOLS}
+# xz is deliberately unavailable on stock macOS. Keep its negative contract
+# using a harmless placeholder; native libarchive must never invoke it.
+if MACOS and not REAL["xz"]:
+    REAL["xz"] = "/usr/bin/false"
 HASH_TOOL = "sha256sum" if shutil.which("sha256sum") else "shasum"
 HASH_PATH = shutil.which(HASH_TOOL)
 if not HASH_PATH:
@@ -53,6 +57,8 @@ class Case:
         for directory in (self.bin, self.home, self.mirror):
             directory.mkdir()
         for name, path in REAL.items():
+            if not path and name == "xz" and MACOS:
+                continue
             if not path:
                 raise RuntimeError("test host needs " + name)
             (self.bin / name).symlink_to(path)
@@ -172,7 +178,11 @@ def libc_test(name, callback):
 
 
 def missing(case, name):
-    (case.bin / name).unlink()
+    if name == "xz":
+        # Require the external decompressor explicitly, even on a test host
+        # whose real tar already has built-in support.
+        script(case.bin / "tar", 'if [ "${1:-}" = --version ]; then echo "GNU tar fixture"; exit 0; fi\nexec ' + shlex.quote(REAL["tar"]) + ' "$@"\n')
+    (case.bin / name).unlink(missing_ok=True)
     if name == "curl":
         (case.bin / "wget").unlink()
     case.run()
@@ -196,6 +206,73 @@ def install(case):
 
 test("install/only-declared-tools", install)
 
+
+def embedded_xz(case):
+    (case.bin / "xz").unlink(missing_ok=True)
+    unpack = "import sys,tarfile; tarfile.open(sys.argv[sys.argv.index('-xJf')+1], 'r:xz').extractall(sys.argv[sys.argv.index('-C')+1])"
+    script(case.bin / "tar", 'if [ "${1:-}" = --version ]; then echo "bsdtar fixture libarchive liblzma"; exit 0; fi\nexec ' + shlex.quote(sys.executable) + ' -c ' + shlex.quote(unpack) + ' "$@"\n')
+    case.run()
+    case.installed()
+    case.check(not (case.bin / "xz").exists(), "fixture unexpectedly exposed external xz")
+
+
+test("install/embedded-xz-without-external-command", embedded_xz)
+
+
+
+def native_tar_without_xz(case):
+    if not MACOS:
+        return
+    (case.bin / "xz").unlink()
+    case.run()
+    case.installed()
+
+
+if MACOS:
+    test("install/macos-system-tar-no-xz", native_tar_without_xz)
+
+
+def directory_destination(case):
+    (case.dest / "squad").mkdir(parents=True)
+    case.run()
+    case.check(case.result.returncode != 0, "directory destination accepted")
+    case.check("is a directory" in case.result.stdout and "--dir" in case.result.stdout,
+               "missing directory recovery advice")
+    case.check(list(case.dest.iterdir()) == [case.dest / "squad"], "stray staged file")
+    case.check(not list((case.dest / "squad").iterdir()), "installed inside directory")
+
+
+test("install/refuse-directory-destination", directory_destination)
+
+
+
+
+def download_failure(case):
+    case.dest.mkdir()
+    original = case.dest / "squad"
+    original.write_text("existing copy")
+    script(case.bin / "curl", "exit 7\n")
+    case.run()
+    case.check(case.result.returncode != 0, "failed download accepted")
+    case.check("connection/proxy" in case.result.stdout and "--version" in case.result.stdout,
+               "missing network recovery advice")
+    case.check(original.read_text() == "existing copy", "failed download replaced existing copy")
+    case.check(list(case.dest.iterdir()) == [original], "failed download left staged files")
+
+
+test("download/failure-keeps-existing-copy", download_failure)
+
+
+def blocked_profile(case):
+    case.env.update(SQUAD_MODIFY_PATH="1", SHELL="/bin/zsh")
+    (case.home / ".zshrc").mkdir()
+    case.run()
+    case.installed()
+    case.check("cannot update" in case.result.stdout and "manually" in case.result.stdout,
+               "profile failure did not give manual recovery")
+
+
+test("profile/unwritable-explains-installed-state", blocked_profile)
 
 def checksum_ok(case, value):
     case.checksum(value(case.digest))

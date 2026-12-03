@@ -17,6 +17,7 @@ mod followup_prd_route_tests;
 mod followups;
 pub(crate) mod fresh;
 pub mod grill;
+pub mod guided_chain;
 pub mod picks;
 mod prd_recovery;
 pub mod preflight;
@@ -25,6 +26,7 @@ pub mod recovery;
 pub mod references;
 pub mod regen;
 pub mod retry;
+mod stage_approval;
 pub mod stop;
 pub mod survey;
 pub mod tournament_jury;
@@ -50,6 +52,8 @@ pub struct Router {
     pub ephemeral: ephemeral::Ephemeral,
     pub(crate) grill_active: bool,
     storage_capacity: u64,
+    stage_quotes: stage_approval::Receipts,
+    accounting_day: Option<chrono::NaiveDate>,
 }
 pub fn envelope(
     correlation: EventId,
@@ -233,8 +237,17 @@ impl Router {
             confirmation_threshold: constants::DEFAULT_DEBATE_CONFIRM_USD,
             ephemeral: Default::default(),
             storage_capacity: squad_store::storage::DEFAULT_CAPACITY,
+            stage_quotes: Default::default(),
+            accounting_day: None,
         })
     }
+    /// Inject a calendar day for deterministic accounting integration tests.
+    /// Lease and provider deadlines continue to use their normal clocks.
+    pub fn with_accounting_day(mut self, day: chrono::NaiveDate) -> Self {
+        self.accounting_day = Some(day);
+        self
+    }
+
     /// Override the durable-storage ceiling (tests use a small value).
     pub fn with_storage_capacity(mut self, bytes: u64) -> Self {
         self.storage_capacity = bytes;
@@ -262,7 +275,10 @@ impl Router {
             );
         let human = owner.is_none();
         let original_id = request_id(&request);
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let day = self.accounting_day.map_or_else(
+            || chrono::Local::now().format("%Y-%m-%d").to_string(),
+            |day| day.to_string(),
+        );
         let baseline = self.engine_config.as_ref().map_or(self.daily_max, |c| {
             squad_store::accounting::reported_micros(c.budget.daily_max_usd)
                 .unwrap_or(self.daily_max)
@@ -271,9 +287,9 @@ impl Router {
             .store
             .call(move |db| squad_store::accounting::effective_daily_max(db, &day, baseline))?;
         let followup = match &request {
-            Request::FollowupStart { source, .. } | Request::FollowupQuote { source, .. } => {
-                Some(source.clone())
-            }
+            Request::FollowupStart { source, .. }
+            | Request::FollowupApprove { source, .. }
+            | Request::FollowupQuote { source, .. } => Some(source.clone()),
             _ => None,
         };
         let mut outcome = match self.process_request(request, owner) {
@@ -327,6 +343,7 @@ impl Router {
             } else {
                 self.followup_input_recovery(source, error.clone())?
             };
+            self.stage_quotes.attach_recovery(error)?;
         }
         if human
             && !outcome.duplicate
@@ -468,13 +485,17 @@ impl Router {
             })
         {
             let max = self.daily_max;
+            let accounting_day = self.accounting_day;
             let refresh_id = EventId::new();
             let refreshed = self.store.commit(
                 refresh_id,
                 "budget-refresh".into(),
                 refresh_id.to_string(),
                 move |tx, group| {
-                    let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+                    let day = accounting_day.map_or_else(
+                        || group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string(),
+                        |day| day.to_string(),
+                    );
                     let budget = squad_store::accounting::budget(tx, &day, max)?;
                     let published: Option<String> = tx.query_row(
                         "SELECT payload FROM events WHERE kind='budget.state' ORDER BY seq DESC LIMIT 1",
@@ -598,48 +619,55 @@ impl Router {
             return Ok(outcome);
         }
         if let Request::FollowupQuote { request_id, source } = &request {
+            if source.mode == FollowupMode::Patch {
+                let id = *request_id;
+                let source = source.clone();
+                let roster = self.roster.clone();
+                let bindings = self.bindings.clone();
+                let config = self.engine_config.clone().ok_or(StoreError::Unavailable)?;
+                let max = self.daily_max;
+                let estimate = self.store.call(move |db| {
+                    let tx = db.transaction()?;
+                    let estimate =
+                        followups::patch_quote(&tx, id, source, &roster, &bindings, &config, max)?;
+                    tx.rollback()?;
+                    Ok(estimate)
+                })?;
+                return Ok(CommitOutcome {
+                    result: RequestResult::Internal(InternalResult::FollowupQuote {
+                        estimate,
+                        approval: None,
+                    }),
+                    events: vec![],
+                    duplicate: false,
+                });
+            }
             let request_id = *request_id;
             let source = source.clone();
             let roster = self.roster.clone();
             let bindings = self.bindings.clone();
             let config = self.engine_config.clone();
             let max = self.daily_max;
-            let estimate = self.store.call(move |db| {
+            let (estimate, receipt) = self.store.call(move |db| {
                 let tx = db.transaction()?;
                 let source = followups::normalize_prd_source(&tx, source, &roster)?;
                 let bindings = prd_recovery::bindings_for_source(&tx, &source, &bindings, &roster)?;
-                let resolved = followups::resolve(&tx, request_id, source, &roster, &bindings)?;
-                let parsed = resolved.parsed.ok_or(StoreError::Unavailable)?;
-                let kind = new_mode_parsed_kind(&parsed).ok_or(StoreError::Domain(
-                    ErrorCode::INVALID_COMMAND,
-                    "Quote available at admission for this action",
-                ))?;
+                let resolved =
+                    followups::resolve(&tx, request_id, source.clone(), &roster, &bindings)?;
+                let context =
+                    stage_approval::context(&tx, source, &resolved, &bindings, config.as_ref())?;
                 let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
-                let result = new_mode_prepare(
-                    kind,
+                let plan = stage_approval::quote(
                     &tx,
                     &mut group,
                     request_id,
-                    &resolved.input,
-                    &parsed,
-                    &NewModeAdmission {
-                        bindings: &bindings,
-                        config: config.as_ref(),
-                        daily_max: i64::MAX,
-                        confirmation_threshold: -1.0,
-                        preconfirmed: false,
-                    },
+                    resolved,
+                    &bindings,
+                    config.as_ref(),
+                    max,
                 )?;
-                let plan = match result {
-                    RequestResult::PendingConfirmation {
-                        preflight: PendingPreflight::Contest(plan),
-                        ..
-                    } => plan,
-                    RequestResult::Rejected { error, .. } => {
-                        return Err(StoreError::Refusal(Box::new(error)));
-                    }
-                    _ => return Err(StoreError::Unavailable),
-                };
+                let context = stage_approval::freeze_context(&tx, context, &plan)?;
+                let receipt = stage_approval::Receipt::new(context, &plan)?;
                 let mut estimate = plan.estimate;
                 let day = chrono::Local::now().format("%Y-%m-%d").to_string();
                 let spend = squad_store::accounting::daily(&tx, &day)?;
@@ -649,16 +677,42 @@ impl Router {
                 .max(0) as f64
                     / 1e6;
                 tx.rollback()?;
-                Ok(estimate)
+                Ok((estimate, receipt))
             })?;
+            let approval = Some(receipt.authority(request_id)?);
+            self.stage_quotes.insert(request_id, receipt);
             return Ok(CommitOutcome {
-                result: RequestResult::Internal(InternalResult::FollowupQuote { estimate }),
+                result: RequestResult::Internal(InternalResult::FollowupQuote {
+                    estimate,
+                    approval,
+                }),
                 events: vec![],
                 duplicate: false,
             });
         }
         let id = request_id(&request);
         let digest = squad_store::commit::digest(&request)?;
+        let approval = if let Request::FollowupApprove {
+            quote_request_id,
+            fingerprint,
+            ..
+        } = &request
+        {
+            Some(stage_approval::Approval {
+                receipt: self.stage_quotes.take(*quote_request_id),
+                fingerprint: fingerprint.clone(),
+            })
+        } else {
+            None
+        };
+        // Only this typed request claims a prior human quote approval. The old
+        // FollowupStart path remains unapproved and cannot consume a receipt.
+        let request = match request {
+            Request::FollowupApprove {
+                request_id, source, ..
+            } => Request::FollowupStart { request_id, source },
+            request => request,
+        };
         let roster = self.roster.clone();
         let mut bindings = self.bindings.clone();
         let engine_config = self.engine_config.clone();
@@ -667,7 +721,7 @@ impl Router {
             request,
             Request::ContestPreview { .. } | Request::GrillPlanPreview { .. }
         );
-        let admission_threshold = if preview {
+        let admission_threshold = if preview || approval.is_some() {
             -1.0
         } else {
             self.confirmation_threshold
@@ -696,14 +750,20 @@ impl Router {
             }
             let literal=if let Request::ContestPreview {material,focus,..}=&request {Some((material.clone(),focus.clone()))}else{None};
             let mut patch_validation = None;
+            let mut approval_context = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
                     let source=followups::normalize_prd_source(tx,source,&roster)?;
                     bindings=prd_recovery::bindings_for_source(tx,&source,&bindings,&roster)?;
-                    let resolved=followups::resolve(tx,request_id,source,&roster,&bindings)?;
+                    let resolved=followups::resolve(tx,request_id,source.clone(),&roster,&bindings)?;
+                    if approval.is_some() {
+                        if !stage_approval::supported(&resolved) { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"This action has no matching quoted stage. Review its own admission before work starts.")); }
+                        approval_context=Some(stage_approval::context(tx,source,&resolved,&bindings,engine_config.as_ref())?);
+                    }
                     patch_validation = resolved.patch_validation;
                     if let Some(setup)=resolved.grill {
-                        return grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                        let result=grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false)?;
+                        return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,true,max);
                     }
                     (Request::UserMessage{input:resolved.input,parsed:resolved.parsed.ok_or(StoreError::Unavailable)?,preconfirmed:false},true,true)
                 }
@@ -755,11 +815,15 @@ impl Router {
                             _=>return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Unsupported literal contest")),
                         }
                     }
-                    if let Some(kind)=new_mode_parsed_kind(&parsed) { return preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed}); }
+                    if let Some(kind)=new_mode_parsed_kind(&parsed) {
+                        let result=preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed})?;
+                        return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
+                    }
                     if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
                     if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings,fresh)?;return Ok(group.accepted(id));}
                     if let ParsedInput::Tournament { input: conversation, entrants, prompt } = &parsed {
-                        return tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed,fresh);
+                        let result=tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed,fresh)?;
+                        return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
                     if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,preconfirmed,engine_config.as_ref()); }
                     if let ParsedInput::Grill {input:conversation,leader,grillers,rounds,focus,plan_selection}=&parsed {
@@ -901,14 +965,17 @@ impl Router {
                 attempt,
                 fence,
                 input_tokens,
-            } => executor::start(
+            } => executor::start_with_budget(
                 &self.store,
                 owner,
                 work_id,
                 attempt,
                 fence,
-                input_tokens,
-                max,
+                executor::StartBudget {
+                    input_tokens,
+                    max,
+                    day: self.accounting_day.map(|day| day.to_string()),
+                },
             ),
             ExecutorRequest::ProviderStatus {
                 work_id,
@@ -1416,6 +1483,7 @@ pub fn request_id(request: &Request) -> EventId {
         Request::RaiseDailyLimit { request_id, .. }
         | Request::FollowupQuote { request_id, .. }
         | Request::FollowupStart { request_id, .. }
+        | Request::FollowupApprove { request_id, .. }
         | Request::QuestionConfirm { request_id, .. }
         | Request::QuestionCancel { request_id, .. }
         | Request::Stop { request_id, .. }
@@ -1680,6 +1748,7 @@ fn admits_generation(request: &Request) -> bool {
             ParsedInput::Assignment { .. } | ParsedInput::Slash { .. }
         ),
         Request::FollowupStart { .. }
+        | Request::FollowupApprove { .. }
         | Request::FreshMessage { .. }
         | Request::ContestPreview { .. }
         | Request::GrillPlanPreview { .. }

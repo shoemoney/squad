@@ -252,6 +252,7 @@ pub enum LifecycleStatus {
     Failed,
     Stopped,
     Cancelled,
+    Superseded,
 }
 impl LifecycleStatus {
     pub fn label(self) -> &'static str {
@@ -264,6 +265,7 @@ impl LifecycleStatus {
             Self::Failed => "Failed",
             Self::Stopped => "Stopped",
             Self::Cancelled => "Cancelled",
+            Self::Superseded => "Superseded",
         }
     }
     pub fn is_terminal(self) -> bool {
@@ -312,6 +314,7 @@ pub struct Session {
     retried: BTreeSet<WorkId>,
     pending_retries: BTreeMap<EventId, WorkId>,
     pub contests: BTreeMap<ContestId, ContestView>,
+    superseded_prd_refusals: BTreeSet<ContestId>,
     pub pick: Option<PickView>,
     pub seen: BTreeSet<EventId>,
     pub recovery_dismissed: bool,
@@ -689,7 +692,7 @@ impl Session {
     pub fn begin_request(&mut self, request: &Request) {
         if matches!(
             request,
-            Request::Retry { .. } | Request::FollowupStart { .. }
+            Request::Retry { .. } | Request::FollowupStart { .. } | Request::FollowupApprove { .. }
         ) {
             self.dismiss_error();
         }
@@ -871,7 +874,7 @@ impl Session {
             RunOutcome::Stopped => LifecycleStatus::Stopped,
             RunOutcome::Cancelled => LifecycleStatus::Cancelled,
         };
-        let next_actions = if status.is_terminal() {
+        let mut next_actions = if status.is_terminal() {
             if matches!(state, ContestState::Debate(s) if s.state == DebateStatus::CompleteUnjudged)
             {
                 status = LifecycleStatus::Unjudged;
@@ -950,6 +953,10 @@ impl Session {
         } else {
             contest_status::command("/stop").into()
         };
+        if self.superseded_prd_refusals.contains(&id) {
+            status = LifecycleStatus::Superseded;
+            next_actions = "Superseded by a later admitted PRD. Read the current result or return to the room.".into();
+        }
         Some(ContestLifecycle {
             id,
             kind,

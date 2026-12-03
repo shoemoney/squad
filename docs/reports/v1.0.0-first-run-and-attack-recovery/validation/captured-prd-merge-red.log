@@ -1,0 +1,31 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.09s
+     Running tests/bass_ackwards_prd_workflows.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/bass_ackwards_prd_workflows-9335352a54b0b450)
+
+running 2 tests
+test captured_c_merge_requests_the_actual_frozen_word_and_token_limits ... FAILED
+test captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_them ... FAILED
+
+failures:
+
+---- captured_c_merge_requests_the_actual_frozen_word_and_token_limits stdout ----
+
+thread 'captured_c_merge_requests_the_actual_frozen_word_and_token_limits' (3540241) panicked at crates/squad-core/tests/bass_ackwards_prd_workflows.rs:1345:9:
+the admitted C merge was600words/2048tokens; a generic2400-word instruction must not override the frozen request limits
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_them stdout ----
+
+thread 'captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_them' (3540240) panicked at crates/squad-core/tests/bass_ackwards_prd_workflows.rs:1278:5:
+assertion `left == right` failed: all successful earlier stages must survive exhausted merge judges
+  left: Failed
+ right: Complete
+
+
+failures:
+    captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_them
+    captured_c_merge_requests_the_actual_frozen_word_and_token_limits
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 19 filtered out; finished in 1.12s
+
+error: test failed, to rerun pass `-p squad-core --test bass_ackwards_prd_workflows`

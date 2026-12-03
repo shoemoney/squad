@@ -133,7 +133,9 @@ impl Rule {
 
             Self::ModeDisabled => "Command ${verb} is disabled until its implementation lands.",
             Self::ModeCount => "${mode} needs at least three members.",
-            Self::NegotiateCount => "$negotiate needs at least four members.",
+            Self::NegotiateCount => {
+                "$negotiate needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief."
+            }
             Self::ModeJudge => "@judge cannot be used with ${mode}.",
             Self::ForgeMissing => "Add a brief after $forge.",
             Self::ForecastMissing => "Add a question after $forecast.",
@@ -242,7 +244,7 @@ impl Rule {
             Self::CrosscheckCount => "$crosscheck needs at least three participants.",
             Self::SurveyCount => "Add at least one recipient: @nick or @all.",
             Self::ProbeCount => {
-                "$probe needs at least four members; an odd selection leaves the last member out."
+                "$probe needs at least four participating members; the judge is separate. Choose at least four models in /models (TUI), then retry the saved brief. An odd selection leaves the last member out."
             }
             Self::CensusMissing => {
                 "Add a plan for $census: quote one plan, paste it, or use @nick for that member's latest reply."

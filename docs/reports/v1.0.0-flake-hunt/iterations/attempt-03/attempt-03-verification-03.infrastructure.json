@@ -1,0 +1,24 @@
+{
+  "count_as_complete": false,
+  "interrupted_suite": true,
+  "interrupted_tests": [
+    "squad-protocol::no_panics$bass_ackwards_prd_bass_ackwards_prd_saved",
+    "squad-cli::commands$unavailable_quoted_references_preserve_the_exact_error",
+    "squad-cli::pty$help_coverage_live_setup_topics_and_origin_roundtrip",
+    "squad-cli::ux_r4_recovery$stop_during_a_retry_then_resume_leaves_no_request_in_flight",
+    "squad-cli::commands$quoted_references_do_not_consume_the_message",
+    "squad-protocol::no_panics$blow_it_up_blow_it_up_ruling",
+    "squad-cli::sessions$cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript",
+    "squad-core::e2e_room$admitted_debate_restarts_before_dispatch_and_finishes_without_duplicate_calls",
+    "squad-cli::offline_fixture$help_example_tune",
+    "squad-cli::attack_chain$singleton_decide",
+    "squad-cli::squad_cli$sessions::tests::normal_select_reuses_index_and_folder_changes_rebuild",
+    "squad-cli::save_artifacts$golden_tune",
+    "squad-core::context_fit$tiny_context_offers_no_impossible_run_and_room_stays_unstarted",
+    "squad-core::blow_it_up_workflows$stop_fences_late_results",
+    "squad-core::tournament_scoped_stop$pending_tournament_confirmation_obeys_lower_cap_after_reopen",
+    "squad-cli::mcp$modes_file_text_redacts_provider_credential_before_prompting"
+  ],
+  "reason": "Stopped the owned batch to diagnose a genuine failed champion-revision step in the 8192-token guided chain.",
+  "real_failures": []
+}

@@ -1,0 +1,24 @@
+For: Patch the surviving findings
+Using: Super's final plan; word count: 1, 1 surviving finding, 0 fixed
+Follow-up worst case: free
+The daily spending limit still applies.
+Remaining today: $150.00.
+
+> 1. [y] Run this step · free
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter choose · y run · q/Esc result · F1 help · Ctrl+C exit

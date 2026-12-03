@@ -1,0 +1,24 @@
+readback · Complete with open items
+Complete with 3 open items. 3 open questions to settle before building from this
+spec.
+Saved to the-service-retains-1.md
+Now what?
+[readback] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

@@ -4,15 +4,15 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
-claude · claude-opu… claude vs openai · Round 3 of 3 · total 24 : 21
+claude · 5.5         claude vs openai · Round 3 of 3 · total 24 : 21
 ready                 ▌  process dies between those steps, the client retries with the same identity and receives the original receipt. No
-fable · claude-fabl…  ▌  answer is lost or charged twice.
+fable · 5.2           ▌  answer is lost or charged twice.
 ready
-openai · gpt-sol-la…  ▌  @openai · complete
+openai · 6.2-sol      ▌  @openai · complete
 ready                 ▌  Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
 gemini · 4-neon       ▌  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
 ready                 ▌  latency target in the contract.
-grok · grok-latest
+grok · 4.7
 ready                 Round 1 · claude  8 :  7 openai · tally 8 : 7
 muse · muse-wonder    Round 2 / 3 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 ready                 ▌  @claude · complete

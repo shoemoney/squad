@@ -1,0 +1,19 @@
+{
+  "tested_commit": "b2807a215213940845278e0e9daa211ee9b40835",
+  "merged_release_trunk": "3d8b4ab8b98ab48f4da1af97d73ec608bf083a9a",
+  "completed_at_utc": "2026-12-03T18:58:47.187924+00:00",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "cargo_build_jobs": 6,
+  "cargo_target_dir": "/Users/shoemoney/squad-targets/live-modes-fix",
+  "exit_code": 0,
+  "format": "passed",
+  "clippy": "passed",
+  "workspace_tests": "passed",
+  "no_real_provider_calls": true,
+  "completion_deadlines_modified": false,
+  "deadline_reruns_required": false,
+  "assigned_target_removed": true,
+  "log_path": "/tmp/squad-live-modes-gate-complete.log",
+  "log_sha256": "5b0afc2773c2fa55a2c1be0fbc2ab6beeec23a9511fcdd9ec8a0077ac599cd3b",
+  "focused_log_path": "/tmp/squad-live-modes-final-focused.log"
+}

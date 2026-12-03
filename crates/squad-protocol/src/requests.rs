@@ -27,6 +27,13 @@ pub enum Request {
         request_id: EventId,
         source: SavedFollowup,
     },
+    /// Explicit approval of one exact authoritative read-only quote.
+    FollowupApprove {
+        request_id: EventId,
+        quote_request_id: EventId,
+        fingerprint: String,
+        source: SavedFollowup,
+    },
     /// Noninteractive contest admission. Always previews before dispatch, including free work.
     ContestPreview {
         input: UserMessageInput,
@@ -294,10 +301,22 @@ pub enum InternalRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowupQuoteAuthority {
+    pub quote_request_id: EventId,
+    pub fingerprint: String,
+    /// Human review of cap, partial-output risk or rolling reservations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all_fields = "camelCase")]
 pub enum InternalResult {
     FollowupQuote {
         estimate: DebateEstimate,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        approval: Option<FollowupQuoteAuthority>,
     },
     Claimed(ExecutionGrant),
     Started(ExecutionGrant),

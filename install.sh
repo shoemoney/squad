@@ -116,7 +116,7 @@ need() {
   case "$1" in
     curl|wget) packages="Debian/Ubuntu: apt-get install $1 ca-certificates; Fedora/Rocky: dnf install $1 ca-certificates; openSUSE: zypper install $1 ca-certificates; Arch: pacman -S $1 ca-certificates; macOS: use the system curl" ;;
     tar) packages="Debian/Ubuntu: apt-get install tar; Fedora/Rocky: dnf install tar; openSUSE: zypper install tar; Arch: pacman -S tar; macOS: restore the system tar" ;;
-    xz) packages="Debian/Ubuntu: apt-get install xz-utils; Fedora/Rocky: dnf install xz; openSUSE: zypper install xz; Arch: pacman -S xz; macOS: brew install xz" ;;
+    xz) packages="Debian/Ubuntu: apt-get install xz-utils; Fedora/Rocky: dnf install xz; openSUSE: zypper install xz; Arch: pacman -S xz; macOS: restore the system /usr/bin/tar, which reads .xz itself" ;;
     ldd) packages="Debian/Ubuntu: apt-get install libc-bin; Fedora/Rocky: dnf install glibc-common; openSUSE: zypper install glibc-tools; Arch: pacman -S glibc" ;;
     sysctl) packages="macOS: restore the system /usr/sbin/sysctl or include /usr/sbin in PATH" ;;
     *) packages="Debian/Ubuntu: apt-get install coreutils; Fedora/Rocky: dnf install coreutils; openSUSE: zypper install coreutils; Arch: pacman -S coreutils; macOS: restore the standard system utilities" ;;
@@ -126,7 +126,13 @@ need() {
 
 preflight() {
   local tool
-  for tool in mkdir mktemp rm cp mv chmod tar xz; do need "$tool"; done
+  for tool in mkdir mktemp rm cp mv chmod tar; do need "$tool"; done
+  # A tar built on libarchive with liblzma (the macOS system tar) unpacks .tar.xz
+  # by itself; a stock Mac has no xz command. Every other tar needs the xz program.
+  case "$(tar --version 2>/dev/null)" in
+    *liblzma*) ;;
+    *) need xz ;;
+  esac
   if ! have sha256sum && ! have shasum; then
     die "need sha256sum or shasum to verify downloads. Install coreutils (Debian/Ubuntu: apt-get install coreutils; Fedora/Rocky: dnf install coreutils; openSUSE: zypper install coreutils; Arch: pacman -S coreutils), or restore macOS /usr/bin/shasum. Nothing was downloaded or installed."
   fi
@@ -271,7 +277,7 @@ resolve_latest() {
   esac
   case "$tag" in
     v[0-9]*) echo "$tag" ;;
-    *) die "could not work out the latest release. Pin one with SQUAD_VERSION=TAG or --version TAG." ;;
+    *) die "could not work out the latest release. Check your connection/proxy and retry, or pin one with SQUAD_VERSION=TAG or --version TAG." ;;
   esac
 }
 
@@ -291,14 +297,14 @@ checksum_from_file() {
   # Release tooling includes comments. Do not pass the sidecar to shasum -c.
   while IFS=$' \t\r' read -r digest _rest || [ -n "$digest" ]; do
     case "$digest" in ''|\#*) continue ;; esac
-    case "$digest" in *[!0123456789abcdefABCDEF]*) die "invalid SHA-256 checksum in the release sidecar. Nothing was installed." ;; esac
-    [ "${#digest}" = 64 ] || die "invalid SHA-256 checksum length in the release sidecar. Nothing was installed."
+    case "$digest" in *[!0123456789abcdefABCDEF]*) die "invalid SHA-256 checksum in the release sidecar. Nothing was installed. Retry the download or choose another --version <tag>." ;; esac
+    [ "${#digest}" = 64 ] || die "invalid SHA-256 checksum length in the release sidecar. Nothing was installed. Retry or choose another --version <tag>."
     digest=${digest//A/a}; digest=${digest//B/b}; digest=${digest//C/c}
     digest=${digest//D/d}; digest=${digest//E/e}; digest=${digest//F/f}
     printf '%s\n' "$digest"
     return 0
   done < "$1"
-  die "no SHA-256 checksum in the release sidecar. Nothing was installed."
+  die "no SHA-256 checksum in the release sidecar. Nothing was installed. Retry or choose another --version <tag>."
 }
 
 default_dir() {
@@ -339,8 +345,11 @@ path_advice() {
   esac
 
   if [ "${SQUAD_MODIFY_PATH:-0}" = 1 ]; then
-    mkdir -p "${rc%/*}"
-    : >> "$rc"
+    if ! mkdir -p "${rc%/*}" 2>/dev/null || ! ( : >> "$rc" ) 2>/dev/null; then
+      warn "Squad is installed, but cannot update $rc. Check profile permissions. Add this line manually, then open a new terminal:"
+      say "  $line"
+      return 0
+    fi
     local existing present=0
     while IFS= read -r existing || [ -n "$existing" ]; do
       if [ "$existing" = "$line" ]; then present=1; break; fi
@@ -348,7 +357,11 @@ path_advice() {
     if [ "$present" = 1 ]; then
       say "$rc already has the PATH line."
     else
-      printf '%s\n' "$line" >>"$rc"
+      if ! printf '%s\n' "$line" >>"$rc"; then
+        warn "Squad is installed, but could not append to $rc. Check free space and permissions; add this line manually:"
+        say "  $line"
+        return 0
+      fi
       say "Added to $rc: $line"
     fi
     say "Open a new terminal (or run: $line) to use squad."
@@ -382,7 +395,7 @@ do_uninstall() {
     say "[dry run] would remove $target ($out)"
     return 0
   fi
-  rm -f "$target"
+  rm -f "$target" || die "cannot remove $target. Check directory permissions, then retry --uninstall --dir $dir. No config or sessions were touched."
   ok "Removed $target ($out)."
   say "Your key, config and sessions were not touched:"
   say "  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)"
@@ -412,7 +425,7 @@ main() {
   pick_fetcher
   preflight
 
-  TMP=$(mktemp -d "${TMPDIR:-/tmp}/squad-install.XXXXXX") || die "could not create a temporary directory."
+  TMP=$(mktemp -d "${TMPDIR:-/tmp}/squad-install.XXXXXX") || die "could not create a temporary directory. Set TMPDIR to a writable directory and retry. Nothing was installed."
 
   if [ -n "$VERSION" ]; then
     case "$VERSION" in v*) tag="$VERSION" ;; *) tag="v$VERSION" ;; esac
@@ -447,31 +460,32 @@ main() {
   sha256_of /dev/null >/dev/null
 
   say "Installing squad $tag for $target"
-  download "$url/$archive" "$TMP/$archive" || die "download failed: $url/$archive"
-  download "$url/$archive.sha256" "$TMP/$archive.sha256" || die "download failed: $url/$archive.sha256"
+  download "$url/$archive" "$TMP/$archive" || die "download failed: $url/$archive. Check your connection/proxy and the release tag at https://github.com/$REPO/releases; retry with --version <tag>. Nothing was installed; any existing copy was kept."
+  download "$url/$archive.sha256" "$TMP/$archive.sha256" || die "download failed: $url/$archive.sha256. Check your connection/proxy and release assets at https://github.com/$REPO/releases, then retry. Nothing was installed; any existing copy was kept."
 
   local want got
   want=$(checksum_from_file "$TMP/$archive.sha256")
   got=$(sha256_of "$TMP/$archive")
   if [ -z "$want" ] || [ "$want" != "$got" ]; then
-    die "checksum mismatch for $archive (expected ${want:-nothing}, got $got). Nothing was installed."
+    die "checksum mismatch for $archive (expected ${want:-nothing}, got $got). Nothing was installed. Retry with a trusted release source or choose another --version <tag>; do not bypass verification."
   fi
   say "Checksum verified."
 
-  tar -xJf "$TMP/$archive" -C "$TMP" || die "could not unpack $archive."
-  [ -f "$TMP/squad-cli-$target/squad" ] || die "the archive did not contain squad-cli-$target/squad."
+  tar -xJf "$TMP/$archive" -C "$TMP" || die "could not unpack $archive. Check free space and tar/xz support, then retry. Nothing was installed."
+  [ -f "$TMP/squad-cli-$target/squad" ] || die "the archive did not contain squad-cli-$target/squad. Choose another --version <tag> and report the damaged release asset. Nothing was installed."
 
   mkdir -p "$dir" 2>/dev/null || die "cannot create $dir. Choose another directory with --dir <path>."
   [ -w "$dir" ] || die "$dir is not writable. Choose another directory with --dir <path>; the installer never uses sudo."
 
   dest="$dir/squad"
-  STAGED="$dir/.squad.new.$$"
-  cp "$TMP/squad-cli-$target/squad" "$STAGED" || die "could not write to $dir."
-  chmod 755 "$STAGED"
+  [ ! -d "$dest" ] || die "$dest is a directory. Choose another --dir <path> or move that directory aside, then retry. Nothing was installed."
+  STAGED=$(mktemp "$dir/.squad.new.XXXXXX") || die "cannot stage in $dir. Choose a writable --dir <path>, then retry. Any existing copy was kept."
+  cp "$TMP/squad-cli-$target/squad" "$STAGED" || die "could not write to $dir. Check available space and permissions or choose --dir <path>, then retry. Any existing copy was kept."
+  chmod 755 "$STAGED" || die "cannot make the staged binary executable. Check permissions on $dir, then retry. Any existing copy was kept."
   if [ "$(uname -s)" = Darwin ] && have xattr; then
     xattr -d com.apple.quarantine "$STAGED" 2>/dev/null || true
   fi
-  mv -f "$STAGED" "$dest"
+  mv -f "$STAGED" "$dest" || die "cannot replace $dest. Check directory permissions, then retry. Any existing copy was kept."
   STAGED=""
 
   ok "Installed $("$dest" --version 2>/dev/null || echo squad) to $dest"
