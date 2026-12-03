@@ -7,6 +7,7 @@
 - Second stable gate at `018808f97`: formatting/strict Clippy passed; 3,810 tests passed, one failed, 17 ignored (16 existing plus one new manual performance benchmark). Sole failure was the reserved-money help wording; production repair `51fe10bf4` passes all 104 focused help tests. A new combined full gate is required; do not describe this gate as green.
 - Plain-output lane `f356c6b7f` integrated as `016b41210`: 226 focused tests pass. Preserve authored export literals/markup, generated-details separation, safe JSON argument errors, and zero-cost accounting for catalog-priced free calls. No push.
 - Consolidated docs `8ba177fc8` integrated locally, with 11 README images/path/size checks, six recording hashes and primary relative links passing. Retain the three-round closeout limitations; see `docs/reports/v1.0.0-updatedocs-integration.md`.
+- TUI E2E `61f02660f` integrated locally: 53 Rust tests plus both editor PTY sizes pass. Exact binding mapping leaves left-click GAP. Historical coverage is corrected to 372 PASS / 303 GAP / two XFAIL; full release coverage remains incomplete. Full exact gate follows these three local lanes.
 - Newly required `fix/v1.0.0-demo-release-binary` awaits its final gate. Installer acceptance is owner-owned: wait for the owner to merge it to main, then bring main's installer change into stable; do not merge that feature branch directly.
 - The older CI statuses below are historical checkpoints; cancelled runs are not successful stable verification.
 

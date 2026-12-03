@@ -1,0 +1,458 @@
+[
+  {
+    "journey": "bass_ackwards_prd-happy-120x36",
+    "selected_mode": "bass_ackwards_prd",
+    "contests": [
+      {
+        "kind": "bass_ackwards_prd",
+        "active": 0
+      }
+    ],
+    "durable_events": 291,
+    "integrity": "ok"
+  },
+  {
+    "journey": "bass_ackwards_prd-happy-80x24",
+    "selected_mode": "bass_ackwards_prd",
+    "contests": [
+      {
+        "kind": "bass_ackwards_prd",
+        "active": 0
+      }
+    ],
+    "durable_events": 291,
+    "integrity": "ok"
+  },
+  {
+    "journey": "blow_it_up-happy-120x36",
+    "selected_mode": "blow_it_up",
+    "contests": [
+      {
+        "kind": "blow_it_up",
+        "active": 0
+      }
+    ],
+    "durable_events": 135,
+    "integrity": "ok"
+  },
+  {
+    "journey": "blow_it_up-happy-80x24",
+    "selected_mode": "blow_it_up",
+    "contests": [
+      {
+        "kind": "blow_it_up",
+        "active": 0
+      }
+    ],
+    "durable_events": 135,
+    "integrity": "ok"
+  },
+  {
+    "journey": "census-happy-120x36",
+    "selected_mode": "census",
+    "contests": [
+      {
+        "kind": "census",
+        "active": 0
+      }
+    ],
+    "durable_events": 311,
+    "integrity": "ok"
+  },
+  {
+    "journey": "census-happy-80x24",
+    "selected_mode": "census",
+    "contests": [
+      {
+        "kind": "census",
+        "active": 0
+      }
+    ],
+    "durable_events": 311,
+    "integrity": "ok"
+  },
+  {
+    "journey": "crosscheck-happy-120x36",
+    "selected_mode": "crosscheck",
+    "contests": [
+      {
+        "kind": "crosscheck",
+        "active": 0
+      }
+    ],
+    "durable_events": 193,
+    "integrity": "ok"
+  },
+  {
+    "journey": "crosscheck-happy-80x24",
+    "selected_mode": "crosscheck",
+    "contests": [
+      {
+        "kind": "crosscheck",
+        "active": 0
+      }
+    ],
+    "durable_events": 193,
+    "integrity": "ok"
+  },
+  {
+    "journey": "debate-happy-120x36",
+    "selected_mode": "debate",
+    "contests": [
+      {
+        "kind": "debate",
+        "active": 0
+      }
+    ],
+    "durable_events": 113,
+    "integrity": "ok"
+  },
+  {
+    "journey": "debate-happy-80x24",
+    "selected_mode": "debate",
+    "contests": [
+      {
+        "kind": "debate",
+        "active": 0
+      }
+    ],
+    "durable_events": 113,
+    "integrity": "ok"
+  },
+  {
+    "journey": "debug-happy-120x36",
+    "selected_mode": "debug",
+    "contests": [
+      {
+        "kind": "debug",
+        "active": 0
+      }
+    ],
+    "durable_events": 167,
+    "integrity": "ok"
+  },
+  {
+    "journey": "debug-happy-80x24",
+    "selected_mode": "debug",
+    "contests": [
+      {
+        "kind": "debug",
+        "active": 0
+      }
+    ],
+    "durable_events": 167,
+    "integrity": "ok"
+  },
+  {
+    "journey": "decide-happy-120x36",
+    "selected_mode": "decide",
+    "contests": [
+      {
+        "kind": "decide",
+        "active": 0
+      }
+    ],
+    "durable_events": 149,
+    "integrity": "ok"
+  },
+  {
+    "journey": "decide-happy-80x24",
+    "selected_mode": "decide",
+    "contests": [
+      {
+        "kind": "decide",
+        "active": 0
+      }
+    ],
+    "durable_events": 149,
+    "integrity": "ok"
+  },
+  {
+    "journey": "forecast-happy-120x36",
+    "selected_mode": "forecast",
+    "contests": [
+      {
+        "kind": "forecast",
+        "active": 0
+      }
+    ],
+    "durable_events": 153,
+    "integrity": "ok"
+  },
+  {
+    "journey": "forecast-happy-80x24",
+    "selected_mode": "forecast",
+    "contests": [
+      {
+        "kind": "forecast",
+        "active": 0
+      }
+    ],
+    "durable_events": 153,
+    "integrity": "ok"
+  },
+  {
+    "journey": "forge-happy-120x36",
+    "selected_mode": "forge",
+    "contests": [
+      {
+        "kind": "forge",
+        "active": 0
+      }
+    ],
+    "durable_events": 165,
+    "integrity": "ok"
+  },
+  {
+    "journey": "forge-happy-80x24",
+    "selected_mode": "forge",
+    "contests": [
+      {
+        "kind": "forge",
+        "active": 0
+      }
+    ],
+    "durable_events": 165,
+    "integrity": "ok"
+  },
+  {
+    "journey": "grill-happy-120x36",
+    "selected_mode": "grill",
+    "contests": [
+      {
+        "kind": "grill",
+        "active": 0
+      }
+    ],
+    "durable_events": 268,
+    "integrity": "ok"
+  },
+  {
+    "journey": "grill-happy-80x24",
+    "selected_mode": "grill",
+    "contests": [
+      {
+        "kind": "grill",
+        "active": 0
+      }
+    ],
+    "durable_events": 268,
+    "integrity": "ok"
+  },
+  {
+    "journey": "negative_nancy-happy-120x36",
+    "selected_mode": "negative_nancy",
+    "contests": [
+      {
+        "kind": "negative_nancy",
+        "active": 0
+      }
+    ],
+    "durable_events": 338,
+    "integrity": "ok"
+  },
+  {
+    "journey": "negative_nancy-happy-80x24",
+    "selected_mode": "negative_nancy",
+    "contests": [
+      {
+        "kind": "negative_nancy",
+        "active": 0
+      }
+    ],
+    "durable_events": 338,
+    "integrity": "ok"
+  },
+  {
+    "journey": "negotiate-happy-120x36",
+    "selected_mode": "negotiate",
+    "contests": [
+      {
+        "kind": "negotiate",
+        "active": 0
+      }
+    ],
+    "durable_events": 303,
+    "integrity": "ok"
+  },
+  {
+    "journey": "negotiate-happy-80x24",
+    "selected_mode": "negotiate",
+    "contests": [
+      {
+        "kind": "negotiate",
+        "active": 0
+      }
+    ],
+    "durable_events": 303,
+    "integrity": "ok"
+  },
+  {
+    "journey": "probe-happy-120x36",
+    "selected_mode": "probe",
+    "contests": [
+      {
+        "kind": "probe",
+        "active": 0
+      }
+    ],
+    "durable_events": 105,
+    "integrity": "ok"
+  },
+  {
+    "journey": "probe-happy-80x24",
+    "selected_mode": "probe",
+    "contests": [
+      {
+        "kind": "probe",
+        "active": 0
+      }
+    ],
+    "durable_events": 105,
+    "integrity": "ok"
+  },
+  {
+    "journey": "rank-happy-120x36",
+    "selected_mode": "rank",
+    "contests": [
+      {
+        "kind": "rank",
+        "active": 0
+      }
+    ],
+    "durable_events": 80,
+    "integrity": "ok"
+  },
+  {
+    "journey": "rank-happy-80x24",
+    "selected_mode": "rank",
+    "contests": [
+      {
+        "kind": "rank",
+        "active": 0
+      }
+    ],
+    "durable_events": 80,
+    "integrity": "ok"
+  },
+  {
+    "journey": "readback-happy-120x36",
+    "selected_mode": "readback",
+    "contests": [
+      {
+        "kind": "readback",
+        "active": 0
+      }
+    ],
+    "durable_events": 81,
+    "integrity": "ok"
+  },
+  {
+    "journey": "readback-happy-80x24",
+    "selected_mode": "readback",
+    "contests": [
+      {
+        "kind": "readback",
+        "active": 0
+      }
+    ],
+    "durable_events": 81,
+    "integrity": "ok"
+  },
+  {
+    "journey": "survey-happy-120x36",
+    "selected_mode": "survey",
+    "contests": [
+      {
+        "kind": "survey",
+        "active": 0
+      }
+    ],
+    "durable_events": 211,
+    "integrity": "ok"
+  },
+  {
+    "journey": "survey-happy-80x24",
+    "selected_mode": "survey",
+    "contests": [
+      {
+        "kind": "survey",
+        "active": 0
+      }
+    ],
+    "durable_events": 211,
+    "integrity": "ok"
+  },
+  {
+    "journey": "tournament-happy-120x36",
+    "selected_mode": "tournament",
+    "contests": [
+      {
+        "kind": "tournament",
+        "active": 0
+      }
+    ],
+    "durable_events": 191,
+    "integrity": "ok"
+  },
+  {
+    "journey": "tournament-happy-80x24",
+    "selected_mode": "tournament",
+    "contests": [
+      {
+        "kind": "tournament",
+        "active": 0
+      }
+    ],
+    "durable_events": 191,
+    "integrity": "ok"
+  },
+  {
+    "journey": "trace-happy-120x36",
+    "selected_mode": "trace",
+    "contests": [
+      {
+        "kind": "trace",
+        "active": 0
+      }
+    ],
+    "durable_events": 149,
+    "integrity": "ok"
+  },
+  {
+    "journey": "trace-happy-80x24",
+    "selected_mode": "trace",
+    "contests": [
+      {
+        "kind": "trace",
+        "active": 0
+      }
+    ],
+    "durable_events": 149,
+    "integrity": "ok"
+  },
+  {
+    "journey": "tune-happy-120x36",
+    "selected_mode": "tune",
+    "contests": [
+      {
+        "kind": "tune",
+        "active": 0
+      }
+    ],
+    "durable_events": 485,
+    "integrity": "ok"
+  },
+  {
+    "journey": "tune-happy-80x24",
+    "selected_mode": "tune",
+    "contests": [
+      {
+        "kind": "tune",
+        "active": 0
+      }
+    ],
+    "durable_events": 485,
+    "integrity": "ok"
+  }
+]
