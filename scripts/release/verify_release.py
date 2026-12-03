@@ -23,6 +23,7 @@ import subprocess as sp
 import sys
 import tempfile
 import time
+import uuid
 import fcntl
 import termios
 
@@ -42,6 +43,8 @@ def arguments(argv=None):
     p.add_argument('--keep', action='store_true', help='retain isolated sandbox after uninstall')
     p.add_argument('--report', type=Path, help='new, empty evidence directory')
     p.add_argument('--live', action='store_true', help='explicit opt-in to one real free-model request')
+    p.add_argument('--image', choices=('ubuntu:24.04', 'debian:stable-slim', 'fedora:latest'),
+                   default='ubuntu:24.04', help='clean Linux container image')
     p.add_argument('--linux', action='store_true', help='run in disposable linux/amd64 Docker container')
     args = p.parse_args(argv)
     if not re.fullmatch(r'v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?', args.tag):
@@ -378,6 +381,7 @@ class Verification:
         python.write_text('#!/bin/sh\nexec ' + shlex.quote(sys.executable) + ' "$@"\n')
         python.chmod(0o700)
         env = dict(self.env, PATH=str(toolbin) + ':' + FACTORY, SQUAD_BIN=str(self.bin),
+                   SQUAD_E2E_EXPECT_BINARY_SHA256=self.data['binary_sha256'],
                    PYTHONDONTWRITEBYTECODE='1')
         supplied = os.environ.get('SQUAD_VERIFY_FIXTURE')
         if supplied:
@@ -389,7 +393,7 @@ class Verification:
             self.data['limitations'].append('Offline provider fixture supplied as test tooling; candidate bytes are never rebuilt. No companion MCP/PTY Rust test executable is supplied implicitly.')
             self.offline(fixture)
         else:
-            self.check('offline-saved-result', 'needs dev build', 'Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export')
+            self.check('offline-saved-result', 'FAIL', 'Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export')
         for setting, destination in (('TOOLS_MANIFEST', 'SQUAD_E2E_TOOLS_MANIFEST'),
                                      ('MCP_TESTS', 'SQUAD_E2E_MCP_TESTS'),
                                      ('PTY_HARNESS', 'SQUAD_E2E_PTY_HARNESS')):
@@ -428,7 +432,7 @@ class Verification:
                 row.update(exit_code=rc, source_ref=old['source_ref'], source_sha=old['source_sha'],
                            candidate_sha256=self.data['binary_sha256'] if raw else None,
                            detail='See suite-' + name + '.log and raw JSON; absent rows are NOT_RUN')
-                if rc and row['status'] == 'PASS':
+                if rc and row['status'] in ('PASS', 'needs dev build'):
                     row['status'] = 'FAIL'
                     row['detail'] = 'Runner exited nonzero despite passing feature rows'
                 if not dest.is_file():
@@ -588,25 +592,36 @@ class Verification:
 def container_run(args, report):
     # The only writable host mount is the requested report directory. Source is
     # copied into the container so git metadata/worktrees never cross machines.
-    cmd = ['docker', 'run', '--rm', '--platform', 'linux/amd64',
+    name = 'squad-prv-' + uuid.uuid4().hex[:12]
+    cmd = ['docker', 'run', '--rm', '--name', name, '--network', 'bridge',
+           '--platform', 'linux/amd64',
            '-v', str(ROOT) + ':/input:ro', '-v', str(report) + ':/report']
-    if platform.system() == 'Linux' and os.environ.get('SQUAD_VERIFY_FIXTURE'):
-        fixture = Path(os.environ['SQUAD_VERIFY_FIXTURE']).resolve(strict=True)
-        cmd += ['-v', str(fixture) + ':/fixture:ro']
-    cmd += ['ubuntu:24.04',
-           '/bin/bash', '-c',
-           'set -eu; apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates; '
-           'git clone https://github.com/shoemoney/squad /repo; '
-           'cp -R /input/scripts/release /repo/scripts/; cd /repo; '
-           'python3 -m venv /tools; /tools/bin/pip install pyte==0.8.2 pillow==12.3.0; '
-           'if [ -f /fixture ]; then cp /fixture /tools/mock_openrouter; chmod 755 /tools/mock_openrouter; '
-           'export SQUAD_VERIFY_FIXTURE=/tools/mock_openrouter; fi; '
-           'useradd -m verifier; install -d -o verifier -g verifier /proof; '
-           'chown -R verifier:verifier /repo /tools; '
-           'set +e; runuser -u verifier -- env PATH=/tools/bin:/usr/bin:/bin:/usr/sbin:/sbin '
-           '/bin/bash scripts/release/verify-release.sh "$@"; result=$?; '
-           'cp -R /proof/. /report/; exit "$result"',
-           'verify-linux', args.tag, '--method', args.method, '--report', '/proof']
+    exports = []
+    if platform.system() == 'Linux':
+        for setting in ('FIXTURE', 'TOOLS_MANIFEST', 'MCP_TESTS', 'PTY_HARNESS'):
+            supplied = os.environ.get('SQUAD_VERIFY_' + setting)
+            if supplied:
+                source = Path(supplied).resolve(strict=True)
+                destination = '/supplied-' + setting.lower()
+                cmd += ['-v', str(source) + ':' + destination + ':ro']
+                exports.append('SQUAD_VERIFY_' + setting + '=' + destination)
+    bootstrap = (
+        'set -eu; '
+        'if command -v apt-get >/dev/null; then '
+        'apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates util-linux; '
+        'else dnf install -y bash curl git python3 python3-pip xz ca-certificates util-linux shadow-utils; fi; '
+        'git clone https://github.com/shoemoney/squad /repo; '
+        'cp -R /input/scripts/release /repo/scripts/; cd /repo; '
+        'python3 -m venv /tools; /tools/bin/pip install pyte==0.8.2 pillow==12.3.0; '
+        'useradd -m verifier; install -d -o verifier -g verifier /proof; '
+        'chown -R verifier:verifier /repo /tools; '
+        'set +e; runuser -u verifier -- env PATH=/tools/bin:/usr/bin:/bin:/usr/sbin:/sbin '
+        + ' '.join(shlex.quote(value) for value in exports) + ' '
+        '/bin/bash scripts/release/verify-release.sh "$@"; result=$?; '
+        'cp -R /proof/. /report/; exit "$result"')
+    cmd += [args.image, '/bin/bash', '-c', bootstrap,
+            'verify-linux', args.tag, '--method', args.method, '--report', '/proof']
+    started = time.monotonic()
     rc = sp.call(cmd)
     if not (report / 'summary.json').exists():
         summary = dict(schema_version=1, tag=args.tag, method=args.method, platform='linux/amd64 Docker',
@@ -614,6 +629,11 @@ def container_run(args, report):
                        suites={name: dict(normalize({}, ['harness-' + name + '-inventory']), detail='Container setup failed before suite execution') for name in SUITES},
                        limitations=['Container setup failed before product verification.'])
         write_report(report, summary)
+    metadata = dict(container=name, image=args.image, network='bridge',
+                    elapsed_seconds=round(time.monotonic() - started, 3), exit_code=rc,
+                    removed=sp.run(['docker', 'inspect', name], stdout=sp.DEVNULL,
+                                   stderr=sp.DEVNULL).returncode != 0)
+    (report / 'container.json').write_text(json.dumps(metadata, indent=2) + '\n')
     return rc or (0 if json.loads((report / 'summary.json').read_text())['verdict'].startswith('PASS') else 1)
 
 
