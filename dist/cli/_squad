@@ -1,0 +1,2184 @@
+#compdef squad
+
+autoload -U is-at-least
+
+_squad() {
+    typeset -A opt_args
+    typeset -a _arguments_options
+    local ret=1
+
+    if is-at-least 5.2; then
+        _arguments_options=(-s -S -C)
+    else
+        _arguments_options=(-s -C)
+    fi
+
+    local context curcontext="$curcontext" state line
+    _arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--mcp-http=[Serve MCP over authenticated HTTP (shortcut for mcp --http ADDR)]:ADDR:_default' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_squad_commands" \
+"*::: :->squad" \
+&& ret=0
+    case $state in
+    (squad)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-command-$line[1]:"
+        case $line[1] in
+            (completions)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':shell -- Shell to generate completions for:(bash zsh fish)' \
+&& ret=0
+;;
+(man)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(modes)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(run)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_squad__subcmd__run_commands" \
+"*::: :->run" \
+&& ret=0
+
+    case $state in
+    (run)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-run-command-$line[1]:"
+        case $line[1] in
+            (plan)
+_arguments "${_arguments_options[@]}" : \
+'--file=[Read the goal from a UTF-8 file; - reads stdin (default\: goal argument)]:FILE:_files' \
+'-o+[Output file ending in -prd.md (default\: saved result path)]:OUTPUT:_files' \
+'--output=[Output file ending in -prd.md (default\: saved result path)]:OUTPUT:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+'::goal -- Goal to plan, or - for stdin:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__run__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-run-help-command-$line[1]:"
+        case $line[1] in
+            (plan)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(theme)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_squad__subcmd__theme_commands" \
+"*::: :->theme" \
+&& ret=0
+
+    case $state in
+    (theme)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-theme-command-$line[1]:"
+        case $line[1] in
+            (list)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(new)
+_arguments "${_arguments_options[@]}" : \
+'--from=[Built-in palette to inherit and copy into the starter]:FROM:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':name -- New theme name\: lowercase letters, digits, hyphens or underscores:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__theme__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-theme-help-command-$line[1]:"
+        case $line[1] in
+            (list)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(new)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(setup)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(mcp)
+_arguments "${_arguments_options[@]}" : \
+'--http=[Listen on this loopback HTTP address (default\: standard input/output)]:ADDR:_default' \
+'--mcp-http=[Listen on this loopback HTTP address (default\: standard input/output)]:ADDR:_default' \
+'*--allow-path=[Allow mode tools to read files under this directory (repeatable; default\: working directory only)]:DIR:_files' \
+'(--oauth-issuer)--token-file=[Private HTTP token file (default\: generated in session data directory)]:TOKEN_FILE:_files' \
+'--public-url=[Client-facing HTTPS /mcp URL behind a TLS proxy (required for OAuth)]:PUBLIC_URL:_default' \
+'(--token-file)--oauth-issuer=[External OAuth issuer that signs access tokens for this server]:OAUTH_ISSUER:_default' \
+'--oauth-audience=[Dedicated OAuth access-token audience for Squad]:OAUTH_AUDIENCE:_default' \
+'--oauth-subject=[Exact owner subject authorized to use this single-owner room]:OAUTH_SUBJECT:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--allow-self-confirm[Allow MCP clients to approve paid runs without human confirmation in the TUI]' \
+'--allow-remote[Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(send)
+_arguments "${_arguments_options[@]}" : \
+'--tournament-entry-tokens=[Limit tokens per tournament entry (default\: configured limit; range\: 256..8192)]:TOURNAMENT_ENTRY_TOKENS:_default' \
+'--file=[Read the message from a UTF-8 file; - reads stdin (default\: message argument)]:path:_files' \
+'*--quote=[Quote up to 12 saved messages by sequence number]:seq:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--yes[Approve the proposed run without prompting]' \
+'--verbose[Print diagnostic event payloads and raw accounting updates]' \
+'--no-wait[Save the message and exit before replies finish (default\: wait for replies)]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+'::message -- Message with recipients, for example @all hello:_default' \
+&& ret=0
+;;
+(export)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_squad__subcmd__export_commands" \
+"*::: :->export" \
+&& ret=0
+
+    case $state in
+    (export)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-export-command-$line[1]:"
+        case $line[1] in
+            (room)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(debate)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(grill)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(tournament)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(census)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(crosscheck)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(survey)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(probe)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(forge)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(tune)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(bass_ackwards_prd)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(forecast)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(decide)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(negotiate)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(blow_it_up)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(negative_nancy)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(readback)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(debug)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(trace)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(rank)
+_arguments "${_arguments_options[@]}" : \
+'-o+[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--output=[Write UTF-8 markdown to that path and print the resulting path]:file:_files' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Contest ID to export:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__export__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-export-help-command-$line[1]:"
+        case $line[1] in
+            (room)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(debate)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(grill)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(tournament)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(census)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(crosscheck)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(survey)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(probe)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(forge)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(tune)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(bass_ackwards_prd)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(forecast)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(decide)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(negotiate)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(blow_it_up)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(negative_nancy)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(readback)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(debug)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(trace)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(rank)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(catalog)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--refresh[Ignore both one-day caches (the off switch still wins)]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_squad__subcmd__catalog_commands" \
+"*::: :->catalog" \
+&& ret=0
+
+    case $state in
+    (catalog)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-catalog-command-$line[1]:"
+        case $line[1] in
+            (prove)
+_arguments "${_arguments_options[@]}" : \
+'--max-usd=[Maximum proof spend in USD (default\: 0 for free models; required for paid models)]:MAX_USD:_default' \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'(--cheap)--free[Test current free models without paid generations]' \
+'--cheap[Include models with combined input/output text cost at most \$2 per million tokens]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+'*::model_ids -- Exact provider model IDs to prove instead of an inventory selector:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__catalog__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-catalog-help-command-$line[1]:"
+        case $line[1] in
+            (prove)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+;;
+(models)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(sessions)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(doctor)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--env[Additionally print every supported variable, its default, effective nonsecret value, and source]' \
+'--online[Check free OpenRouter catalog and key endpoints (never generate)]' \
+'(--online)--setup-status[Append a stable SQUAD_DOCTOR_STATUS=ready|missing_api_key|failed line for installers]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-help-command-$line[1]:"
+        case $line[1] in
+            (completions)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(man)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(modes)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(run)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__help__subcmd__run_commands" \
+"*::: :->run" \
+&& ret=0
+
+    case $state in
+    (run)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-help-run-command-$line[1]:"
+        case $line[1] in
+            (plan)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(theme)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__help__subcmd__theme_commands" \
+"*::: :->theme" \
+&& ret=0
+
+    case $state in
+    (theme)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-help-theme-command-$line[1]:"
+        case $line[1] in
+            (list)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(new)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(setup)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(mcp)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(send)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(export)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__help__subcmd__export_commands" \
+"*::: :->export" \
+&& ret=0
+
+    case $state in
+    (export)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-help-export-command-$line[1]:"
+        case $line[1] in
+            (room)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(debate)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(grill)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(tournament)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(census)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(crosscheck)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(survey)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(probe)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(forge)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(tune)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(bass_ackwards_prd)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(forecast)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(decide)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(negotiate)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(blow_it_up)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(negative_nancy)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(readback)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(debug)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(trace)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(rank)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(catalog)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__help__subcmd__catalog_commands" \
+"*::: :->catalog" \
+&& ret=0
+
+    case $state in
+    (catalog)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-help-catalog-command-$line[1]:"
+        case $line[1] in
+            (prove)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+(models)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(sessions)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(doctor)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+}
+
+(( $+functions[_squad_commands] )) ||
+_squad_commands() {
+    local commands; commands=(
+'completions:Print a shell completion script without loading configuration' \
+'man:Print the squad manual page in roff format' \
+'modes:List available modes without configuration or provider calls' \
+'run:Create a plan without opening the interactive screen' \
+'theme:List themes or create a custom TOML theme' \
+'setup:Set up an OpenRouter key and choose a team of models' \
+'mcp:Serve tools to MCP clients using standard input/output or authenticated HTTP' \
+'send:Send one message to a saved session without opening the screen' \
+'export:Export saved conversation or contest results without starting model calls' \
+'catalog:List free models from the local cache or public catalog' \
+'models:List the configured models in team order' \
+'sessions:List your sessions, newest first, with the id to resume each one' \
+'doctor:Check local setup and show a labelled result and fix for each problem' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__catalog_commands] )) ||
+_squad__subcmd__catalog_commands() {
+    local commands; commands=(
+'prove:Test model responses and print a proposed catalog update' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad catalog commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__catalog__subcmd__help_commands] )) ||
+_squad__subcmd__catalog__subcmd__help_commands() {
+    local commands; commands=(
+'prove:Test model responses and print a proposed catalog update' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad catalog help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__catalog__subcmd__help__subcmd__help_commands] )) ||
+_squad__subcmd__catalog__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad catalog help help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__catalog__subcmd__help__subcmd__prove_commands] )) ||
+_squad__subcmd__catalog__subcmd__help__subcmd__prove_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad catalog help prove commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__catalog__subcmd__prove_commands] )) ||
+_squad__subcmd__catalog__subcmd__prove_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad catalog prove commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__completions_commands] )) ||
+_squad__subcmd__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad completions commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__doctor_commands] )) ||
+_squad__subcmd__doctor_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad doctor commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export_commands] )) ||
+_squad__subcmd__export_commands() {
+    local commands; commands=(
+'room:Save the session transcript as Markdown' \
+'debate:Save a debate result by run ID as Markdown' \
+'grill:Save a grill result by run ID as Markdown' \
+'tournament:Save a tournament result by run ID as Markdown' \
+'census:Save a census result by run ID as Markdown' \
+'crosscheck:Save a crosscheck result by run ID as Markdown' \
+'survey:Save a survey result by run ID as Markdown' \
+'probe:Save a probe result by run ID as Markdown' \
+'forge:Save a forge result by run ID as Markdown' \
+'tune:Save a tune result by run ID as Markdown' \
+'bass_ackwards_prd:Save a bass ackwards prd result by run ID as Markdown' \
+'forecast:Save a forecast result by run ID as Markdown' \
+'decide:Save a decide result by run ID as Markdown' \
+'negotiate:Save a negotiate result by run ID as Markdown' \
+'blow_it_up:Save a blow it up result by run ID as Markdown' \
+'negative_nancy:Save a negative nancy result by run ID as Markdown' \
+'readback:Save a readback result by run ID as Markdown' \
+'debug:Save a debug result by run ID as Markdown' \
+'trace:Save a trace result by run ID as Markdown' \
+'rank:Save a rank result by run ID as Markdown' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad export commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__bass_ackwards_prd_commands] )) ||
+_squad__subcmd__export__subcmd__bass_ackwards_prd_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export bass_ackwards_prd commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__blow_it_up_commands] )) ||
+_squad__subcmd__export__subcmd__blow_it_up_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export blow_it_up commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__census_commands] )) ||
+_squad__subcmd__export__subcmd__census_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export census commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__crosscheck_commands] )) ||
+_squad__subcmd__export__subcmd__crosscheck_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export crosscheck commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__debate_commands] )) ||
+_squad__subcmd__export__subcmd__debate_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export debate commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__debug_commands] )) ||
+_squad__subcmd__export__subcmd__debug_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export debug commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__decide_commands] )) ||
+_squad__subcmd__export__subcmd__decide_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export decide commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__forecast_commands] )) ||
+_squad__subcmd__export__subcmd__forecast_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export forecast commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__forge_commands] )) ||
+_squad__subcmd__export__subcmd__forge_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export forge commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__grill_commands] )) ||
+_squad__subcmd__export__subcmd__grill_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export grill commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help_commands] )) ||
+_squad__subcmd__export__subcmd__help_commands() {
+    local commands; commands=(
+'room:Save the session transcript as Markdown' \
+'debate:Save a debate result by run ID as Markdown' \
+'grill:Save a grill result by run ID as Markdown' \
+'tournament:Save a tournament result by run ID as Markdown' \
+'census:Save a census result by run ID as Markdown' \
+'crosscheck:Save a crosscheck result by run ID as Markdown' \
+'survey:Save a survey result by run ID as Markdown' \
+'probe:Save a probe result by run ID as Markdown' \
+'forge:Save a forge result by run ID as Markdown' \
+'tune:Save a tune result by run ID as Markdown' \
+'bass_ackwards_prd:Save a bass ackwards prd result by run ID as Markdown' \
+'forecast:Save a forecast result by run ID as Markdown' \
+'decide:Save a decide result by run ID as Markdown' \
+'negotiate:Save a negotiate result by run ID as Markdown' \
+'blow_it_up:Save a blow it up result by run ID as Markdown' \
+'negative_nancy:Save a negative nancy result by run ID as Markdown' \
+'readback:Save a readback result by run ID as Markdown' \
+'debug:Save a debug result by run ID as Markdown' \
+'trace:Save a trace result by run ID as Markdown' \
+'rank:Save a rank result by run ID as Markdown' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad export help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__bass_ackwards_prd_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__bass_ackwards_prd_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help bass_ackwards_prd commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__blow_it_up_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__blow_it_up_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help blow_it_up commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__census_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__census_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help census commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__crosscheck_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__crosscheck_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help crosscheck commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__debate_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__debate_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help debate commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__debug_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__debug_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help debug commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__decide_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__decide_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help decide commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__forecast_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__forecast_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help forecast commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__forge_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__forge_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help forge commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__grill_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__grill_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help grill commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__help_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__negative_nancy_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__negative_nancy_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help negative_nancy commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__negotiate_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__negotiate_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help negotiate commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__probe_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__probe_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help probe commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__rank_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__rank_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help rank commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__readback_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__readback_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help readback commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__room_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__room_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help room commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__survey_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__survey_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help survey commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__tournament_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__tournament_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help tournament commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__trace_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__trace_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help trace commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__help__subcmd__tune_commands] )) ||
+_squad__subcmd__export__subcmd__help__subcmd__tune_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export help tune commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__negative_nancy_commands] )) ||
+_squad__subcmd__export__subcmd__negative_nancy_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export negative_nancy commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__negotiate_commands] )) ||
+_squad__subcmd__export__subcmd__negotiate_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export negotiate commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__probe_commands] )) ||
+_squad__subcmd__export__subcmd__probe_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export probe commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__rank_commands] )) ||
+_squad__subcmd__export__subcmd__rank_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export rank commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__readback_commands] )) ||
+_squad__subcmd__export__subcmd__readback_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export readback commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__room_commands] )) ||
+_squad__subcmd__export__subcmd__room_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export room commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__survey_commands] )) ||
+_squad__subcmd__export__subcmd__survey_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export survey commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__tournament_commands] )) ||
+_squad__subcmd__export__subcmd__tournament_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export tournament commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__trace_commands] )) ||
+_squad__subcmd__export__subcmd__trace_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export trace commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__export__subcmd__tune_commands] )) ||
+_squad__subcmd__export__subcmd__tune_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad export tune commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help_commands] )) ||
+_squad__subcmd__help_commands() {
+    local commands; commands=(
+'completions:Print a shell completion script without loading configuration' \
+'man:Print the squad manual page in roff format' \
+'modes:List available modes without configuration or provider calls' \
+'run:Create a plan without opening the interactive screen' \
+'theme:List themes or create a custom TOML theme' \
+'setup:Set up an OpenRouter key and choose a team of models' \
+'mcp:Serve tools to MCP clients using standard input/output or authenticated HTTP' \
+'send:Send one message to a saved session without opening the screen' \
+'export:Export saved conversation or contest results without starting model calls' \
+'catalog:List free models from the local cache or public catalog' \
+'models:List the configured models in team order' \
+'sessions:List your sessions, newest first, with the id to resume each one' \
+'doctor:Check local setup and show a labelled result and fix for each problem' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__catalog_commands] )) ||
+_squad__subcmd__help__subcmd__catalog_commands() {
+    local commands; commands=(
+'prove:Test model responses and print a proposed catalog update' \
+    )
+    _describe -t commands 'squad help catalog commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__catalog__subcmd__prove_commands] )) ||
+_squad__subcmd__help__subcmd__catalog__subcmd__prove_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help catalog prove commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__completions_commands] )) ||
+_squad__subcmd__help__subcmd__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help completions commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__doctor_commands] )) ||
+_squad__subcmd__help__subcmd__doctor_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help doctor commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export_commands] )) ||
+_squad__subcmd__help__subcmd__export_commands() {
+    local commands; commands=(
+'room:Save the session transcript as Markdown' \
+'debate:Save a debate result by run ID as Markdown' \
+'grill:Save a grill result by run ID as Markdown' \
+'tournament:Save a tournament result by run ID as Markdown' \
+'census:Save a census result by run ID as Markdown' \
+'crosscheck:Save a crosscheck result by run ID as Markdown' \
+'survey:Save a survey result by run ID as Markdown' \
+'probe:Save a probe result by run ID as Markdown' \
+'forge:Save a forge result by run ID as Markdown' \
+'tune:Save a tune result by run ID as Markdown' \
+'bass_ackwards_prd:Save a bass ackwards prd result by run ID as Markdown' \
+'forecast:Save a forecast result by run ID as Markdown' \
+'decide:Save a decide result by run ID as Markdown' \
+'negotiate:Save a negotiate result by run ID as Markdown' \
+'blow_it_up:Save a blow it up result by run ID as Markdown' \
+'negative_nancy:Save a negative nancy result by run ID as Markdown' \
+'readback:Save a readback result by run ID as Markdown' \
+'debug:Save a debug result by run ID as Markdown' \
+'trace:Save a trace result by run ID as Markdown' \
+'rank:Save a rank result by run ID as Markdown' \
+    )
+    _describe -t commands 'squad help export commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__bass_ackwards_prd_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__bass_ackwards_prd_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export bass_ackwards_prd commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__blow_it_up_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__blow_it_up_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export blow_it_up commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__census_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__census_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export census commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__crosscheck_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__crosscheck_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export crosscheck commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__debate_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__debate_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export debate commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__debug_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__debug_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export debug commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__decide_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__decide_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export decide commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__forecast_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__forecast_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export forecast commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__forge_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__forge_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export forge commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__grill_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__grill_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export grill commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__negative_nancy_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__negative_nancy_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export negative_nancy commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__negotiate_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__negotiate_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export negotiate commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__probe_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__probe_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export probe commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__rank_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__rank_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export rank commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__readback_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__readback_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export readback commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__room_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__room_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export room commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__survey_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__survey_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export survey commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__tournament_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__tournament_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export tournament commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__trace_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__trace_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export trace commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__export__subcmd__tune_commands] )) ||
+_squad__subcmd__help__subcmd__export__subcmd__tune_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help export tune commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__help_commands] )) ||
+_squad__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__man_commands] )) ||
+_squad__subcmd__help__subcmd__man_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help man commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__mcp_commands] )) ||
+_squad__subcmd__help__subcmd__mcp_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help mcp commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__models_commands] )) ||
+_squad__subcmd__help__subcmd__models_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help models commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__modes_commands] )) ||
+_squad__subcmd__help__subcmd__modes_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help modes commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__run_commands] )) ||
+_squad__subcmd__help__subcmd__run_commands() {
+    local commands; commands=(
+'plan:Draft, critique and revise a plan, then save a product requirements document' \
+    )
+    _describe -t commands 'squad help run commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__run__subcmd__plan_commands] )) ||
+_squad__subcmd__help__subcmd__run__subcmd__plan_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help run plan commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__send_commands] )) ||
+_squad__subcmd__help__subcmd__send_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help send commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__sessions_commands] )) ||
+_squad__subcmd__help__subcmd__sessions_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help sessions commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__setup_commands] )) ||
+_squad__subcmd__help__subcmd__setup_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help setup commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__theme_commands] )) ||
+_squad__subcmd__help__subcmd__theme_commands() {
+    local commands; commands=(
+'list:Print built-in and custom theme names without opening a room' \
+'new:Create a TOML starter without replacing an existing file' \
+    )
+    _describe -t commands 'squad help theme commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__theme__subcmd__list_commands] )) ||
+_squad__subcmd__help__subcmd__theme__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help theme list commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__theme__subcmd__new_commands] )) ||
+_squad__subcmd__help__subcmd__theme__subcmd__new_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help theme new commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__man_commands] )) ||
+_squad__subcmd__man_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad man commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__mcp_commands] )) ||
+_squad__subcmd__mcp_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad mcp commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__models_commands] )) ||
+_squad__subcmd__models_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad models commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__modes_commands] )) ||
+_squad__subcmd__modes_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad modes commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__run_commands] )) ||
+_squad__subcmd__run_commands() {
+    local commands; commands=(
+'plan:Draft, critique and revise a plan, then save a product requirements document' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad run commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__run__subcmd__help_commands] )) ||
+_squad__subcmd__run__subcmd__help_commands() {
+    local commands; commands=(
+'plan:Draft, critique and revise a plan, then save a product requirements document' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad run help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__run__subcmd__help__subcmd__help_commands] )) ||
+_squad__subcmd__run__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad run help help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__run__subcmd__help__subcmd__plan_commands] )) ||
+_squad__subcmd__run__subcmd__help__subcmd__plan_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad run help plan commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__run__subcmd__plan_commands] )) ||
+_squad__subcmd__run__subcmd__plan_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad run plan commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__send_commands] )) ||
+_squad__subcmd__send_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad send commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions_commands] )) ||
+_squad__subcmd__sessions_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__setup_commands] )) ||
+_squad__subcmd__setup_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad setup commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__theme_commands] )) ||
+_squad__subcmd__theme_commands() {
+    local commands; commands=(
+'list:Print built-in and custom theme names without opening a room' \
+'new:Create a TOML starter without replacing an existing file' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad theme commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__theme__subcmd__help_commands] )) ||
+_squad__subcmd__theme__subcmd__help_commands() {
+    local commands; commands=(
+'list:Print built-in and custom theme names without opening a room' \
+'new:Create a TOML starter without replacing an existing file' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad theme help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__theme__subcmd__help__subcmd__help_commands] )) ||
+_squad__subcmd__theme__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad theme help help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__theme__subcmd__help__subcmd__list_commands] )) ||
+_squad__subcmd__theme__subcmd__help__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad theme help list commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__theme__subcmd__help__subcmd__new_commands] )) ||
+_squad__subcmd__theme__subcmd__help__subcmd__new_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad theme help new commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__theme__subcmd__list_commands] )) ||
+_squad__subcmd__theme__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad theme list commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__theme__subcmd__new_commands] )) ||
+_squad__subcmd__theme__subcmd__new_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad theme new commands' commands "$@"
+}
+
+if [ "$funcstack[1]" = "_squad" ]; then
+    _squad "$@"
+else
+    compdef _squad squad
+fi

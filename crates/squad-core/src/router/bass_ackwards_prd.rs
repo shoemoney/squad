@@ -28,6 +28,13 @@ pub fn save(
         ),
     )?;
     store::save(tx, s, expected, seq)?;
+    // Admission intent is executable only while this exact plan awaits consent.
+    if s.state != BassAckwardsPrdStatus::Preflight {
+        tx.execute(
+            "UPDATE contests SET pending_request_json=NULL,expires_at=NULL WHERE contest_id=?",
+            [s.contest_id.to_string()],
+        )?;
+    }
     if s.state.is_terminal() {
         tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[s.contest_id.to_string()])?;
         squad_store::history::release(tx, s.contest_id)?;
@@ -53,6 +60,60 @@ pub fn save(
     }
     Ok(())
 }
+/// Repair execution-only fields left by older versions, without rewriting history.
+pub(super) fn retire_historical_admissions(db: &Connection) -> Result<()> {
+    let mut query = db.prepare("SELECT contest_id,state_json,pending_request_json FROM contests WHERE kind='bass_ackwards_prd' AND epoch=(SELECT epoch FROM room_meta) AND (pending_request_json IS NOT NULL OR expires_at IS NOT NULL)")?;
+    let rows = query
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, Option<String>>(2)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    drop(query);
+    for (id, raw, pending) in rows {
+        let Ok(state) = serde_json::from_str::<BassAckwardsPrdState>(&raw) else {
+            continue;
+        };
+        if state.validate().is_err()
+            || state.contest_id.to_string() != id
+            || state.state == BassAckwardsPrdStatus::Preflight
+        {
+            continue;
+        }
+        if state.state == BassAckwardsPrdStatus::Stopped
+            && state
+                .terminal_reason
+                .as_ref()
+                .is_some_and(|reason| reason.as_str() == "cancelled")
+        {
+            let never_started: bool = db.query_row(
+                "SELECT NOT EXISTS(SELECT 1 FROM work WHERE contest_id=? OR debate_id=?)",
+                params![id, id],
+                |row| row.get(0),
+            )?;
+            if never_started && let Some(pending) = pending {
+                // An unrecognized legacy input retains its existing recovery/error path.
+                let input = serde_json::from_str::<Value>(&pending)
+                    .ok()
+                    .and_then(|pending| pending.get("input").cloned())
+                    .and_then(|input| serde_json::from_value::<UserMessageInput>(input).ok());
+                let Some(input) = input else {
+                    continue;
+                };
+                store::put(db, state.contest_id, "cancelled_admission_input", &input)?;
+            }
+        }
+        db.execute(
+            "UPDATE contests SET pending_request_json=NULL,expires_at=NULL WHERE contest_id=?",
+            [id],
+        )?;
+    }
+    Ok(())
+}
+
 fn advance(
     tx: &Transaction<'_>,
     g: &mut CommitGroup,
@@ -513,6 +574,9 @@ pub fn resolve(
     cancel: bool,
 ) -> Result<RequestResult> {
     let mut state = store::state(tx, contest)?;
+    if state.state != BassAckwardsPrdStatus::Preflight {
+        return Err(invalid());
+    }
     let (raw, pending): (String, String) = tx.query_row(
         "SELECT plan_json,pending_request_json FROM contests WHERE contest_id=?",
         [contest.to_string()],
@@ -520,12 +584,19 @@ pub fn resolve(
     )?;
     let plan: ContestPreflight = serde_json::from_str(&raw)?;
     let pending: serde_json::Value = serde_json::from_str(&pending)?;
-    if state.state != BassAckwardsPrdStatus::Preflight || plan.plan_id != plan_id {
+    if plan.plan_id != plan_id {
         return Err(invalid());
     }
     let expired = g.accepted_at >= plan.expires_at;
     let version = state.state_version;
     state.state_version = state.state_version.saturating_add(1);
+    // Preserve exact cancel-to-edit input privately, never as executable intent.
+    if cancel
+        && !expired
+        && let Some(input) = pending.get("input")
+    {
+        store::put(tx, contest, "cancelled_admission_input", input)?;
+    }
     if cancel || expired {
         state.state = BassAckwardsPrdStatus::Stopped;
         state.terminal_reason =

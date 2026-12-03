@@ -37,6 +37,8 @@ pub const SCENARIOS: &[&str] = &[
     "happy",
     "chaos-chain",
     "chaos-chain-paid",
+    "run13-patch-cycle",
+    "patch-five-failover",
     "run12-paid-admission",
     "run12-paid-refusal",
     "run12-free-recovery",
@@ -279,7 +281,7 @@ pub fn catalog() -> Value {
 pub fn catalog_for(members: usize) -> Value {
     let mut data = (0..members).map(|i|format!("fixture/member{i}"))
         .chain(std::iter::once("fixture/judge".into()))
-        .map(|id|json!({"id":id,"name":"Synthetic fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        .map(|id|json!({"id":id,"name":"Synthetic fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
     if members < 12 {
         data.push(json!({
             "id":"perplexity/sonar-pro-search", "name":"Perplexity fixture",
@@ -475,6 +477,27 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             })
         })
     }) {
+        if scenario == "patch-five-failover" {
+            match v["model"].as_str().unwrap_or("") {
+                "fixture/member0" | "fixture/member2" => {
+                    return streaming("A truncated automatic patch", "length");
+                }
+                "fixture/member1" | "fixture/member3" => {
+                    return streaming(
+                        "This patch omits the required finding dispositions.",
+                        "stop",
+                    );
+                }
+                _ => {}
+            }
+        }
+        if scenario == "run13-patch-cycle" {
+            match v["model"].as_str().unwrap_or("") {
+                "fixture/member0" => return streaming("A truncated Deepseek patch", "length"),
+                "fixture/member1" => return streaming("A truncated Anthropic patch", "length"),
+                _ => {}
+            }
+        }
         if matches!(
             scenario,
             "patch-champion-429" | "patch-format" | "patch-length" | "patch-all-429"
@@ -638,6 +661,27 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
             let reply = debate::Answers.respond(&req);
             let ordinary_answer =
                 reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_");
+            if scenario == "patch-five-failover" && ordinary_answer {
+                let model = v["model"].as_str().unwrap_or("");
+                if let Some(index) = model
+                    .strip_prefix("fixture/member")
+                    .and_then(|s| s.parse::<u32>().ok())
+                {
+                    return streaming(
+                        &format!(
+                            "PATCH_ORDER_{index}: authenticate requests, bound queues and verify recovery before release."
+                        ),
+                        "stop",
+                    );
+                }
+            }
+            if scenario == "run13-patch-cycle" && v["model"] == "fixture/member0" && ordinary_answer
+            {
+                return streaming(
+                    "CHAOS_PREFERRED_PLAN RUN13_PREFERRED_PLAN: retain authenticated requests, bounded queues and measurable recovery checks.",
+                    "stop",
+                );
+            }
             if matches!(
                 scenario,
                 "chaos-chain" | "chaos-chain-paid" | "chain-paid-8192"
@@ -781,7 +825,7 @@ async fn serve(
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
             let mut catalog = if scenario.starts_with("wizard-")
                 || scenario.starts_with("run12-paid-")
-                || scenario == "chain-paid-8192"
+                || matches!(scenario, "chain-paid-8192" | "run13-patch-cycle")
             {
                 setup_catalog(members)
             } else {
@@ -797,6 +841,7 @@ async fn serve(
             if matches!(
                 scenario,
                 "ping-free"
+                    | "patch-five-failover"
                     | "chaos-chain"
                     | "nancy-all-format"
                     | "singleton-429"
@@ -814,6 +859,7 @@ async fn serve(
                     if matches!(
                         scenario,
                         "ping-free"
+                            | "patch-five-failover"
                             | "chaos-chain"
                             | "nancy-all-format"
                             | "singleton-429"
@@ -847,6 +893,17 @@ async fn serve(
                     model["context_length"] = json!(128000);
                     model["top_provider"] = json!({"max_completion_tokens":65536});
                     model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
+                }
+            }
+            if scenario == "run13-patch-cycle" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    let free = run12_ready_free(model["id"].as_str().unwrap_or(""));
+                    model["context_length"] = json!(if free { 262144 } else { 1000000 });
+                    model["pricing"] = if free {
+                        json!({"prompt":"0","completion":"0","request":"0","web_search":"0"})
+                    } else {
+                        json!({"prompt":"0.000001","completion":"0.000002"})
+                    };
                 }
             }
             if scenario.starts_with("run12-paid-") || scenario == "run12-free-recovery" {
@@ -890,13 +947,13 @@ async fn serve(
         {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192") {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":!matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle"),"limit_remaining":if matches!(scenario, "wizard-paid" | "wizard-recording-compact" | "run12-paid-refusal" | "run12-paid-admission" | "chain-paid-8192" | "run13-patch-cycle") {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
             tokio::time::sleep(Duration::from_secs(3600)).await;
         }
-        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":0.000045,"tokens_prompt":11,"tokens_completion":17}}))
+        ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":if scenario == "patch-five-failover" {0.0}else{0.000045},"tokens_prompt":11,"tokens_completion":17}}))
     } else if path == "/api/v1/chat/completions" {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
         let model = v["model"].as_str().unwrap_or("").to_owned();
@@ -944,7 +1001,11 @@ async fn serve(
             let mut ping_usage = usage();
             if matches!(
                 scenario,
-                "ping-free" | "mcp-free" | "recording-showcase" | "recording-compact"
+                "ping-free"
+                    | "patch-five-failover"
+                    | "mcp-free"
+                    | "recording-showcase"
+                    | "recording-compact"
             ) || (scenario == "ping-mixed" && target)
                 || model.ends_with(":free")
                 || model == "openrouter/free"
@@ -1011,6 +1072,7 @@ async fn serve(
                 matches!(
                     scenario,
                     "ping-free"
+                        | "patch-five-failover"
                         | "mcp-free"
                         | "chaos-chain"
                         | "run12-free-recovery"

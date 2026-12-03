@@ -383,6 +383,17 @@ impl WorkExecutor for MemberExecutor {
 // scheduling or the protocol's error schema.
 fn with_retry_after(error: TransportError, delay: std::time::Duration) -> TransportError {
     match error {
+        TransportError::Failure {
+            kind,
+            status,
+            message,
+            raw,
+        } => TransportError::Failure {
+            kind,
+            status,
+            raw,
+            message: format!("{message}; retry-after: {} seconds", delay.as_secs_f64()),
+        },
         TransportError::HttpMessage { status, message } => TransportError::HttpMessage {
             status,
             message: format!("{message}; retry-after: {} seconds", delay.as_secs_f64()),
