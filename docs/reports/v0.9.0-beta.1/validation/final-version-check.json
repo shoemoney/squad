@@ -1,0 +1,12 @@
+{
+  "workspace_version": "0.9.0-beta.1",
+  "packages": {
+    "squad-agents": "0.9.0-beta.1",
+    "squad-cli": "0.9.0-beta.1",
+    "squad-core": "0.9.0-beta.1",
+    "squad-protocol": "0.9.0-beta.1",
+    "squad-store": "0.9.0-beta.1",
+    "squad-test-support": "0.9.0-beta.1",
+    "squad-tui": "0.9.0-beta.1"
+  }
+}

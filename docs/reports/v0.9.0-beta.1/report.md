@@ -434,3 +434,21 @@ Source b64a4c0c merged37fb8332. Parent validation passes169 focused instances:39
 ## Final shared-handoff review
 
 All21 requested lane heads are integrated, including final Modes B docs918531f8. A static all-lane review found one small definite defect: Crosscheck's input hint reversed the parser's plan/goal order. The hint is corrected and a new80/120-column rendered-to-admission regression passes with exact typed plan and goal assertions. The first final sweep on47242d12 was deliberately interrupted before this source edit (exit-2), and is not a gate pass; the exact command will run again on the repaired head. The queued extra contracts/doctor command was cancelled before starting. [Substantial remaining handoffs](remaining-shared-handoffs.md) are explicitly retained for the owner, including plain interactive wiring, typed evidence/results and human-choice controllers. A complete design score remains outstanding.
+
+## Complete all-lane checkpoint at03885b3e
+
+The exact required workspace command completed with aggregate exit0:3507 raw passes, zero failures and16 existing ignores across409 harness summaries. Formatting and strict workspace all-target Clippy pass. Required help coverage86, dead-end28 and palette safety15 all pass; both Enter-only chaos chains,15 keyboard-contract cases and36 help-contract cases pass. An additional52 review-state PTY tests and the real setup/doctor checks pass. Mocked setup, Homebrew updater and ShellCheck also exit0. Allseven package/lockfile versions are0.9.0-beta.1; all53 README local image references exist, none exceed8MB and the recording-prefix scan has no matches.
+
+This is a completed checkpoint, not a final-head claim: no-panics advanced after the source freeze. Its new counter/path batch has scoped worker receipts; a separate decoder audit is still active. Checkpoint CI46987264054 on a82bbdb4 has macOS3137 Nextest passes and14 skips; Linux remains running as of23:43UTC. Final all-updates gate/CI and a complete design score remain outstanding.
+
+## Late replay/counter/path integration
+
+Source94503b6d merged62def2fb cleanly. Parent validation passes747 focused instances with zero failed tests: all workspace libraries,305 malformed-protocol cases, store replay/visibility/readers, core corrupted-data/Crosscheck/Nancy/Rank/tournament workflows, all39 MCP cases and the paid Enter-only chain. Strict workspace all-target review-state Clippy and formatting pass; help audit matches745 sites/693 contracts. An initial command stopped on a nonexistent standalone leases target after609 passes; lease units were already covered, and the corrected remaining command passes138 cases. No source/assertion/deadline changed for that command correction. MCP privacy/recovery/cleanup and paid/fixed-role safeguards remain intact. A further decoder batch remains to integrate; these are scoped receipts.
+
+## Decoder and frozen-count integration
+
+Source789d371f mergedba039be2. All506 parent focused cases pass, covering agent/CLI libraries, six protocol targets and Grill/Survey/Negotiate/Tune workflows; strict workspace all-target review-state Clippy and formatting pass. All13 Tune workflows pass with eight test-runner threads; deadlines, assertions and internal workflow concurrency are unchanged, with no timeout multiplier. Static review found no actionable new regression or weakened test domains. The expanded scanner explicitly retains2913 pending classifications; this is not exhaustive no-panic certification. A fresh aggregate gate and final Linux/macOS CI remain required on the updated union.
+
+## Provider JSON bounds integration
+
+Sourcea2b4c41c merged1e0c561f. All111 parent focused cases pass:32 agent units,66 core units and13 doctor cases, with strict workspace all-target review-state Clippy and formatting. The non-streaming body reader enforces16MiB before append and rejects malformed/non-object JSON. Eight runner threads and unchanged deadlines were used without a timeout multiplier. The newly started894d6693 aggregate was interrupted (exit-2) after this completed batch raced its freeze check; it is separately archived and not counted as passing. Final validation must cover the bounded transport reader.
