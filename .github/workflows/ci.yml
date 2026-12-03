@@ -25,11 +25,11 @@ env:
   CARGO_TERM_COLOR: always
   SHELLCHECK_VERSION: '0.12.0'
   OPENROUTER_API_KEY: ''
-  CARGO_BUILD_JOBS: '4'
-  # Keep line-number backtraces while avoiding enormous full-debug test links.
-  # Baseline dispatch reproduces the original Cargo profile settings.
-  CARGO_PROFILE_DEV_DEBUG: ${{ inputs.baseline && '2' || 'line-tables-only' }}
-  CARGO_PROFILE_TEST_DEBUG: ${{ inputs.baseline && '2' || 'line-tables-only' }}
+  CARGO_BUILD_JOBS: ${{ github.event_name == 'pull_request' && '2' || '4' }}
+  # Fresh hosted PR runners omit debug info to bound test-link disk and memory.
+  # Branch runs retain line tables; baseline dispatch retains original profiles.
+  CARGO_PROFILE_DEV_DEBUG: ${{ github.event_name == 'pull_request' && '0' || inputs.baseline && '2' || 'line-tables-only' }}
+  CARGO_PROFILE_TEST_DEBUG: ${{ github.event_name == 'pull_request' && '0' || inputs.baseline && '2' || 'line-tables-only' }}
   CARGO_PROFILE_DEV_INCREMENTAL: ${{ inputs.baseline && 'true' || 'false' }}
   CARGO_PROFILE_TEST_INCREMENTAL: ${{ inputs.baseline && 'true' || 'false' }}
   # Rust harnesses stay serial; macOS uses three Nextest processes.
@@ -52,6 +52,15 @@ jobs:
       # Only the shared self-hosted Linux runner needs load tolerance.
       SQUAD_TEST_TIMEOUT_MULTIPLIER: ${{ matrix.os == 'ubuntu-latest' && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '10' || '1' }}
     steps:
+      - name: Free hosted Linux build space
+        if: ${{ runner.environment == 'github-hosted' && matrix.os == 'ubuntu-latest' }}
+        run: |
+          df -h /
+          # These optional preinstalled SDKs are unused by the Rust workspace.
+          # Keep Rust, Python, Docker and all required system packages intact.
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          df -h /
       - uses: actions/checkout@v4
       - name: Configure Linux build storage and fixture workers
         if: ${{ matrix.os == 'ubuntu-latest' }}
@@ -133,6 +142,17 @@ jobs:
       - name: Prune self-hosted build artifacts
         if: ${{ always() && !cancelled() && runner.environment == 'self-hosted' }}
         run: ./scripts/ci-prune-target.sh
+      - name: Report hosted Linux build resources
+        if: ${{ always() && runner.environment == 'github-hosted' && matrix.os == 'ubuntu-latest' }}
+        run: |
+          df -h /
+          target_dir="${CARGO_TARGET_DIR:-/home/runner/target/squad}"
+          if [[ -d "$target_dir" ]]; then
+            du -sh -- "$target_dir"
+          else
+            printf 'Build target is absent: %s\n' "$target_dir"
+          fi
+          free -h
 
   shellcheck:
     runs-on: ${{ fromJSON(inputs.baseline && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
