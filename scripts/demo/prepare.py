@@ -206,11 +206,11 @@ def offline(binary, out, size, scenario='chaos-chain-paid'):
                     'prd': [str(p) for p in r.results.glob('*prd*.md')],
                     'source': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()}
         (r.out / 'demo.json').write_text(json.dumps(manifest, indent=2) + '\n')
-        for mode in ('models', 'mcp', 'install', 'preflight'):
+        for mode in ('catalog', 'mcp', 'install', 'preflight'):
             command = ['env', '-i', *[f'{k}={v}' for k, v in r.env.items()], sys.executable,
                        str(Path(__file__).resolve()), '--binary', str(r.binary), '--slate', mode, '--output', str(r.out)]
             r.tm('respawn-pane', '-k', '-t', 'review', '-c', str(r.results), shlex.join(command))
-            expected = {'models': 'proven models listed', 'mcp': 'Usage:', 'install': 'install.sh | bash', 'preflight': 'PASS [ready]'}[mode]
+            expected = {'catalog': 'proven models listed', 'mcp': 'Usage:', 'install': 'install.sh | bash', 'preflight': 'PASS [ready]'}[mode]
             deadline = time.monotonic() + 10
             while expected not in r.tm('capture-pane', '-p', '-t', 'review'):
                 if time.monotonic() > deadline:
@@ -262,7 +262,7 @@ def live(binary, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--slate', choices=('models', 'mcp', 'install', 'preflight'), help=argparse.SUPPRESS)
+    p.add_argument('--slate', choices=('catalog', 'mcp', 'install', 'preflight'), help=argparse.SUPPRESS)
     p.add_argument('--resume-live', type=Path, help='Internal live launcher settings; inherits only the key')
     p.add_argument('--resume', type=Path, help='Internal offline launcher settings')
     p.add_argument('--binary', default=os.environ.get('SQUAD_BINARY', str(Path.home() / 'squad-targets/demo/debug/squad')))
@@ -280,7 +280,7 @@ def main():
             print('curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash', flush=True)
         else:
             command = [a.binary, '--env-file', '/dev/null', '--no-catalog-update']
-            command += ['models'] if a.slate == 'models' else ['mcp', '--help']
+            command += ['catalog'] if a.slate == 'catalog' else ['mcp', '--help']
             if a.slate == 'mcp':
                 output = subprocess.check_output(command, text=True)
                 print('\n'.join(output.splitlines()[:4]), flush=True)
