@@ -116,8 +116,11 @@ fn open_code_state_is_incremental_and_partial_line_revisable() {
     );
     assert_eq!(renderer.visible_rows(0..100), fresh.visible_rows(0..100));
     renderer.update("two", "```no_such_language\nabc\n", false, 80);
-    assert!(rows(&renderer)[0].contains("no_such_language"));
-    let text = renderer.visible_rows(1..2);
+    assert!(rows(&renderer)[0].contains("abc"));
+    assert!(
+        matches!(&renderer.blocks()[0].kind, BlockKind::Code { language } if language == "no_such_language")
+    );
+    let text = renderer.visible_rows(0..1);
     assert!(
         text.lines[0]
             .spans
@@ -232,9 +235,10 @@ fn nested_fences_are_highlighted_and_entity_controls_cannot_escape() {
         40,
     );
     let text = renderer.visible_rows(0..100);
-    assert!(rows(&renderer)[0].contains("│ ```rust"));
+    assert!(rows(&renderer)[0].contains("│ fn main() {}"));
+    assert!(!rows(&renderer).iter().any(|row| row.contains("```rust")));
     assert!(
-        text.lines[1]
+        text.lines[0]
             .spans
             .iter()
             .any(|span| matches!(span.style.fg, Some(Color::Rgb(_, _, _))))
@@ -497,4 +501,29 @@ fn r9_table_mixed_cell_styles_do_not_bleed_or_disappear() {
             }
         }
     }
+}
+
+#[test]
+fn code_block_rows_preserve_source_without_synthetic_fences() {
+    for source in [
+        "```diff\n+after\n-before\n```\n",
+        "    +after\n    -before\n",
+    ] {
+        let mut renderer = MarkdownRenderer::new();
+        renderer.update("code", source, true, 60);
+        assert_eq!(renderer.blocks()[0].code(), Some("+after\n-before\n"));
+        assert_eq!(rows(&renderer), vec!["  +after  ", "  -before  "]);
+    }
+    let mut renderer = MarkdownRenderer::new();
+    renderer.update(
+        "literal",
+        "````rust\nlet delimiter = \"```\";\n````\n",
+        true,
+        60,
+    );
+    assert_eq!(
+        renderer.blocks()[0].code(),
+        Some("let delimiter = \"```\";\n")
+    );
+    assert_eq!(rows(&renderer), vec!["  let delimiter = \"```\";  "]);
 }

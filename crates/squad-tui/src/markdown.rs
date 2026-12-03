@@ -594,11 +594,7 @@ fn parse_styled_blocks(
                         _ => None,
                     })
                     .collect();
-                let mut lines = vec![Line::styled(
-                    format!("```{language}"),
-                    Style::default().fg(crate::theme::legacy::QUIET),
-                )];
-                lines.extend(fence.render((base + start, 0), language, &code));
+                let lines = fence.render((base + start, 0), language, &code);
                 code_source = Some(code);
                 lines
             } else {
@@ -846,11 +842,7 @@ fn render_events(
                     _ => {}
                 }
             }
-            let mut code_lines = vec![Line::styled(
-                format!("```{language}"),
-                Style::default().fg(crate::theme::legacy::QUIET),
-            )];
-            code_lines.extend(fence.render((offset, index), language, &code));
+            let code_lines = fence.render((offset, index), language, &code);
             for mut line in code_lines {
                 if quote_depth > 0 {
                     line.spans.insert(

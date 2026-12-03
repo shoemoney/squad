@@ -5,7 +5,6 @@ expression: "screen(80, 24)"
  claude · 4.7 · streaming
    > me: How does this work?
    A clear answer with 中 文  and emoji 👩‍💻 .
-   ```rust
    let answer = 42;
 ▌  A streaming tail
 

@@ -7,7 +7,6 @@ expression: "screen(28, 16)"
    work?
    A clear answer with 中
    文  and emoji 👩‍💻 .
-   ```rust
    let answer = 42;
 ▌  A streaming tail
 

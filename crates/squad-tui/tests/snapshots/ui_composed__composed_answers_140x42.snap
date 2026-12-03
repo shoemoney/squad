@@ -4,9 +4,9 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
-claude · claude-opu…    Trust starts with a receipt. Give one writer ownership of the durable log. A token is a preview; a committed
-ready                   answer is a promise.
-fable · claude-fabl…    ```rust
+claude · claude-opu…  claude · complete
+ready                   Trust starts with a receipt. Give one writer ownership of the durable log. A token is a preview; a committed
+fable · claude-fabl…    answer is a promise.
 ready                   commit(outcome).await?;
 openai · gpt-sol-la…    acknowledge(receipt);
 ready                   Recovery should replay facts, never repeat side effects.

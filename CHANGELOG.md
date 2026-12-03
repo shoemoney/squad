@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+- Render saved code and diffs without synthetic Markdown fence labels, retaining highlighting and exact code copying.
+
 - Preserve literal links, paths, addresses and cited case numbers while formatting internal writer labels.
 
 - Count each mode’s accepted output in saved and result-menu summaries, humanize coverage labels, use one-based case labels, and keep Tune diffs in valid fenced code blocks.
