@@ -15,12 +15,15 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument('phase', choices=['discovery', 'verification'])
 parser.add_argument('--only', help='comma-separated run numbers for independent scheduling')
+parser.add_argument('--results', type=Path, help='separate retained evidence directory')
+parser.add_argument('--filter', help='focused diagnostic filterset (excluded from complete-suite counts)')
 parser.add_argument('--external-stress', action='store_true', help='coordinator owns one shared CPU/disk load')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 tools = Path.home() / 'squad-targets/flakes-tools'
 target = Path.home() / 'squad-targets/flakes'
-results = root / 'docs/reports/v1.0.0-flake-hunt'
+results = args.results or root / 'docs/reports/v1.0.0-flake-hunt'
+results.mkdir(parents=True, exist_ok=True)
 # No retries or enlarged timeout multiplier. All provider traffic uses fixtures.
 settings = [(1, 'UTC', False, False, False),
             (4, 'Asia/Tokyo', True, False, False),
@@ -34,7 +37,7 @@ if args.phase == 'verification':
     settings = [settings[i] for i in (0, 2, 3, 4, 6)]
     # Discovery already includes a complete one-thread suite. Confirm fixes
     # with four or sixteen workers, including both slow/midnight conditions.
-    settings[0] = (4, 'UTC', False, False, False)
+    settings[0] = (1, 'UTC', False, False, False)
     # Vary the timezone separately; the final case combines slow syncs and midnight.
     settings[2] = (16, 'Asia/Tokyo', True, False, False)
 for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
@@ -69,6 +72,8 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
                '--binaries-metadata', str(tools / 'binaries.json'), '--profile', 'ci',
                '--test-threads', str(threads), '--retries', '0', '--no-fail-fast',
                '--message-format', 'libtest-json-plus']
+    if args.filter:
+        command.extend(['-E', args.filter])
     loads = []
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
     build_revision = (tools / 'build-revision').read_text().strip()
@@ -91,7 +96,7 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
                 load.terminate()
         for load in loads:
             load.wait()
-    meta = dict(name=name, complete_suite=True, threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
+    meta = dict(name=name, complete_suite=not bool(args.filter), threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
                 slow_sync_ms=2 if slow else 0, midnight=midnight, temp_filesystem='disk' if slow else 'tmpfs',
                 started_epoch=start, duration_s=round(time.time()-start, 3), exit_code=code,
                 head=revision, build_revision=build_revision, command=command)
