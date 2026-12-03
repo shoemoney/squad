@@ -7,7 +7,7 @@ usage() {
     cat <<'HELP'
 Usage: ./setup.sh [--yes] [--runtime-only] [--dev-tools] [--config-dir] [--no-build] [--help]
 
-Supported platforms: macOS arm64 (Homebrew), Linux x64 (apt-get or dnf).
+Supported platforms: macOS arm64 (Homebrew), Linux x64/ARM64 (apt-get or dnf).
 Ensures a C toolchain, pkg-config, git and curl; installs rustup and the
 repository's pinned Rust toolchain with clippy and rustfmt; installs
 optional dev tools with --dev-tools; creates a private .env only if absent;
@@ -68,16 +68,16 @@ case "$os/$arch" in
         manager=brew
         command -v brew >/dev/null || die 'Install Homebrew (https://brew.sh), then re-run setup.'
         ;;
-    Linux/x86_64)
+    Linux/x86_64 | Linux/amd64 | Linux/aarch64 | Linux/arm64)
         if command -v apt-get >/dev/null; then
             manager=apt-get
         elif command -v dnf >/dev/null; then
             manager=dnf
         else
-            die 'Linux x64 requires apt-get or dnf. With Rust installed, use cargo install --path crates/squad-cli.'
+            die 'Linux x64/ARM64 requires apt-get or dnf. With Rust installed, use cargo install --path crates/squad-cli.'
         fi
         ;;
-    *) die "Unsupported platform: $os/$arch. Supported: macOS arm64 and Linux x64 (apt-get or dnf). With Rust installed, use cargo install --path crates/squad-cli." ;;
+    *) die "Unsupported platform: $os/$arch. Supported: macOS arm64 and Linux x64/ARM64 (apt-get or dnf). With Rust installed, use cargo install --path crates/squad-cli." ;;
 esac
 printf 'Platform: %s/%s; package manager: %s\n' "$os" "$arch" "$manager"
 

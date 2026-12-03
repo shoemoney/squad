@@ -4,7 +4,9 @@
 # would run it, once with only curl and once with only wget.
 #
 #   scripts/test-install.sh            # whole matrix
-#   SQUAD_TEST_VERSION=v0.6.0 scripts/test-install.sh
+#   SQUAD_TEST_VERSION=TAG scripts/test-install.sh
+# Requires a release after 1.0.0 with GNU and musl archives.
+# Offline coverage without release assets: scripts/test-install-targets.sh
 #
 # Needs: docker, python3, shellcheck, network access to github.com.
 # Builds nothing. Nothing is installed on the host outside a temp directory.
@@ -64,7 +66,7 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://127.0.0.1:$PORT/install.sh" pipe rc
   if [ "$tool" = curl ]; then pipe="curl -fsSL $url | bash"; else pipe="wget -qO- $url | bash"; fi
   set +e
-  docker run --rm --network host "$image" sh -c "
+  docker run --rm --network host -e "SQUAD_VERSION=$TAG" "$image" sh -c "
     set -e
     $(prep "$image" "$tool")
     command -v $tool >/dev/null
@@ -72,12 +74,12 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
     export HOME=/root
     $pipe
     echo '--- squad --version'; /root/.local/bin/squad --version
-    echo '--- squad doctor'; set +e; /root/.local/bin/squad doctor; echo \"doctor_rc=\$?\"
+    echo '--- squad doctor'; set +e; /root/.local/bin/squad doctor --setup-status; doctor_rc=\$?; echo \"doctor_rc=\$doctor_rc\"; [ \"\$doctor_rc\" -eq 1 ]
   " >"$log" 2>&1
   rc=$?
   set -e
   if [ "$expect" = ok ]; then
-    if [ $rc -eq 0 ] && grep -q "^squad ${TAG#v}" "$log" && grep -q '^doctor_rc=' "$log"; then
+    if [ $rc -eq 0 ] && grep -q "^squad ${TAG#v}" "$log" && grep -q '^doctor_rc=1$' "$log" && grep -q '^SQUAD_DOCTOR_STATUS=missing_api_key$' "$log"; then
       record "$image/$tool" 0 "$(grep '^squad ' "$log" | head -1), $(grep '^doctor_rc=' "$log")"
     else
       record "$image/$tool" 1 "see $log"; tail -20 "$log"
@@ -98,7 +100,7 @@ for image in ubuntu:24.04 debian:12 fedora:latest; do
     pids+=($!)
   done
 done
-docker_case alpine:latest curl refuse >"$WORK/out-alpine" 2>&1 &
+docker_case alpine:latest curl ok >"$WORK/out-alpine" 2>&1 &
 pids+=($!)
 for p in "${pids[@]}"; do wait "$p" || true; done
 cat "$WORK"/out-*
@@ -168,7 +170,7 @@ EOF
 EOF
   chmod +x "$WORK/fake/uname" "$WORK/fake/sysctl"
 }
-for combo in "Linux aarch64" "Linux armv7l" "Darwin x86_64" "FreeBSD amd64" "Linux riscv64"; do
+for combo in "Linux armv7l" "Darwin x86_64" "FreeBSD amd64" "Linux riscv64"; do
   # shellcheck disable=SC2086
   fake $combo
   set +e

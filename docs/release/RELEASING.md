@@ -45,7 +45,11 @@ rm -rf /data/cache/targets/release-dry
 
 That native dev2 build is **not** the distributed Linux artifact: dev2 has newer
 glibc. The dist Linux matrix must remain `ubuntu-22.04` for the documented 2.35
-floor. The macOS release runner is `squad-mac-release` (Apple Silicon).
+floor for x86-64 GNU. Starting with the first release **after 1.0.0**, ARM64
+GNU and ARM64/x86-64 static musl are added on the same x86-64 runner. ARM64
+cross-builds use pinned cargo-zigbuild/Zig, with a GNU glibc 2.28 floor. The
+macOS release runner is `squad-mac-release` (Apple Silicon). See
+[the ARM64 report](../reports/v1.0.x-linux-arm64.md) for the build/board proof.
 
 `release.yml` is intentionally hand-maintained under `allow-dirty = ["ci"]`.
 After `dist generate`, restore/review the `./update-homebrew-tap` path, download
@@ -102,7 +106,7 @@ git push origin "refs/tags/$TAG"
 gh run list --workflow release.yml --branch "$TAG" --limit 5
 ```
 
-Watch `plan`, both `build-local-artifacts` platforms, `build-global-artifacts`,
+Watch `plan`, all `build-local-artifacts` platforms, `build-global-artifacts`,
 `host`, `announce`, and the custom tap job. Beta tap update must be **skipped**.
 Host downloads retry once on failure, and a second failure is fatal. Release
 creation is not blindly retried: if a release already exists, inspect it before
@@ -206,7 +210,11 @@ objdump -T ./squad-cli-x86_64-unknown-linux-gnu/squad \
 ldd ./squad-cli-x86_64-unknown-linux-gnu/squad
 ```
 
-Expect two platform archives, their checksums, `source.tar.gz` and its checksum,
+Through 1.0.0, expect two platform archives. For the first release after 1.0.0,
+expect five: macOS ARM64, Linux GNU ARM64/x86-64, and static musl ARM64/x86-64.
+Extend the verification loop above with `aarch64-unknown-linux-gnu`,
+`aarch64-unknown-linux-musl` and `x86_64-unknown-linux-musl` for those releases.
+Also expect each archive's checksum, `source.tar.gz` and its checksum,
 `sha256.sum`, rendered `squad.rb`, and `dist-manifest.json`. No cargo-dist shell
 or PowerShell installers are configured: `install.sh` is repository-maintained.
 The archive root is `squad-cli-TARGET/` with executable `squad`. Verify every
@@ -214,10 +222,11 @@ unified-checksum entry whose file is present; do not assume the generated formul
 artifact is an approved stable tap update. For beta, latest remains the prior
 stable and the release has `prerelease=true`, `draft=false`.
 
-The distributed Linux floor should be GLIBC_2.35. Reject an artifact requiring a
-newer version unless support documentation is intentionally changed. Ubuntu
-22.04+, Debian 12+ meet that floor; Debian 11 and older Ubuntu do not. Alpine's
-musl is unsupported. This is an ABI floor check, not a full distribution test.
+The distributed x86-64 GNU floor is GLIBC_2.35; ARM64 GNU is GLIBC_2.28.
+Before upload, `scripts/check-linux-artifacts.py` checks ELF architecture and
+rejects newer glibc symbol requirements or dynamic musl executables. After
+1.0.0, Alpine and older glibc use the matching static musl archive. These are
+ABI checks, not full distribution tests; 32-bit ARM userlands remain source-only.
 
 ## Homebrew: beta skips, stable needs a reviewed merge
 

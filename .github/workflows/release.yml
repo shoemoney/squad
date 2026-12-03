@@ -119,6 +119,7 @@ jobs:
     container: ${{ matrix.container && matrix.container.image || null }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CARGO_BUILD_JOBS: "4"
       BUILD_MANIFEST_NAME: target/distrib/${{ join(matrix.targets, '-') }}-dist-manifest.json
     steps:
       - name: enable windows longpaths
@@ -144,6 +145,19 @@ jobs:
           pattern: artifacts-*
           path: target/distrib/
           merge-multiple: true
+      - name: Install pinned Linux cross compiler
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/squad-cross"
+          "$RUNNER_TEMP/squad-cross/bin/pip" install cargo-zigbuild==0.24.1 ziglang==0.14.1
+          echo "$RUNNER_TEMP/squad-cross/bin" >> "$GITHUB_PATH"
+      - name: Prepare native musl toolchain non-interactively
+        if: runner.os == 'Linux' && contains(join(matrix.targets, ','), '-musl')
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
       - name: Install dependencies
         run: |
           ${{ matrix.packages_install }}
@@ -152,6 +166,9 @@ jobs:
           # Actually do builds and make zips and whatnot
           dist build ${{ needs.plan.outputs.tag-flag }} --print=linkage --output-format=json ${{ matrix.dist_args }} > dist-manifest.json
           echo "dist ran successfully"
+      - name: Verify Linux artifact linkage
+        if: runner.os == 'Linux'
+        run: python3 scripts/check-linux-artifacts.py ${{ join(matrix.targets, ' ') }}
       - id: cargo-dist
         name: Post-build
         # We force bash here just because github makes it really hard to get values up

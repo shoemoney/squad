@@ -11,7 +11,8 @@
 set -euo pipefail
 
 REPO="shoemoney/squad"
-MIN_GLIBC="2.35"
+MIN_GLIBC_X86_64="2.35"
+MIN_GLIBC_AARCH64="2.28"
 
 DRY_RUN=0
 UNINSTALL=0
@@ -70,8 +71,11 @@ Environment:
   SQUAD_BASE_URL      Directory URL that holds the release assets (a mirror).
   NO_COLOR            Turn off colour.
 
-Supported: macOS on Apple silicon (arm64) and Linux x86_64 with glibc 2.35 or
-newer. Anywhere else, build from source:
+Supported: macOS on Apple silicon (arm64); Linux x86_64 and ARM64 (aarch64).
+Linux uses GNU builds on glibc 2.35+ (x86_64) or 2.28+ (ARM64), and static musl
+builds on older glibc or musl (including Alpine). ARM64 and musl assets first
+appear in a release after 1.0.0; older tags may not provide them.
+Anywhere else, build from source:
   https://github.com/shoemoney/squad#other-ways-to-install
 
 Piped, with arguments:
@@ -145,12 +149,14 @@ detect_target() {
       ;;
     Linux)
       case "$arch" in
-        x86_64 | amd64)
-          check_linux_libc
-          echo "x86_64-unknown-linux-gnu"
-          return 0
-          ;;
+        x86_64 | amd64) arch=x86_64 ;;
+        aarch64 | arm64) arch=aarch64 ;;
+        *) unsupported "$os" "$arch" ;;
       esac
+      local libc
+      libc=$(linux_libc "$arch") || return 1
+      echo "$arch-unknown-linux-$libc"
+      return 0
       ;;
   esac
   unsupported "$os" "$arch"
@@ -162,7 +168,8 @@ Squad has no prebuilt release for $1 on $2.
 
 Prebuilt releases exist for:
   - macOS on Apple silicon (arm64)
-  - Linux x86_64 with glibc $MIN_GLIBC or newer
+  - Linux x86_64 or ARM64 (aarch64), with glibc or musl
+    (ARM64 and musl assets require a release after 1.0.0)
 
 To run it anywhere else, build from source:
   git clone https://github.com/$REPO && cd squad && ./setup.sh
@@ -170,36 +177,46 @@ EOF
   exit 1
 }
 
-check_linux_libc() {
-  local out ver major minor
-  out=$( (ldd --version 2>&1 || true) | head -n 1)
-  if grep -qi musl <<< "$out" || ls /lib/ld-musl-* >/dev/null 2>&1; then
-    cat >&2 <<EOF
-This looks like a musl system (for example Alpine). The Squad release is built
-for glibc and will not run here, so it was not installed.
-
-Use a glibc distribution (Debian, Ubuntu, Fedora) or build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
-EOF
-    exit 1
-  fi
-  ver=$(printf '%s' "$out" | grep -Eo '[0-9]+\.[0-9]+' | tail -n 1 || true)
-  if [ -z "$ver" ]; then
-    warn "could not read the glibc version; continuing (Squad needs glibc $MIN_GLIBC or newer)."
+# Select only positively identified libc implementations. A version number in an
+# arbitrary ldd banner is not evidence that the host uses glibc.
+linux_libc() {
+  local arch="$1" out conf ver major minor minimum
+  out=$(ldd --version 2>&1 || true)
+  conf=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
+  if grep -qi musl <<< "$out"; then
+    echo musl
     return 0
   fi
+  ver=""
+  if [[ $conf =~ ^glibc[[:space:]]+([0-9]+\.[0-9]+)$ ]]; then
+    ver=${BASH_REMATCH[1]}
+  elif grep -Eqi 'GNU libc|GNU C Library|GLIBC' <<< "$out"; then
+    ver=$(printf '%s\n' "$out" | head -n 1 | grep -Eo '[0-9]+\.[0-9]+' | tail -n 1 || true)
+  fi
+  if [ -z "$ver" ]; then
+    cat >&2 <<EOF
+Could not identify this Linux system's libc. Nothing was installed.
+
+Choose a path:
+  1. Recommended: install ldd or getconf with your distribution's libc tools,
+     then run this installer again.
+  2. Download the matching static musl archive for $arch from:
+     https://github.com/$REPO/releases (requires a release after 1.0.0).
+  3. Build from source: git clone https://github.com/$REPO && cd squad && ./setup.sh
+EOF
+    return 1
+  fi
+  case "$arch" in
+    aarch64) minimum=$MIN_GLIBC_AARCH64 ;;
+    *) minimum=$MIN_GLIBC_X86_64 ;;
+  esac
   major=${ver%%.*}
   minor=${ver#*.}
-  if [ "$major" -lt "${MIN_GLIBC%%.*}" ] ||
-    { [ "$major" -eq "${MIN_GLIBC%%.*}" ] && [ "$minor" -lt "${MIN_GLIBC#*.}" ]; }; then
-    cat >&2 <<EOF
-This system has glibc $ver, and the Squad release needs glibc $MIN_GLIBC or newer
-(Ubuntu 22.04, Debian 12, Fedora 36 or later). It was not installed.
-
-Upgrade the OS, or build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
-EOF
-    exit 1
+  if [ "$major" -lt "${minimum%%.*}" ] ||
+    { [ "$major" -eq "${minimum%%.*}" ] && [ "$minor" -lt "${minimum#*.}" ]; }; then
+    echo musl
+  else
+    echo gnu
   fi
 }
 
@@ -371,7 +388,7 @@ main() {
   sha256_of /dev/null >/dev/null
 
   say "Installing squad $tag for $target"
-  download "$url/$archive" "$TMP/$archive" || die "download failed: $url/$archive"
+  download "$url/$archive" "$TMP/$archive" || die "download failed: $url/$archive. This tag may not provide $target; choose a newer release, check https://github.com/$REPO/releases, or build with ./setup.sh."
   download "$url/$archive.sha256" "$TMP/$archive.sha256" || die "download failed: $url/$archive.sha256"
 
   local want got
@@ -395,10 +412,16 @@ main() {
   if [ "$(uname -s)" = Darwin ] && have xattr; then
     xattr -d com.apple.quarantine "$STAGED" 2>/dev/null || true
   fi
+  local staged_version
+  staged_version=$("$STAGED" --version 2>/dev/null) || die "downloaded binary cannot run on this system. Existing installation preserved. Try a static musl archive, build with ./setup.sh, or exit and keep your current version."
+  case "$staged_version" in
+    squad*) ;;
+    *) die "downloaded binary did not identify itself as Squad. Existing installation preserved." ;;
+  esac
   mv -f "$STAGED" "$dest"
   STAGED=""
 
-  ok "Installed $("$dest" --version 2>/dev/null || echo squad) to $dest"
+  ok "Installed $staged_version to $dest"
   say "Run squad --version and squad --help for this version; read documentation at its release tag."
 
   if ! on_path "$dir"; then

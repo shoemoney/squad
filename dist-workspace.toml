@@ -10,7 +10,15 @@ ci = "github"
 # The installers to generate for each app
 installers = []
 # Target platforms to build apps for (Rust target-triple syntax)
-targets = ["aarch64-apple-darwin", "x86_64-unknown-linux-gnu"]
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "aarch64-unknown-linux-musl",
+    "x86_64-unknown-linux-musl",
+]
+# Cross wrappers are installed before dist's dependency step; no Docker required.
+github-build-setup = "../../dist/linux-cross-setup.yml"
 # Extra static files to include in each App (path relative to this Cargo.toml's dir)
 include = ["README.md", "LICENSE", "NOTICE"]
 # The archive format to use for non-windows builds (defaults .tar.xz)
@@ -40,3 +48,14 @@ artifacts = ["target/homebrew/squad.rb"]
 # hosted macos-15 capacity stalled the v0.1.1 release for 90+ minutes.
 [dist.github-custom-runners]
 aarch64-apple-darwin = "squad-mac-release"
+
+# Keep Linux releases on the existing x86-64 runner. Declaring its host triple
+# lets dist 0.34 choose cargo-zigbuild for ARM64 and musl automatically.
+aarch64-unknown-linux-gnu = { runner = "ubuntu-22.04", host = "x86_64-unknown-linux-gnu" }
+aarch64-unknown-linux-musl = { runner = "ubuntu-22.04", host = "x86_64-unknown-linux-gnu" }
+x86_64-unknown-linux-musl = { runner = "ubuntu-22.04", host = "x86_64-unknown-linux-gnu" }
+
+# Zig 0.14.1 defaults to glibc 2.28; this records, rather than sets, the ABI.
+[dist.min-glibc-version]
+aarch64-unknown-linux-gnu = "2.28"
+x86_64-unknown-linux-gnu = "2.35"

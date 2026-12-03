@@ -1,0 +1,16 @@
+create_exit=5
+Command exited with non-zero status 5
+create elapsed=0.25 max_rss_kib=20736
+reopen_exit=5
+Command exited with non-zero status 5
+reopen elapsed=0.04 max_rss_kib=19456
+{"schemaVersion":1,"sessions":[{"damaged":false,"firstPrompt":"(no prompt)","id":"01a23bcb-6db6-749d-9ae0-d17aae8a1991","lastOpened":"2026-12-03T12:05:17Z","messages":0,"shortId":"01a23bcb","storePath":"/home/shoemoney/squad-arm64-db-proof/data/sessions/01a23bcb-6db6-749d-9ae0-d17aae8a1991/squad.db"}],"type":"sessions"}
+data/sessions/01a23bcb-6db6-749d-9ae0-d17aae8a1991/squad.db: integrity_check=ok tables=66
+data/sessions.db: integrity_check=ok tables=1
+database create/open round trip: PASS
+version_start_ms=4.865
+version_start_ms=4.587
+version_start_ms=4.693
+version_start_ms=5.355
+version_start_ms=5.236
+remote cleanup via EXIT trap

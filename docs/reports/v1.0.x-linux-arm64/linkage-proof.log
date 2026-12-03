@@ -1,0 +1,10 @@
+ARM64 CLI: release build completed in 2m22s (4 jobs).
+ELF64 AArch64; /lib/ld-linux-aarch64.so.1; maximum required GLIBC_2.28.
+SHA256 b60407a538819882bd33b69b467810effea97cbf3300b82557ae6dd41d10a2ab
+ARM64 musl SQLite/Rustls probe: built in 47.33s (4 jobs).
+AArch64 static ELF: no interpreter or shared dependencies.
+x86-64 musl SQLite/Rustls probe: built in 40.51s (4 jobs).
+x86-64 static ELF: no interpreter or shared dependencies.
+x86-64 probe execution: bundled SQLite + Rustls static link: OK
+Negative checks: dynamic GNU ELF rejected as musl; AArch64 ELF rejected as x86-64.
+Board temporary directories: deletion confirmed after both attempts.
