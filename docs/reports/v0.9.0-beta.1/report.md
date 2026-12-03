@@ -458,3 +458,7 @@ Sourcea2b4c41c merged1e0c561f. All111 parent focused cases pass:32 agent units,6
 The exact frozen gate at409a17cc passes formatting and strict workspace Clippy, then completes409 harnesses with3528 raw passes, one failure and16 existing ignores (aggregate101). The only failure is MCP HTTP cancellation/disconnect observing a late provider request after durable work cancellation. A separate worker first-poll cancellation gap is confirmed; the repair will retain the existing no-new-call assertion and deadlines while adding execution settlement observation. The complete log is preserved before any source edit.
 
 Checkpoint CI [46987264054](https://github.com/shoemoney/squad/actions/runs/46987264054), immutable sourcea82bbdb4, completed allseven jobs green: Linux3139 Nextest passes/16 skips and macOS3137/14, with doctests, formatting, Clippy and setup/shell jobs passing. This older checkpoint does not validate the later hardening or forthcoming cancellation repair. Final updated-source CI remains required.
+
+## Saved counts and Unicode session prefix integration
+
+Sourceaaf50c89 merged7cfc93c4. All192 parent focused cases pass, including30 tournament workflows, pricing/guard units, malformed stored rows, protocol units, Negotiate release tallies and seven CLI error paths. Formatting and strict workspace all-target review-state Clippy pass. Eight test-runner threads and unchanged deadlines were used without a timeout multiplier. The separately confirmed MCP cancellation failure still awaits its production repair and fresh full gate.
