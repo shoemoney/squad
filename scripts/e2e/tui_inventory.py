@@ -36,6 +36,10 @@ def inventory():
         for phase in phases:
             test='mode:'+mode if phase in ('input','running','result','reader','save','resume') else 'GAP'
             add('mode-'+mode+'-'+phase, f'{mode}: {phase}',path,match.start(),test)
+    path='crates/squad-tui/src/guided.rs'; text=source(path)
+    if 'This mode needs four participating models' in text:
+        for mode in ('probe','negotiate'):
+            add('mode-'+mode+'-roster-recovery',mode+': fewer than four participants; F1 help, Esc preserves material, Enter selects models, then saved result and reader end',path,text.index('&& self.session.snapshot.context.roster.len() < 4'))
     # Session edit states have their own input handlers, outside shared bindings.
     path='crates/squad-tui/src/session_picker.rs'; text=source(path)
     test='slice-d:session-controls'

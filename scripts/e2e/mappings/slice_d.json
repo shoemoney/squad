@@ -70,7 +70,9 @@
     "tui-recovery-nojudge": "slice-d:no-judge",
     "tui-recovery-offlinemember": "gap:No fixture yet reaches the live OfflineMember room handler and recovers to a saved result. slice-d:offline-member proves startup interception of unresolved models, not this handler; its failed attempt is retained without claiming feature evidence.",
     "tui-recovery-missingkey": "reference:screens.rs missing_key screen is retained without a live producer; missing configuration routes through the tested setup.key wizard.",
-    "tui-overlay-recovery-menu-view": "slice-d:model-price"
+    "tui-overlay-recovery-menu-view": "slice-d:model-price",
+    "tui-mode-probe-roster-recovery": "slice-d:small-roster-probe",
+    "tui-mode-negotiate-roster-recovery": "slice-d:small-roster-negotiate"
   },
   "defects": {
     "TUI-D-001": {

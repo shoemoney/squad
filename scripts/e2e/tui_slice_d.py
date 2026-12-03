@@ -102,6 +102,57 @@ def palette_actions(r):
     r.send('Escape',label='close-sessions')
 
 
+def small_roster_recovery(r, mode):
+    r.env={k:v for k,v in r.env.items() if not k.startswith('SQUAD_MODEL_')}
+    r.env.update({f'SQUAD_MODEL_MEMBER{i}':f'fixture/member{i}' for i in range(3)})
+    r.env['COLORFGBG']='15;0'
+    # A private writable settings target is required when the picker saves.
+    # Keep the synthetic fixture credential already present in this run.
+    r.setup=True
+    (r.home/'review.settings').touch(mode=0o600)
+    r.launch();r.wait('wizard.start')
+    r.send('p' if mode in BUILD else 'b',label='small-roster-door');r.wait('wizard.modes')
+    for _ in range((BUILD if mode in BUILD else BREAK).index(mode)):r.send('Down',label='small-roster-mode')
+    r.send('Enter',label='small-roster-material');r.wait('wizard.input')
+    material=MATERIAL[mode]
+    r.tm('set-buffer',material);r.tm('paste-buffer','-p','-r','-t','review')
+    r.send('Enter',label='small-roster-participants');r.wait('wizard.participants')
+    marker='four participating models'
+    r.wait(lambda s:marker in r.tm('capture-pane','-p','-t','review'),8)
+    r.send('F1',label='small-roster-help');r.wait(lambda s:(s.get('help') or {}).get('topic')=='guided-participants')
+    r.send('Escape',label='small-roster-help-back');r.wait(lambda s:not s.get('help') and marker in r.tm('capture-pane','-p','-t','review'))
+    r.send('Escape',label='small-roster-edit-back');r.wait('wizard.input')
+    assert r.state()['input_length']==len(material)
+    assert material.splitlines()[0][:40] in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='small-roster-reopen');r.wait('wizard.participants')
+    r.send('Enter',label='small-roster-select-models')
+    r.wait(lambda s:s.get('id') in ('setup.key','setup.consent','setup.scan','setup.picker'),40)
+    if r.state()['id']=='setup.key':
+        r.send(text='fixture-key',label='small-roster-fixture-key');r.send('Enter',label='small-roster-key-submit')
+        r.wait(lambda s:s.get('id') in ('setup.consent','setup.scan','setup.picker'),30)
+    if r.state()['id']=='setup.consent':r.send('a',label='small-roster-scan-all')
+    r.wait('setup.picker',45)
+    if sum(r.state().get('checked',[]))<4:r.send('f',label='small-roster-working-free')
+    assert sum(r.state().get('checked',[]))>=4,r.state()
+    r.send('Enter',label='small-roster-save-models');r.wait('wizard.input',40)
+    assert r.state()['mode']=='$'+mode and r.state()['input_length']==len(material),r.state()
+    assert material.splitlines()[0][:40] in r.tm('capture-pane','-p','-t','review')
+    assert (r.home/'review.settings').is_file()
+    assert (r.home/'review.settings').stat().st_mode & 0o077==0
+    r.send('Enter',label='repaired-roster-participants');r.wait('wizard.participants')
+    assert marker not in r.tm('capture-pane','-p','-t','review')
+    r.send('Enter',label='repaired-roster-start')
+    result=settle(r)
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    assert any(p.stat().st_size for p in r.results.glob('*.md'))
+    r.send('v',label='small-roster-reader');r.wait('reader.ready');r.send('End',label='small-roster-reader-end')
+    assert 'End of document' in r.tm('capture-pane','-p','-t','review')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:
+        assert db.execute('SELECT count(*) FROM contests WHERE kind=? AND active=0',(mode,)).fetchone()[0]>=1
+        assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+
+
 def stop_confirmation(r):
     r.launch();r.wait('wizard.start');r.send('c',label='stop-composer')
     r.command('@all $tournament Design a bounded offline queue')
@@ -587,6 +638,8 @@ def named_failure(fn, marker):
 
 
 def register(add):
+    for mode in ('probe','negotiate'):
+        add('small-roster-'+mode,lambda r,m=mode:small_roster_recovery(r,m),scenario='wizard-paid')
     add('stop-confirmation',stop_confirmation,scenario='stream-barrier')
     add('composer-mouse',composer_mouse,fast=True)
     add('overlay-quits',overlay_quits,fast=True)
