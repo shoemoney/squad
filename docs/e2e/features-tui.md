@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-677 feature rows; 673 mapped to candidate journeys; 4 GAP rows.
+677 feature rows; 674 mapped to candidate journeys; 3 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -601,7 +601,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-recovery-modelpicker | Dead-end recovery ModelPicker | crates/squad-tui/src/help/mod.rs:117 | kit:setup-all-fail |
 | tui-recovery-modelselection | Dead-end recovery ModelSelection | crates/squad-tui/src/help/mod.rs:117 | slice-d:model-price |
 | tui-recovery-nojudge | Dead-end recovery NoJudge | crates/squad-tui/src/help/mod.rs:117 | slice-d:no-judge |
-| tui-recovery-offlinemember | Dead-end recovery OfflineMember | crates/squad-tui/src/help/mod.rs:117 | GAP — reference:Startup timeout is exercised, but no journey yet proves an offline member recovery through to a saved result. |
+| tui-recovery-offlinemember | Dead-end recovery OfflineMember | crates/squad-tui/src/help/mod.rs:117 | slice-d:offline-member |
 | tui-recovery-pingfailure | Dead-end recovery PingFailure | crates/squad-tui/src/help/mod.rs:117 | slice-a:modelcheck |
 | tui-recovery-provider | Dead-end recovery Provider | crates/squad-tui/src/help/mod.rs:117 | failure:network |
 | tui-recovery-ratelimit | Dead-end recovery RateLimit | crates/squad-tui/src/help/mod.rs:117 | failure:rate |

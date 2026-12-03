@@ -1,10 +1,10 @@
 {
   "crates/squad-cli/src/cli.rs": "f1a9c3c139b459475aa56a9fd0901c087d9d4cdcf7b8ccd2cda8ff458af721e9",
   "crates/squad-cli/src/lib.rs": "7d80692f87bdaa6ef2a4cd5de2d21674deb0a2a81df0e056df86206cecaffae6",
-  "crates/squad-cli/src/main.rs": "3ce71bb44b13c5e8b450682389d89bd34f17632d34f69570fb1395439b5ac75e",
+  "crates/squad-cli/src/main.rs": "c3e1587ee85916629d5960f5256329824ef179ac1cfb973279bfedc254560f85",
   "crates/squad-cli/src/models.rs": "b098a12609d5a8c25b86cf72bc9ddf63384cfa17f402d3d6aaecc5d3ff070f9b",
   "crates/squad-cli/src/onboarding.rs": "ff843534e4cf0974eae559da9a71d1d447ec2c79746d8bbd9cf44e98c027d358",
-  "crates/squad-cli/src/sessions.rs": "940c20c1a6af0500d8885072a8da30ef8c43d5f32b3b9f893cbe7ee91ff7cb26",
+  "crates/squad-cli/src/sessions.rs": "53633fafb5eeba6c29608fc141960e79e424cffebaf6eb0f811c781e18da94e5",
   "crates/squad-cli/src/wizard.rs": "95d726064993a970e3e1301de905d5073f2156fbdfe3deb72a8e9fdc659a2fc6",
   "crates/squad-protocol/src/parser/parser.rs": "5841b5c9df6708a3304038cf4020d8704b48d8d71a6648095949904dfc1d4a46",
   "crates/squad-tui/src/accessibility.rs": "508ed0217a3340c4d5153e5fa793d8dd405dbd091710a3c04ca296b7c88dd411",

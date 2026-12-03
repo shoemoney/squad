@@ -213,13 +213,15 @@ def alias(r):
 
 
 def offline_member_recovery(r):
+    r.env['COLORFGBG']='15;0'
+    r.env['SQUAD_MODEL_MEMBER0']='fixture/not-in-catalog'
     from tui_slice_c import launch_unobserved
-    r.setup=True;r.env['COLORFGBG']='15;0'
     launch_unobserved(r)
-    until=time.monotonic()+25
-    while 'Model check needs attention' not in r.tm('capture-pane','-p','-t','review') and time.monotonic()<until:time.sleep(.05)
-    assert 'Model check needs attention' in r.tm('capture-pane','-p','-t','review')
-    r.send('c',label='continue-with-ready-members');r.wait('wizard.start',35)
+    try:r.wait('wizard.start',20)
+    except TimeoutError as exc:
+        screen=r.tm('capture-pane','-p','-t','review')
+        assert not any(marker in screen for marker in ('Opening your room','Model check needs attention')), 'TUI-D-004: unresolved member is intercepted by startup checks; the offline-member room recovery never becomes reachable'
+        raise exc
     r.send('c',label='offline-member-composer')
     text=r.tm('capture-pane','-p','-t','review')
     assert 'Check model configuration' in text or 'offline' in text.lower(),text
@@ -405,7 +407,7 @@ def input_recovery(r):
 
 
 def register(add):
-    add('offline-member',offline_member_recovery,scenario='ping-member-failed')
+    add('offline-member',offline_member_recovery,defect='TUI-D-004')
     add('model-price',model_price_recovery)
     add('no-judge',no_judge_recovery)
     add('accounting',accounting_recovery,scenario='accounting-timeout')

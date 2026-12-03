@@ -68,7 +68,7 @@
     "tui-recovery-accounting": "slice-d:accounting",
     "tui-recovery-modelselection": "slice-d:model-price",
     "tui-recovery-nojudge": "slice-d:no-judge",
-    "tui-recovery-offlinemember": "reference:Startup timeout is exercised, but no journey yet proves an offline member recovery through to a saved result.",
+    "tui-recovery-offlinemember": "slice-d:offline-member",
     "tui-recovery-missingkey": "reference:screens.rs missing_key screen is retained without a live producer; missing configuration routes through the tested setup.key wizard.",
     "tui-overlay-recovery-menu-view": "slice-d:model-price"
   },
@@ -86,6 +86,12 @@
         "tui-mode-bass_ackwards_prd-pause"
       ],
       "reason": "With PRD_HUMAN_REVIEW=1, Enter completes and saves the PRD in the store but leaves awaiting_ack true, so the result menu never returns. The test still requires the ready result."
+    },
+    "TUI-D-004": {
+      "features": [
+        "tui-recovery-offlinemember"
+      ],
+      "reason": "An unresolved configured member enters startup checks even under --no-ping. Continuing removes the failed member before entering the room, so the declared OfflineMember room recovery cannot be reached through this CLI route. The test retains the requirement to reach it and save a healthy result."
     }
   }
 }
