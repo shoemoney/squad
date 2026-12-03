@@ -18,8 +18,10 @@ PORT="${SQUAD_TEST_PORT:-$(python3 -c 'import socket;s=socket.socket();s.bind(("
 PASS=0
 FAIL=0
 SERVER_PID=""
+ACTIVE_CONTAINER=""
 
 cleanup() {
+  [ -z "$ACTIVE_CONTAINER" ] || docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1 || true
   [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
   chmod -R u+rwx "$WORK" 2>/dev/null || true
   rm -rf "$WORK"
@@ -36,7 +38,7 @@ record() { # record <name> <rc> <detail>
 
 mkdir -p "$WORK/serve" "$WORK/mirror"
 cp "$ROOT/install.sh" "$WORK/serve/install.sh"
-(cd "$WORK/serve" && python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
+python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$WORK/serve" >/dev/null 2>&1 &
 SERVER_PID=$!
 sleep 1
 
@@ -64,17 +66,31 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://127.0.0.1:$PORT/install.sh" pipe rc
   if [ "$tool" = curl ]; then pipe="curl -fsSL $url | bash"; else pipe="wget -qO- $url | bash"; fi
   set +e
-  docker run --rm --network host "$image" sh -c "
+  ACTIVE_CONTAINER="squad-install-test-${WORK##*.}-${image//[:\/]/_}-$tool"
+  docker run -d --name "$ACTIVE_CONTAINER" --cpus 2 --memory 4g --network host "$image" sleep infinity >"$log" 2>&1
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    docker exec "$ACTIVE_CONTAINER" sh -c "
     set -e
     $(prep "$image" "$tool")
     command -v $tool >/dev/null
     $( [ "$tool" = wget ] && echo '! command -v curl >/dev/null' || echo '! command -v wget >/dev/null' )
-    export HOME=/root
+    mkdir -p /home/tester
+    chown 1000:1000 /home/tester
+  " >>"$log" 2>&1
+    rc=$?
+  fi
+  if [ "$rc" -eq 0 ]; then
+    docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER" env -i HOME=/home/tester PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm bash -c "
+    set -e
     $pipe
-    echo '--- squad --version'; /root/.local/bin/squad --version
-    echo '--- squad doctor'; set +e; /root/.local/bin/squad doctor; echo \"doctor_rc=\$?\"
-  " >"$log" 2>&1
-  rc=$?
+    echo '--- squad --version'; /home/tester/.local/bin/squad --version
+    echo '--- squad doctor'; set +e; /home/tester/.local/bin/squad doctor; echo \"doctor_rc=\$?\"
+  " >>"$log" 2>&1
+    rc=$?
+  fi
+  docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1
+  ACTIVE_CONTAINER=""
   set -e
   if [ "$expect" = ok ]; then
     if [ $rc -eq 0 ] && grep -q "^squad ${TAG#v}" "$log" && grep -q '^doctor_rc=' "$log"; then
@@ -91,21 +107,14 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   fi
 }
 
-pids=()
+# Run sequentially: CI may share this Docker daemon with other jobs.
 for image in ubuntu:24.04 debian:12 fedora:latest; do
   for tool in curl wget; do
-    docker_case "$image" "$tool" ok >"$WORK/out-${image//[:\/]/_}-$tool" 2>&1 &
-    pids+=($!)
+    docker_case "$image" "$tool" ok >"$WORK/out-${image//[:\/]/_}-$tool" 2>&1
   done
 done
-docker_case alpine:latest curl refuse >"$WORK/out-alpine" 2>&1 &
-pids+=($!)
-for p in "${pids[@]}"; do wait "$p" || true; done
+docker_case alpine:latest curl refuse >"$WORK/out-alpine" 2>&1
 cat "$WORK"/out-*
-for f in "$WORK"/out-*; do
-  grep -q '^PASS' "$f" && PASS=$((PASS + 1))
-  grep -q '^FAIL' "$f" && FAIL=$((FAIL + 1))
-done
 
 # 3. Host cases against a local mirror (no GitHub round trips for these).
 export SQUAD_BASE_URL="http://127.0.0.1:$PORT/mirror"
