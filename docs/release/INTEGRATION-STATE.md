@@ -148,3 +148,25 @@ rerun, per explicit coordinator instruction. If either Rust job has a network-
 shaped failure in the20:25–20:30 interval, rerun that affected job too and state
 it in the receipt. Preserve initial failure and rerun scopes. Normal remote push
 hold remains on4f until this run/rerun settles.
+
+## Latest document and live-mode decisions
+
+The coordinator assigned the four captured writer examples to saved-documents,
+including copied evidence. **TUI Save and headless Save must share one builder
+per mode**, with a comparison on the same fixture session.
+
+Updated owner contract overrides the old multi-line provenance layout: **no UUIDs
+or machine labels in document bodies**. One clearly separated final **Reference**
+line contains the exact command reopening the session (and its necessary ID),
+with no other machine-shaped detail. Run details shrinks to that line, not deletion.
+Full machine detail stays available only through explicit JSON or verbose output.
+Old multi-line Run details expectations are updated with that reason in the lane's
+commit; do not restore the superseded layout during conflict resolution.
+
+Live modes round two owns parameter-routing, quota exhaustion and the four-
+participant recovery proof. Hold8426f1442 until its full green gate. A paid19-mode
+pass runs on dev2 under an8USD cap; free testing resumes after00:00UTC reset.
+These are coordinator-owned live runs, not permission for root provider calls.
+The frozen first-run lane receives a successor commit proving destination
+writability before any check. Require its updated full gate plus live acceptance
+before merging; do not mistake oldcc receipts for the successor's gate.
