@@ -29,6 +29,7 @@ fn wizard_config_path(home: &Path) -> std::path::PathBuf {
 }
 
 struct Pty {
+    root: std::path::PathBuf,
     child: Box<dyn Child + Send + Sync>,
     master: Option<Box<dyn MasterPty + Send>>,
     writer: Option<Arc<Mutex<Box<dyn Write + Send>>>>,
@@ -189,6 +190,7 @@ impl Pty {
             })
         };
         Self {
+            root: root.to_owned(),
             child,
             master: Some(pair.master),
             writer: Some(writer),
@@ -250,12 +252,44 @@ impl Pty {
                 squad_test_support::pty_progress();
                 return;
             }
-            assert!(
-                !deadline.expired(),
-                "{}; {what}; screen was:\n{contents}",
-                deadline.error()
-            );
+            if deadline.expired() {
+                self.dump_work();
+                panic!("{}; {what}; screen was:\n{contents}", deadline.error());
+            }
             std::thread::sleep(POLL);
+        }
+    }
+
+    // Preserve the durable cause alongside the screen when a workflow stalls.
+    // Startup failures may not have created a session yet.
+    fn dump_work(&self) {
+        let inspect = || -> rusqlite::Result<()> {
+            let index = rusqlite::Connection::open_with_flags(
+                self.root.join("data/sessions.db"),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )?;
+            let id: String = index.query_row(
+                "SELECT id FROM sessions ORDER BY opened DESC,id DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )?;
+            let db = rusqlite::Connection::open_with_flags(
+                self.root.join("data/sessions").join(id).join("squad.db"),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )?;
+            let mut query = db.prepare("SELECT work_id,kind,target,status,attempt,error_json,scheduling_meta FROM work ORDER BY rowid")?;
+            let rows = query
+                .query_map([], |row| {
+                    (0..7)
+                        .map(|column| row.get::<_, rusqlite::types::Value>(column))
+                        .collect::<rusqlite::Result<Vec<_>>>()
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            eprintln!("durable work at {}: {rows:?}", self.root.display());
+            Ok(())
+        };
+        if let Err(error) = inspect() {
+            eprintln!("work diagnostics unavailable: {error}");
         }
     }
 
