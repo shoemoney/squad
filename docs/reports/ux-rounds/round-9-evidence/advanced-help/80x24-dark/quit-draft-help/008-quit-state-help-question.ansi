@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Discard unsaved draft?                                                       ┃
+┃ What can I do here?                                                          ┃
+┃ Keep editing is selected. Enter, Esc or n closes this choice and retains     ┃
+┃ your text. Only y discards the unsaved draft and quits Squad. F1 or ? opens  ┃
+┃ help without choosing either action; close help to return to the same        ┃
+┃ choice. Saved results remain on disk.                                        ┃
+       [1m[38;2;255;210;63m┏ Discard unsaved draft? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;145;149;157m
+       [1m[38;2;255;210;63m┃[0m Unsaved text will be lost.                                     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+       [1m[38;2;255;210;63m┃[0m                                                                [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+       [1m[38;2;255;210;63m┃[0m ▶ [Enter / Esc / n] Keep editing                               [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+       [1m[38;2;255;210;63m┃[0m   [y] Discard and quit · F1 / ? Help                           [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+       [1m[38;2;255;210;63m┃[0m                                                                [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+       [1m[38;2;255;210;63m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;145;149;157m
+┃ Opening help never approves discarding a draft.                              ┃
+┃ Related topics                                                               ┃
+┃ /help composer: Room composer                                                ┃
+┃ g: Global keys                                                               ┃
+┃                                                                              ┃
+┃ Topics: Discard unsaved draft? · / search · Tab index                        ┃
+┃ 1-17 of 17 · end                                                             ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+DIALOG · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

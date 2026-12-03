@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded queue · Resumed: 1 message
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+Members · member0 · member1 · member2 · member3 · perplexity
+>[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+   The judge could not return a usable decision.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /export tournament · F7 details
+
+ ▾ Judging ended · @judge · Judge: judge
+ Tournament · round 1 · Design a synthetic bounded queue
+ Judging failed: No decision from this call: its provider refused account
+ access. F7 opens call details.
+
+ ▾ Judging ended · @judge · Judge: judge
+ Tournament · round 1 · Design a synthetic bounded queue
+ Judging failed: No decision from this call: its provider refused account
+ access. F7 opens call details.
+
+tournament · Failed · No champion selected
+/export tournament · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+

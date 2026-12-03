@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             Deploy a public status page with a bounded request queue, outage alerts and persistent history
+ready                   . Verify recovery with a simulated outage before launch.
+47 tok · $0.000
+member1 · 1           member1 · complete
+ready                   Deploy a public status page with a bounded request queue, outage alerts and persistent history
+47 tok · $0.000         . Verify recovery with a simulated outage before launch.
+member2 · 2
+ready                 member2 · complete
+47 tok · $0.000         Deploy a public status page with a bounded request queue, outage alerts and persistent history
+member3 · 3             . Verify recovery with a simulated outage before launch.
+ready
+47 tok · $0.000       member3 · complete
+perplexity · 3          Deploy a public status page with a bounded request queue, outage alerts and persistent history
+ready                   . Verify recovery with a simulated outage before launch.
+47 tok · $0.000
+                      perplexity · complete
+                        Deploy a public status page with a bounded request queue, outage alerts and persistent history
+                        . Verify recovery with a simulated outage before launch.
+
+                      CHOOSE WHO GETS GRILLED
+                      Select: @member0 · names only · Esc to cancel
+                      Adding text sends an ordinary message; quotes are not picks.
+                      pick pending
+                      ▸ @member0 · answered · eligible
+                      ▸ @member1 · answered · eligible
+                      ▸ @member2 · answered · eligible
+                      ▸ @member3 · answered · eligible
+                      ▸ @perplexity · answered · eligible
+
+grill · waiting for you · Choose participants
+Choose 1 @names from the answers above; Enter sends, Esc cancels. · F1 help
+─ Input · To squad · Pick: choose one of 5 ─────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

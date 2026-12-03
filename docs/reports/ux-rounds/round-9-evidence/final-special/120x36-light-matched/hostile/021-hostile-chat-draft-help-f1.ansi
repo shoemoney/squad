@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / Emoji 👩🏽‍💻 🚀 ✅; wide 日本語
+          [1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mRoom composer[0m                                                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                                              [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Latest result: Tournament mode · Complete                                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m The contest finished; review or save the result.                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /save · /export tournament · F7 details                                                          [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /help tournament: mode reference                                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m See also: /help participants · budget and pending reserves                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Address members with @nick or @all, then write your message. Tab offers recipients, modes and    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m commands.                                                                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Ctrl+U: Clear to line start                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m F6: Focus                                                                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Tab: Complete                                                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Enter: Open / submit                                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m F1: Help                                                                                         [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /help: Open contextual help                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mIf this went wrong[0m                                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Esc dismisses the outcome bar after overlays and active stop actions.                            [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Ctrl+J newline · Enter send                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Ctrl+J: newline                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Alt+Enter: newline                                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Up / Down: Recall previous / next submitted input on the first / last line                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Esc: Put your draft back after recalling history                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Ctrl+A: Select all input                                                                         [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Shift+Left: Extend selection left                                                                [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Shift+Right: Extend selection right                                                              [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Shift+Up: Extend selection up                                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Shift+Down: Extend selection down                                                                [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Shift+Home: Select to line start                                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Shift+End: Select to line end                                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89mTopics: Room composer · / search · Tab index                                                    [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89m1-30 of 54 · PgDn more                                                                          [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;89;89;89m
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

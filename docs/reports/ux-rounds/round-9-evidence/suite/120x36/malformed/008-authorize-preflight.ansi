@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded queue
+[39m~$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.28 · remaining $199.71 · 2 unknown
+[1m[38;2;224;130;90mmember0 · 0         [0m [38;2;224;130;90m [1m[38;2;255;210;63m▾ FINAL[0m
+[1m[38;2;224;130;90mreplying            [0m [38;2;224;130;90m @member0 · waiting[39m
+[3mrate n/a · q0       [0m [38;2;224;130;90m [39m
+[1m[38;2;167;139;250mmember1 · 1         [0m [38;2;224;130;90m [38;2;167;139;250m@member2 · waiting[39m
+[3mready               [0m [38;2;224;130;90m [39m
+out of contest        [1mme · complete
+[38;2;25;195;154mmember2 · 2         [0m    Rematch: using the saved plan and original question
+[1m[38;2;25;195;154mthinking            [0m    Saved plan · F7 to view
+[1m[38;2;91;155;255mmember3 · 3         [0m
+[3mready               [0m [38;2;224;130;90m [1m[38;2;255;210;63m▾ Judged · @judge · Judge: judge[0m
+out of contest       [38;2;224;130;90m [39mTournament · round 1 · Design a synthetic bounded queue
+[1m[38;2;172;214;76mperplexity · sonar-…[0m [38;2;224;130;90m [39m@member2 · advanced · score 8
+[3mready               [0m [38;2;224;130;90m [39m@member3 · advanced · score 8
+out of contest       [38;2;224;130;90m [39m@member1 · advanced · score 8
+                     [38;2;224;130;90m [39m@member0 · advanced · score 8
+                     [38;2;224;130;90m [39m@perplexity · cut · score 8
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m [1m[38;2;255;210;63m▾ Judged · @judge · Judge: judge[0m
+                     [38;2;224;130;90m [39mTournament · round 2 · Design a synthetic bounded queue
+                     [38;2;224;130;90m [39m@member1 · advanced · score 8
+                     [38;2;224;130;90m [39m@member2 · advanced · score 8
+                     [38;2;224;130;90m [39m@member0 · advanced · score 8
+                     [38;2;224;130;90m [39m@member3 · cut · score 8
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m [1m[38;2;255;210;63m▾ Judged · @judge · Judge: judge[0m
+                     [38;2;224;130;90m [39mTournament · round 3 · Design a synthetic bounded queue
+                     [38;2;224;130;90m [39m@member2 · advanced · score 8
+                     [38;2;224;130;90m [39m@member0 · advanced · score 8
+                     [38;2;224;130;90m [39m@member1 · cut · score 8
+                     [38;2;224;130;90m [39m
+member0: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / New room
+          [1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mCommand palette[0m                                                                                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Find a command or topic without leaving your current task.                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Filter:                                                                                          [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Selected: Toggle expert / guided menus (runs). Toggle expert / guided menus                      [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Close help to keep filtering or choosing. Enter runs or inserts the selected action as labelled. [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Esc closes the palette; no action runs by opening help.                                          [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Ctrl+P opens commands from any focus. Type or paste to filter. Rows say runs or inserts;         [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m inserted drafts are never sent. Dimmed rows explain why they are unavailable.                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Ctrl+P: commands                                                                                 [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Up: Previous                                                                                     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Down: Next                                                                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m PgUp: Page up                                                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m PgDn: Page down                                                                                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Enter: Open / submit                                                                             [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Esc: Back one step; press twice to stop a contest                                                [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mIf this went wrong[0m                                                                               [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Enter runs an action or inserts a draft at the composer cursor. Your previous draft is saved to  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m history.                                                                                         [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Prefix matches rank before word starts, then subsequences. Provider-starting shortcuts require   [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m their original controls.                                                                         [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mRelated topics[0m                                                                                   [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m /help composer: Room composer                                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m /help commands: Commands                                                                         [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m g: Global keys                                                                                   [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m                                                                                                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m                                                                                                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m                                                                                                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m                                                                                                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mTopics: Command palette · / search · Tab index                                                  [39m [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [38;2;145;149;157m1-26 of 26 · end                                                                                [39m [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;145;149;157m
+

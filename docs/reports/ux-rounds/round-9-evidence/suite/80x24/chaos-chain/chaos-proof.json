@@ -1,0 +1,29 @@
+{
+  "failing_targets_by_step": [
+    [
+      "judge",
+      "perplexity"
+    ],
+    [
+      "member2"
+    ],
+    [
+      "member3"
+    ],
+    [
+      "member0",
+      "member1"
+    ],
+    [
+      "member1"
+    ]
+  ],
+  "distinct_assignment": [
+    "perplexity",
+    "member2",
+    "member3",
+    "member0",
+    "member1"
+  ],
+  "enter_only": true
+}

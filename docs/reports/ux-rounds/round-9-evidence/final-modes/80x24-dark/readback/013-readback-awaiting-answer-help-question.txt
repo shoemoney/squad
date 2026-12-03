@@ -1,0 +1,24 @@
+ SQUAD / The service retains records. The operator
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.03 · remaining $198.96
+Members · member0 · member1 · member2 · member3 · perplexity
+   unanswered entries open
+   0 of 3 answered
+   1. The service retains records.
+   For how long?
+   a. Retain for thirty days (1 members)
+   b. Retain forever (1 members)
+   2. The operator deletes backups.
+   When?
+   a. Delete daily (1 members)
+   b. Delete on request (1 members)
+   3. The client retries requests.
+   Who initiates retries?
+   a. Retry automatically (1 members)
+   b. Retry only on request (1 members)
+   1b 2a or /answer 3: your own reading
+
+readback · waiting for you · READ IT BACK — 1b 2a ... or /answer 3: your…
+/answer 1: <your reading> · /continue leaves items open · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> ?
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

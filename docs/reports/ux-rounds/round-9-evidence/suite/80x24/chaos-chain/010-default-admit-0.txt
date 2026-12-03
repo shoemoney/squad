@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded queue · FREE: member0, member1, member2, mem
+Free models: no charge
+Members · member0 · member1 · member2 · member3 · perplexity
+   authenticated requests and measurable recovery checks.
+   Final placements
+   1. @member3
+   2. @member1
+   3. @member2
+   4. @member0
+   5. @perplexity
+   /save · /export tournament · F7 details
+
+ me · complete
+   Blow it up: using the saved plan and original question
+   Saved plan · F7 to view
+
+ BLOW IT UP
+ ruling
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+1 model is rate limited. Next retry in 1 s. Esc twice to cancel. · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

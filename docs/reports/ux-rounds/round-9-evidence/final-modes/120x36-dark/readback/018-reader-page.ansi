@@ -1,0 +1,36 @@
+the-service-retains-1.md · in this session's folder
+  The service retains records. The operator deletes backups. The client retries requests.
+  [1mReader 1 · @member2[0m
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  [1mReader 2 · @member0[0m
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  [1mReader 3 · @perplexity[0m
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  [1mReader 4 · @member1[0m
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  [1mReader 5 · @member3[0m
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+  [1m1. For how long?[0m
+  [38;5;8m│ [39mThe service retains records.
+  Records expire or persist
+  • a. Retain for thirty days — @member2
+  • b. Retain forever — @member0
+  Chosen meaning: Retain for thirty days
+  Before: The service retains records.
+  After: The service retains records for thirty days.
+  [1m2. When?[0m
+  [38;5;8m│ [39mThe operator deletes backups.
+  Backup lifetime differs
+  • a. Delete daily — @member2
+  • b. Delete on request — @member0
+  Chosen meaning: Delete daily
+  Before: The operator deletes backups.
+  After: The operator deletes backups daily.
+  [1m3. Who initiates retries?[0m
+  [38;5;8m│ [39mThe client retries requests.
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

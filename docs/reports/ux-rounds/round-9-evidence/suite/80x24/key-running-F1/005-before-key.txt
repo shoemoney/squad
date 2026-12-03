@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.10 · remaining $198.89
+Members · member0 · member1 · member2 · member3 · perplexity
+ @member0
+ @member1
+ @member2
+ @member3
+ @perplexity
+ ▾ ROUND 1 · 5 REMAIN
+ @member0 · complete
+ SOURCE_fixture/member0
+ @member1 · complete
+ SOURCE_fixture/member1
+ @member2 · complete
+ SOURCE_fixture/member2
+ @member3 · complete
+ SOURCE_fixture/member3
+ @perplexity · waiting
+
+perplexity: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

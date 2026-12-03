@@ -1,0 +1,36 @@
+design-a-synthetic-b-1-prd.md · in this session's folder
+  [1mStatus page[0m
+  [1mOverview[0m
+  A hosted public page with alerts.
+  [1mRequirements[0m
+  • Public page is reachable
+  • Outage alerts reach operators
+  • History persists after restart
+  [1mDefinition of done[0m
+  • D1 — Public page is reachable (verified by: HTTP request; support: 5)
+  • D2 — Outage alerts reach operators (verified by: Simulated outage; support: 5)
+  • D3 — History persists after restart (verified by: Restart test; support: 5)
+  [1mDependency order[0m
+  [1mCritical path:[0m M1.P1.L1 → M2.P1.L1
+  [1mCan run in parallel:[0m level 1: M1.P1.L1 · level 2: M2.P1.L1
+  [1mMilestones[0m
+  [1mM1 — Foundation[0m
+  [1mGoal:[0m Serve status
+  [1mServes:[0m D1
+  [1mPhase M1.P1 — Build[0m
+  • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after: ; done: D1; risk:
+  Host outage)
+  [1mM2 — Alerts[0m
+  [1mGoal:[0m Notify operators
+  [1mServes:[0m D2
+  [1mPhase M2.P1 — Notify[0m
+  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.P1.L1; done: D2; risk:
+  Delivery failure)
+  [1mRisks addressed[0m
+  • [1mUnauthenticated arbitrary requests:[0m Any outsider submits requests. Raised by member0, member1, member3, perplexity
+  . fixed: requests now require authorization.
+  • [1mUnauthenticated requests expose records:[0m The supplied plan does not bound demand or prove its release checks under
+  load. Raised by member1, member2, member3, perplexity. The full revision now requires an explicit release check.
+  [1mRisks still open[0m
+  • [1mCapacity can still fail under bursts:[0m The supplied plan does not bound demand or prove its release checks under
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

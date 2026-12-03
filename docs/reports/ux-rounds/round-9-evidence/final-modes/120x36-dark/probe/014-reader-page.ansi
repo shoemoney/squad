@@ -1,0 +1,36 @@
+a-machine-rattles-af-1.md · in this session's folder
+  [1mLimitation[0m
+  No checks performed
+  These are instructions for inspection. No explanation is declared true and no check has been executed.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3
+  • [1mCost:[0m $0.0001
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23936-91a0-701d-9440-26ef0b057282[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export probe 01a23936-91a0-701d-9440-26ef0b057282[39m.
+  [1mDiagnostic brief[0m
+  A machine rattles after startup. Investigate without opening the case.
+  [1mInspectable resources[0m
+  Only resources explicitly supplied in the diagnostic brief
+  [1mExplainers[0m
+  member0, member2
+  [1mCheckers[0m
+  member1, member3
+  [1mCheck 52595b32-1733-4586-8a48-aaaf045ab54a[0m
+  Cannot predict
+  The light cannot diagnose the connector
+  [1mCheck df9ad5c2-a57e-4b45-a7f6-7e84b74f897b[0m
+  Cannot predict
+  The light cannot diagnose the connector
+  [1mCheck 52595b32-1733-4586-8a48-aaaf045ab54a[0m
+  Cannot predict
+  The light cannot diagnose the connector
+  [1mCheck df9ad5c2-a57e-4b45-a7f6-7e84b74f897b[0m
+  Cannot predict
+  The light cannot diagnose the connector
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

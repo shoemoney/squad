@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue.
+          [1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mRoom composer[0m                                                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Now running: Blow It Up · Attacking                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Models are finding reasons the plan could fail. Read progress or use /stop to end this run.      [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m F7 details                                                                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m /help blow_it_up: mode reference                                                                 [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m See also: /help participants · budget and pending reserves                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Call limits                                                                                      [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m member0: each model has up to 3 min                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity.              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m member1: each model has up to 3 min                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity.              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m member2: each model has up to 3 min                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity.              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m member3: each model has up to 3 min                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity.              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m perplexity: each model has up to 3 min                                                           [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Each attempt: up to 180 s total; first visible output within 180 s. Before any response: stop    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity.              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m F7 opens call details; Esc closes help.                                                          [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Address members with @nick or @all, then write your message. Tab offers recipients, modes and    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m commands.                                                                                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Ctrl+U: Clear to line start                                                                      [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m F6: Focus                                                                                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Tab: Complete                                                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mTopics: Room composer · / search · Tab index                                                    [39m [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [38;2;145;149;157m1-30 of 71 · PgDn more                                                                          [39m [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;145;149;157m
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

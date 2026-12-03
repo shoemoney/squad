@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member3, perplexity
+[39mFree models: no charge
+[1m[38;2;157;70;28mmember0 · FREE      [0m [38;2;157;70;28m [39m  Complete
+[3mready               [0m [38;2;157;70;28m [39m  The report is ready to review.
+[1m[38;2;105;77;175mmember1 · FREE      [0m [38;2;157;70;28m [39m  Save the result: /save
+[3mready               [0m [38;2;157;70;28m [39m  WHAT SURVIVED
+[3m39 tok · $0.000     [0m [38;2;157;70;28m [39m  Usable answers: 5/5 attackers (quorum 2); 5/5 rebuttals. Missing replies did not vote.
+[1m[38;2;0;117;91mmember2 · FREE      [0m [38;2;157;70;28m [39m  [1m[38;2;166;72;0mhigh / likely · Unauthenticated arbitrary requests · score 9[0m
+[3mready               [0m [38;2;157;70;28m [39m  Any outsider submits requests.
+[1m[38;2;39;96;183mmember3 · FREE      [0m [38;2;157;70;28m [39m  Blast radius: All stored data
+[3mready               [0m [38;2;157;70;28m [39m  Mitigation: Authenticate and authorize each request.
+[1m[38;2;84;110;0mperplexity · FREE   [0m [38;2;157;70;28m [39m  Rebuttal: survived. Residual: Credentials may still be abused.
+[3mready               [0m [38;2;157;70;28m [39m  Blind finders: 5
+                     [38;2;157;70;28m [39m  Killed appendix · 0 vectors (collapsed)
+                     [38;2;157;70;28m [39m  /save · /export blow_it_up · F7 details
+                     [38;2;157;70;28m [39m
+                      [1mme · complete
+[0m                        Patch the holes: fixing 1 surviving finding from Blow it up
+                        1 finding · F7 to view
+
+                     [38;2;105;77;175m [1mmember1 · complete
+[0m                     [38;2;105;77;175m [39m  PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.
+                     [38;2;105;77;175m [39m  [F1] fixed: requests now require authorization.
+                     [38;2;105;77;175m [39m
+                      [1mme · complete
+[0m                        Negative Nancy: using the saved plan and original question
+                        Saved plan · F7 to view
+
+                     [38;2;157;70;28m [39mReasons this will fail
+                     [38;2;157;70;28m [39mrevising · step 4
+                     [38;2;157;70;28m [39mNext: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when idle: leave
+                     [38;2;157;70;28m [39m
+member1: this attempt 0:00 · ▶ Wait · /stop cancels
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…[39m
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

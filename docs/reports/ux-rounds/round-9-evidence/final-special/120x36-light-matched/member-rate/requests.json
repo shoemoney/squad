@@ -1,0 +1,210 @@
+[
+  {
+    "t": 24804.837435208,
+    "path": "/api/v1/models",
+    "mode": "happy",
+    "model": null,
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 24812.592070875,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24812.592981583,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24812.593870416,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 429
+  },
+  {
+    "t": 24812.594818875,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24812.595754541,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24813.59930525,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 429
+  },
+  {
+    "t": 24814.6055685,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 429
+  },
+  {
+    "t": 24815.609685208,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 429
+  },
+  {
+    "t": 24816.613077208,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 429
+  },
+  {
+    "t": 24817.617523166,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 429
+  },
+  {
+    "t": 24818.620094583,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 429
+  },
+  {
+    "t": 24819.624591958,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 429
+  },
+  {
+    "t": 24819.6396215,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.657427166,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.658603083,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.6593075,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.660090125,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.687327375,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.703995708,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.704366833,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.705010375,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.729671958,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.7448425,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.745338458,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24819.764635416,
+    "path": "/api/v1/chat/completions",
+    "mode": "member-429",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  }
+]

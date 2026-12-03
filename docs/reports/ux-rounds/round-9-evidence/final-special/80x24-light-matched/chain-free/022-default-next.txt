@@ -1,0 +1,24 @@
+ SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member
+Free models: no charge
+Members · member0 · member1 · member2 · member3 · perplexity
+   REVISED PLAN
+   Require authenticated requests, staged rollout, capacity checks and a named
+   operator before release.
+   What the revision fixed
+   • Finding 1 · addressed: The full revision now requires an explicit release
+   check.
+   1 failure reason remains. Review the findings before using the revised plan
+   .
+   Saved report: session folder
+   Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C
+   when idle: leave
+   /save · /export negative_nancy · F7 details
+
+ CONTEST
+   BASS ACKWARDS
+   building trees
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,36 @@
+The connection dropped
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Check the connection, then try again; your draft is kept.
+Now what?
+Read full error: e.
+No partial tournament result is available for ‘Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs
+and retain a daily backup.’. Try /export tournament to inspect this contest.
+
+Recover
+> [r] ↻  Retry with Member0, Member1, Member2, Member3, Perplexity · priced when you start
+  [m] ⚙  Change models
+  [e] ▤  Read full error · free
+  [q] →  Back to the room · free
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

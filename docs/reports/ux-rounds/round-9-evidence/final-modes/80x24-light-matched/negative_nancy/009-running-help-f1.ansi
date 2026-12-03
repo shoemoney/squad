@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / Keep jobs in a bounded queue.
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mRoom composer[0m                                                                [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Now running: Negative Nancy · Attacking                                      [1m[38;2;138;86;0m┃
+┃[0m Models are finding reasons the plan could fail. Read progress or use /stop   [1m[38;2;138;86;0m┃
+┃[0m to end this run.                                                             [1m[38;2;138;86;0m┃
+┃[0m F7 details                                                                   [1m[38;2;138;86;0m┃
+┃[0m /help negative_nancy: mode reference                                         [1m[38;2;138;86;0m┃
+┃[0m See also: /help participants · budget and pending reserves                   [1m[38;2;138;86;0m┃
+┃[0m Call limits                                                                  [1m[38;2;138;86;0m┃
+┃[0m member0: each model has up to 5 min                                          [1m[38;2;138;86;0m┃
+┃[0m Each attempt: up to 300 s total; first visible output within 300 s. Before   [1m[38;2;138;86;0m┃
+┃[0m any response: stop after 90 s of silence. After a response: stop after 30 s  [1m[38;2;138;86;0m┃
+┃[0m without provider activity. Model cooldown can add up to 180 s per attempt.   [1m[38;2;138;86;0m┃
+┃[0m member1: each model has up to 5 min                                          [1m[38;2;138;86;0m┃
+┃[0m Each attempt: up to 300 s total; first visible output within 300 s. Before   [1m[38;2;138;86;0m┃
+┃[0m any response: stop after 90 s of silence. After a response: stop after 30 s  [1m[38;2;138;86;0m┃
+┃[0m without provider activity. Model cooldown can add up to 180 s per attempt.   [1m[38;2;138;86;0m┃
+┃[0m member2: each model has up to 5 min                                          [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Room composer · / search · Tab index                                [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 77 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

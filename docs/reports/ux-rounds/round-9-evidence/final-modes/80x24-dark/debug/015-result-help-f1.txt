@@ -1,0 +1,24 @@
+debug · Complete
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Choose the next step                                                         ┃
+┃ What can I do here?                                                          ┃
+┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the  ┃
+┃ result; Ctrl+C cancels work; idle Ctrl+C quits.                              ┃
+┃ debug · Complete                                                             ┃
+┃ 0 findings remain · 0 fixed                                                  ┃
+┃ Saved to requests-stall-after-1.md                                           ┃
+┃ Now what?                                                                    ┃
+┃   b: Blow it up · quote at start · Unavailable: Wait for the saved result.   ┃
+┃ If none was produced, retry or choose different models.                      ┃
+┃   n: Negative Nancy · quote at start · Unavailable: Wait for the saved       ┃
+┃ result. If none was produced, retry or choose different models.              ┃
+┃   p: Patch the holes · priced when you start · Unavailable: Wait for the     ┃
+┃ saved result. If none was produced, retry or choose different models.        ┃
+┃   g: Grill the plan · priced when you start · Unavailable: Wait for the      ┃
+┃ saved result. If none was produced, retry or choose different models.        ┃
+┃   f: Forge it · quote at start · Unavailable: Wait for the saved result. If  ┃
+┃ none was produced, retry or choose different models.                         ┃
+┃ Topics: Choose the next step · / search · Tab index                          ┃
+┃ 1-18 of 79 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

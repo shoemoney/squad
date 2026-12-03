@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Clean audit: true
+  Bounded stop: false. COMPLETE means script execution finished. This is not
+  proof of completeness.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0003
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23935-e375-7486-9df9-a6f811599537
+  • Complete transcript and evidence: in the original room, run /export
+  crosscheck 01a23935-e375-7486-9df9-a6f811599537.
+  Coverage ledger
+  • fc007978-421d-4ab6-b028-aaac76dc432d · "decision_rights" case 0, "
+  stakeholders" case 0 · acceptance none
+  • fc007978-421d-4ab6-b028-aaac76dc432d · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 7e528da1-52f6-4658-9966-bc98600ae7ec · "decision_rights" case 0, "
+  stakeholders" case 1 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

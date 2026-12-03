@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose a theme                                                                                   ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Your terminal did not report its background colour, so the dark theme is in use. If text is hard ┃
+          ┃ to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).                                   ┃
+          ┃ Choose how the room looks. Up/Down previews the highlighted theme. Enter keeps it; Esc restores  ┃
+          ┃ the previous theme. Close help to return to the same preview and selection. Ctrl+C exits Squad.  ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Preview the previous theme                                                                   ┃
+          ┃ Down: Preview the next theme                                                                     ┃
+          ┃ Enter: Keep the previewed theme                                                                  ┃
+          ┃ Esc: Restore the previous theme                                                                  ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit Squad                                                                               ┃
+          ┃ /theme: Open theme selection                                                                     ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If a custom theme cannot load, choose a built-in theme or Esc to restore the previous one.       ┃
+          ┃ Repair the custom theme file before trying it again.                                             ┃
+          ┃ Ctrl+J newline · Enter send                                                                      ┃
+          ┃ Ctrl+J: newline                                                                                  ┃
+          ┃ Alt+Enter: newline                                                                               ┃
+          ┃ Up / Down: Recall previous / next submitted input on the first / last line                       ┃
+          ┃ Esc: Put your draft back after recalling history                                                 ┃
+          ┃ Ctrl+A: Select all input                                                                         ┃
+          ┃ Shift+Left: Extend selection left                                                                ┃
+          ┃ Shift+Right: Extend selection right                                                              ┃
+          ┃ Shift+Up: Extend selection up                                                                    ┃
+          ┃ Shift+Down: Extend selection down                                                                ┃
+          ┃ Shift+Home: Select to line start                                                                 ┃
+          ┃ Shift+End: Select to line end                                                                    ┃
+          ┃ Shift+Tab: Previous suggestion                                                                   ┃
+          ┃ Topics: Choose a theme · / search · Tab index                                                    ┃
+          ┃ 1-30 of 52 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

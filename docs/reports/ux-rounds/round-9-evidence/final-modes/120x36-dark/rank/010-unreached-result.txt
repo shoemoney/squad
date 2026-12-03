@@ -1,0 +1,36 @@
+ SQUAD / impact for effort Items: Fix data
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           RANK
+ready                   Complete
+member1 · 1             The accepted comparisons have been used to rank the items.
+ready                   Criterion: impact for effort
+member2 · 2             Result: ranked by the accepted pairwise comparisons.
+ready                   Design: Q = 3, v = 3, 9 planned judgments.
+member3 · 3             • @member0: 2 judgments
+ready                   • @member1: 1 judgments
+perplexity · 3          • @member2: 2 judgments
+ready                   • @member3: 2 judgments
+                        • @perplexity: 2 judgments
+                        ORDER
+                        1. Fix data loss (score 0.42; 4–2)
+                        close gap (60.2% implied win chance)
+                        2. Add icons (score 0.00; 3–3)
+                        close gap (60.2% implied win chance)
+                        3. Improve search (score -0.42; 2–4)
+                        Why the top items
+                        • Fix data loss: Supported by the pairwise comparisons
+                        • Add icons: Supported by the pairwise comparisons
+                        • Improve search: Supported by the pairwise comparisons
+                        Caveats: Close gaps are uncertain
+
+
+
+
+
+
+
+
+rank · Complete · Top choice: Fix data loss
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export rank · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

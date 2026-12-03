@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  member2, member3, perplexity. Unresolved; verify before release.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0006
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23930-76c1-77ec-ad7c-d1cb98e5d5c1
+  • Complete transcript and evidence: in the original room, run /export
+  negative_nancy 01a23930-76c1-77ec-ad7c-d1cb98e5d5c1.
+  Target snapshot
+  Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+  retain a daily backup.
+  Scope:
+  </details>
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

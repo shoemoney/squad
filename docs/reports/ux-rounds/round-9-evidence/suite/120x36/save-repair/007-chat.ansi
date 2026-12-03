@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded queue
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0         [0m  [1mme · complete
+[0;3mready               [0m    Design a synthetic bounded queue
+[1m[38;2;167;139;250mmember1 · 1         [0m
+[3mready               [0m [38;2;224;130;90m [1mTOURNAMENT
+[38;2;25;195;154mmember2 · 2         [0m [38;2;224;130;90m [39m  Complete
+[3mready               [0m [38;2;224;130;90m [39m  The contest has finished.
+[1m[38;2;91;155;255mmember3 · 3         [0m [38;2;224;130;90m [39m  Champion: @perplexity
+[3mready               [0m [38;2;224;130;90m [39m  Champion's final answer: SOURCE_perplexity/sonar-pro-search
+[1m[38;2;172;214;76mperplexity · sonar-…[0m [38;2;224;130;90m [39m  Sources
+[3mready               [0m [38;2;224;130;90m [39m  • https://example.com/fixture-source
+                     [38;2;224;130;90m [39m  Final placements
+                     [38;2;224;130;90m [39m  1. @perplexity
+                     [38;2;224;130;90m [39m  2. @member2
+                     [38;2;224;130;90m [39m  3. @member1
+                     [38;2;224;130;90m [39m  4. @member3
+                     [38;2;224;130;90m [39m  5. @member0
+                     [38;2;224;130;90m [39m
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1m[38;2;255;210;63mtournament · Complete · Champion: @perplexity · SOURCE_perplexity/sonar-pro-search Sources -…[0m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[38;2;145;149;157m/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

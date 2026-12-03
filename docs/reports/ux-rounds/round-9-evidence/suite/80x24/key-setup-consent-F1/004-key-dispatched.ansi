@@ -1,0 +1,24 @@
+[1m[38;2;255;210;63m┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mApprove a model scan[0m                                                         [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m Free-only scan is selected. Enter or f checks free models; a approves the    [1m[38;2;255;210;63m┃
+┃[0m paid scan described below. Esc or q returns to key entry.                    [1m[38;2;255;210;63m┃
+┃[0m Paid option only: about $0.18 at most for 7 models. Daily budget: $200.00.   [1m[38;2;255;210;63m┃
+┃[0m f scans free candidates with no paid budget. a includes the paid defaults    [1m[38;2;255;210;63m┃
+┃[0m and authorizes tiny billed checks against your configured daily cap. No paid [1m[38;2;255;210;63m┃
+┃[0m model is called before approval. Esc and q return to the key; ? closes help. [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m f: Scan free models                                                          [1m[38;2;255;210;63m┃
+┃[0m a: Approve paid checks                                                       [1m[38;2;255;210;63m┃
+┃[0m Esc: Back to key                                                             [1m[38;2;255;210;63m┃
+┃[0m q: Back to key                                                               [1m[38;2;255;210;63m┃
+┃[0m ?: Help                                                                      [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mIf this went wrong[0m                                                           [1m[38;2;255;210;63m┃
+┃[0m Free-tier keys skip this choice and check only free candidates.              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mRelated topics[0m                                                               [1m[38;2;255;210;63m┃
+┃[0m /help setup-key: OpenRouter key                                              [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Approve a model scan · / search · Tab index                         [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 20 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

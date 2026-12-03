@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member3, perplexity
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Errors and recovery                                                                              ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Call limits                                                                                      ┃
+          ┃ Model: each model has up to 5 min                                                                ┃
+          ┃ Each attempt: up to 300 s total; first visible output within 300 s. Before any response: stop    ┃
+          ┃ after 90 s of silence. After a response: stop after 30 s without provider activity.              ┃
+          ┃ F7 opens call details; Esc closes help.                                                          ┃
+          ┃ Read the diagnostic before retrying. Only failed ordinary replies that have not been retried     ┃
+          ┃ offer t; cancelled replies: send again (Up recalls it); contest work: wait while it runs, or     ┃
+          ┃ rerun after it ends; /help lists recovery topics.                                                ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ F6: Focus                                                                                        ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected        ┃
+          ┃ --env-file (default .env) or environment.                                                        ┃
+          ┃ 429: rate limited; wait for any provider retry-after detail before retrying.                     ┃
+          ┃ 5xx or network: temporary provider problem; retry or ask another member.                         ┃
+          ┃ Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.                  ┃
+          ┃ Malformed contest output: wait while remaining work runs; rerun the contest command after it     ┃
+          ┃ ends.                                                                                            ┃
+          ┃ Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived;           ┃
+          ┃ accounting settles later. Esc dismisses the accounting notice after current errors and other     ┃
+          ┃ overlays.                                                                                        ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Errors and recovery · / search · Tab index                                               ┃
+          ┃ 1-29 of 29 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

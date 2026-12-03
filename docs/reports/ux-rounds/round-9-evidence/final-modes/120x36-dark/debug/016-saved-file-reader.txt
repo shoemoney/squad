@@ -1,0 +1,36 @@
+requests-stall-after-1.md · in this session's folder
+  Debug: Requests stall after deployment
+  Result
+  Result: isolated. Investigated the failure
+  Full result
+  Brief
+  Requests stall after deployment
+  Limits: Inspect local logs only
+  DIFFERENTIAL
+  ID │ Cause │ Status │ Consistent results │ Failed prediction
+  H1 │ DNS failure │ live │ 1 │
+  H2 │ Server unavailable │ eliminated │ 0 │ round 1 predicted O2, observed O1
+  Report
+  Investigated the failure
+  Next test: Check again
+  Suggested patch
+  Correct the DNS configuration
+  Addresses DNS
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0003
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23935-2dd8-705b-a087-117fbd399c26
+  • Complete transcript and evidence: in the original room, run /export debug 01a23935-2dd8-705b-a087-117fbd399c26.
+  ROUND 1
+  RUN THE TEST: Read the resolver response
+  • O1: DNS fails
+  • O2: DNS works
+  RESULT: O1
+  resolver returned no address
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

@@ -1,0 +1,22 @@
+{"t_ns": 53551584, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1273783250, "kind": "dispatch", "key": null, "text_bytes": 11, "before": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}}
+{"t_ns": 1434931209, "kind": "capture-start", "frame": "001-credential", "backend": "native"}
+{"t_ns": 1461702000, "kind": "text-captured", "frame": "001-credential", "text_sha256": "1efa702aa25d5cf1799ae676b62b1b8061897b3a280929d247e0c3769fd98f47"}
+{"t_ns": 1618602584, "kind": "capture", "frame": "001-credential", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 11, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 983}
+{"t_ns": 1618758334, "kind": "dispatch", "key": "Enter", "text_bytes": 0, "before": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 11, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}}
+{"t_ns": 1782473500, "kind": "capture-start", "frame": "002-validate", "backend": "native"}
+{"t_ns": 1817822250, "kind": "text-captured", "frame": "002-validate", "text_sha256": "dbe22727d17f0af710fd88463fce36a724c6c050d9619b3c6eb5ec7104804578"}
+{"t_ns": 2027317834, "kind": "capture", "frame": "002-validate", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 983}
+{"t_ns": 2072541250, "kind": "capture-start", "frame": "003-before-key", "backend": "native"}
+{"t_ns": 2101005625, "kind": "text-captured", "frame": "003-before-key", "text_sha256": "dbe22727d17f0af710fd88463fce36a724c6c050d9619b3c6eb5ec7104804578"}
+{"t_ns": 2259591334, "kind": "capture", "frame": "003-before-key", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 983}
+{"t_ns": 2259752084, "kind": "dispatch", "key": "q", "text_bytes": 0, "before": {"checked": [], "help": null, "help_open": false, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}}
+{"t_ns": 2414090417, "kind": "capture-start", "frame": "004-key-dispatched", "backend": "native"}
+{"t_ns": 2449794667, "kind": "text-captured", "frame": "004-key-dispatched", "text_sha256": "1efa702aa25d5cf1799ae676b62b1b8061897b3a280929d247e0c3769fd98f47"}
+{"t_ns": 2607349959, "kind": "capture", "frame": "004-key-dispatched", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 11, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 983}
+{"t_ns": 3676705125, "kind": "capture-start", "frame": "005-after-key", "backend": "native"}
+{"t_ns": 3711710167, "kind": "text-captured", "frame": "005-after-key", "text_sha256": "1efa702aa25d5cf1799ae676b62b1b8061897b3a280929d247e0c3769fd98f47"}
+{"t_ns": 3920252209, "kind": "capture", "frame": "005-after-key", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 11, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 983}
+{"t_ns": 3965736125, "kind": "capture-start", "frame": "006-final", "backend": "native"}
+{"t_ns": 3991804292, "kind": "text-captured", "frame": "006-final", "text_sha256": "1efa702aa25d5cf1799ae676b62b1b8061897b3a280929d247e0c3769fd98f47"}
+{"t_ns": 4150198917, "kind": "capture", "frame": "006-final", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 11, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 983}

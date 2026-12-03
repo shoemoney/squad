@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / New room
+          [1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mErrors and recovery[0m                                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                                              [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m The daily budget is exhausted. Wait for the next daily reset, or change the configured daily     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m limit and restart. Approval cannot bypass it.                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m This step may cost up to $0.89; $0.00 is left of today's $0.00 limit. Raise SQUAD_DAILY_MAX_USD, [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m choose cheaper models, or go back. Expected cost $0.592714; reservation $0.889071; daily limit   [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m $0.000001. The reservation exceeds the remaining daily budget. Choose fewer or cheaper members,  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m shorten the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD. Already held for  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m other work $0.000000; available now $0.000001.                                                   [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Choose a repair: Up/Down changes the highlighted option; Enter chooses it. Esc cancels and keeps [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m the draft.                                                                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m > Enter / 1: Edit the draft and retry                                                            [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m   Esc: Cancel; keep the draft                                                                    [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Tab expands or folds More actions. Offered keys work directly:                                   [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1] Edit the draft and retry                                                                     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [Esc] Cancel; keep the draft                                                                     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Read the diagnostic before retrying. Only failed ordinary replies that have not been retried     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m offer t; cancelled replies: send again (Up recalls it); contest work: wait while it runs, or     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m rerun after it ends; /help lists recovery topics.                                                [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                                       [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m F1: Help                                                                                         [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Esc: Back one step; press twice to stop a contest                                                [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m F6: Focus                                                                                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m /help: Open contextual help                                                                      [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mIf this went wrong[0m                                                                               [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m --env-file (default .env) or environment.                                                        [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m 429: rate limited; wait for any provider retry-after detail before retrying.                     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m 5xx or network: temporary provider problem; retry or ask another member.                         [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.                  [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mTopics: Errors and recovery · / search · Tab index                                              [39m [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┃[0m [38;2;145;149;157m1-30 of 38 · PgDn more                                                                          [39m [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+          [1m[38;2;255;210;63m┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;145;149;157m
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

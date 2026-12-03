@@ -1,0 +1,16 @@
+{
+  "mode": "rank",
+  "size": [
+    120,
+    36
+  ],
+  "theme": "dark",
+  "reached": [
+    "start",
+    "menu",
+    "input",
+    "participants",
+    "running"
+  ],
+  "error": "{'action': None, 'cursor': 0, 'error': False, 'help': None, 'id': 'room.ready', 'input_length': 0, 'menu_selected': None, 'mode': None, 'outcome': 'Complete', 'palette_filter_length': None, 'palette_selected': None, 'quit': False, 'reader_scroll': 0, 'save_failed': False, 'saving': False, 'schema': 1, 'selected': 0, 'status_scroll': 0, 'surface': 'composer', 'theme_selected': None}"
+}

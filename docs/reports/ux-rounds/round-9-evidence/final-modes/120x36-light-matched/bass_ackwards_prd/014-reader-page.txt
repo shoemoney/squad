@@ -1,0 +1,36 @@
+the-public-status-pa-1.md · in this session's folder
+  Goal: Serve status
+  Serves: D1
+  Phase M1.P1 — Build
+  • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after: ; done: D1; risk:
+  Host outage)
+  M2 — Alerts
+  Goal: Notify operators
+  Serves: D2
+  Phase M2.P1 — Notify
+  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.P1.L1; done: D2; risk:
+  Delivery failure)
+  Open questions
+  Checks have findings; see Appendix → Checks.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0005
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a2392c-8f3e-75a0-936b-658c969fb60e
+  • Complete transcript and evidence: in the original room, run /export bass_ackwards_prd 01a2392c-8f3e-75a0-936b-
+  658c969fb60e.
+  Appendix from the PRD
+  Checks
+  • Every line maps to DoD: true
+  • Every DoD item served: false
+  • No missing dependency: true
+  • No dependency cycle: true
+  • Uncovered DoD: D3
+  Provenance
+  • Foundation: member1 — From member tree
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

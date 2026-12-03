@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Should a small team use SQLite
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0         [0m [38;2;224;130;90m [39m  Deploy a public status page with a bounded request queue, outage alerts and persistent history
+[3mready               [0m [38;2;224;130;90m [39m  . Verify recovery with a simulated outage before launch.
+[3m47 tok · $0.000     [0m [38;2;224;130;90m [39m
+[1m[38;2;167;139;250mmember1 · 1         [0m [38;2;167;139;250m [1mmember1 · complete
+[0;3mready               [0m [38;2;167;139;250m [39m  Deploy a public status page with a bounded request queue, outage alerts and persistent history
+[3m47 tok · $0.000     [0m [38;2;167;139;250m [39m  . Verify recovery with a simulated outage before launch.
+[1m[38;2;25;195;154mmember2 · 2         [0m [38;2;167;139;250m [39m
+[3mready               [0m [38;2;25;195;154m [1mmember2 · complete
+[0;3m47 tok · $0.000     [0m [38;2;25;195;154m [39m  Deploy a public status page with a bounded request queue, outage alerts and persistent history
+[1m[38;2;91;155;255mmember3 · 3         [0m [38;2;25;195;154m [39m  . Verify recovery with a simulated outage before launch.
+[3mready               [0m [38;2;25;195;154m [39m
+[3m47 tok · $0.000     [0m [38;2;91;155;255m [1mmember3 · complete
+[38;2;172;214;76mperplexity · 3      [0m [38;2;91;155;255m [39m  Deploy a public status page with a bounded request queue, outage alerts and persistent history
+[3mready               [0m [38;2;91;155;255m [39m  . Verify recovery with a simulated outage before launch.
+[3m47 tok · $0.000     [0m [38;2;91;155;255m [39m
+                     [38;2;172;214;76m [1mperplexity · complete
+[0m                     [38;2;172;214;76m [39m  Deploy a public status page with a bounded request queue, outage alerts and persistent history
+                     [38;2;172;214;76m [39m  . Verify recovery with a simulated outage before launch.
+                     [38;2;172;214;76m [39m
+                     [38;2;224;130;90m [1m[38;2;255;210;63mCHOOSE YOUR DEBATE BROS[0m
+                     [38;2;224;130;90m [39mSelect: @member0 @member1 · names only · Esc to cancel
+                     [38;2;224;130;90m [39mAdding text sends an ordinary message; quotes are not picks.
+                     [38;2;224;130;90m [39mpick pending
+                     [38;2;224;130;90m [1m▸ @member0 · answered · eligible[0m
+                     [38;2;224;130;90m [1m[38;2;167;139;250m▸ @member1 · answered · eligible[0m
+                     [38;2;224;130;90m [1m[38;2;25;195;154m▸ @member2 · answered · eligible[0m
+                     [38;2;224;130;90m [1m[38;2;91;155;255m▸ @member3 · answered · eligible[0m
+                     [38;2;224;130;90m [1m[38;2;172;214;76m▸ @perplexity · answered · eligible[0m
+                     [38;2;224;130;90m [39m
+[1m[38;2;255;210;63mdebate · waiting for you · Choose participants[0m
+[38;2;255;210;63mChoose 2 @names from the answers above; Enter sends, Esc cancels. · F1 help[39m
+[1m[38;2;255;210;63m─ Input · To squad · Pick: choose two of 5 [0;2m─────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,36 @@
+tournament · Stopped
+0 findings remain · 0 fixed
+Saved to design-a-synthetic-b-partial-1.md
+The contest ended before all work finished.
+Now what?
+Suggested path: Recover → Review result → Write the PRD
+
+> [r] ↻  Retry with Member0, Member1, Member2, Member3, Perplexity · priced when you start
+  [b] 💣 Blow it up · unavailable
+  [n] !  Negative Nancy · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

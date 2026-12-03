@@ -1,0 +1,36 @@
+ SQUAD / The public status page is deployed
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $3.87 · remaining $196.12 · 5 unknown
+member0 · 0           CONTEST
+thinking                BASS ACKWARDS
+member1 · 1             defining done
+thinking
+member2 · 2
+thinking
+member3 · 3
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

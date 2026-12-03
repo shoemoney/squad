@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  [1mNegative nancy: Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.[0m
+  [1mResult[0m
+  1 failure reason remains. Review the findings before using the revised plan.
+  [1mFull result[0m
+  [1mRevised plan[0m
+  Require authenticated requests, staged rollout, capacity checks and a named operator before release.
+  [1mRisks addressed[0m
+  • [1mUnauthenticated requests expose records:[0m The supplied plan does not bound demand or prove its release checks under
+  load. Raised by member0, member1, member2, member3, perplexity. The full revision now requires an explicit release
+  check.
+  [1mRisks still open[0m
+  • [1mCapacity can still fail under bursts:[0m The supplied plan does not bound demand or prove its release checks under
+  load. Raised by member0, member1, member2, member3, perplexity. Unresolved; verify before release.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0006
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23933-d9d9-704a-b205-0825583ac144[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export negative_nancy 01a23933-d9d9-704a-b205-[39m
+  [38;5;3m0825583ac144[39m.
+  [1mTarget snapshot[0m
+  Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.
+  Scope:
+  </details>
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

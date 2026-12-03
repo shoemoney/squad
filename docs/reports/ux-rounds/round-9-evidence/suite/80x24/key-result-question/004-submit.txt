@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.83 · remaining $199.16
+Members · member0 · member1 · member2 · member3 · perplexity
+ @member2 · advanced · score 8
+ @member0 · advanced · score 8
+ @member3 · advanced · score 8
+ @member1 · advanced · score 8
+ @perplexity · cut · score 8
+
+ ▾ Judged · @judge · Judge: judge
+ Tournament · round 2 · Design a synthetic bounded queue
+ @member2 · advanced · score 8
+ @member0 · advanced · score 8
+ @member1 · advanced · score 8
+ @member3 · cut · score 8
+
+ ▾ Judging · @judge · Judge: judge
+ Tournament · round 3 · Design a synthetic bounded queue
+ @judge · awaiting ruling
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

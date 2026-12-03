@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  [1mCrosscheck: Keep jobs in a bounded queue. Authenticate requests. Retain daily backups.[0m
+  [1mResult[0m
+  105 gaps ruled on the grid; the audit was clean.
+  [1mFull result[0m
+  [1mRuling[0m
+  [1mFinding[0m[38;2;116;116;116m │ [1m[39mCount[0m
+  gap: Missing handling → fix: Add a concrete control[38;2;116;116;116m │ [39m105
+  [1mAdditions[0m
+  • kind: rejected: Already represented
+  • kind: rejected: Already represented
+  [1mAudit[0m
+  Missing inventories: —
+  Failed reviewers: —
+  Failed auditors: —
+  Cap omissions: 0
+  Clean audit: true
+  Bounded stop: false. COMPLETE means script execution finished. This is not proof of completeness.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0003
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a23934-6456-72bf-9715-ac9b880bd6c8[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export crosscheck 01a23934-6456-72bf-9715-[39m
+  [38;2;122;122;0mac9b880bd6c8[39m.
+  [1mCoverage ledger[0m
+  • 4687f647-31fc-46a0-b8cf-7d270dbc647c · "operating_conditions" case 0, "decision_rights" case 0 · acceptance none
+  • 4687f647-31fc-46a0-b8cf-7d270dbc647c · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • f5b6616d-ddd8-418a-931a-5c31fd8ba9d7 · "operating_conditions" case 0, "decision_rights" case 1 · acceptance none
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

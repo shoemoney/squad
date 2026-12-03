@@ -1,0 +1,24 @@
+[1m[38;2;138;86;0m┏ Squad setup · 2 of 3 · Scan models before choosing ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m Squad asks each model for a short reply, so you only choose ones that work.  [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m [1;7m[38;2;138;86;0m> Free scan: $0.00 (Enter/f Check free models) (no charge)                  [0m [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0ma  [0mOptional paid scan [38;2;89;89;89m(billed)[39m                                               [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mPaid option only: about $0.18 at most for 7 models. Daily budget: $200.00.[39m   [1m[38;2;138;86;0m┃
+┃[0m Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mNo paid model is called unless you choose a.[39m                                 [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mEnter/f[0m Check free models[38;2;89;89;89m · [1m[38;2;138;86;0ma[0m Include paid models[38;2;89;89;89m · [1m[38;2;138;86;0mEsc[0m Back to key[38;2;89;89;89m · [1m[38;2;138;86;0mq[0m Back [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0m?[0m Help                                                                       [1m[38;2;138;86;0m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

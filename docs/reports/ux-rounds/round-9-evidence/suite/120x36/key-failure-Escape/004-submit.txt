@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded queue
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.33 · remaining $199.66 · 5 unknown
+member0 · 0           member1 is out of this round: its provider refused account access; its last 1 retry did not get
+thinking              through. The tournament continues with 0 other entries.
+member1 · 1           @member2 · forfeit
+thinking              member2 is out of this round: its provider refused account access; its last 1 retry did not get
+member2 · 2           through. The tournament continues with 3 other entries.
+thinking              @member3 · forfeit
+member3 · 3           member3 is out of this round: its provider refused account access; its last 1 retry did not get
+thinking              through. The tournament continues with 2 other entries.
+perplexity · sonar-…  @perplexity · forfeit
+thinking              perplexity is out of this round: its provider refused account access; its last 1 retry did not get
+                      through. The tournament continues with 1 other entry.
+                      ▾ ROUND 1 · 5 REMAIN
+                      ROUND REPLAY · replay 1
+                      @member0 · waiting
+
+                      @member1 · waiting
+
+                      @member2 · waiting
+
+                      @member3 · waiting
+
+                      @perplexity · waiting
+
+                      ▾ Judging failed · @judge · Judge: judge
+                      Tournament · round 1 · Design a synthetic bounded queue
+                      Judging failed: No decision from this call: its provider refused account access. F7 opens call
+                      details.
+
+member3: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+  judge · contest call failed: its provider refused account access. F7 details.Next: The tournament continues;
+  remaining entries and votes are still running. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

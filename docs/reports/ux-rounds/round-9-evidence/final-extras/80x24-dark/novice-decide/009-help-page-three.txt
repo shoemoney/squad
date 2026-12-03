@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ enter only the material described above.                                     ┃
+┃ @all $decide Choose a database                                               ┃
+┃ --                                                                           ┃
+┃ SQLite                                                                       ┃
+┃ PostgreSQL: Start (use your configured roster)                               ┃
+┃ /stop: Stop active work                                                      ┃
+┃ /save: Save selected result                                                  ┃
+┃ /export decide: Export latest contest transcript and evidence for this mode  ┃
+┃ If this went wrong                                                           ┃
+┃ Results appear in the transcript. Esc twice within two seconds also stops    ┃
+┃ the active contest.                                                          ┃
+┃ Availability and participant requirements are checked before admission.      ┃
+┃ Cost before you start                                                        ┃
+┃ Paid models: historical six-member study $0.443567 per run (cost study).     ┃
+┃ Free models: no measured run totals in that study. A paid judge or rewriter  ┃
+┃ can still add cost.                                                          ┃
+┃ These are historical observations, not current prices or limits. Review the  ┃
+┃ current model and cost preview before approving.                             ┃
+┃ Topics: Decide mode · / search · Tab index                                   ┃
+┃ 21-38 of 48 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+

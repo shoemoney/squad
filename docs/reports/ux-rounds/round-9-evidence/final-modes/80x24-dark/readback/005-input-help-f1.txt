@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Readback mode                                                                ┃
+┃ What can I do here?                                                          ┃
+┃ Enter material for Readback mode.                                            ┃
+┃ Paste the spec to clarify, or file:<path>.                                   ┃
+┃ Ctrl+J: insert a newline, or paste multiple lines.                           ┃
+┃ Choose the participants after entering the material. The next preview checks ┃
+┃ the format and cost.                                                         ┃
+┃ Enter: review participants next. Esc: return to mode selection with your     ┃
+┃ material kept. Close help first to edit; opening help never submits.         ┃
+┃ If the format is refused, keep the draft and correct the named missing       ┃
+┃ section.                                                                     ┃
+┃ Find ambiguous readings and propose repairs. Choose it to expose ambiguous   ┃
+┃ wording; choose Trace to check quotations against sources. Answer the        ┃
+┃ requested reading or use /continue to leave entries open.                    ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Esc: Return to mode selection                                                ┃
+┃ Topics: Readback mode · / search · Tab index                                 ┃
+┃ 1-18 of 50 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+

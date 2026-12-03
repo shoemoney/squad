@@ -1,0 +1,36 @@
+Champion patched the plan
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ cancels work; idle Ctrl+C quits.                                                                 ┃
+          ┃ Champion patched the plan                                                                        ┃
+          ┃ 0 findings remain · 1 fixed                                                                      ┃
+          ┃ Saved to keep-jobs-in-a-bound-1-patched.md                                                       ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ > Enter / n: Negative Nancy · free                                                               ┃
+          ┃   p: Patch the holes · free · Unavailable: No surviving findings yet. Run an attack, write the   ┃
+          ┃ PRD, or leave.                                                                                   ┃
+          ┃   g: Grill the plan · free                                                                       ┃
+          ┃   f: Forge it · free                                                                             ┃
+          ┃   r: Blow it up again · free                                                                     ┃
+          ┃   a: Ask the champion · free                                                                     ┃
+          ┃   w: Write the PRD (build spec) · free                                                           ┃
+          ┃   v: Read the result · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ Tab expands or folds More actions. All offered keys work directly:                               ┃
+          ┃ 1 [n] Negative Nancy                                                                             ┃
+          ┃ 2 [p] Patch the holes                                                                            ┃
+          ┃ 3 [g] Grill the plan                                                                             ┃
+          ┃ 4 [f] Forge it                                                                                   ┃
+          ┃ 5 [r] Blow it up again                                                                           ┃
+          ┃ 6 [a] Ask the champion                                                                           ┃
+          ┃ 7 [w] Write the PRD (build spec)                                                                 ┃
+          ┃ 8 [v] Read the result                                                                            ┃
+          ┃ 9 [q] Back to the room                                                                           ┃
+          ┃ The contest has ended. More actions expands in place with Enter; Tab expands or folds it. Hidden ┃
+          ┃ action keys still work directly and are listed below. Review its result and choose an offered    ┃
+          ┃ Topics: Choose the next step · / search · Tab index                                              ┃
+          ┃ 1-30 of 67 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

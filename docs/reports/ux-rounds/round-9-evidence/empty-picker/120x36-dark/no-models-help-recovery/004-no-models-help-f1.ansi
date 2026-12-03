@@ -1,0 +1,36 @@
+[1m[38;2;255;210;63m┏ Squad setup · 3 of 3 · No models answered ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;95;95m✗ None o[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mChoose models[0m                                                                                    [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;95;95m9 models[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                                              [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mPaid mod[1m[38;2;255;210;63m┃[0m Choose models: 0 ready; 0 selected.                                                              [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m No model is usable. r rescans; Esc returns to the key; q exits. Nothing is saved.                [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m The mode[1m[38;2;255;210;63m┃[0m super: OpenRouter has no model by this name any more.                                            [1m[38;2;255;210;63m┃[0mkeeps    [1m[38;2;255;210;63m┃
+┃[0m happenin[1m[38;2;255;210;63m┃[0m ultra: OpenRouter has no model by this name any more.                                            [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m nano: OpenRouter has no model by this name any more.                                             [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m flint: OpenRouter has no model by this name any more.                                            [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m ernie: OpenRouter has no model by this name any more.                                            [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m lightning: OpenRouter has no model by this name any more.                                        [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m gemma: OpenRouter has no model by this name any more.                                            [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m particle: OpenRouter has no model by this name any more.                                         [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m gemma_26b: OpenRouter has no model by this name any more.                                        [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m claude: This paid model needs account credits. Add them at openrouter.ai/credits.                [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m fable: This paid model needs account credits. Add them at openrouter.ai/credits.                 [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m openai: This paid model needs account credits. Add them at openrouter.ai/credits.                [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m gemini: This paid model needs account credits. Add them at openrouter.ai/credits.                [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m grok: This paid model needs account credits. Add them at openrouter.ai/credits.                  [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m muse: This paid model needs account credits. Add them at openrouter.ai/credits.                  [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m perplexity: This paid model needs account credits. Add them at openrouter.ai/credits.            [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m /models opens the model picker. Arrows or j and k move; Space toggles; f selects working free    [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m models. Enter saves 1–12 members. r retries, Esc and q go back one step. Free models are listed  [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m first and marked FREE: zero prompt and completion prices, but limited and unreliable. PAID       [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m models are charged to your OpenRouter credits and need credits to be ticked. The highlighted row [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m shows the full model name and what to do about a failure. Paid scans need approval.              [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                                       [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m Ctrl+C: Cancel running work; otherwise quit                                                      [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m F1: Help                                                                                         [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m /models: Choose models                                                                           [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m /ping: Check model reachability                                                                  [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mTopics: Choose models · / search · Tab index                                                    [39m [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m         [1m[38;2;255;210;63m┃[0m [38;2;145;149;157m1-30 of 37 · PgDn more                                                                          [39m [1m[38;2;255;210;63m┃[0m         [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mr[0m Retry [1m[38;2;255;210;63m┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m         [1m[38;2;255;210;63m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

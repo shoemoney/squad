@@ -1,0 +1,24 @@
+[1m[38;2;138;86;0m┏ Choose models · 5 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━┓
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mChoose models[0m                                                                [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Choose models: 16 ready; 7 selected.                                         [1m[38;2;138;86;0m┃
+┃[0m Highlighted member super: Answered · ready: Strict ballot JSON and labels    [1m[38;2;138;86;0m┃
+┃[0m passed                                                                       [1m[38;2;138;86;0m┃
+┃[0m /models opens the model picker. Arrows or j and k move; Space toggles; f     [1m[38;2;138;86;0m┃
+┃[0m selects working free models. Enter saves 1–12 members. r retries, Esc and q  [1m[38;2;138;86;0m┃
+┃[0m go back one step. Free models are listed first and marked FREE: zero prompt  [1m[38;2;138;86;0m┃
+┃[0m and completion prices, but limited and unreliable. PAID models are charged   [1m[38;2;138;86;0m┃
+┃[0m to your OpenRouter credits and need credits to be ticked. The highlighted    [1m[38;2;138;86;0m┃
+┃[0m row shows the full model name and what to do about a failure. Paid scans     [1m[38;2;138;86;0m┃
+┃[0m need approval.                                                               [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                   [1m[38;2;138;86;0m┃
+┃[0m Ctrl+C: Cancel running work; otherwise quit                                  [1m[38;2;138;86;0m┃
+┃[0m F1: Help                                                                     [1m[38;2;138;86;0m┃
+┃[0m /models: Choose models                                                       [1m[38;2;138;86;0m┃
+┃[0m /ping: Check model reachability                                              [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mIf this went wrong[0m                                                           [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Choose models · / search · Tab index                                [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 24 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

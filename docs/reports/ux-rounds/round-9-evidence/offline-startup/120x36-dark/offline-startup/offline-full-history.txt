@@ -1,0 +1,37 @@
+Could not reach OpenRouter to load the model list, so Squad did not start.
+This is usually temporary. Squad starts from a saved model list less than a day old when one exists; none was usable thi
+s time.
+Fix: run `squad --env-file /dev/null --data-dir /tmp/squad-round9-review/offline-startup/120x36-dark/offline-startup/pri
+vate/data --no-ping` again in a minute. `squad doctor --online` checks your connection and key.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 5, Wed Dec  2 18:14:57 2026)

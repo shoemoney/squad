@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tune mode                                                                    ┃
+┃ What can I do here?                                                          ┃
+┃ Enter material for Tune mode.                                                ┃
+┃ Your prompt, then a line --, then the task to test.                          ┃
+┃ Ctrl+J: insert a newline, or paste multiple lines.                           ┃
+┃ Choose the participants after entering the material. The next preview checks ┃
+┃ the format and cost.                                                         ┃
+┃ Enter: review participants next. Esc: return to mode selection with your     ┃
+┃ material kept. Close help first to edit; opening help never submits.         ┃
+┃ If the format is refused, keep the draft and correct the named missing       ┃
+┃ section.                                                                     ┃
+┃ Evolve a prompt against a hidden test set. Choose it to improve a reusable   ┃
+┃ prompt against cases; choose Forge to improve one artifact. Review held-out  ┃
+┃ results before keeping the prompt.                                           ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Esc: Return to mode selection                                                ┃
+┃ Topics: Tune mode · / search · Tab index                                     ┃
+┃ 1-18 of 50 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+

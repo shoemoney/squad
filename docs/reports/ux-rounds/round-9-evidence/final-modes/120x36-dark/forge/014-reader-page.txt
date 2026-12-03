@@ -1,0 +1,36 @@
+write-a-launch-plan-1.md · in this session's folder
+  Borda
+  Author │ Mean score │ First places │ Flaw voters
+  @member0 │ 0.666667 │ 2 │ 0
+  @perplexity │ 0.666667 │ 1 │ 0
+  @member1 │ 0.500000 │ 1 │ 0
+  @member2 │ 0.416667 │ 1 │ 0
+  @member3 │ 0.250000 │ 0 │ 0
+  Provenance
+  Element │ Source draft │ Author
+  Opening │ D1 │ @perplexity
+  Steals and fatal flaws
+  • D5: Clear opening
+  • D1: Clear opening
+  • D4: Clear opening
+  • D2: Clear opening
+  • D3: Clear opening
+  Judge reasons and seams
+  • C1: Coherent and direct
+  • C2: Coherent and direct
+  • C3: Coherent and direct
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

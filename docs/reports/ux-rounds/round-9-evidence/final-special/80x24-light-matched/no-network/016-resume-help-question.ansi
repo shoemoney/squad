@@ -1,0 +1,24 @@
+[38;2;89;89;89mThe connection dropped
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mChoose the next step[0m                                                         [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Check the connection, then try again; your draft is kept.                    [1m[38;2;138;86;0m┃
+┃[0m The connection dropped                                                       [1m[38;2;138;86;0m┃
+┃[0m Choose your next step. Enter chooses the highlighted option; Esc leaves the  [1m[38;2;138;86;0m┃
+┃[0m result; Ctrl+C cancels work; idle Ctrl+C quits.                              [1m[38;2;138;86;0m┃
+┃[0m No partial tournament result is available for ‘Keep jobs in a bounded queue. [1m[38;2;138;86;0m┃
+┃[0m Authenticate requests. Retry failed jobs and retain a daily backup.’. Try    [1m[38;2;138;86;0m┃
+┃[0m /export tournament to inspect this contest.                                  [1m[38;2;138;86;0m┃
+┃[0m The connection dropped                                                       [1m[38;2;138;86;0m┃
+┃[0m 0 findings remain · 0 fixed                                                  [1m[38;2;138;86;0m┃
+┃[0m No result produced · retry, change models or leave                           [1m[38;2;138;86;0m┃
+┃[0m Check the connection, then try again; your draft is kept.                    [1m[38;2;138;86;0m┃
+┃[0m Now what?                                                                    [1m[38;2;138;86;0m┃
+┃[0m Read full error: e.                                                          [1m[38;2;138;86;0m┃
+┃[0m No partial tournament result is available for ‘Keep jobs in a bounded queue. [1m[38;2;138;86;0m┃
+┃[0m Authenticate requests. Retry failed jobs and retain a daily backup.’. Try    [1m[38;2;138;86;0m┃
+┃[0m /export tournament to inspect this contest.                                  [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Choose the next step · / search · Tab index                         [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 70 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89m↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

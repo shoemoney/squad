@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Grill mode                                                                   ┃
+┃ What can I do here?                                                          ┃
+┃ Enter material for Grill mode.                                               ┃
+┃ Enter the question or goal, paste a plan, or file:<path>.                    ┃
+┃ Ctrl+J: insert a newline, or paste multiple lines.                           ┃
+┃ Choose the participants after entering the material. The next preview checks ┃
+┃ the format and cost.                                                         ┃
+┃ Enter: review participants next. Esc: return to mode selection with your     ┃
+┃ material kept. Close help first to edit; opening help never submits.         ┃
+┃ If the format is refused, keep the draft and correct the named missing       ┃
+┃ section.                                                                     ┃
+┃ Question and improve a plan through rounds. Choose it to improve one plan    ┃
+┃ through questions; choose Crosscheck for an audit. Answer any participant    ┃
+┃ selection, then review the revised plan.                                     ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Esc: Return to mode selection                                                ┃
+┃ Topics: Grill mode · / search · Tab index                                    ┃
+┃ 1-18 of 58 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+

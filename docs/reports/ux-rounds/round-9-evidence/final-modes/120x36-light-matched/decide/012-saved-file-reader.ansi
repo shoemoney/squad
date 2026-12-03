@@ -1,0 +1,36 @@
+build-or-buy-a-statu-1.md · in this session's folder
+  [1mDecide: Build or buy a status-page service[0m
+  [1mResult[0m
+  Winner: Build (o1). robust · margin 3.0000 · 5 members rank the leader first
+  [1mFull result[0m
+  Status: complete (complete)
+  [1mOptions[0m
+  • o1: Build —
+  • o2: Buy —
+  [1mRubric[0m
+  [1mCriterion[0m[38;2;116;116;116m │ [1m[39mDefinition[0m[38;2;116;116;116m │ [1m[39mWeight[0m[38;2;116;116;116m │ [1m[39mSupport[0m
+  c1: Cost[38;2;116;116;116m │ [39mHigher scores are better[38;2;116;116;116m │ [39m60%[38;2;116;116;116m │ [39m5
+  c2: Reliability[38;2;116;116;116m │ [39mHigher scores are better[38;2;116;116;116m │ [39m40%[38;2;116;116;116m │ [39m5
+  Winner: o1
+  robust · margin 3.0000 · 5 members rank the leader first
+  [1mOption[0m[38;2;116;116;116m │ [1m[39mTotal[0m
+  o1[38;2;116;116;116m │ [39m8.0000
+  o2[38;2;116;116;116m │ [39m5.0000
+  SCORES (* contested: score range ≥ 4)
+  [1mCriterion[0m[38;2;116;116;116m │ [1m[39mo1[0m[38;2;116;116;116m │ [1m[39mo2[0m
+  c1[38;2;116;116;116m │ [39m8.00[38;2;116;116;116m │ [39m5.00
+  c2[38;2;116;116;116m │ [39m8.00[38;2;116;116;116m │ [39m5.00
+  [1mWhat flips it[0m
+  [1mRemoved criterion[0m[38;2;116;116;116m │ [1m[39mRanking[0m
+  c1[38;2;116;116;116m │ [39mo1 (8.0000) > o2 (5.0000)
+  c2[38;2;116;116;116m │ [39mo1 (8.0000) > o2 (5.0000)
+  [1mCriterion[0m[38;2;116;116;116m │ [1m[39mRival[0m[38;2;116;116;116m │ [1m[39mOvertakes when weight[0m
+  Dropped criteria
+  Flip conditions
+  Dissents
+  Evidence gaps
+  • Validate cost estimates
+  Skipped members
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

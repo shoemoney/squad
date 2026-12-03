@@ -1,0 +1,24 @@
+the-service-retains-1.md · in this session's folder
+  Readback: The service retains records. The operator deletes backups. The
+  client retries requests.
+  Result
+  The service retains records for thirty days. The operator deletes backups
+  daily. The client retries requests automatically.
+  Full result
+  READBACK
+  Result: converged
+  Final spec
+  The service retains records for thirty days. The operator deletes backups
+  daily. The client retries requests automatically.
+  Convergence
+  Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+  1 │ 1 │ 5 │ 3 │ 3 │ 0 │ 0
+  2 │ 2 │ 5 │ 0 │ 0 │ 0 │ 0
+  Round 1
+  Spec version 1
+  The service retains records. The operator deletes backups. The client
+  retries requests.
+  Reader 1 · @member1
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Tournament: Keep jobs in a bounded queue. Authenticate requests. Retry
+  failed jobs and retain a daily backup.
+  Result
+  perplexity won the tournament after 4 elimination rounds (4 accepted
+  rankings, including replays). Champion's final answer: Deploy a public
+  status page with a bounded request queue, outage alerts and persistent
+  history. Verify recovery with a simulated outage before launch.
+  Full result
+  Champion: perplexity · trophies 1
+  Final placements
+  1. perplexity
+  2. member1
+  3. member2
+  4. member3
+  5. member0
+  Champion's final answer
+  Deploy a public status page with a bounded request queue, outage alerts and
+  persistent history. Verify recovery with a simulated outage before launch.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Planned elimination rounds: 4; replays do not add an elimination round.
+  • Cost: $0.0003
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

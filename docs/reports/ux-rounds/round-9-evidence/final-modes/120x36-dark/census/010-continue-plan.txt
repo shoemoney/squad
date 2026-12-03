@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.48 · remaining $198.51
+member0 · 0           Models share blind spots; the true number still unfound is at least this estimate.
+ready
+member1 · 1           - confirmed: No backup process — Data may be lost
+ready                   Finders (5): F7: member-by-gap details · lens: dependencies and sequencing, external and legal
+member2 · 2           factors, failure modes, hidden assumptions, stakeholders · accepted ratings: 5 (covered 0, trivial
+ready                 0)
+member3 · 3             Priority: Prevent permanent loss
+ready
+perplexity · 3        Discovery curve
+ready                 Pass 1 · plan 1: new 1, cumulative 1, singletons 0
+
+                      Send singletons to $grill.
+                      /continue keeps this plan; /continue "replacement plan" patches it. /stop releases the contest
+                      claim.
+                      Waiting for your plan · /continue keeps this plan · /continue "replacement plan" revises it · /sto
+                      Step 4 · judge · 1 assignment
+                      member0 · done
+                      member1 · done
+                      member2 · done
+                      member3 · done
+                      perplexity · done
+                      judge · done
+                      member0 · done
+                      member1 · done
+                      member2 · done
+                      member3 · done
+                      perplexity · done
+                      judge · done
+
+census · waiting for you · Choose participants
+/continue keeps this plan · /continue "replacement plan" revises it · /stop cancels · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

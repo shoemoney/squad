@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member3, perplexity
+[39mFree models: no charge · 2 replies in progress
+[1m[38;2;224;130;90mmember0 · FREE      [0m [38;2;224;130;90m [39mStrong proposal; add measurable validation.
+[1m[38;2;224;130;90mreplying            [0m [38;2;224;130;90m [1m[38;2;255;210;63m3. @member0 · score 8[0m
+[3mrate n/a · q0       [0m [38;2;224;130;90m [39mStrong proposal; add measurable validation.
+[1m[38;2;167;139;250mmember1 · FREE      [0m [38;2;224;130;90m [1m[38;2;255;210;63m4. @member1 · score 8 · ELIMINATED[0m
+[3mready               [0m [38;2;224;130;90m [39mStrong proposal; add measurable validation.
+out of contest       [38;2;224;130;90m [1m[38;2;255;210;63m▾ ROUND 3 · 3 REMAIN[0m
+[1m[38;2;25;195;154mmember2 · FREE      [0m [38;2;224;130;90m @member0 · waiting[39m
+[3mready               [0m [38;2;224;130;90m [39m
+[1m[38;2;91;155;255mmember3 · FREE      [0m [38;2;224;130;90m [38;2;167;139;250m@member2 · complete[39m
+[3mready               [0m [38;2;224;130;90m [39mDeploy a public status page with a bounded request queue, outage alerts and persistent history.
+out of contest       [38;2;224;130;90m [39mVerify recovery with a simulated outage before launch.
+[1m[38;2;172;214;76mperplexity · FREE   [0m [38;2;224;130;90m [38;2;172;214;76m@perplexity · waiting[39m
+[1m[38;2;172;214;76mreplying            [0m [38;2;224;130;90m [39m
+[3mrate n/a · q0       [0m [38;2;224;130;90m [1m[38;2;255;210;63m▾ Judged · @judge · Judge: judge[0m
+                     [38;2;224;130;90m [39mTournament · round 1 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                     [38;2;224;130;90m [39mretain a daily backup.
+                     [38;2;224;130;90m [39m@member2 · advanced · score 8
+                     [38;2;224;130;90m [39m@member1 · advanced · score 8
+                     [38;2;224;130;90m [39m@perplexity · advanced · score 8
+                     [38;2;224;130;90m [39m@member0 · advanced · score 8
+                     [38;2;224;130;90m [39m@member3 · cut · score 8
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m [1m[38;2;255;210;63m▾ Judged · @judge · Judge: judge[0m
+                     [38;2;224;130;90m [39mTournament · round 2 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                     [38;2;224;130;90m [39mretain a daily backup.
+                     [38;2;224;130;90m [39m@member2 · advanced · score 8
+                     [38;2;224;130;90m [39m@perplexity · advanced · score 8
+                     [38;2;224;130;90m [39m@member0 · advanced · score 8
+                     [38;2;224;130;90m [39m@member1 · cut · score 8
+                     [38;2;224;130;90m [39m
+member0: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

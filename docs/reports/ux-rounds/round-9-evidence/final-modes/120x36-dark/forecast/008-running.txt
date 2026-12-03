@@ -1,0 +1,36 @@
+ SQUAD / Will the public status page ship
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.39 · remaining $198.60 · 1 unknown
+member0 · 0           CONTEST
+ready                   FORECAST
+member1 · 1             FRAME
+ready                   framing
+member2 · 2
+ready
+member3 · 3
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+judge: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

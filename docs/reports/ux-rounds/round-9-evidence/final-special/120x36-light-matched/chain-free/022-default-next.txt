@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member3, perplexity
+Free models: no charge
+member0 · FREE          • @member0, after revision round 2: The supplied plan does not bound demand or prove its
+ready                   release checks under load.
+member1 · FREE          • @member1, after revision round 2: The supplied plan does not bound demand or prove its
+ready                   release checks under load.
+39 tok · $0.000         • @member2, after revision round 2: The supplied plan does not bound demand or prove its
+member2 · FREE          release checks under load.
+ready                   • @member0, after revision round 3: The supplied plan does not bound demand or prove its
+member3 · FREE          release checks under load.
+ready                   • @member3, after revision round 3: The supplied plan does not bound demand or prove its
+perplexity · FREE       release checks under load.
+ready                   • @perplexity, after revision round 3: The supplied plan does not bound demand or prove its
+                        release checks under load.
+                        • @member1, after revision round 3: The supplied plan does not bound demand or prove its
+                        release checks under load.
+                        • @member2, after revision round 3: The supplied plan does not bound demand or prove its
+                        release checks under load.
+                        REVISED PLAN
+                        Require authenticated requests, staged rollout, capacity checks and a named operator before
+                        release.
+                        What the revision fixed
+                        • Finding 1 · addressed: The full revision now requires an explicit release check.
+                        1 failure reason remains. Review the findings before using the revised plan.
+                        Saved report: session folder
+                        Next: > /save keep result · /export negative_nancy full evidence · Ctrl+C when idle: leave
+                        /save · /export negative_nancy · F7 details
+
+                      CONTEST
+                        BASS ACKWARDS
+                        building trees
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

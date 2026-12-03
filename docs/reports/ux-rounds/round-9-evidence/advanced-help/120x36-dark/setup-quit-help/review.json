@@ -1,0 +1,20 @@
+{
+  "case": "setup-quit-help",
+  "size": [
+    120,
+    36
+  ],
+  "theme": "dark",
+  "result": {
+    "checked": [],
+    "help": null,
+    "help_open": false,
+    "id": "setup.key",
+    "input_length": 0,
+    "problem": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "setup"
+  },
+  "completed": true
+}

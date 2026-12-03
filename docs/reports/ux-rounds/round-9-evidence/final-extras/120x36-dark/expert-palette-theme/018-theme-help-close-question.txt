@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0
+ready
+member1 · 1
+ready
+member2 · 2
+ready
+member3 · 3
+ready
+perplexity · 3
+ready
+
+
+
+
+
+
+
+
+
+╭ Themes ──────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Live preview                                                                                                         │
+│ Dark                                                                                                                 │
+│   catppuccin-mocha                                                                                                   │
+│ > dark                                                                                                               │
+│   dracula                                                                                                            │
+│   everforest-dark                                                                                                    │
+│   github-dark                                                                                                        │
+│   gruvbox-dark                                                                                                       │
+│ ↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit                                              │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Expert mode on · Ctrl+G restores guidance · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+

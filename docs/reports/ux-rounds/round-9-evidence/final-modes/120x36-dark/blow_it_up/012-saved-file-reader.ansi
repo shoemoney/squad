@@ -1,0 +1,36 @@
+keep-jobs-in-a-bo-1.md · in this session's folder
+  [1mBlow it up: Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.[0m
+  [1mResult[0m
+  1 vector survived the attack; the worst is high / likely · Unauthenticated arbitrary requests · score 9.
+  [1mFull result[0m
+  [1mWhat survived[0m
+  Usable answers: 5/5 attackers (quorum 2); 5/5 rebuttals. Missing replies did not vote.
+  [1mhigh / likely · Unauthenticated arbitrary requests · score 9[0m
+  Any outsider submits requests.
+  Blast radius: All stored data
+  Mitigation: Authenticate and authorize each request.
+  Rebuttal: survived. Residual: Credentials may still be abused.
+  Blind finders: 5
+  Killed appendix · 0 vectors
+  Status: complete
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0002
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23933-19df-7644-abe5-820179cd6236[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export blow_it_up 01a23933-19df-7644-abe5-[39m
+  [38;5;3m820179cd6236[39m.
+  [1mTarget snapshot[0m
+  [38;5;3mKeep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.[39m
+  Scope:
+  [1mPrivate lens draw[0m
+  • @member0: dependency and supply-chain failure
+  • @member1: operator error and operations failure
+  • @member2: incentives, cost and fraud
+  • @member3: malicious insider or abusive user
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

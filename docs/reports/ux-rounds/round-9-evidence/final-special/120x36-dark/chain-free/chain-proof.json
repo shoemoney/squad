@@ -1,0 +1,27 @@
+{
+  "enter_only_until_reader_left": true,
+  "dispatch_keys": [
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter",
+    "Enter"
+  ],
+  "reader_reached": true,
+  "prd_files": [
+    {
+      "name": "keep-jobs-in-a-bound-1-prd.md",
+      "bytes": 2485
+    }
+  ],
+  "help_probes_after_chain_boundary": true
+}

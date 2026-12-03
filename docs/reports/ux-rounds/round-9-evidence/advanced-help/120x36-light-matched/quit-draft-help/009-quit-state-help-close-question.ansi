@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+[3mready               [0m[38;2;89;89;89m │ Ask everyone: @all <question>                                            │
+member1 · 1          │ Ask one: @member0 …                                                      │
+[3mready               [0m[38;2;89;89;89m │ Run a contest: type $ to see 19 modes                                    │
+member2 · 2          │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+[3mready               [0m[38;2;89;89;89m ╰──────────────────────────────────────────────────────────────────────────╯
+member3 · 3
+[3mready               [0m[38;2;89;89;89m
+perplexity · 3
+[3mready               [0m[38;2;89;89;89m
+
+
+                           [1m[38;2;138;86;0m┏ Discard unsaved draft? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;89;89;89m
+                           [1m[38;2;138;86;0m┃[0m Unsaved text will be lost.                                     [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+                           [1m[38;2;138;86;0m┃[0m                                                                [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+                           [1m[38;2;138;86;0m┃[0m ▶ [Enter / Esc / n] Keep editing                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+                           [1m[38;2;138;86;0m┃[0m   [y] Discard and quit · F1 / ? Help                           [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+                           [1m[38;2;138;86;0m┃[0m                                                                [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+                           [1m[38;2;138;86;0m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;89;89;89m
+
+
+
+
+
+
+
+
+
+
+
+Next: Write @all and a question, then press Enter. · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> Keep this unsent synthetic draft
+DIALOG · Enter / Esc / n keep editing · y discard and quit · Ctrl+P commands

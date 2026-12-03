@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.35 · remaining $197.64
+member0 · 0           DEBUG
+ready                   DEBUG
+member1 · 1             RUN THE TEST
+ready                   Read the resolver response
+member2 · 2             Effort: minutes · Safety: read only
+ready                   /answer O1 <what you saw>
+member3 · 3             0 of 2 answered
+ready                   1. O1: DNS fails
+perplexity · 3          2. O2: DNS works
+ready                   /answer O1 <what you saw>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+debug · waiting for you · RUN THE TEST Read the resolver response Effort: minutes · Safety: read only /answer O1 <what…
+/answer O1 <what you saw> · F1 help
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> ?
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

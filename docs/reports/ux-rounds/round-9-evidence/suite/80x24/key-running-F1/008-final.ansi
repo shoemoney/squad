@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded queue
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mRoom composer[0m                                                                [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m Now running: Tournament mode · Judging                                       [1m[38;2;255;210;63m┃
+┃[0m The judge is reviewing the evidence. Wait for the ruling or use /stop.       [1m[38;2;255;210;63m┃
+┃[0m F7 details                                                                   [1m[38;2;255;210;63m┃
+┃[0m /help tournament: mode reference                                             [1m[38;2;255;210;63m┃
+┃[0m See also: /help participants · budget and pending reserves                   [1m[38;2;255;210;63m┃
+┃[0m Call limits                                                                  [1m[38;2;255;210;63m┃
+┃[0m judge: each model has up to 2 min                                            [1m[38;2;255;210;63m┃
+┃[0m Each attempt: up to 120 s total; first visible output within 120 s. Before   [1m[38;2;255;210;63m┃
+┃[0m any response: stop after 90 s of silence. After a response: stop after 30 s  [1m[38;2;255;210;63m┃
+┃[0m without provider activity.                                                   [1m[38;2;255;210;63m┃
+┃[0m F7 opens call details; Esc closes help.                                      [1m[38;2;255;210;63m┃
+┃[0m Address members with @nick or @all, then write your message. Tab offers      [1m[38;2;255;210;63m┃
+┃[0m recipients, modes and commands.                                              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m Ctrl+U: Clear to line start                                                  [1m[38;2;255;210;63m┃
+┃[0m F6: Focus                                                                    [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Room composer · / search · Tab index                                [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 60 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+[0m[38;2;145;149;157mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

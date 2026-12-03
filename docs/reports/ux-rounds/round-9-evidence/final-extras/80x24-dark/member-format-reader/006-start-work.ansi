@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue.
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.64 · remaining $199.35
+[38;2;145;149;157mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+[38;2;224;130;90m [39mDeploy a public status page with a bounded request queue, outage alerts and
+[38;2;224;130;90m [39mpersistent history. Verify recovery with a simulated outage before launch.
+[38;2;224;130;90m [39m
+[38;2;224;130;90m [1m[38;2;255;210;63m▾ Judged · @judge · Judge: judge[0m
+[38;2;224;130;90m [39mTournament · round 1 · Keep jobs in a bounded queue. Authenticate requests.
+[38;2;224;130;90m [39mRetry failed jobs and retain a daily backup.
+[38;2;224;130;90m [39m@member1 · advanced · score 8
+[38;2;224;130;90m [39m@member3 · advanced · score 8
+[38;2;224;130;90m [39m@member2 · advanced · score 8
+[38;2;224;130;90m [39m@perplexity · advanced · score 8
+[38;2;224;130;90m [39m@member0 · cut · score forfeit
+[38;2;224;130;90m [39m
+[38;2;224;130;90m [1m[38;2;255;210;63m▾ Judging · @judge · Judge: judge[0m
+[38;2;224;130;90m [39mTournament · round 2 · Keep jobs in a bounded queue. Authenticate requests.
+[38;2;224;130;90m [39mRetry failed jobs and retain a daily backup.
+[38;2;224;130;90m [39m@judge · awaiting ruling
+[38;2;224;130;90m [39m
+judge: this attempt 0:00 / 2 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

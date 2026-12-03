@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / New room
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mRank mode[0m                                                                    [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Enter material for Rank mode.                                                [1m[38;2;138;86;0m┃
+┃[0m Ranking criterion, then a line --, then one item per line.                   [1m[38;2;138;86;0m┃
+┃[0m Ctrl+J: insert a newline, or paste multiple lines.                           [1m[38;2;138;86;0m┃
+┃[0m Choose the participants after entering the material. The next preview checks [1m[38;2;138;86;0m┃
+┃[0m the format and cost.                                                         [1m[38;2;138;86;0m┃
+┃[0m Enter: review participants next. Esc: return to mode selection with your     [1m[38;2;138;86;0m┃
+┃[0m material kept. Close help first to edit; opening help never submits.         [1m[38;2;138;86;0m┃
+┃[0m If the format is refused, keep the draft and correct the named missing       [1m[38;2;138;86;0m┃
+┃[0m section.                                                                     [1m[38;2;138;86;0m┃
+┃[0m Order items through pairwise comparisons. Choose it to order existing items  [1m[38;2;138;86;0m┃
+┃[0m pairwise; choose Decide for an explicit scoring rubric. Review the order and [1m[38;2;138;86;0m┃
+┃[0m explanations.                                                                [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                   [1m[38;2;138;86;0m┃
+┃[0m Enter: Continue to participants                                              [1m[38;2;138;86;0m┃
+┃[0m Ctrl+J: Insert a newline                                                     [1m[38;2;138;86;0m┃
+┃[0m Esc: Return to mode selection                                                [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Rank mode · / search · Tab index                                    [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 49 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89m

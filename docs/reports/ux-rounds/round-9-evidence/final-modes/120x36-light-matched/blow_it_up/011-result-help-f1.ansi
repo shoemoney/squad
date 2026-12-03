@@ -1,0 +1,36 @@
+[38;2;89;89;89mBlow it up tested the plan
+          [1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mChoose the next step[0m                                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                                              [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m cancels work; idle Ctrl+C quits.                                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Blow it up tested the plan                                                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 1 finding remains · 0 fixed. Review before using the plan.                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Saved to keep-jobs-in-a-bo-1.md                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Now what?                                                                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   n: Negative Nancy · quote at start                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m > Enter / p: Patch the holes · priced when you start                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   g: Grill the plan · priced when you start                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   f: Forge it · quote at start                                                                   [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   r: Blow it up again · priced when you start                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   a: Ask the champion · priced when you start · Unavailable: No champion is available. Use       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m @member at the prompt, write the PRD, or leave.                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   w: Write the PRD (build spec) · quote at start                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   v: Read the result · free                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   q: Back to the room · free                                                                     [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Tab expands or folds More actions. All offered keys work directly:                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 1 [n] Negative Nancy                                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 2 [p] Patch the holes                                                                            [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 3 [g] Grill the plan                                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 4 [f] Forge it                                                                                   [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 5 [r] Blow it up again                                                                           [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 6 [a] Ask the champion                                                                           [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 7 [w] Write the PRD (build spec)                                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 8 [v] Read the result                                                                            [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 9 [q] Back to the room                                                                           [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m The contest has ended. More actions expands in place with Enter; Tab expands or folds it. Hidden [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m action keys still work directly and are listed below. Review its result and choose an offered    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89mTopics: Choose the next step · / search · Tab index                                             [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89m1-30 of 67 · PgDn more                                                                          [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;89;89;89m
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

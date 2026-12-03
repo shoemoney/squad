@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / New room
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mChoose who takes part[0m                                                        [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Choose participants for Negotiate mode.                                      [1m[38;2;138;86;0m┃
+┃[0m Available: 1: member0 · 2: member1 · 3: member2 · 4: member3 · 5: perplexity [1m[38;2;138;86;0m┃
+┃[0m Current choice: Everyone (default)                                           [1m[38;2;138;86;0m┃
+┃[0m Enter: use these participants and review normal cost approval. Esc: return   [1m[38;2;138;86;0m┃
+┃[0m to the material. Close help first; this page never starts work.              [1m[38;2;138;86;0m┃
+┃[0m Leave the field empty for everyone, or enter space-separated model numbers   [1m[38;2;138;86;0m┃
+┃[0m or names shown on screen. Enter advances to the normal cost preview. Esc     [1m[38;2;138;86;0m┃
+┃[0m returns to your material so you can edit it. Unavailable choices explain     [1m[38;2;138;86;0m┃
+┃[0m what needs changing.                                                         [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                   [1m[38;2;138;86;0m┃
+┃[0m Enter: Open / submit                                                         [1m[38;2;138;86;0m┃
+┃[0m Esc: Back one step; press twice to stop a contest                            [1m[38;2;138;86;0m┃
+┃[0m Ctrl+C: Cancel running work; otherwise quit                                  [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mIf this went wrong[0m                                                           [1m[38;2;138;86;0m┃
+┃[0m If a choice is refused, keep the material and follow its repair text before  [1m[38;2;138;86;0m┃
+┃[0m retrying. Esc closes help and returns to this step with your selection and   [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Choose who takes part · / search · Tab index                        [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 23 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89m

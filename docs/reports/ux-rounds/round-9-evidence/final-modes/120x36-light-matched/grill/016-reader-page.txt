@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • Complete transcript and evidence: in the original room, run /export grill 01a23930-f2b9-7230-a1cd-68f3c10e3921.
+  @member1 · question 1
+  How does mechanism 0 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+  @member2 · question 1
+  How does mechanism 1 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+  @member3 · question 1
+  How does mechanism 2 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+  @perplexity · question 1
+  How does mechanism 3 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+  @member2 · question 1
+  How does mechanism 4 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+  @member3 · question 1
+  How does mechanism 5 work?
+  Answer
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

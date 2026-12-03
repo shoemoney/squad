@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / New room
+          [1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mNegative Nancy[0m                                                                                   [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                                              [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Enter material for Negative Nancy.                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Enter the question or goal, paste a plan, or file:<path>.                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Ctrl+J: insert a newline, or paste multiple lines.                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Choose the participants after entering the material. The next preview checks the format and      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m cost.                                                                                            [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Enter: review participants next. Esc: return to mode selection with your material kept. Close    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m help first to edit; opening help never submits.                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m If the format is refused, keep the draft and correct the named missing section.                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try   [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m again. --rounds 1..5 changes each half (default 3); --author nick picks the rewriter. Blow It Up [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m attacks once then challenges the attacks. Choose it for repeated objections with a revision      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m midway; Blow It Up also challenges attacks. Review the revised plan and remaining reasons it     [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m could fail.                                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Enter: Continue to participants                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Ctrl+J: Insert a newline                                                                         [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Esc: Return to mode selection                                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m F1: Help                                                                                         [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Command-prompt examples below include the mode command. In this guided step, enter only the      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m material described above.                                                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m @all $why_it_fails --rounds 3 All requests are accepted without authentication.: Start the same  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m mode using its plain alias                                                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m @all $negative_nancy --rounds 3 All requests are accepted without authentication.: Start (use    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m your configured roster)                                                                          [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /stop: Stop active work                                                                          [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /save: Save selected result                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /export negative_nancy: Export latest contest transcript and evidence for this mode              [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mIf this went wrong[0m                                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89mTopics: Negative Nancy · / search · Tab index                                                   [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89m1-30 of 57 · PgDn more                                                                          [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;89;89;89m
+

@@ -1,0 +1,42 @@
+{
+  "kind": "setup-picker",
+  "key": "C-c",
+  "before": {
+    "checked": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "help": null,
+    "help_open": false,
+    "id": "setup.picker",
+    "input_length": 0,
+    "problem": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "setup"
+  },
+  "after": {
+    "help_open": false,
+    "id": "setup.quit",
+    "problem": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "setup"
+  },
+  "exited": false,
+  "observation_window_seconds": 1
+}

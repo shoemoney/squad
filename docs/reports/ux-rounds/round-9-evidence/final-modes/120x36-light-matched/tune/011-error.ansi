@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / Answer in one concise sentence --
+[39m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;157;70;28mmember0 · 0         [0m  [1mme · complete
+[0;3mready               [0m    [1mAnswer in one concise sentence[0m
+[1m[38;2;105;77;175mmember1 · 1         [0m    Summarize a support ticket
+[3mready               [0m
+[1m[38;2;0;117;91mmember2 · 2         [0m [38;2;157;70;28m [1mTUNE
+[0;3mready               [0m [38;2;157;70;28m [39m  Complete
+[1m[38;2;39;96;183mmember3 · 3         [0m [38;2;157;70;28m [39m  tuned
+[3mready               [0m [38;2;157;70;28m [39m  Tuned: 0.50 to 1.00 on held-out cases.
+[1m[38;2;84;110;0mperplexity · 3      [0m [38;2;157;70;28m [39m  PROMPT improved and concise; handle uncertainty.
+[3mready               [0m [38;2;157;70;28m [39m  --- original
+                     [38;2;157;70;28m [39m  +++ winner
+                     [38;2;157;70;28m [39m  @@ -1,1 +1,1 @@
+                     [38;2;157;70;28m [39m  -Answer in one concise sentence
+                     [38;2;157;70;28m [39m  \ No newline at end of file
+                     [38;2;157;70;28m [39m  +PROMPT improved and concise; handle uncertainty.
+                     [38;2;157;70;28m [39m  \ No newline at end of file
+                     [38;2;157;70;28m [39m
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1m[38;2;138;86;0mtune · Complete · Winning prompt: 0a636eff-cee0-46b6-abaa-787b46c4f546[0m
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…  ·  F1 help[39m
+[38;2;89;89;89m/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

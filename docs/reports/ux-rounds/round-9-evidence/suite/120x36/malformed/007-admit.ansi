@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+[3mready               [0m[38;2;145;149;157m    Design a synthetic bounded queue
+member1 · 1
+[3mready               [0m[38;2;145;149;157m  TOURNAMENT
+member2 · 2             Failed
+[3mready               [0m[38;2;145;149;157m    The judge could not return a usable decision.
+member3 · 3             Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+[3mready               [0m[38;2;145;149;157m    F7 details: export this earlier result
+perplexity · sonar-…
+[3mready               [0m[38;2;145;149;157m  ▾ Judging ended · @judge · Judge: judge
+                     [1m[38;2;255;210;63m┏ Preflight ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mMembers    [1m[38;2;255;210;63mmember0 vs member1 vs member2 vs member3 vs perplexity[0m                               [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mMode       [39mtournament                                                                           [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mCost       [39m18 calls · estimate $0.5980 · reserve $0.9207 · remaining $199.9982                  [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mSearch     [39mSearch fees: Sonar Pro Search per request; unbounded fees refused.                   [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mBreakdown  [39m5 entrants · 14 answer calls · 4 judge calls                                         [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m [38;2;145;149;157mContext    [39mExpected cost is a forecast. Reservations grow before bounded calls; the tournament  [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m [38;2;145;149;157m           [39mcan stop at the daily cap. Room history is frozen when you submit the brief.         [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┃[0m [38;2;255;210;63m▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves                                      [39m [1m[38;2;255;210;63m┃
+[0m[38;2;145;149;157m                     [1m[38;2;255;210;63m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157m
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

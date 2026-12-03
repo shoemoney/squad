@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / New room
+          [1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mChoose who takes part[0m                                                                            [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                                              [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Choose participants for Census mode.                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Available: 1: member0 · 2: member1 · 3: member2 · 4: member3 · 5: perplexity                     [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Current choice: Everyone (default)                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Enter: use these participants and review normal cost approval. Esc: return to the material.      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Close help first; this page never starts work.                                                   [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Leave the field empty for everyone, or enter space-separated model numbers or names shown on     [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m screen. Enter advances to the normal cost preview. Esc returns to your material so you can edit  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m it. Unavailable choices explain what needs changing.                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Enter: Open / submit                                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Esc: Back one step; press twice to stop a contest                                                [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Ctrl+C: Cancel running work; otherwise quit                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mIf this went wrong[0m                                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m If a choice is refused, keep the material and follow its repair text before retrying. Esc closes [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m help and returns to this step with your selection and material kept.                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mRelated topics[0m                                                                                   [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /help guided-menus: Guided menus and expert mode                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /help commands: Commands                                                                         [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m g: Global keys                                                                                   [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m                                                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89mTopics: Choose who takes part · / search · Tab index                                            [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89m1-21 of 21 · end                                                                                [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;89;89;89m
+

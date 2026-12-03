@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded queue · FREE: member0, member1, member2, member3, perplexity
+Free models: no charge · 1 replies in progress
+member0 · FREE        me · complete
+ready                   Design a synthetic bounded queue
+member1 · FREE
+ready                 ▾ TOURNAMENT · ANSWERING
+member2 · FREE        Design a synthetic bounded queue
+ready                 Judge fixture/judge · round 1 · survivors member0, member1, member2, member3, perplexity
+member3 · FREE        @member0
+ready                 @member1
+perplexity · FREE     @member2
+thinking              @member3
+                      @perplexity
+                      Provider diagnostics · F7 show/hide details
+                      ▾ ROUND 1 · 5 REMAIN
+                      @member0 · complete
+                      SOURCE_fixture/member0
+                      @member1 · complete
+                      SOURCE_fixture/member1
+                      @member2 · complete
+                      SOURCE_fixture/member2
+                      @member3 · complete
+                      CHAOS_PREFERRED_PLAN: use bounded queues, authenticated requests and measurable recovery checks.
+                      @perplexity · waiting
+
+
+
+
+
+
+
+
+perplexity: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

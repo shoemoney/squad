@@ -1,0 +1,24 @@
+ SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member
+Free models: no charge · 1 replies in progress
+Members · member0 · member1 · member2 · member3 · perplexity
+   Save the result: /save
+   WHAT SURVIVED
+   Usable answers: 5/5 attackers (quorum 2); 5/5 rebuttals. Missing replies
+   did not vote.
+   high / likely · Unauthenticated arbitrary requests · score 9
+   Any outsider submits requests.
+   Blast radius: All stored data
+   Mitigation: Authenticate and authorize each request.
+   Rebuttal: survived. Residual: Credentials may still be abused.
+   Blind finders: 5
+   Killed appendix · 0 vectors (collapsed)
+   /save · /export blow_it_up · F7 details
+
+ me · complete
+   Patch the holes: fixing 1 surviving finding from Blow it up
+   1 finding · F7 to view
+
+member2: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

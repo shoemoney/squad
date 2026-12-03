@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member3, perplexity
+[39mFree models: no charge · 1 replies in progress
+[1m[38;2;224;130;90mmember0 · FREE      [0m [38;2;224;130;90m [39m  Final placements
+[1m[38;2;224;130;90mthinking            [0m [38;2;224;130;90m [39m  1. @member0
+[1m[38;2;167;139;250mmember1 · FREE      [0m [38;2;224;130;90m [39m  2. @member2
+[3mready               [0m [38;2;224;130;90m [39m  3. @member1
+[1m[38;2;25;195;154mmember2 · FREE      [0m [38;2;224;130;90m [39m  4. @member3
+[3mready               [0m [38;2;224;130;90m [39m  5. @perplexity
+[1m[38;2;91;155;255mmember3 · FREE      [0m [38;2;224;130;90m [39m  /save · /export tournament · F7 details
+[3mready               [0m [38;2;224;130;90m [39m
+[1m[38;2;172;214;76mperplexity · FREE   [0m  [1mme · complete
+[0;3mready               [0m    Blow it up: using the saved plan and original question
+                        Saved plan · F7 to view
+
+                     [38;2;224;130;90m [39m  Complete
+                     [38;2;224;130;90m [39m  The report is ready to review.
+                     [38;2;224;130;90m [39m  Save the result: /save
+                     [38;2;224;130;90m [39m  WHAT SURVIVED
+                     [38;2;224;130;90m [39m  Usable answers: 5/5 attackers (quorum 2); 5/5 rebuttals. Missing replies did not vote.
+                     [38;2;224;130;90m [39m  [1m[38;2;255;150;50mhigh / likely · Unauthenticated arbitrary requests · score 9[0m
+                     [38;2;224;130;90m [39m  Any outsider submits requests.
+                     [38;2;224;130;90m [39m  Blast radius: All stored data
+                     [38;2;224;130;90m [39m  Mitigation: Authenticate and authorize each request.
+                     [38;2;224;130;90m [39m  Rebuttal: survived. Residual: Credentials may still be abused.
+                     [38;2;224;130;90m [39m  Blind finders: 5
+                     [38;2;224;130;90m [39m  Killed appendix · 0 vectors (collapsed)
+                     [38;2;224;130;90m [39m  /save · /export blow_it_up · F7 details
+                     [38;2;224;130;90m [39m
+                      [1mme · complete
+[0m                        Patch the holes: fixing 1 surviving finding from Blow it up
+                        1 finding · F7 to view
+
+member0: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / Keep jobs in a bounded queue. · FREE: Member0, Member1, Member2, Member
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mChoose your menu style[0m                                                       [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Keep guided menus is preselected. Choose expert mode if you prefer compact   [1m[38;2;138;86;0m┃
+┃[0m options and commands. Arrows move; Enter keeps the highlighted style. Ctrl+G [1m[38;2;138;86;0m┃
+┃[0m changes it later. Esc keeps guidance.                                        [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                   [1m[38;2;138;86;0m┃
+┃[0m Up: Previous                                                                 [1m[38;2;138;86;0m┃
+┃[0m Down: Next                                                                   [1m[38;2;138;86;0m┃
+┃[0m Enter: Open / submit                                                         [1m[38;2;138;86;0m┃
+┃[0m Esc: Back one step; press twice to stop a contest                            [1m[38;2;138;86;0m┃
+┃[0m Ctrl+C: Cancel running work; otherwise quit                                  [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mIf this went wrong[0m                                                           [1m[38;2;138;86;0m┃
+┃[0m If a choice is refused, keep the material and follow its repair text before  [1m[38;2;138;86;0m┃
+┃[0m retrying. Esc closes help and returns to this step with your selection and   [1m[38;2;138;86;0m┃
+┃[0m material kept.                                                               [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mRelated topics[0m                                                               [1m[38;2;138;86;0m┃
+┃[0m /help guided-menus: Guided menus and expert mode                             [1m[38;2;138;86;0m┃
+┃[0m /help commands: Commands                                                     [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Choose your menu style · / search · Tab index                       [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 19 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89m

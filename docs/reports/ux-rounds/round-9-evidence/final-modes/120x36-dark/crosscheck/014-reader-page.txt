@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Bounded stop: false. COMPLETE means script execution finished. This is not proof of completeness.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0003
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23937-0ceb-7154-b5f2-6b348247d790
+  • Complete transcript and evidence: in the original room, run /export crosscheck 01a23937-0ceb-7154-b5f2-
+  6b348247d790.
+  Coverage ledger
+  • d9da5ae0-9e97-432b-b4af-82642e1a799e · "operating_conditions" case 0, "phases" case 0 · acceptance none
+  • d9da5ae0-9e97-432b-b4af-82642e1a799e · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 0d6abb35-f3a8-46b4-a359-acfafdba8c55 · "operating_conditions" case 0, "phases" case 1 · acceptance none
+  • 0d6abb35-f3a8-46b4-a359-acfafdba8c55 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 40337922-4dcd-4d7c-966e-db0c6892240d · "operating_conditions" case 0, "phases" case 2 · acceptance none
+  • 40337922-4dcd-4d7c-966e-db0c6892240d · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 70e85666-2bb7-474a-b555-89545012ed31 · "operating_conditions" case 0, "dependencies" case 0 · acceptance none
+  • 70e85666-2bb7-474a-b555-89545012ed31 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 2da13ad3-b9ac-41da-8ba6-85f1bc8eb3f2 · "operating_conditions" case 0, "dependencies" case 1 · acceptance none
+  • 2da13ad3-b9ac-41da-8ba6-85f1bc8eb3f2 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 414afadd-1a52-4de1-a5f4-4696724e0fa2 · "operating_conditions" case 0, "dependencies" case 2 · acceptance none
+  • 414afadd-1a52-4de1-a5f4-4696724e0fa2 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • d6448711-3229-4718-9b74-0863b9bc3b6a · "operating_conditions" case 0, "failure_states" case 0 · acceptance none
+  • d6448711-3229-4718-9b74-0863b9bc3b6a · gap: Missing handling
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

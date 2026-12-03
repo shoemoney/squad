@@ -1,0 +1,24 @@
+a-machine-rattles-af-1.md · in this session's folder
+  [1mInseparable: c19045f4, f0800d65[0m
+  Available checks cannot separate unknown predictions
+  [1mLimitation[0m
+  No checks performed
+  These are instructions for inspection. No explanation is declared true and
+  no check has been executed.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3
+  • [1mCost:[0m $0.0001
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23939-9c03-719f-ac0d-068b5084c302[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export probe[39m
+  [38;5;3m01a23939-9c03-719f-ac0d-068b5084c302[39m.
+  [1mDiagnostic brief[0m
+  A machine rattles after startup. Investigate without opening the case.
+  [1mInspectable resources[0m
+  Only resources explicitly supplied in the diagnostic brief
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

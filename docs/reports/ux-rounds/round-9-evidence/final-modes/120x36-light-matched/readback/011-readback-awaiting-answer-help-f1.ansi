@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / The service retains records. The operator
+          [1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mHuman review[0m                                                                                     [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                                              [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /answer 1: your own reading                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Example above: replace the text with your own observation or decision.                           [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /continue leaves unanswered entries OPEN and proceeds with the review.                           [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /stop stops this contest · Ctrl+C exits the room                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 1. The service retains records.                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m For how long?                                                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m a. Retain for thirty days (1 members)                                                            [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m b. Retain forever (1 members)                                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   a: Retain for thirty days (1 members)                                                          [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   b: Retain forever (1 members)                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 2. The operator deletes backups.                                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m When?                                                                                            [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m a. Delete daily (1 members)                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m b. Delete on request (1 members)                                                                 [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   a: Delete daily (1 members)                                                                    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   b: Delete on request (1 members)                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m 3. The client retries requests.                                                                  [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m Who initiates retries?                                                                           [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m a. Retry automatically (1 members)                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m b. Retry only on request (1 members)                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   a: Retry automatically (1 members)                                                             [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m   b: Retry only on request (1 members)                                                           [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m The contest is waiting for your observation or decision. Read your pending question, answer      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m example and the effect of /continue below.                                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                                       [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m F1: Help                                                                                         [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m /help: Open contextual help                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89mTopics: Human review · / search · Tab index                                                     [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┃[0m [38;2;89;89;89m1-30 of 35 · PgDn more                                                                          [39m [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+          [1m[38;2;138;86;0m┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;89;89;89m
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

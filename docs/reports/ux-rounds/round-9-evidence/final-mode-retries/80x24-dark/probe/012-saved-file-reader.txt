@@ -1,0 +1,24 @@
+a-machine-rattles-af-1.md · in this session's folder
+  Probe: A machine rattles after startup. Investigate without opening the case
+  .
+  Result
+  Decision tree: Reopen diagnostic brief; predictions cannot distinguish
+  explanations. No checks performed.
+  Full result
+  Decision tree
+  Start at root
+  Node root
+  Remaining possibilities: c19045f4, f0800d65
+  Reopen diagnostic brief; predictions cannot distinguish explanations
+  Reassess the diagnostic brief.
+  Dropped check 5731407c
+  No distinguishing predictions
+  Dropped check c9541528
+  No distinguishing predictions
+  Inseparable: c19045f4, f0800d65
+  Available checks cannot separate unknown predictions
+  Limitation
+  No checks performed
+  These are instructions for inspection. No explanation is declared true and
+  no check has been executed.
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

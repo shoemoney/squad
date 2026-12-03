@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member3, perplexity
+Free models: no charge · 3 replies in progress
+member0 · FREE        2. @member3 · score 8
+ready                 Strong proposal; add measurable validation.
+out of contest        3. @perplexity · score 8
+member1 · FREE        Strong proposal; add measurable validation.
+ready                 4. @member0 · score 8 · ELIMINATED
+out of contest        Strong proposal; add measurable validation.
+member2 · FREE        ▾ ROUND 3 · 3 REMAIN
+thinking              @member2 · waiting
+member3 · FREE
+thinking              @member3 · waiting
+perplexity · FREE
+thinking              @perplexity · waiting
+
+                      ▾ Judged · @judge · Judge: judge
+                      Tournament · round 1 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                      retain a daily backup.
+                      @member0 · advanced · score 8
+                      @member2 · advanced · score 8
+                      @perplexity · advanced · score 8
+                      @member3 · advanced · score 8
+                      @member1 · cut · score 8
+
+                      ▾ Judged · @judge · Judge: judge
+                      Tournament · round 2 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                      retain a daily backup.
+                      @member2 · advanced · score 8
+                      @member3 · advanced · score 8
+                      @perplexity · advanced · score 8
+                      @member0 · cut · score 8
+
+member3: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,31 @@
+{
+  "case": "member-rate",
+  "size": [
+    120,
+    36
+  ],
+  "theme": "dark",
+  "result": {
+    "action": "BlowUp",
+    "cursor": 0,
+    "error": false,
+    "help": null,
+    "id": "decision.ready",
+    "input_length": 0,
+    "menu_selected": 0,
+    "mode": null,
+    "outcome": "Complete",
+    "palette_filter_length": null,
+    "palette_selected": null,
+    "quit": false,
+    "reader_scroll": 0,
+    "save_failed": false,
+    "saving": false,
+    "schema": 1,
+    "selected": 0,
+    "status_scroll": 0,
+    "surface": "decision",
+    "theme_selected": null
+  },
+  "completed": true
+}

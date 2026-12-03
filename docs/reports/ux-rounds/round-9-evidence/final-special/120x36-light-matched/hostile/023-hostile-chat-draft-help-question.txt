@@ -1,0 +1,36 @@
+ SQUAD / Emoji 👩🏽‍💻 🚀 ✅; wide 日本語
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0             enWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbr
+ready                   okenWordLongUnbrokenWordLongUnbrokenWord
+member1 · 1             Heading
+ready                   bold code {"raw":"json"}
+member2 · 2             Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily
+ready                   backup.
+member3 · 3
+ready                 TOURNAMENT
+perplexity · 3          Complete
+ready                   The contest has finished.
+                        Champion: @member1
+                        Champion's final answer: Deploy a public status page with a bounded request queue, outage
+                        alerts and persistent history. Verify recovery with a simulated outage before launch.
+                        Final placements
+                        1. @member1
+                        2. @member3
+                        3. @member2
+                        4. @member0
+                        5. @perplexity
+
+tournament · Complete · Champion: @member1 · Deploy a public status page with a bounded request queue, outage alerts…
+─ Input · To squad ────────────────────────────────────────────────────────────────────────────────────────── line 5/5 ─
+  ordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLo▲
+  ngUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnb↩
+  rokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbroken↩
+  WordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordL↩
+  ongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUn↩
+  brokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbroke↩
+  nWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWord↩
+  LongUnbrokenWordLongUnbrokenWordLongUnbrokenWord
+  # Heading
+  **bold** `code` {"raw":"json"}
+  Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.?
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

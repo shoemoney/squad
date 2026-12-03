@@ -1,0 +1,24 @@
+ SQUAD / Emoji 👩🏽‍💻 🚀 ✅; wide 日本語
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.64 · remaining $199.35 · 3 unknown
+Members · member0 · member1 · member2 · member3 · perplexity
+ dLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWo
+ rdLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenW
+ ordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbroken
+ WordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbroke
+ nWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrok
+ enWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbro
+ kenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbrokenWordLongUnbr
+ okenWordLongUnbrokenWord
+ # Heading
+ **bold** `code` {"raw":"json"}
+ Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+ retain a daily backup.
+ @member3 · advanced · score 8
+ @perplexity · advanced · score 8
+ @member1 · advanced · score 8
+ @member0 · cut · score 8
+
+perplexity: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

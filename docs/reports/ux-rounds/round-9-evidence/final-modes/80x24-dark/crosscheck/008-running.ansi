@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue.
+[39m~$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $1.22 · remaining $198.77 · 5 unknown
+[38;2;145;149;157mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+   Keep jobs in a bounded queue. Authenticate requests. Retain daily backups.
+
+[38;2;224;130;90m [39mCROSSCHECK
+[38;2;224;130;90m [39minventorying · plan v1 · grid v0
+[38;2;224;130;90m [39m14 normal calls · 30 reserved attempts · optional extraction not needed
+[38;2;224;130;90m [39mPlan: Keep jobs in a bounded queue. Authenticate requests. Retain daily
+[38;2;224;130;90m [39mbackups.
+[38;2;224;130;90m [39mGoal: Prevent data loss and recover failed jobs.
+[38;2;224;130;90m [39mBlind inventories: 0 · plan hidden from writers
+[38;2;224;130;90m [39mReport in progress
+[38;2;224;130;90m [39mStep 2 · fan out · 5 assignments
+[38;2;224;130;90m [39mmember0 · queued
+[38;2;224;130;90m [39mmember1 · queued
+[38;2;224;130;90m [39mmember2 · queued
+[38;2;224;130;90m [39mmember3 · queued
+[38;2;224;130;90m [39mperplexity · queued
+[38;2;224;130;90m [39m
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

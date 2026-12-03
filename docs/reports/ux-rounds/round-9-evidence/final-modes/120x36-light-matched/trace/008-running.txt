@@ -1,0 +1,36 @@
+ SQUAD / New room
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.71 · remaining $198.28 · 5 unknown
+member0 · 0           CONTEST
+thinking                TRACE
+member1 · 1             EXTRACT
+thinking                extracting
+member2 · 2
+thinking
+member3 · 3
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

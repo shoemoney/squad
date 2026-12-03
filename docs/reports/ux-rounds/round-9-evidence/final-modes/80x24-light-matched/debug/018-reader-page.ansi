@@ -1,0 +1,24 @@
+requests-stall-after-1.md · in this session's folder
+  Addresses DNS
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0003
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a23932-062c-743e-a0e1-4fdd324ba5ea[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export debug[39m
+  [38;2;122;122;0m01a23932-062c-743e-a0e1-4fdd324ba5ea[39m.
+  [1mROUND 1[0m
+  RUN THE TEST: Read the resolver response
+  • O1: DNS fails
+  • O2: DNS works
+  RESULT: O1
+  resolver returned no address
+  Proposer 1:test · read only · minutes
+  Check DNS
+  Read the resolver response
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

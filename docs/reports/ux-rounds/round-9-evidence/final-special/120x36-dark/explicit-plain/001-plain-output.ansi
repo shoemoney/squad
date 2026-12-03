@@ -1,0 +1,36 @@
+e room.
+Fix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad d
+octor. Use squad run plan for a saved PRD. Plain interactive menus are not yet available; use the headless commands.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 18:17:58 2026)

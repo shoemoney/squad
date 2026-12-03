@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  trivial 0)
+  Priority: Prevent permanent loss
+  Discovery curve
+  Pass 1 · plan 1: new 1, cumulative 1, singletons 0
+  Pass 2 · plan 1: new 0, cumulative 1, singletons 0
+  Send singletons to $grill.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0005
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a2392f-643f-7658-987c-007bb377160f
+  • Complete transcript and evidence: in the original room, run /export census
+  01a2392f-643f-7658-987c-007bb377160f.
+  Plan version 1
+  Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+  retain a daily backup.
+  Census 01a2392f-643f-7658-987c-007bb377160f · 5 members · 2 passes · 24
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

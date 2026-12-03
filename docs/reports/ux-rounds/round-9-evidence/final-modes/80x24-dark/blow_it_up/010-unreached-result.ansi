@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue.
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[38;2;145;149;157mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+ [1mme · complete
+[0m   [38;5;3mKeep jobs in a bounded queue. Authenticate requests. Retry failed jobs and[39m
+   [38;5;3mretain a daily backup.[39m
+
+[38;2;224;130;90m [39m  Complete
+[38;2;224;130;90m [39m  The report is ready to review.
+[38;2;224;130;90m [39m  WHAT SURVIVED
+[38;2;224;130;90m [39m  Usable answers: 5/5 attackers (quorum 2); 5/5 rebuttals. Missing replies
+[38;2;224;130;90m [39m  did not vote.
+[38;2;224;130;90m [39m  [1m[38;2;255;150;50mhigh / likely · Unauthenticated arbitrary requests · score 9[0m
+[38;2;224;130;90m [39m  Any outsider submits requests.
+[38;2;224;130;90m [39m  Blast radius: All stored data
+[38;2;224;130;90m [39m  Mitigation: Authenticate and authorize each request.
+[38;2;224;130;90m [39m  Rebuttal: survived. Residual: Credentials may still be abused.
+[38;2;224;130;90m [39m  Blind finders: 5
+[38;2;224;130;90m [39m  Killed appendix · 0 vectors (collapsed)
+[38;2;224;130;90m [39m
+[1m[38;2;255;210;63mblow_it_up · Complete · Surviving findings: 1[0m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[38;2;145;149;157m/save · /export blow_it_up · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

@@ -1,0 +1,14 @@
+{"t_ns": 41485334, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1110661959, "kind": "capture-start", "frame": "001-before-key", "backend": "native"}
+{"t_ns": 1123361334, "kind": "text-captured", "frame": "001-before-key", "text_sha256": "a321a3dbac4b4cfee7eacb92ee9f8dc81e987996424069a3b3dc64062ae460f1"}
+{"t_ns": 1401974250, "kind": "capture", "frame": "001-before-key", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 707}
+{"t_ns": 1402082750, "kind": "dispatch", "key": "C-c", "text_bytes": 0, "before": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}}
+{"t_ns": 1564635459, "kind": "capture-start", "frame": "002-key-dispatched", "backend": "native"}
+{"t_ns": 1597774750, "kind": "text-captured", "frame": "002-key-dispatched", "text_sha256": "2e79830a5ceb6dda4e286d96ce00c6f627fe87cb9c2ab95d3317a2ffd7644c19"}
+{"t_ns": 1819480625, "kind": "capture", "frame": "002-key-dispatched", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 707}
+{"t_ns": 1864608625, "kind": "capture-start", "frame": "003-after-key", "backend": "native"}
+{"t_ns": 1882052084, "kind": "text-captured", "frame": "003-after-key", "text_sha256": "2e79830a5ceb6dda4e286d96ce00c6f627fe87cb9c2ab95d3317a2ffd7644c19"}
+{"t_ns": 2102016459, "kind": "capture", "frame": "003-after-key", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 707}
+{"t_ns": 2147336084, "kind": "capture-start", "frame": "004-final", "backend": "native"}
+{"t_ns": 2170125042, "kind": "text-captured", "frame": "004-final", "text_sha256": "2e79830a5ceb6dda4e286d96ce00c6f627fe87cb9c2ab95d3317a2ffd7644c19"}
+{"t_ns": 2391826667, "kind": "capture", "frame": "004-final", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 707}

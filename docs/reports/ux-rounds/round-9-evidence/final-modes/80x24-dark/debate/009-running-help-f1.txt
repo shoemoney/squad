@@ -1,0 +1,24 @@
+ SQUAD / Should a small team use SQLite
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Errors and recovery                                                          ┃
+┃ What can I do here?                                                          ┃
+┃ Call limits                                                                  ┃
+┃ Model: each model has up to 5 min                                            ┃
+┃ Each attempt: up to 300 s total; first visible output within 300 s. Before   ┃
+┃ any response: stop after 90 s of silence. After a response: stop after 30 s  ┃
+┃ without provider activity.                                                   ┃
+┃ Model: each model has up to 5 min                                            ┃
+┃ Each attempt: up to 300 s total; first visible output within 300 s. Before   ┃
+┃ any response: stop after 90 s of silence. After a response: stop after 30 s  ┃
+┃ without provider activity.                                                   ┃
+┃ Model: each model has up to 5 min                                            ┃
+┃ Each attempt: up to 300 s total; first visible output within 300 s. Before   ┃
+┃ any response: stop after 90 s of silence. After a response: stop after 30 s  ┃
+┃ without provider activity.                                                   ┃
+┃ Model: each model has up to 5 min                                            ┃
+┃ Each attempt: up to 300 s total; first visible output within 300 s. Before   ┃
+┃ any response: stop after 90 s of silence. After a response: stop after 30 s  ┃
+┃ Topics: Errors and recovery · / search · Tab index                           ┃
+┃ 1-18 of 48 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

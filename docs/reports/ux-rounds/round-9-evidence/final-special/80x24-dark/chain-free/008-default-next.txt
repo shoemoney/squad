@@ -1,0 +1,24 @@
+For: Attack the plan
+Using: Member3's final plan, 23 words
+Free with free models. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · free · free
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter continue · q/Esc Back · F1 help · Ctrl+C exit

@@ -1,0 +1,36 @@
+how-long-are-records-1.md · in this session's folder
+  [1mTrace: How long are records retained?[0m
+  [1mResult[0m
+  Trace complete: 1 claim checked against the source packet. Records are retained for thirty days. [C1]
+  [1mFull result[0m
+  [1mBRIEF[0m
+  [1mSource findings[0m
+  Records are retained for thirty days. [C1]
+  [1mClaim-to-source ledger[0m
+  [1m[C1] Records are retained for thirty days.[0m
+  Status: supported; independent sources: 1; contributing members: 2
+  • Quote S1 bytes 0..37: > Records are retained for thirty days.
+  • @member2: supported, ok: Exact scope retained
+  • @perplexity: supported, ok: Exact scope retained
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0002
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23936-0edf-7376-93ca-af464ec72627[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export trace 01a23936-0edf-7376-93ca-af464ec72627[39m.
+  [1mNumbered source packet[0m
+  [1mS1[0m
+  Records are retained for thirty days.
+  </details>
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

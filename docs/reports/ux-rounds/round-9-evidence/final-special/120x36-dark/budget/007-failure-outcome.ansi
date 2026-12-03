@@ -1,0 +1,36 @@
+
+ [38;2;255;210;63mRequest cannot start as configured                                                                                    [39m
+
+ The daily budget is exhausted. Wait for the next daily reset, or change the configured daily limit and restart.
+ Approval cannot bypass it.
+
+ This step may cost up to $0.89; $0.00 is left of today's $0.00 limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper
+ models, or go back. Expected cost $0.592714; reservation $0.889071; daily limit $0.000001. The reservation exceeds the
+ remaining daily budget. Choose fewer or cheaper members, shorten the prompt/history, wait until tomorrow, or raise
+ SQUAD_DAILY_MAX_USD. Already held for other work $0.000000; available now $0.000001.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ [1m[38;2;255;210;63mWays forward[0m
+ [1;7m[38;2;255;210;63m> 1. [1] Edit the draft and retry                                                                                     [0m
+   2. [E] Cancel; keep the draft
+
+     [38;2;145;149;157mCurrently selected: Edit the draft and retry                                                                      [39m
+
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+

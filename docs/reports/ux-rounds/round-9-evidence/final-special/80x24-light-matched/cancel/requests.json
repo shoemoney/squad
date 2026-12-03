@@ -1,0 +1,45 @@
+[
+  {
+    "t": 24347.967593125,
+    "path": "/api/v1/models",
+    "mode": "happy",
+    "model": null,
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 24354.485900333,
+    "path": "/api/v1/chat/completions",
+    "mode": "cancelled",
+    "model": "fixture/member3",
+    "stream": true
+  },
+  {
+    "t": 24354.486519541,
+    "path": "/api/v1/chat/completions",
+    "mode": "cancelled",
+    "model": "fixture/member2",
+    "stream": true
+  },
+  {
+    "t": 24354.488067666,
+    "path": "/api/v1/chat/completions",
+    "mode": "cancelled",
+    "model": "fixture/member0",
+    "stream": true
+  },
+  {
+    "t": 24354.488824166,
+    "path": "/api/v1/chat/completions",
+    "mode": "cancelled",
+    "model": "fixture/member3",
+    "stream": true
+  },
+  {
+    "t": 24354.489741833,
+    "path": "/api/v1/chat/completions",
+    "mode": "cancelled",
+    "model": "fixture/member1",
+    "stream": true
+  }
+]

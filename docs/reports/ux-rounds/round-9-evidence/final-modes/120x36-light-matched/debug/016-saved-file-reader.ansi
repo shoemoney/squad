@@ -1,0 +1,36 @@
+requests-stall-after-1.md · in this session's folder
+  [1mDebug: Requests stall after deployment[0m
+  [1mResult[0m
+  Result: isolated. Investigated the failure
+  [1mFull result[0m
+  [1mBrief[0m
+  Requests stall after deployment
+  Limits: Inspect local logs only
+  [1mDIFFERENTIAL[0m
+  [1mID[0m[38;2;116;116;116m │ [1m[39mCause[0m[38;2;116;116;116m │ [1m[39mStatus[0m[38;2;116;116;116m │ [1m[39mConsistent results[0m[38;2;116;116;116m │ [1m[39mFailed prediction[0m
+  H1[38;2;116;116;116m │ [39mDNS failure[38;2;116;116;116m │ [39mlive[38;2;116;116;116m │ [39m1[38;2;116;116;116m │ [39m
+  H2[38;2;116;116;116m │ [39mServer unavailable[38;2;116;116;116m │ [39meliminated[38;2;116;116;116m │ [39m0[38;2;116;116;116m │ [39mround 1 predicted O2, observed O1
+  [1mReport[0m
+  Investigated the failure
+  Next test: Check again
+  [1mSuggested patch[0m
+  Correct the DNS configuration
+  Addresses DNS
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0003
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a23931-f141-7712-96b8-30a37941bf8e[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export debug 01a23931-f141-7712-96b8-30a37941bf8e[39m.
+  [1mROUND 1[0m
+  RUN THE TEST: Read the resolver response
+  • O1: DNS fails
+  • O2: DNS works
+  RESULT: O1
+  resolver returned no address
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

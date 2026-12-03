@@ -1,0 +1,24 @@
+keep-jobs-in-a-bo-1.md · in this session's folder
+  Status: complete
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0002
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23939-2600-72d8-86ca-053d3755d03a
+  • Complete transcript and evidence: in the original room, run /export
+  blow_it_up 01a23939-2600-72d8-86ca-053d3755d03a.
+  Target snapshot
+  Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+  retain a daily backup.
+  Scope:
+  Private lens draw
+  • @member0: operator error and operations failure
+  • @member1: outside attacker
+  • @member2: malicious insider or abusive user
+  • @member3: dependency and supply-chain failure
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

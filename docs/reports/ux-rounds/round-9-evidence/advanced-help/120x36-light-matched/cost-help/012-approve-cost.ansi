@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / Keep jobs in a bounded queue.
+[39m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.58 · remaining $199.41
+[1m[38;2;157;70;28mmember0 · 0         [0m [38;2;157;70;28m [39mStrong proposal; add measurable validation.
+[3mready               [0m [38;2;157;70;28m [1m[38;2;138;86;0m▾ FINAL[0m
+out of contest       [38;2;157;70;28m @member2 · waiting[39m
+[1m[38;2;105;77;175mmember1 · 1         [0m [38;2;157;70;28m [39m
+[3mready               [0m [38;2;157;70;28m [38;2;84;110;0m@perplexity · waiting[39m
+out of contest       [38;2;157;70;28m [39m
+[1m[38;2;0;117;91mmember2 · 2         [0m [38;2;157;70;28m [1m[38;2;138;86;0m▾ Judged · @judge · Judge: judge[0m
+[1m[38;2;0;117;91mthinking            [0m [38;2;157;70;28m [39mTournament · round 1 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+[1m[38;2;39;96;183mmember3 · 3         [0m [38;2;157;70;28m [39mretain a daily backup.
+[3mready               [0m [38;2;157;70;28m [39m@member2 · advanced · score 8
+out of contest       [38;2;157;70;28m [39m@member3 · advanced · score 8
+[1m[38;2;84;110;0mperplexity · 3      [0m [38;2;157;70;28m [39m@perplexity · advanced · score 8
+[1m[38;2;84;110;0mthinking            [0m [38;2;157;70;28m [39m@member1 · advanced · score 8
+                     [38;2;157;70;28m [39m@member0 · cut · score 8
+                     [38;2;157;70;28m [39m
+                     [38;2;157;70;28m [1m[38;2;138;86;0m▾ Judged · @judge · Judge: judge[0m
+                     [38;2;157;70;28m [39mTournament · round 2 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                     [38;2;157;70;28m [39mretain a daily backup.
+                     [38;2;157;70;28m [39m@perplexity · advanced · score 8
+                     [38;2;157;70;28m [39m@member1 · advanced · score 8
+                     [38;2;157;70;28m [39m@member2 · advanced · score 8
+                     [38;2;157;70;28m [39m@member3 · cut · score 8
+                     [38;2;157;70;28m [39m
+                     [38;2;157;70;28m [1m[38;2;138;86;0m▾ Judged · @judge · Judge: judge[0m
+                     [38;2;157;70;28m [39mTournament · round 3 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                     [38;2;157;70;28m [39mretain a daily backup.
+                     [38;2;157;70;28m [39m@perplexity · advanced · score 8
+                     [38;2;157;70;28m [39m@member2 · advanced · score 8
+                     [38;2;157;70;28m [39m@member1 · cut · score 8
+                     [38;2;157;70;28m [39m
+member2: this attempt 0:00 · ▶ Wait · /stop cancels
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…[39m
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

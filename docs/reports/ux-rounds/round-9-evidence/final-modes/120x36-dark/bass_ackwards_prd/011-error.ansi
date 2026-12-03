@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / The public status page is deployed
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0         [0m [38;2;224;130;90m [39m  • D1 — Public page is reachable (verified by: HTTP request; support: 5)
+[3mready               [0m [38;2;224;130;90m [39m  • D2 — Outage alerts reach operators (verified by: Simulated outage; support: 5)
+[1m[38;2;167;139;250mmember1 · 1         [0m [38;2;224;130;90m [39m  • D3 — History persists after restart (verified by: Restart test; support: 5)
+[3mready               [0m [38;2;224;130;90m [39m  [1mDependency order[0m
+[1m[38;2;25;195;154mmember2 · 2         [0m [38;2;224;130;90m [39m  [1mCritical path:[0m M1.P1.L1 → M2.P1.L1
+[3mready               [0m [38;2;224;130;90m [39m  [1mCan run in parallel:[0m level 1: M1.P1.L1 · level 2: M2.P1.L1
+[1m[38;2;91;155;255mmember3 · 3         [0m [38;2;224;130;90m [39m  [1mMilestones[0m
+[3mready               [0m [38;2;224;130;90m [39m  [1mM1 — Foundation[0m
+[1m[38;2;172;214;76mperplexity · 3      [0m [38;2;224;130;90m [39m  [1mGoal:[0m Serve status
+[3mready               [0m [38;2;224;130;90m [39m  [1mServes:[0m D1
+                     [38;2;224;130;90m [39m  [1mPhase M1.P1 — Build[0m
+                     [38;2;224;130;90m [39m  • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after
+                     [38;2;224;130;90m [39m  : ; done: D1; risk: Host outage)
+                     [38;2;224;130;90m [39m  [1mM2 — Alerts[0m
+                     [38;2;224;130;90m [39m  [1mGoal:[0m Notify operators
+                     [38;2;224;130;90m [39m  [1mServes:[0m D2
+                     [38;2;224;130;90m [39m  [1mPhase M2.P1 — Notify[0m
+                     [38;2;224;130;90m [39m  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.P1.
+                     [38;2;224;130;90m [39m  L1; done: D2; risk: Delivery failure)
+                     [38;2;224;130;90m [39m  [1mOpen questions[0m
+                     [38;2;224;130;90m [39m  Checks have findings; see Appendix → Checks.
+                     [38;2;224;130;90m [39m  [1mAppendix[0m
+                     [38;2;224;130;90m [39m  [1mChecks[0m
+                     [38;2;224;130;90m [39m  • Every line maps to DoD: true
+                     [38;2;224;130;90m [39m  • Every DoD item served: false
+                     [38;2;224;130;90m [39m  • No missing dependency: true
+                     [38;2;224;130;90m [39m  • No dependency cycle: true
+                     [38;2;224;130;90m [39m  • Uncovered DoD: D3
+                     [38;2;224;130;90m [39m  PRD saved to status-page-01a2392…-ac083aae968c-prd.md
+                     [38;2;224;130;90m [39m
+[1m[38;2;255;210;63mbass_ackwards_prd · Complete · Saved spec available[0m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[38;2;145;149;157m/save · /export bass_ackwards_prd · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

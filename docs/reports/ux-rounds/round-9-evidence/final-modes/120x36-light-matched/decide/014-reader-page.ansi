@@ -1,0 +1,36 @@
+build-or-buy-a-statu-1.md · in this session's folder
+  o2[38;2;116;116;116m │ [39m5.0000
+  SCORES (* contested: score range ≥ 4)
+  [1mCriterion[0m[38;2;116;116;116m │ [1m[39mo1[0m[38;2;116;116;116m │ [1m[39mo2[0m
+  c1[38;2;116;116;116m │ [39m8.00[38;2;116;116;116m │ [39m5.00
+  c2[38;2;116;116;116m │ [39m8.00[38;2;116;116;116m │ [39m5.00
+  [1mWhat flips it[0m
+  [1mRemoved criterion[0m[38;2;116;116;116m │ [1m[39mRanking[0m
+  c1[38;2;116;116;116m │ [39mo1 (8.0000) > o2 (5.0000)
+  c2[38;2;116;116;116m │ [39mo1 (8.0000) > o2 (5.0000)
+  [1mCriterion[0m[38;2;116;116;116m │ [1m[39mRival[0m[38;2;116;116;116m │ [1m[39mOvertakes when weight[0m
+  Dropped criteria
+  Flip conditions
+  Dissents
+  Evidence gaps
+  • Validate cost estimates
+  Skipped members
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0002
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a2392b-511e-7622-bdd1-c7a22cc7b5fb[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export decide 01a2392b-511e-7622-bdd1-c7a22cc7b5fb[39m.
+  [1mdecide.criteria · member3[0m
+  • [1mCriteria:Definition[0m[38;2;116;116;116m │ [1m[39mLocal id[0m[38;2;116;116;116m │ [1m[39mName[0m[38;2;116;116;116m │ [1m[39mWeight[0m
+  Lower cost is better[38;2;116;116;116m │ [39ma[38;2;116;116;116m │ [39mCost[38;2;116;116;116m │ [39m60
+  More reliable is better[38;2;116;116;116m │ [39mb[38;2;116;116;116m │ [39mReliability[38;2;116;116;116m │ [39m40
+  [1mdecide.criteria · member0[0m
+  • [1mCriteria:Definition[0m[38;2;116;116;116m │ [1m[39mLocal id[0m[38;2;116;116;116m │ [1m[39mName[0m[38;2;116;116;116m │ [1m[39mWeight[0m
+  Lower cost is better[38;2;116;116;116m │ [39ma[38;2;116;116;116m │ [39mCost[38;2;116;116;116m │ [39m60
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

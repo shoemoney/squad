@@ -1,0 +1,37 @@
+{
+  "kind": "setup-key",
+  "key": "F1",
+  "before": {
+    "checked": [],
+    "help": null,
+    "help_open": false,
+    "id": "setup.key",
+    "input_length": 0,
+    "problem": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "setup"
+  },
+  "after": {
+    "checked": [],
+    "help": {
+      "filter_length": 0,
+      "filtering": false,
+      "globals": false,
+      "index": false,
+      "origin": "setup-key",
+      "scroll": 0,
+      "selected": 0,
+      "topic": "setup-key"
+    },
+    "help_open": true,
+    "id": "setup.key",
+    "input_length": 0,
+    "problem": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "setup"
+  },
+  "exited": false,
+  "observation_window_seconds": 1
+}

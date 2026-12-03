@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / The service retains records. The operator
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $1.03 · remaining $198.96
+[38;2;145;149;157mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+[38;2;224;130;90m [39m  unanswered entries open
+[38;2;224;130;90m [39m  0 of 3 answered
+[38;2;224;130;90m [39m  1. The service retains records.
+[38;2;224;130;90m [39m  For how long?
+[38;2;224;130;90m [39m  a. Retain for thirty days (1 members)
+[38;2;224;130;90m [39m  b. Retain forever (1 members)
+[38;2;224;130;90m [39m  2. The operator deletes backups.
+[38;2;224;130;90m [39m  When?
+[38;2;224;130;90m [39m  a. Delete daily (1 members)
+[38;2;224;130;90m [39m  b. Delete on request (1 members)
+[38;2;224;130;90m [39m  3. The client retries requests.
+[38;2;224;130;90m [39m  Who initiates retries?
+[38;2;224;130;90m [39m  a. Retry automatically (1 members)
+[38;2;224;130;90m [39m  b. Retry only on request (1 members)
+[38;2;224;130;90m [39m  1b 2a or /answer 3: your own reading
+[38;2;224;130;90m [39m
+[1m[38;2;255;210;63mreadback · waiting for you · READ IT BACK — 1b 2a ... or /answer 3: your…[0m
+[38;2;255;210;63m/answer 1: <your reading> · /continue leaves items open · F1 help[39m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

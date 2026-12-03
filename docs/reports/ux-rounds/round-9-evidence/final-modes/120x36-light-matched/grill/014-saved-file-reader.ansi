@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  [1mGrill: Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.[0m
+  [1mResult[0m
+  The final plan was revised through 8 attributed questions. Review the answers before using it.
+  [1mFull result[0m
+  [1mFINAL PLAN v3[0m
+  A complete revised plan with bounded queues and backpressure.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0005
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a23930-f2b9-7230-a1cd-68f3c10e3921[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export grill 01a23930-f2b9-7230-a1cd-68f3c10e3921[39m.
+  [1m@member1 · question 1[0m
+  How does mechanism 0 work?
+  [1mAnswer[0m
+  Use a bounded queue.
+  [1mPlan changes[0m
+  Add backpressure.
+  [1m@member2 · question 1[0m
+  How does mechanism 1 work?
+  [1mAnswer[0m
+  Use a bounded queue.
+  [1mPlan changes[0m
+  Add backpressure.
+  [1m@member3 · question 1[0m
+  How does mechanism 2 work?
+  [1mAnswer[0m
+  Use a bounded queue.
+  [1mPlan changes[0m
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

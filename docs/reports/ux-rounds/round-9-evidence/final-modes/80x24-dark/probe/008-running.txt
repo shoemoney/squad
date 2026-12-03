@@ -1,0 +1,24 @@
+ SQUAD / A machine rattles after startup. Investigate
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.54 · remaining $199.45 · 4 unknown
+Members · member0 · member1 · member2 · member3 · perplexity
+   A machine rattles after startup. Investigate without opening the case.
+
+ Probe ─────────────────────────────────────────────────────────────────────────
+ Brief: A machine rattles after startup. Investigate without opening the case.
+ Explainers: member3, member2 · Checkers: member0, member1
+ Sitting out: @perplexity
+ proposing
+ Inspect manually. No explanation is declared true; checks have not been
+ executed.
+ Report in progress
+ Step 1 · fan out · 4 assignments
+ Blind: checkers do not see explanations
+ member0 · queued
+ member1 · queued
+ member2 · queued
+ member3 · queued
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

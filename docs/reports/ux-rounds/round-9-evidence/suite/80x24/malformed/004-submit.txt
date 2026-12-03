@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.75 · remaining $199.24
+Members · member0 · member1 · member2 · member3 · perplexity
+ @member1 · complete
+ {invalid-json
+ @member2 · complete
+ {invalid-json
+ @member3 · complete
+ {invalid-json
+ @perplexity · complete
+ {invalid-json
+
+ ▾ Judging failed · @judge · Judge: judge
+ Tournament · round 1 · Design a synthetic bounded queue
+ Judging failed: No decision from this call: its answer could not be used for
+ this step. F7 opens call details.
+
+judge: this attempt 0:00 · ▶ Wait · /stop cancels
+  judge · contest call failed: its answer could not be used for this step. F7
+  details.Next: The tournament continues; remaining entries and votes are
+  still running. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

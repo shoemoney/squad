@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  [1mRejected outliers · likely errors, verify[0m
+  None
+  [1m“Testing catches regressions.”[0m
+  First: AGREE 5 · DISAGREE 0 · UNSURE 0 · MISSING 0
+  Final: AGREE 5 · DISAGREE 0 · UNSURE 0 · MISSING 0
+  Limitations: Models share blind spots; missing answers, votes and revotes remain missing.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0003
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a2392e-8e2e-736c-b261-8f1e8985aa25[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export survey 01a2392e-8e2e-736c-b261-8f1e8985aa25[39m.
+  [1mClaims and their IDs[0m
+  • [38;2;122;122;0m90db4be4-4618-40df-9ce2-73480222c06f[39m — Testing catches regressions.
+  [1mSource @member0 · 01a2392e-8e33-7505-a953-b691b0a5a120[0m
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+  [1mSource @member1 · 01a2392e-8e33-7505-a953-b6935b91bd9c[0m
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+  [1mSource @member2 · 01a2392e-8e33-7505-a953-b695347cee50[0m
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+  [1mSource @member3 · 01a2392e-8e33-7505-a953-b697d2ba4d9a[0m
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+  [1mSource @perplexity · 01a2392e-8e33-7505-a953-b6996af40863[0m
+  Deploy a public status page with a bounded request queue, outage alerts and persistent history. Verify recovery with
+  a simulated outage before launch.
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

@@ -1,0 +1,36 @@
+will-the-public-stat-1.md · in this session's folder
+  Forecast: Will the public status page ship by December 31, 2027?
+  Result
+  Will the public status page ship by December 31, 2027? Pooled probability: 55.0%. Spread of the room: 55.0%–55.0%;
+  individual range: 55%–55%.
+  Full result
+  Will the public status page ship by December 31, 2027?
+  Resolution: 2027-12-31 — Public production release
+  Source: Official release notes
+  Void rule: Void if project ceases
+  Pooled probability: 55.0%
+  Spread of the room: 55.0%–55.0%; individual range: 55%–55%.
+  The pool is not extremised. This spread is not a confidence interval.
+  Member │ First │ Final │ Revision
+  member0 │ 20% │ 55% │ revised
+  member1 │ 30% │ 55% │ revised
+  member2 │ 40% │ 55% │ revised
+  member3 │ 50% │ 55% │ revised
+  perplexity │ 50% │ 55% │ revised
+  Cruxes
+  • Readiness (higher: F5; lower: F3)
+  Update if you see
+  • Public beta — up, by 2027-06-30
+  Shared assumptions
+  Models share training data and blind spots.
+  • The project continues
+  Weak evidence
+  • No verified reference class
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

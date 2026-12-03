@@ -1,0 +1,24 @@
+debug · Complete
+0 findings remain · 0 fixed
+Saved to requests-stall-after-1.md
+Now what?
+[debug] → Read the result
+
+> [v] ▤  Read the result · free
+  [b] 💣 Blow it up · unavailable
+  [n] !  Negative Nancy · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

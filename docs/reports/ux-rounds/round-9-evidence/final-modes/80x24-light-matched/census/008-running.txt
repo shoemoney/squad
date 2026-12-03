@@ -1,0 +1,24 @@
+ SQUAD / New room
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.89 · remaining $198.10 · 5 unknown
+Members · member0 · member1 · member2 · member3 · perplexity
+ CENSUS
+ Members: member0, member1, member2, member3, perplexity · 2 passes · 24 normal
+ calls · 52 reserved attempts
+ Pass 1 · plan version 1 · hunting
+ Plan 1: Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs
+ and retain a daily backup.
+ Sources: 0 committed events
+ Report in progress
+ Step 1 · fan out · 5 assignments
+ Blind: members cannot see one another's findings
+ member0 · queued
+ member1 · queued
+ member2 · queued
+ member3 · queued
+ perplexity · queued
+
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

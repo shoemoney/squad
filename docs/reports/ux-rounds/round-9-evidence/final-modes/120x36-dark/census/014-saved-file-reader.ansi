@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  [1mCensus: Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.[0m
+  [1mResult[0m
+  CENSUS · pass 2 · plan version 1. Found 1; estimated 0.0 to 0.0 still unfound.
+  [1mFull result[0m
+  [1mCENSUS · pass 2 · plan version 1[0m
+  Found 1; estimated 0.0 to 0.0 still unfound.
+  Plausible range: Chao (1987) log-normal interval around the Chao1 estimate.
+  Models share blind spots; the true number still unfound is at least this estimate.
+  Census is quiet. Good place to stop.
+  • confirmed: No backup process — Data may be lost
+  Finders (5): member0, member1, member2, member3, perplexity · lens: dependencies and sequencing, external and legal
+  factors, failure modes, hidden assumptions, the day after success · accepted ratings: 5 (covered 0, trivial 0)
+  Priority: Prevent permanent loss
+  Discovery curve
+  Pass 1 · plan 1: new 1, cumulative 1, singletons 0
+  Pass 2 · plan 1: new 0, cumulative 1, singletons 0
+  Send singletons to $grill.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0005
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23932-3d09-72d1-a628-f6689080c84a[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export census 01a23932-3d09-72d1-a628-f6689080c84a[39m.
+  [1mPlan version 1[0m
+  Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.
+  Census 01a23932-3d09-72d1-a628-f6689080c84a · 5 members · 2 passes · 24 normal calls · 52 reserved attempts
+  Pass 1 · plan 1 · waiting for participants
+  Pass 1 · plan 1 · hunting
+  Pass 1 · plan 1 · hunting
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

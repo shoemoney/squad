@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   Design a synthetic bounded queue
+member1 · 1
+ready                 TOURNAMENT
+member2 · 2             Complete
+ready                   The contest has finished.
+member3 · 3             Champion: @perplexity
+ready                   Champion's final answer: SOURCE_perplexity/sonar-pro-search
+perplexity · sonar-…    Sources
+ready                   • https://example.com/fixture-source
+                        Final placements
+                        1. @perplexity
+                        2. @member2
+                        3. @member1
+                        4. @member3
+                        5. @member0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+tournament · Complete · Champion: @perplexity · SOURCE_perplexity/sonar-pro-search Sources -…
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

@@ -1,0 +1,36 @@
+┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Asking each model for a one-word reply…  5 of 17 · 0.1s                                                              ┃
+┃                                                                                                                      ┃
+┃ Using the model list on this computer (9 free models); it is not fetched for a custom provider.                      ┃
+┃                                                                                                                      ┃
+┃   [ ] super          FREE · waiting for an answer                                                                    ┃
+┃   [ ] ultra          FREE · waiting for an answer                                                                    ┃
+┃   [ ] nano           FREE · waiting for an answer                                                                    ┃
+┃   [ ] flint          FREE · waiting for an answer                                                                    ┃
+┃   [ ] ernie          FREE · waiting for an answer                                                                    ┃
+┃   [ ] lightning      FREE · waiting for an answer                                                                    ┃
+┃   [ ] gemma          FREE · waiting for an answer                                                                    ┃
+┃   [ ] particle       FREE · waiting for an answer                                                                    ┃
+┃   [ ] gemma_26b      FREE · waiting for an answer                                                                    ┃
+┃   [ ] claude         PAID · waiting for an answer                                                                    ┃
+┃   [ ] fable          PAID · waiting for an answer                                                                    ┃
+┃   [ ] openai         PAID · waiting for an answer                                                                    ┃
+┃   [ ] gemini         PAID ✓ resolved                                                                                 ┃
+┃   [ ] grok           PAID ✓ resolved                                                                                 ┃
+┃   [ ] muse           PAID ✓ resolved                                                                                 ┃
+┃   [ ] perplexity     PAID ✓ resolved                                                                                 ┃
+┃   [ ] judge (flint)  FREE ✓ resolved                                                                                 ┃
+┃ Free models cost nothing. They may be busy or unavailable.                                                           ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃                                                                                                                      ┃
+┃ Esc Back · ? Help                                                                                                    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

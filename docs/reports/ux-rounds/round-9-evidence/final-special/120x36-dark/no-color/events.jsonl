@@ -1,0 +1,4 @@
+{"t_ns": 102391083, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 2197444750, "kind": "capture-start", "frame": "001-plain-output", "backend": "native"}
+{"t_ns": 2214234500, "kind": "text-captured", "frame": "001-plain-output", "text_sha256": "b03356e8d01b22a7f93d16b2ffedf735a40cb9b160515243c70911ec586ff0e3"}
+{"t_ns": 2899163792, "kind": "capture", "frame": "001-plain-output", "state": {"action": null, "cursor": 0, "error": false, "help": null, "id": "wizard.start", "input_length": 0, "menu_selected": null, "mode": null, "outcome": null, "palette_filter_length": null, "palette_selected": null, "quit": false, "reader_scroll": 0, "save_failed": false, "saving": false, "schema": 1, "selected": 0, "status_scroll": 0, "surface": "wizard", "theme_selected": null}, "backend": "native", "window": 3108}

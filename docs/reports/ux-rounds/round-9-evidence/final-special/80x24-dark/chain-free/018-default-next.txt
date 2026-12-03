@@ -1,0 +1,24 @@
+ SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member
+Free models: no charge
+Members · member0 · member1 · member2 · member3 · perplexity
+ me · complete
+   Patch the holes: fixing 1 surviving finding from Blow it up
+   1 finding · F7 to view
+
+ member3 · complete
+   PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.
+   [F1] fixed: requests now require authorization.
+
+ me · complete
+   Negative Nancy: using the saved plan and original question
+   Saved plan · F7 to view
+
+ Reasons this will fail
+ attacking · step 5
+ Next: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when
+ idle: leave
+
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

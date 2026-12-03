@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · member3 · perplexity
+ me · complete
+   Design a synthetic bounded queue
+
+ TOURNAMENT
+   Complete
+   The contest has finished.
+   Champion: @member3
+   Champion's final answer: SOURCE_fixture/member3
+   Final placements
+   1. @member3
+   2. @member2
+   3. @member1
+   4. @perplexity
+   5. @member0
+
+tournament · Complete · Champion: @member3 · SOURCE_fixture/member3
+Your terminal did not report its background colour, so the dark theme is in use…
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /save /tmp/squad-round9-review/suite/80x24/save-repair/private/results/chosen↩
+  -recovery.md
+/save · /export tournament · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

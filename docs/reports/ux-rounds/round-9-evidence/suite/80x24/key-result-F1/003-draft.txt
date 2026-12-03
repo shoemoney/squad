@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+Members · member0 · member1 · member2 · member3 · perplexity
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @member0 …                                                      │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To @member0 @member1 @member2 @member3 @perplexity ───────────────────
+> @all $tournament Design a synthetic bounded queue
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

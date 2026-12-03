@@ -1,0 +1,36 @@
+┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad ne┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓         ┃
+┃ Creating┃ OpenRouter key                                                                                   ┃         ┃
+┃         ┃ What can I do here?                                                                              ┃         ┃
+┃ Get one ┃ Paste a key without whitespace.                                                                  ┃         ┃
+┃         ┃ Paste a valid key without spaces, then press Enter. Nothing is saved yet. Esc opens Quit setup   ┃         ┃
+┃ ╭ Key: p┃ choices; Continue setup is selected.                                                             ┃         ┃
+┃ │ ▏     ┃ One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately;  ┃         ┃
+┃ ╰───────┃ Enter validates. When the field is empty, o opens the key page; Esc opens Quit setup choices;    ┃         ┃
+┃ > [Enter┃ Enter keeps editing. F1 opens help; ? is typed literally.                                        ┃         ┃
+┃ ✗ Paste ┃ Local keys                                                                                       ┃         ┃
+┃         ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃         ┃
+┃ Saved on┃ F1: Help                                                                                         ┃         ┃
+┃ ~/review┃ squad setup: Open guided setup                                                                   ┃         ┃
+┃         ┃ If this went wrong                                                                               ┃         ┃
+┃         ┃ No key is saved until you confirm the roster. It is then saved in your settings file, readable   ┃         ┃
+┃         ┃ only by you.                                                                                     ┃         ┃
+┃         ┃ Related topics                                                                                   ┃         ┃
+┃         ┃ /help models: Choose models                                                                      ┃         ┃
+┃         ┃ g: Global keys                                                                                   ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃                                                                                                  ┃         ┃
+┃         ┃ Topics: OpenRouter key · / search · Tab index                                                    ┃         ┃
+┃         ┃ 1-18 of 18 · end                                                                                 ┃         ┃
+┃ o Open k┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

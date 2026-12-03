@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member
+[39mFree models: no charge
+[38;2;145;149;157mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+ [1mme · complete
+[0m   Patch the holes: fixing 1 surviving finding from Blow it up
+   1 finding · F7 to view
+
+[38;2;91;155;255m [1mmember3 · complete
+[0m[38;2;91;155;255m [39m  PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.
+[38;2;91;155;255m [39m  [F1] fixed: requests now require authorization.
+[38;2;91;155;255m [39m
+ [1mme · complete
+[0m   Negative Nancy: using the saved plan and original question
+   Saved plan · F7 to view
+
+[38;2;224;130;90m [39mReasons this will fail
+[38;2;224;130;90m [39mattacking · step 5
+[38;2;224;130;90m [39mNext: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when
+[38;2;224;130;90m [39midle: leave
+[38;2;224;130;90m [39m
+member0: this attempt 0:00 · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

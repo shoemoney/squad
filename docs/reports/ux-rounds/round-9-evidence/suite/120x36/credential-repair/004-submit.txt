@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.39 · remaining $199.60
+member0 · 0           @member0
+ready                 @member1
+member1 · 1           @member2
+ready                 @member3
+member2 · 2           @perplexity
+ready                 Provider diagnostics · F7 show/hide details
+member3 · 3           ▾ ROUND 1 · 5 REMAIN
+ready                 @member0 · forfeit
+perplexity · sonar-…  member0 is out of this round: its provider refused account access; its last 1 retry did not get
+ready                 through. The tournament continues with 0 other entries.
+                      @member1 · forfeit
+                      member1 is out of this round: its provider refused account access; its last 1 retry did not get
+                      through. The tournament continues with 4 other entries.
+                      @member2 · forfeit
+                      member2 is out of this round: its provider refused account access; its last 1 retry did not get
+                      through. The tournament continues with 3 other entries.
+                      @member3 · forfeit
+                      member3 is out of this round: its provider refused account access; its last 1 retry did not get
+                      through. The tournament continues with 2 other entries.
+                      @perplexity · forfeit
+                      perplexity is out of this round: its provider refused account access; its last 1 retry did not get
+                      through. The tournament continues with 1 other entry.
+
+                      ▾ Judging failed · @judge · Judge: judge
+                      Tournament · round 1 · Design a synthetic bounded queue
+                      Judging failed: No decision from this call: its provider refused account access. F7 opens call
+                      details.
+
+judge: this attempt 0:00 / 2 min · ▶ Wait · /stop cancels
+  judge · contest call failed: its provider refused account access. F7 details.Next: member0 is out of this round; the
+  tournament continues. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

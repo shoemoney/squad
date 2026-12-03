@@ -1,0 +1,24 @@
+ SQUAD / Keep jobs in a bounded queue.
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.73 · remaining $198.26 · 5 unknown
+Members · member0 · member1 · member2 · member3 · perplexity
+   perplexity · queued · attempt 0
+   Survey state: preflight
+   SURVEY item
+   Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+   retain a daily backup.
+   Source: new question
+   Survey state: waiting for participants
+   Survey state: collecting
+   Survey state: collecting
+ Report in progress
+ Step 1 · collect · 5 assignments
+ member0 · queued
+ member1 · queued
+ member2 · queued
+ member3 · queued
+ perplexity · queued
+
+member1: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

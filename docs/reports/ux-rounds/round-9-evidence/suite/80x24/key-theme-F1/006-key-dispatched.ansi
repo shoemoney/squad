@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / New room
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mChoose a theme[0m                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m Your terminal did not report its background colour, so the dark theme is in  [1m[38;2;255;210;63m┃
+┃[0m use. If text is hard to read, restart with SQUAD_THEME=light (or             [1m[38;2;255;210;63m┃
+┃[0m SQUAD_THEME=mono).                                                           [1m[38;2;255;210;63m┃
+┃[0m Choose how the room looks. Up/Down previews the highlighted theme. Enter     [1m[38;2;255;210;63m┃
+┃[0m keeps it; Esc restores the previous theme. Close help to return to the same  [1m[38;2;255;210;63m┃
+┃[0m preview and selection. Ctrl+C exits Squad.                                   [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m Up: Preview the previous theme                                               [1m[38;2;255;210;63m┃
+┃[0m Down: Preview the next theme                                                 [1m[38;2;255;210;63m┃
+┃[0m Enter: Keep the previewed theme                                              [1m[38;2;255;210;63m┃
+┃[0m Esc: Restore the previous theme                                              [1m[38;2;255;210;63m┃
+┃[0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m Ctrl+C: Exit Squad                                                           [1m[38;2;255;210;63m┃
+┃[0m /theme: Open theme selection                                                 [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mIf this went wrong[0m                                                           [1m[38;2;255;210;63m┃
+┃[0m If a custom theme cannot load, choose a built-in theme or Esc to restore the [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Choose a theme · / search · Tab index                               [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 54 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+[0m[38;2;145;149;157m

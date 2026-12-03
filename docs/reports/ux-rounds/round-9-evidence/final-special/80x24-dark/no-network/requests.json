@@ -1,0 +1,562 @@
+[
+  {
+    "t": 24071.354213333,
+    "path": "/api/v1/models",
+    "mode": "happy",
+    "model": null,
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 24077.5499245,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24077.550141083,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24077.550944375,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24077.551804208,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24077.552564333,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24077.564908125,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24077.806738458,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24077.944262208,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.41095225,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.448567416,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.460982541,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.465923875,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.471040583,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.480447333,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.485547666,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.490688958,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.497825541,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.50371575,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.509309083,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.515740791,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.520652,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.526160041,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.533437,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.539082458,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.544273041,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.559689,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.560086041,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.560762708,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.561478708,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.56216425,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.615725708,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24078.713247166,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.014004,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.137867625,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.55380725,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.56836025,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.574315416,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.57998025,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.587439583,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.593691041,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.598828,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.605687291,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.611396166,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.617503833,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.624437958,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.629594333,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.635431666,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.642526375,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.647742833,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24079.654822583,
+    "path": "/api/v1/chat/completions",
+    "mode": "dropped",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": "connection-dropped"
+  },
+  {
+    "t": 24085.252481458,
+    "path": "/api/v1/models",
+    "mode": "happy",
+    "model": null,
+    "stream": false,
+    "status": 200
+  },
+  {
+    "t": 24092.293011291,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member0",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.293277041,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.29406675,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.295354791,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.29625425,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.332092,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.353365958,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.353814416,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member2",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.354565125,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.355290916,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.383837166,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.402638458,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.403198833,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.40386,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.428907375,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.446583708,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member3",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.44724475,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/member1",
+    "stream": true,
+    "status": 200
+  },
+  {
+    "t": 24092.46979225,
+    "path": "/api/v1/chat/completions",
+    "mode": "happy",
+    "model": "fixture/judge",
+    "stream": true,
+    "status": 200
+  }
+]

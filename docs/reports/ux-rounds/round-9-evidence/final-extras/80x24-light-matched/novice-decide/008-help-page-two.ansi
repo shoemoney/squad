@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / New room
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m section.                                                                     [1m[38;2;138;86;0m┃
+┃[0m Score options on a frozen rubric. Choose it to score explicit options        [1m[38;2;138;86;0m┃
+┃[0m against criteria; choose Rank for pairwise ordering. Review scores,          [1m[38;2;138;86;0m┃
+┃[0m tradeoffs and the recommendation.                                            [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                   [1m[38;2;138;86;0m┃
+┃[0m Enter: Continue to participants                                              [1m[38;2;138;86;0m┃
+┃[0m Ctrl+J: Insert a newline                                                     [1m[38;2;138;86;0m┃
+┃[0m Esc: Return to mode selection                                                [1m[38;2;138;86;0m┃
+┃[0m F1: Help                                                                     [1m[38;2;138;86;0m┃
+┃[0m Command-prompt examples below include the mode command. In this guided step, [1m[38;2;138;86;0m┃
+┃[0m enter only the material described above.                                     [1m[38;2;138;86;0m┃
+┃[0m @all $decide Choose a database                                               [1m[38;2;138;86;0m┃
+┃[0m --                                                                           [1m[38;2;138;86;0m┃
+┃[0m SQLite                                                                       [1m[38;2;138;86;0m┃
+┃[0m PostgreSQL: Start (use your configured roster)                               [1m[38;2;138;86;0m┃
+┃[0m /stop: Stop active work                                                      [1m[38;2;138;86;0m┃
+┃[0m /save: Save selected result                                                  [1m[38;2;138;86;0m┃
+┃[0m /export decide: Export latest contest transcript and evidence for this mode  [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Decide mode · / search · Tab index                                  [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m11-28 of 48 · PgDn more                                                     [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89m

@@ -1,0 +1,36 @@
+PRD saved: keep-jobs-in-a-bound-1-prd.md
+1 finding remains · 2 fixed. Review before using the plan.
+Now what?
+Tournament → Blow it up → Patch → Negative Nancy → [PRD]
+
+> [v] ▤  Read the PRD · free
+  [b] 💣 Blow it up · free
+  [n] !  Negative Nancy · free
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

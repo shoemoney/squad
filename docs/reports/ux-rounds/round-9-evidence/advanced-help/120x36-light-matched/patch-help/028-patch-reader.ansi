@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1-patched.md · in this session's folder
+  [1mPatched plan[0m
+  PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.
+  [1mRisks addressed[0m
+  • [1mUnauthenticated arbitrary requests:[0m Any outsider submits requests. Raised by member0, member1, member2, member3,
+  perplexity. fixed: requests now require authorization.
+  [1mRisks still open[0m
+  • None recorded.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

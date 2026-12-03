@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / New room
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $2.35 · remaining $197.64
+[1m[38;2;224;130;90mmember0 · 0         [0m [38;2;224;130;90m [1mDEBUG
+[0;3mready               [0m [38;2;224;130;90m [39m  DEBUG
+[1m[38;2;167;139;250mmember1 · 1         [0m [38;2;224;130;90m [39m  RUN THE TEST
+[3mready               [0m [38;2;224;130;90m [39m  Read the resolver response
+[1m[38;2;25;195;154mmember2 · 2         [0m [38;2;224;130;90m [39m  Effort: minutes · Safety: read only
+[3mready               [0m [38;2;224;130;90m [39m  /answer O1 <what you saw>
+[1m[38;2;91;155;255mmember3 · 3         [0m [38;2;224;130;90m [39m  0 of 2 answered
+[3mready               [0m [38;2;224;130;90m [39m  1. O1: DNS fails
+[1m[38;2;172;214;76mperplexity · 3      [0m [38;2;224;130;90m [39m  2. O2: DNS works
+[3mready               [0m [38;2;224;130;90m [39m  /answer O1 <what you saw>
+                     [38;2;224;130;90m [39m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1m[38;2;255;210;63mdebug · waiting for you · RUN THE TEST Read the resolver response Effort: minutes · Safety: read only /answer O1 <what…[0m
+[38;2;255;210;63m/answer O1 <what you saw> · F1 help[39m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> ?
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

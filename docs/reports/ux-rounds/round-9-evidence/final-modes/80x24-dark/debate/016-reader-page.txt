@@ -1,0 +1,24 @@
+should-a-small-team-1.md · in this session's folder
+  member1 │ survived attacks │ 5/10 │ supported
+  Totals
+  • Weighted total · member0: 5
+  • Weighted total · member1: 5
+  • Round score total (points, not rounds won) · member0: 7
+  • Round score total (points, not rounds won) · member1: 7
+  How this was produced
+  • Members: member0, member1
+  • Planned rounds: 1 scored round after the opening turns (round 0); round
+  score totals are points, not rounds won.
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a2392a-a3b4-7078-b8c8-d90650356156
+  • Complete transcript and evidence: in the original room, run /export debate
+  01a2392a-a3b4-7078-b8c8-d90650356156.
+  Topic
+  Should a small team use SQLite rather than PostgreSQL?
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

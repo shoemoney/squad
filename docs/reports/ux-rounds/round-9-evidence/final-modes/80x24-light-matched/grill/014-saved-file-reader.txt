@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Grill: Keep jobs in a bounded queue. Authenticate requests. Retry failed
+  jobs and retain a daily backup.
+  Result
+  The final plan was revised through 8 attributed questions. Review the
+  answers before using it.
+  Full result
+  FINAL PLAN v3
+  A complete revised plan with bounded queues and backpressure.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0005
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23931-05f1-73b0-88fb-9d1f5722c9d1
+  • Complete transcript and evidence: in the original room, run /export grill
+  01a23931-05f1-73b0-88fb-9d1f5722c9d1.
+  @member1 · question 1
+  How does mechanism 0 work?
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

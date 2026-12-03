@@ -1,0 +1,24 @@
+answer-in-one-concis-1.md · in this session's folder
+  [1mLineage[0m
+  Generation 0 · original
+  Generation 1 · member1
+  • Add precision — Avoid incomplete answers (T1)
+  [1mHeld-out scores[0m
+  [1mCase[0m[38;2;116;116;116m │ [1m[39mCriterion[0m[38;2;116;116;116m │ [1m[39mOriginal[0m[38;2;116;116;116m │ [1m[39mWinner[0m
+  H1[38;2;116;116;116m │ [39mCorrectness[38;2;116;116;116m │ [39m2[38;2;116;116;116m │ [39m4
+  H1[38;2;116;116;116m │ [39mConciseness[38;2;116;116;116m │ [39m2[38;2;116;116;116m │ [39m4
+  H2[38;2;116;116;116m │ [39mCorrectness[38;2;116;116;116m │ [39m2[38;2;116;116;116m │ [39m4
+  H2[38;2;116;116;116m │ [39mConciseness[38;2;116;116;116m │ [39m2[38;2;116;116;116m │ [39m4
+  H3[38;2;116;116;116m │ [39mCorrectness[38;2;116;116;116m │ [39m2[38;2;116;116;116m │ [39m4
+  H3[38;2;116;116;116m │ [39mConciseness[38;2;116;116;116m │ [39m2[38;2;116;116;116m │ [39m4
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0006
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a23935-e87c-75dc-8f24-d77ae9d2949f[39m
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

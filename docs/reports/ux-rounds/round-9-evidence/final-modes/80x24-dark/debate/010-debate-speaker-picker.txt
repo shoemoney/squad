@@ -1,0 +1,24 @@
+ SQUAD / Should a small team use SQLite
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · member3 · perplexity
+   persistent history. Verify recovery with a simulated outage before launch.
+
+ perplexity · complete
+   Deploy a public status page with a bounded request queue, outage alerts and
+   persistent history. Verify recovery with a simulated outage before launch.
+
+ CHOOSE YOUR DEBATE BROS
+ Select: @member0 @member1 · names only · Esc to cancel
+ Adding text sends an ordinary message; quotes are not picks.
+ pick pending
+ ▸ @member0 · answered · eligible
+ ▸ @member1 · answered · eligible
+ ▸ @member2 · answered · eligible
+ ▸ @member3 · answered · eligible
+ ▸ @perplexity · answered · eligible
+
+debate · waiting for you · Choose participants
+Choose 2 @names from the answers above; Enter sends, Esc cancels. · F1 help
+─ Input · To squad · Pick: choose two of 5 ─────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

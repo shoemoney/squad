@@ -1,0 +1,24 @@
+will-the-public-stat-1.md · in this session's folder
+  member3 │ 50% │ 55% │ revised
+  perplexity │ 50% │ 55% │ revised
+  Cruxes
+  • Readiness (higher: F3; lower: F2)
+  Update if you see
+  • Public beta — up, by 2027-06-30
+  Shared assumptions
+  Models share training data and blind spots.
+  • The project continues
+  Weak evidence
+  • No verified reference class
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a2392b-fda1-75ac-8a6f-e3ff558f6a8d
+  • Complete transcript and evidence: in the original room, run /export
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

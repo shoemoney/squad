@@ -1,0 +1,24 @@
+plan-a-public-status-1.md · in this session's folder
+  Tournament: Plan a public status page with bounded queues and outage alerts.
+  Result
+  perplexity won the tournament after 4 elimination rounds (4 accepted
+  rankings, including replays). Champion's final answer: Deploy a public
+  status page with a bounded request queue, outage alerts and persistent
+  history. Verify recovery with a simulated outage before launch.
+  Full result
+  Champion: perplexity · trophies 1
+  Final placements
+  1. perplexity
+  2. member3
+  3. member1
+  4. member2
+  5. member0
+  Champion's final answer
+  Deploy a public status page with a bounded request queue, outage alerts and
+  persistent history. Verify recovery with a simulated outage before launch.
+  How this was produced
+  • Members: member0, member1, member2, member3, perplexity
+  • Planned elimination rounds: 4; replays do not add an elimination round.
+  • Cost: $0.0004
+  • Date: 2026-12-02
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

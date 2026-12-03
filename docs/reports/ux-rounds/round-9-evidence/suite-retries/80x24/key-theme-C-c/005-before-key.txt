@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+Members · member0 · member1 · member2 · member3 · perplexity
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @member0 …                                                      │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+│ TIP: @all what's the most underrated Unix command?                       │
+╭ Themes ──────────────────────────────────────────────────────────────────────╮
+│ Live preview                                                                 │
+│ Dark                                                                         │
+│   catppuccin-mocha                                                           │
+│ > dark                                                                       │
+│   dracula                                                                    │
+│   everforest-dark                                                            │
+│   github-dark                                                                │
+│   gruvbox-dark                                                               │
+│ ↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Your terminal did not report its background colour, so… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+

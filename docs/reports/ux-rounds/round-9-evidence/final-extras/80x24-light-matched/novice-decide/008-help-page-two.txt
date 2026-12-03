@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ section.                                                                     ┃
+┃ Score options on a frozen rubric. Choose it to score explicit options        ┃
+┃ against criteria; choose Rank for pairwise ordering. Review scores,          ┃
+┃ tradeoffs and the recommendation.                                            ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Continue to participants                                              ┃
+┃ Ctrl+J: Insert a newline                                                     ┃
+┃ Esc: Return to mode selection                                                ┃
+┃ F1: Help                                                                     ┃
+┃ Command-prompt examples below include the mode command. In this guided step, ┃
+┃ enter only the material described above.                                     ┃
+┃ @all $decide Choose a database                                               ┃
+┃ --                                                                           ┃
+┃ SQLite                                                                       ┃
+┃ PostgreSQL: Start (use your configured roster)                               ┃
+┃ /stop: Stop active work                                                      ┃
+┃ /save: Save selected result                                                  ┃
+┃ /export decide: Export latest contest transcript and evidence for this mode  ┃
+┃ Topics: Decide mode · / search · Tab index                                   ┃
+┃ 11-28 of 48 · PgDn more                                                      ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+

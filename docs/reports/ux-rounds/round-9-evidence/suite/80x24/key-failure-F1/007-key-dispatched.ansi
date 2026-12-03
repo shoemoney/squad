@@ -1,0 +1,24 @@
+[38;2;145;149;157mThe key was rejected. Check and correct it before retrying.
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mChoose the next step[0m                                                         [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m Check the OpenRouter key with squad doctor; correct the key before starting  [1m[38;2;255;210;63m┃
+┃[0m again. Your draft is kept.                                                   [1m[38;2;255;210;63m┃
+┃[0m OpenRouter rejected the key (401)                                            [1m[38;2;255;210;63m┃
+┃[0m A model returned unusable output. Let remaining work finish, inspect         [1m[38;2;255;210;63m┃
+┃[0m retained evidence, then start the contest again if needed.                   [1m[38;2;255;210;63m┃
+┃[0m Choose your next step. Enter chooses the highlighted option; Esc leaves the  [1m[38;2;255;210;63m┃
+┃[0m result; Ctrl+C cancels work; idle Ctrl+C quits.                              [1m[38;2;255;210;63m┃
+┃[0m No partial tournament result is available for ‘Design a synthetic bounded    [1m[38;2;255;210;63m┃
+┃[0m queue’. Try /export tournament to inspect this contest.                      [1m[38;2;255;210;63m┃
+┃[0m The key was rejected. Check and correct it before retrying.                  [1m[38;2;255;210;63m┃
+┃[0m 0 findings remain · 0 fixed                                                  [1m[38;2;255;210;63m┃
+┃[0m No result produced · retry, change models or leave                           [1m[38;2;255;210;63m┃
+┃[0m Check the OpenRouter key with squad doctor; correct the key before starting  [1m[38;2;255;210;63m┃
+┃[0m again. Your draft is kept.                                                   [1m[38;2;255;210;63m┃
+┃[0m Now what?                                                                    [1m[38;2;255;210;63m┃
+┃[0m Read full error: e.                                                          [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Choose the next step · / search · Tab index                         [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-18 of 75 · PgDn more                                                      [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+[0m[38;2;145;149;157m↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

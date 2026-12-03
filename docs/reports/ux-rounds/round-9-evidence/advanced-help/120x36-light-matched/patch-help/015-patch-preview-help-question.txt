@@ -1,0 +1,36 @@
+For: Patch the surviving findings
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Approve the follow-up                                                                            ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Approve the next step: Patch the surviving findings. Enter chooses the highlighted option; q/Esc ┃
+          ┃ goes back; Ctrl+C cancels work; idle Ctrl+C quits.                                               ┃
+          ┃ For: Patch the surviving findings                                                                ┃
+          ┃ Using: Member2's final plan, 23 words, 1 surviving finding, 0 fixed                              ┃
+          ┃ Follow-up worst case: free                                                                       ┃
+          ┃ Normal budget admission still applies.                                                           ┃
+          ┃ Remaining today: $200.00.                                                                        ┃
+          ┃ > Enter / y: Continue to admission · free · free                                                 ┃
+          ┃   q: Back to my result · free                                                                    ┃
+          ┃ Tab expands or folds More actions. All offered keys work directly:                               ┃
+          ┃ 1 [y] Continue to admission · free                                                               ┃
+          ┃ 2 [q] Back to my result                                                                          ┃
+          ┃ Decide whether to send the offered follow-up through normal budget admission. Enter chooses the  ┃
+          ┃ highlighted option; y continues to admission and may start accepted work. q or Esc returns to    ┃
+          ┃ your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C   ┃
+          ┃ exits Squad.                                                                                     ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Previous choice                                                                              ┃
+          ┃ Down: Next choice                                                                                ┃
+          ┃ Enter: Choose the highlighted option                                                             ┃
+          ┃ y: Continue to admission                                                                         ┃
+          ┃ q: Back to the result                                                                            ┃
+          ┃ Esc: Back to the result                                                                          ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit Squad                                                                               ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Review the source and worst-case cost above. Normal budget admission still applies. To change    ┃
+          ┃ the material or participants, return to the result first; help never approves the follow-up.     ┃
+          ┃ Topics: Approve the follow-up · / search · Tab index                                             ┃
+          ┃ 1-30 of 54 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit

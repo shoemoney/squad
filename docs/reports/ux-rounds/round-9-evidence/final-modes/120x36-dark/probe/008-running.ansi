@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / A machine rattles after startup. Investigate
+[39m~$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.54 · remaining $199.45 · 4 unknown
+[1m[38;2;224;130;90mmember0 · 0         [0m  [1mme · complete
+[38;2;224;130;90mthinking            [0m    A machine rattles after startup. Investigate without opening the case.
+[1m[38;2;167;139;250mmember1 · 1         [0m
+[1m[38;2;167;139;250mthinking            [0m [38;2;224;130;90m [1m[38;2;255;210;63mProbe [0;2m────────────────────────────────────────────────────────────────────────────────────────────
+[0;1m[38;2;25;195;154mmember2 · 2         [0m [38;2;224;130;90m [39mBrief: A machine rattles after startup. Investigate without opening the case.
+[1m[38;2;25;195;154mthinking            [0m [38;2;224;130;90m [1m[38;2;255;210;63mExplainers: member0, member2 · Checkers: member1, member3[0m
+[1m[38;2;91;155;255mmember3 · 3         [0m [38;2;224;130;90m [39mSitting out: @perplexity
+[1m[38;2;91;155;255mthinking            [0m [38;2;224;130;90m [1m[38;2;255;210;63mproposing[0m
+[1m[38;2;172;214;76mperplexity · 3      [0m [38;2;224;130;90m [39mInspect manually. No explanation is declared true; checks have not been executed.
+[3mready               [0m [38;2;224;130;90m [39mReport in progress
+                     [38;2;224;130;90m [39mStep 1 · fan out · 4 assignments
+                     [38;2;224;130;90m [39mBlind: checkers do not see explanations
+                     [38;2;224;130;90m [39mmember0 · queued
+                     [38;2;224;130;90m [39mmember1 · queued
+                     [38;2;224;130;90m [39mmember2 · queued
+                     [38;2;224;130;90m [39mmember3 · queued
+                     [38;2;224;130;90m [39m
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

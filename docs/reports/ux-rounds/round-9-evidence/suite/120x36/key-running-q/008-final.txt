@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded queue
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.45 · remaining $199.54 · 1 unknown
+member0 · 0           @member0 · complete
+ready                 SOURCE_fixture/member0
+member1 · 1           @member1 · complete
+ready                 SOURCE_fixture/member1
+member2 · 2           @perplexity · complete
+ready                 SOURCE_perplexity/sonar-pro-search
+out of contest
+member3 · 3           Sources
+ready                 - https://example.com/fixture-source
+out of contest
+perplexity · sonar-…  ▾ Judged · @judge · Judge: judge
+ready                 Tournament · round 1 · Design a synthetic bounded queue
+                      @perplexity · advanced · score 8
+                      @member3 · advanced · score 8
+                      @member0 · advanced · score 8
+                      @member1 · advanced · score 8
+                      @member2 · cut · score 8
+
+                      ▾ Judged · @judge · Judge: judge
+                      Tournament · round 2 · Design a synthetic bounded queue
+                      @perplexity · advanced · score 8
+                      @member1 · advanced · score 8
+                      @member0 · advanced · score 8
+                      @member3 · cut · score 8
+
+                      ▾ Judging · @judge · Judge: judge
+                      Tournament · round 3 · Design a synthetic bounded queue
+                      @judge · awaiting ruling
+
+judge: this attempt 0:00 / 2 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> q
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

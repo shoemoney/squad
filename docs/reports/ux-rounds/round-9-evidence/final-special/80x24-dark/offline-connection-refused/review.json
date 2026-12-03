@@ -1,0 +1,10 @@
+{
+  "case": "offline-connection-refused",
+  "size": [
+    80,
+    24
+  ],
+  "theme": "dark",
+  "completed": false,
+  "error": "App exited before expected state; code 5"
+}

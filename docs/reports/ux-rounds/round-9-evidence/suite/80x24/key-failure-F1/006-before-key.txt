@@ -1,0 +1,24 @@
+The key was rejected. Check and correct it before retrying.
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Check the OpenRouter key with squad doctor; correct the key before starting
+again. Your draft is kept.
+Now what?
+Read full error: e.
+No partial tournament result is available for ‘Design a synthetic bounded
+queue’. Try /export tournament to inspect this contest.
+
+> [c] ⚙  Check the OpenRouter key
+  [r] ↻  Retry with Member0, Member1, Member2, Member3, Perplexity · unavailable
+  [m] ⚙  Change models
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open key repair instructions; your draft is kept
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

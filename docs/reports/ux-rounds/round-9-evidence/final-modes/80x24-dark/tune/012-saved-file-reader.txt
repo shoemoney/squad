@@ -1,0 +1,24 @@
+answer-in-one-concis-1.md · in this session's folder
+  Tune: Answer in one concise sentence
+  Result
+  Tuned: 0.50 to 1.00 on held-out cases.
+  Full result
+  Tuned: 0.50 to 1.00 on held-out cases.
+  Winning prompt
+  PROMPT improved and concise; handle uncertainty.
+  Diff
+  ```diff
+  --- original
+  +++ winner
+  @@ -1,1 +1,1 @@
+  -Answer in one concise sentence
+  \ No newline at end of file
+  +PROMPT improved and concise; handle uncertainty.
+  \ No newline at end of file
+  Lineage
+  Generation 0 · original
+  Generation 1 · member1
+  • Add precision — Avoid incomplete answers (T1)
+  Held-out scores
+  Case │ Criterion │ Original │ Winner
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

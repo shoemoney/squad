@@ -1,0 +1,24 @@
+the-service-retains-1.md · in this session's folder
+  [1mReadback: The service retains records. The operator deletes backups. The[0m
+  [1mclient retries requests.[0m
+  [1mResult[0m
+  The service retains records for thirty days. The operator deletes backups
+  daily. The client retries requests automatically.
+  [1mFull result[0m
+  [1mREADBACK[0m
+  Result: converged
+  [1mFinal spec[0m
+  The service retains records for thirty days. The operator deletes backups
+  daily. The client retries requests automatically.
+  [1mConvergence[0m
+  [1mRound[0m[38;2;116;116;116m │ [1m[39mVersion[0m[38;2;116;116;116m │ [1m[39mReadings[0m[38;2;116;116;116m │ [1m[39mEntries[0m[38;2;116;116;116m │ [1m[39mResolved[0m[38;2;116;116;116m │ [1m[39mOpen[0m[38;2;116;116;116m │ [1m[39mCut[0m
+  1[38;2;116;116;116m │ [39m1[38;2;116;116;116m │ [39m5[38;2;116;116;116m │ [39m3[38;2;116;116;116m │ [39m3[38;2;116;116;116m │ [39m0[38;2;116;116;116m │ [39m0
+  2[38;2;116;116;116m │ [39m2[38;2;116;116;116m │ [39m5[38;2;116;116;116m │ [39m0[38;2;116;116;116m │ [39m0[38;2;116;116;116m │ [39m0[38;2;116;116;116m │ [39m0
+  [1mRound 1[0m
+  [1mSpec version 1[0m
+  The service retains records. The operator deletes backups. The client
+  retries requests.
+  [1mReader 1 · @member3[0m
+  Implement retention
+  • A record is saved → Keep it (source: The service retains records.)
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

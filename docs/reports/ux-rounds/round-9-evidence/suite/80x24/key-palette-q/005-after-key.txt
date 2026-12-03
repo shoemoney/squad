@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+  ┏ Commands ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+  ┃ Filter: q                                                                ┃
+  ┃ > Suspend unavailable: notice explains Ctrl+C to quit       runs Ctrl+Z  ┃
+  ┃   Cancel running work; otherwise quit                       runs Ctrl+C  ┃
+  ┃   Help: Write requirements backward                               runs   ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃ Suspend unavailable: notice explains Ctrl+C to quit                      ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃ Up / Down move · PgUp / PgDn page                                        ┃
+  ┃ Enter run / insert · Esc close · 1 of 3                                  ┃
+  ┃                                                                          ┃
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+> @all your question…
+

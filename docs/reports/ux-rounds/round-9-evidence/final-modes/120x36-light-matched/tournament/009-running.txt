@@ -1,0 +1,36 @@
+ SQUAD / Plan a public status page with
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.88 · remaining $199.11 · 5 unknown
+member0 · 0           me · complete
+thinking                Plan a public status page with bounded queues and outage alerts.
+member1 · 1
+thinking              ▾ TOURNAMENT · ANSWERING
+member2 · 2           Plan a public status page with bounded queues and outage alerts.
+thinking              Judge fixture/judge · round 1 · survivors member0, member1, member2, member3, perplexity
+member3 · 3           @member0
+thinking              @member1
+perplexity · 3        @member2
+thinking              @member3
+                      @perplexity
+                      ▾ ROUND 1 · 5 REMAIN
+                      @member0 · waiting
+
+                      @member1 · waiting
+
+                      @member2 · waiting
+
+                      @member3 · waiting
+
+                      @perplexity · waiting
+
+
+
+
+
+
+
+
+
+member2: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

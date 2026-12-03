@@ -1,0 +1,13 @@
+{
+  "case": "term-dumb",
+  "size": [
+    120,
+    36
+  ],
+  "theme": "light-matched",
+  "result": {
+    "state": {},
+    "exit_code": "2"
+  },
+  "completed": true
+}

@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+Members · member0 · member1 · member2 · member3 · perplexity
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  /theme  Preview colour themes · Enter keeps, Esc restores
+Expert mode on · Ctrl+G restores guidance · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> /theme
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

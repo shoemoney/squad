@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+[3mready               [0m[38;2;145;149;157m │ Ask everyone: @all <question>                                            │
+member1 · 1          │ Ask one: @member0 …                                                      │
+[3mready               [0m[38;2;145;149;157m │ Run a contest: type $ to see 19 modes                                    │
+member2 · 2          │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+[3mready               [0m[38;2;145;149;157m ╰──────────────────────────────────────────────────────────────────────────╯
+member3 · 3
+[3mready               [0m[38;2;145;149;157m
+perplexity · 3
+[3mready               [0m[38;2;145;149;157m
+
+
+                           [1m[38;2;255;210;63m┏ Discard unsaved draft? ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0m[38;2;145;149;157m
+                           [1m[38;2;255;210;63m┃[0m Unsaved text will be lost.                                     [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+                           [1m[38;2;255;210;63m┃[0m                                                                [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+                           [1m[38;2;255;210;63m┃[0m ▶ [Enter / Esc / n] Keep editing                               [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+                           [1m[38;2;255;210;63m┃[0m   [y] Discard and quit · F1 / ? Help                           [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+                           [1m[38;2;255;210;63m┃[0m                                                                [1m[38;2;255;210;63m┃[0m[38;2;145;149;157m
+                           [1m[38;2;255;210;63m┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0m[38;2;145;149;157m
+
+
+
+
+
+
+
+
+
+
+
+Next: Write @all and a question, then press Enter. · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> Keep this unsent synthetic draft
+DIALOG · Enter / Esc / n keep editing · y discard and quit · Ctrl+P commands

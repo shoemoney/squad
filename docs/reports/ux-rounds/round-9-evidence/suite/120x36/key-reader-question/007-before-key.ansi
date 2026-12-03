@@ -1,0 +1,36 @@
+design-a-synthetic-b-1.md · in this session's folder
+  [1mTournament: Design a synthetic bounded queue[0m
+  [1mResult[0m
+  member1 won the tournament after 4 elimination rounds (4 accepted rankings, including replays). Champion's final
+  answer: SOURCE_fixture/member1
+  [1mFull result[0m
+  [1mChampion:[0m member1 · trophies 1
+  [1mFinal placements[0m
+  1. member1
+  2. member0
+  3. perplexity
+  4. member2
+  5. member3
+  [1mChampion's final answer[0m
+  SOURCE_fixture/member1
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mPlanned elimination rounds:[0m 4; replays do not add an elimination round.
+  • [1mCost:[0m $0.0016
+  • [1mDate:[0m 2026-12-02
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23925-b973-7074-91c6-10fdcc54b419[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export tournament 01a23925-b973-7074-91c6-[39m
+  [38;5;3m10fdcc54b419[39m.
+  [1mAccepted ranking · round 1 · replay 0[0m
+  1. member1 · 8/10 · Strong proposal; add measurable validation.
+  2. perplexity · 8/10 · Strong proposal; add measurable validation.
+  3. member2 · 8/10 · Strong proposal; add measurable validation.
+  4. member0 · 8/10 · Strong proposal; add measurable validation.
+  5. member3 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+  [1mAccepted ranking · round 2 · replay 0[0m
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

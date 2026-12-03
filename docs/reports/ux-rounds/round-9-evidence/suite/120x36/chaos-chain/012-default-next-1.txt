@@ -1,0 +1,36 @@
+For: Patch the surviving findings
+Using: Member3's final plan, 10 words, 1 surviving finding, 0 fixed
+Follow-up worst case: free
+Normal budget admission still applies.
+Remaining today: $200.00.
+
+> 1. [y] Continue to admission · free · free
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit

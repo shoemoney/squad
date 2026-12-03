@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / New room
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mHuman review[0m                                                                 [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m RUN THE TEST                                                                 [1m[38;2;138;86;0m┃
+┃[0m /answer O1 the test returned no output                                       [1m[38;2;138;86;0m┃
+┃[0m Example above: replace the text with your own observation or decision.       [1m[38;2;138;86;0m┃
+┃[0m /continue records an unknown test result and advances the investigation.     [1m[38;2;138;86;0m┃
+┃[0m /stop stops this contest · Ctrl+C exits the room                             [1m[38;2;138;86;0m┃
+┃[0m Read the resolver response                                                   [1m[38;2;138;86;0m┃
+┃[0m Effort: minutes · Safety: read only                                          [1m[38;2;138;86;0m┃
+┃[0m /answer O1 <what you saw>                                                    [1m[38;2;138;86;0m┃
+┃[0m 1. O1: DNS fails                                                             [1m[38;2;138;86;0m┃
+┃[0m 2. O2: DNS works                                                             [1m[38;2;138;86;0m┃
+┃[0m Outcomes: O1, O2                                                             [1m[38;2;138;86;0m┃
+┃[0m The contest is waiting for your observation or decision. Read your pending   [1m[38;2;138;86;0m┃
+┃[0m question, answer example and the effect of /continue below.                  [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                   [1m[38;2;138;86;0m┃
+┃[0m F1: Help                                                                     [1m[38;2;138;86;0m┃
+┃[0m /help: Open contextual help                                                  [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Human review · / search · Tab index                                 [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 23 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

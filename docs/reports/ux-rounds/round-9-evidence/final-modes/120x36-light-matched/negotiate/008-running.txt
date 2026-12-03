@@ -1,0 +1,36 @@
+ SQUAD / Agree reliable supplier delivery Counterpart: The
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.78 · remaining $198.21 · 5 unknown
+member0 · 0           CONTEST
+thinking                NEGOTIATE
+member1 · 1             mapping
+thinking                PREP
+member2 · 2             TABLE 1: @member0 negotiator / @member1 counterpart
+thinking                TABLE 2: @member3 negotiator / @perplexity counterpart
+member3 · 3
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+perplexity: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

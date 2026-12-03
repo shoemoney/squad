@@ -1,0 +1,42 @@
+# Negative nancy: Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.
+
+## Result
+
+1 failure reason remains. Review the findings before using the revised plan.
+
+## Full result
+
+### Revised plan
+
+Require authenticated requests, staged rollout, capacity checks and a named operator before release.
+
+### Risks addressed
+
+- **Unauthenticated requests expose records:** The supplied plan does not bound demand or prove its release checks under load. Raised by member0, member1, member2, member3, perplexity. The full revision now requires an explicit release check.
+
+### Risks still open
+
+- **Capacity can still fail under bursts:** The supplied plan does not bound demand or prove its release checks under load. Raised by member0, member1, member2, member3, perplexity. Unresolved; verify before release.
+
+## How this was produced
+
+- **Members:** member0, member1, member2, member3, perplexity
+- **Cost:** $0.0006
+- **Date:** 2026-12-03
+- **Session:** not recorded
+
+## Appendix: evidence and provenance
+
+<details>
+<summary>Evidence and provenance</summary>
+
+- **Contest ID:** `01a23933-d9d9-704a-b205-0825583ac144`
+- **Complete transcript and evidence:** in the original room, run `/export negative_nancy 01a23933-d9d9-704a-b205-0825583ac144`.
+
+## Target snapshot
+
+Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.
+
+Scope:
+
+</details>

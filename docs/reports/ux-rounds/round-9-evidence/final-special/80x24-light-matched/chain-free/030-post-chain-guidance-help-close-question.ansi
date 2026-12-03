@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / Keep jobs in a bounded queue. · FREE: Member0, Member1, Member2, Member
+[39mFree models: no charge
+[38;2;118;118;118m╭[1m[38;2;138;86;0m Start here · Ctrl+G: expert/guided [0m[38;2;118;118;118m──────────────────────────────────────────╮
+│[39m You seem to know your way around. Switch to expert mode?                     [38;2;118;118;118m│
+│[39m Menus become one-line shortcuts. Ctrl+G brings guidance back.                [38;2;118;118;118m│
+│[39m                                                                              [38;2;118;118;118m│
+│[39m   1. [y] Use expert shortcuts                                                [38;2;118;118;118m│
+│[39m [1;7m[38;2;138;86;0m> 2. [n] Keep guidance                                                      [0m [38;2;118;118;118m│
+│[39m   3. [d] don't ask again                                                     [38;2;118;118;118m│
+│[39m                                                                              [38;2;118;118;118m│
+│[39m     [38;2;89;89;89mKeep labelled menus and suggested steps                                 [39m [38;2;118;118;118m│
+│[39m ↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt           [38;2;118;118;118m│
+╰──────────────────────────────────────────────────────────────────────────────╯
+[38;2;157;70;28m [39m  • No missing dependency: true
+[38;2;157;70;28m [39m  • No dependency cycle: true
+[38;2;157;70;28m [39m  • Uncovered DoD: D3
+[38;2;157;70;28m [39m  PRD saved to status-page-01a2393…-52d2cff0f4b9-prd.md
+[38;2;157;70;28m [39m  /save · /export bass_ackwards_prd · F7 details
+[38;2;157;70;28m [39m
+[1m[38;2;138;86;0mbass_ackwards_prd · Complete · Saved spec available[0m
+[38;2;138;86;0m/save · /export bass_ackwards_prd · F7 details · Esc dismiss[39m
+[38;2;89;89;89m─ Input · To squad [38;2;118;118;118m─────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…[39m
+[38;2;89;89;89m

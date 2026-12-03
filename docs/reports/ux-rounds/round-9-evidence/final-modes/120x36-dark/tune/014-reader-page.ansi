@@ -1,0 +1,36 @@
+answer-in-one-concis-1.md · in this session's folder
+  [1mLineage[0m
+  Generation 0 · original
+  Generation 1 · member0
+  • Add precision — Avoid incomplete answers (T1)
+  [1mHeld-out scores[0m
+  [1mCase[0m[38;5;8m │ [1m[39mCriterion[0m[38;5;8m │ [1m[39mOriginal[0m[38;5;8m │ [1m[39mWinner[0m
+  H1[38;5;8m │ [39mCorrectness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  H1[38;5;8m │ [39mConciseness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  H2[38;5;8m │ [39mCorrectness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  H2[38;5;8m │ [39mConciseness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  H3[38;5;8m │ [39mCorrectness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  H3[38;5;8m │ [39mConciseness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0006
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23937-e2a5-7477-b40f-644e53d946c6[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export tune 01a23937-e2a5-7477-b40f-644e53d946c6[39m.
+  [1mTrain scores (last sheet)[0m
+  [1mCase[0m[38;5;8m │ [1m[39mCriterion[0m[38;5;8m │ [1m[39mOriginal[0m[38;5;8m │ [1m[39mWinner[0m
+  T1[38;5;8m │ [39mCorrectness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  T1[38;5;8m │ [39mConciseness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  T2[38;5;8m │ [39mCorrectness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  T2[38;5;8m │ [39mConciseness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  T3[38;5;8m │ [39mCorrectness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  T3[38;5;8m │ [39mConciseness[38;5;8m │ [39m2[38;5;8m │ [39m4
+  [1mGenerations[0m
+  [1mGeneration[0m[38;5;8m │ [1m[39mChampion[0m[38;5;8m │ [1m[39mBest variant[0m[38;5;8m │ [1m[39mPromoted[0m
+  1[38;5;8m │ [39m0.50[38;5;8m │ [39m1.00[38;5;8m │ [39mtrue
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

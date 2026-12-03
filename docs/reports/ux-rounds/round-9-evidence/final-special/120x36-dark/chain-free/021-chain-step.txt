@@ -1,0 +1,36 @@
+For: Write or revise the PRD
+Using: the revised plan, 13 words, 1 surviving finding, 2 fixed
+Free with free models. Remaining today: $200.00.
+Normal budget admission still applies.
+
+> 1. [y] Continue to admission · free · free
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter continue · q/Esc Back · F1 help · Ctrl+C exit

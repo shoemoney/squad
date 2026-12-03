@@ -1,0 +1,36 @@
+ SQUAD / The service retains records. The operator
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Human review                                                                                     ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open    ┃
+          ┃ /answer 1: your own reading                                                                      ┃
+          ┃ Example above: replace the text with your own observation or decision.                           ┃
+          ┃ /continue leaves unanswered entries OPEN and proceeds with the review.                           ┃
+          ┃ /stop stops this contest · Ctrl+C exits the room                                                 ┃
+          ┃ 1. The service retains records.                                                                  ┃
+          ┃ For how long?                                                                                    ┃
+          ┃ a. Retain for thirty days (1 members)                                                            ┃
+          ┃ b. Retain forever (1 members)                                                                    ┃
+          ┃   a: Retain for thirty days (1 members)                                                          ┃
+          ┃   b: Retain forever (1 members)                                                                  ┃
+          ┃ 2. The operator deletes backups.                                                                 ┃
+          ┃ When?                                                                                            ┃
+          ┃ a. Delete daily (1 members)                                                                      ┃
+          ┃ b. Delete on request (1 members)                                                                 ┃
+          ┃   a: Delete daily (1 members)                                                                    ┃
+          ┃   b: Delete on request (1 members)                                                               ┃
+          ┃ 3. The client retries requests.                                                                  ┃
+          ┃ Who initiates retries?                                                                           ┃
+          ┃ a. Retry automatically (1 members)                                                               ┃
+          ┃ b. Retry only on request (1 members)                                                             ┃
+          ┃   a: Retry automatically (1 members)                                                             ┃
+          ┃   b: Retry only on request (1 members)                                                           ┃
+          ┃ The contest is waiting for your observation or decision. Read your pending question, answer      ┃
+          ┃ example and the effect of /continue below.                                                       ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ Topics: Human review · / search · Tab index                                                      ┃
+          ┃ 1-30 of 35 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

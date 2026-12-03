@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member3, perplexity
+Free models: no charge
+member0 · FREE          Complete
+ready                   The report is ready to review.
+member1 · FREE          Save the result: /save
+ready                   WHAT SURVIVED
+39 tok · $0.000         Usable answers: 5/5 attackers (quorum 2); 5/5 rebuttals. Missing replies did not vote.
+member2 · FREE          high / likely · Unauthenticated arbitrary requests · score 9
+ready                   Any outsider submits requests.
+member3 · FREE          Blast radius: All stored data
+ready                   Mitigation: Authenticate and authorize each request.
+perplexity · FREE       Rebuttal: survived. Residual: Credentials may still be abused.
+ready                   Blind finders: 5
+                        Killed appendix · 0 vectors (collapsed)
+                        /save · /export blow_it_up · F7 details
+
+                      me · complete
+                        Patch the holes: fixing 1 surviving finding from Blow it up
+                        1 finding · F7 to view
+
+                      member1 · complete
+                        PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.
+                        [F1] fixed: requests now require authorization.
+
+                      me · complete
+                        Negative Nancy: using the saved plan and original question
+                        Saved plan · F7 to view
+
+                      Reasons this will fail
+                      revising · step 4
+                      Next: > wait for replies · /stop end run · Ctrl+C cancel work; Ctrl+C when idle: leave
+
+member1: this attempt 0:00 · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

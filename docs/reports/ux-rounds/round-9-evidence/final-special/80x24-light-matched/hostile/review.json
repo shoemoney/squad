@@ -1,0 +1,31 @@
+{
+  "case": "hostile",
+  "size": [
+    80,
+    24
+  ],
+  "theme": "light-matched",
+  "result": {
+    "action": null,
+    "cursor": 2145,
+    "error": false,
+    "help": null,
+    "id": "room.ready",
+    "input_length": 2107,
+    "menu_selected": null,
+    "mode": null,
+    "outcome": "Complete",
+    "palette_filter_length": null,
+    "palette_selected": null,
+    "quit": false,
+    "reader_scroll": 16,
+    "save_failed": false,
+    "saving": false,
+    "schema": 1,
+    "selected": 0,
+    "status_scroll": 0,
+    "surface": "composer",
+    "theme_selected": null
+  },
+  "completed": true
+}

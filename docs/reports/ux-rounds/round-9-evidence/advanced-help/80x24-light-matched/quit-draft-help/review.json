@@ -1,0 +1,34 @@
+{
+  "case": "quit-draft-help",
+  "size": [
+    80,
+    24
+  ],
+  "theme": "light-matched",
+  "result": {
+    "state": {
+      "action": null,
+      "cursor": 32,
+      "error": false,
+      "help": null,
+      "id": "room.ready",
+      "input_length": 32,
+      "menu_selected": null,
+      "mode": null,
+      "outcome": null,
+      "palette_filter_length": null,
+      "palette_selected": null,
+      "quit": false,
+      "reader_scroll": 0,
+      "save_failed": false,
+      "saving": false,
+      "schema": 1,
+      "selected": 0,
+      "status_scroll": 0,
+      "surface": "composer",
+      "theme_selected": null
+    },
+    "exited": false
+  },
+  "completed": true
+}

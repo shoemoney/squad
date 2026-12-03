@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue. · FREE: member0, member1, member2, member3, perplexity
+Free models: no charge · 1 replies in progress
+member0 · FREE        2. @member3 · score 8
+ready                 Strong proposal; add measurable validation.
+member1 · FREE        3. @member1 · score 8
+ready                 Strong proposal; add measurable validation.
+member2 · FREE        4. @member2 · score 8
+replying              Strong proposal; add measurable validation.
+rate n/a · q0         5. @perplexity · score 8 · ELIMINATED
+member3 · FREE        Strong proposal; add measurable validation.
+ready                 ▾ ROUND 2 · 4 REMAIN
+perplexity · FREE     @member0 · complete
+ready                 Deploy a public status page with a bounded request queue, outage alerts and persistent history.
+out of contest        Verify recovery with a simulated outage before launch.
+                      @member1 · complete
+                      Deploy a public status page with a bounded request queue, outage alerts and persistent history.
+                      Verify recovery with a simulated outage before launch.
+                      @member2 · waiting
+
+                      @member3 · complete
+                      Deploy a public status page with a bounded request queue, outage alerts and persistent history.
+                      Verify recovery with a simulated outage before launch.
+
+                      ▾ Judged · @judge · Judge: judge
+                      Tournament · round 1 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                      retain a daily backup.
+                      @member0 · advanced · score 8
+                      @member3 · advanced · score 8
+                      @member1 · advanced · score 8
+                      @member2 · advanced · score 8
+                      @perplexity · cut · score 8
+
+member2: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

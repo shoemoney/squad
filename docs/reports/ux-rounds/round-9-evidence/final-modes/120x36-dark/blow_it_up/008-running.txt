@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue.
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.34 · remaining $198.65 · 5 unknown
+member0 · 0           me · complete
+thinking                Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily
+member1 · 1             backup.
+thinking
+member2 · 2           BLOW IT UP
+thinking              attacking
+member3 · 3
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

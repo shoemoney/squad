@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / New room
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mNegotiate mode[0m                                                               [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Enter material for Negotiate mode.                                           [1m[38;2;138;86;0m┃
+┃[0m Your goal, then a line --, then the counterpart's position.                  [1m[38;2;138;86;0m┃
+┃[0m Ctrl+J: insert a newline, or paste multiple lines.                           [1m[38;2;138;86;0m┃
+┃[0m Choose the participants after entering the material. The next preview checks [1m[38;2;138;86;0m┃
+┃[0m the format and cost.                                                         [1m[38;2;138;86;0m┃
+┃[0m Enter: review participants next. Esc: return to mode selection with your     [1m[38;2;138;86;0m┃
+┃[0m material kept. Close help first to edit; opening help never submits.         [1m[38;2;138;86;0m┃
+┃[0m If the format is refused, keep the draft and correct the named missing       [1m[38;2;138;86;0m┃
+┃[0m section.                                                                     [1m[38;2;138;86;0m┃
+┃[0m Rehearse a negotiation with private roles. Choose it to rehearse both sides  [1m[38;2;138;86;0m┃
+┃[0m of a deal; choose Debate to test an argument. Review deals and unfinished    [1m[38;2;138;86;0m┃
+┃[0m tables before using the advice.                                              [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                   [1m[38;2;138;86;0m┃
+┃[0m Enter: Continue to participants                                              [1m[38;2;138;86;0m┃
+┃[0m Ctrl+J: Insert a newline                                                     [1m[38;2;138;86;0m┃
+┃[0m Esc: Return to mode selection                                                [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Negotiate mode · / search · Tab index                               [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 48 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89m

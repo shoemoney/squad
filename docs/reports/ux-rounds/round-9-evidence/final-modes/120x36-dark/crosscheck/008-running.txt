@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue.
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.22 · remaining $198.77 · 5 unknown
+member0 · 0           me · complete
+thinking                Keep jobs in a bounded queue. Authenticate requests. Retain daily backups.
+member1 · 1
+thinking              CROSSCHECK
+member2 · 2           inventorying · plan v1 · grid v0
+thinking              14 normal calls · 30 reserved attempts · optional extraction not needed
+member3 · 3           Plan: Keep jobs in a bounded queue. Authenticate requests. Retain daily backups.
+thinking              Goal: Prevent data loss and recover failed jobs.
+perplexity · 3        Blind inventories: 0 · plan hidden from writers
+thinking              Report in progress
+                      Step 2 · fan out · 5 assignments
+                      member0 · queued
+                      member1 · queued
+                      member2 · queued
+                      member3 · queued
+                      perplexity · queued
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

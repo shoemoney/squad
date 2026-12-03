@@ -1,0 +1,14 @@
+{"t_ns": 54073584, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1257438917, "kind": "capture-start", "frame": "001-before-key", "backend": "native"}
+{"t_ns": 1274644584, "kind": "text-captured", "frame": "001-before-key", "text_sha256": "3198d3cebe634b60c2ad81d73b9572a6c85038d525f3eab120432d37c82d3c1c"}
+{"t_ns": 1425946875, "kind": "capture", "frame": "001-before-key", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 980}
+{"t_ns": 1426091959, "kind": "dispatch", "key": "F1", "text_bytes": 0, "before": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}}
+{"t_ns": 1589424709, "kind": "capture-start", "frame": "002-key-dispatched", "backend": "native"}
+{"t_ns": 1618935459, "kind": "text-captured", "frame": "002-key-dispatched", "text_sha256": "dac745c234ec87843bc3da5b859cfb891d10ee3a15d4e07e7b11f7ed710de3f0"}
+{"t_ns": 1769584209, "kind": "capture", "frame": "002-key-dispatched", "state": {"checked": [], "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "origin": "setup-key", "scroll": 0, "selected": 0, "topic": "setup-key"}, "help_open": true, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 980}
+{"t_ns": 2830801292, "kind": "capture-start", "frame": "003-after-key", "backend": "native"}
+{"t_ns": 2867992917, "kind": "text-captured", "frame": "003-after-key", "text_sha256": "dac745c234ec87843bc3da5b859cfb891d10ee3a15d4e07e7b11f7ed710de3f0"}
+{"t_ns": 3084466875, "kind": "capture", "frame": "003-after-key", "state": {"checked": [], "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "origin": "setup-key", "scroll": 0, "selected": 0, "topic": "setup-key"}, "help_open": true, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 980}
+{"t_ns": 3130007750, "kind": "capture-start", "frame": "004-final", "backend": "native"}
+{"t_ns": 3162179042, "kind": "text-captured", "frame": "004-final", "text_sha256": "dac745c234ec87843bc3da5b859cfb891d10ee3a15d4e07e7b11f7ed710de3f0"}
+{"t_ns": 3320410750, "kind": "capture", "frame": "004-final", "state": {"checked": [], "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "origin": "setup-key", "scroll": 0, "selected": 0, "topic": "setup-key"}, "help_open": true, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 980}

@@ -1,0 +1,36 @@
+[38;2;89;89;89m SQUAD / New room
+[39m~$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $200.00 · pending $1.89 · remaining $198.10 · 5 unknown
+[1m[38;2;157;70;28mmember0 · 0         [0m [38;2;157;70;28m [38;2;138;86;0mCENSUS[39m
+[1m[38;2;157;70;28mthinking            [0m [38;2;157;70;28m [39mMembers: member0, member1, member2, member3, perplexity · 2 passes · 24 normal calls · 52 reserved
+[1m[38;2;105;77;175mmember1 · 1         [0m [38;2;157;70;28m [39mattempts
+[1m[38;2;105;77;175mthinking            [0m [38;2;157;70;28m [39mPass 1 · plan version 1 · hunting
+[1m[38;2;0;117;91mmember2 · 2         [0m [38;2;157;70;28m [39mPlan 1: Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily
+[1m[38;2;0;117;91mthinking            [0m [38;2;157;70;28m [39mbackup.
+[1m[38;2;39;96;183mmember3 · 3         [0m [38;2;157;70;28m [39mSources: 0 committed events
+[1m[38;2;39;96;183mthinking            [0m [38;2;157;70;28m [39mReport in progress
+[1m[38;2;84;110;0mperplexity · 3      [0m [38;2;157;70;28m [39mStep 1 · fan out · 5 assignments
+[1m[38;2;84;110;0mthinking            [0m [38;2;157;70;28m [39mBlind: members cannot see one another's findings
+                     [38;2;157;70;28m [39mmember0 · queued
+                     [38;2;157;70;28m [39mmember1 · queued
+                     [38;2;157;70;28m [39mmember2 · queued
+                     [38;2;157;70;28m [39mmember3 · queued
+                     [38;2;157;70;28m [39mperplexity · queued
+                     [38;2;157;70;28m [39m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member0: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…[39m
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

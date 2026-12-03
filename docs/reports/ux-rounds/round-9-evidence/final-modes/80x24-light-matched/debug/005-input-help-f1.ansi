@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / New room
+[1m[38;2;138;86;0m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;138;86;0mDebugging mode[0m                                                               [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mWhat can I do here?[0m                                                          [1m[38;2;138;86;0m┃
+┃[0m Enter material for Debugging mode.                                           [1m[38;2;138;86;0m┃
+┃[0m Describe the failure and what you can test.                                  [1m[38;2;138;86;0m┃
+┃[0m Ctrl+J: insert a newline, or paste multiple lines.                           [1m[38;2;138;86;0m┃
+┃[0m Choose the participants after entering the material. The next preview checks [1m[38;2;138;86;0m┃
+┃[0m the format and cost.                                                         [1m[38;2;138;86;0m┃
+┃[0m Enter: review participants next. Esc: return to mode selection with your     [1m[38;2;138;86;0m┃
+┃[0m material kept. Close help first to edit; opening help never submits.         [1m[38;2;138;86;0m┃
+┃[0m If the format is refused, keep the draft and correct the named missing       [1m[38;2;138;86;0m┃
+┃[0m section.                                                                     [1m[38;2;138;86;0m┃
+┃[0m Narrow a failure with tests you run. Choose it when you can run a proposed   [1m[38;2;138;86;0m┃
+┃[0m test; choose Probe for an evidence-only investigation. Run the proposed test [1m[38;2;138;86;0m┃
+┃[0m yourself, then report observations with /answer.                             [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mLocal keys[0m                                                                   [1m[38;2;138;86;0m┃
+┃[0m Enter: Continue to participants                                              [1m[38;2;138;86;0m┃
+┃[0m Ctrl+J: Insert a newline                                                     [1m[38;2;138;86;0m┃
+┃[0m Esc: Return to mode selection                                                [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mTopics: Debugging mode · / search · Tab index                               [39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89m1-18 of 54 · PgDn more                                                      [39m [1m[38;2;138;86;0m┃
+┗[38;2;89;89;89m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;138;86;0m━━━━━━━━┛
+[0m[38;2;89;89;89m

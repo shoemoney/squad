@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded queue · FREE: Member0, Member1, Member2, Mem
+[39mFree models: no charge
+[2m╭[1m[38;2;255;210;63m Start here · Ctrl+G: expert/guided [0;2m──────────────────────────────────────────╮
+│[0m You seem to know your way around. Switch to expert mode?                     [2m│
+│[0m Menus become one-line shortcuts. Ctrl+G brings guidance back.                [2m│
+│[0m                                                                              [2m│
+│[0m   1. [y] Use expert shortcuts                                                [2m│
+│[0m [1;7m[38;2;255;210;63m> 2. [n] Keep guidance                                                      [0m [2m│
+│[0m   3. [d] don't ask again                                                     [2m│
+│[0m                                                                              [2m│
+│[0m     [38;2;145;149;157mKeep labelled menus and suggested steps                                 [39m [2m│
+│[0m ↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt           [2m│
+╰──────────────────────────────────────────────────────────────────────────────╯
+[0m[38;2;224;130;90m [39m  • No missing dependency: true
+[38;2;224;130;90m [39m  • No dependency cycle: true
+[38;2;224;130;90m [39m  • Uncovered DoD: D3
+[38;2;224;130;90m [39m  PRD saved to status-page-01a2391…-57298781bbb0-prd.md
+[38;2;224;130;90m [39m  /save · /export bass_ackwards_prd · F7 details
+[38;2;224;130;90m [39m
+[1m[38;2;255;210;63mbass_ackwards_prd · Complete · Saved spec available[0m
+[38;2;255;210;63m/save · /export bass_ackwards_prd · F7 details · Esc dismiss[39m
+[38;2;145;149;157m─ Input · To squad [2m[39m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157m

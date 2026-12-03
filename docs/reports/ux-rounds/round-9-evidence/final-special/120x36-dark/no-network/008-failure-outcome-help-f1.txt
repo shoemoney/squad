@@ -1,0 +1,36 @@
+The connection dropped
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Choose the next step                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Check the connection, then try again; your draft is kept.                                        ┃
+          ┃ The connection dropped                                                                           ┃
+          ┃ A model returned unusable output. Let remaining work finish, inspect retained evidence, then     ┃
+          ┃ start the contest again if needed.                                                               ┃
+          ┃ Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C       ┃
+          ┃ cancels work; idle Ctrl+C quits.                                                                 ┃
+          ┃ No partial tournament result is available for ‘Keep jobs in a bounded queue. Authenticate        ┃
+          ┃ requests. Retry failed jobs and retain a daily backup.’. Try /export tournament to inspect this  ┃
+          ┃ contest.                                                                                         ┃
+          ┃ The connection dropped                                                                           ┃
+          ┃ 0 findings remain · 0 fixed                                                                      ┃
+          ┃ No result produced · retry, change models or leave                                               ┃
+          ┃ Check the connection, then try again; your draft is kept.                                        ┃
+          ┃ Now what?                                                                                        ┃
+          ┃ Read full error: e.                                                                              ┃
+          ┃ No partial tournament result is available for ‘Keep jobs in a bounded queue. Authenticate        ┃
+          ┃ requests. Retry failed jobs and retain a daily backup.’. Try /export tournament to inspect this  ┃
+          ┃ contest.                                                                                         ┃
+          ┃ > Enter / r: Retry with Member0, Member1, Member2, Member3, Perplexity · priced when you start   ┃
+          ┃   m: Change models                                                                               ┃
+          ┃   e: Read full error · free                                                                      ┃
+          ┃   q: Back to the room · free                                                                     ┃
+          ┃ Tab expands or folds More actions. All offered keys work directly:                               ┃
+          ┃ 1 [r] Retry with Member0, Member1, Member2, Member3, Perplexity                                  ┃
+          ┃ 2 [m] Change models                                                                              ┃
+          ┃ 3 [e] Read full error                                                                            ┃
+          ┃ 4 [q] Back to the room                                                                           ┃
+          ┃ The contest has ended. More actions expands in place with Enter; Tab expands or folds it. Hidden ┃
+          ┃ Topics: Choose the next step · / search · Tab index                                              ┃
+          ┃ 1-30 of 68 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

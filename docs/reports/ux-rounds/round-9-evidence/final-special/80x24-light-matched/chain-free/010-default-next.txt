@@ -1,0 +1,24 @@
+Blow it up tested the plan
+0 findings remain · 0 fixed
+Saving result
+Now what?
+Tournament → [Blow it up] → Patch → Negative Nancy → PRD
+
+> [q] →  Back to the room · free
+  [n] !  Negative Nancy · unavailable
+  [p] ✎  Patch the holes · unavailable
+  More actions · Enter expands · Tab folds
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

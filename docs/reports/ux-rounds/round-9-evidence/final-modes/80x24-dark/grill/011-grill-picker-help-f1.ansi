@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / Keep jobs in a bounded queue.
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mParticipant selection[0m                                                        [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mWhat can I do here?[0m                                                          [1m[38;2;255;210;63m┃
+┃[0m Choose exactly 1 eligible member name(s). Type only the @names, then Enter.  [1m[38;2;255;210;63m┃
+┃[0m /stop cancels selection; Ctrl+C exits.                                       [1m[38;2;255;210;63m┃
+┃[0m Eligible now: @member0, @member1, @member2, @member3, @perplexity            [1m[38;2;255;210;63m┃
+┃[0m Choose from the eligible members by typing the @names. Other room messages   [1m[38;2;255;210;63m┃
+┃[0m remain available while selection waits.                                      [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m /help: Open contextual help                                                  [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mIf this went wrong[0m                                                           [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mRelated topics[0m                                                               [1m[38;2;255;210;63m┃
+┃[0m /help composer: Room composer                                                [1m[38;2;255;210;63m┃
+┃[0m g: Global keys                                                               [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Participant selection · / search · Tab index                        [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-14 of 14 · end                                                            [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━┛
+[0m[38;2;145;149;157mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

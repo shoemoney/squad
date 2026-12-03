@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / Keep jobs in a bounded queue.
+[39m~$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.57 · remaining $199.42 · 1 unknown
+[38;2;89;89;89mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+[38;2;157;70;28m [39m@member2 · advanced · score 8
+[38;2;157;70;28m [39m@member3 · advanced · score 8
+[38;2;157;70;28m [39m@member0 · cut · score forfeit
+[38;2;157;70;28m [39m
+[38;2;157;70;28m [1m[38;2;138;86;0m▾ Judged · @judge · Judge: judge[0m
+[38;2;157;70;28m [39mTournament · round 2 · Keep jobs in a bounded queue. Authenticate requests.
+[38;2;157;70;28m [39mRetry failed jobs and retain a daily backup.
+[38;2;157;70;28m [39m@perplexity · advanced · score 8
+[38;2;157;70;28m [39m@member2 · advanced · score 8
+[38;2;157;70;28m [39m@member1 · advanced · score 8
+[38;2;157;70;28m [39m@member3 · cut · score 8
+[38;2;157;70;28m [39m
+[38;2;157;70;28m [1m[38;2;138;86;0m▾ Judging · @judge · Judge: judge[0m
+[38;2;157;70;28m [39mTournament · round 3 · Keep jobs in a bounded queue. Authenticate requests.
+[38;2;157;70;28m [39mRetry failed jobs and retain a daily backup.
+[38;2;157;70;28m [39m@judge · awaiting ruling
+[38;2;157;70;28m [39m
+judge: this attempt 0:00 / 2 min · ▶ Wait · /stop cancels
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…[39m
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

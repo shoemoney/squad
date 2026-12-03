@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+
+  • Contest ID: 01a23928-e0c3-7586-a689-12798c1a5620
+  • Complete transcript and evidence: in the original room, run /export grill
+  01a23928-e0c3-7586-a689-12798c1a5620.
+  @member1 · question 1
+  How does mechanism 0 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+  @member2 · question 1
+  How does mechanism 1 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+  @member3 · question 1
+  How does mechanism 2 work?
+  Answer
+  Use a bounded queue.
+  Plan changes
+  Add backpressure.
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

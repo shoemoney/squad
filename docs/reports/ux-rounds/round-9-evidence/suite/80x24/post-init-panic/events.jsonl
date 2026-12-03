@@ -1,0 +1,7 @@
+{"t_ns": 42002417, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 2222930792, "kind": "capture-start", "frame": "001-exit", "backend": "native"}
+{"t_ns": 2237167750, "kind": "text-captured", "frame": "001-exit", "text_sha256": "522db9333c9acad68da872ab677962527edf5560863c66b3062c7fa50fc80ce2"}
+{"t_ns": 2331555417, "kind": "capture", "frame": "001-exit", "state": {"action": null, "cursor": 0, "error": false, "help": null, "id": "wizard.start", "input_length": 0, "menu_selected": null, "mode": null, "outcome": null, "palette_filter_length": null, "palette_selected": null, "quit": false, "reader_scroll": 0, "save_failed": false, "saving": false, "schema": 1, "selected": 0, "status_scroll": 0, "surface": "wizard", "theme_selected": null}, "backend": "native", "window": 434}
+{"t_ns": 2529776792, "kind": "capture-start", "frame": "002-final", "backend": "native"}
+{"t_ns": 2542937792, "kind": "text-captured", "frame": "002-final", "text_sha256": "522db9333c9acad68da872ab677962527edf5560863c66b3062c7fa50fc80ce2"}
+{"t_ns": 2639158792, "kind": "capture", "frame": "002-final", "state": {"action": null, "cursor": 0, "error": false, "help": null, "id": "wizard.start", "input_length": 0, "menu_selected": null, "mode": null, "outcome": null, "palette_filter_length": null, "palette_selected": null, "quit": false, "reader_scroll": 0, "save_failed": false, "saving": false, "schema": 1, "selected": 0, "status_scroll": 0, "surface": "wizard", "theme_selected": null}, "backend": "native", "window": 434}

@@ -1,0 +1,24 @@
+keep-jobs-in-a-bo-1.md · in this session's folder
+  [1mBlow it up: Keep jobs in a bounded queue. Authenticate requests. Retry[0m
+  [1mfailed jobs and retain a daily backup.[0m
+  [1mResult[0m
+  1 vector survived the attack; the worst is high / likely · Unauthenticated
+  arbitrary requests · score 9.
+  [1mFull result[0m
+  [1mWhat survived[0m
+  Usable answers: 5/5 attackers (quorum 2); 5/5 rebuttals. Missing replies did
+  not vote.
+  [1mhigh / likely · Unauthenticated arbitrary requests · score 9[0m
+  Any outsider submits requests.
+  Blast radius: All stored data
+  Mitigation: Authenticate and authorize each request.
+  Rebuttal: survived. Residual: Credentials may still be abused.
+  Blind finders: 5
+  Killed appendix · 0 vectors
+  Status: complete
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0002
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

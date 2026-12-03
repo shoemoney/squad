@@ -1,0 +1,31 @@
+{
+  "case": "unicode",
+  "size": [
+    120,
+    36
+  ],
+  "theme": "dark",
+  "result": {
+    "action": null,
+    "cursor": 0,
+    "error": false,
+    "help": null,
+    "id": "wizard.input",
+    "input_length": 46,
+    "menu_selected": null,
+    "mode": "$tournament",
+    "outcome": null,
+    "palette_filter_length": null,
+    "palette_selected": null,
+    "quit": false,
+    "reader_scroll": 0,
+    "save_failed": false,
+    "saving": false,
+    "schema": 1,
+    "selected": 0,
+    "status_scroll": 0,
+    "surface": "wizard",
+    "theme_selected": null
+  },
+  "completed": true
+}

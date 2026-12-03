@@ -1,0 +1,36 @@
+ SQUAD / Should a small team use SQLite
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.07 · remaining $199.92 · 5 unknown
+member0 · 0           me · complete
+thinking                Should a small team use SQLite rather than PostgreSQL?
+member1 · 1
+thinking
+member2 · 2
+thinking
+member3 · 3
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member3: this attempt 0:00 / 5 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,24 @@
+agree-reliable-suppl-1.md · in this session's folder
+  Prefer fallback
+  Anchors
+  • Predictable delivery
+  Concession ladder — give only for
+  • Item 1:
+    • give: Earlier payment
+    • only for: Delivery guarantee
+  Objections and responses
+  • Item 1:
+    • objection: Too low
+    • response: Trade timing
+  ZOPA map — modelled limits
+  • Item 1:
+    • issue: price
+    • our limit: 120
+    • overlap: unknown
+    • their modelled limit: 100
+  Questions to ask
+  • What timing helps?
+  Recommendations depending on assumptions
+  • Cash pressure is inferred
+  Table notes and reservation breaches
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

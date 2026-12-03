@@ -1,0 +1,3 @@
+{"t_ns": 47192042, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 10142960875, "kind": "capture-start", "frame": "001-final", "backend": "native"}
+{"t_ns": 10155049792, "kind": "text-captured", "frame": "001-final", "text_sha256": "7bcb3811b27ba49ee225ecafdbb72956b0d0747decb6dec9b02e4b4f4ccd500a"}

@@ -1,0 +1,24 @@
+emoji-wide-1.md · in this session's folder
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Read the result                                                              ┃
+┃ What can I do here?                                                          ┃
+┃                                                                              ┃
+┃ Tab expands or folds More actions. All offered keys work directly:           ┃
+┃ 1 [b] Blow it up                                                             ┃
+┃ 2 [n] Negative Nancy                                                         ┃
+┃ 3 [p] Patch the holes                                                        ┃
+┃ 4 [g] Grill the plan                                                         ┃
+┃ 5 [f] Forge it                                                               ┃
+┃ 6 [r] Rematch                                                                ┃
+┃ 7 [a] Ask the champion                                                       ┃
+┃ 8 [w] Write the PRD (build spec)                                             ┃
+┃ 9 [v] Read the result                                                        ┃
+┃ 10 [q] Back to the room                                                      ┃
+┃ You are reading the retained result inside its action menu. Up/Down or j and ┃
+┃ k scroll one line; PageUp/PageDown move farther. Esc or v returns to the     ┃
+┃ same options. q leaves the result for the start menu or room. Ctrl+C exits   ┃
+┃ Squad.                                                                       ┃
+┃ Topics: Read the result · / search · Tab index                               ┃
+┃ 1-18 of 34 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

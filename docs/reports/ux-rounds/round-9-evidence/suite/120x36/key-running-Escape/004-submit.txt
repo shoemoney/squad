@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded queue
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.44 · remaining $198.55 · 5 unknown
+member0 · 0           me · complete
+thinking                Design a synthetic bounded queue
+member1 · 1
+thinking              ▾ TOURNAMENT · ANSWERING
+member2 · 2           Design a synthetic bounded queue
+thinking              Judge fixture/judge · round 1 · survivors member0, member1, member2, member3, perplexity
+member3 · 3           @member0
+thinking              @member1
+perplexity · sonar-…  @member2
+thinking              @member3
+                      @perplexity
+                      ▾ ROUND 1 · 5 REMAIN
+                      @member0 · waiting
+
+                      @member1 · waiting
+
+                      @member2 · waiting
+
+                      @member3 · waiting
+
+                      @perplexity · waiting
+
+
+
+
+
+
+
+
+member1: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+Your terminal did not report its background colour, so the dark theme is in use. If text is ha… · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

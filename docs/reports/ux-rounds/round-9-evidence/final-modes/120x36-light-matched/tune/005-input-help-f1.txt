@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Tune mode                                                                                        ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Enter material for Tune mode.                                                                    ┃
+          ┃ Your prompt, then a line --, then the task to test.                                              ┃
+          ┃ Ctrl+J: insert a newline, or paste multiple lines.                                               ┃
+          ┃ Choose the participants after entering the material. The next preview checks the format and      ┃
+          ┃ cost.                                                                                            ┃
+          ┃ Enter: review participants next. Esc: return to mode selection with your material kept. Close    ┃
+          ┃ help first to edit; opening help never submits.                                                  ┃
+          ┃ If the format is refused, keep the draft and correct the named missing section.                  ┃
+          ┃ Evolve a prompt against a hidden test set. Choose it to improve a reusable prompt against cases; ┃
+          ┃ choose Forge to improve one artifact. Review held-out results before keeping the prompt.         ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Enter: Continue to participants                                                                  ┃
+          ┃ Ctrl+J: Insert a newline                                                                         ┃
+          ┃ Esc: Return to mode selection                                                                    ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Command-prompt examples below include the mode command. In this guided step, enter only the      ┃
+          ┃ material described above.                                                                        ┃
+          ┃ @all $tune Answer in one concise sentence                                                        ┃
+          ┃ --                                                                                               ┃
+          ┃ Summarize a support ticket: Start (use your configured roster)                                   ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export tune: Export latest contest transcript and evidence for this mode                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Type the reusable prompt, then -- on its own line, then the task to test. The squad builds test  ┃
+          ┃ cases, tries prompt variants and checks held-out cases before selecting a prompt.                ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Topics: Tune mode · / search · Tab index                                                         ┃
+          ┃ 1-30 of 45 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

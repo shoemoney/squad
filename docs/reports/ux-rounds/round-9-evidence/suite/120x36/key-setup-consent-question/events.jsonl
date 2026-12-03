@@ -1,0 +1,22 @@
+{"t_ns": 52879959, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 1207677000, "kind": "dispatch", "key": null, "text_bytes": 11, "before": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}}
+{"t_ns": 1367156500, "kind": "capture-start", "frame": "001-credential", "backend": "native"}
+{"t_ns": 1389678584, "kind": "text-captured", "frame": "001-credential", "text_sha256": "1efa702aa25d5cf1799ae676b62b1b8061897b3a280929d247e0c3769fd98f47"}
+{"t_ns": 1547943625, "kind": "capture", "frame": "001-credential", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 11, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 992}
+{"t_ns": 1548095667, "kind": "dispatch", "key": "Enter", "text_bytes": 0, "before": {"checked": [], "help": null, "help_open": false, "id": "setup.key", "input_length": 11, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}}
+{"t_ns": 1702713959, "kind": "capture-start", "frame": "002-validate", "backend": "native"}
+{"t_ns": 1732975834, "kind": "text-captured", "frame": "002-validate", "text_sha256": "dbe22727d17f0af710fd88463fce36a724c6c050d9619b3c6eb5ec7104804578"}
+{"t_ns": 1891069917, "kind": "capture", "frame": "002-validate", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 992}
+{"t_ns": 1936294250, "kind": "capture-start", "frame": "003-before-key", "backend": "native"}
+{"t_ns": 1954003209, "kind": "text-captured", "frame": "003-before-key", "text_sha256": "dbe22727d17f0af710fd88463fce36a724c6c050d9619b3c6eb5ec7104804578"}
+{"t_ns": 2111776875, "kind": "capture", "frame": "003-before-key", "state": {"checked": [], "help": null, "help_open": false, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 992}
+{"t_ns": 2111934792, "kind": "dispatch", "key": "?", "text_bytes": 0, "before": {"checked": [], "help": null, "help_open": false, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}}
+{"t_ns": 2268882834, "kind": "capture-start", "frame": "004-key-dispatched", "backend": "native"}
+{"t_ns": 2300313417, "kind": "text-captured", "frame": "004-key-dispatched", "text_sha256": "1b204cc1e32bafa637e9f2774a942982f4eea854e50bd4a8131fa0a1a82aca75"}
+{"t_ns": 2457649250, "kind": "capture", "frame": "004-key-dispatched", "state": {"checked": [], "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "origin": "scan-approval", "scroll": 0, "selected": 0, "topic": "scan-approval"}, "help_open": true, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 992}
+{"t_ns": 3509853167, "kind": "capture-start", "frame": "005-after-key", "backend": "native"}
+{"t_ns": 3542371000, "kind": "text-captured", "frame": "005-after-key", "text_sha256": "1b204cc1e32bafa637e9f2774a942982f4eea854e50bd4a8131fa0a1a82aca75"}
+{"t_ns": 3688457334, "kind": "capture", "frame": "005-after-key", "state": {"checked": [], "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "origin": "scan-approval", "scroll": 0, "selected": 0, "topic": "scan-approval"}, "help_open": true, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 992}
+{"t_ns": 3733875584, "kind": "capture-start", "frame": "006-final", "backend": "native"}
+{"t_ns": 3751502000, "kind": "text-captured", "frame": "006-final", "text_sha256": "1b204cc1e32bafa637e9f2774a942982f4eea854e50bd4a8131fa0a1a82aca75"}
+{"t_ns": 3909517417, "kind": "capture", "frame": "006-final", "state": {"checked": [], "help": {"filter_length": 0, "filtering": false, "globals": false, "index": false, "origin": "scan-approval", "scroll": 0, "selected": 0, "topic": "scan-approval"}, "help_open": true, "id": "setup.consent", "input_length": 0, "problem": false, "schema": 1, "selected": 0, "surface": "setup"}, "backend": "native", "window": 992}

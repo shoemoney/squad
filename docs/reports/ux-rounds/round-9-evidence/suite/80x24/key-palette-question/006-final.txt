@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+  ┏ Commands ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+  ┃ Filter: ?                                                                ┃
+  ┃ > Help: Discard unsaved draft?                                    runs   ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃                                                                          ┃
+  ┃ Keep editing is selected. Enter, Esc or n closes this choice and retains ┃
+  ┃ your text. Only y discards the unsaved draft and quits Squad. F1 or ?    ┃
+  ┃ opens help without choosing either action; close help to return to the   ┃
+  ┃ Up / Down move · PgUp / PgDn page                                        ┃
+  ┃ Enter run / insert · Esc close · 1 of 1                                  ┃
+  ┃                                                                          ┃
+  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+> @all your question…
+

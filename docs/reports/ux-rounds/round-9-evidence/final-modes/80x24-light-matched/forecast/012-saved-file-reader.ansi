@@ -1,0 +1,24 @@
+will-the-public-stat-1.md · in this session's folder
+  [1mForecast: Will the public status page ship by December 31, 2027?[0m
+  [1mResult[0m
+  Will the public status page ship by December 31, 2027? Pooled probability:
+  55.0%. Spread of the room: 55.0%–55.0%; individual range: 55%–55%.
+  [1mFull result[0m
+  Will the public status page ship by December 31, 2027?
+  Resolution: 2027-12-31 — Public production release
+  Source: Official release notes
+  Void rule: Void if project ceases
+  Pooled probability: [1m55.0%[0m
+  Spread of the room: 55.0%–55.0%; individual range: 55%–55%.
+  The pool is not extremised. This spread is not a confidence interval.
+  [1mMember[0m[38;2;116;116;116m │ [1m[39mFirst[0m[38;2;116;116;116m │ [1m[39mFinal[0m[38;2;116;116;116m │ [1m[39mRevision[0m
+  member0[38;2;116;116;116m │ [39m20%[38;2;116;116;116m │ [39m55%[38;2;116;116;116m │ [39mrevised
+  member1[38;2;116;116;116m │ [39m30%[38;2;116;116;116m │ [39m55%[38;2;116;116;116m │ [39mrevised
+  member2[38;2;116;116;116m │ [39m40%[38;2;116;116;116m │ [39m55%[38;2;116;116;116m │ [39mrevised
+  member3[38;2;116;116;116m │ [39m50%[38;2;116;116;116m │ [39m55%[38;2;116;116;116m │ [39mrevised
+  perplexity[38;2;116;116;116m │ [39m50%[38;2;116;116;116m │ [39m55%[38;2;116;116;116m │ [39mrevised
+  [1mCruxes[0m
+  • Readiness (higher: F3; lower: F2)
+  [1mUpdate if you see[0m
+  • Public beta — up, by 2027-06-30
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

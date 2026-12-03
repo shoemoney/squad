@@ -1,0 +1,24 @@
+ SQUAD / Keep jobs in a bounded queue.
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · member3 · perplexity
+ me · complete
+   Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+   retain a daily backup.
+
+   Complete
+   The report is ready to review.
+   WHAT SURVIVED
+   Usable answers: 5/5 attackers (quorum 2); 5/5 rebuttals. Missing replies
+   did not vote.
+   high / likely · Unauthenticated arbitrary requests · score 9
+   Any outsider submits requests.
+   Blast radius: All stored data
+   Mitigation: Authenticate and authorize each request.
+   Rebuttal: survived. Residual: Credentials may still be abused.
+   Blind finders: 5
+   Killed appendix · 0 vectors (collapsed)
+
+blow_it_up · Complete · Surviving findings: 1
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export blow_it_up · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

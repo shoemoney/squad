@@ -1,0 +1,36 @@
+ SQUAD / Design a synthetic bounded queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.64 · remaining $199.35
+member0 · 0           1. @member0 · score 8
+ready                 Strong proposal; add measurable validation.
+member1 · 1           2. @member3 · score 8
+replying              Strong proposal; add measurable validation.
+rate n/a · q0         3. @member1 · score 8
+member2 · 2           Strong proposal; add measurable validation.
+ready                 4. @perplexity · score 8 · ELIMINATED
+out of contest        Strong proposal; add measurable validation.
+member3 · 3           ▾ ROUND 3 · 3 REMAIN
+replying              @member0 · complete
+rate n/a · q0         SOURCE_fixture/member0
+perplexity · sonar-…  @member1 · waiting
+ready
+out of contest        @member3 · waiting
+
+                      ▾ Judged · @judge · Judge: judge
+                      Tournament · round 1 · Design a synthetic bounded queue
+                      @member1 · advanced · score 8
+                      @member3 · advanced · score 8
+                      @perplexity · advanced · score 8
+                      @member0 · advanced · score 8
+                      @member2 · cut · score 8
+
+                      ▾ Judged · @judge · Judge: judge
+                      Tournament · round 2 · Design a synthetic bounded queue
+                      @member0 · advanced · score 8
+                      @member3 · advanced · score 8
+                      @member1 · advanced · score 8
+                      @perplexity · cut · score 8
+
+member1: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

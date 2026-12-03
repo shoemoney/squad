@@ -1,0 +1,24 @@
+[38;2;145;149;157m SQUAD / A machine rattles after startup. Investigate
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[38;2;145;149;157mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+[38;2;224;130;90m [39m  The light cannot diagnose the connector
+[38;2;224;130;90m [39m  [1mCheck item[0m
+[38;2;224;130;90m [39m  Cannot predict
+[38;2;224;130;90m [39m  The light cannot diagnose the connector
+[38;2;224;130;90m [39m  [1mCheck item[0m
+[38;2;224;130;90m [39m  Cannot predict
+[38;2;224;130;90m [39m  The light cannot diagnose the connector
+[38;2;224;130;90m [39m  [1mCheck item[0m
+[38;2;224;130;90m [39m  Cannot predict
+[38;2;224;130;90m [39m  The light cannot diagnose the connector
+[38;2;224;130;90m [39m  [1mDecision tree[0m
+[38;2;224;130;90m [39m  Start at root
+[38;2;224;130;90m [39m  [1mNode root[0m
+[38;2;224;130;90m [39m  Remaining possibilities: item, item
+[38;2;224;130;90m [39m  Reopen diagnostic brief; predictions cannot distinguish explanations
+[38;2;224;130;90m [39m  Reassess the diagnostic brief.
+[38;2;224;130;90m [39m
+[1m[38;2;255;210;63mprobe · Complete · Diagnostic report: 2 prediction rows[0m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[38;2;145;149;157m/save · /export probe · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

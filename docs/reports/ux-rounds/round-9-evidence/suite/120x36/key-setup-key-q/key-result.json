@@ -1,0 +1,28 @@
+{
+  "kind": "setup-key",
+  "key": "q",
+  "before": {
+    "checked": [],
+    "help": null,
+    "help_open": false,
+    "id": "setup.key",
+    "input_length": 0,
+    "problem": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "setup"
+  },
+  "after": {
+    "checked": [],
+    "help": null,
+    "help_open": false,
+    "id": "setup.key",
+    "input_length": 0,
+    "problem": false,
+    "schema": 1,
+    "selected": 0,
+    "surface": "setup"
+  },
+  "exited": true,
+  "observation_window_seconds": 1
+}

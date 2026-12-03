@@ -1,0 +1,24 @@
+how-long-are-records-1.md · in this session's folder
+  • Cost: $0.0002
+  • Date: 2026-12-02
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23933-2a06-7094-a0b6-1e9b3d354083
+  • Complete transcript and evidence: in the original room, run /export trace
+  01a23933-2a06-7094-a0b6-1e9b3d354083.
+  Numbered source packet
+  S1
+  Records are retained for thirty days.
+  </details>
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

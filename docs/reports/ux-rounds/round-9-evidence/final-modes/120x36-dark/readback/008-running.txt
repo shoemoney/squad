@@ -1,0 +1,36 @@
+ SQUAD / The service retains records. The operator
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.21 · remaining $198.78 · 5 unknown
+member0 · 0           CONTEST
+thinking                READBACK
+member1 · 1             ROUND 1 · READINGS
+thinking
+member2 · 2
+thinking
+member3 · 3
+thinking
+perplexity · 3
+thinking
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+member2: this attempt 0:00 / 3 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,24 @@
+write-a-launch-plan-1.md · in this session's folder
+  [38;2;122;122;0m01a2392a-1a3b-76ec-bff0-e17c12dfd3e2[39m.
+  [1mBorda[0m
+  [1mAuthor[0m[38;2;116;116;116m │ [1m[39mMean score[0m[38;2;116;116;116m │ [1m[39mFirst places[0m[38;2;116;116;116m │ [1m[39mFlaw voters[0m
+  @member3[38;2;116;116;116m │ [39m0.750000[38;2;116;116;116m │ [39m1[38;2;116;116;116m │ [39m0
+  @perplexity[38;2;116;116;116m │ [39m0.500000[38;2;116;116;116m │ [39m2[38;2;116;116;116m │ [39m0
+  @member1[38;2;116;116;116m │ [39m0.500000[38;2;116;116;116m │ [39m1[38;2;116;116;116m │ [39m0
+  @member0[38;2;116;116;116m │ [39m0.416667[38;2;116;116;116m │ [39m1[38;2;116;116;116m │ [39m0
+  @member2[38;2;116;116;116m │ [39m0.333333[38;2;116;116;116m │ [39m0[38;2;116;116;116m │ [39m0
+  [1mProvenance[0m
+  [1mElement[0m[38;2;116;116;116m │ [1m[39mSource draft[0m[38;2;116;116;116m │ [1m[39mAuthor[0m
+  Opening[38;2;116;116;116m │ [39mD1[38;2;116;116;116m │ [39m@member1
+  [1mSteals and fatal flaws[0m
+  • D5: Clear opening
+  • D2: Clear opening
+  • D1: Clear opening
+  • D3: Clear opening
+  • D4: Clear opening
+  [1mJudge reasons and seams[0m
+  • C1: Coherent and direct
+  • C2: Coherent and direct
+  • C3: Coherent and direct
+  </details>
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

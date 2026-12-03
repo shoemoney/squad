@@ -1,0 +1,45 @@
+{
+  "mode": "decide",
+  "size": [
+    80,
+    24
+  ],
+  "theme": "light-matched",
+  "reached": [
+    "start",
+    "menu",
+    "input",
+    "participants",
+    "running",
+    "result",
+    "reader"
+  ],
+  "result": {
+    "action": "Read",
+    "cursor": 0,
+    "error": false,
+    "help": null,
+    "id": "decision.ready",
+    "input_length": 0,
+    "menu_selected": 8,
+    "mode": null,
+    "outcome": "Complete",
+    "palette_filter_length": null,
+    "palette_selected": null,
+    "quit": false,
+    "reader_scroll": 0,
+    "save_failed": false,
+    "saving": false,
+    "schema": 1,
+    "selected": 0,
+    "status_scroll": 0,
+    "surface": "decision",
+    "theme_selected": null
+  },
+  "files": [
+    {
+      "name": "build-or-buy-a-statu-1.md",
+      "bytes": 2456
+    }
+  ]
+}

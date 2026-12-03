@@ -1,0 +1,36 @@
+the-public-status-pa-1.md · in this session's folder
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Read the result                                                                                  ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃                                                                                                  ┃
+          ┃ Tab expands or folds More actions. All offered keys work directly:                               ┃
+          ┃ 1 [b] Blow it up                                                                                 ┃
+          ┃ 2 [n] Negative Nancy                                                                             ┃
+          ┃ 3 [w] Revise the PRD                                                                             ┃
+          ┃ 4 [p] Patch the holes                                                                            ┃
+          ┃ 5 [g] Grill the plan                                                                             ┃
+          ┃ 6 [f] Forge it                                                                                   ┃
+          ┃ 7 [r] Rematch                                                                                    ┃
+          ┃ 8 [a] Ask the champion                                                                           ┃
+          ┃ 9 [v] Read the PRD                                                                               ┃
+          ┃ 10 [q] Back to the room                                                                          ┃
+          ┃ You are reading the retained result inside its action menu. Up/Down or j and k scroll one line;  ┃
+          ┃ PageUp/PageDown move farther. Esc or v returns to the same options. q leaves the result for the  ┃
+          ┃ start menu or room. Ctrl+C exits Squad.                                                          ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Up: Read earlier lines                                                                           ┃
+          ┃ Down: Read later lines                                                                           ┃
+          ┃ PgUp: Read the previous page                                                                     ┃
+          ┃ PgDn: Read the next page                                                                         ┃
+          ┃ Esc: Back to result options                                                                      ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit Squad                                                                               ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ If no readable result is retained, return with Esc and inspect its failure or save/export        ┃
+          ┃ options. Reading and opening help never starts another contest.                                  ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help result-menu: Choose the next step                                                          ┃
+          ┃ Topics: Read the result · / search · Tab index                                                   ┃
+          ┃ 1-30 of 32 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

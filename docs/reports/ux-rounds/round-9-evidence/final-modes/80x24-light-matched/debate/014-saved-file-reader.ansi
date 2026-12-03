@@ -1,0 +1,24 @@
+should-a-small-team-1.md · in this session's folder
+  [1mDebate: Should a small team use SQLite rather than PostgreSQL?[0m
+  [1mResult[0m
+  member0 won the debate, ruled by fixture/judge. Reason: Tie breaker.
+  [1mFull result[0m
+  [1mWinner:[0m member0
+  [1mDecision[0m
+  Tie breaker
+  [1mScores[0m
+  [1mMember[0m[38;2;116;116;116m │ [1m[39mCriterion[0m[38;2;116;116;116m │ [1m[39mScore[0m[38;2;116;116;116m │ [1m[39mReason[0m
+  member0[38;2;116;116;116m │ [39mfit[38;2;116;116;116m │ [39m5/10[38;2;116;116;116m │ [39msupported
+  member0[38;2;116;116;116m │ [39mfeasibility[38;2;116;116;116m │ [39m5/10[38;2;116;116;116m │ [39msupported
+  member0[38;2;116;116;116m │ [39moriginality[38;2;116;116;116m │ [39m5/10[38;2;116;116;116m │ [39msupported
+  member0[38;2;116;116;116m │ [39msurvived attacks[38;2;116;116;116m │ [39m5/10[38;2;116;116;116m │ [39msupported
+  member1[38;2;116;116;116m │ [39mfit[38;2;116;116;116m │ [39m5/10[38;2;116;116;116m │ [39msupported
+  member1[38;2;116;116;116m │ [39mfeasibility[38;2;116;116;116m │ [39m5/10[38;2;116;116;116m │ [39msupported
+  member1[38;2;116;116;116m │ [39moriginality[38;2;116;116;116m │ [39m5/10[38;2;116;116;116m │ [39msupported
+  member1[38;2;116;116;116m │ [39msurvived attacks[38;2;116;116;116m │ [39m5/10[38;2;116;116;116m │ [39msupported
+  [1mTotals[0m
+  • Weighted total · member0: 5
+  • Weighted total · member1: 5
+  • Round score total (points, not rounds won) · member0: 7
+  • Round score total (points, not rounds won) · member1: 7
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

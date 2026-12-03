@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Bounded stop: false. COMPLETE means script execution finished. This is not proof of completeness.
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0003
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;2;122;122;0m01a23934-6456-72bf-9715-ac9b880bd6c8[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;2;122;122;0m/export crosscheck 01a23934-6456-72bf-9715-[39m
+  [38;2;122;122;0mac9b880bd6c8[39m.
+  [1mCoverage ledger[0m
+  • 4687f647-31fc-46a0-b8cf-7d270dbc647c · "operating_conditions" case 0, "decision_rights" case 0 · acceptance none
+  • 4687f647-31fc-46a0-b8cf-7d270dbc647c · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • f5b6616d-ddd8-418a-931a-5c31fd8ba9d7 · "operating_conditions" case 0, "decision_rights" case 1 · acceptance none
+  • f5b6616d-ddd8-418a-931a-5c31fd8ba9d7 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 49e90a63-c3d0-49a6-a234-2e256a167405 · "operating_conditions" case 0, "decision_rights" case 2 · acceptance none
+  • 49e90a63-c3d0-49a6-a234-2e256a167405 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • c64597f0-f8d8-4dc5-879d-749df5ac98de · "operating_conditions" case 0, "phases" case 0 · acceptance none
+  • c64597f0-f8d8-4dc5-879d-749df5ac98de · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 1b00641a-888e-4752-889d-e2c763fd8501 · "operating_conditions" case 0, "phases" case 1 · acceptance none
+  • 1b00641a-888e-4752-889d-e2c763fd8501 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • c69c402a-b304-48e0-b236-8bb081a79be1 · "operating_conditions" case 0, "phases" case 2 · acceptance none
+  • c69c402a-b304-48e0-b236-8bb081a79be1 · gap: Missing handling
+  Proposed fix: Add a concrete control
+  • 44c6fd75-4208-4cf2-8d0c-b4a4247e8b19 · "operating_conditions" case 0, "stakeholders" case 0 · acceptance none
+  • 44c6fd75-4208-4cf2-8d0c-b4a4247e8b19 · gap: Missing handling
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

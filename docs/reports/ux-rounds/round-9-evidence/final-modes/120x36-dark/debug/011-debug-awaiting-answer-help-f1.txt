@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Human review                                                                                     ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ RUN THE TEST                                                                                     ┃
+          ┃ /answer O1 the test returned no output                                                           ┃
+          ┃ Example above: replace the text with your own observation or decision.                           ┃
+          ┃ /continue records an unknown test result and advances the investigation.                         ┃
+          ┃ /stop stops this contest · Ctrl+C exits the room                                                 ┃
+          ┃ Read the resolver response                                                                       ┃
+          ┃ Effort: minutes · Safety: read only                                                              ┃
+          ┃ /answer O1 <what you saw>                                                                        ┃
+          ┃ 1. O1: DNS fails                                                                                 ┃
+          ┃ 2. O2: DNS works                                                                                 ┃
+          ┃ Outcomes: O1, O2                                                                                 ┃
+          ┃ The contest is waiting for your observation or decision. Read your pending question, answer      ┃
+          ┃ example and the effect of /continue below.                                                       ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ debug · step 01a23935-45c4-71d9-9727-9d5edcd6acf2 · version 12                                   ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Human review · / search · Tab index                                                      ┃
+          ┃ 1-23 of 23 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

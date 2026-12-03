@@ -1,0 +1,24 @@
+should-a-small-team-1.md · in this session's folder
+  Debate: Should a small team use SQLite rather than PostgreSQL?
+  Result
+  member0 won the debate, ruled by fixture/judge. Reason: Tie breaker.
+  Full result
+  Winner: member0
+  Decision
+  Tie breaker
+  Scores
+  Member │ Criterion │ Score │ Reason
+  member0 │ fit │ 5/10 │ supported
+  member0 │ feasibility │ 5/10 │ supported
+  member0 │ originality │ 5/10 │ supported
+  member0 │ survived attacks │ 5/10 │ supported
+  member1 │ fit │ 5/10 │ supported
+  member1 │ feasibility │ 5/10 │ supported
+  member1 │ originality │ 5/10 │ supported
+  member1 │ survived attacks │ 5/10 │ supported
+  Totals
+  • Weighted total · member0: 5
+  • Weighted total · member1: 5
+  • Round score total (points, not rounds won) · member0: 7
+  • Round score total (points, not rounds won) · member1: 7
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

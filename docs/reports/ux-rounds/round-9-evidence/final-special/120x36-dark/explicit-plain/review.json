@@ -1,0 +1,13 @@
+{
+  "case": "explicit-plain",
+  "size": [
+    120,
+    36
+  ],
+  "theme": "dark",
+  "result": {
+    "state": {},
+    "exit_code": "0"
+  },
+  "completed": true
+}

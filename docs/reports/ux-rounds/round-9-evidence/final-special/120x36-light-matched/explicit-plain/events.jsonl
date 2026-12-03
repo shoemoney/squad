@@ -1,0 +1,4 @@
+{"t_ns": 102177000, "kind": "segment", "segment": "segment-001.cast"}
+{"t_ns": 642586041, "kind": "capture-start", "frame": "001-plain-output", "backend": "native"}
+{"t_ns": 672964041, "kind": "text-captured", "frame": "001-plain-output", "text_sha256": "14b144f789f8579a1ce952b93490eb4d85349f47c797cb5411176944c99d315c"}
+{"t_ns": 1370226916, "kind": "capture", "frame": "001-plain-output", "state": {}, "backend": "native", "window": 3492}

@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / Keep jobs in a bounded queue.
+[39m~$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.78 · remaining $199.21 · 1 unknown
+[38;2;89;89;89mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+[38;2;157;70;28m [1m[38;2;138;86;0m▾ ROUND 1 · 5 REMAIN[0m
+[38;2;157;70;28m @member0 · waiting[39m
+[38;2;157;70;28m [39m
+[38;2;157;70;28m [38;2;105;77;175m@member1 · complete[39m
+[38;2;157;70;28m [39mDeploy a public status page with a bounded request queue, outage alerts and
+[38;2;157;70;28m [39mpersistent history. Verify recovery with a simulated outage before launch.
+[38;2;157;70;28m [38;2;0;117;91m@member2 · complete[39m
+[38;2;157;70;28m [39mDeploy a public status page with a bounded request queue, outage alerts and
+[38;2;157;70;28m [39mpersistent history. Verify recovery with a simulated outage before launch.
+[38;2;157;70;28m [38;2;39;96;183m@member3 · complete[39m
+[38;2;157;70;28m [39mDeploy a public status page with a bounded request queue, outage alerts and
+[38;2;157;70;28m [39mpersistent history. Verify recovery with a simulated outage before launch.
+[38;2;157;70;28m [38;2;84;110;0m@perplexity · complete[39m
+[38;2;157;70;28m [39mDeploy a public status page with a bounded request queue, outage alerts and
+[38;2;157;70;28m [39mpersistent history. Verify recovery with a simulated outage before launch.
+[38;2;157;70;28m [39m
+member0: this attempt 0:03 / 10 min · ▶ Wait · /stop cancels
+1 model is rate limited. Next retry in 1 s. Esc twice to cancel. · F7 details
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…[39m
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

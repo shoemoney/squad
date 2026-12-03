@@ -1,0 +1,24 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  Survey: Keep jobs in a bounded queue. Authenticate requests. Retry failed
+  jobs and retain a daily backup.
+  Result
+  5 members on the survey roster. COMPLETE · all required survey participation
+  accepted. Claim map: 1 consensus · 0 contested · 1 lone insight · 0 lone
+  dissents. Strongest consensus: “Testing catches regressions.”
+  Full result
+  COMPLETE · all required survey participation accepted
+  Consensus
+  • “Testing catches regressions.”: Recorded votes support this classification
+  .
+  Settling question: What reproducible test would distinguish the positions?
+  Contested
+  None
+  Lone insights
+  • “Testing catches regressions.”: Recorded votes support this classification
+  .
+  Settling question: What reproducible test would distinguish the positions?
+  Lone dissents
+  None
+  Rejected outliers · likely errors, verify
+  None
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

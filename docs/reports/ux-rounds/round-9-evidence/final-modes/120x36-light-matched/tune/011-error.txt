@@ -1,0 +1,36 @@
+ SQUAD / Answer in one concise sentence --
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           me · complete
+ready                   Answer in one concise sentence
+member1 · 1             Summarize a support ticket
+ready
+member2 · 2           TUNE
+ready                   Complete
+member3 · 3             tuned
+ready                   Tuned: 0.50 to 1.00 on held-out cases.
+perplexity · 3          PROMPT improved and concise; handle uncertainty.
+ready                   --- original
+                        +++ winner
+                        @@ -1,1 +1,1 @@
+                        -Answer in one concise sentence
+                        \ No newline at end of file
+                        +PROMPT improved and concise; handle uncertainty.
+                        \ No newline at end of file
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+tune · Complete · Winning prompt: 0a636eff-cee0-46b6-abaa-787b46c4f546
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+/save · /export tune · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

@@ -1,0 +1,24 @@
+[38;2;89;89;89m SQUAD / New room
+[39m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $200.00
+[38;2;89;89;89mMembers · member0 · member1 · member2 · member3 · perplexity[39m
+[38;2;118;118;118m╭[1m[39m Start here [0m[38;2;118;118;118m──────────────────────────────────────────────────────────────╮[39m
+[38;2;118;118;118m│[39m [38;2;89;89;89mAsk everyone: [39m@all <question>                                            [38;2;118;118;118m│[39m
+[38;2;118;118;118m│[39m [38;2;89;89;89mAsk one: [39m@member0 …                                                      [38;2;118;118;118m│[39m
+[38;2;118;118;118m│[39m [38;2;89;89;89mRun a contest: [39mtype $ to see 19 modes                                    [38;2;118;118;118m│[39m
+[38;2;118;118;118m│[39m [38;2;89;89;89mCtrl+P commands · F1 help · Ctrl+C quit[39m                                  [38;2;118;118;118m│[39m
+[38;2;118;118;118m│[39m [38;2;89;89;89mTIP: [39m@all what's the most underrated Unix command?                       [38;2;118;118;118m│[39m
+[38;2;118;118;118m╰──────────────────────────────────────────────────────────────────────────╯[39m
+
+
+
+
+
+
+
+
+
+
+Next: Write @all and a question, then press Enter. · F7 details
+[1m[38;2;138;86;0m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…[39m
+[38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

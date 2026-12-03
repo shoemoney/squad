@@ -1,0 +1,24 @@
+[1m[38;2;138;86;0m┏ Choose models · 5 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━┓
+┃[0m [1m[38;2;0;104;52mFREE[0m[38;2;89;89;89m  no cost; limited and not always reliable[39m                               [1m[38;2;138;86;0m┃
+┃[0m [1;7m[38;2;138;86;0m> [x] super          FREE ✓ proven           reads images and video         [0m [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;105;77;175multra          [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ proven           [0m[38;2;89;89;89mlarge open model[39m                [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;0;117;91mnano           [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ proven           [0m[38;2;89;89;89msmall open model[39m                [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;39;96;183mflint          [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ proven           [0m[38;2;89;89;89mbuilt for coding[39m                [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;97;99;104mernie          [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ready            [0m[38;2;89;89;89mgeneral chat and reasoning[39m      [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;161;53;103mlightning      [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ready            [0m[38;2;89;89;89mopen model for chat[39m             [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;84;110;0mgemma          [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ready            [0m[38;2;89;89;89mGoogle open model for chat[39m      [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;0;111;131mparticle       [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ready            [0m[38;2;89;89;89mgeneral chat; lightly tested[39m    [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;127;93;0mgemma_26b      [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ready            [0m[38;2;89;89;89mopen model for chat[39m             [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;166;72;0mPAID[0m[38;2;89;89;89m  need credits on your OpenRouter account[39m                                [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;157;70;28mclaude         [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits    about $0.002 per reply[39m          [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;105;77;175mfable          [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits    about $0.002 per reply[39m          [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;0;117;91mopenai         [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits    about $0.002 per reply[39m          [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;157;70;28msuper[0m[38;2;89;89;89m  OpenRouter ID: nvidia/nemotron-3.5-super-vl:free[39m                      [1m[38;2;138;86;0m┃
+┃[0m Strict ballot JSON and labels passed                                         [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0m3 ticked. You can tick up to 12. 4 more models below ↓[0m                       [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mflint will judge debates; it is not in the room (FREE)[39m                       [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mUsing free models. Have fun, but they are limited and not reliable.[39m          [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mPrices per reply: 500 input + 500 output tokens (about 375 words each).[39m      [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mSpace[0m Tick[38;2;89;89;89m · [1m[38;2;138;86;0mEnter[0m Save and open[38;2;89;89;89m · [1m[38;2;138;86;0mr[0m Retry scan[38;2;89;89;89m · [1m[38;2;138;86;0mEsc[0m Back[38;2;89;89;89m · [1m[38;2;138;86;0mq[0m Back[38;2;89;89;89m · [1m[38;2;138;86;0m?[0m Help [1m[38;2;138;86;0m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

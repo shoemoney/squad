@@ -1,0 +1,36 @@
+ SQUAD / Keep jobs in a bounded queue.
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.64 · remaining $199.35 · 2 unknown
+member0 · 0           2. @member3 · score 8
+ready                 Strong proposal; add measurable validation.
+out of contest        3. @perplexity · score 8
+member1 · 1           Strong proposal; add measurable validation.
+thinking              4. @member2 · score 8 · ELIMINATED
+member2 · 2           Strong proposal; add measurable validation.
+ready                 ▾ ROUND 3 · 3 REMAIN
+out of contest        @member1 · waiting
+member3 · 3
+replying              @member3 · waiting
+rate n/a · q0
+perplexity · 3        @perplexity · waiting
+thinking
+                      ▾ Judged · @judge · Judge: judge
+                      Tournament · round 1 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                      retain a daily backup.
+                      @member3 · advanced · score 8
+                      @member1 · advanced · score 8
+                      @perplexity · advanced · score 8
+                      @member2 · advanced · score 8
+                      @member0 · cut · score 8
+
+                      ▾ Judged · @judge · Judge: judge
+                      Tournament · round 2 · Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and
+                      retain a daily backup.
+                      @member1 · advanced · score 8
+                      @member3 · advanced · score 8
+                      @perplexity · advanced · score 8
+                      @member2 · cut · score 8
+
+member3: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,24 @@
+For: Run a rematch
+Using: the original question (no final plan yet), 16 words
+Follow-up worst case: priced when you start
+Normal budget admission still applies.
+Remaining today: $200.00.
+
+> 1. [y] Continue to admission · Enter starts paid work · priced when you start
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter choose · y admission · q/Esc result · F1 help · Ctrl+C exit

@@ -1,0 +1,20 @@
+{
+  "paid_models_checked": [
+    "anthropic/claude-fable-latest",
+    "anthropic/claude-opus-latest",
+    "google/gemini-4-neon",
+    "meta/muse-wonder",
+    "openai/gpt-sol-latest",
+    "perplexity/sonar-pro-search",
+    "x-ai/grok-latest",
+    "anthropic/claude-fable-latest",
+    "anthropic/claude-opus-latest",
+    "google/gemini-4-neon",
+    "meta/muse-wonder",
+    "openai/gpt-sol-latest",
+    "perplexity/sonar-pro-search",
+    "x-ai/grok-latest"
+  ],
+  "total_checked": 32,
+  "explicit_approval": true
+}

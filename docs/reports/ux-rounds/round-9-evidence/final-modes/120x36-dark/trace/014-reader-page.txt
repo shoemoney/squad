@@ -1,0 +1,36 @@
+how-long-are-records-1.md · in this session's folder
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23936-0edf-7376-93ca-af464ec72627
+  • Complete transcript and evidence: in the original room, run /export trace 01a23936-0edf-7376-93ca-af464ec72627.
+  Numbered source packet
+  S1
+  Records are retained for thirty days.
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

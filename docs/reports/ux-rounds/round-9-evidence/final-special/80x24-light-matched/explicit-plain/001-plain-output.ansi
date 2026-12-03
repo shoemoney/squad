@@ -1,0 +1,24 @@
+needs an interactive terminal to open the room.
+Fix: open a terminal and run squad. For non-interactive use: squad send '@all <q
+uestion>', squad export room, or squad doctor. Use squad run plan for a saved PR
+D. Plain interactive menus are not yet available; use the headless commands.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 0, Wed Dec  2 18:13:31 2026)

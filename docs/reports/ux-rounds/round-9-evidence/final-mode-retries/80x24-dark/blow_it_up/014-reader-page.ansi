@@ -1,0 +1,24 @@
+keep-jobs-in-a-bo-1.md · in this session's folder
+  Status: complete
+  [1mHow this was produced[0m
+  • [1mMembers:[0m member0, member1, member2, member3, perplexity
+  • [1mCost:[0m $0.0002
+  • [1mDate:[0m 2026-12-03
+  • [1mSession:[0m not recorded
+  [1mAppendix: evidence and provenance[0m
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • [1mContest ID:[0m [38;5;3m01a23939-2600-72d8-86ca-053d3755d03a[39m
+  • [1mComplete transcript and evidence:[0m in the original room, run [38;5;3m/export[39m
+  [38;5;3mblow_it_up 01a23939-2600-72d8-86ca-053d3755d03a[39m.
+  [1mTarget snapshot[0m
+  [38;5;3mKeep jobs in a bounded queue. Authenticate requests. Retry failed jobs and[39m
+  [38;5;3mretain a daily backup.[39m
+  Scope:
+  [1mPrivate lens draw[0m
+  • @member0: operator error and operations failure
+  • @member1: outside attacker
+  • @member2: malicious insider or abusive user
+  • @member3: dependency and supply-chain failure
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

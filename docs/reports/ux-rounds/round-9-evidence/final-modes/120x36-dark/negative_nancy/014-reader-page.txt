@@ -1,0 +1,36 @@
+keep-jobs-in-a-bound-1.md · in this session's folder
+  • Date: 2026-12-03
+  • Session: not recorded
+  Appendix: evidence and provenance
+  <details>
+  <summary>Evidence and provenance</summary>
+
+  • Contest ID: 01a23933-d9d9-704a-b205-0825583ac144
+  • Complete transcript and evidence: in the original room, run /export negative_nancy 01a23933-d9d9-704a-b205-
+  0825583ac144.
+  Target snapshot
+  Keep jobs in a bounded queue. Authenticate requests. Retry failed jobs and retain a daily backup.
+  Scope:
+  </details>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit

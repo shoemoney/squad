@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded queue
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0         [0m [38;2;224;130;90m [39mmember1 is out of this round: its provider refused account access; its last 1 retry did not get
+[1m[38;2;255;95;95mreply failed        [0m [38;2;224;130;90m [39mthrough. The tournament continues with 4 other entries.
+[1m[38;2;167;139;250mmember1 · 1         [0m [38;2;224;130;90m [38;2;25;195;154m@member2 · forfeit[39m
+[1m[38;2;167;139;250mthinking            [0m [38;2;224;130;90m [39mmember2 is out of this round: its provider refused account access; its last 1 retry did not get
+[1m[38;2;25;195;154mmember2 · 2         [0m [38;2;224;130;90m [39mthrough. The tournament continues with 3 other entries.
+[1m[38;2;25;195;154mthinking            [0m [38;2;224;130;90m [38;2;91;155;255m@member3 · forfeit[39m
+[1m[38;2;91;155;255mmember3 · 3         [0m [38;2;224;130;90m [39mmember3 is out of this round: its provider refused account access; its last 1 retry did not get
+[1m[38;2;91;155;255mthinking            [0m [38;2;224;130;90m [39mthrough. The tournament continues with 2 other entries.
+[1m[38;2;172;214;76mperplexity · sonar-…[0m [38;2;224;130;90m [38;2;172;214;76m@perplexity · forfeit[39m
+[1m[38;2;172;214;76mthinking            [0m [38;2;224;130;90m [39mperplexity is out of this round: its provider refused account access; its last 1 retry did not get
+                     [38;2;224;130;90m [39mthrough. The tournament continues with 1 other entry.
+                     [38;2;224;130;90m [1m[38;2;255;210;63m▾ ROUND 1 · 5 REMAIN[0m
+                     [38;2;224;130;90m [39mROUND REPLAY · replay 1
+                     [38;2;224;130;90m @member0 · waiting[39m
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m [38;2;167;139;250m@member1 · waiting[39m
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m [38;2;25;195;154m@member2 · waiting[39m
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m [38;2;91;155;255m@member3 · waiting[39m
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m [38;2;172;214;76m@perplexity · waiting[39m
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m [1m[38;2;255;210;63m▾ Judging failed · @judge · Judge: judge[0m
+                     [38;2;224;130;90m [39mTournament · round 1 · Design a synthetic bounded queue
+                     [38;2;224;130;90m [39mJudging failed: No decision from this call: its provider refused account access. F7 opens call
+                     [38;2;224;130;90m [39mdetails.
+                     [38;2;224;130;90m [39m
+member3: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+  judge · contest call failed: its provider refused account access. F7 details.Next: The tournament continues;
+  remaining entries and votes are still running. · F7 details · Esc close
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…[0m
+[38;2;145;149;157mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Errors and recovery                                                                              ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ The material exceeds a selected model’s context. Choose a computed smaller plan when offered,    ┃
+          ┃ shorten the material, or inspect limits with /models and use the offered model-change repair.    ┃
+          ┃ Contest requests exceed these model contexts (conservative UTF-8 byte bound, not a tokenizer     ┃
+          ┃ count):                                                                                          ┃
+          ┃ judge / judge.tournament (fixture/judge): context 1024; needs up to 186873 including output and  ┃
+          ┃ safety; over by 185849.                                                                          ┃
+          ┃ member0 / reply (fixture/member0): context 1024; needs up to 265666 including output and safety; ┃
+          ┃ over by 264642.                                                                                  ┃
+          ┃ member1 / reply (fixture/member1): context 1024; needs up to 265666 including output and safety; ┃
+          ┃ over by 264642.                                                                                  ┃
+          ┃ member2 / reply (fixture/member2): context 1024; needs up to 265666 including output and safety; ┃
+          ┃ over by 264642.                                                                                  ┃
+          ┃ member3 / reply (fixture/member3): context 1024; needs up to 265666 including output and safety; ┃
+          ┃ over by 264642.                                                                                  ┃
+          ┃ perplexity / reply (fixture/member3): context 1024; needs up to 265666 including output and      ┃
+          ┃ safety; over by 264642.                                                                          ┃
+          ┃ Choose a repair: Up/Down changes the highlighted option; Enter chooses it. Esc cancels and keeps ┃
+          ┃ the draft.                                                                                       ┃
+          ┃ > Enter / 1: Choose different models                                                             ┃
+          ┃   Esc: Cancel; keep the draft                                                                    ┃
+          ┃ Tab expands or folds More actions. Offered keys work directly:                                   ┃
+          ┃ [1] Choose different models                                                                      ┃
+          ┃ [Esc] Cancel; keep the draft                                                                     ┃
+          ┃ Read the diagnostic before retrying. Only failed ordinary replies that have not been retried     ┃
+          ┃ offer t; cancelled replies: send again (Up recalls it); contest work: wait while it runs, or     ┃
+          ┃ rerun after it ends; /help lists recovery topics.                                                ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Topics: Errors and recovery · / search · Tab index                                               ┃
+          ┃ 1-30 of 47 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
