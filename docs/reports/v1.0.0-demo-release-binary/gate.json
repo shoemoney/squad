@@ -1,0 +1,13 @@
+{
+  "code_commit": "8d14a31cf573747d213a7b73b96c4601e60652e3",
+  "release_base": "07d5c40e8",
+  "main_base": "82aefaea65a53e27799c785c8e465ef866be3b4a",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "cargo_target_dir": "$HOME/squad-targets/demo-fix",
+  "cargo_build_jobs": 6,
+  "exit": 0,
+  "passed": 3780,
+  "failed": 0,
+  "ignored": 15,
+  "completed_targets": 419
+}

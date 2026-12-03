@@ -208,17 +208,11 @@ fn sessions_lists_newest_first_with_resolvable_ids_and_json() {
         rows[1].ends_with("first question") && rows[1].contains(" 3 messages  "),
         "{text}"
     );
-    for (row, id) in rows.iter().zip(ids.iter().rev()) {
-        let short = row.split_whitespace().next().unwrap();
-        assert!(short.len() >= 8 && id.starts_with(short), "{short} vs {id}");
-        // The printed id must actually resume that session.
-        let resumed = squad(
-            root.path(),
-            &["-r", short, "models", "--data-dir", data],
-            &[],
-        );
-        assert!(resumed.status.success(), "{resumed:?}");
+    for row in &rows {
+        chrono::NaiveDate::parse_from_str(row.split_whitespace().next().unwrap(), "%Y-%m-%d")
+            .unwrap();
     }
+    assert!(text.contains("squad sessions --json"), "{text}");
     assert!(text.contains("A bare squad starts a new session"), "{text}");
 
     let json = squad(
@@ -235,6 +229,19 @@ fn sessions_lists_newest_first_with_resolvable_ids_and_json() {
     assert_eq!(list[0]["firstPrompt"], "second question");
     assert!(list[0]["lastOpened"].as_str().unwrap().ends_with('Z'));
     assert!(list[0]["shortId"].as_str().unwrap().len() >= 8);
+    for (session, id) in list.iter().zip(ids.iter().rev()) {
+        assert_eq!(session["id"], id.as_str());
+        let short = session["shortId"].as_str().unwrap();
+        assert!(short.len() >= 8 && id.starts_with(short), "{short} vs {id}");
+        assert!(!text.contains(short), "identifier in human list: {text}");
+        // Machine selection identifiers must still resume the correct session.
+        let resumed = squad(
+            root.path(),
+            &["-r", short, "models", "--data-dir", data],
+            &[],
+        );
+        assert!(resumed.status.success(), "{resumed:?}");
+    }
 }
 
 #[test]

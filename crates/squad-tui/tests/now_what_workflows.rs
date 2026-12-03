@@ -84,11 +84,11 @@ async fn send(app: &mut App, room: &RoomHandle, text: &str) {
     );
 }
 async fn settle(app: &mut App, room: &RoomHandle) {
+    squad_test_support::timeout(Duration::from_secs(45), "menu follow-up terminal", async {
     // Subscribe before inspecting state so the terminal check cannot miss a
     // committed change. Large saved plans make repeated full snapshot copies
     // expensive; delta chunks do not require a snapshot refresh.
     let mut feed = room.subscribe();
-    squad_test_support::timeout(Duration::from_secs(45), "menu follow-up terminal", async {
     loop {
         refresh(app, room).await;
         if let Some(pick) = app.session.pick.as_ref() {

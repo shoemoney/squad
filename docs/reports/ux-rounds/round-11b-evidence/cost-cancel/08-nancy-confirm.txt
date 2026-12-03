@@ -1,0 +1,36 @@
+For: Run Negative Nancy
+Using: Member2's final plan; word count: 1
+Likely $4.04; at most $9.05. Remaining today: $200.00.
+The daily spending limit still applies.
+
+> 1. [y] Run this step · Enter starts paid work · at most $9.05
+  2. [q] Back to my result · free
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter continue · q/Esc Back · F1 help · Ctrl+C exit

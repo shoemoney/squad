@@ -1,0 +1,3 @@
+reader first_ms=19.017
+reader mode=scroll frames=100 p50_ms=0.534 p95_ms=0.652 max_ms=0.696 parses=0 wraps=0
+reader mode=resize frames=100 p50_ms=14.510 p95_ms=14.784 max_ms=14.861 parses=0 wraps=125000

@@ -15,32 +15,28 @@ impl Drop for RoomLock {
 }
 impl RoomLock {
     pub fn acquire(path: &Path) -> std::io::Result<Self> {
-        Self::lock(path, false)
-    }
-    /// Serialize a short critical section without polling or a contention timeout.
-    pub fn acquire_blocking(path: &Path) -> std::io::Result<Self> {
-        Self::lock(path, true)
-    }
-    fn lock(path: &Path, blocking: bool) -> std::io::Result<Self> {
         let mut options = OpenOptions::new();
         options.create(true).truncate(false).read(true).write(true);
         #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
+            options
+                .mode(0o600)
+                .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
         }
         let mut file = options.open(path)?;
+        if !file.metadata()?.is_file() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "Room lock must be a regular file.",
+            ));
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
         }
-        let acquired = if blocking {
-            file.lock_exclusive()
-        } else {
-            file.try_lock_exclusive()
-        };
-        if let Err(error) = acquired {
+        if let Err(error) = file.try_lock_exclusive() {
             if error.kind() != std::io::ErrorKind::WouldBlock {
                 return Err(error);
             }

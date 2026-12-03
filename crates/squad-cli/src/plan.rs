@@ -61,6 +61,35 @@ pub async fn run_until(
         }
         other => other,
     };
+    // Only calls committed during this chain belong to its cost summary.
+    let state = RoomApi::state(room).await;
+    let mut usage = std::collections::BTreeMap::new();
+    for event in &state.events {
+        if start.is_none_or(|seq| event.commit.seq > seq)
+            && let EnvelopePayload::UsageRecord(record) = &event.content
+        {
+            usage.insert((record.work_id, record.attempt), record);
+        }
+    }
+    let summary = if !usage.is_empty() && !output.quiet && !output.json {
+        let mut total = 0.0;
+        let mut unknown = 0;
+        for record in usage.values() {
+            match record.usage.as_ref().and_then(|u| u.cost_usd) {
+                Some(cost) => total += cost,
+                None => unknown += 1,
+            }
+        }
+        writeln!(
+            output.stdout,
+            "Usage: {} calls; known cost ${total:.6}; unknown-cost calls: {unknown}",
+            usage.len()
+        )
+        .map_err(io_error)
+    } else {
+        Ok(())
+    };
+    let result = result.and_then(|code| summary.map(|()| code));
     let shutdown = RoomApi::shutdown(room).await;
     match result {
         Ok(code) => {
@@ -192,6 +221,17 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
     let request = Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, true)
         .map_err(|e| failure(e.code, &e.message))?;
     if !output.quiet {
+        writeln!(
+            output.stderr,
+            "Participants: {}",
+            context
+                .roster
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+        .map_err(io_error)?;
         writeln!(output.stderr, "Planning: tournament").map_err(io_error)?;
     }
     let state = wait(room, submit(room, request).await?).await?;
@@ -282,10 +322,10 @@ async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Res
         output
             .record(json!({"type":"plan.saved","path":path,"markdown":markdown}))
             .map_err(io_error)?;
-    } else {
+    } else if !output.quiet {
         writeln!(
             output.stdout,
-            "Saved PRD: {}",
+            "Completed.\nSaved PRD: {}",
             squad_tui::markdown::sanitize(&path)
         )
         .map_err(io_error)?;

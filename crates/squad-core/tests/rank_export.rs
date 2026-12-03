@@ -62,10 +62,10 @@ fn report_preserves_app_order_audit_and_judge_failure() {
     r.tally.as_mut().unwrap().split_pairs = vec![pair.pair_id.clone()];
     let human = report_text(&r, false);
     assert!(human.contains("Search vs Icons (2–1)"));
-    assert!(report_text(&r, true).contains("I2 vs I3 (2–1)"));
+    assert!(report_text(&r, true).contains("Search vs Icons (2–1)"));
     let full = report_text(&r, true);
     assert!(human.contains("1. Fix data loss"));
-    assert!(full.contains("1. I1 — Fix data loss"));
+    assert!(full.contains("1. Item 1 — Fix data loss"));
     assert!(human.contains("The judge could not finish this step."));
     assert!(!human.contains("judge_failed"));
     assert!(human.contains("Members without usable comparisons: @b"));

@@ -1,0 +1,824 @@
+[
+  {
+    "kind": "survey.state",
+    "payload": {
+      "artifactEventIds": [
+        "01a23bf5-625f-77d6-a0ca-f621f30db32f",
+        "01a23bf5-91d4-74c8-bd80-f40cf2a7ce10",
+        "01a23bf5-91d4-74c8-bd80-f41024aed70d",
+        "01a23bf5-91d4-74c8-bd80-f40ef804fdbf",
+        "01a23bf6-ae01-7142-b01d-55ae6f40635d",
+        "01a23bf6-ae01-7142-b01d-55acfe10f93b",
+        "01a23bf6-ae01-7142-b01d-55b08aace0b0",
+        "01a23bf7-5525-70bf-aa47-e7e822b60147"
+      ],
+      "completeness": {
+        "complete": true,
+        "missingAnswers": [],
+        "missingRevotes": [],
+        "missingVotes": []
+      },
+      "contestId": "01a23bf5-294e-756d-8392-24dd6210da70",
+      "state": "COMPLETE",
+      "stateVersion": 21,
+      "stepId": null,
+      "terminalReason": null
+    }
+  },
+  {
+    "kind": "survey.claims",
+    "payload": {
+      "completed": {
+        "attempt": 1,
+        "finishReason": "stop",
+        "messageId": "01a23bf5-625f-77d6-a0ca-f6227730f50b",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "triggerEventId": "01a23bf5-294f-7179-a55c-c0a2425d2971",
+        "usage": {
+          "costUsd": 0.0,
+          "inputTokens": 2243,
+          "outputTokens": 3219
+        },
+        "workId": "01a23bf5-625f-77d6-a0ca-f621f30db32f"
+      },
+      "contestId": "01a23bf5-294e-756d-8392-24dd6210da70",
+      "extraction": {
+        "claims": [
+          {
+            "claim": "Users should be able to add, view, edit, and remove items with minimal keystrokes and unambiguous syntax.",
+            "id": "252f9a7d-fbcd-4c51-9586-a72bdb99d870",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9"
+            ]
+          },
+          {
+            "claim": "Adding features such as tagging, categories, or fuzzy matching makes the parser more complex and raises the learning curve and development effort.",
+            "id": "5395fc89-f3d1-4dba-b338-085b1c5c87f0",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9"
+            ]
+          },
+          {
+            "claim": "The list must survive program termination.",
+            "id": "46d98500-a94e-4fd5-a13e-1a19e49e8c64",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9"
+            ]
+          },
+          {
+            "claim": "The list must support concurrent edits by multiple people without data loss or overwriting each other's changes.",
+            "id": "79a735d8-8e98-47d8-8b58-27746fa6b0f8",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9",
+              "01a23bf5-2952-766c-a894-163366ca5624",
+              "01a23bf5-2952-766c-a894-1635fa6a1438"
+            ]
+          },
+          {
+            "claim": "Implementing file locking or a lightweight database adds code complexity and may introduce latency or race-condition risks.",
+            "id": "85af8622-a7e3-4184-b877-c4e66942897e",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9"
+            ]
+          },
+          {
+            "claim": "A plain text file is easy to edit manually.",
+            "id": "b97ff268-a4c8-4a76-864e-54d28228ccd5",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9"
+            ]
+          },
+          {
+            "claim": "The CLI should give clear success and error messages.",
+            "id": "5fff2c40-4fdc-451c-8188-28e0aeba974f",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9"
+            ]
+          },
+          {
+            "claim": "Input validation that prevents duplicates and handles misspellings reduces user errors.",
+            "id": "de505a9e-7443-4041-9a2d-9602fad5d314",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9"
+            ]
+          },
+          {
+            "claim": "Extensive validation logic can slow command processing and increase maintenance, while accepting any text is faster but may yield confusing or incorrect lists.",
+            "id": "96e1a0a4-07df-4d95-8020-a428d6a677b0",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-16311a386ff9"
+            ]
+          },
+          {
+            "claim": "Five household members share one list file that is synced offline.",
+            "id": "da2b2ae2-9b10-42e6-a362-18cfac7ba7b4",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "At least some of the users are non-technical.",
+            "id": "9e370b3f-f35c-43ec-a89c-9cdde4bef5f6",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "When people edit the same file offline simultaneously, two can add the same item or mark different items bought at the same time.",
+            "id": "cd0eca95-50a1-433f-8b18-55b311366379",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "The CLI should merge changes predictably rather than silently overwriting them.",
+            "id": "3fafaadf-2776-4e49-bfcd-4596a4f95d16",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Stricter locking prevents duplicates but requires coordination and a live connection.",
+            "id": "fe99efd3-3159-4013-be02-4d51082867c0",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Last-write-wins is simpler but can lose items.",
+            "id": "871a2c5f-6f7a-4385-9c49-98c26a29a315",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Commands should be short, consistent, and surfaced by help or tab completion so occasional users need not memorize flags.",
+            "id": "37c33277-7643-48f4-b53d-47505f81bbcc",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Fewer, broader commands are easier to learn but less precise, while many specific flags are powerful but increase cognitive load and mistakes.",
+            "id": "42e2f274-a834-4928-99a8-37fb37728626",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Output should compactly show item, quantity, buyer or assignee, and bought status.",
+            "id": "20443c43-88e2-4e1c-ba14-cbdefeeea7ef",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Output should work in any terminal and remain greppable as plain text.",
+            "id": "8ae788ca-7b92-499b-8724-38b3166e705c",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Colors, tables, and Unicode checkboxes improve readability but may break on minimal terminals or complicate parsing by scripts.",
+            "id": "cc52e1d9-fea0-4d8c-8637-54a81eb4f3d6",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Merge safety should be prioritized first, then ease of recall, then readable plain-text output.",
+            "id": "133ce891-b428-4cde-a104-e4bb21eaec47",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-163366ca5624"
+            ]
+          },
+          {
+            "claim": "Conflict-free concurrent editing requires a merge strategy such as a CRDT, operational transform, or file locking.",
+            "id": "29292986-ce9a-4d10-99c3-fea046a862ec",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-1635fa6a1438"
+            ]
+          },
+          {
+            "claim": "CRDTs add complexity and storage overhead.",
+            "id": "db30fae0-ccf8-45d7-b671-df702ee44864",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-1635fa6a1438"
+            ]
+          },
+          {
+            "claim": "File locking forces sequential access, which is frustrating when someone leaves the file open.",
+            "id": "8b6cb498-8c37-4109-837b-c3d74cee0d9b",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-1635fa6a1438"
+            ]
+          },
+          {
+            "claim": "An append-only log with periodic compaction is easy to implement but its history grows unbounded.",
+            "id": "5b260cba-3542-46d8-8122-8ad1361c0fb7",
+            "sourceAnswerIds": [
+              "01a23bf5-2952-766c-a894-1635fa6a1438"
+            ]
+          }
+        ]
+      },
+      "stepId": "01a23bf5-625f-77d6-a0ca-f61e0ada418d"
+    }
+  },
+  {
+    "kind": "survey.report",
+    "payload": {
+      "completed": {
+        "attempt": 2,
+        "finishReason": "stop",
+        "messageId": "01a23bf7-5525-70bf-aa47-e7e9f066cb8e",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "triggerEventId": "01a23bf5-294f-7179-a55c-c0a2425d2971",
+        "usage": {
+          "costUsd": 0.0,
+          "inputTokens": 14944,
+          "outputTokens": 2796
+        },
+        "workId": "01a23bf7-5525-70bf-aa47-e7e822b60147"
+      },
+      "completeness": {
+        "complete": true,
+        "missingAnswers": [],
+        "missingRevotes": [],
+        "missingVotes": []
+      },
+      "contestId": "01a23bf5-294e-756d-8392-24dd6210da70",
+      "map": [
+        {
+          "bands": [],
+          "claimId": "133ce891-b428-4cde-a104-e4bb21eaec47",
+          "finalTally": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "first": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "20443c43-88e2-4e1c-ba14-cbdefeeea7ef",
+          "finalTally": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 2,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": [
+            {
+              "from": "DISAGREE",
+              "to": "AGREE",
+              "voter": "nano"
+            },
+            {
+              "from": "DISAGREE",
+              "to": "UNSURE",
+              "voter": "ultra"
+            }
+          ]
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "252f9a7d-fbcd-4c51-9586-a72bdb99d870",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "loneInsights"
+          ],
+          "claimId": "29292986-ce9a-4d10-99c3-fea046a862ec",
+          "finalTally": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "first": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "37c33277-7643-48f4-b53d-47505f81bbcc",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "3fafaadf-2776-4e49-bfcd-4596a4f95d16",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "42e2f274-a834-4928-99a8-37fb37728626",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "46d98500-a94e-4fd5-a13e-1a19e49e8c64",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 1,
+            "missing": 0,
+            "unsure": 1
+          },
+          "notRevoted": [],
+          "switches": [
+            {
+              "from": "UNSURE",
+              "to": "AGREE",
+              "voter": "super"
+            },
+            {
+              "from": "DISAGREE",
+              "to": "AGREE",
+              "voter": "ultra"
+            }
+          ]
+        },
+        {
+          "bands": [],
+          "claimId": "5395fc89-f3d1-4dba-b338-085b1c5c87f0",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "5b260cba-3542-46d8-8122-8ad1361c0fb7",
+          "finalTally": {
+            "agree": 0,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 3
+          },
+          "first": {
+            "agree": 0,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 3
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "5fff2c40-4fdc-451c-8188-28e0aeba974f",
+          "finalTally": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "first": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus"
+          ],
+          "claimId": "79a735d8-8e98-47d8-8b58-27746fa6b0f8",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "85af8622-a7e3-4184-b877-c4e66942897e",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "871a2c5f-6f7a-4385-9c49-98c26a29a315",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "8ae788ca-7b92-499b-8724-38b3166e705c",
+          "finalTally": {
+            "agree": 2,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 1
+          },
+          "first": {
+            "agree": 2,
+            "disagree": 1,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": [
+            {
+              "from": "DISAGREE",
+              "to": "UNSURE",
+              "voter": "ultra"
+            }
+          ]
+        },
+        {
+          "bands": [],
+          "claimId": "8b6cb498-8c37-4109-837b-c3d74cee0d9b",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "96e1a0a4-07df-4d95-8020-a428d6a677b0",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "9e370b3f-f35c-43ec-a89c-9cdde4bef5f6",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "b97ff268-a4c8-4a76-864e-54d28228ccd5",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "cc52e1d9-fea0-4d8c-8637-54a81eb4f3d6",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "cd0eca95-50a1-433f-8b18-55b311366379",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "da2b2ae2-9b10-42e6-a362-18cfac7ba7b4",
+          "finalTally": {
+            "agree": 0,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 3
+          },
+          "first": {
+            "agree": 0,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 3
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "db30fae0-ccf8-45d7-b671-df702ee44864",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [
+            "consensus",
+            "loneInsights"
+          ],
+          "claimId": "de505a9e-7443-4041-9a2d-9602fad5d314",
+          "finalTally": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "first": {
+            "agree": 3,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 0
+          },
+          "notRevoted": [],
+          "switches": []
+        },
+        {
+          "bands": [],
+          "claimId": "fe99efd3-3159-4013-be02-4d51082867c0",
+          "finalTally": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "first": {
+            "agree": 1,
+            "disagree": 0,
+            "missing": 0,
+            "unsure": 2
+          },
+          "notRevoted": [],
+          "switches": []
+        }
+      ],
+      "report": {
+        "consensus": [
+          {
+            "claimId": "252f9a7d-fbcd-4c51-9586-a72bdb99d870",
+            "explanation": "All three agree minimal-keystroke, unambiguous CRUD is core usability; no dissent recorded.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "37c33277-7643-48f4-b53d-47505f81bbcc",
+            "explanation": "All three agree short, consistent, discoverable commands reduce memorization for occasional users.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "3fafaadf-2776-4e49-bfcd-4596a4f95d16",
+            "explanation": "All three agree predictable merging without silent overwrites is essential for shared offline editing.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "46d98500-a94e-4fd5-a13e-1a19e49e8c64",
+            "explanation": "Final 3-0 consensus after recorded switches by super (UNSURE->AGREE) and ultra (DISAGREE->AGREE); persistence is table stakes.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "79a735d8-8e98-47d8-8b58-27746fa6b0f8",
+            "explanation": "All three agree concurrent multi-person edits without data loss are central to the five-person offline scenario.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "de505a9e-7443-4041-9a2d-9602fad5d314",
+            "explanation": "All three agree validation preventing duplicates and handling misspellings reduces user errors.",
+            "settlingQuestion": ""
+          }
+        ],
+        "contested": [],
+        "limitations": "All three members voted in both rounds; no missing ballots, votes, or revotes are recorded. No contested, lone-dissent, or rejected-outlier band was supplied. Shared model blind spots remain, and no external verification was performed. No band was supplied for these unclassified claims, so they are preserved here rather than placed in a band: 133ce891-b428-4cde-a104-e4bb21eaec47, 20443c43-88e2-4e1c-ba14-cbdefeeea7ef, 42e2f274-a834-4928-99a8-37fb37728626, 5395fc89-f3d1-4dba-b338-085b1c5c87f0, 5b260cba-3542-46d8-8122-8ad1361c0fb7, 5fff2c40-4fdc-451c-8188-28e0aeba974f, 85af8622-a7e3-4184-b877-c4e66942897e, 871a2c5f-6f7a-4385-9c49-98c26a29a315, 8ae788ca-7b92-499b-8724-38b3166e705c, 8b6cb498-8c37-4109-837b-c3d74cee0d9b, 96e1a0a4-07df-4d95-8020-a428d6a677b0, 9e370b3f-f35c-43ec-a89c-9cdde4bef5f6, b97ff268-a4c8-4a76-864e-54d28228ccd5, cc52e1d9-fea0-4d8c-8637-54a81eb4f3d6, cd0eca95-50a1-433f-8b18-55b311366379, da2b2ae2-9b10-42e6-a362-18cfac7ba7b4, db30fae0-ccf8-45d7-b671-df702ee44864, fe99efd3-3159-4013-be02-4d51082867c0. Recorded switches on unclassified claims: nano DISAGREE->AGREE and ultra DISAGREE->UNSURE on 20443c43-88e2-4e1c-ba14-cbdefeeea7ef; ultra DISAGREE->UNSURE on 8ae788ca-7b92-499b-8724-38b3166e705c. Vote changes are not proof.",
+        "loneDissents": [],
+        "loneInsights": [
+          {
+            "claimId": "252f9a7d-fbcd-4c51-9586-a72bdb99d870",
+            "explanation": "Raised by nano and endorsed by all three; minimal-keystroke CRUD is treated as core usability.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "29292986-ce9a-4d10-99c3-fea046a862ec",
+            "explanation": "Raised by ultra and endorsed by nano; super remains unsure. Concurrent editing needs a defined merge strategy.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "37c33277-7643-48f4-b53d-47505f81bbcc",
+            "explanation": "Raised by super and endorsed by all three; discoverable short commands lower the learning burden.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "3fafaadf-2776-4e49-bfcd-4596a4f95d16",
+            "explanation": "Raised by super and endorsed by all three; predictable merging prevents silent overwrites.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "46d98500-a94e-4fd5-a13e-1a19e49e8c64",
+            "explanation": "Raised by nano and finally endorsed by all after recorded switches; persistence is required for offline use.",
+            "settlingQuestion": ""
+          },
+          {
+            "claimId": "de505a9e-7443-4041-9a2d-9602fad5d314",
+            "explanation": "Raised by nano and endorsed by all three; validation reduces duplicates and misspellings.",
+            "settlingQuestion": ""
+          }
+        ],
+        "rejectedOutliers": []
+      },
+      "stepId": "01a23bf7-5525-70bf-aa47-e7e5b78ad742"
+    }
+  }
+]

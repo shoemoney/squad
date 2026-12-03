@@ -28,6 +28,7 @@ fn assets() -> &'static (SyntaxSet, Theme) {
 pub(super) struct FenceHighlighter {
     fences: HashMap<(usize, usize), Fence>,
     highlighted_lines: usize,
+    layout_only: bool,
 }
 
 struct Fence {
@@ -38,6 +39,12 @@ struct Fence {
 }
 
 impl FenceHighlighter {
+    pub fn layout_only() -> Self {
+        Self {
+            layout_only: true,
+            ..Self::default()
+        }
+    }
     pub fn clear(&mut self) {
         self.fences.clear();
     }
@@ -51,6 +58,12 @@ impl FenceHighlighter {
         language: &str,
         code: &str,
     ) -> Vec<Line<'static>> {
+        if self.layout_only {
+            return code
+                .split_inclusive('\n')
+                .map(|line| Line::raw(line.trim_end_matches('\n').to_owned()))
+                .collect();
+        }
         let (syntaxes, theme) = assets();
         let language = language.split_whitespace().next().unwrap_or("");
         let reset = self

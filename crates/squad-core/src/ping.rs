@@ -259,6 +259,23 @@ pub fn failure_detail(status: Option<u16>, text: &str) -> String {
 }
 fn reason(error: &TransportError) -> String {
     match error {
+        TransportError::Failure { kind, .. } => {
+            use squad_agents::openrouter::ProviderFailureKind as Kind;
+            let prefix = match kind {
+                Kind::BadKey => "no access",
+                Kind::NoCredits => "no access; needs credits",
+                Kind::BudgetExceeded => "no access; account budget reached",
+                Kind::PermissionDenied => "no access; permission denied",
+                Kind::ModelUnavailable => "not found",
+                Kind::RateLimited | Kind::InFlightBudget => "rate limited",
+                Kind::Timeout => "timed out",
+                Kind::Overloaded => "overloaded",
+                Kind::Upstream | Kind::Server | Kind::Unmapped => "temporarily unavailable",
+                Kind::Unknown => "bad response",
+                _ => "request rejected",
+            };
+            format!("{prefix}; {}", kind.message())
+        }
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
         TransportError::Provider(code) => failure_detail(*code, ""),
         TransportError::Network | TransportError::RequestNotSent | TransportError::Disconnected => {
@@ -577,7 +594,11 @@ pub async fn contest_check(
             *value = config.openrouter_api_key.redact(value);
         }
         if model.is_free() {
-            record.usage.get_or_insert_with(Default::default).cost = Some(0.0);
+            record
+                .usage
+                .get_or_insert_with(Default::default)
+                .cost
+                .get_or_insert(0.0);
         }
         ledger.after_probe(nick, &model.id, attempt, &record)?;
         match response {
@@ -759,7 +780,11 @@ impl ProofLedger {
             *text = config.openrouter_api_key.redact(text);
         }
         if model.is_free() {
-            attempt.usage.get_or_insert_with(Default::default).cost = Some(0.0);
+            attempt
+                .usage
+                .get_or_insert_with(Default::default)
+                .cost
+                .get_or_insert(0.0);
         }
         self.ledger.after_probe(&nick, &model.id, 1, &attempt)?;
         Ok(result)

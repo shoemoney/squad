@@ -240,11 +240,7 @@ fn guided_blow_up_accepts_the_fenced_material_its_help_recommends() {
         a.handle(Event::Paste(text.into()), Duration::ZERO);
         key(&mut a, KeyCode::Enter);
         key(&mut a, KeyCode::Enter);
-        let expected = if text.starts_with("```") {
-            text.to_owned()
-        } else {
-            format!("```\n{text}\n```")
-        };
+        let expected = text.to_owned();
         assert!(
             matches!(&a.pending, Some(Request::UserMessage { input, parsed: ParsedInput::BlowItUp { source: squad_protocol::parser::PlanSource::Pasted { text: material }, .. }, .. }) if input.text.as_str().ends_with(&expected) && material == &expected),
             "submitted material differs: {:?}",

@@ -125,7 +125,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     }
     let server = FakeOpenRouter::start().await;
     server.catalog(serde_json::json!({"data":[
-        {"id":MODEL,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}},
+        {"id":MODEL,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}},
         {"id":"fixture/plain-v1","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":[],"pricing":{"prompt":"0.000001","completion":"0.000002"}}
     ]})).await;
     let stops = Arc::new(AtomicUsize::new(0));

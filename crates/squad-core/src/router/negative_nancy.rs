@@ -863,7 +863,10 @@ fn allocate(
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
         let parameters: Vec<String> = serde_json::from_str(&params_json)?;
-        let frozen = json!({"data":data,"prompt":p.settings["prompts"][name],"contextLength":length,"outputLimit":output.unwrap_or(65536),"visibleTokens":visible,"supportsReasoning":parameters.iter().any(|p|p=="reasoning")});
+        let supports_structured_output = ["response_format", "structured_outputs"]
+            .iter()
+            .all(|key| parameters.iter().any(|p| p == key));
+        let frozen = json!({"data":data,"prompt":p.settings["prompts"][name],"contextLength":length,"outputLimit":output.unwrap_or(65536),"visibleTokens":visible,"supportsStructuredOutput":supports_structured_output,"supportsReasoning":parameters.iter().any(|p|p=="reasoning")});
         let boundary = squad_store::history::project(
             tx,
             &HistoryProjection {
@@ -944,7 +947,7 @@ fn publish(report: &NegativeNancyReport) -> std::io::Result<()> {
             options.mode(0o600);
         }
         let mut f = options.open(&temporary)?;
-        f.write_all(crate::export::negative_nancy::report_text(report, true).as_bytes())?;
+        f.write_all(crate::export::negative_nancy::saved_report_text(report).as_bytes())?;
         f.sync_all()?;
         drop(f);
         std::fs::rename(&temporary, path)?;

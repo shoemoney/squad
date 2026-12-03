@@ -64,9 +64,9 @@ None
 
 ### Rejected outliers · likely errors, verify
 
-- c1: Likely error: verify with an independent load test.
+- “The proposal is feasible.”: Likely error: verify with an independent load test.
   Settling question: Which load profile matches production?
-### c1
+### “The proposal is feasible.”
 
 First: AGREE 1 · DISAGREE 1 · UNSURE 0 · MISSING 0
 

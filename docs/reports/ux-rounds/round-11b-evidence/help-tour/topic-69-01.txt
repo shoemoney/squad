@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Debugging mode                                                                                   ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Narrow a failure with tests you run. Choose it when you can run a proposed test; choose Probe    ┃
+          ┃ for an evidence-only investigation. Run the proposed test yourself, then report observations     ┃
+          ┃ with /answer.                                                                                    ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ PgUp: Page up                                                                                    ┃
+          ┃ PgDn: Page down                                                                                  ┃
+          ┃ @all $debug Requests stall after deployment                                                      ┃
+          ┃ --                                                                                               ┃
+          ┃ Inspect local logs only: Start (use your configured roster)                                      ┃
+          ┃ /stop: Stop active work                                                                          ┃
+          ┃ /save: Save selected result                                                                      ┃
+          ┃ /export debug: Export latest contest transcript and evidence for this mode                       ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Type the failure, then -- on its own line, then any limits on investigation. Run the proposed    ┃
+          ┃ test yourself and submit /answer O1 followed by what you observed; /answer unknown records an    ┃
+          ┃ inconclusive test.                                                                               ┃
+          ┃ Results appear in the transcript. Esc twice within two seconds also stops the active contest.    ┃
+          ┃ Availability and participant requirements are checked before admission.                          ┃
+          ┃ Cost before you start                                                                            ┃
+          ┃ Paid models: historical six-member study $1.357046 per run (cost study).                         ┃
+          ┃ Free models: no measured run totals in that study. A paid judge or rewriter can still add cost.  ┃
+          ┃ These are historical observations, not current prices or limits. Review the current model and    ┃
+          ┃ cost preview before approving.                                                                   ┃
+          ┃ Expected cost is a forecast; the upper bound includes retries. The daily cap still applies after ┃
+          ┃ approval.                                                                                        ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ Topics: Debugging mode · / search · Tab index                                                    ┃
+          ┃ 1-30 of 41 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

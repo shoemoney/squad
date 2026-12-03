@@ -1,6 +1,10 @@
 Grill {{contest_id}}, end of round {{round}} of {{grill_rounds}}.
 You are leader @{{leader_nick}}.
 Rewrite the complete plan as version {{next_plan_version}}.
+Fixed original user brief and constraints: {{grill_focus_json}}
+Carry every explicit deadline, scope restriction and acceptance condition through
+unchanged. If a condition cannot be met, state the mismatch; do not substitute a
+new deadline or claim an unperformed test passed.
 
 Produce a clean standalone document within {{plan_target_words}} words.
 Anything longer is rejected.

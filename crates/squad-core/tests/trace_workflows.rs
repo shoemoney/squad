@@ -46,7 +46,7 @@ impl Fixture {
         config.budget.daily_max_usd = 200.;
         config.budget.debate_confirm_usd = 100.;
         let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
@@ -196,7 +196,7 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
         )))
         .collect::<BTreeMap<_, _>>();
     let b = bindings.clone();
-    store.call(move |db|{for x in b.values(){db.execute("INSERT OR IGNORE INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]','2026-11-26T00:00:00Z')",[x.model.as_str()])?;}Ok(())}).unwrap();
+    store.call(move |db|{for x in b.values(){db.execute("INSERT OR IGNORE INTO catalog VALUES (?,1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\",\"response_format\",\"structured_outputs\"]','2026-11-26T00:00:00Z')",[x.model.as_str()])?;}Ok(())}).unwrap();
     let id = EventId::new();
     let roster = config
         .agents
@@ -497,7 +497,7 @@ async fn owned_real_executors_complete_fourteen_calls_and_export() {
         ..Default::default()
     };
     let markdown = squad_core::export::trace::render(&snapshot, c).unwrap();
-    assert!(markdown.contains("[C1]"));
+    assert!(markdown.contains("[Claim 1]"));
     assert!(markdown.contains(SOURCE));
     assert!(markdown.contains("Every verdict"));
 }
@@ -656,5 +656,5 @@ async fn assembly_exhaustion_preserves_the_locked_ledger_and_export() {
     let out = squad_core::export::trace::render(&snapshot, c).unwrap();
     assert!(out.contains("Result: judge_failed"));
     assert!(out.contains("Status: supported"));
-    assert!(out.contains("### S1"));
+    assert!(out.contains("### Source 1"));
 }

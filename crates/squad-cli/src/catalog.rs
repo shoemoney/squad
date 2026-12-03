@@ -303,6 +303,9 @@ pub async fn prove(
     let mut output = format!(
         "Proof budget: at most ${remaining:.6}; no automatic repair calls.\nMODEL  BALLOT  ATTACK  RULING  REVISE\n"
     );
+    let mut calls = 0usize;
+    let mut known_cost = 0.0;
+    let mut unknown_cost_calls = 0usize;
     let mut patch = serde_json::Map::new();
     for model in models {
         let price = prices(model).ok_or_else(|| {
@@ -329,6 +332,33 @@ pub async fn prove(
         for (index, probe) in Probe::ALL.into_iter().enumerate() {
             remaining = (remaining - cap).max(0.0);
             let result = ledger.probe(&client, config, model, probe).await.map_err(|e| format!("Proof admission refused: {e}. Run squad doctor, choose fewer models, or leave."))?;
+            calls += 1;
+            // Provider receipts remain authoritative, including failed calls.
+            // Only an absent cost on a catalog-free model is known zero.
+            let reported_cost = squad_agents::resolver::ProbeAttempt::capture(
+                squad_agents::readiness::TOKENS.min(model.output_limit),
+                &result,
+            )
+            .usage
+            .and_then(|usage| usage.cost);
+            let normalized_cost = match reported_cost {
+                Some(cost) if cost.is_finite() && cost >= 0.0 => Some(cost),
+                None if model.is_free() => Some(0.0),
+                _ => None,
+            };
+            match normalized_cost {
+                Some(cost) => known_cost += cost,
+                None => unknown_cost_calls += 1,
+            }
+            if model.is_free() && normalized_cost.is_none_or(|cost| cost > 0.0) {
+                output.push_str(if normalized_cost.is_some() {
+                    "Free proof returned a nonzero charge; stopped. Inspect provider usage, choose explicitly priced models with a budget, or leave.\n"
+                } else {
+                    "Free proof returned invalid accounting; stopped. Inspect provider usage, choose another model, or leave.\n"
+                });
+                stop_after_model = true;
+                break;
+            }
             if let Ok(value) = result {
                 passed[index] = value
                     .pointer("/choices/0/message/content")
@@ -346,7 +376,7 @@ pub async fn prove(
                     }
                 }
             } else if !model.is_free() {
-                output.push_str("Paid request did not return usable accounting; stopped. Use --free (recommended), inspect provider usage, or leave.\n");
+                output.push_str("Paid request failed; stopped before another call. Use --free (recommended), inspect provider usage, or leave.\n");
                 stop_after_model = true;
                 break;
             }
@@ -369,6 +399,10 @@ pub async fn prove(
             break;
         }
     }
+    let _ = writeln!(
+        output,
+        "\nUsage: {calls} calls; known cost ${known_cost:.6}; unknown-cost calls: {unknown_cost_calls}"
+    );
     output.push_str("\nRFC 7396 JSON merge patch for catalog.json:\n");
     output.push_str(
         &serde_json::to_string_pretty(&serde_json::json!({"proof_version":1,"models":patch}))

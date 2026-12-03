@@ -10,17 +10,19 @@ pub fn by_id(db: &Connection, id: EventId) -> Result<Option<CommittedEnvelope>> 
         .optional()?;
     seq.map(|seq| at(db, seq)).transpose()
 }
-pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
-    let value = db.query_row("SELECT json_object('version',version,'id',id,'roomId',room_id,'correlationId',correlation_id,'sender',sender,'recipients',json(recipients),'createdAt',created_at,'seq',CAST(seq AS TEXT),'acceptedAt',accepted_at,'commitIndex',commit_index,'commitSize',commit_size,'kind',kind,'payload',json(payload)) FROM events WHERE seq=?", [seq], |row| row.get::<_, String>(0))?;
-    let mut value: serde_json::Value = decode(value)?;
-    let cause: Option<String> =
-        db.query_row("SELECT causation_id FROM events WHERE seq=?", [seq], |r| {
-            r.get(0)
-        })?;
-    if let Some(cause) = cause {
-        value["causationId"] = cause.into();
+const EVENT_JSON: &str = "json_object('version',version,'id',id,'roomId',room_id,'correlationId',correlation_id,'causationId',causation_id,'sender',sender,'recipients',json(recipients),'createdAt',created_at,'seq',CAST(seq AS TEXT),'acceptedAt',accepted_at,'commitIndex',commit_index,'commitSize',commit_size,'kind',kind,'payload',json(payload))";
+
+fn decode_event(value: String, start: i64) -> Result<CommittedEnvelope> {
+    let event: CommittedEnvelope = decode(value)?;
+    if event
+        .commit
+        .seq
+        .get()
+        .checked_sub(i64::from(event.commit.commit_index))
+        != Some(start)
+    {
+        return Err(invalid_group());
     }
-    let event: CommittedEnvelope = serde_json::from_value(value)?;
     commit_end(
         event.commit.seq.get(),
         event.commit.commit_index,
@@ -28,6 +30,16 @@ pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
     )?;
     Ok(event)
 }
+
+pub fn at(db: &Connection, seq: i64) -> Result<CommittedEnvelope> {
+    let (value, start) = db.query_row(
+        &format!("SELECT {EVENT_JSON},commit_start_seq FROM events WHERE seq=?"),
+        [seq],
+        |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+    )?;
+    decode_event(value, start)
+}
+
 pub fn page(
     db: &Connection,
     after: Option<Cursor>,
@@ -76,15 +88,58 @@ pub fn page(
             break;
         }
     }
+    let expected = after.saturating_add(1).max(floor.unwrap_or(1));
     let Some(start) = start else {
-        return Ok(Vec::new());
+        return if expected < next {
+            Err(invalid_group())
+        } else {
+            Ok(Vec::new())
+        };
     };
-    let mut statement =
-        db.prepare("SELECT seq FROM events WHERE seq BETWEEN ? AND ? ORDER BY seq")?;
-    statement
-        .query_map(params![start, end], |r| r.get::<_, i64>(0))?
-        .map(|seq| at(db, seq?))
-        .collect()
+    // Deleted whole groups have no surviving sibling to validate. The durable
+    // counter and clear floor distinguish a missing prefix/tail from valid EOF.
+    if start > expected {
+        return Err(invalid_group());
+    }
+    complete_range(db, start, end)
+}
+
+// Validate the complete selected range before returning any events. A locally
+// valid row cannot establish that its siblings survived or agree on the group.
+fn complete_range(db: &Connection, start: i64, end: i64) -> Result<Vec<CommittedEnvelope>> {
+    let mut query = db.prepare(&format!(
+        "SELECT {EVENT_JSON},commit_start_seq FROM events WHERE seq BETWEEN ? AND ? ORDER BY seq"
+    ))?;
+    let mut events = Vec::new();
+    let mut expected = start;
+    let mut index = 0;
+    let mut size = 0;
+    for row in query.query_map(params![start, end], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+    })? {
+        let (value, group_start) = row?;
+        let event = decode_event(value, group_start)?;
+        let seq = event.commit.seq.get();
+        if seq != expected {
+            return Err(invalid_group());
+        }
+        if index == 0 {
+            size = event.commit.commit_size;
+        }
+        if event.commit.commit_index != index || event.commit.commit_size != size {
+            return Err(invalid_group());
+        }
+        index += 1;
+        if index == size {
+            index = 0;
+        }
+        events.push(event);
+        expected = seq.saturating_add(1);
+    }
+    if index != 0 || events.last().map(|event| event.commit.seq.get()) != Some(end) {
+        return Err(invalid_group());
+    }
+    Ok(events)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -199,22 +254,40 @@ pub fn before(
             "Cursor belongs to cleared history",
         ));
     }
-    let end = before.map_or(i64::MAX, Cursor::get);
+    let (next, floor): (i64, Option<i64>) = db.query_row(
+        "SELECT next_event_seq,replay_floor FROM room_meta",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    let floor = floor.unwrap_or(1);
+    let end = before.map_or(next, Cursor::get);
     let start: Option<i64> = db.query_row("SELECT MIN(commit_start_seq) FROM (SELECT commit_start_seq FROM events WHERE seq<?1 ORDER BY seq DESC LIMIT ?2)",params![end,i64::try_from(limit).unwrap_or(i64::MAX)],|r|r.get(0))?;
     let Some(start) = start else {
-        return Ok(Vec::new());
+        return if end > floor {
+            Err(invalid_group())
+        } else {
+            Ok(Vec::new())
+        };
     };
-    // A cursor inside a group requests that entire group, including its tail.
-    let last: i64 = db.query_row(
-        "SELECT commit_start_seq+commit_size-1 FROM events WHERE seq<? ORDER BY seq DESC LIMIT 1",
-        [end],
-        |r| r.get(0),
+    let earlier: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM events WHERE seq<?)",
+        [start],
+        |row| row.get(0),
     )?;
-    let mut query = db.prepare("SELECT seq FROM events WHERE seq BETWEEN ? AND ? ORDER BY seq")?;
-    query
-        .query_map(params![start, last], |r| r.get::<_, i64>(0))?
-        .map(|r| at(db, r?))
-        .collect()
+    if !earlier && start > floor {
+        return Err(invalid_group());
+    }
+    // A cursor inside a group requests that entire group, including its tail.
+    let (last_start, last_size): (i64, i64) = db.query_row(
+        "SELECT commit_start_seq,commit_size FROM events WHERE seq<? ORDER BY seq DESC LIMIT 1",
+        [end],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let last = group_end(last_start, last_size)?;
+    if last < end.saturating_sub(1) {
+        return Err(invalid_group());
+    }
+    complete_range(db, start, last)
 }
 
 /// Tracks only the last complete durable group. Ephemeral items never advance it.

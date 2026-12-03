@@ -43,7 +43,7 @@ impl Fixture {
         config.budget.daily_max_usd = 200.;
         config.budget.debate_confirm_usd = 100.;
         let fake = FakeOpenRouter::start().await;
-        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
+        let models=config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
@@ -548,7 +548,7 @@ async fn restart_reuses_frozen_frame_labels_and_delivered_bundles() {
     .await;
     let contest = state(&f).contest_id;
     let frozen = || {
-        f.db().prepare("SELECT record_key,body FROM forecast_records WHERE record_key IN ('frame','labels') OR record_key LIKE 'bundle:%' ORDER BY record_key").unwrap().query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
+        f.db().prepare("SELECT record_key,body FROM forecast_records WHERE record_key IN ('frame','labels','asOf') OR record_key LIKE 'bundle:%' ORDER BY record_key").unwrap().query_map([],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
     };
     let before = frozen();
     room.shutdown().await.unwrap();
@@ -567,5 +567,47 @@ async fn restart_reuses_frozen_frame_labels_and_delivered_bundles() {
             .unwrap(),
         6
     );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn supplied_binary_rule_and_deadline_are_fixed_before_forecasting_and_disclosed() {
+    let f = Fixture::new().await;
+    let room = f.open(OpenMode::Interactive).await;
+    let result=f.start(&room,"@all $forecast As of 2026-12-03, will we ship by 2027-01-31?\n--\nResolve YES only if a public release page offers an installable beta by the deadline; otherwise NO.").await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| state(&f).state.is_terminal()).await;
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT body FROM contest_artifacts WHERE artifact_kind='forecast.report'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let report: forecast::ForecastReport = serde_json::from_str(&raw).unwrap();
+    assert_eq!(report.frame.resolution_date, "2027-01-31");
+    assert_eq!(report.as_of, "2026-12-03");
+    assert!(
+        report
+            .frame
+            .resolution_criteria
+            .as_str()
+            .contains("otherwise NO")
+    );
+    assert!(!report.constraint_warnings.is_empty());
+    let rendered = squad_core::export::forecast::report_text(&report);
+    assert!(rendered.contains("Constraint review:"));
+    for body in f.fake.captured_bodies().await {
+        let user = body["messages"][1]["content"].as_str().unwrap_or("");
+        if user.contains("ownFirstForecast") || user.contains("baseRate") {
+            assert!(user.contains("2027-01-31"));
+            assert!(user.contains("otherwise NO"));
+            assert!(user.contains("2026-12-03"));
+        }
+    }
     room.shutdown().await.unwrap();
 }

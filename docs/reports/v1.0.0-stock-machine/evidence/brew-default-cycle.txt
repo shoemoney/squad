@@ -1,0 +1,34 @@
+brew install shoemoney/tap/squad
+==> Downloading https://ghcr.io/v2/homebrew/core/portable-ruby/blobs/sha256:832729e175b3c0864c8417ebc2bdcf1509e3856a08bd866c8bb0de806da6964e
+Already downloaded: <worktree>/.audit/brew/cache/portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz
+==> Pouring portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz
+==> Downloading Homebrew API data
+✔︎ JSON API packages.arm64_golden_gate.jws.json
+Warning: Your Homebrew's prefix is not /opt/homebrew.
+
+Some of Homebrew's bottles (binary packages) cannot be used with this prefix.
+
+Consider uninstalling Homebrew and reinstalling into the default prefix.
+
+==> Fetching downloads for: squad
+✔︎ Formula squad (0.8.0)
+==> Installing squad from shoemoney/tap
+
+This is a Tier 3 configuration:
+  https://docs.brew.sh/Support-Tiers#tier-3
+Please do not file Homebrew issues for problems specific to Tier 3.
+Ask the community on Homebrew Discussions:
+  https://github.com/orgs/Homebrew/discussions
+🍺  <worktree>/.audit/brew/Cellar/squad/0.8.0: 8 files, 90.7MB, built in 3 seconds
+brew test shoemoney/tap/squad
+==> Downloading https://ghcr.io/v2/homebrew/core/portable-ruby/blobs/sha256:832729e175b3c0864c8417ebc2bdcf1509e3856a08bd866c8bb0de806da6964e
+Already downloaded: <worktree>/.audit/brew/cache/portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz
+==> Pouring portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz
+==> Testing shoemoney/tap/squad
+[34m==>[0m [1m/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-stock-machin-d52a1672b2dc0db[0m
+[34m==>[0m [1m/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-stock-machin-d52a1672b2dc0db[0m
+brew uninstall squad
+==> Downloading https://ghcr.io/v2/homebrew/core/portable-ruby/blobs/sha256:832729e175b3c0864c8417ebc2bdcf1509e3856a08bd866c8bb0de806da6964e
+Already downloaded: <worktree>/.audit/brew/cache/portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz
+==> Pouring portable-ruby-4.0.10.arm64_big_sur.bottle.tar.gz
+Uninstalling <worktree>/.audit/brew/Cellar/squad/0.8.0... (8 files, 90.7MB)

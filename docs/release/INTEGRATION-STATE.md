@@ -1,61 +1,296 @@
-# Integration state — 2026-12-03
+# Integration state — 2026-12-03 22:05 UTC
 
-## Current candidate and build slot
+## Active checkpoint and push hold
 
-- Branch: `integration/v0.9.0-rc1`; pushed checkpoint `50f98d5ee`; local merges `4e4bd211f` (release) and `8d28a3703` (security).
-- The exact gate on `50f98d5ee` passed 3,724/0/16 with all four script checks. Its CI 47103405422 was cancelled as superseded by the two required beta inputs. Focused security checks pass 185/0; release actionlint, ShellCheck 0.12, ten demo Python contracts and release-note extraction/refusals pass. The first beta sweep was interrupted after six observed fixture collisions: its short synthetic key `fixture` also occurred in model IDs. Only the nine credential values in three CLI test files are changed; every assertion/matrix remains. All three affected targets pass 46/0, including release-binary checks. The completed security union sweep passed 3,733 tests with one private-help footer failure and 16 existing ignores. The footer now names Enter open topic in the available width, with private input guards unchanged. All 119 dead-end/help-coverage focused checks pass; the exact gate restarts. No complete aggregate is claimed for that interrupted attempt. Do not start a second build.
-- Host dev3; `CARGO_TARGET_DIR=/data/cache/targets/rc09`, eight build jobs. Serialize Cargo through `/data/cache/targets/squad-dev3-cargo.lock`.
-- Gate logs/receipts: `/data/cache/targets/rc09/integration-logs/demo-final-*`; new focused logs `beta-security-focused.log` and `beta-fixture-repair-focused.log`.
-- Previous `b3b4f5105`: exact gate 3,724 passed, zero failed, 16 existing ignores; fmt, strict Clippy, setup, doctor, Homebrew and ShellCheck all passed. CI 47097580579 was cancelled as superseded by the required demo delta.
+- **1.0 is not ready.** Integrate locally on `release-1.0.0`. Never push main, force-push or tag.
+- Pushed checkpoint: **`4f8298ff54fe325756b0d5b7577e98f87dd7b27c`**. Actual-head CI: https://github.com/shoemoney/squad/actions/runs/47193513601 . **Hold the remote here until this run finishes.** Continue local merges/gates. No duplicate dispatch.
+- Last exact full gate: **`7ea024af0b08e337227aeadcfdc50272d0cd7fc9`, 3,900 passed / zero failed / 17 ignored**, 424 targets, formatting and strict all-target workspace Clippy green. Setup, real doctor, Homebrew and exact CI-glob ShellCheck0.12 all exit0.
+- Later main installer merge `82ce544` passes42 offline contracts, one Rust install/README contract and changed-script ShellCheck. Combined MCP startup/first-response cap correction `4f8298f` passes all40 MCP tests. These focused checks supplement the earlier full-gate scope; do not claim a full exact gate on4f.
+- The coordinator explicitly released the previous3d hold because Linux runner overload/offline state made that receipt unsuitable for candidate acceptance. Old CI47164382717 officially concluded success as this push landed; retain it as historical diagnostics, **excluded by owner instruction**, not the candidate's CI. Normal push-at-batch-boundary rules resume after this explicit exception. One Linux runner is recovering, so the new run may queue slowly.
+- Beta `integration/v0.9.0-rc1` remains frozen at **`a8dfd63161d32c83c863bd0e2d572dc7130d5efc`**. Owner published beta; do not move that ref.
+- Dev3: one Cargo owner under `/data/cache/targets/squad-dev3-cargo.lock`, target `/data/cache/targets/rc09`, eight build jobs. No real provider calls or spending here. Never inspect real credentials/configuration.
 
-## Integrated
+## Release bar and current evidence
 
-All 31 earlier requested source lanes are ancestors, including Chain G and late writer/Forge fixes. The complete round-ten report/evidence and all twelve finding repairs are included. Original eight code-review items are fixed. Ernie is the default free judge, with existing entrant fallbacks; no new catalog proof flags were granted.
+The owner's required 1.0 tag bar is: **all three coverage tables have zero GAP and zero unexplained expected failures on the final commit; all 19 modes complete on real free models; one paid chain passes; CI is green; clean installs are verified.** No silent deferrals. The owner merges and tags after receiving the verified final candidate.
 
-The required final demo commits are individually reconciled: `a244882b5` → `f2aaea586`, `b5bd09750` → `c17c46cac`, `f93ebb61a` → `b53b70f01`. Only missing prerequisite demo scripts/docs and the small F7 history fix were ported. Original evidence is unchanged. Parent repair `50f98d5ee` aligns the script with the `d` reader-details control. Affected Rust tests 53/0, Python contracts 10/0, shell checks, actual offline checkpoint rehearsal and independent dependency-free resume pass. The latter exits zero and leaves no owned provider.
+- Owner-supplied real free-roster evidence: **16/19 complete**. Census fails immediately; Negotiate and Probe are unadmitted. Several saved-file headlines contradict their bodies. Live-mode fixes are integrated and offline-green; the real rerun is pending. No new live completion is claimed by offline tests.
+- CLI: 352 of 354 rows proven. **Two Windows-only rows are NOT_APPLICABLE**, because Windows is unsupported. Apply that classification to the consolidated table when integrating it.
+- MCP/data initial report: 438 PASS, 22 XFAIL, eight GAP. Round two is progressing; it must close the migration index defect and proof gaps. Accept only final gated evidence with its binary/source provenance.
+- TUI original receipt: 373/677 PASS, 302 GAP, two XFAIL. Parent found a false left-click mapping; the corrected historical classification is **372 PASS / 303 GAP / two XFAIL** until an actual click assertion replaces it. Original receipts retain their hashes; correction is documented explicitly. The final consolidated branch must supply new coverage.
+- Two Nancy live retry triggers remain unexercised. No new native-display/accessibility certification or design score is implied by local/CI gates. Docs retain explicit phone-media readability and install-verification limits.
 
-## Beta cut — exact scope
+## Integrated stable work
 
-The running gate finished green; these exact inputs are now merged locally:
+All earlier beta source lanes, Chain G, late writer/Forge fixes, final round-ten review/evidence and twelve review repairs are in the frozen beta. The original eight code-review fixes are included. Ernie is the free judge with existing entrant fallbacks; no new full proof flags were granted.
 
-1. `origin/ci/v0.9.0-release-dry-run` (`21a29c890` inspected): release workflow, notes, runbook.
-2. `origin/review/v1.0.0-security` (`1a23606f9` inspected): provider/MCP reflected-key fixes and contained privacy/storage fixes.
+| Input | Integration / repairs | Evidence and preservation |
+|:--|:--|:--|
+| Provider-fit `43abae8c3` | `d33c15c7` + `8e6ade670` | 127 focused passes; retain success JSON/SSE/TextRedactor and post-control credential filtering |
+| Code review `d3506f40f` | `973c6628f`, `eb953c879`, `e020f3401` | 196 focused passes; preserve all twelve fixes and complete committed-event fixtures |
+| CLI surface `932cbe244` | `00f86bbbd`, `fc5868db5` | Safe JSON argument diagnostics, generated CLI assets and narrow build-revision watches; 52 focused passes |
+| Perf `0f0111c80` | `127e5d949`, `ee9016c20` | 126 passes; one new manual benchmark ignore; retain all complete-event-group guards and patched rusqlite 0.41 |
+| Newcomer `3ae1d118e` | `07d5c40e8` | 202 passes / 54 PTYs; align 20 Rust and 11 Python predicates without changing other assertions or deadlines |
+| Chain H `95cf1ccbc` | `8a067c383`, `2ba7d6187` | 192 repaired focused passes plus 102 earlier core passes; preserve immutable source/failure history and physical-binding exclusions |
+| Remaining demo walkthrough `f93ebb61a` | Content reconciled | Every script/asset present, current enhancements retained; corrected d then End; see demo-reconciliation report |
+| Contained security follow-ups | `77c709c02` through `018808f97` | 50 final focused passes; helper environment isolation, private MCP token-file instructions, safe lock leaves, UTF-8 reflected-key regression and actual logging FIFO test |
+| Plain `f356c6b7f` | `016b41210` | 226 passes; preserve authored export literals, generated-details separation, safe JSON errors and free-cost normalization |
+| Consolidated docs `8ba177fc8` | `9d03faef1` + `68ee08194` | 11 README image paths/sizes, six recording hashes and primary links pass; restore six historical v0.8 assets byte-for-byte, retaining beta footage at v0.9 paths |
+| TUI infrastructure `61f02660f` | `700cf9f9c` | 53 Rust passes plus editor PTYs at both sizes; exact binding mapping leaves unproved left-click GAP |
+| Released-binary demo `ff0f47362` | `3d8b4ab8b` | 201 Rust / 12 Python passes; safe bounded marker reads/locks and startup cleanup; published Linux beta two complete chains / ten launchers, current union one chain / five launchers |
+| Live modes `242939d7a` | `75132d8` plus parent writer repairs | Worker exact gate green on `b2807a215`; 160 parent focused checks and strict workspace Clippy pass; no new live model claims |
+| Owner's main installer `9b334e4ac` | Main merged and pushed via4f | No awk, early prerequisite checks, correct custom-dir removal; 41 offline / 18 native / one Rust contract pass; separate full matrix 25/0/0 after the original host-only run |
 
-Read-only reviews found no new blocker. Both inputs merged without textual conflicts, preserving current guards and CI coverage. The beta CHANGELOG date is 2026-12-03. Preserve current install.sh ShellCheck 0.12 pipefail repairs, demo CI tests, private help origins, current F7 notice/continuation examples and MCP cleanup. Apply all three rusqlite manifest updates with the lockfile.
+Do not merge `docs/v1.0.0-readme` or recordings separately; they are folded into updatedocs. Preserve historical captions/source versions. The current demo driver accepts both published-beta Continue to admission and current Run this step labels. No assertion or existing deadline was relaxed.
 
-Run focused checks, exact full gate and scripts, push, then obtain green Linux/macOS CI on that exact head. Send the green beta hash immediately to the owner, who merges main and tags `v0.9.0-beta.1`. Never push main, force-push or tag here. The owner now treats Run13's paid/free chains as product-side beta acceptance; CI is the cut blocker. No new UX score is claimed.
+## Pending inputs
 
-ShellCheck 0.12 is the latest official release checked; its verified archive is under the target's tools directory. The old macOS SC2337 failure is already fixed without suppression. Actionlint 1.7.12 and cargo-dist 0.34.0 archives were checksum-verified for incoming release checks.
+Merge only when the worker's final commit/report records its full green gate. Resolve conflicts by keeping each lane's intent; read diffs before snapshot regeneration. Fix small handed-off defects here and identify larger ones explicitly.
 
-## Then 1.0.0 — pending inputs
+- **`fix/v1.0.0-first-run-and-attack-recovery` — blocker:** coordinator-assigned follow-up for retained PRD trees/prompts, failed physical identity without usage, exact roster/judge repair, strict quote/wire authority, retry picker selection and stale review retirement. Partial `8c5017683` is explicitly not final-gated; keep real-session evidence separate from D-shaped offline reconstruction.
+- Live modes `242939d7a` is merged locally as `75132d8`: worker full gate passed on `b2807a215`, documentation-only changes followed. Parent repaired remaining Survey literal/reference rewriting and colonless Nancy stage labels: 160 focused passes, strict workspace all-target Clippy green on `c5ec4b0`; exact combined gate at `76a3d58` passes 3,900/0/17 plus four required scripts. This does not establish new real-model completion.
+- `feat/v1.0.0-session-rename-delete` — picker and CLI management; retain accounting and deletion tombstones.
+- **`test/v1.0.0-e2e-tui` again:** take only the owner's consolidated final table/branch. Never merge its slice branches independently.
+- `test/v1.0.0-e2e-mcp-data` round two — migration-index E2E-DATA-001 and gap closure.
+- `test/v1.0.0-e2e-inventory-cli` — provenance/assertion repairs plus two unsupported Windows rows marked N/A.
+- `test/v1.0.0-property-tests` — restore existing parser 256 / Unicode 128 default cases while honoring explicit overrides; retain domains/seeds/oracles.
+- Flake-hunt `02b9e90a8` is integrated locally as `41ff906`, with restored original total deadlines and bounded session-index locking. All 152 focused checks pass; exact combined gate at `76a3d58` passes 3,900/0/17 plus four required scripts. Worker green is beta-based `59ebbab86`; later `52d01395d` is not final-revalidated and is held.
+- `fix/v0.9.0-r10b-flow` — no exact final green receipt found yet.
+- `ci/v1.0.0-faster` — three actual full green runs required before early integration/push. Verify complete job/step inventory, not a report label.
+- Installer acceptance is integrated locally from the owner's main commit `9b334e4ac`, not its feature branch. Focus: 41 offline contracts / 18 native acceptance cases / one Rust README-installer contract pass, plus setup/Homebrew/ShellCheck. The original host-only run retains seven skips; a separate full matrix now passes 25/0/0, including clean Debian/Ubuntu/Fedora curl/wget installs and Alpine refusal.
 
-Use the verified beta commit as the base. Gate after roughly three merges and CI after all required inputs. Each new worker lane is ready when its final commit/report says its gate passed.
+### New coordinator inputs (received during batch-six gate)
 
-- `fix/v1.0.0-openrouter-fit`
-- `review/v1.0.0-code`
-- `feat/v1.0.0-cli-surface`
-- `perf/v1.0.0`
-- `test/v1.0.0-newcomer`
-- The rest of `docs/v0.9.0-demo-walkthrough`
-- `docs/v1.0.0-updatedocs` only when its last commit says the docs pass is final (owner estimates two to three hours from 12:03 UTC).
-- `fix/v0.9.0-r10b-flow`
-- `fix/v0.9.0-r10b-plain`
-- `fix/v0.9.0-chain-h`
-- `test/v1.0.0-e2e-inventory-cli`
-- `test/v1.0.0-e2e-tui`
-- `test/v1.0.0-e2e-mcp-data`
-- `test/v1.0.0-flake-hunt`
-- `test/v1.0.0-property-tests`
-- `ci/v1.0.0-faster`: merge early after its worker reports three green runs.
+- Main `17e5b92db` is merged locally as `82ce544`: stock Mac tar reads xz archives without an external xz command. Consolidated install documentation and a42-case offline fixture are reconciled.
+- `fix/v1.0.0-tui-expected-failures` arrives **only through** consolidated `test/v1.0.0-e2e-tui`; never merge it directly.
+- Factory-machine PR8 is integrated from coordinator main `dbf9e380c` as `5407960`, then demo `ee8ed45c4` as `2476ad936`. The latter merge has an identical tree: the correct released-driver/tmux guard was already reconciled. Preserve that driver, not main's obsolete pyte/Pillow preparation path. Factory checks pass45 installer/6 stock-PATH/15 demo tests, CI-glob ShellCheck0.12 plus recorder. Seeded missing-tool control fails exactly as intended. Rust m6_setup/ux_r5_install both pass (two tests, zero failures/ignores). No push while4f CI runs.
+- `chore/v1.0.0-release-mechanics`: stable-path rehearsal, notes/checklist and **`scripts/release/bump-version.sh`**. Use its verified bump tool for the final 1.0.0 bump.
+- MCP/data round **three** closes seven gaps and adds installed-binary mode. Take the final consolidated gated head.
+- `test/v1.0.0-live-modes-rerun`: real free-model 19-mode docs evidence; remaining failures return to the live-mode source lane before tagging.
+- Round11 `718abfbb1` is merged locally as `a4ac58f6b`:9.2/10 on assessed native-fixture coverage at3d, five findings, no new real-provider/assistive-technology certification. All357 selected manifest entries match hash/size;277 relative report references exist; report hash matches delivery receipt. Full36.2MB selected evidence retained.
+- Round11 F2/F3/F5 and remaining TUI expected failures arrive only through consolidated `test/v1.0.0-e2e-tui`, incorporating `fix/v1.0.0-tui-expected-failures`.
+- Round11 F4 standalone document navigation/empty headings: `fix/v1.0.0-saved-documents` for1.0; wait for full-green report.
+- Round11 F1 interactive plain mode: **explicitly owner-deferred after1.0**, via `feat/v1.0.x-plain-interactive`, unless green early. Do not hold the1.0 tag for this accepted deferral. Keep the limitation visible.
+- Round11b `185411d78` merged locally as `4997ed9c7`:7.7/10 on4f, seven findings, independence explicitly qualified after earlier report exposure. All616 manifest entries match hash/size and245 relative links exist. Preserve both the lower score and protocol qualification; this is not an unqualified independent sign-off. R1 paid follow-up duplicate preflight/internal cancellation draft, R2 Census Enter help, R4 reader/panel help, R5 Nord focus, R6 breadcrumb and R7 resumed path remain for lane reconciliation. R3 plain interactive is the same explicitly deferred capability.
+- All three E2E runners add `SQUAD_BIN=<installed binary>` for shipped-artifact checks. Historical beta artifact compatibility does not prove final 1.0 source coverage.
+- Hueb is available for development again (28 cores, 96 GB); retain host restore/resource rules.
 
-Do **not** merge `docs/v1.0.0-readme` or `docs/v0.9.0-recordings` separately; both are folded into updatedocs. Leave `feat/v1.0.x-linux-arm64` for after 1.0.0.
+Leave `feat/v1.0.x-linux-arm64` for after 1.0.0.
 
-Apply small, certain open security/code findings; list the rest. Security-review candidates for the 1.0 pass: remove provider-key inheritance from clipboard/browser children; replace plaintext generated MCP bearer output with private-file instructions; refuse symlink/nonregular room-lock leaves. Full SQLite sidecar hardening, ordinary-message key submission masking/rejection and aggregate stream budgets are broader and remain explicitly open unless another lane fixes them. The logging report overstates direct FIFO test coverage; fix the test or wording. Nine dependency advisories remain unsuppressed in that report.
+MCP/data `6230be228` completed a final red gate: 3,872 passing lines, five failed help/reference/examples/picker/inventory tests across sibling CLI/TUI targets, no core/store/MCP/deadline failure. Its target was removed. Hold it until sibling fixes and a refreshed full-green receipt; the coordinator is settling those on the session lane before MCP re-gating.
 
-After all inputs: bump the seven root version strings and seven application lock entries to `1.0.0`; verify all seven crate manifests inherit the workspace version. Keep the independent no-panics audit tool version. Update current docs/snapshots/README and add a dated 1.0.0 CHANGELOG section, preserving historical versions/evidence. Follow `docs/release/RELEASING.md` for notes and dist planning. Full gate, exact-head Linux/macOS CI, then send the green stable hash to the owner. No live provider calls/spend.
+## Review handoffs requiring final-head checks
 
-## Receipts and cleanup
+Pinned static reviews are not runtime/readiness acceptance; workers may already be repairing them. Detailed retained findings: `/data/cache/targets/rc09/integration-logs/v1-static-review-handoffs.md`.
 
-Wiki worktree: `/data/cache/targets/rc09/wiki-checkpoint`, branch `docs/squad-v090-beta-integration`; latest published checkpoint `dfa8d10`. Do not touch canonical `/data/wiki` index (it has unrelated conflicts). Archive immutable gzip receipts, update pages/index/log, run the worktree's wiki-lint and push. Remove the clean wiki worktree properly, then delete the entire rc09 target only after the complete release integration work is finished. Preserve the owner's existing filming artifacts outside that target.
+- Incoming live-mode Nancy can lose a colonless occurrence stage when evidence equals title. Survey sequential reference replacements can corrupt accepted claim text and code/path literals; resolve typed fields or use a simultaneous literal-aware projection. Recheck final source and add exact regressions if still present.
+- Incoming session deletion ignored checkpoint-busy results before moving DB/removing WAL, risking retained accounting. A newer worker commit addresses this; verify with an open read snapshot and later WAL writes. Also refuse linked session/database/archive boundaries before destructive mutation, preserving external bytes/modes. Preserve safe writer metadata and publish it before actual lifecycle mutations, accounting for Sessions' early dispatch; sanitize confirmation prompts through the existing human presenter.
+- CLI collector must pin per-run source/binary/fixture/inventory/coverage identities and reject mixed evidence; strengthen exit, quiet-channel, deferred completion and bus-log assertions. Fix the palette source path/missing-token fallback and overbroad doctor mappings.
+- MCP companion selection by mtime/exit zero is insufficient provenance; reject stale binaries and make failed fixture/server entry exception-safe. Do not promote partial HTTP proof into PASS. Its unconfirmed scripted delete case needs reconciliation with the explicit-confirmation contract while retaining original durability assertions and adding refusal coverage.
+- Flake fixes must retain the original MCP 10s/5s and workflow outer deadlines; renewable progress alone is not a hard cap. Property additions must not reduce existing case defaults or weaken seeds/domains; diagnostic-on-rejection properties are not independent malformed-input rejection proof.
+- The original security report's larger issues remain explicit: aggregate stream budgets, core automatic-export control sanitization, whole SQLite/parent-directory race hardening, ordinary-input credential handling, caller-supplied credential-file checks, secret heap lifetime, global HTTP quotas and dependency advisories. Leaf-marker/lock fixes do not establish complete filesystem safety. All twelve code-review fixes are integrated; do not restore old unsafe endpoint files during merges.
 
-Two Nancy live retry triggers remain unexercised. No native display/accessibility certification or fresh design score is implied by offline/CI gates.
+## Financial repairs in the pushed checkpoint
+
+An offline regression exposed explicit proof/free-readiness code overwriting reported charges with zero. Before repair, one charged response led to four calls and a zero-cost summary. Preserve explicit receipts in both ledger and summary, infer zero only when free cost is absent, and stop the proof after nonzero or invalid billing. Successful and failed receipts retain 123 synthetic microdollars in the regression; invalid cost remains unknown. All 135 broader focused checks and four final proof-contract tests pass. The exact combined gate at `d45eed774` passes 3,870/0/17 plus formatting, strict Clippy and four scripts. This repair is included in pushed4f; the exact76a combined gate verifies its union.
+
+A further local follow-up settles valid cost-only receipts independently of missing token counters. The binary regression reproduced a summary/ledger mismatch, then passes all five receipt variants; 24 focused checks and strict affected-package Clippy pass. Missing counters remain absent. The exact76a combined gate now covers this follow-up; the earlier D45 receipt alone did not.
+
+## Validation history
+
+| Source | Exact local outcome | Meaning |
+|:--|:--|:--|
+| Beta `a8dfd631` | 3,734/0/16; four scripts green; all seven CI jobs green | Published beta; Linux CI 3,732/0/16, Mac 3,730/0/14 plus docs |
+| Stable `e020f3401` | 3,769/0/16; four scripts green | Earlier CI was superseded, not a successful stable platform receipt |
+| `018808f97` | 3,810/1/17 | Reserved-money wording fixed in production by `51fe10bf4`; 104 focused passes |
+| `700cf9f9c` | 3,855/5/17 | Two README contracts and three human/full-export test assumptions repaired by `68ee08194`; six focused passes; no audit assertions removed |
+| **`3d8b4ab8b`** | **3,869/0/17; four scripts green** | Historical checkpoint; official CI success excluded by coordinator after overloaded/offline runner |
+| **Local `76a3d58`** | **3,900/0/17; 424 targets; four required scripts green** | Live modes and bounded flake integration; later pushed as4f with targeted installer/MCP follow-ups |
+| Local `d45eed774` | 3,870/0/17; four scripts green | Historical local checkpoint, later included in pushed4f |
+
+Prior completed CI 47141883961 on `2ba7d618`: Linux 3,806/1/17, Mac 3,804/1/15; both failed only the repaired reserved-money wording, all five setup/shell jobs green. It was allowed to finish. No cancelled run is a green receipt. The 17 ignores are 16 prior Linux ignores plus the newly introduced manual perf benchmark, not weakened existing tests.
+
+## Final version, receipts and cleanup
+
+After all required inputs and evidence settle, use the verified release-mechanics bump tool to update seven root manifest strings and seven application lock entries to **1.0.0**; all seven crate manifests inherit the workspace version. Leave the independent no-panics audit tool's 0.1 version and historical proofs/media unchanged. Update current README/status/What's-new, docs, generated CLI/man/completions, assertions/snapshots, demo preflight version handling and a dated 2026-12-03 CHANGELOG section. Validate strict release notes/dist plan. Run the exact final gate and Linux/macOS CI on the actual final head before sending its hash; owner publishes/tags.
+
+Logs: `/data/cache/targets/rc09/integration-logs`. Wiki checkpoint: `/data/cache/targets/rc09/wiki-checkpoint`, branch `docs/squad-v090-beta-integration`. Canonical `/data/wiki` has unrelated index/log conflicts: do not touch them. Archive immutable gzip receipts with explicit source/scope, update the compiled page/index/log, lint and push. Remove the clean wiki worktree properly before deleting the entire rc09 target after all release integration work finishes. Preserve the owner's filming artifacts outside that target.
+
+Batch-six extra lint scope: an accidental all-tracked-shell invocation includes
+historical docs/demo, media fixture and round-four capture helpers and exits 1
+(SC2086/SC2012/SC1091/SC2155/SC2164/SC2016/SC2015). The unchanged historical
+scripts remain explicit follow-up; the exact required CI shell glob passes under
+0.12.0. Both receipts are retained. This does not change the 3,900/0 Rust gate.
+
+## Latest first-run live evidence
+
+Docs-only report commits7d7b06d2a and513e1ed4b are retained as b32727387 and
+bfdcea1dd. Their report blob is identical to the source branch; **cc90c0395 code
+is not an integration ancestor**. The report branch carried that code in its
+ancestry, so a whole-branch merge was deliberately not used.
+
+The initial b43/dev-null failures remain historical. The coordinator withdrew
+that artificial null-file requirement. Corrected ordinary first-run tests on
+cc90 show consent and picker/count fixes passing. A real paid Cheap roster,
+chosen through setup in a fresh HOME, completed all five stages with Enter-only
+choices for **0.293141USD**, reserved0, unknown0. One Nancy confirmation, no
+attack evidence-format rejection. This satisfies one paid chain **on cc90 only**;
+repeat it on the actual final candidate. Raw evidence is retained on dev3 at
+/data/Projects/Squad-test-runs/first-run-live-cc90c0395/.
+
+Free A/B remain quota-blocked until00:00UTC. On cc90, a validated typed key still
+cannot be saved when no free model is usable; setup must handle that state rather
+than dead-end. The lane also receives numeric Patch pricing and the destination-
+writability proof before any check. Require updated full gate and applicable live
+acceptance; old cc90 receipts do not validate its successor.
+
+New `fix/v1.0.0-prd-quality` depends on the first-run branch: integrate it only
+after that lane. It must cover the whole requested build, enforce declared
+producer/consumer task dependencies, and label cost consistently with its ledger
+scope. The completed cc90 PRD fails that strict quality check; native COMPLETE
+alone is not document acceptance. Retain all historical spends/source labels.
+
+`fix/v1.0.0-live-modes-r2` now owns quota pause/resume and Negotiate/Probe recovery
+proof. Reconcile the existing parameter-routing patch through a final gated
+union; old8426f1442 is not independently eligible. A paid19-mode pass is running
+on dev2 with8USD cap; free19-mode testing resumes after reset. Root makes no
+provider calls or additional spending.
+
+## Active CI infrastructure incident
+
+CI47193513601 Debian doctor setup failed at20:26:10 UTC resolving
+static.rust-lang.org. Full dummy-credential setup passed. The coordinator confirms
+journal evidence: the ARM64 lane launched a second dockerd in the host network
+namespace at19:58:13 and20:25:53; docker0 vanished at19:58:15 and20:25:53.
+The bridge was rebuilt at20:30, both Linux runners are online, and that lane is
+forbidden from starting another daemon there. The CI worker removes leftovers
+when idle. Do not change product code to hide this failure.
+
+Let this full run finish, then rerun only Debian's failed job and count that
+rerun, per explicit coordinator instruction. If either Rust job has a network-
+shaped failure in the20:25–20:30 interval, rerun that affected job too and state
+it in the receipt. Preserve initial failure and rerun scopes. Normal remote push
+hold remains on4f until this run/rerun settles.
+
+## Latest document and live-mode decisions
+
+The coordinator assigned the four captured writer examples to saved-documents,
+including copied evidence. **TUI Save and headless Save must share one builder
+per mode**, with a comparison on the same fixture session.
+
+Updated owner contract overrides the old multi-line provenance layout: **no UUIDs
+or machine labels in document bodies**. One clearly separated final **Reference**
+line contains the exact command reopening the session (and its necessary ID),
+with no other machine-shaped detail. Run details shrinks to that line, not deletion.
+Full machine detail stays available only through explicit JSON or verbose output.
+Old multi-line Run details expectations are updated with that reason in the lane's
+commit; do not restore the superseded layout during conflict resolution.
+
+Live modes round two owns parameter-routing, quota exhaustion and the four-
+participant recovery proof. Hold8426f1442 until its full green gate. A paid19-mode
+pass runs on dev2 under an8USD cap; free testing resumes after00:00UTC reset.
+These are coordinator-owned live runs, not permission for root provider calls.
+The frozen first-run lane receives a successor commit proving destination
+writability before any check. Require its updated full gate plus live acceptance
+before merging; do not mistake oldcc receipts for the successor's gate.
+
+Factory reconciliation also adds the missing ffprobe recorder prerequisite and a
+regression proving absence prevents Cargo or VHS execution. Consolidated README
+layout is retained, with main's operational recovery guidance in docs/install.md.
+Installer and offline-room launcher bytes match main exactly. The coordinator's
+bare-PATH real beta install/uninstall passed on Linux and Mac; root's new checks
+are separately scoped offline contracts, not fresh native-Mac execution.
+
+## Mechanics integration condition and CI wiring
+
+Hold mechanics508984c58: tool/stable-plan/formula checks are verified, but its
+exact scratch gate is red on Tournament peer-tied and two Tune timeouts. Those
+failures are assigned to flake-hunt with **no hard-limit changes**. Use the bump
+tool only after a green head including the fixes or a proven-unrelated receipt.
+
+When eligible, apply docs/release/rehearsal/ci-bump-version.patch to CI in the
+same integration so the tool's fixture/check runs from the first containing
+commit. The coordinator explicitly authorizes using root's workflow-capable
+credential. If the push is refused, hand exactly that patch to the CI lane on
+dev2 and tell the coordinator; do not request new scope or claim CI wiring done.
+
+Main00808ea82 Cargo discovery fix is merged, with reduced-PATH tests for both
+installed and genuinely absent Cargo. Root also corrected ci-ensure-nextest's
+check-before-PATH ordering in d35fd68; mainf87199d21 now contains the same script
+change and merges as27104012b with an identical tree. Retain root's test additions:
+stock-machine suite8/0, ShellCheck0.12 clean. These local changes are not pushed
+while47193513601 is active.
+
+## Batch-seven completed validation and pending receipts
+
+Exact gate on7ea024af0 passes **3,900/0/17 across424 targets**, formatting and
+strict workspace all-target Clippy clean. Setup, real doctor, Homebrew and
+ShellCheck0.12 using the exact CI globs all exit0. This covers the factory main,
+demo and Cargo-PATH reconciliations above. The receipt is
+`docs/reports/v1.0.0-batch7-gate.json`; raw source-pinned logs are retained.
+This receipt commit changes documentation only. Remote4f and its CI hold remain
+unchanged; Linux Nextest is still running, macOS green3896/0/15 plus doctests.
+Archive attempt1 and rerun only the confirmed-infrastructure Debian failure
+after the workflow completes.
+
+MCP/data338427add reports469PASS/1XFAIL/2N/A, zeroGAP, but its full gate is
+explicitly pending. Read-only review found its source fingerprint omits compiled
+SQL migrations and embedded Markdown prompts; reject stale helpers after those
+inputs change. This was relayed to its owner through the coordinator. Other
+previous artifact, cleanup, transport, OAuth and clock/race fixes are present
+statically; runtime integration remains unverified.
+
+Flakec68f82268 has bounded complete-workflow fixtures but still explicitly
+requires its final full-green evidence. First-runc293a7ff8 has no updated full
+green yet and still needs numeric Patch quotes and no-usable-model key saving.
+Keep these source lanes held; no timeout or assertion weakening is authorized.
+
+## Completed platform attempt and latest live report
+
+CI47193513601 attempt1 on4f completed: Linux3898/0/17 in5307.690s plus
+doctests; Mac3896/0/15 plus doctests. All other jobs succeeded except the
+confirmed-infrastructure Debian DNS failure. Full attempt1 metadata and Linux
+log were preserved before rerunning only Debian job144565170972. Its successor
+144634631947 is running. Keep the push hold until this rerun settles.
+
+Latest live report ba3dfb590 is cherry-picked **docs only** as981152a77. Its blob
+is identical and c293 first-run source is explicitly not an integration ancestor.
+Onc293, paid B saves its validated key and completes Survey after retry; Cheap
+intentional stop/backtrack/resize recovery saves PRD. Mid completes with t and a
+budget resume, so is not an Enter-only pass. Both PRDs cover the requested core
+build in these runs but have prose dependency gaps. Free zero-model setup still
+fails key persistence and numeric Patch quotes are absent on that tested head.
+Round-four spend1.285970USD, task total2.454352USD, pending/unknown0. No root
+provider calls. New8c5ddbf12 quote code is not yet final-gated or integrated.
+
+Static review follow-ups were relayed to the lane owners before final gates:
+- MCP source fingerprint now includes tracked inputs and SQL/prompt mutation
+  checks; newe858e089d honestly marks fresh preparation/suite/gate pending.
+- CLIc64f47f04 binds suite.py but not observations.py assertions or run-time
+  coverage/inventory mappings. Require complete driver/registry/coverage pins
+  and mutation refusal checks before accepting new-contract PASS rows.
+- Saved-documentsf992eaa5a still emits Forecast source-reference labels in body
+  and exempts them in its validator; generic text cleanup changes authored
+  MAX_RETRIES and M1.P2.L3 prose. The final Reference contains only the reopen
+  command; other machine labels belong only in explicit JSON/verbose output.
+  Limit readable projection to typed writer-owned references.
+These are static findings, not reproduced runtime failures; source lanes remain
+held for repairs and exact final green receipts.
+
+## Green platform boundary — 2026-12-03 22:10 UTC
+
+CI47193513601 is now **SUCCESS** on4f8298ff: Linux3898/0/17 plus doctests,
+Mac3896/0/15 plus doctests, all seven jobs green. The authorized Debian-only
+infrastructure rerun succeeded as144634631947; attempt1 and attempt2 metadata
+and logs are retained separately. No product code changed for that failure.
+The hold on the previous run is satisfied. Push the current locally gated
+factory/Cargo-PATH batch at this boundary, then hold that exact pushed head
+until its CI finishes. No duplicate dispatch. Required final source lanes,
+coverage closure and actual-final-head live acceptance remain pending.
+
+New coordinator rules: ARM64verified95e065f27 stays after1.0. Take installed-
+release verifiera0b95ed8d together with its Linux rehearsal only when the latter
+reports. Mainf87199d21 container jobs are green. A matching test_demo import
+error onsquad-ci-macos caused by the now-fixed Homebrew sqlite keg permissions
+is an identified infrastructure rerun, not grounds for changing product code.
+The numericquote P2s are with the first-run owner before its final freeze.

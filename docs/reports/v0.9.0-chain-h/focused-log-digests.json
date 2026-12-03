@@ -1,0 +1,63 @@
+{
+  "core-before": {
+    "sha256": "7b54805c3ed10f5321bce9f16f6691abe9831dd9257f8140fff3e2178d3db488",
+    "omitted_lines": 0
+  },
+  "patch-before": {
+    "sha256": "e88dc669821086c8ee8fe6f1c5428e87cd7ccc1840e8261a3d6766a99e0e3105",
+    "omitted_lines": 0
+  },
+  "patch-policy-before": {
+    "sha256": "9ab158fad706593d201caf3b29510cf3f4d20ec634429a0227c70f935239a2ba",
+    "omitted_lines": 0
+  },
+  "startup-before": {
+    "sha256": "6bf970be08ca212fd84224837100ca6bcc33aa001cd54e372a8d2a5fbba4ffdc",
+    "omitted_lines": 0
+  },
+  "cancel-before": {
+    "sha256": "f3ed95cac999db56d8aa198266131ecae4f185471e733554c8b3f72d5a3bf797",
+    "omitted_lines": 0
+  },
+  "focused-after": {
+    "sha256": "1e3dde102a2946ffa72effca3f71291bcbd6b9148e188a281ebfdff482af6639",
+    "omitted_lines": 0
+  },
+  "summary-after2": {
+    "sha256": "dc135a6f48b2cd28b95ae09cf59b1222e217657c58daa20ac90c0b5ea39450b1",
+    "omitted_lines": 0
+  },
+  "patch-picker-before2": {
+    "sha256": "91861553d94dc801b5e0e87ab4d8383d65e68668e92d8f70c8fc7fe4145a511c",
+    "omitted_lines": 0
+  },
+  "chain-before": {
+    "sha256": "0db78eed0817a86a3da1af3d2fd3b2622ff4704b99cc1de66a15f9a20f2e44e5",
+    "omitted_lines": 0
+  },
+  "terminal-after": {
+    "sha256": "2255a0f508dcd07fbff800d51277205f5aa89540cd0dc6c602dc85a70278f1bb",
+    "omitted_lines": 0
+  },
+  "terminal-after2": {
+    "sha256": "58243da28596d094e4c8cbc43868e52ce3d2257464133f20ec752275a0808a18",
+    "omitted_lines": 0
+  },
+  "patch-core-after": {
+    "sha256": "cecefb1353d0075b664343d18c92e4d35ad07e4ab46e0513c81ca98173b6075b",
+    "omitted_lines": 0
+  },
+  "terminal-after3": {
+    "sha256": "123a7b140fc5d4e1f59f8099864d84fd753155ec38d6340f2e2a4664975b75e5",
+    "omitted_lines": 0
+  },
+  "final-prep": {
+    "sha256": "4254c96ab04d6af06b14d0d0098900b79d73a4b8482a1c555d0b65f46314ba7d",
+    "omitted_lines": 0
+  },
+  "correct-policy-focused": {
+    "sha256": "f4b327f6f52ac3cd3a02c3cfc20b477deaaec89ff95fb00540aa6ec8f7a244f4",
+    "omitted_lines": 0,
+    "passed_instances": 35
+  }
+}

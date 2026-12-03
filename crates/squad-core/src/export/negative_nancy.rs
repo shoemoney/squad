@@ -15,7 +15,11 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             },
             reason.title,
             reason.member_count,
-            human::label(&reason.status),
+            if reason.status == ReasonStatus::FixedByRevision {
+                "author proposes to address".into()
+            } else {
+                human::label(&reason.status)
+            },
             reason.already_raised
         );
         for o in &reason.occurrences {
@@ -38,7 +42,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
     }
     out.push_str("\nREVISED PLAN\n\n");
     out.push_str(r.revision.plan.as_str());
-    out.push_str("\n\nWhat the revision fixed\n");
+    out.push_str("\n\nWhat the author proposes to address\n");
     for d in &r.revision.dispositions {
         let _ = writeln!(
             out,
@@ -58,8 +62,12 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             d.why
         );
     }
+    let mut rejected = Vec::new();
     for line in r.labelled_replies.iter().chain(&r.forfeits) {
-        let shown = if !expanded && line.contains("did not supply only failure reasons:") {
+        let shown = if line.contains("did not supply only failure reasons:") {
+            if expanded {
+                rejected.push(line.as_str());
+            }
             let member = line
                 .trim_start_matches('@')
                 .split(',')
@@ -91,7 +99,30 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             "not written; use /save to keep the result"
         }
     );
+    if !rejected.is_empty() {
+        out.push_str("\n## Raw answers\n\n");
+        for reply in rejected {
+            super::readable::verbatim(&mut out, reply);
+        }
+    }
     human::deduplicate_finding_descriptions(&out)
+}
+/// The native saved file uses the same human boundary as terminal Save.
+pub fn saved_report_text(report: &NegativeNancyReport) -> String {
+    let full = report_text(report, true);
+    let mut saved = super::result::render(
+        &full,
+        ContestKind::NegativeNancy,
+        &super::result::ResultMeta {
+            label: "Negative Nancy".into(),
+            scope: "negative_nancy".into(),
+            topic: "Revision and remaining risks".into(),
+            ..Default::default()
+        },
+    );
+    saved.push_str("\n### Verbatim source\n\n");
+    super::readable::verbatim(&mut saved, &full);
+    saved
 }
 pub fn render(
     snapshot: &super::ExportSnapshot,

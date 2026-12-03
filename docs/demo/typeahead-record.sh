@@ -1,8 +1,23 @@
 #!/usr/bin/env bash
 # Run from the repository root through typeahead.tape. FakeRoom uses no API.
 set -euo pipefail
+if [[ ${1:-} == --help ]]; then
+    echo 'Usage: docs/demo/typeahead-record.sh; needs cargo and tmux, runs an offline FakeRoom'
+    exit 0
+fi
+for tool in cargo tmux; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the developer recording prerequisites in docs/demo.md, then retry." >&2; exit 2; }
+done
 capture_socket="squad-typeahead-$$"
-trap 'tmux -L "$capture_socket" kill-server 2>/dev/null || true' EXIT
+capture_driver=
+cleanup() {
+    if [[ -n $capture_driver ]]; then
+        kill "$capture_driver" 2>/dev/null || true
+        wait "$capture_driver" 2>/dev/null || true
+    fi
+    tmux -L "$capture_socket" kill-server 2>/dev/null || true
+}
+trap cleanup EXIT
 (
     until tmux -L "$capture_socket" has-session -t demo 2>/dev/null; do sleep 0.1; done
     send() { tmux -L "$capture_socket" send-keys -t demo "$@"; }
@@ -38,3 +53,4 @@ capture_driver=$!
 tmux -L "$capture_socket" -f /dev/null new-session -s demo \
     'SQUAD_FX=off TERM=xterm-256color CARGO_BUILD_JOBS=4 cargo run -q -p squad-tui --example demo'
 wait "$capture_driver"
+capture_driver=

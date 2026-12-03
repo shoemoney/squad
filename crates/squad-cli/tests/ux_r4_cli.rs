@@ -658,7 +658,7 @@ async fn automatic_mcp_start_already_returns_cost_estimates() {
             json!({
                 "id": id, "context_length": 2_000_000,
                 "top_provider": {"max_completion_tokens": 100_000},
-                "supported_parameters": ["reasoning", "response_format"],
+                "supported_parameters": ["reasoning", "response_format", "structured_outputs"],
                 "pricing": {"prompt": "0.000000001", "completion": "0.000000002"}
             })
         })

@@ -355,3 +355,18 @@ fn ctrl_e_goes_to_line_end_and_ctrl_a_still_selects_the_whole_draft() {
     key(&mut a, KeyCode::Char('a'), KeyModifiers::CONTROL);
     assert_eq!(a.input.selection(), Some(0.."one two".len()));
 }
+
+#[test]
+fn shift_end_selects_to_line_end_while_plain_end_preserves_the_draft_cursor() {
+    let mut a = app();
+    composer_with(&mut a, "one two");
+    key(&mut a, KeyCode::Home, KeyModifiers::NONE);
+    key(&mut a, KeyCode::End, KeyModifiers::NONE);
+    assert_eq!(a.input.cursor(), 0);
+    assert_eq!(a.input.selection(), None);
+    key(&mut a, KeyCode::End, KeyModifiers::SHIFT);
+    assert_eq!(a.input.cursor(), "one two".len());
+    assert_eq!(a.input.selection(), Some(0.."one two".len()));
+    key(&mut a, KeyCode::Char('x'), KeyModifiers::NONE);
+    assert_eq!(a.input.text(), "x");
+}
