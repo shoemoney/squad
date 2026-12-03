@@ -3752,6 +3752,7 @@ dependencies = [
  "libc",
  "p256",
  "portable-pty",
+ "pulldown-cmark",
  "ratatui",
  "regex",
  "reqwest",
