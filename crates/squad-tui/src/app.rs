@@ -1601,14 +1601,21 @@ impl App {
             bindings::matches(key, Action::Confirm)
                 || bindings::matches(key, Action::Cancel)
                 || key.code == KeyCode::Enter
-        } else if self.action_menu
-            && (bindings::matches(key, Action::Copy)
-                || (!self.focus_input && bindings::matches(key, Action::Select)))
-        {
-            true
         } else {
             (self.action_menu
-                && (bindings::matches(key, Action::Select) || bindings::matches(key, Action::Copy)))
+                && ((!self.focus_input && bindings::matches(key, Action::Select))
+                    || (bindings::matches(key, Action::Copy)
+                        && self
+                            .msg_selected
+                            .iter()
+                            .chain(self.msg_focus.iter())
+                            .any(|id| {
+                                self.session
+                                    .snapshot
+                                    .context
+                                    .record(*id)
+                                    .is_some_and(|record| !record.content.is_empty())
+                            }))))
                 || (!key
                     .modifiers
                     .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
