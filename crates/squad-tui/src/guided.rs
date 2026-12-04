@@ -533,6 +533,7 @@ impl App {
                     return true;
                 }
                 let selection_input = self.input.text().to_owned();
+                let selection_editor = self.input.clone();
                 let recipients = if self.input.text().trim().is_empty() {
                     "@all".into()
                 } else {
@@ -592,6 +593,7 @@ impl App {
                     return true;
                 }
                 self.guided.admission_origin = Some((d, m.clone(), input.clone(), recipients));
+                self.submitted_editor = Some(selection_editor);
                 self.menu_screen(None);
                 self.submit();
                 true
