@@ -262,7 +262,7 @@ async fn quota_blocked_queued_tournament_gets_fresh_dispatch_after_reset() {
     let now = chrono::Utc::now();
     let reset = now + chrono::Duration::hours(1);
     f.store.call(move |db| {
-        let error = serde_json::json!({"code":"PROVIDER_ERROR","text":"Daily free quota exhausted","retryable":false,"providerStatus":429,"providerMessage":serde_json::json!({"error":{"metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset.timestamp_millis()}}}).to_string()});
+        let error = serde_json::json!({"code":"PROVIDER_ERROR","text":"Daily free quota exhausted","retryable":false,"providerStatus":429,"providerMessage":serde_json::json!({"error":{"metadata":{"limit_source":"openrouter_free_tier_daily","quota_received_ms":now.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()}}}).to_string()});
         db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}'", [])?;
         db.execute("UPDATE work SET error_json=?,execution_deadline=?,scheduling_meta=json_set(scheduling_meta,'$.tournamentDispatchDeadline',?) WHERE work_id=?", rusqlite::params![error.to_string(), (now-chrono::Duration::seconds(1)).to_rfc3339(),(now-chrono::Duration::seconds(1)).to_rfc3339(),id.to_string()])?;
         Ok(())
@@ -309,7 +309,7 @@ async fn paid_substitution_does_not_suspend_queued_deadlines_at_free_quota() {
     let contest = works[0].0.contest_id.unwrap();
     let now = chrono::Utc::now();
     f.store.call(move |db| {
-        let error = serde_json::json!({"code":"PROVIDER_ERROR","text":"Daily free quota exhausted","retryable":false,"providerStatus":429,"providerMessage":serde_json::json!({"error":{"metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":(now+chrono::Duration::hours(1)).timestamp_millis()}}}).to_string()});
+        let error = serde_json::json!({"code":"PROVIDER_ERROR","text":"Daily free quota exhausted","retryable":false,"providerStatus":429,"providerMessage":serde_json::json!({"error":{"metadata":{"limit_source":"openrouter_free_tier_daily","quota_received_ms":now.timestamp_millis(),"quota_reset_ms":(now+chrono::Duration::hours(1)).timestamp_millis()}}}).to_string()});
         let source: String = db.query_row("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE work_id=?", [id.to_string()], |r|r.get(0))?;
         db.execute("INSERT INTO catalog SELECT 'fixture/paid',context_length,max_output,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}',supported_params_json,fetched_at FROM catalog LIMIT 1", [])?;
         db.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'quota.paid',?)", rusqlite::params![contest.to_string(),serde_json::json!({(source):"fixture/paid"}).to_string()])?;
