@@ -239,7 +239,28 @@ fn delete_with(
         checkpoint("foreign_keys_disabled")?;
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         checkpoint("transaction_started")?;
-        let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily','attempts','reservations')")?
+        // Snapshot only billing facts from work before conversation scheduling
+        // state is scrubbed. No prompt, validation input or arbitrary metadata
+        // belongs in the retired ledger.
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS retired_billing_evidence (
+            work_id TEXT NOT NULL, attempt INTEGER NOT NULL,
+            selected_price_class TEXT, selected_price_model TEXT,
+            PRIMARY KEY(work_id,attempt)
+        ) STRICT;",
+        )?;
+        checkpoint("billing_evidence_table_created")?;
+        tx.execute("INSERT OR IGNORE INTO retired_billing_evidence
+            SELECT a.work_id,a.attempt,
+                CASE WHEN json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
+                    THEN json_extract(w.scheduling_meta,'$.selectedPriceClass') END,
+                CASE WHEN json_type(w.scheduling_meta,'$.selectedPriceModel')='text'
+                    THEN json_extract(w.scheduling_meta,'$.selectedPriceModel') END
+            FROM attempts a JOIN work w ON w.work_id=a.work_id
+            WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
+                OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text'", [])?;
+        checkpoint("billing_evidence_saved")?;
+        let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily','attempts','reservations','retired_billing_evidence')")?
             .query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
         for table in tables {
             tx.execute(
@@ -484,6 +505,13 @@ mod tests {
             VALUES ('01900000-0000-7000-8000-000000000001',1,1,'member','member','receipt-known','test/model','2026-12-04','2026-12-04T00:00:00Z','completed',0,42),
                    ('01900000-0000-7000-8000-000000000002',1,1,'member','member','receipt-pending','test/model','2026-12-04','2026-12-04T00:00:00Z','unknown',1,NULL);
             INSERT INTO reservations(reservation_id,epoch,work_id,attempt,amount_usd,unresolved,day,amount_micros) VALUES ('hold',1,'01900000-0000-7000-8000-000000000002',1,0.0009,1,'2026-12-04',900);").unwrap();
+        // Simulate the billing owner's selected price facts without changing
+        // its work/accounting implementation. Other scheduling data is private.
+        db.pragma_update(None, "foreign_keys", false).unwrap();
+        db.execute_batch("INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,message_id,in_reply_to_message_id,status,epoch,attempt,scheduling_meta)
+            VALUES ('01900000-0000-7000-8000-000000000002','reply','member','member',1,'trigger','message','parent','failed',1,1,
+            '{\"selectedPriceClass\":\"paid\",\"selectedPriceModel\":\"test/selected\",\"privateInput\":\"must scrub\"}');").unwrap();
+        db.pragma_update(None, "foreign_keys", true).unwrap();
         super::delete(&mut db).unwrap();
         assert_eq!(
             db.query_row(
@@ -517,6 +545,13 @@ mod tests {
                 .get::<_, i64>(0))
                 .unwrap(),
             900
+        );
+        let selected: (String, String) = db.query_row("SELECT selected_price_class,selected_price_model FROM retired_billing_evidence WHERE work_id='01900000-0000-7000-8000-000000000002' AND attempt=1", [], |row| Ok((row.get(0)?, row.get(1)?))).unwrap();
+        assert_eq!(selected, ("paid".into(), "test/selected".into()));
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            0
         );
         // A late authoritative receipt still corrects the retired ledger, and
         // repeating it cannot charge twice or leave an orphaned hold.

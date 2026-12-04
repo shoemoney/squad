@@ -1375,7 +1375,7 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
         std::fs::remove_dir_all(&session.data_dir).map_err(unavailable)?;
     }
     Ok(format!(
-        "Deleted session {}. {} Billing totals, attempt identities, provider receipts and unresolved holds retained at {} for billing corrections; conversation text was removed.",
+        "Deleted session {}. {} Billing totals, attempt identities, provider receipts, model billing details and unresolved holds retained at {} for billing corrections; conversation text was removed.",
         session.id,
         files_location(root, &session.id),
         archive.join("ledger.db").display()

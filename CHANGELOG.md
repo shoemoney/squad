@@ -14,7 +14,7 @@ Changes since v0.9.0-beta.1.
 
 - **Fixed:** Slash-command exports use the same private atomic writer as CLI exports, with mode 0600 and refusal of symbolic links.
 
-- **Fixed:** Session deletion retains billing attempt identities, provider receipts and unresolved holds alongside totals, and explains what is kept.
+- **Fixed:** Session deletion retains billing attempt identities, provider receipts, model billing details and unresolved holds alongside totals, and explains what is kept.
 
 - **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files and never expose a partial new document.
 
