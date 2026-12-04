@@ -1,7 +1,0 @@
-Traceback (most recent call last):
-  File "/home/shoemoney/squad-targets/flakes-tools/qualify-session-switch.py", line 3, in <module>
-    root=Path.cwd();tools=Path.home()/'squad-targets/flakes-tools';out=root/'docs/reports/v1.0.0-flake-hunt/hard-limits/session-switch-cancel';target=Path.home()/'squad-targets/flakes-63866e6baba8dcdc';head=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();assert head=='a3d7adb5afe4f51204814ec338e1c09f87d10622'
-                                                                                                                                                                                                                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError
-Waiting for shared Cargo lock; source 6dd43534a000692903c1b341dbb9f20c4d5c8e15
-STANDARD GATE START

@@ -1,9 +1,0 @@
-   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-tui)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.46s
-     Running tests/dead_end.rs (/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/dead_end-4653f0e934cf3b53)
-
-running 1 test
-test session_picker_empty_and_listing_failure_keep_a_way_back ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.03s
-

@@ -1,8 +1,0 @@
-Waiting for shared Cargo lock; source a3d7adb5afe4f51204814ec338e1c09f87d10622
-STANDARD GATE START
-STANDARD GATE END 101 {'passed': 4808, 'failed': 1, 'ignored': 17} 2707.6132085323334
-Traceback (most recent call last):
-  File "/home/shoemoney/squad-targets/flakes-tools/qualify-session-switch.py", line 25, in <module>
-    assert code==0 and valid and counts['totals']['failed']==0,(code,valid)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: (101, True)

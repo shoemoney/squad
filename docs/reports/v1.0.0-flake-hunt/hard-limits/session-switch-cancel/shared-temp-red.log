@@ -1,5 +1,0 @@
-Proved scratch dead: no live cwd/root/open-file/job-marker owners: /tmp/tmp.Im3D3wCFbs/empty/squad-nextest-tmpfs.empty
-Traceback (most recent call last):
-  File "<stdin>", line 215, in <module>
-  File "<stdin>", line 198, in simultaneous_wrappers_share_temp_without_touching_active_mount
-AssertionError: ('', 'Scratch ownership proof failed: Process 2607869 retains the scratch job marker\nScratch retained because descendant cleanup is unconfirmed: /tmp/tmp.Im3D3wCFbs/shared-runner-temp/squad-nextest-tmpfs.3MhdrX\n  1 (default) Inspect the matching .supervisor.json and stop/reap only the remaining processes for this job; then unmount its scratch directory.\n  2 Preserve this evidence and use another idle runner after inspection.\n  3 Exit: stop the measurement with its failed result.\nNext steps:\n  1 (default) Logs: inspect ci-evidence and the test failure, fix it, then rerun when runners are idle.\n  2 Compare: Actions > CI > Run workflow > baseline=true uses the original serial scheduler.\n  3 Exit: keep the failed result and stop this measurement.\n')
