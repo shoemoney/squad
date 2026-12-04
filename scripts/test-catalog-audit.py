@@ -20,6 +20,29 @@ class AuditTests(unittest.TestCase):
         self.assertEqual((AUDIT.ROOT / "crates/squad-protocol/src/catalog-models.json").read_bytes(),
                          (AUDIT.ROOT / "crates/squad-agents/src/catalog/builtin-models.json").read_bytes())
 
+    def test_audit_flags_policy_selector_without_metadata_coverage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.addCleanup(setattr, AUDIT, "ROOT", AUDIT.ROOT)
+            AUDIT.ROOT = root
+            policy = root / "crates/squad-protocol/src/catalog-policy.json"
+            policy.parent.mkdir(parents=True)
+            policy.write_text(json.dumps({
+                "paid_defaults": [["TEST", "example/untracked"]],
+                "free_candidates": [],
+                "free_judge": "example/judge",
+                "replacements": {},
+                "bounded_search_models": [],
+            }))
+            snapshot = root / "crates/squad-agents/src/catalog/builtin-models.json"
+            snapshot.parent.mkdir(parents=True)
+            snapshot.write_text('{"data":[]}')
+            (root / "catalog.json").write_text('{"models":{"example/judge":{}}}')
+            raw = root / "raw"
+            raw.mkdir()
+            (raw / "models.json").write_text('{"data":[]}')
+            self.assertEqual(AUDIT.audit(raw), ["UNCOVERED_POLICY_SELECTOR: example/untracked"])
+
     def test_long_context_price_overrides_are_valid_and_checked(self):
         model={"pricing":{"prompt":"1","completion":"2","overrides":[{"min_prompt_tokens":272000,"prompt":"3"}]}}
         self.assertTrue(AUDIT.valid_prices(model))

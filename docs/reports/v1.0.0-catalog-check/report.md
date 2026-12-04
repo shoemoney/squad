@@ -135,3 +135,23 @@ Plain saved-roster replacement/Keep/cancel is connected and passes all eight
 unchanged release-artifact rows. See [the saved-roster adapter report](saved-roster-adapter/report.md)
 for artifact hashes, raw menus/requests, run-local semantics and public API signatures.
 The fullscreen chooser remains with its separately assigned owner.
+
+
+## Follow-up capture
+
+The fresh public metadata capture covered 38 tracked IDs. Two observations changed
+against the previous baseline. DeepSeek V4.1 Flash prompt pricing dropped from
+$0.0505 to $0.0503 per million tokens. Its completion price stayed at $0.48 per
+million. Lyria 3 Pro Preview had one operational audio endpoint and remains
+excluded from chat discovery. The catalog was regenerated and the saved capture
+then audited with zero new drift. Five known vanished models remain acknowledged.
+
+Flint v1.1 is the first replacement candidate. The provider lists
+`recursive/flint-v1.1:free` at zero prompt and completion cost, with 262,144
+context tokens, 235,929 maximum output tokens, tools and reasoning. It lists
+`response_format` and does not list `structured_outputs`. No expiry is
+advertised. Qualification still needs model calls, so the candidate stays out of
+the shipped catalog.
+
+- [Public metadata capture](native-admission/fresh/raw/capture.json)
+- [Generated audit](native-admission/fresh/report.md)

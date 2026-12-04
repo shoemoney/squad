@@ -85,6 +85,22 @@ def write_retirements(hints, baseline):
         json.dumps(reasons, indent=2, sort_keys=True) + "\n")
 
 
+def uncovered_policy_selectors(root, tracked):
+    path = root / "crates/squad-protocol/src/catalog-policy.json"
+    if not path.exists():
+        return []
+    policy = json.loads(path.read_text())
+    selectors = {
+        *(model for _, model in policy["paid_defaults"]),
+        *(entry["model"] for entry in policy["free_candidates"]),
+        policy["free_judge"],
+        *policy["replacements"],
+        *policy["replacements"].values(),
+        *policy["bounded_search_models"],
+    }
+    return sorted(selectors.difference(tracked))
+
+
 def audit(raw, write=False, skip_unpriced=()):
     if write:
         validate_capture(raw)
@@ -98,6 +114,9 @@ def audit(raw, write=False, skip_unpriced=()):
     live = {m["id"]: m for m in json.loads((raw / "models.json").read_text())["data"]}
     previous = {m["id"]: m for m in old["data"]}
     ids = dict.fromkeys([*hints["models"], *previous, *baseline])
+    missing = uncovered_policy_selectors(ROOT, ids)
+    if missing:
+        return [f"UNCOVERED_POLICY_SELECTOR: {model}" for model in missing]
     unpriced = {mid for mid in ids if mid in live and not valid_prices(live[mid])}
     if write and unpriced - set(skip_unpriced):
         # Validate the entire batch before touching any generated output.
@@ -188,7 +207,8 @@ def audit(raw, write=False, skip_unpriced=()):
     report = "# OpenRouter release catalog audit\n\nBase: `c1d41a628747342522c37f8ba848c43489e10df2` (`origin/release-1.0.0`). Branch: `fix/v1.0.0-catalog-refresh`. Capture time: raw/capture.json.\n\n"
     report += f"{len(hints['models'])} curated hints and {len(previous)} snapshot rows. Numeric and availability baselines cover {len(observed)} IDs. Counts overlap: " + json.dumps(counts) + ".\n\n"
     report += "| ID | Shipped metadata | Live metadata | Verdict |\n|---|---|---|---|\n" + "\n".join(rows)
-    report += "\n\n## Problems\n\n" + "\n".join("- " + p for p in sorted(problems, key=lambda p: ("gone" not in p, p))) + "\n"
+    findings = "\n".join("- " + p for p in sorted(problems, key=lambda p: ("gone" not in p, p)))
+    report += "\n\n## Problems\n\n" + (findings or "No new drift.") + "\n"
     (raw.parent / "report.md").write_text(report)
     return problems
 
@@ -241,7 +261,7 @@ def main():
             skipped.add(model)
         problems = audit(args.raw, True, skipped)
     print("\n".join(problems) or "No metadata drift.")
-    if (problems and not args.write) or any("UNPRICED_MODEL:" in problem for problem in problems):
+    if (problems and not args.write) or any(problem.startswith(("UNPRICED_MODEL:", "UNCOVERED_POLICY_SELECTOR:")) or "UNPRICED_MODEL:" in problem for problem in problems):
         raise SystemExit(1)
 
 
