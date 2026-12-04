@@ -45,6 +45,7 @@ fn clean(error: &ErrorPayload, reference: Option<EventId>) -> ErrorPayload {
         .as_ref()
         .is_some_and(|recovery| recovery.details["preStart"] == true)
     {
+        let cause = public.public_cause().cloned();
         public.text = public
             .text
             .as_str()
@@ -54,6 +55,9 @@ fn clean(error: &ErrorPayload, reference: Option<EventId>) -> ErrorPayload {
             )
             .parse()
             .expect("fixed public text");
+        if let Some(cause) = cause {
+            public.text = public.text.with_public_cause(cause);
+        }
     }
     public
 }

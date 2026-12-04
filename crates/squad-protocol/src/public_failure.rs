@@ -272,6 +272,20 @@ fn trusted_hints() -> &'static [&'static str] {
 /// Unwrap serialized domain errors, bounded so a reflected body cannot exhaust
 /// the parser. Only enum codes and numeric HTTP status survive this operation.
 pub fn unwrap_error(code: ErrorCode, text: &str) -> (ErrorCode, Option<u16>) {
+    if !matches!(
+        code,
+        ErrorCode::INTERNAL_ERROR | ErrorCode::UNAVAILABLE | ErrorCode::PROVIDER_ERROR
+    ) {
+        return (code, None);
+    }
+    if text.len() > 65_536 {
+        return (code, None);
+    }
+    serde_json::from_str::<Value>(text)
+        .ok()
+        .map_or((code, None), |value| unwrap_error_value(code, &value))
+}
+fn unwrap_error_value(code: ErrorCode, value: &Value) -> (ErrorCode, Option<u16>) {
     fn visit(value: &Value, depth: usize) -> Option<(ErrorCode, Option<u16>)> {
         if depth > 8 {
             return None;
@@ -314,23 +328,18 @@ pub fn unwrap_error(code: ErrorCode, text: &str) -> (ErrorCode, Option<u16>) {
     ) {
         return (code, None);
     }
-    if text.len() <= 65_536 {
-        if let Some(found) = serde_json::from_str::<Value>(text)
-            .ok()
-            .and_then(|v| visit(&v, 0))
+    if let Some(found) = visit(value, 0) {
+        if code != ErrorCode::PROVIDER_ERROR
+            || matches!(
+                found.0,
+                ErrorCode::PROVIDER_ERROR
+                    | ErrorCode::PROVIDER_TIMEOUT
+                    | ErrorCode::PROVIDER_NETWORK_ERROR
+                    | ErrorCode::CONTEXT_TOO_LARGE
+                    | ErrorCode::MODE_INVALID_OUTPUT
+            )
         {
-            if code != ErrorCode::PROVIDER_ERROR
-                || matches!(
-                    found.0,
-                    ErrorCode::PROVIDER_ERROR
-                        | ErrorCode::PROVIDER_TIMEOUT
-                        | ErrorCode::PROVIDER_NETWORK_ERROR
-                        | ErrorCode::CONTEXT_TOO_LARGE
-                        | ErrorCode::MODE_INVALID_OUTPUT
-                )
-            {
-                return found;
-            }
+            return found;
         }
     }
     (code, None)
@@ -371,13 +380,41 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                 .filter(|id| uuid::Uuid::parse_str(id).is_ok())
                 .or(inherited)
                 .map(str::to_owned);
-            if let Some(Value::String(raw)) = map.get_mut("error") {
-                let decoded = if raw.len() <= 65_536 {
-                    serde_json::from_str::<Value>(raw).ok()
-                } else {
-                    None
-                };
-                map.insert("error".into(), decoded.unwrap_or_else(|| serde_json::json!({"code":"INTERNAL_ERROR","text":"An operation failed without a structured public cause."})));
+            if let Some(raw) = map
+                .get("error")
+                .filter(|raw| matches!(raw, Value::String(_) | Value::Array(_) | Value::Object(_)))
+            {
+                let structured = raw.as_object().is_some_and(|fields| {
+                    fields.get("code").is_some_and(|code| {
+                        serde_json::from_value::<ErrorCode>(code.clone()).is_ok()
+                    }) && ["text", "message"]
+                        .iter()
+                        .any(|field| fields.get(*field).and_then(Value::as_str).is_some())
+                });
+                if !structured {
+                    // A diagnostic string is not a source-owned payload, even
+                    // if its JSON claims publicCause. Keep recognized family
+                    // and status facts only; discard all decoded body fields.
+                    let fallback = map
+                        .get("code")
+                        .and_then(|code| serde_json::from_value::<ErrorCode>(code.clone()).ok())
+                        .unwrap_or(ErrorCode::INTERNAL_ERROR);
+                    let (code, nested_status) = unwrap_error_value(fallback, raw);
+                    let status = map
+                        .get("providerStatus")
+                        .and_then(Value::as_u64)
+                        .and_then(|status| u16::try_from(status).ok())
+                        .or(nested_status);
+                    let text = message(
+                        code,
+                        status,
+                        "",
+                        inherited_reference
+                            .as_deref()
+                            .unwrap_or("saved event; use its event or run identifier"),
+                    );
+                    map.insert("error".into(), serde_json::json!({"code":code,"text":text,"retryable":false,"providerStatus":status}));
+                }
             }
             if let Some(provider) = map.get_mut("provider_error") {
                 let status = provider

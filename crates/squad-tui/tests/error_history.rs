@@ -48,6 +48,21 @@ fn round_three_restored_failure_is_safe_in_phase_and_f7() {
         &mut FxQueue::new(),
     );
     let saved = app.session.snapshot.clone();
+    // Live failures have an active notice. Restore deliberately dismisses old
+    // notices; their retained failure remains available through F7.
+    let mut live = Terminal::new(TestBackend::new(120, 50)).unwrap();
+    live.draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+        .unwrap();
+    let live_text = live
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect::<String>();
+    assert!(live_text.contains("Cost unknown:"), "{live_text}");
+    assert!(live_text.contains("Recommended"), "{live_text}");
+    assert!(!live_text.contains("INTERNAL_BODY"), "{live_text}");
     app.session.restore(saved);
     let sibling = MessageId::new();
     app.session.transcript.complete(
@@ -81,8 +96,10 @@ fn round_three_restored_failure_is_safe_in_phase_and_f7() {
             .map(|cell| cell.symbol())
             .collect::<String>();
         assert!(!text.contains("INTERNAL_BODY"), "{text}");
-        assert!(text.contains("Cost unknown:"), "{text}");
-        assert!(text.contains("Recommended"), "{text}");
+        if details {
+            assert!(text.contains("Cost unknown:"), "{text}");
+            assert!(text.contains("Recommended"), "{text}");
+        }
         assert!(!text.contains("SECOND_INTERNAL_LINE"), "{text}");
         let sibling_card = app
             .session
@@ -122,4 +139,26 @@ fn local_save_cause_and_save_only_repair_survive_the_same_boundary() {
     assert!(public.contains("/save out.md"));
     assert!(public.contains("Cost unknown:"));
     assert!(!public.contains("INTERNAL_BODY"));
+}
+
+#[test]
+fn prestart_charge_wording_keeps_the_source_cause_metadata() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 50).into()).unwrap());
+    app.guided.screen = None;
+    let error: ErrorPayload = serde_json::from_value(serde_json::json!({
+        "code":"CONFIG_INVALID","text":"PRIVATE_DIAGNOSTIC","retryable":false,
+        "publicCause":{"class":"source","text":"The selected setting needs a value."},
+        "recovery":{"options":[{"key":"Esc","label":"Cancel; keep the draft","selected":true,"action":"cancel"}],"details":{"preStart":true}}
+    }))
+    .unwrap();
+    app.session.last_error = Some(error.text.to_string());
+    app.session.error_payload = Some(error);
+    let mut terminal = Terminal::new(TestBackend::new(120, 50)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+        .unwrap();
+    let error = app.session.error_payload.as_ref().unwrap();
+    assert!(error.public_cause().is_some());
+    assert!(error.text.as_str().contains("no new provider charge"));
+    assert!(!error.text.as_str().contains("PRIVATE_DIAGNOSTIC"));
 }

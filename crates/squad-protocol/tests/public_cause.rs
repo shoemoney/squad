@@ -140,3 +140,72 @@ fn shareable_report_requires_an_owned_work_and_attempt_to_keep_a_specific_cause(
             .contains("another attempt")
     );
 }
+
+#[test]
+fn json_string_diagnostics_cannot_claim_a_source_owned_public_cause() {
+    let diagnostic = serde_json::json!({
+        "code":"PROVIDER_ERROR","providerStatus":400,"text":"PRIVATE_PROVIDER_BODY",
+        "publicCause":{"class":"source","text":"PRIVATE_PROVIDER_BODY"}
+    })
+    .to_string();
+    for raw in [
+        diagnostic.clone(),
+        serde_json::json!({"error":diagnostic}).to_string(),
+    ] {
+        let mut record = serde_json::json!({"error":raw});
+        public_failure::sanitize_value(&mut record);
+        assert!(
+            !record.to_string().contains("PRIVATE_PROVIDER_BODY"),
+            "{record}"
+        );
+    }
+}
+
+#[test]
+fn unstructured_json_error_bodies_are_private_with_or_without_string_encoding() {
+    for diagnostic in [
+        serde_json::json!({"code":400,"message":"PRIVATE_PROVIDER_BODY"}),
+        serde_json::json!({"error":{"message":"PRIVATE_PROVIDER_BODY"}}),
+        serde_json::json!(["PRIVATE_PROVIDER_BODY"]),
+    ] {
+        for raw in [
+            diagnostic.clone(),
+            serde_json::Value::String(diagnostic.to_string()),
+        ] {
+            let mut record = serde_json::json!({"error":raw});
+            public_failure::sanitize_value(&mut record);
+            assert!(
+                !record.to_string().contains("PRIVATE_PROVIDER_BODY"),
+                "{record}"
+            );
+            assert!(record.to_string().contains("Recommended"), "{record}");
+        }
+    }
+}
+
+#[test]
+fn absent_error_flags_are_not_rewritten_as_failures() {
+    for absent in [
+        serde_json::Value::Null,
+        serde_json::json!(false),
+        serde_json::json!(0),
+    ] {
+        let mut record = serde_json::json!({"error":absent});
+        public_failure::sanitize_value(&mut record);
+        assert_eq!(record["error"], absent);
+    }
+}
+
+#[test]
+fn object_wrappers_keep_the_recognized_family_without_trusting_body_claims() {
+    let mut value = serde_json::json!({"error":{"error":{"code":"PROVIDER_TIMEOUT","message":"PRIVATE_PROVIDER_BODY","publicCause":{"class":"source","text":"PRIVATE_PROVIDER_BODY"}}}});
+    public_failure::sanitize_value(&mut value);
+    assert_eq!(value["error"]["code"], "PROVIDER_TIMEOUT");
+    assert!(
+        value["error"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("timed out")
+    );
+    assert!(!value.to_string().contains("PRIVATE_PROVIDER_BODY"));
+}
