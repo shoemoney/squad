@@ -246,12 +246,13 @@ mod tests {
             .spawn(move |_context| {
                 Box::pin(async move {
                     let cancellation = tokio_util::sync::CancellationToken::new();
-                    let _cancel_on_drop = cancellation.clone().drop_guard();
-                    tokio::spawn(async move {
-                        cancellation.cancelled().await;
+                    let worker_token = cancellation.clone();
+                    let worker = tokio::spawn(async move {
+                        worker_token.cancelled().await;
                         observed.store(true, std::sync::atomic::Ordering::SeqCst);
+                        Ok(rmcp::model::CallToolResult::default())
                     });
-                    std::future::pending().await
+                    super::super::await_worker(cancellation, worker).await.unwrap()
                 })
             })
             .unwrap();

@@ -32,6 +32,14 @@ pub struct SquadMcp {
     tool_router: ToolRouter<Self>,
 }
 
+async fn await_worker<T>(
+    cancellation: tokio_util::sync::CancellationToken,
+    worker: tokio::task::JoinHandle<T>,
+) -> Result<T, tokio::task::JoinError> {
+    let _cancel_on_drop = cancellation.drop_guard();
+    worker.await
+}
+
 fn result(value: Result<Value, BackendError>) -> CallToolResult {
     match value {
         Ok(value) => CallToolResult::structured(value),
@@ -167,14 +175,13 @@ impl SquadMcp {
         args: types::ModeArgs,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let _cancel_on_drop = ctx.ct.clone().drop_guard();
         let backend = self.backend.clone();
         // A protocol cancellation may drop the request future. Keep cleanup alive until core has stopped the contest.
         let recovery_args = args.clone();
         let workers = backend.mode_workers.clone();
-        let response = match workers
-            .spawn(async move { backend.mode(name, args, ctx).await })
-            .await
+        let cancellation = ctx.ct.clone();
+        let worker = workers.spawn(async move { backend.mode(name, args, ctx).await });
+        let response = match await_worker(cancellation, worker).await
         {
             Ok(Ok(value)) if value["code"] == "FREE_QUOTA_EXHAUSTED" => {
                 CallToolResult::structured_error(value)
