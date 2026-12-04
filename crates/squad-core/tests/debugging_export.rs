@@ -106,11 +106,27 @@ fn paid_document(raw: &str, kind: squad_protocol::ContestKind) -> String {
 
 #[test]
 fn debugging_keeps_all_outcomes_of_the_unselected_supporting_test() {
-    let report: squad_protocol::debugging::DebuggingReport = serde_json::from_value(serde_json::json!({
+    let mut report: squad_protocol::debugging::DebuggingReport = serde_json::from_value(serde_json::json!({
         "brief":"A stale result", "limits":"Read only", "differential":[],"tables":{},"provenance":{},
         "rounds":[{"round":1,"proposals":{"Proposal 1":{"tests":[{"localId":"t2","test":"Compare the direct database and app","procedure":"Read both views","effort":"minutes","safety":"read_only","outcomes":["Database old, app old","Database old, app new","Database new, app new","Database new, app lookup error"],"predictions":[]}],"newHypothesis":null}},"selection":null,"result":null,"elimination":null}],
         "quotes":[],"skipped":[],"rawAnswers":[],"reason":"rounds_complete","patchAllowed":false,"narrative":null
     })).unwrap();
+    let mut selected = report.rounds[0].proposals["Proposal 1"].tests[0].clone();
+    selected.local_id = "t1".into();
+    selected.test = "Read the application state".into();
+    selected.outcomes = vec!["Old state".into(), "New state".into()];
+    report.rounds[0]
+        .proposals
+        .get_mut("Proposal 1")
+        .unwrap()
+        .tests
+        .push(selected);
+    report.rounds[0].selection = Some(serde_json::from_value(serde_json::json!({
+        "testRef":"Proposal 1:t1", "instruction":"Read the application state",
+        "outcomes":[{"label":"O1","description":"Old state"},{"label":"O2","description":"New state"}],
+        "predictions":[],"addedHypotheses":[],
+        "notSelected":[{"testRef":"Proposal 1:t2","why":"Keep this as supporting evidence; another test was selected."}]
+    })).unwrap());
     let saved = paid_document(
         &squad_core::export::debugging::report_text(&report, true),
         squad_protocol::ContestKind::Debugging,
