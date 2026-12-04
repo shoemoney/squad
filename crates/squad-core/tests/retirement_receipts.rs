@@ -349,3 +349,169 @@ async fn failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_fo
         );
     }
 }
+
+#[tokio::test]
+async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    let mut raw = inventory(serde_json::json!({"prompt":"0.000001","completion":"0.000001"}));
+    raw["data"].as_array_mut().unwrap().push(serde_json::json!({"id":"fixture/new-paid","context_length":200000,"pricing":{"prompt":"0.000005","completion":"0.000015"}}));
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(raw.clone()))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .respond_with(StrictProof)
+        .expect(4)
+        .mount(&server)
+        .await;
+    let mut cfg = receipt_config(root.path(), &server);
+    std::fs::create_dir_all(&cfg.data_dir).unwrap();
+    for seat in &mut cfg.agents {
+        seat.model = "~fixture/moving".into();
+    }
+    cfg.judge.model = "~fixture/moving".into();
+    let store = squad_store::Store::open(cfg.data_dir.join("squad.db")).unwrap();
+    let catalog = squad_agents::resolver::normalize_catalog(raw).unwrap();
+    let old = catalog["openrouter/free"].clone();
+    let provider = cfg.openrouter_base_url.clone();
+    store
+        .call(move |db| {
+            db.execute(
+                "INSERT INTO alias_cache VALUES (?,?,?,?)",
+                rusqlite::params![
+                    provider,
+                    "~fixture/moving",
+                    serde_json::to_string(&old).unwrap(),
+                    chrono::Utc::now().timestamp()
+                ],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let receipt = squad_core::prove_retired(&cfg, "openrouter/free", 0.01)
+        .await
+        .unwrap();
+    squad_core::retirement::commit_roster(&cfg,serde_json::json!({"members":cfg.agents.iter().map(|a|serde_json::json!({"model":a.model})).collect::<Vec<_>>(),"judge":cfg.judge.model}),Some(("openrouter/free",&receipt))).unwrap();
+    let new = catalog["fixture/new-paid"].clone();
+    store
+        .call(move |db| {
+            db.execute(
+                "UPDATE alias_cache SET model_json=? WHERE alias='~fixture/moving'",
+                [serde_json::to_string(&new).unwrap()],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let launcher = Launcher::default();
+    let room = RoomHandle::open_with_launcher(
+        cfg.clone(),
+        "main",
+        OpenMode::OneShot,
+        client(&server),
+        &launcher,
+    )
+    .await
+    .unwrap();
+    let actual = launcher
+        .store
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .call(|db| {
+            Ok(db.query_row(
+                "SELECT resolved_slug FROM models WHERE role='judge'",
+                [],
+                |r| r.get::<_, String>(0),
+            )?)
+        })
+        .unwrap();
+    room.shutdown().await.unwrap();
+    assert_eq!(
+        actual, "openrouter/free",
+        "Keep silently followed the moved alias"
+    );
+
+    store
+        .call(|db| {
+            db.execute("UPDATE retirement_proofs SET created=0", [])?;
+            Ok(())
+        })
+        .unwrap();
+    let expired = RoomHandle::open_with_launcher(
+        cfg,
+        "main",
+        OpenMode::OneShot,
+        client(&server),
+        &Launcher::default(),
+    )
+    .await;
+    assert!(
+        expired
+            .as_ref()
+            .err()
+            .is_some_and(|error| error.retired_model() == Some("openrouter/free")),
+        "Expired Keep followed the moved alias"
+    );
+    assert_eq!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .filter(|r| r.method == "POST")
+            .count(),
+        4
+    );
+}
+
+#[tokio::test]
+async fn zero_cost_proof_obeys_the_existing_free_admission_rule_after_paid_budget_is_exhausted() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(inventory(
+            serde_json::json!({"prompt":"0","completion":"0"}),
+        )))
+        .mount(&server)
+        .await;
+    let mut cfg = receipt_config(root.path(), &server);
+    cfg.budget.daily_max_usd = 0.;
+    std::fs::create_dir_all(&cfg.data_dir).unwrap();
+    let store = squad_store::Store::open(cfg.data_dir.join("squad.db")).unwrap();
+    store
+        .call(|db| {
+            db.execute(
+                "INSERT INTO spend_daily VALUES (?,1000000,0,0)",
+                [chrono::Local::now().format("%Y-%m-%d").to_string()],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    authorize_retirement(&cfg, &server).await;
+    assert!(
+        squad_core::retirement::approved_saved_models(
+            &cfg,
+            &squad_agents::resolver::normalize_catalog(inventory(
+                serde_json::json!({"prompt":"0","completion":"0"})
+            ))
+            .unwrap()
+        )
+        .unwrap()
+        .contains("openrouter/free")
+    );
+    let daily = store
+        .call(|db| {
+            squad_store::accounting::daily(db, &chrono::Local::now().format("%Y-%m-%d").to_string())
+        })
+        .unwrap();
+    assert_eq!(
+        (
+            daily.spent_micros,
+            daily.reserved_micros,
+            daily.unknown_calls
+        ),
+        (1000000, 0, 0)
+    );
+}

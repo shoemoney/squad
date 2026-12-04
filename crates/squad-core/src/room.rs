@@ -414,6 +414,8 @@ impl RoomHandle {
                     max: daily_max,
                     refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
                 }));
+        let mut config = config;
+        crate::retirement::restore_pins(&mut config, &store, &client).await?;
         // This gate precedes resolution (including alias probes), cached health
         // and --no-ping. Restored sessions pass through the same gate. Never
         // read terminal input here: startup owns it while this future runs.

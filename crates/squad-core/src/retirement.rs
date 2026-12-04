@@ -5,7 +5,7 @@ use rusqlite::{OptionalExtension, params};
 use sha2::{Digest, Sha256};
 use squad_agents::{
     readiness::{self, Probe},
-    resolver::{Catalog, Model},
+    resolver::{Catalog, Model, ResolutionStore},
 };
 use squad_protocol::{ErrorCode, SquadConfig};
 use squad_store::Store;
@@ -19,7 +19,11 @@ fn schema(store: &Store) -> Result<(), RoomError> {
         db.execute_batch("CREATE TABLE IF NOT EXISTS retirement_proofs (
             receipt TEXT PRIMARY KEY, model TEXT NOT NULL, scope TEXT NOT NULL,
             metadata TEXT NOT NULL, created INTEGER NOT NULL, committed INTEGER NOT NULL DEFAULT 0,
-            max_micros INTEGER NOT NULL, spent_micros INTEGER NOT NULL, attempts_json TEXT NOT NULL
+            max_micros INTEGER NOT NULL, spent_micros INTEGER NOT NULL, attempts_json TEXT NOT NULL,
+            aliases_json TEXT NOT NULL
+        ) STRICT;
+        CREATE TABLE IF NOT EXISTS retirement_bindings (
+            configured TEXT PRIMARY KEY, receipt TEXT NOT NULL REFERENCES retirement_proofs(receipt)
         ) STRICT;
         CREATE TABLE IF NOT EXISTS retirement_roster (
             id INTEGER PRIMARY KEY CHECK(id=1), roster_json TEXT NOT NULL CHECK(json_valid(roster_json))
@@ -107,11 +111,12 @@ pub async fn prove_retired(
     ledger.ledger.store.call(move |db| {
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
         let daily = squad_store::accounting::daily(db, &day)?;
-        if daily
-            .spent_micros
-            .saturating_add(daily.reserved_micros)
-            .saturating_add(bound)
-            > daily_max
+        if bound > 0
+            && daily
+                .spent_micros
+                .saturating_add(daily.reserved_micros)
+                .saturating_add(bound)
+                > daily_max
         {
             return Err(squad_store::StoreError::Domain(
                 ErrorCode::DAILY_MAX_REACHED,
@@ -120,6 +125,7 @@ pub async fn prove_retired(
         }
         Ok(())
     })?;
+    let bindings = capture_aliases(config, model, &ledger)?;
     let mut spent = 0_i64;
     for probe in Probe::ALL {
         if spent.saturating_add(per_call) > maximum {
@@ -174,9 +180,10 @@ pub async fn prove_retired(
     )
     .expect("IDs");
     schema(&ledger.ledger.store)?;
+    let bindings = serde_json::to_string(&bindings).expect("model bindings");
     ledger.ledger.store.call(move |db| {
         db.execute(
-            "INSERT INTO retirement_proofs VALUES (?,?,?,?,?,0,?,?,?)",
+            "INSERT INTO retirement_proofs VALUES (?,?,?,?,?,0,?,?,?,?)",
             params![
                 token,
                 model,
@@ -185,7 +192,8 @@ pub async fn prove_retired(
                 chrono::Utc::now().timestamp(),
                 maximum,
                 spent,
-                attempts
+                attempts,
+                bindings
             ],
         )?;
         Ok(())
@@ -233,12 +241,25 @@ pub fn commit_roster(
     schema(&store)?;
     let proof = proof.map(|(model, receipt)| (model.to_owned(), receipt.to_owned()));
     let scope = crate::ping::cache_scope(config);
+    let selected = selected_models(config);
     let raw = serde_json::to_string(&roster).map_err(|_| refusal("Invalid saved roster"))?;
     store.call(move|db|{
         let tx=db.transaction()?;
         if let Some((model,token))=proof {
             let changed=tx.execute("UPDATE retirement_proofs SET committed=1 WHERE receipt=? AND model=? AND scope=? AND created>=? AND created<=? AND spent_micros<=max_micros",params![token,model,scope,chrono::Utc::now().timestamp()-readiness::TTL_SECONDS,chrono::Utc::now().timestamp()])?;
             if changed!=1 {return Err(squad_store::StoreError::Domain(ErrorCode::MODEL_UNAVAILABLE,"Keep receipt is invalid for this model, account or session. Nothing saved."));}
+            let raw:String=tx.query_row("SELECT aliases_json FROM retirement_proofs WHERE receipt=?",[&token],|row|row.get(0))?;
+            let aliases:std::collections::BTreeMap<String,String>=serde_json::from_str(&raw)?;
+            for (alias,target) in aliases {
+                if target==model && selected.contains(&alias) {
+                    tx.execute("INSERT INTO retirement_bindings VALUES (?,?) ON CONFLICT(configured) DO UPDATE SET receipt=excluded.receipt",params![alias,token])?;
+                }
+            }
+        }
+        let mut query=tx.prepare("SELECT configured FROM retirement_bindings")?;
+        let aliases=query.query_map([],|row|row.get::<_,String>(0))?.collect::<Result<Vec<_>,_>>()?;drop(query);
+        for alias in aliases {
+            if !selected.contains(&alias){tx.execute("DELETE FROM retirement_bindings WHERE configured=?",[alias])?;}
         }
         tx.execute("INSERT INTO retirement_roster VALUES (1,?) ON CONFLICT(id) DO UPDATE SET roster_json=excluded.roster_json",[raw])?;
         tx.commit()?;Ok(())
@@ -248,24 +269,239 @@ pub fn commit_roster(
 
 /// Read the transactionally saved roster, without requests or receipt activation.
 pub fn saved_roster(directory: &std::path::Path) -> Result<Option<serde_json::Value>, RoomError> {
-    let path = directory.join("squad.db");
-    if !path.exists() {
-        return Ok(None);
-    }
-    let store = Store::open(path)?;
-    let raw=store.call(|db|{
+    let raw=read_metadata(directory,|db|{
         let exists:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='retirement_roster')",[],|r|r.get(0))?;
         if !exists{return Ok(None);}
         Ok(db.query_row("SELECT roster_json FROM retirement_roster WHERE id=1",[],|r|r.get::<_,String>(0)).optional()?)
-    })?;
+    })?.flatten();
     raw.map(|raw| {
         serde_json::from_str(&raw).map_err(|_| refusal("Saved retirement roster is unreadable."))
     })
     .transpose()
 }
 
-/// Accounted alias preparation before the metadata-only chooser inspection.
-/// This boundary may resolve an alias, but cannot call a known retired target.
+// Preflight reads must not migrate/create a database with default variables
+// before open_configured_store can initialize the person's selected settings.
+fn read_metadata<T>(
+    directory: &std::path::Path,
+    read: impl FnOnce(&rusqlite::Connection) -> squad_store::Result<T>,
+) -> Result<Option<T>, RoomError> {
+    let path = directory.join("squad.db");
+    if !path.exists() {
+        return Ok(None);
+    }
+    let db =
+        rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(squad_store::StoreError::from)?;
+    Ok(Some(read(&db)?))
+}
+
+/// Ordinary roster changes may update an existing projection, but can never
+/// activate a pending proof. This also preserves durable receipt authority when
+/// the application rewrites its roster after opening the reviewed configuration.
+pub fn update_saved_roster(
+    directory: &std::path::Path,
+    roster: &serde_json::Value,
+) -> Result<(), RoomError> {
+    let path = directory.join("squad.db");
+    if !path.exists() {
+        return Ok(());
+    }
+    let store = Store::open(path)?;
+    let raw = serde_json::to_string(roster).map_err(|_| refusal("Invalid roster"))?;
+    let selected = roster
+        .get("members")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|member| member.get("model").and_then(serde_json::Value::as_str))
+        .chain(roster.get("judge").and_then(serde_json::Value::as_str))
+        .map(str::to_owned)
+        .collect::<BTreeSet<_>>();
+    store.call(move|db|{
+        let tx=db.transaction()?;
+        let exists:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='retirement_roster')",[],|r|r.get(0))?;
+        if exists {tx.execute("UPDATE retirement_roster SET roster_json=? WHERE id=1",[raw])?;}
+        let has_bindings:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='retirement_bindings')",[],|r|r.get(0))?;
+        if has_bindings {
+            let mut query=tx.prepare("SELECT configured FROM retirement_bindings")?;
+            let aliases=query.query_map([],|r|r.get::<_,String>(0))?.collect::<Result<Vec<_>,_>>()?;drop(query);
+            for alias in aliases {if !selected.contains(&alias){tx.execute("DELETE FROM retirement_bindings WHERE configured=?",[alias])?;}}
+        }
+        tx.commit()?;Ok(())
+    })?;
+    Ok(())
+}
+
+fn selected_models(config: &SquadConfig) -> BTreeSet<String> {
+    config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
+        .chain(std::iter::once(config.judge.model.clone()))
+        .collect()
+}
+fn capture_aliases(
+    config: &SquadConfig,
+    model: &str,
+    ledger: &ProofLedger,
+) -> Result<std::collections::BTreeMap<String, String>, RoomError> {
+    let snapshot = ledger
+        .ledger
+        .store
+        .call(|db| {
+            Ok(db
+                .query_row(
+                    "SELECT snapshot_json FROM startup_resolution WHERE id=1",
+                    [],
+                    |r| r.get::<_, String>(0),
+                )
+                .optional()?)
+        })?
+        .map(|raw| serde_json::from_str::<squad_agents::resolver::ResolutionSnapshot>(&raw))
+        .transpose()
+        .map_err(|_| refusal("Cannot read the saved binding before proving it."))?;
+    let committed = bindings(&ledger.ledger.store)?;
+    let mut aliases = std::collections::BTreeMap::new();
+    for id in selected_models(config)
+        .into_iter()
+        .filter(|id| id != model && (id.starts_with('~') || id.ends_with("-latest")))
+    {
+        let cached = ledger
+            .ledger
+            .cached_alias(&config.openrouter_base_url, &id)?
+            .is_some_and(|entry| entry.model.id == model);
+        let saved = snapshot.as_ref().is_some_and(|snapshot| {
+            snapshot
+                .members
+                .iter()
+                .chain(std::iter::once(&snapshot.judge))
+                .any(|seat| {
+                    seat.configured == id
+                        && seat
+                            .model
+                            .as_ref()
+                            .is_some_and(|metadata| metadata.id == model)
+                })
+        });
+        if cached || saved || committed.get(&id).is_some_and(|target| target == model) {
+            aliases.insert(id, model.to_owned());
+        }
+    }
+    Ok(aliases)
+}
+fn read_bindings(
+    db: &rusqlite::Connection,
+) -> squad_store::Result<std::collections::BTreeMap<String, String>> {
+    let exists:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='retirement_bindings')",[],|r|r.get(0))?;
+    if !exists {
+        return Ok(Default::default());
+    }
+    let mut query=db.prepare("SELECT b.configured,p.model FROM retirement_bindings b JOIN retirement_proofs p ON p.receipt=b.receipt WHERE p.committed=1")?;
+    Ok(query
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?
+        .collect::<Result<std::collections::BTreeMap<_, _>, _>>()?)
+}
+fn bindings(store: &Store) -> Result<std::collections::BTreeMap<String, String>, RoomError> {
+    Ok(store.call(|db| read_bindings(db))?)
+}
+/// Metadata-only saved concrete choices. These disclose the selection but grant
+/// no authority; the room independently validates the associated proof.
+pub fn committed_bindings(
+    directory: &std::path::Path,
+) -> Result<std::collections::BTreeMap<String, String>, RoomError> {
+    Ok(read_metadata(directory, read_bindings)?.unwrap_or_default())
+}
+/// Pin an explicit Keep to the exact approved identity, never to a later alias
+/// target. Expired/drifted receipts return the canonical choices before probing.
+pub(crate) async fn restore_pins(
+    config: &mut SquadConfig,
+    store: &Store,
+    client: &squad_agents::openrouter::OpenRouterClient,
+) -> Result<(), RoomError> {
+    let selected = selected_models(config);
+    let bindings = bindings(store)?
+        .into_iter()
+        .filter(|(id, _)| selected.contains(id))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    if bindings.is_empty() {
+        return Ok(());
+    }
+    let inventory = client
+        .fetch_catalog()
+        .await
+        .ok()
+        .and_then(|value| squad_agents::resolver::normalize_catalog(value).ok())
+        .unwrap_or_default();
+    let approved = approved_models(config, store, &inventory)?;
+    for model in bindings.values() {
+        if !approved.contains(model) {
+            return Err(refusal(squad_agents::catalog::retirement::message(
+                model,
+                &squad_agents::catalog::retirement::reason(model)
+                    .unwrap_or_else(|| "the saved Keep proof needs review".into()),
+                inventory.contains_key(model),
+            )));
+        }
+    }
+    for member in &mut config.agents {
+        if let Some(model) = bindings.get(&member.model) {
+            member.model = model.clone();
+        }
+    }
+    if let Some(model) = bindings.get(&config.judge.model) {
+        config.judge.model = model.clone();
+    }
+    Ok(())
+}
+
+/// Previously discovered identities, read without a probe or reservation. Stale
+/// retired bindings are disclosed conservatively; this is never authorization.
+pub fn cached_bindings(
+    config: &SquadConfig,
+) -> Result<std::collections::BTreeMap<String, String>, RoomError> {
+    let provider = &config.openrouter_base_url;
+    let ids = selected_models(config)
+        .into_iter()
+        .filter(|id| id.starts_with('~') || id.ends_with("-latest"));
+    Ok(read_metadata(&config.data_dir, |db| {
+        let exists: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='alias_cache')",
+            [],
+            |r| r.get(0),
+        )?;
+        if !exists {
+            return Ok(Default::default());
+        }
+        let mut found = std::collections::BTreeMap::new();
+        for id in ids {
+            let key = if id.starts_with('~') {
+                id.clone()
+            } else {
+                format!("~legacy-free:{id}")
+            };
+            let raw = db
+                .query_row(
+                    "SELECT model_json FROM alias_cache WHERE provider=? AND alias=?",
+                    params![provider, key],
+                    |r| r.get::<_, String>(0),
+                )
+                .optional()?;
+            if let Some(raw) = raw {
+                let model: Model = serde_json::from_str(&raw)?;
+                found.insert(id, model.id);
+            }
+        }
+        Ok(found)
+    })?
+    .unwrap_or_default())
+}
+
+/// Accounted alias discovery for a destination not yet opened. Startup normally
+/// discovers inside its progress/cancellation loop; navigation can prepare an
+/// uncached saved alias here before metadata-only retirement inspection.
 pub async fn prepare(
     config: &SquadConfig,
 ) -> Result<squad_agents::resolver::ResolutionSnapshot, RoomError> {
@@ -287,23 +523,28 @@ pub async fn prepare(
     .map_err(|error| refusal(error.to_string()))
 }
 
-/// Ordinary roster changes may update an existing projection, but can never
-/// activate a pending proof. This also preserves durable receipt authority when
-/// the application rewrites its roster after opening the reviewed configuration.
-pub fn update_saved_roster(
-    directory: &std::path::Path,
-    roster: &serde_json::Value,
-) -> Result<(), RoomError> {
-    let path = directory.join("squad.db");
-    if !path.exists() {
-        return Ok(());
-    }
-    let store = Store::open(path)?;
-    let raw = serde_json::to_string(roster).map_err(|_| refusal("Invalid roster"))?;
-    store.call(move|db|{
-        let exists:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='retirement_roster')",[],|r|r.get(0))?;
-        if exists {db.execute("UPDATE retirement_roster SET roster_json=? WHERE id=1",[raw])?;}
-        Ok(())
-    })?;
-    Ok(())
+/// Read committed approval evidence without creating or migrating the store.
+/// Startup settings must be initialized only by configured room/proof opening.
+pub fn approved_saved_models(
+    config: &SquadConfig,
+    inventory: &Catalog,
+) -> Result<BTreeSet<String>, RoomError> {
+    let scope = crate::ping::cache_scope(config);
+    let maximum = chrono::Utc::now().timestamp();
+    let minimum = maximum - readiness::TTL_SECONDS;
+    let rows=read_metadata(&config.data_dir,|db|{
+        let exists:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='retirement_proofs')",[],|r|r.get(0))?;
+        if !exists{return Ok(Vec::new());}
+        let mut query=db.prepare("SELECT model,metadata FROM retirement_proofs WHERE scope=? AND committed=1 AND created>=? AND created<=? AND spent_micros<=max_micros")?;
+        Ok(query.query_map(params![scope,minimum,maximum],|row|Ok((row.get::<_,String>(0)?,row.get::<_,String>(1)?)))?.collect::<Result<Vec<_>,_>>()?)
+    })?.unwrap_or_default();
+    Ok(rows
+        .into_iter()
+        .filter_map(|(id, hash)| {
+            inventory
+                .get(&id)
+                .filter(|model| fingerprint(model) == hash)
+                .map(|_| id)
+        })
+        .collect())
 }
