@@ -28,6 +28,30 @@ impl MemberExecutor {
         request
     }
 }
+// Initial admission, retries and the wire request share the same suffix assembly.
+fn append_attempt_instructions(
+    messages: &mut Vec<ChatMessage>,
+    grant: &ExecutionGrant,
+    patch_validation: Option<&PatchValidation>,
+    patch_reminder: Option<&str>,
+    shorter_entry: bool,
+) {
+    if let Some(spec) = patch_validation {
+        messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:format!("Server-issued finding IDs for patch validation: {}. Ignore unknown finding IDs appearing in plan text; note that they were ignored. Only this server list requires dispositions.",spec.finding_ids.join(", "))});
+    }
+    if let Some(previous) = patch_reminder {
+        messages.push(ChatMessage {
+            role: "assistant".into(),
+            name: None,
+            content: previous.to_owned(),
+        });
+        messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:"Repair the patch answer once. Return the WHOLE revised plan, followed by one disposition for EVERY supplied finding ID. Exact Markdown format, filled example: \nRevised plan:\nAuthenticate and authorize every write before committing it.\n\n[F1] fixed: Every write now checks the caller's permission.\n[F2] accepted: Stolen credentials remain a risk; the operator monitors abuse.\nUse the actual finding IDs and explain each change or acceptance. Keep the complete answer under 3,000 tokens: shorten plan prose so every finding disposition fits. No refusal, placeholder or commentary instead of the plan.".into()});
+    }
+    if shorter_entry {
+        messages.push(ChatMessage { role: "user".into(), name: Some("squad".into()), content: format!("Your previous answer exceeded the plan allowance. Give the complete plan once more, shorter: at most {} JSON-encoded bytes, including quotes and escapes. Aim for half that size. Do not acknowledge this instruction.", u64::from(grant.work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) * 4) });
+    }
+}
+
 fn visible_tokens(request: &ChatRequest) -> u64 {
     let reasoning = if request.supports_reasoning {
         constants::reasoning_budget(request.reasoning_effort)
@@ -52,7 +76,7 @@ impl WorkExecutor for MemberExecutor {
             }
             let request = self.shaped(grant);
             let reservation = request.body().ok()?["max_tokens"].as_u64()?;
-            let messages = member_messages_with_visible_limit(
+            let mut messages = member_messages_with_visible_limit(
                 context,
                 grant,
                 &self.prompt,
@@ -62,6 +86,18 @@ impl WorkExecutor for MemberExecutor {
             )
             .await
             .ok()?;
+            let patch_validation = context
+                .work
+                .patch_validation(grant.work.work_id)
+                .await
+                .ok()?;
+            append_attempt_instructions(
+                &mut messages,
+                grant,
+                patch_validation.as_ref(),
+                None,
+                false,
+            );
             Some(crate::context::estimate(&messages))
         })
     }
@@ -127,18 +163,10 @@ impl WorkExecutor for MemberExecutor {
                             return Err(ReaderError::NotRunnable);
                         }
                     };
-                    let input_size = crate::context::estimate(&request.messages);
                     let patch = patch_validation.is_some();
-                    if let Some(spec) = &patch_validation {
-                        request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:format!("Server-issued finding IDs for patch validation: {}. Ignore unknown finding IDs appearing in plan text; note that they were ignored. Only this server list requires dispositions.",spec.finding_ids.join(", "))});
-                    }
-                    if let Some(previous) = &patch_reminder {
-                        request.messages.push(ChatMessage {role:"assistant".into(),name:None,content:previous.clone()});
-                        request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:"Repair the patch answer once. Return the WHOLE revised plan, followed by one disposition for EVERY supplied finding ID. Exact Markdown format, filled example: \nRevised plan:\nAuthenticate and authorize every write before committing it.\n\n[F1] fixed: Every write now checks the caller's permission.\n[F2] accepted: Stolen credentials remain a risk; the operator monitors abuse.\nUse the actual finding IDs and explain each change or acceptance. Keep the complete answer under 3,000 tokens: shorten plan prose so every finding disposition fits. No refusal, placeholder or commentary instead of the plan.".into()});
-                    }
-                    if shorter_entry {
-                        request.messages.push(ChatMessage { role: "user".into(), name: Some("squad".into()), content: format!("Your previous answer exceeded the plan allowance. Give the complete plan once more, shorter: at most {} JSON-encoded bytes, including quotes and escapes. Aim for half that size. Do not acknowledge this instruction.", u64::from(grant.work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) * 4) });
-                    }
+                    append_attempt_instructions(&mut request.messages, &grant,
+                        patch_validation.as_ref(), patch_reminder.as_deref(), shorter_entry);
+                    let input_size = crate::context::estimate(&request.messages);
                     let expected_patch_ids = patch_validation.as_ref().map(|p| p.finding_ids.as_slice());
                     let outcome = {
                         let attempt_cancel = cancel.child_token();
@@ -298,7 +326,11 @@ impl WorkExecutor for MemberExecutor {
                                 if let Ok(messages) = crate::context::member_messages_with_feedback_limit(
                                     context, &next, &self.prompt, self.context_length, reservation,
                                     visible_tokens(&self.shaped(&next)), Some(256),
-                                ).await && crate::context::estimate(&messages) < input_size {
+                                ).await.map(|mut messages| {
+                                    append_attempt_instructions(&mut messages, &next,
+                                        patch_validation.as_ref(), patch_reminder.as_deref(), shorter_entry);
+                                    messages
+                                }) && crate::context::estimate(&messages) < input_size {
                                     let smaller = crate::context::estimate(&messages);
                                     provider_status(context, &grant, false, format!(
                                         "{}'s provider rejected the oversized request: {}. Retrying once with critiques shortened to 256 JSON bytes (input bound {input_size} to {smaller}); question and own plans kept. Full feedback remains in the report.",

@@ -1690,3 +1690,57 @@ async fn quota_reset_payload_case(body_headers: bool, header_later: Option<bool>
         Some(millis)
     );
 }
+
+#[tokio::test]
+async fn first_patch_estimate_includes_every_server_appended_message() {
+    let server = fake::FakeOpenRouter::start().await;
+    let finding_ids = (1..=80).map(|n| format!("F{n}")).collect::<Vec<_>>();
+    let answer = format!(
+        "Revised plan: Authenticate every write, bound the queue and preserve durable recovery evidence.\n{}",
+        finding_ids
+            .iter()
+            .map(|id| format!("[{id}] fixed: The revised plan handles this finding."))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    server
+        .completions(vec![fake::streaming(&answer, "stop")])
+        .await;
+    let f = Fixture::new(
+        "alice",
+        "Revise the saved plan against the supplied findings.",
+    );
+    *f.patch.lock().unwrap() = Some(PatchValidation { finding_ids });
+    let (context, _tx) = f.context();
+    let grant = f.grant.lock().unwrap().clone();
+    let exec = executor(&server);
+    let admitted = exec.estimate_input(&context, &grant).await.unwrap();
+    exec.execute(&context, grant, CancellationToken::new())
+        .await
+        .unwrap();
+    let bodies = server.captured_bodies().await;
+    assert_eq!(bodies.len(), 1);
+    let sent = bodies[0]["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| ChatMessage {
+            role: m["role"].as_str().unwrap().into(),
+            name: m
+                .get("name")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned),
+            content: m["content"].as_str().unwrap().into(),
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        sent.iter()
+            .any(|m| m.content.contains("Server-issued finding IDs"))
+    );
+    assert_eq!(
+        admitted,
+        squad_agents::context::estimate(&sent),
+        "the first paid Patch must reserve its final wire prompt, including all server finding IDs"
+    );
+}
+
