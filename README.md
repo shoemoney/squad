@@ -1,7 +1,7 @@
 <div align="center">
 
 <a id="top"></a>
-<img src="docs/media/banner.svg" alt="Squad: the word SQUAD in terminal pixels above six model seats" height="90">
+<img src="docs/media/banner.svg" alt="Squad: the word SQUAD in terminal pixels above six model seats" height="78">
 
 ![Status: prerelease](https://img.shields.io/badge/status-prerelease-orange)
 ![Latest published release: 0.9.0-beta.1](https://img.shields.io/badge/latest-0.9.0--beta.1-blue)
