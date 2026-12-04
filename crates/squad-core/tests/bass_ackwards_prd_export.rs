@@ -423,3 +423,43 @@ fn paid_chain_finding_and_stable_task_references_have_defined_readable_names() {
         assert!(!questions.contains(code), "{questions}");
     }
 }
+
+fn paid_document(raw: &str, kind: squad_protocol::ContestKind) -> String {
+    squad_core::export::result::render(
+        raw,
+        kind,
+        &squad_core::export::result::ResultMeta {
+            label: squad_protocol::human::label(&kind),
+            topic: "Paid evidence regression".into(),
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn prd_native_and_shareable_keep_review_warnings_and_build_readback_without_completion_claims() {
+    let report: squad_protocol::bass_ackwards_prd::BassAckwardsPrdReport = serde_json::from_value(serde_json::json!({
+        "reviewLog":[
+            {"author":"alpha","quoteValid":true,"entry":{"ref":"R1:c1","lens":"GAPS","quote":"No prerequisites","comment":"Storage initialization assumes the development environment.","proposed":"Declare the environment prerequisite.","build":null}},
+            {"author":"beta","quoteValid":false,"entry":{"ref":"R2:C1","lens":"READBACK","quote":"An unmatched quotation","comment":"Scaffolding serves the goals; it does not complete them.","proposed":null,"build":"I would create the repository and scripts before implementing persistence."}}],
+        "mustHaveLog":[],"decisions":[],"humanNotes":[],"humanApplication":[],"skippedMembers":[],"droppedQuotes":1,"provenance":{},
+        "markdown":"# Grocery CLI\n\nA draft.\n\n## Overview\nNo prerequisites\n\n## Definition of done\n- Records persist\n\n## Milestones\n- [ ] Task 1\n\n  (after: None; done: Done item 1)\n\n## Appendix\n\n## Validation checks\nChecks have findings.\n",
+        "checks":{"mapped":true,"covered":false,"dependencies":true,"acyclic":true,"uncovered":["D1"],"levels":[],"criticalPath":[]},"path":null,"saveError":null
+    })).unwrap();
+    let native = squad_core::export::bass_ackwards_prd::saved_report_text(&report);
+    let shareable = paid_document(&native, squad_protocol::ContestKind::BassAckwardsPrd);
+    for saved in [&native, &shareable] {
+        for text in [
+            "Storage initialization assumes the development environment.",
+            "Declare the environment prerequisite.",
+            "I would create the repository and scripts before implementing persistence.",
+            "it is not anchored evidence",
+            "serves: Done item 1",
+            "- [ ] Task 1",
+        ] {
+            assert!(saved.contains(text), "missing {text}\n{saved}");
+        }
+        assert!(!saved.contains("R1:c1") && !saved.contains("R2:C1"));
+        assert!(!saved.contains("; done:"));
+    }
+}

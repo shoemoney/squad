@@ -37,7 +37,7 @@ pub async fn execute(
 }
 pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Result<CommitOutcome> {
     use sha2::{Digest, Sha256};
-    let (setup, report, state) = router.store.call(move |db| {
+    let (setup, mut report, state) = router.store.call(move |db| {
         Ok((
             store::setup(db, contest)?,
             store::get::<BassAckwardsPrdReport>(db, contest, "report")?,
@@ -51,6 +51,7 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
         "{}-{contest}-prd.md",
         crate::orchestrator::bass_ackwards_prd::slug(&doc.title)
     );
+    report.markdown = crate::export::bass_ackwards_prd::saved_report_text(&report);
     let write = crate::export::write_export_file(
         std::path::Path::new(&setup.data_dir),
         &filename,

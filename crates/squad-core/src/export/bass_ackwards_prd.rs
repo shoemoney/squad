@@ -579,7 +579,7 @@ pub fn render(
         if r.save_error.is_some() {
             out.push_str("The original PRD file could not be written. The accepted document is included below.\n\n");
         }
-        out.push_str(&stored_document(&r));
+        out.push_str(&saved_report_text(&r));
     }
     out.push_str("\n## Full contest record\n");
     for (kind, body) in records {
@@ -622,13 +622,13 @@ fn task_markdown(out: &mut String, task: TaskDisplay<'_>) {
         }
         out.push('\n');
     }
-    let _ = writeln!(out, "  (after: {}; done: {})", task.after, task.done);
+    let _ = writeln!(out, "  (after: {}; serves: {})", task.after, task.done);
 }
 
 /// Older committed reports retained the writer's task template as Markdown.
 /// Separate its authored task sentence from its generated metadata; never
 /// interpret or rename tokens inside that sentence.
-fn stored_document(report: &BassAckwardsPrdReport) -> String {
+pub fn saved_report_text(report: &BassAckwardsPrdReport) -> String {
     let mut out = String::new();
     let labels: Vec<_> = report
         .review_log
@@ -642,6 +642,13 @@ fn stored_document(report: &BassAckwardsPrdReport) -> String {
         })
         .collect();
     for line in report.markdown.lines() {
+        if let Some(metadata) = line.strip_prefix("  (after: ")
+            && let Some((after, serves)) = metadata.split_once("; done: ")
+            && let Some(serves) = serves.strip_suffix(')')
+        {
+            let _ = writeln!(out, "  (after: {after}; serves: {serves})");
+            continue;
+        }
         if let Some((author, reason)) = labels.iter().find_map(|(author, reference)| {
             line.strip_prefix(&format!("- {reference} ({author}): "))
                 .map(|reason| (*author, reason))
@@ -683,7 +690,60 @@ fn stored_document(report: &BassAckwardsPrdReport) -> String {
             let _ = writeln!(out, "{line}");
         }
     }
+    append_review_evidence(&mut out, &report.review_log, &report.must_have_log);
     out
+}
+
+/// Retain accepted review text, including invalid quotations as warnings rather
+/// than silently dropping them. Transport references never become document text.
+pub(crate) fn append_review_evidence(
+    out: &mut String,
+    reviews: &[serde_json::Value],
+    must_haves: &[serde_json::Value],
+) {
+    let mut evidence = String::new();
+    for (title, entries) in [
+        ("Accepted review evidence", reviews),
+        ("Accepted final requirements evidence", must_haves),
+    ] {
+        if entries.is_empty() {
+            continue;
+        }
+        let _ = writeln!(evidence, "\n### {title}\n");
+        for (index, log) in entries.iter().enumerate() {
+            let entry = &log["entry"];
+            let author = log["author"].as_str().unwrap_or("Member");
+            let _ = writeln!(evidence, "\n#### Review {} by {author}\n", index + 1);
+            if log["quoteValid"] == false {
+                evidence.push_str("The supplied quotation did not match the reviewed document; it is not anchored evidence.\n\n");
+            }
+            if let Some(lens) = entry["lens"].as_str() {
+                let _ = writeln!(
+                    evidence,
+                    "Review perspective: {}\n",
+                    squad_protocol::human::humanize(lens)
+                );
+            }
+            for (field, label) in [
+                ("quote", "Supplied quotation"),
+                ("comment", "Comment"),
+                ("proposed", "Proposed change"),
+                ("build", "Build readback"),
+                ("text", "Proposed requirement"),
+                ("why", "Rationale"),
+                ("ownerRole", "Proposed owner"),
+                ("risk", "Risk"),
+            ] {
+                if let Some(text) = entry[field].as_str().filter(|text| !text.trim().is_empty()) {
+                    let _ = writeln!(evidence, "{label}:\n");
+                    super::readable::verbatim(&mut evidence, text);
+                }
+            }
+        }
+    }
+    if !evidence.is_empty() && !out.trim_end().ends_with(evidence.trim_end()) {
+        out.push_str(&evidence);
+    }
 }
 
 /// Summarize retained findings once, without source IDs or repeated occurrences.
