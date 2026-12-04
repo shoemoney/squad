@@ -75,6 +75,9 @@ async fn retired_route(ping: bool, resumed: bool) {
             {"id":"test/model","context_length":1000000,"pricing":{"prompt":"0.000001","completion":"0.000002"}}
         ]}))).mount(&server).await;
     Mock::given(method("POST"))
+        .and(wiremock::matchers::body_partial_json(
+            serde_json::json!({"stream":true}),
+        ))
         .respond_with(ResponseTemplate::new(500))
         .expect(0)
         .mount(&server)
@@ -224,16 +227,21 @@ async fn explicitly_kept_retirement_opens_without_health_or_readiness_requests()
     let server = MockServer::start().await;
     Mock::given(method("GET")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{"id":"openrouter/free","context_length":200000,"pricing":{"prompt":"0","completion":"0"}}]}))).mount(&server).await;
     Mock::given(method("POST"))
+        .and(wiremock::matchers::body_partial_json(
+            serde_json::json!({"stream":true}),
+        ))
         .respond_with(ResponseTemplate::new(500))
         .expect(0)
         .mount(&server)
         .await;
     let mut cfg = config(root.path());
     cfg.ping.enabled = true;
+    cfg.openrouter_base_url = format!("{}/", server.uri());
     for member in &mut cfg.agents {
         member.model = "openrouter/free".into();
     }
     cfg.judge.model = "openrouter/free".into();
+    authorize_retirement(&cfg, &server).await;
     let permitted = client(&server)
         .with_retired_model_for_run("openrouter/free")
         .await
@@ -259,21 +267,19 @@ async fn explicitly_kept_retirement_opens_without_health_or_readiness_requests()
             .await
             .unwrap()
             .iter()
-            .all(|request| request.method == "GET")
+            .filter(|request| request.method == "POST").all(|request| serde_json::from_slice::<serde_json::Value>(&request.body).unwrap()["stream"]==false)
     );
     room.shutdown().await.unwrap();
-    assert!(
-        RoomHandle::open_with_launcher(
-            cfg,
-            "main",
-            OpenMode::OneShot,
-            client(&server),
-            &Launcher::default()
-        )
-        .await
-        .is_err(),
-        "the Keep decision leaked to a new run"
-    );
+    let reopened = RoomHandle::open_with_launcher(
+        cfg,
+        "main",
+        OpenMode::OneShot,
+        client(&server),
+        &Launcher::default(),
+    )
+    .await
+    .unwrap();
+    reopened.shutdown().await.unwrap();
 }
 
 #[tokio::test]
@@ -287,6 +293,9 @@ async fn verified_keep_allows_only_explicit_work_after_open() {
         "data: [DONE]\n\n"
     );
     Mock::given(method("POST"))
+        .and(wiremock::matchers::body_partial_json(
+            serde_json::json!({"stream":true}),
+        ))
         .respond_with(
             ResponseTemplate::new(200)
                 .insert_header("content-type", "text/event-stream")
@@ -303,6 +312,7 @@ async fn verified_keep_allows_only_explicit_work_after_open() {
         member.model = "openrouter/free".into();
     }
     cfg.judge.model = "openrouter/free".into();
+    authorize_retirement(&cfg, &server).await;
     let permitted = client(&server)
         .with_retired_model_for_run("openrouter/free")
         .await
@@ -317,7 +327,7 @@ async fn verified_keep_allows_only_explicit_work_after_open() {
             .await
             .unwrap()
             .iter()
-            .all(|request| request.method == "GET")
+            .filter(|request| request.method == "POST").all(|request| serde_json::from_slice::<serde_json::Value>(&request.body).unwrap()["stream"]==false)
     );
     let _ = room
         .submit(message(

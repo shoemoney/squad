@@ -18,9 +18,9 @@ fn alias_storage_key(alias: &str) -> String {
 }
 
 pub(crate) struct ResolutionPersistence {
-    store: Store,
+    pub(crate) store: Store,
     max: i64,
-    probes: BTreeMap<String, WorkId>,
+    pub(crate) probes: BTreeMap<String, WorkId>,
 }
 impl ResolutionPersistence {
     pub fn new(store: Store, max: i64) -> squad_store::Result<Self> {

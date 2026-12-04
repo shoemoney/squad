@@ -7,6 +7,16 @@ pub fn reason(id: &str) -> Option<String> {
     reasons.get(id).cloned()
 }
 
+/// Maintained suggestions backed by existing catalog qualification.
+/// A similarly named free successor is not evidence of qualification.
+pub fn replacement(id: &str) -> Option<&'static str> {
+    match id {
+        // Existing free preset entrant with all four strict contracts recorded.
+        "openrouter/free" => Some("nvidia/nemotron-3.5-super-vl:free"),
+        _ => None,
+    }
+}
+
 pub fn message(id: &str, reason: &str, listed: bool) -> String {
     let keep = if listed {
         "2. Keep using it for this run (provider still lists it)\n"
@@ -45,6 +55,17 @@ pub fn decide(
 /// Plain-terminal proof UI. Startup screens must own their own input and use
 /// `message` as the structured decision boundary instead of reading stdin here.
 pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String, String> {
+    choose_with_proof_limit(id, inventory, interactive, None)
+}
+
+/// Saved-roster Keep is an explicit proof consent, with its maximum shown before
+/// input. The host must still run and account the proof before committing it.
+pub fn choose_with_proof_limit(
+    id: &str,
+    inventory: &Catalog,
+    interactive: bool,
+    maximum: Option<f64>,
+) -> Result<String, String> {
     use std::io::{IsTerminal, Write};
     let Some(reason) = reason(id) else {
         return Ok(id.to_owned());
@@ -63,6 +84,11 @@ pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String
             } else {
                 "PAID/unknown"
             }
+        );
+    }
+    if let Some(maximum) = maximum {
+        eprintln!(
+            "Choosing 2 explicitly authorizes four strict proof requests to {id}, up to ${maximum:.6} total, within your daily limit. A failed proof authorizes nothing."
         );
     }
     eprint!("Choice [1]: ");
@@ -128,4 +154,24 @@ pub fn check(
         });
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod replacement_tests {
+    #[test]
+    fn suggestions_are_explicit_and_never_qualify_a_free_successor_by_name() {
+        assert_eq!(
+            super::replacement("openrouter/free"),
+            Some("nvidia/nemotron-3.5-super-vl:free")
+        );
+        assert_eq!(super::replacement("recursive/flint-v1.0:free"), None);
+        assert_eq!(super::replacement("unknown/model"), None);
+        let hints: serde_json::Value =
+            serde_json::from_str(include_str!("builtin-catalog.json")).unwrap();
+        let target = super::replacement("openrouter/free").unwrap();
+        for role in ["attack", "ballot", "ruling", "revise"] {
+            assert_eq!(hints["models"][target]["proven"][role], true);
+        }
+        assert_eq!(super::replacement("anthropic/claude-opus-latest"), None);
+    }
 }

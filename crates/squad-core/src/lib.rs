@@ -22,6 +22,8 @@ pub mod contest_failure;
 pub mod export;
 pub mod orchestrator;
 pub mod ping;
+pub mod retirement;
+pub use retirement::prove_retired;
 pub mod prompts;
 pub mod room;
 pub mod router;

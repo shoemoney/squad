@@ -406,38 +406,51 @@ impl RoomHandle {
         let mut persistence =
             crate::resolution::ResolutionPersistence::new(store.clone(), daily_max)?;
         let client =
-            client.with_model_recovery(std::sync::Arc::new(crate::resolution::AliasRecovery {
-                store: store.clone(),
-                config: config.clone(),
-                max: daily_max,
-                refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
-            }));
+            client
+                .without_retired_models_for_run()
+                .with_model_recovery(std::sync::Arc::new(crate::resolution::AliasRecovery {
+                    store: store.clone(),
+                    config: config.clone(),
+                    max: daily_max,
+                    refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
+                }));
         // This gate precedes resolution (including alias probes), cached health
         // and --no-ping. Restored sessions pass through the same gate. Never
         // read terminal input here: startup owns it while this future runs.
-        let retired = config
+        let configured_retired = config
             .agents
             .iter()
             .map(|member| member.model.as_str())
             .chain(std::iter::once(config.judge.model.as_str()))
-            .find_map(|id| {
-                squad_agents::catalog::retirement::reason(id)
-                    .filter(|_| !client.retired_models_for_run().contains(id))
-                    .map(|reason| (id, reason))
-            });
-        if let Some((id, reason)) = retired {
+            .filter_map(|id| squad_agents::catalog::retirement::reason(id).map(|why| (id, why)))
+            .collect::<Vec<_>>();
+        let mut client = client;
+        if !configured_retired.is_empty() {
             let inventory = client
                 .fetch_catalog()
                 .await
                 .ok()
-                .and_then(|value| resolver::normalize_catalog(value).ok());
-            let listed = inventory
-                .as_ref()
-                .is_some_and(|models| models.contains_key(id));
-            return Err(RoomError::new(
-                ErrorCode::MODEL_UNAVAILABLE,
-                squad_agents::catalog::retirement::message(id, &reason, listed),
-            ));
+                .and_then(|value| resolver::normalize_catalog(value).ok())
+                .unwrap_or_default();
+            let approved = crate::retirement::approved_models(&config, &store, &inventory)?;
+            for (id, reason) in configured_retired {
+                if !approved.contains(id) {
+                    return Err(RoomError::new(
+                        ErrorCode::MODEL_UNAVAILABLE,
+                        squad_agents::catalog::retirement::message(
+                            id,
+                            &reason,
+                            inventory.contains_key(id),
+                        ),
+                    ));
+                }
+                client = client.with_retired_model_for_run(id).await.map_err(|_| {
+                    RoomError::new(
+                        ErrorCode::MODEL_UNAVAILABLE,
+                        squad_agents::catalog::retirement::message(id, &reason, false),
+                    )
+                })?;
+            }
         }
         let mut resolution = resolver::resolve_persisted_with_progress(
             &client,
@@ -454,34 +467,42 @@ impl RoomHandle {
             };
             RoomError::new(code, e.to_string())
         })?;
-        // A Keep pins the exact id for this run. If it disappears between
-        // verification and reopening, offer the same choices again.
-        if let Some((id, reason)) = resolution
+        // Revalidate concrete bindings independently: an alias can differ from
+        // the model stored with old work, and transport-local consent is not proof.
+        let approved = if resolution.cached {
+            std::collections::BTreeSet::new()
+        } else {
+            crate::retirement::approved_models(&config, &store, &resolution.catalog.models)?
+        };
+        for seat in resolution
             .members
             .iter()
             .chain(std::iter::once(&resolution.judge))
-            .map(|seat| {
-                seat.model
-                    .as_ref()
-                    .map_or(seat.configured.as_str(), |model| model.id.as_str())
-            })
-            .find_map(|id| {
-                squad_agents::catalog::retirement::reason(id)
-                    .filter(|_| {
-                        !client.retired_models_for_run().contains(id)
-                            || !resolution.catalog.models.contains_key(id)
-                    })
-                    .map(|reason| (id, reason))
-            })
         {
-            return Err(RoomError::new(
-                ErrorCode::MODEL_UNAVAILABLE,
-                squad_agents::catalog::retirement::message(
-                    id,
-                    &reason,
-                    resolution.catalog.models.contains_key(id),
-                ),
-            ));
+            let id = seat
+                .model
+                .as_ref()
+                .map_or(seat.configured.as_str(), |model| model.id.as_str());
+            if let Some(reason) = squad_agents::catalog::retirement::reason(id) {
+                if !approved.contains(id) {
+                    return Err(RoomError::new(
+                        ErrorCode::MODEL_UNAVAILABLE,
+                        squad_agents::catalog::retirement::message(
+                            id,
+                            &reason,
+                            resolution.catalog.models.contains_key(id),
+                        ),
+                    ));
+                }
+                if !client.retired_models_for_run().contains(id) {
+                    client = client.with_retired_model_for_run(id).await.map_err(|_| {
+                        RoomError::new(
+                            ErrorCode::MODEL_UNAVAILABLE,
+                            squad_agents::catalog::retirement::message(id, &reason, false),
+                        )
+                    })?;
+                }
+            }
         }
         if let Some(seat) = resolution
             .members

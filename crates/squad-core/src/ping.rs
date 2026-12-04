@@ -851,7 +851,7 @@ pub fn cached_readiness(
         .collect()
 }
 
-fn visible_content(value: &serde_json::Value) -> Option<&str> {
+pub(crate) fn visible_content(value: &serde_json::Value) -> Option<&str> {
     value
         .pointer("/choices/0/message/content")
         .and_then(serde_json::Value::as_str)
@@ -860,7 +860,7 @@ fn visible_content(value: &serde_json::Value) -> Option<&str> {
 
 /// Explicit proof shares startup's durable reservations, receipts and daily limit.
 pub struct ProofLedger {
-    ledger: ResolutionPersistence,
+    pub(crate) ledger: ResolutionPersistence,
     _lock: squad_store::room_lock::RoomLock,
 }
 impl ProofLedger {

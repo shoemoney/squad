@@ -361,3 +361,47 @@ pub async fn page_all(room: &RoomHandle, limit: usize) -> Vec<CommittedEnvelope>
     }
     out
 }
+
+/// Explicit Keep fixture: strict responses and real core proof accounting.
+pub async fn authorize_retirement(
+    config: &squad_protocol::SquadConfig,
+    server: &wiremock::MockServer,
+) {
+    struct Proof;
+    impl wiremock::Respond for Proof {
+        fn respond(&self, request: &wiremock::Request) -> wiremock::ResponseTemplate {
+            let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+            let text = body["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|m| m["content"].as_str())
+                .collect::<String>();
+            let probe = squad_agents::readiness::Probe::ALL
+                .into_iter()
+                .find(|probe| text.contains(probe.prompt()))
+                .unwrap();
+            let prompt = probe.prompt();
+            let content = &prompt[prompt.find('{').unwrap()..=prompt.rfind('}').unwrap()];
+            wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":format!("offline-proof-{}",probe.name()),"model":body["model"],"usage":{"cost":0},"choices":[{"message":{"content":content}}]}))
+        }
+    }
+    wiremock::Mock::given(wiremock::matchers::method("POST"))
+        .and(wiremock::matchers::body_partial_json(
+            serde_json::json!({"stream":false}),
+        ))
+        .respond_with(Proof)
+        .with_priority(1)
+        .expect(4)
+        .mount(server)
+        .await;
+    let receipt = squad_core::prove_retired(config, "openrouter/free", 0.)
+        .await
+        .unwrap();
+    squad_core::retirement::commit_roster(
+        config,
+        serde_json::json!({"fixture":true}),
+        Some(("openrouter/free", &receipt)),
+    )
+    .unwrap();
+}

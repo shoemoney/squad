@@ -541,6 +541,12 @@ pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
     /// Exact ids verified by an explicit Keep decision, owned by this run.
+    /// Room entry replaces transport-local consent with validated durable proofs.
+    pub fn without_retired_models_for_run(mut self) -> Self {
+        self.retired_for_run.clear();
+        self
+    }
+
     pub fn retired_models_for_run(&self) -> &std::collections::BTreeSet<String> {
         &self.retired_for_run
     }
@@ -555,8 +561,9 @@ impl OpenRouterClient {
         )
     }
 
-    /// Only the caller's explicit Keep decision may authorize this client clone.
-    /// Reconfirm the exact id using metadata; never persist this permission.
+    /// Explicit proof clients may opt in to this exact transport identity.
+    /// Metadata membership is not core authorization: room entry clears this
+    /// permission and independently validates the durable proof receipt.
     pub async fn with_retired_model_for_run(mut self, id: &str) -> Result<Self, TransportError> {
         let inventory = crate::resolver::normalize_catalog(self.fetch_catalog().await?)
             .map_err(|_| TransportError::InvalidConfiguration)?;
