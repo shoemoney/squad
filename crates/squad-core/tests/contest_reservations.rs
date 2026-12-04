@@ -188,7 +188,17 @@ impl Fixture {
             },
         )
         .await
-        .expect("ordinary replies");
+        .unwrap_or_else(|timeout| {
+            let durable: String = self.db().query_row(
+                "SELECT json_object(
+                    'finals',(SELECT count(*) FROM events WHERE kind='message.final'),
+                    'work',(SELECT json_group_array(json_array(status,json_extract(error_json,'$.code'),json_extract(error_json,'$.text'))) FROM work WHERE contest_id IS NULL),
+                    'wireSends',(SELECT count(*) FROM admission_starts WHERE sent_at IS NOT NULL),
+                    'reviews',(SELECT count(*) FROM admission_approvals WHERE accepted=0))",
+                [], |row| row.get(0),
+            ).unwrap();
+            panic!("ordinary replies: {timeout}; {durable}");
+        });
     }
     /// Submit `command` after `seed` ordinary exchanges and read the frozen preflight.
     async fn quote(
