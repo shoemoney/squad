@@ -447,7 +447,7 @@ async fn unfinished_calls_are_not_released_by_a_pending_snapshot() {
 }
 
 #[tokio::test]
-async fn terminal_failure_releases_unused_reserve_and_publishes_balance() {
+async fn terminal_failure_releases_only_unused_reserve_and_keeps_missing_id_unknown() {
     for unknown in [false, true] {
         let f = priced(20_000_000).await;
         let id = f.send("@member0 auth failure").await[0];
@@ -485,11 +485,24 @@ async fn terminal_failure_releases_unused_reserve_and_publishes_balance() {
             RequestResult::Accepted { .. }
         ));
         assert_eq!(f.status(id), WorkStatus::Failed);
-        let expected = if unknown {
-            (0, reserved / 2, 1)
-        } else {
-            (0, 0, 0)
-        };
+        // A provider ID is a reconciliation handle, not evidence that a
+        // missing ID means the started request was free. Release only the
+        // unstarted retry share in both cases; preserve this attempt's hold.
+        let expected = (0, reserved / 2, 1);
+        assert!(expected.1 > 0);
+        f.store.call(move |db| {
+            let (count, held, unknown_cost): (i64, i64, bool) = db.query_row(
+                "SELECT COUNT(*),(SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1 AND unresolved=1),COUNT(settled_cost_micros)=0 FROM attempts WHERE work_id=?1",
+                [id.to_string()], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+            assert_eq!(count, 1, "terminal result never buys a second request");
+            assert_eq!(held, expected.1);
+            assert!(unknown_cost, "neither missing nor known IDs invent a zero receipt");
+            let cause: String = db.query_row("SELECT error_json FROM work WHERE work_id=?",[id.to_string()],|r|r.get(0))?;
+            let cause: ErrorPayload = serde_json::from_str(&cause)?;
+            assert_eq!(cause.code,ErrorCode::PROVIDER_ERROR);
+            assert!(cause.provider_message.as_deref().unwrap_or("").contains("fixture 401") || cause.text.as_str().contains("fixture 401"));
+            Ok(())
+        }).unwrap();
         assert_eq!(
             totals(&f),
             expected,

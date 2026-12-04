@@ -8,6 +8,8 @@ use squad_store::{Store, commit::commit};
 use std::{collections::BTreeMap, path::PathBuf};
 
 const CANARY: &str = "PRIVATE_REJECTED_OUTPUT_CANARY_51";
+const MODE_CANARY: &str = "PRIVATE_MODE_REPAIR_CANARY_71";
+const JUDGE_CANARY: &str = "PRIVATE_JUDGE_REPAIR_CANARY_83";
 const MODEL: &str = "fixture/private-proof-judge";
 struct Fixture {
     _dir: tempfile::TempDir,
@@ -15,8 +17,13 @@ struct Fixture {
     store: Store,
     work: WorkId,
     account_events: Vec<CommittedEnvelope>,
+    grant: ExecutionGrant,
+    record: UsageRecord,
 }
 fn fixture(content: String, terminal_error: String) -> Fixture {
+    fixture_cost(content, terminal_error, 0.0)
+}
+fn fixture_cost(content: String, terminal_error: String, cost: f64) -> Fixture {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("squad.db");
     let store = Store::open(&path).unwrap();
@@ -76,7 +83,7 @@ fn fixture(content: String, terminal_error: String) -> Fixture {
         usage: Some(Usage {
             input_tokens: 12,
             output_tokens: 8,
-            cost_usd: Some(0.0),
+            cost_usd: Some(cost),
         }),
         estimated_cost_usd: None,
         debate_id: None,
@@ -95,13 +102,35 @@ fn fixture(content: String, terminal_error: String) -> Fixture {
             ),
         ]),
     };
+    // A prior paid receipt establishes an unambiguous correction baseline.
+    if cost > 0.0 {
+        let mut preliminary = record.clone();
+        preliminary.usage.as_mut().unwrap().cost_usd = Some(0.01);
+        preliminary.provider_metadata.clear();
+        let owner = squad_store::work::owner(&grant.work).unwrap();
+        router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Account {
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    record: preliminary,
+                })),
+                Some(owner),
+            )
+            .unwrap();
+        store.call(move |db| {
+            let proof: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.privateAttemptResults.attempt1') FROM work WHERE work_id=?", [work.to_string()], |r| r.get(0))?;
+            assert!(proof.is_none(), "preliminary billing has no private response proof");
+            Ok(())
+        }).unwrap();
+    }
     let owner = squad_store::work::owner(&grant.work).unwrap();
     let outcome = router
         .process(
             Request::Internal(InternalRequest::Executor(ExecutorRequest::Account {
                 fence: grant.fence,
                 epoch: grant.epoch,
-                record,
+                record: record.clone(),
             })),
             Some(owner),
         )
@@ -113,6 +142,8 @@ fn fixture(content: String, terminal_error: String) -> Fixture {
         store,
         work,
         account_events: outcome.events,
+        grant,
+        record,
     }
 }
 fn short() -> Fixture {
@@ -122,10 +153,12 @@ fn short() -> Fixture {
     )
 }
 fn assert_private_exit(value: &str) {
-    assert!(
-        !value.contains(CANARY),
-        "raw private judge proof escaped: {value}"
-    );
+    for canary in [CANARY, MODE_CANARY, JUDGE_CANARY] {
+        assert!(
+            !value.contains(canary),
+            "raw private judge proof escaped: {value}"
+        );
+    }
     assert!(
         !value.contains("privateAttemptResults"),
         "private storage key is not public projection data"
@@ -271,4 +304,139 @@ fn private_attempt_proof_is_private_utf8_bounded_and_short_proof_stays_available
             );
         }
     }
+}
+
+#[test]
+fn private_repair_tables_content_and_metadata_are_not_read_by_public_core_projections() {
+    let f = short();
+    let work = f.work;
+    f.store
+        .call(move |db| {
+            let case: String = db.query_row(
+                "SELECT case_id FROM work WHERE work_id=?",
+                [work.to_string()],
+                |r| r.get(0),
+            )?;
+            for (table, canary) in [
+                ("judge_repairs", JUDGE_CANARY),
+                ("mode_repairs", MODE_CANARY),
+            ] {
+                let errors =
+                    serde_json::json!([format!("{canary}_VALIDATION_METADATA")]).to_string();
+                if table == "judge_repairs" {
+                    db.execute(
+                        "INSERT INTO judge_repairs VALUES (?,2,?,?,?)",
+                        rusqlite::params![work.to_string(), case, canary, errors],
+                    )?;
+                } else {
+                    db.execute(
+                        "INSERT INTO mode_repairs VALUES (?,2,?,?)",
+                        rusqlite::params![work.to_string(), canary, errors],
+                    )?;
+                }
+                let stored: (String, String) = db.query_row(
+                    &format!(
+                        "SELECT rejected_output,validation_errors_json FROM {table} WHERE work_id=?"
+                    ),
+                    [work.to_string()],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )?;
+                assert!(stored.0.contains(canary) && stored.1.contains(canary));
+            }
+            Ok(())
+        })
+        .unwrap();
+    let project = || {
+        let public = f
+            .store
+            .call(|db| {
+                squad_core::state::snapshot(
+                    db,
+                    &["alice".parse().unwrap()],
+                    &BTreeMap::new(),
+                    &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                    1_000_000,
+                )
+            })
+            .unwrap();
+        let snapshot = ExportSource::snapshot(&f.store).unwrap();
+        let markdown = export::export(&f.store, ExportScope::Room, None).unwrap();
+        let offline = export::export(
+            &export::StoreExportSource::new(&f.path),
+            ExportScope::Room,
+            None,
+        )
+        .unwrap();
+        // These serialized public projections are core inputs to tool results;
+        // actual MCP dispatch is covered by its owning crate, not this test.
+        let values = [
+            serde_json::to_string(&public).unwrap(),
+            format!("{snapshot:?}"),
+            markdown,
+            offline,
+        ];
+        for value in &values {
+            assert_private_exit(value);
+        }
+        values
+    };
+    let before = project();
+    // Successful identical projections after removing both tables prove these
+    // paths do not even query private repair content or its validation metadata.
+    f.store
+        .call(|db| {
+            db.execute("DROP TABLE mode_repairs", [])?;
+            db.execute("DROP TABLE judge_repairs", [])?;
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(project(), before);
+}
+
+#[test]
+fn private_paid_rejected_result_settles_actual_cost_once_in_the_proof_commit() {
+    let f = fixture_cost(
+        format!("{CANARY}: invalid judge JSON"),
+        format!("{CANARY}: validation rejected"),
+        0.05,
+    );
+    let proof_work = f.work;
+    f.store.call(move |db| {
+        let proof: String = db.query_row("SELECT json_extract(scheduling_meta,'$.privateAttemptResults.attempt1') FROM work WHERE work_id=?", [proof_work.to_string()], |r| r.get(0))?;
+        assert!(proof.contains(CANARY), "actual-cost Account commits raw evidence privately before any replay");
+        Ok(())
+    }).unwrap();
+    let grant = f.grant.clone();
+    let record = f.record.clone();
+    let mut router = Router::new(
+        f.store.clone(),
+        vec!["alice".parse().unwrap()],
+        BTreeMap::from([("judge".into(), grant.binding.clone())]),
+        1_000_000,
+    )
+    .unwrap();
+    router
+        .process(
+            Request::Internal(InternalRequest::Executor(ExecutorRequest::Account {
+                fence: grant.fence,
+                epoch: grant.epoch,
+                record,
+            })),
+            Some(squad_store::work::owner(&grant.work).unwrap()),
+        )
+        .unwrap();
+    let work = f.work;
+    f.store.call(move |db| {
+        let (cost, unresolved): (i64, bool) = db.query_row("SELECT reported_cost_micros,unresolved FROM attempts WHERE work_id=? AND attempt=1", [work.to_string()], |r| Ok((r.get(0)?,r.get(1)?)))?;
+        assert_eq!(cost, 50_000);
+        assert!(!unresolved);
+        let proof: String = db.query_row("SELECT json_extract(scheduling_meta,'$.privateAttemptResults.attempt1') FROM work WHERE work_id=?", [work.to_string()], |r|r.get(0))?;
+        assert!(proof.contains(CANARY));
+        let events = squad_store::events::page(db, None, usize::MAX)?;
+        assert_private_exit(&serde_json::to_string(&events)?);
+        assert_eq!(events.iter().filter(|event| matches!(&event.content, EnvelopePayload::SystemNotice(n) if n.code.as_str()==billing::COST_CORRECTION_NOTICE_CODE)).count(), 1);
+        Ok(())
+    }).unwrap();
+    assert!(f.account_events.iter().any(|event| matches!(&event.content, EnvelopePayload::UsageRecord(r) if billing::reported_cost_usd(r)==Some(0.05))));
+    assert!(f.account_events.iter().any(|event| matches!(&event.content, EnvelopePayload::SystemNotice(n) if n.code.as_str()==billing::COST_CORRECTION_NOTICE_CODE)));
 }

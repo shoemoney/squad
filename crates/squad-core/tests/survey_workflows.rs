@@ -986,7 +986,7 @@ async fn stop_fences_each_typed_survey_kind_and_clear_is_foreign_key_safe() {
     }
 }
 #[derive(Clone)]
-struct PausedMember;
+struct PausedMember(std::sync::Arc<std::sync::atomic::AtomicUsize>);
 impl Respond for PausedMember {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let b: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
@@ -994,6 +994,7 @@ impl Respond for PausedMember {
         if b["model"] == "fixture/member5"
             && b["messages"].to_string().contains("independent claim vote")
         {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             response.set_delay(Duration::from_secs(2))
         } else {
             response
@@ -1031,9 +1032,10 @@ async fn stop_reopened_unknown(
         .unwrap()
         .collect::<Result<Vec<_>, _>>()
         .unwrap();
-    if unknown.is_empty() {
-        return false;
-    }
+    assert!(
+        !unknown.is_empty(),
+        "server-accepted request with a withheld result must reopen as unknown"
+    );
     assert_eq!(
         restart_contract_rows(
             config,
@@ -1168,9 +1170,10 @@ async fn stop_reopened_unknown(
 #[tokio::test]
 async fn recovery_mid_ballot_keeps_accepted_ballots_and_selected_sources() {
     let f = Fixture::new().await;
+    let paused = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
-        .respond_with(PausedMember)
+        .respond_with(PausedMember(paused.clone()))
         .with_priority(1)
         .mount(&f.fake.server)
         .await;
@@ -1186,6 +1189,8 @@ async fn recovery_mid_ballot_keeps_accepted_ballots_and_selected_sources() {
         .db()
         .query_row("SELECT setup_json FROM survey_sources", [], |r| r.get(0))
         .unwrap();
+    f.wait(|| paused.load(std::sync::atomic::Ordering::SeqCst) > 0)
+        .await;
     room.shutdown().await.unwrap();
     let calls_before = f.fake.captured_bodies().await.len();
     let attempts_before = restart_contract_rows(

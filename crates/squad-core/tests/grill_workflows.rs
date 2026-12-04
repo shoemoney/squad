@@ -390,13 +390,154 @@ async fn voluntary_pass_finishes_early() {
     no_reservation(&f);
     room.shutdown().await.unwrap();
 }
+
+// Capture the database at HTTP acceptance, before returning this response.
+// This is diagnostic evidence; it does not infer a saved result from accounting.
+#[derive(Clone)]
+struct SendTrace {
+    db_path: std::path::PathBuf,
+    records: std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>,
+}
+impl SendTrace {
+    fn new(config: &SquadConfig) -> Self {
+        Self {
+            db_path: config.data_dir.join("squad.db"),
+            records: Default::default(),
+        }
+    }
+    fn record(&self, request: &HttpRequest, response: &ResponseTemplate) {
+        // Serialize simultaneous accepts into one recorded order. The read
+        // transaction keeps every table at the same committed snapshot.
+        let mut records = self.records.lock().unwrap();
+        let mut db = rusqlite::Connection::open_with_flags(
+            &self.db_path,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .unwrap();
+        let tx = db.transaction().unwrap();
+        let mut saved = serde_json::Map::new();
+        for (name, sql) in [
+            ("attempts", "SELECT * FROM attempts ORDER BY rowid"),
+            (
+                "admission_runs",
+                "SELECT * FROM admission_runs ORDER BY rowid",
+            ),
+            (
+                "admission_jobs",
+                "SELECT * FROM admission_jobs ORDER BY rowid",
+            ),
+            (
+                "admission_approvals",
+                "SELECT * FROM admission_approvals ORDER BY rowid",
+            ),
+            (
+                "admission_starts",
+                "SELECT * FROM admission_starts ORDER BY rowid",
+            ),
+            (
+                "work",
+                "SELECT work_id,kind,target,step_id,context_id,history_through,attempt,status,error_json,scheduling_meta FROM work ORDER BY rowid",
+            ),
+            (
+                "judge_repairs",
+                "SELECT * FROM judge_repairs ORDER BY rowid",
+            ),
+            ("mode_repairs", "SELECT * FROM mode_repairs ORDER BY rowid"),
+            ("contests", "SELECT * FROM contests ORDER BY rowid"),
+            ("reservations", "SELECT * FROM reservations ORDER BY rowid"),
+            ("spend_daily", "SELECT * FROM spend_daily ORDER BY rowid"),
+            (
+                "results_and_errors",
+                "SELECT seq,kind,payload FROM events WHERE kind IN ('message.final','error','work.state') ORDER BY seq",
+            ),
+        ] {
+            let mut query = tx.prepare(sql).unwrap();
+            let columns: Vec<String> = query.column_names().iter().map(|s| s.to_string()).collect();
+            let values = query
+                .query_map([], |row| {
+                    let mut object = serde_json::Map::new();
+                    for (i, column) in columns.iter().enumerate() {
+                        use rusqlite::types::ValueRef;
+                        let value = match row.get_ref(i)? {
+                            ValueRef::Null => serde_json::Value::Null,
+                            ValueRef::Integer(n) => n.into(),
+                            ValueRef::Real(n) => serde_json::json!(n),
+                            ValueRef::Text(s) => String::from_utf8_lossy(s).into_owned().into(),
+                            ValueRef::Blob(b) => format!("{b:?}").into(),
+                        };
+                        object.insert(column.clone(), value);
+                    }
+                    Ok(serde_json::Value::Object(object))
+                })
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            saved.insert(name.into(), values.into());
+        }
+        // wiremock exposes the exact template through Debug, but no body getter.
+        // Decode its byte array as well so the receipt contains readable SSE.
+        let template = format!("{response:?}");
+        let body = template
+            .split_once("body: Some(")
+            .and_then(|(_, tail)| tail.split_once("), delay:"))
+            .and_then(|(bytes, _)| serde_json::from_str::<Vec<u8>>(bytes).ok())
+            .map(|bytes| String::from_utf8(bytes).unwrap())
+            .expect("diagnostic receipt must contain the exact readable provider response body");
+        let ordinal = records.len() + 1;
+        records.push(serde_json::json!({
+            "send": ordinal,
+            "request": serde_json::from_slice::<serde_json::Value>(&request.body).unwrap(),
+            "providerAnswer": body,
+            "providerResponseTemplate": template,
+            "committedBeforeThisResponse": saved,
+        }));
+    }
+    fn emit(&self, label: &str) {
+        eprintln!(
+            "HTTP_ACCEPTANCE_RECEIPT {label}\n{}",
+            serde_json::to_string_pretty(&*self.records.lock().unwrap()).unwrap()
+        );
+    }
+}
+
+#[derive(Clone)]
+struct TracedAnswers {
+    inner: Answers,
+    trace: SendTrace,
+}
+impl Respond for TracedAnswers {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let response = self.inner.respond(request);
+        self.trace.record(request, &response);
+        response
+    }
+}
+async fn trace_sends(f: &Fixture, scenario: Scenario) -> SendTrace {
+    let trace = SendTrace::new(&f.config);
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(TracedAnswers {
+            inner: Answers {
+                scenario,
+                calls: Default::default(),
+            },
+            trace: trace.clone(),
+        })
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    trace
+}
+
 #[tokio::test]
 async fn invalid_pass_is_retried_and_skipped_without_survival() {
     let f = Fixture::scenario(3, Scenario::InvalidQuestion).await;
+    let trace = trace_sends(&f, Scenario::InvalidQuestion).await;
     let room = f.open(OpenMode::Interactive).await;
     seed(&f, &room).await;
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| terminal(&f)).await;
+    trace.emit("grill invalid_pass_is_retried_and_skipped_without_survival");
     assert_eq!(calls(&f, "grill.question"), 12);
     assert_bounded_replacements(&f, "grill.question", 4);
     assert_eq!(f.count("grill.pass"), 4);
@@ -410,10 +551,12 @@ async fn invalid_pass_is_retried_and_skipped_without_survival() {
 #[tokio::test]
 async fn leader_exhaustion_preserves_last_plan() {
     let f = Fixture::scenario(3, Scenario::LeaderFailure).await;
+    let trace = trace_sends(&f, Scenario::LeaderFailure).await;
     let room = f.open(OpenMode::Interactive).await;
     seed(&f, &room).await;
     send(&f, &room, "@member0 $grill").await;
     f.wait(|| terminal(&f)).await;
+    trace.emit("grill leader_exhaustion_preserves_last_plan");
     assert_eq!(status(&f), "FAILED");
     assert_eq!(calls(&f, "grill.answer"), 3);
     assert_bounded_replacements(&f, "grill.answer", 1);
