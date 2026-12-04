@@ -1936,10 +1936,7 @@ async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
         .store
         .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
         .unwrap();
-    assert!(report.markdown.contains(&format!(
-        "PRD stage at save: ${:.6}",
-        reported as f64 / 1_000_000.
-    )));
+    assert!(report.markdown.lines().any(|line| line == "Provider-reported cost for this PRD stage at save: $0.0013. Source: reconciled attempt ledger; excludes earlier chain stages. Unresolved receipts: 0."));
     f.assert_ledger();
 }
 
