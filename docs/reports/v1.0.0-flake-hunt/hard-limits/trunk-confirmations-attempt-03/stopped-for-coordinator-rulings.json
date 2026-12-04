@@ -1,0 +1,7 @@
+{
+  "completed_suites": 2,
+  "source": "6692eabc58b6115c2bb4d448efed98d3edaaf683",
+  "both_green": true,
+  "no_third_old_source_run_started": true,
+  "reason": "Coordinator requested bounded visible product wait and nightly physical-disk diagnostic before final qualification."
+}

@@ -1,0 +1,12 @@
+{
+  "notice_seen": true,
+  "notice": "Waiting for another Squad process to finish updating the session index. Press Ctrl+C to cancel. This wait stops after 30 seconds.\n",
+  "elapsed_to_cancel_s": 3.0224415380507708,
+  "exit_code": -2,
+  "cancel_signal": "SIGINT",
+  "stdout_consumed": false,
+  "stderr": [
+    "Waiting for another Squad process to finish updating the session index. Press Ctrl+C to cancel. This wait stops after 30 seconds.\n"
+  ],
+  "expected_notice": true
+}

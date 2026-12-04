@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/home/shoemoney/squad-targets/flakes/debug/squad",
+    "--env-file",
+    "/dev/null",
+    "--data-dir",
+    "/home/shoemoney/squad-targets/flakes-tools/index-timeout-zs96xrtp",
+    "send",
+    "--no-wait",
+    "@all fixture"
+  ],
+  "elapsed_s": 30.020850680069998,
+  "exit_code": 5,
+  "stderr": "Waiting for another Squad process to finish updating the session index. Press Ctrl+C to cancel. This wait stops after 30 seconds.\nSession storage: Another Squad process still owns the session index after 30 seconds. No session was created or changed by this request.\nRetry: run the same command when the other launch finishes.\nInspect: check the other Squad process using this data directory; do not remove a live lock.\nCancel: leave this command and keep all existing sessions.\nFix: close any other Squad using this session, or start a new one with squad; squad doctor shows what is busy.\n",
+  "session_created": false
+}

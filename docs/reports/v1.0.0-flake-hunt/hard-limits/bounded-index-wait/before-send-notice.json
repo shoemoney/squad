@@ -1,0 +1,10 @@
+{
+  "notice_seen": false,
+  "notice": null,
+  "elapsed_to_cancel_s": 6.003269736887887,
+  "exit_code": -2,
+  "cancel_signal": "SIGINT",
+  "stdout_consumed": false,
+  "stderr": [],
+  "expected_notice": false
+}

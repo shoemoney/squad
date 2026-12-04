@@ -27,7 +27,7 @@
     },
     "index_lock": {
       "cause": "PRODUCT concurrency bug: valid launches exhausted a five-second index-lock polling window while prior owners made durable progress.",
-      "fix": "Queue the short selection/migration critical section on the OS advisory lock. Keep live-session ownership nonblocking and all eight-launch/unique-index assertions.",
+      "fix": "Preserve safe nonblocking OS lock acquisition and live-room ownership. Session-index acquisition now has one fixed30s product budget, a notice after3s with Ctrl+C cancellation, and labelled Retry/Inspect/Cancel choices on timeout. Valid release after6s succeeds; permission/path errors retain their existing data-directory classification. Original eight-launch uniqueness/index assertions and every test cap remain.",
       "product_bug": true
     },
     "save_path": {

@@ -1,0 +1,44 @@
+   Compiling tokio v1.54.1
+   Compiling zerocopy v0.8.65
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-cli)
+   Compiling ppv-lite86 v0.2.21
+   Compiling ahash v0.8.13
+   Compiling referencing v0.46.10
+   Compiling rand_chacha v0.9.0
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling rand v0.9.5
+   Compiling tokio-util v0.7.20
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling tokio-stream v0.1.19
+   Compiling jsonschema v0.46.10
+   Compiling deadpool v0.12.3
+   Compiling num-bigint-dig v0.8.6
+   Compiling squad-test-support v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-test-support)
+   Compiling tower-http v0.6.11
+   Compiling h2 v0.4.21
+   Compiling rmcp v3.11.0
+   Compiling rsa v0.9.10
+   Compiling jsonwebtoken v10.4.0
+   Compiling squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-protocol)
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling axum v0.8.9
+   Compiling wiremock v0.6.5
+   Compiling reqwest v0.12.28
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-store)
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 58.21s
+     Running unittests src/lib.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad_cli-1aab5fe4c07251f6)
+
+running 3 tests
+test sessions::index_wait_tests::immediate_index_acquisition_and_permanent_error_do_not_wait_or_report ... ok
+test sessions::index_wait_tests::queued_index_owner_can_release_after_the_former_five_second_cutoff ... ok
+test sessions::index_wait_tests::live_index_owner_reports_wait_and_stops_at_total_budget ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 140 filtered out; finished in 0.00s
+

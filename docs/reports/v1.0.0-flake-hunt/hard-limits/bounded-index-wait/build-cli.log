@@ -1,0 +1,75 @@
+   Compiling libc v0.2.191
+   Compiling slab v0.4.12
+   Compiling futures-util v0.3.34
+   Compiling getrandom v0.2.17
+   Compiling errno v0.3.15
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling getrandom v0.4.3
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook-registry v1.4.8
+   Compiling time v0.3.55
+   Compiling rand_core v0.6.4
+   Compiling ring v0.17.14
+   Compiling parking_lot v0.12.5
+   Compiling ff v0.13.1
+   Compiling signature v2.2.0
+   Compiling uuid v1.29.3
+   Compiling tokio v1.54.1
+   Compiling ahash v0.8.13
+   Compiling group v0.13.0
+   Compiling schemars v1.2.3
+   Compiling crypto-bigint v0.5.5
+   Compiling referencing v0.46.10
+   Compiling getrandom v0.3.4
+   Compiling rand_core v0.9.5
+   Compiling signal-hook v0.3.18
+   Compiling rustls-webpki v0.103.17
+   Compiling elliptic-curve v0.13.8
+   Compiling futures-executor v0.3.34
+   Compiling jsonschema v0.46.10
+   Compiling futures v0.3.34
+   Compiling signal-hook-mio v0.2.5
+   Compiling rand_chacha v0.9.0
+   Compiling rand_chacha v0.3.1
+   Compiling rustls v0.23.46
+   Compiling rand v0.8.8
+   Compiling rand v0.9.5
+   Compiling crossterm v0.29.0
+   Compiling primeorder v0.13.6
+   Compiling ecdsa v0.16.9
+   Compiling ratatui-widgets v0.3.2
+   Compiling tempfile v3.27.0
+   Compiling fs2 v0.4.3
+   Compiling ratatui-crossterm v0.1.2
+   Compiling num-bigint-dig v0.8.6
+   Compiling plist v1.10.4
+   Compiling ed25519 v2.2.3
+   Compiling ed25519-dalek v2.2.0
+   Compiling p256 v0.13.2
+   Compiling p384 v0.13.1
+   Compiling ratatui-macros v0.7.2
+   Compiling ratatui v0.30.2
+   Compiling rsa v0.9.10
+   Compiling syntect v5.3.0
+   Compiling sse-stream v0.2.6
+   Compiling rand v0.10.4
+   Compiling jsonwebtoken v10.4.0
+   Compiling tokio-util v0.7.20
+   Compiling hyper v1.13.0
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-util v0.1.21
+   Compiling tower-http v0.6.11
+   Compiling squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-protocol)
+   Compiling tokio-stream v0.1.19
+   Compiling rmcp v3.11.0
+   Compiling hyper-rustls v0.27.10
+   Compiling axum v0.8.9
+   Compiling reqwest v0.12.28
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-agents)
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-store)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 51.77s

@@ -1,0 +1,8 @@
+
+running 3 tests
+test index_wait_tests::immediate_index_acquisition_and_permanent_error_do_not_wait_or_report ... ok
+test index_wait_tests::queued_index_owner_can_release_after_the_former_five_second_cutoff ... ok
+test index_wait_tests::live_index_owner_reports_wait_and_stops_at_total_budget ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,33 @@
+error[E0425]: cannot find value `INDEX_WAIT_LIMIT` in this scope
+  --> /home/shoemoney/squad-targets/flakes-tools/index-wait-red.rs:17:33
+   |
+17 |         assert_eq!(clock.get(), INDEX_WAIT_LIMIT);
+   |                                 ^^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find function `wait_for_index` in this scope
+  --> /home/shoemoney/squad-targets/flakes-tools/index-wait-red.rs:11:21
+   |
+11 |         let error = wait_for_index(
+   |                     ^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find function `wait_for_index` in this scope
+  --> /home/shoemoney/squad-targets/flakes-tools/index-wait-red.rs:32:22
+   |
+32 |         let result = wait_for_index(
+   |                      ^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find function `wait_for_index` in this scope
+  --> /home/shoemoney/squad-targets/flakes-tools/index-wait-red.rs:45:20
+   |
+45 | ...   assert_eq!(wait_for_index(|| Ok::<_,std::io::Error>(19), || Duration::ZERO, || panic!("no wait"), |_| panic!("no notice")).unw...
+   |                  ^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find function `wait_for_index` in this scope
+  --> /home/shoemoney/squad-targets/flakes-tools/index-wait-red.rs:46:21
+   |
+46 | ...   let error = wait_for_index(|| Err::<(),_>(std::io::Error::from(std::io::ErrorKind::PermissionDenied)), || Duration::ZERO, || p...
+   |                   ^^^^^^^^^^^^^^ not found in this scope
+
+error: aborting due to 5 previous errors
+
+For more information about this error, try `rustc --explain E0425`.

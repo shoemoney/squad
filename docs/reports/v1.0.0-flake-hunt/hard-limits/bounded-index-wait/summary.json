@@ -1,0 +1,15 @@
+{
+  "test_first": true,
+  "red": "Missing dependency-injected wait API fails compile before implementation; retained red source/log.",
+  "unit_tests_passed": 3,
+  "unit_elapsed_s": 0,
+  "actual_cli_before": "silent after6.003s; SIGINT cancelled",
+  "actual_cli_after": "notice and Ctrl+C guidance at3.022s; SIGINT cancelled",
+  "actual_timeout_s": 30.021,
+  "timeout_exit": 5,
+  "session_created": false,
+  "product_budget_s": 30,
+  "product_notice_s": 3,
+  "existing_test_budgets_changed": false,
+  "non_contention_errors_retain_data_directory_classification": true
+}

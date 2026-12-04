@@ -1,0 +1,48 @@
+name: Nightly real-disk tests
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nightly-real-disk
+  cancel-in-progress: false
+jobs:
+  real-disk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_BUILD_JOBS: '4'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      RUST_TEST_THREADS: '1'
+      OPENROUTER_API_KEY: ''
+      NEXTEST_EXPERIMENTAL_LIBTEST_JSON: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free ephemeral hosted build space
+        run: |
+          df -h /
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          df -h /
+      - name: Install pinned toolchain
+        run: ./setup.sh --yes --no-build
+      - name: Ensure nextest
+        run: ./scripts/ci-ensure-nextest.sh
+      - name: Build once
+        run: cargo nextest list --workspace --locked --message-format json > real-disk-inventory.json
+      - name: Run complete suite on physical storage
+        run: python3 scripts/flake-hunt/real-disk.py --results real-disk-results --threads 4
+      - name: Retain every result, including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-real-disk-${{ github.run_id }}
+          path: |
+            real-disk-results/
+            real-disk-inventory.json
+            target/nextest/real-disk/real-disk.junit.xml
+          retention-days: 30

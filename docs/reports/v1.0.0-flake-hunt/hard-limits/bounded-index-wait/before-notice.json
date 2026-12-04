@@ -1,0 +1,12 @@
+{
+  "notice_seen": false,
+  "notice": null,
+  "elapsed_to_cancel_s": 6.0001915700268,
+  "exit_code": 0,
+  "cancel_signal": "SIGINT",
+  "stdout_consumed": false,
+  "stderr": [],
+  "expected_notice": false,
+  "valid_index_wait_control": false,
+  "reason": "Bare dumb-terminal command exits before session selection; superseded by before-send-notice.json."
+}

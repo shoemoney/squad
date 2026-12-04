@@ -1,0 +1,198 @@
+diff --git a/crates/squad-cli/src/sessions.rs b/crates/squad-cli/src/sessions.rs
+index 5a954686a..019f53ee5 100644
+--- a/crates/squad-cli/src/sessions.rs
++++ b/crates/squad-cli/src/sessions.rs
+@@ -390,9 +390,6 @@ impl SessionLease {
+     fn acquire(path: &Path) -> std::io::Result<Self> {
+         RoomLock::acquire(path).map(Self)
+     }
+-    fn acquire_blocking(path: &Path) -> std::io::Result<Self> {
+-        RoomLock::acquire_blocking(path).map(Self)
+-    }
+ }
+ impl Drop for SessionLease {
+     fn drop(&mut self) {
+@@ -417,11 +414,23 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
+     }
+     squad_core::room::check_data_dir(root)?;
+     private_dir(root)?;
+-    // Selection/migration is a short metadata transaction, not live-room
+-    // ownership. Queue valid launches behind its OS lease: durable writes on
+-    // a busy filesystem can outlast an arbitrary contention polling deadline.
+-    let _index_lock = SessionLease::acquire_blocking(&root.join("sessions.lock"))
+-        .map_err(|error| data_error(root, error))?;
++    // Selection/migration queues valid launches, but a live owner must never
++    // leave the caller silently blocked. Report the wait and retain a fixed
++    // product acquisition budget; live room ownership remains nonblocking.
++    let started = std::time::Instant::now();
++    let _index_lock = wait_for_index(
++        || SessionLease::acquire(&root.join("sessions.lock")),
++        || started.elapsed(),
++        || std::thread::sleep(std::time::Duration::from_millis(10)),
++        |message| eprintln!("{message}"),
++    )
++    .map_err(|error| {
++        if error.kind() == std::io::ErrorKind::TimedOut {
++            unavailable(error)
++        } else {
++            data_error(root, error)
++        }
++    })?;
+     // Retry abandoned starts, including a discard interrupted between folder
+     // removal and index removal. The receipt lives outside the removed folder.
+     let mut abandoned = std::collections::BTreeSet::new();
+@@ -1908,3 +1917,122 @@ mod tests {
+         assert_eq!(select(root.path(), Some(""), false).unwrap().id, id);
+     }
+ }
++
++const INDEX_WAIT_NOTICE: std::time::Duration = std::time::Duration::from_secs(3);
++const INDEX_WAIT_LIMIT: std::time::Duration = std::time::Duration::from_secs(30);
++
++fn wait_for_index<T>(
++    mut acquire: impl FnMut() -> std::io::Result<T>,
++    elapsed: impl Fn() -> std::time::Duration,
++    mut pause: impl FnMut(),
++    mut notice: impl FnMut(&str),
++) -> std::io::Result<T> {
++    let mut reported = false;
++    loop {
++        if elapsed() >= INDEX_WAIT_LIMIT {
++            return Err(std::io::Error::new(
++                std::io::ErrorKind::TimedOut,
++                "Another Squad process still owns the session index after 30 seconds. No session was created or changed by this request.\nRetry: run the same command when the other launch finishes.\nInspect: check the other Squad process using this data directory; do not remove a live lock.\nCancel: leave this command and keep all existing sessions.",
++            ));
++        }
++        match acquire() {
++            Ok(lock) => return Ok(lock),
++            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {}
++            Err(error) => return Err(error),
++        }
++        let waited = elapsed();
++        if !reported && waited >= INDEX_WAIT_NOTICE {
++            notice(
++                "Waiting for another Squad process to finish updating the session index. Press Ctrl+C to cancel. This wait stops after 30 seconds.",
++            );
++            reported = true;
++        }
++        pause();
++    }
++}
++
++#[cfg(test)]
++mod index_wait_tests {
++    use super::*;
++    use std::{
++        cell::{Cell, RefCell},
++        time::Duration,
++    };
++
++    #[test]
++    fn live_index_owner_reports_wait_and_stops_at_total_budget() {
++        let clock = Cell::new(Duration::ZERO);
++        let messages = RefCell::new(Vec::new());
++        let tries = Cell::new(0);
++        let error = wait_for_index(
++            || {
++                tries.set(tries.get() + 1);
++                Err::<(), _>(std::io::Error::from(std::io::ErrorKind::WouldBlock))
++            },
++            || clock.get(),
++            || clock.set(clock.get() + Duration::from_secs(1)),
++            |message| {
++                messages
++                    .borrow_mut()
++                    .push((clock.get(), message.to_owned()))
++            },
++        )
++        .unwrap_err();
++        assert_eq!(clock.get(), INDEX_WAIT_LIMIT);
++        assert_eq!(messages.borrow().len(), 1);
++        assert_eq!(messages.borrow()[0].0, INDEX_WAIT_NOTICE);
++        let notice = &messages.borrow()[0].1;
++        assert!(notice.contains("session index"));
++        assert!(notice.contains("Ctrl+C"));
++        assert!(notice.contains("30 seconds"));
++        assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
++        for label in ["Retry:", "Inspect:", "Cancel:"] {
++            assert!(error.to_string().contains(label), "{error}");
++        }
++        assert!(tries.get() > 1);
++    }
++
++    #[test]
++    fn queued_index_owner_can_release_after_the_former_five_second_cutoff() {
++        let clock = Cell::new(Duration::ZERO);
++        let notices = Cell::new(0);
++        let result = wait_for_index(
++            || {
++                if clock.get() >= Duration::from_secs(6) {
++                    Ok(17)
++                } else {
++                    Err(std::io::Error::from(std::io::ErrorKind::WouldBlock))
++                }
++            },
++            || clock.get(),
++            || clock.set(clock.get() + Duration::from_secs(1)),
++            |_| notices.set(notices.get() + 1),
++        )
++        .unwrap();
++        assert_eq!(result, 17);
++        assert_eq!(clock.get(), Duration::from_secs(6));
++        assert_eq!(notices.get(), 1);
++    }
++
++    #[test]
++    fn immediate_index_acquisition_and_permanent_error_do_not_wait_or_report() {
++        assert_eq!(
++            wait_for_index(
++                || Ok::<_, std::io::Error>(19),
++                || Duration::ZERO,
++                || panic!("no wait"),
++                |_| panic!("no notice")
++            )
++            .unwrap(),
++            19
++        );
++        let error = wait_for_index(
++            || Err::<(), _>(std::io::Error::from(std::io::ErrorKind::PermissionDenied)),
++            || Duration::ZERO,
++            || panic!("no wait"),
++            |_| panic!("no notice"),
++        )
++        .unwrap_err();
++        assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
++    }
++}
+diff --git a/crates/squad-store/src/room_lock.rs b/crates/squad-store/src/room_lock.rs
+index 837ad54e3..0471f5f8b 100644
+--- a/crates/squad-store/src/room_lock.rs
++++ b/crates/squad-store/src/room_lock.rs
+@@ -15,13 +15,6 @@ impl Drop for RoomLock {
+ }
+ impl RoomLock {
+     pub fn acquire(path: &Path) -> std::io::Result<Self> {
+-        Self::lock(path, false)
+-    }
+-    /// Queue a short metadata critical section without a polling deadline.
+-    pub fn acquire_blocking(path: &Path) -> std::io::Result<Self> {
+-        Self::lock(path, true)
+-    }
+-    fn lock(path: &Path, blocking: bool) -> std::io::Result<Self> {
+         let mut options = OpenOptions::new();
+         options.create(true).truncate(false).read(true).write(true);
+         #[cfg(unix)]
+@@ -43,12 +36,7 @@ impl RoomLock {
+             use std::os::unix::fs::PermissionsExt;
+             file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+         }
+-        let acquired = if blocking {
+-            file.lock_exclusive()
+-        } else {
+-            file.try_lock_exclusive()
+-        };
+-        if let Err(error) = acquired {
++        if let Err(error) = file.try_lock_exclusive() {
+             if error.kind() != std::io::ErrorKind::WouldBlock {
+                 return Err(error);
+             }
