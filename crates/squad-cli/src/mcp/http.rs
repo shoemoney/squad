@@ -382,6 +382,18 @@ impl Endpoint {
     }
 }
 
+fn connection_failure(status: StatusCode, cause: &str, repair: &str) -> Response {
+    let message = format!(
+        "{cause}\n1. Recommended: {repair}\n2. Connection help: run squad mcp --help or read docs/mcp.md.\n3. Disconnect; keep existing work."
+    );
+    (status, Json(serde_json::json!({"isError":true,"code":status.as_u16(),"message":message,"fix":repair,
+        "options":[
+            {"key":"1","label":"Recommended: repair the connection","selected":true,"action":"repair_connection","description":repair},
+            {"key":"2","label":"Connection help","selected":false,"action":"help","command":"squad mcp --help"},
+            {"key":"3","label":"Disconnect","selected":false,"action":"disconnect"}
+        ]}))).into_response()
+}
+
 async fn check_endpoint(
     State(endpoint): State<Endpoint>,
     request: Request,
@@ -402,7 +414,11 @@ async fn check_endpoint(
         })
         || authority.is_some_and(|authority| !endpoint.accepts_authority(authority))
     {
-        return StatusCode::FORBIDDEN.into_response();
+        return connection_failure(
+            StatusCode::FORBIDDEN,
+            "The client URL does not match this Squad tool server.",
+            "Use the exact /mcp URL, Host and port configured for this server.",
+        );
     }
     let origins = request.headers().get_all(header::ORIGIN);
     let mut origins = origins.iter();
@@ -411,10 +427,18 @@ async fn check_endpoint(
         .is_some_and(|origin| origin.as_bytes() != endpoint.origin.as_bytes())
         || origins.next().is_some()
     {
-        return StatusCode::FORBIDDEN.into_response();
+        return connection_failure(
+            StatusCode::FORBIDDEN,
+            "The client origin is not allowed by this Squad tool server.",
+            "Use this server's configured client URL and matching Origin; check the reverse proxy settings.",
+        );
     }
     if request.uri().query().is_some() {
-        return StatusCode::BAD_REQUEST.into_response();
+        return connection_failure(
+            StatusCode::BAD_REQUEST,
+            "The Squad tool-server URL must not include a query string.",
+            "Remove the query string from the /mcp URL. Send Squad server sign-in through Authorization, not the URL.",
+        );
     }
     next.run(request).await
 }
@@ -436,14 +460,18 @@ async fn authorize(
             Auth::Bearer(_) => HeaderValue::from_static("Bearer"),
             Auth::OAuth { challenge, .. } => challenge.clone(),
         };
-        return (
+        let mut response = connection_failure(
             StatusCode::UNAUTHORIZED,
-            [
-                (header::WWW_AUTHENTICATE, challenge),
-                (header::CACHE_CONTROL, HeaderValue::from_static("no-store")),
-            ],
-        )
-            .into_response();
+            "Sign-in to the Squad tool server failed.",
+            "Sign in again with this server's access token, not your OpenRouter key; use the configured bearer file or OAuth sign-in.",
+        );
+        response
+            .headers_mut()
+            .insert(header::WWW_AUTHENTICATE, challenge);
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+        return response;
     }
     request.headers_mut().remove(header::AUTHORIZATION);
     request.extensions_mut().insert(principal);
@@ -702,6 +730,120 @@ mod tests {
             }
         }
         assert!(frame.pending.is_empty());
+    }
+
+    #[tokio::test]
+    async fn connection_failures_have_plain_choices_and_keep_http_codes() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let options = HttpOptions {
+            listen: address,
+            allow_remote: false,
+            public_url: Url::parse(&format!("http://{address}/mcp")).unwrap(),
+            auth: AuthOptions::BearerFile("unused".into()),
+        };
+        let server = SquadMcp::new(Arc::new(super::super::backend::Backend::new(
+            Err("fixture".into()),
+            false,
+        )));
+        let token = "a".repeat(32);
+        let app = authenticated_router(
+            server,
+            &options,
+            StreamableHttpServerConfig::default(),
+            Auth::Bearer(token.as_bytes().to_vec()),
+        )
+        .unwrap();
+        let task = tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        for (kind, status, cause) in [
+            ("auth", 401, "Sign-in to the Squad tool server failed."),
+            (
+                "host",
+                403,
+                "The client URL does not match this Squad tool server.",
+            ),
+            (
+                "origin",
+                403,
+                "The client origin is not allowed by this Squad tool server.",
+            ),
+            (
+                "query",
+                400,
+                "The Squad tool-server URL must not include a query string.",
+            ),
+        ] {
+            let url = format!(
+                "http://{address}/mcp{}",
+                if kind == "query" {
+                    "?token=synthetic-private-value"
+                } else {
+                    ""
+                }
+            );
+            let mut request = reqwest::Client::new()
+                .post(url)
+                .header("accept", "application/json, text/event-stream");
+            if kind != "auth" {
+                request = request.bearer_auth(&token);
+            }
+            if kind == "host" {
+                request = request.header("Host", "wrong.invalid");
+            }
+            if kind == "origin" {
+                request = request.header("Origin", "https://wrong.invalid");
+            }
+            let response = request
+                .json(&serde_json::json!({"jsonrpc":"2.0","id":1,"method":"ping"}))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(response.status().as_u16(), status);
+            if kind == "auth" {
+                assert_eq!(response.headers()[header::WWW_AUTHENTICATE], "Bearer");
+                assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+            }
+            let text = response.text().await.unwrap();
+            let value: serde_json::Value =
+                serde_json::from_str(&text).unwrap_or_else(|_| panic!("{kind}: {text}"));
+            assert_eq!(value["isError"], true);
+            assert_eq!(value["code"], status);
+            assert!(value["message"].as_str().unwrap().starts_with(cause));
+            for phrase in [
+                "1. Recommended:",
+                "2.",
+                "Connection help",
+                "3.",
+                "Disconnect",
+            ] {
+                assert!(
+                    value["message"].as_str().unwrap().contains(phrase),
+                    "{value}"
+                );
+            }
+            if kind == "auth" {
+                assert!(
+                    value["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("not your OpenRouter key")
+                );
+            }
+            assert_eq!(
+                value["options"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|c| c["selected"] == true)
+                    .count(),
+                1
+            );
+            assert!(!text.contains("synthetic-private-value"));
+            assert!(!text.contains(&token));
+        }
+        task.abort();
     }
 
     #[test]

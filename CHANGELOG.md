@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Explain tool-server sign-in and client URL failures with connection repair choices.
+
 - **Fixed:** Explain model-list connection failures without exposing provider diagnostics.
 
 - **Fixed:** Explain how to choose distinct configured review members before work starts.
