@@ -199,7 +199,11 @@ def merge_development(shipping, observed, selected, binary, sha256, commit, poli
         raise RuntimeError("development rows lack owner-approved tagged policy")
     source = shipping.get('features', {})
     source = {r['id']: r for r in source} if isinstance(source, list) else source
-    features = normalize(shipping, source)['rows']
+    features = normalize(shipping, source, {k:r.get('not_applicable', {}) for k,r in policy.items()}, platform.system() + '/' + platform.machine())['rows']
+    observed_ids = observed.get('features', {})
+    observed_ids = [r['id'] for r in observed_ids] if isinstance(observed_ids, list) else observed_ids
+    if set(observed_ids) - set(policy):
+        raise RuntimeError('unexpected development observations outside tagged policy')
     proofs = normalize(observed, selected)['rows']
     for identifier in selected:
         proof = dict(proofs[identifier])
@@ -215,8 +219,10 @@ def merge_development(shipping, observed, selected, binary, sha256, commit, poli
         proof['shipping_observation'] = features[identifier]
         counterpart = policy[identifier].get('shipping_counterpart')
         proof['shipping_counterpart'] = features.get(counterpart, {'status':'NOT_RUN'})
-        if features[identifier]['status'] == 'FAIL' or proof['shipping_counterpart']['status'] != 'PASS':
-            proof.update(status='NOT_RUN', reason='passing shipping counterpart required; shipping failure is terminal')
+        if features[identifier]['status'] == 'FAIL':
+            proof.update(status='FAIL', reason='shipping failure is terminal')
+        elif proof['shipping_counterpart']['status'] != 'PASS':
+            proof.update(status='NOT_RUN', reason='passing shipping counterpart required')
         features[identifier] = proof
     return dict(shipping, features=features, journeys=[],
                 shipping_journeys=shipping.get('journeys', []),
@@ -722,7 +728,6 @@ class Verification:
                     check_candidate(raw, self.bin, self.data['binary_sha256'])
                 if name == 'cli' and isinstance(raw.get('features'), list):
                     raw['features'] = [r for r in raw['features'] if r.get('area') == 'cli']
-                needed = any(r.get('status') == 'NEEDS_DEV_BUILD' for r in (raw.get('features', {}).values() if isinstance(raw.get('features'), dict) else raw.get('features', [])))
                 try:
                     raw, devrc = self.development_rows(name, raw, suiteenv, tree)
                 except Exception as error:
@@ -965,7 +970,7 @@ def container_run(args, report):
                     removed=sp.run(['docker', 'inspect', name], stdout=sp.DEVNULL,
                                    stderr=sp.DEVNULL).returncode != 0)
     (report / 'container.json').write_text(json.dumps(metadata, indent=2) + '\n')
-    return rc or (0 if json.loads((report / 'summary.json').read_text())['verdict'].startswith('PASS') else 1)
+    return rc or (0 if json.loads((report / 'summary.json').read_text())['verdict'] in ('PASS', 'REHEARSAL_PASS') else 1)
 
 
 def main(argv=None):

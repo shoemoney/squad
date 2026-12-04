@@ -48,6 +48,13 @@ class Contract(unittest.TestCase):
         self.assertEqual(verify.normalize({'features':{'a':raw['features']['a']}}, ['a'], allow, 'Darwin/arm64')['status'], 'FAIL')
         self.assertEqual(verify.normalize({'features':{'a':{'status':'PASS'},'extra':{'status':'PASS'}}}, ['a'])['status'], 'FAIL')
 
+    def test_published_refuses_rehearsal_tool_and_suite_switches(self):
+        for argv, env in [(['v1.0.0','--suite-ref','cli=HEAD'], {}), (['v1.0.0'], {'SQUAD_VERIFY_FIXTURE':'/arbitrary/helper'})]:
+            with patch.dict(verify.os.environ, env, clear=True), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                verify.arguments(argv)
+        with self.assertRaises(RuntimeError):
+            json.loads('{"one":{"status":"FAIL"},"one":{"status":"PASS"}}', object_pairs_hook=verify.unique_object)
+
     def test_checker_manifest_exact_ids(self):
         with self.assertRaises(RuntimeError):
             verify.validate_policy({'a':{'execution':'shipping','owner':'cli'}}, ['a','b'])
