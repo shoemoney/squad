@@ -1,0 +1,2312 @@
+{
+  "tested_pushed_source": "70503979c4e2343e1e96dc0178798f4be7720efc",
+  "outcome": "verified",
+  "crate_tests": {
+    "passed": 1075,
+    "failed": 0,
+    "ignored": 2
+  },
+  "terminal_pty": [
+    84,
+    0,
+    0
+  ],
+  "acceptance_rounds": 10,
+  "checks_per_round": 67,
+  "counts": {
+    "fmt": [
+      0,
+      0,
+      0
+    ],
+    "clippy": [
+      0,
+      0,
+      0
+    ],
+    "key-pty": [
+      1,
+      0,
+      0
+    ],
+    "release-build": [
+      0,
+      0,
+      0
+    ],
+    "squad-cli-units": [
+      151,
+      0,
+      0
+    ],
+    "squad-cli-accessibility_scripting": [
+      60,
+      0,
+      0
+    ],
+    "squad-cli-alias_cache_offline": [
+      1,
+      0,
+      0
+    ],
+    "squad-cli-attack_chain": [
+      25,
+      0,
+      0
+    ],
+    "squad-cli-catalog": [
+      7,
+      0,
+      0
+    ],
+    "squad-cli-cli_errors": [
+      7,
+      0,
+      0
+    ],
+    "squad-cli-cli_surface": [
+      8,
+      0,
+      0
+    ],
+    "squad-cli-commands": [
+      22,
+      0,
+      0
+    ],
+    "squad-cli-configuration": [
+      2,
+      0,
+      0
+    ],
+    "squad-cli-doctor": [
+      14,
+      0,
+      0
+    ],
+    "squad-cli-e2e_mcp_data_inventory": [
+      2,
+      0,
+      0
+    ],
+    "squad-cli-export": [
+      10,
+      0,
+      0
+    ],
+    "squad-cli-foundations_audit": [
+      1,
+      0,
+      0
+    ],
+    "squad-cli-free_judge": [
+      3,
+      0,
+      0
+    ],
+    "squad-cli-lifecycle": [
+      2,
+      0,
+      0
+    ],
+    "squad-cli-m3_diagnostics_audit": [
+      1,
+      0,
+      0
+    ],
+    "squad-cli-m3_output_audit": [
+      1,
+      0,
+      0
+    ],
+    "squad-cli-m6_credential_safety": [
+      1,
+      0,
+      0
+    ],
+    "squad-cli-m6_observability": [
+      4,
+      0,
+      0
+    ],
+    "squad-cli-m6_output_safety": [
+      3,
+      0,
+      0
+    ],
+    "squad-cli-m6_performance": [
+      0,
+      0,
+      1
+    ],
+    "squad-cli-m6_setup": [
+      1,
+      0,
+      0
+    ],
+    "squad-cli-mcp": [
+      41,
+      0,
+      0
+    ],
+    "squad-cli-mcp_shutdown": [
+      2,
+      0,
+      0
+    ],
+    "squad-cli-models": [
+      3,
+      0,
+      0
+    ],
+    "squad-cli-offline_fixture-1": [
+      9,
+      0,
+      0
+    ],
+    "squad-cli-offline_fixture-2": [
+      9,
+      0,
+      0
+    ],
+    "squad-cli-offline_fixture-3": [
+      9,
+      0,
+      0
+    ],
+    "squad-cli-offline_fixture-4": [
+      9,
+      0,
+      0
+    ],
+    "squad-cli-offline_fixture-5": [
+      9,
+      0,
+      0
+    ],
+    "squad-cli-offline_fixture-6": [
+      9,
+      0,
+      0
+    ],
+    "squad-cli-offline_fixture-7": [
+      9,
+      0,
+      0
+    ],
+    "squad-cli-offline_fixture-8": [
+      4,
+      0,
+      0
+    ],
+    "squad-cli-offline_launcher": [
+      5,
+      0,
+      0
+    ],
+    "squad-cli-onboarding": [
+      12,
+      0,
+      0
+    ],
+    "squad-cli-onramp": [
+      54,
+      0,
+      0
+    ],
+    "squad-cli-output": [
+      9,
+      0,
+      0
+    ],
+    "squad-cli-plain_interactive": [
+      64,
+      0,
+      0
+    ],
+    "squad-cli-plain_pipes_r2": [
+      3,
+      0,
+      0
+    ],
+    "squad-cli-property_arguments": [
+      4,
+      0,
+      0
+    ],
+    "squad-cli-pty": [
+      84,
+      0,
+      0
+    ],
+    "squad-cli-real_room": [
+      7,
+      0,
+      0
+    ],
+    "squad-cli-release": [
+      21,
+      0,
+      0
+    ],
+    "squad-cli-save_artifacts": [
+      26,
+      0,
+      0
+    ],
+    "squad-cli-send": [
+      23,
+      0,
+      0
+    ],
+    "squad-cli-send_commands": [
+      7,
+      0,
+      0
+    ],
+    "squad-cli-send_no_wait": [
+      2,
+      0,
+      0
+    ],
+    "squad-cli-session_lifecycle": [
+      21,
+      0,
+      0
+    ],
+    "squad-cli-sessions": [
+      19,
+      0,
+      0
+    ],
+    "squad-cli-stage_admission": [
+      7,
+      0,
+      0
+    ],
+    "squad-cli-streaming_memory_audit": [
+      0,
+      0,
+      1
+    ],
+    "squad-cli-themes": [
+      1,
+      0,
+      0
+    ],
+    "squad-cli-ux_r4_cli": [
+      30,
+      0,
+      0
+    ],
+    "squad-cli-ux_r4_recovery": [
+      12,
+      0,
+      0
+    ],
+    "squad-cli-ux_r4_setup": [
+      2,
+      0,
+      0
+    ],
+    "squad-cli-ux_r5_install": [
+      1,
+      0,
+      0
+    ],
+    "squad-cli-doc": [
+      0,
+      0,
+      0
+    ],
+    "squad-agents-units": [
+      45,
+      0,
+      0
+    ],
+    "squad-agents-agents_attribution": [
+      2,
+      0,
+      0
+    ],
+    "squad-agents-agents_bass_ackwards_prd": [
+      2,
+      0,
+      0
+    ],
+    "squad-agents-agents_blow_it_up": [
+      2,
+      0,
+      0
+    ],
+    "squad-agents-agents_census": [
+      2,
+      0,
+      0
+    ],
+    "squad-agents-agents_context": [
+      3,
+      0,
+      0
+    ],
+    "squad-agents-agents_debugging": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-agents_decide": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-agents_forecast": [
+      3,
+      0,
+      0
+    ],
+    "squad-agents-agents_forge": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-agents_integration": [
+      38,
+      0,
+      0
+    ],
+    "squad-agents-agents_judge": [
+      11,
+      0,
+      0
+    ],
+    "squad-agents-agents_negotiate": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-agents_openrouter": [
+      37,
+      0,
+      0
+    ],
+    "squad-agents-agents_rank": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-agents_readback": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-agents_registry": [
+      5,
+      0,
+      0
+    ],
+    "squad-agents-agents_resolver": [
+      18,
+      0,
+      0
+    ],
+    "squad-agents-agents_survey": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-agents_trace": [
+      3,
+      0,
+      0
+    ],
+    "squad-agents-agents_tune": [
+      2,
+      0,
+      0
+    ],
+    "squad-agents-agents_wire_schema": [
+      8,
+      0,
+      0
+    ],
+    "squad-agents-agents_worker": [
+      6,
+      0,
+      0
+    ],
+    "squad-agents-attempt_tracing_audit": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-catalog": [
+      17,
+      0,
+      0
+    ],
+    "squad-agents-isolation": [
+      1,
+      0,
+      0
+    ],
+    "squad-agents-openrouter_contract": [
+      9,
+      0,
+      0
+    ],
+    "squad-agents-doc": [
+      0,
+      0,
+      0
+    ],
+    "acceptance-01": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-02": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-03": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-04": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-05": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-06": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-07": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-08": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-09": [
+      67,
+      0,
+      0
+    ],
+    "acceptance-10": [
+      67,
+      0,
+      0
+    ]
+  },
+  "commands": [
+    {
+      "name": "fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 18.13
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "-p",
+        "squad-agents",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 65.55
+    },
+    {
+      "name": "key-pty",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "pty",
+        "dumb_terminal_offers_plain_setup_without_fullscreen",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 83.89
+    },
+    {
+      "name": "release-build",
+      "command": [
+        "cargo",
+        "build",
+        "--offline",
+        "--release",
+        "-p",
+        "squad-cli"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 209.1
+    },
+    {
+      "name": "squad-cli-units",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--lib",
+        "--bins",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 20.82
+    },
+    {
+      "name": "squad-cli-accessibility_scripting",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "accessibility_scripting",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 75.09
+    },
+    {
+      "name": "squad-cli-alias_cache_offline",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "alias_cache_offline",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.66
+    },
+    {
+      "name": "squad-cli-attack_chain",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "attack_chain",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 58.46
+    },
+    {
+      "name": "squad-cli-catalog",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "catalog",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.3
+    },
+    {
+      "name": "squad-cli-cli_errors",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "cli_errors",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 3.96
+    },
+    {
+      "name": "squad-cli-cli_surface",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "cli_surface",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 3.16
+    },
+    {
+      "name": "squad-cli-commands",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "commands",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 4.2
+    },
+    {
+      "name": "squad-cli-configuration",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "configuration",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.78
+    },
+    {
+      "name": "squad-cli-doctor",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "doctor",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 4.66
+    },
+    {
+      "name": "squad-cli-e2e_mcp_data_inventory",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "e2e_mcp_data_inventory",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.1
+    },
+    {
+      "name": "squad-cli-export",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "export",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 6.12
+    },
+    {
+      "name": "squad-cli-foundations_audit",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "foundations_audit",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.71
+    },
+    {
+      "name": "squad-cli-free_judge",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "free_judge",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 19.63
+    },
+    {
+      "name": "squad-cli-lifecycle",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "lifecycle",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.17
+    },
+    {
+      "name": "squad-cli-m3_diagnostics_audit",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "m3_diagnostics_audit",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.1
+    },
+    {
+      "name": "squad-cli-m3_output_audit",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "m3_output_audit",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.23
+    },
+    {
+      "name": "squad-cli-m6_credential_safety",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "m6_credential_safety",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.61
+    },
+    {
+      "name": "squad-cli-m6_observability",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "m6_observability",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.01
+    },
+    {
+      "name": "squad-cli-m6_output_safety",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "m6_output_safety",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.45
+    },
+    {
+      "name": "squad-cli-m6_performance",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "m6_performance",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.6
+    },
+    {
+      "name": "squad-cli-m6_setup",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "m6_setup",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 6.21
+    },
+    {
+      "name": "squad-cli-mcp",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "mcp",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 25.48
+    },
+    {
+      "name": "squad-cli-mcp_shutdown",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "mcp_shutdown",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.77
+    },
+    {
+      "name": "squad-cli-models",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "models",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.47
+    },
+    {
+      "name": "squad-cli-offline_fixture-1",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_fixture",
+        "--",
+        "--test-threads=4",
+        "--exact",
+        "accounting_timeout",
+        "auth_401",
+        "catalog_down",
+        "doctor_checks_fixture_key_validity_and_rejected_keys",
+        "environment_block_loads_concrete_fixture_models",
+        "happy_blow_it_up",
+        "happy_census",
+        "happy_crosscheck",
+        "happy_debate"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 54.25
+    },
+    {
+      "name": "squad-cli-offline_fixture-2",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_fixture",
+        "--",
+        "--test-threads=4",
+        "--exact",
+        "happy_debug",
+        "happy_decide",
+        "happy_forecast",
+        "happy_forge",
+        "happy_grill",
+        "happy_negative_nancy",
+        "happy_negative_nancy_1",
+        "happy_negative_nancy_3",
+        "happy_negative_nancy_5"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 68.09
+    },
+    {
+      "name": "squad-cli-offline_fixture-3",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_fixture",
+        "--",
+        "--test-threads=4",
+        "--exact",
+        "happy_negotiate",
+        "happy_prd",
+        "happy_probe",
+        "happy_rank",
+        "happy_readback",
+        "happy_survey",
+        "happy_tournament",
+        "happy_trace",
+        "happy_tune"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 86.95
+    },
+    {
+      "name": "squad-cli-offline_fixture-4",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_fixture",
+        "--",
+        "--test-threads=4",
+        "--exact",
+        "happy_why_it_fails_alias",
+        "help_example_blow_it_up",
+        "help_example_census",
+        "help_example_crosscheck",
+        "help_example_debate",
+        "help_example_debug",
+        "help_example_decide",
+        "help_example_forecast",
+        "help_example_forge"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 57.12
+    },
+    {
+      "name": "squad-cli-offline_fixture-5",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_fixture",
+        "--",
+        "--test-threads=4",
+        "--exact",
+        "help_example_grill",
+        "help_example_negative_nancy",
+        "help_example_negotiate",
+        "help_example_prd",
+        "help_example_probe",
+        "help_example_rank",
+        "help_example_readback",
+        "help_example_survey",
+        "help_example_tournament"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 218.19
+    },
+    {
+      "name": "squad-cli-offline_fixture-6",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_fixture",
+        "--",
+        "--test-threads=4",
+        "--exact",
+        "help_example_trace",
+        "help_example_tune",
+        "human_steps_reaches_real_answer_gate",
+        "leftover_slow_catalog_has_no_completion_delay",
+        "list_names_every_scenario",
+        "malformed",
+        "malformed_members_report_mode_invalid_output",
+        "offline::readback::review_tests::rewrites_preserve_each_selected_meaning",
+        "offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 5.2
+    },
+    {
+      "name": "squad-cli-offline_fixture-7",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_fixture",
+        "--",
+        "--test-threads=4",
+        "--exact",
+        "offline::tournament::tests::chaos_preference_survives_blind_label_permutation",
+        "one_member_offline",
+        "partial_stream",
+        "peer_showcase_runs_a_full_peer_voted_tournament_without_failed_work",
+        "rate_429",
+        "server_500",
+        "session_navigation_uses_real_index_and_failed_destination_keeps_current_room_usable",
+        "setup_quota_fixtures_preserve_plain_daily_and_mixed_availability_evidence",
+        "seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 103.78
+    },
+    {
+      "name": "squad-cli-offline_fixture-8",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_fixture",
+        "--",
+        "--test-threads=4",
+        "--exact",
+        "seven_member_room_completes_rank_without_response_format_and_debate_with_perplexity",
+        "slow_stream_delays_and_human_steps_preserves_happy_contract",
+        "stream_barrier_holds_finish_until_explicit_release",
+        "unknown_scenario_is_rejected"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 4.88
+    },
+    {
+      "name": "squad-cli-offline_launcher",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "offline_launcher",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.87
+    },
+    {
+      "name": "squad-cli-onboarding",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "onboarding",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.62
+    },
+    {
+      "name": "squad-cli-onramp",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "onramp",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 13.37
+    },
+    {
+      "name": "squad-cli-output",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "output",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 5.21
+    },
+    {
+      "name": "squad-cli-plain_interactive",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 101.19
+    },
+    {
+      "name": "squad-cli-plain_pipes_r2",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 4.1
+    },
+    {
+      "name": "squad-cli-property_arguments",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "property_arguments",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.99
+    },
+    {
+      "name": "squad-cli-pty",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "pty",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 81.35
+    },
+    {
+      "name": "squad-cli-real_room",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "real_room",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 5.96
+    },
+    {
+      "name": "squad-cli-release",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "release",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 125.26
+    },
+    {
+      "name": "squad-cli-save_artifacts",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "save_artifacts",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 51.85
+    },
+    {
+      "name": "squad-cli-send",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "send",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 3.2
+    },
+    {
+      "name": "squad-cli-send_commands",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "send_commands",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.4
+    },
+    {
+      "name": "squad-cli-send_no_wait",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "send_no_wait",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.2
+    },
+    {
+      "name": "squad-cli-session_lifecycle",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "session_lifecycle",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 13.15
+    },
+    {
+      "name": "squad-cli-sessions",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "sessions",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 6.61
+    },
+    {
+      "name": "squad-cli-stage_admission",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "stage_admission",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 5.55
+    },
+    {
+      "name": "squad-cli-streaming_memory_audit",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "streaming_memory_audit",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.67
+    },
+    {
+      "name": "squad-cli-themes",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "themes",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.56
+    },
+    {
+      "name": "squad-cli-ux_r4_cli",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "ux_r4_cli",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 4.99
+    },
+    {
+      "name": "squad-cli-ux_r4_recovery",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "ux_r4_recovery",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 27.22
+    },
+    {
+      "name": "squad-cli-ux_r4_setup",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "ux_r4_setup",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 4.81
+    },
+    {
+      "name": "squad-cli-ux_r5_install",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "ux_r5_install",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.76
+    },
+    {
+      "name": "squad-cli-doc",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--doc"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 3.1
+    },
+    {
+      "name": "squad-agents-units",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--lib",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 64.2
+    },
+    {
+      "name": "squad-agents-agents_attribution",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_attribution",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 6.14
+    },
+    {
+      "name": "squad-agents-agents_bass_ackwards_prd",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_bass_ackwards_prd",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.84
+    },
+    {
+      "name": "squad-agents-agents_blow_it_up",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_blow_it_up",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.84
+    },
+    {
+      "name": "squad-agents-agents_census",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_census",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.94
+    },
+    {
+      "name": "squad-agents-agents_context",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_context",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.23
+    },
+    {
+      "name": "squad-agents-agents_debugging",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_debugging",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.33
+    },
+    {
+      "name": "squad-agents-agents_decide",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_decide",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.76
+    },
+    {
+      "name": "squad-agents-agents_forecast",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_forecast",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.84
+    },
+    {
+      "name": "squad-agents-agents_forge",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_forge",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.76
+    },
+    {
+      "name": "squad-agents-agents_integration",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_integration",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 18.15
+    },
+    {
+      "name": "squad-agents-agents_judge",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_judge",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.35
+    },
+    {
+      "name": "squad-agents-agents_negotiate",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_negotiate",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.72
+    },
+    {
+      "name": "squad-agents-agents_openrouter",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_openrouter",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 4.55
+    },
+    {
+      "name": "squad-agents-agents_rank",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_rank",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.85
+    },
+    {
+      "name": "squad-agents-agents_readback",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_readback",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.83
+    },
+    {
+      "name": "squad-agents-agents_registry",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_registry",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.9
+    },
+    {
+      "name": "squad-agents-agents_resolver",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_resolver",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.58
+    },
+    {
+      "name": "squad-agents-agents_survey",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_survey",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.88
+    },
+    {
+      "name": "squad-agents-agents_trace",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_trace",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.87
+    },
+    {
+      "name": "squad-agents-agents_tune",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_tune",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 0.87
+    },
+    {
+      "name": "squad-agents-agents_wire_schema",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_wire_schema",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.53
+    },
+    {
+      "name": "squad-agents-agents_worker",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_worker",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.27
+    },
+    {
+      "name": "squad-agents-attempt_tracing_audit",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "attempt_tracing_audit",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 2.14
+    },
+    {
+      "name": "squad-agents-catalog",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "catalog",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 1.15
+    },
+    {
+      "name": "squad-agents-isolation",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "isolation",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 43.31
+    },
+    {
+      "name": "squad-agents-openrouter_contract",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--test",
+        "openrouter_contract",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 132.98
+    },
+    {
+      "name": "squad-agents-doc",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-agents",
+        "--doc"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 22.06
+    },
+    {
+      "name": "acceptance-01",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 100.01
+    },
+    {
+      "name": "acceptance-02",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 99.01
+    },
+    {
+      "name": "acceptance-03",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 98.56
+    },
+    {
+      "name": "acceptance-04",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 98.23
+    },
+    {
+      "name": "acceptance-05",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 105.81
+    },
+    {
+      "name": "acceptance-06",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 100.61
+    },
+    {
+      "name": "acceptance-07",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 99.82
+    },
+    {
+      "name": "acceptance-08",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 107.36
+    },
+    {
+      "name": "acceptance-09",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 117.81
+    },
+    {
+      "name": "acceptance-10",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "head": "70503979c4e2343e1e96dc0178798f4be7720efc",
+      "exit_code": 0,
+      "seconds": 100.23
+    }
+  ],
+  "sha256": {
+    "crates/squad-cli/src/plain.rs": "c410724fb4c81f52b3e2e15314139b44bd059a26d16663ba93e92a14021a8f54",
+    "crates/squad-cli/src/onboarding.rs": "fd121660c0e366129d9a4209a293b947529c23a0ed2016f9ef2592e8e951718f",
+    "crates/squad-cli/tests/plain_interactive.rs": "3430bb83cc97b7ec3389332d9e8be67c1528ac4a3faaab1d4675746d859bdab6",
+    "crates/squad-cli/tests/plain_pipes_r2.rs": "43e7f5c10827aaa5a55051b9474a1b7473cf3b931126824bd3a880b5e30af44e",
+    "crates/squad-cli/tests/pty.rs": "37981f0994cd4b2157f16402e81af483420c5b0aa911a718e05a6f27fb087fc8",
+    "crates/squad-agents/tests/support/offline/mod.rs": "a8a2a0c23c9e2d10b1e43321c8c095552cecae391007b39c2cac7327975b4574",
+    "crates/squad-cli/tests/support/plain_review_controls_cases.rs": "d8600b2040b3ecc5ac4044deaeb017498ffaeff79b32742f10c4220134574c23",
+    "crates/squad-cli/tests/support/plain_review_repairs_cases.rs": "05aca4da49f16e05175f7235c9f6aecc17c153dab8e2f580afe68ea39ffc257f",
+    "crates/squad-cli/tests/support/plain_review_prices_cases.rs": "8a6ba5a7043c97f09c1567d51ca3e0de46010474a756d880dac98054da8a1bd6",
+    "/data/cache/targets/plain-r2-verify-own/debug/squad": "5c7b530a40835bb020cec866a0190f43e0b7ecafacfba8d1bfe282dd932d27e5",
+    "/data/cache/targets/plain-r2-verify-own/release/squad": "ddec394ceac53cfa863fef3ffeb1f9789024e7447ac5b7ce11fa01bf4831fc17"
+  },
+  "environment": {
+    "host": "dev2",
+    "offline": true,
+    "cargo_build_jobs": 4,
+    "priority": "nice 15; ionice idle",
+    "lock": "per command; timeout 280s + 20s termination; release workers prioritized",
+    "unset": [
+      "NO_COLOR",
+      "COLORTERM",
+      "SQUAD_THEME",
+      "COLORFGBG"
+    ]
+  },
+  "limitations": [
+    "Linux offline fixtures only; no macOS, real assistive technology or real-provider billing qualification.",
+    "Rows 29\u201331 compare shared decisions and information, with documented full-interface-only routes."
+  ]
+}
