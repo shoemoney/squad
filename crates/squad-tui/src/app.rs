@@ -120,6 +120,7 @@ pub struct App {
     pub pending_save: Option<crate::save::SaveJob>,
     export_inflight: bool,
     pub awaiting_ack: bool,
+    pub(crate) quota_quote_pending: bool,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
     pub status_notices: Vec<String>,
@@ -462,6 +463,7 @@ impl App {
             pending_save: None,
             export_inflight: false,
             awaiting_ack: false,
+            quota_quote_pending: false,
             pending_updates: vec![],
             notice: None,
             status_notices: Vec::new(),
@@ -554,6 +556,8 @@ impl App {
             self.track_prd_admission(&request);
             self.track_guided_initial_admission(&request);
             self.session.begin_request(&request);
+            self.quota_quote_pending =
+                matches!(&request, Request::FreeQuotaPaid { quote_id: None, .. });
             self.pending = Some(request);
             self.awaiting_ack = true;
             self.dirty = true;
@@ -743,6 +747,7 @@ impl App {
             self.observe_prd_refusal();
         }
         self.awaiting_ack = false;
+        self.quota_quote_pending = false;
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });
         let cancelled_preflight = std::mem::take(&mut self.preflight_cancel_pending);
@@ -1969,6 +1974,13 @@ impl App {
     pub fn interrupt(&mut self) {
         self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
+        if crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self) {
+            // Waiting out an account quota keeps queued native work resumable.
+            // A read-only quote is not paid approval or provider execution.
+            self.help = None;
+            self.request_quit();
+            return;
+        }
         if self.now_what.quote_pending && !self.contest_running() && !self.reply_running() {
             // A read-only price request is not provider work to stop.
             self.request_quit();

@@ -1635,11 +1635,10 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
     let root = tempfile::tempdir().unwrap();
     let channel = root.path().join("paid-scan-review.jsonl");
     // setup_catalog exposes all packaged free IDs with tools; the packaged
-    // hint deliberately hides Liquid. Explicit All free selects these nine.
+    // hints hide Liquid and vanished Flint. Explicit All free selects these eight.
     let expected_free = std::collections::BTreeSet::from([
         "baidu/ernie-5.5-flash-preview:free".to_owned(),
         "particle-ai/particle-1:free".to_owned(),
-        "recursive/flint-v1.0:free".to_owned(),
         "nvidia/nemotron-3.5-super-vl:free".to_owned(),
         "nvidia/nemotron-3.5-lightning:free".to_owned(),
         "nvidia/nemotron-3-ultra-550b-a55b:free".to_owned(),
@@ -1743,7 +1742,7 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
     // test's original free-room contract explicitly under the new Mid preset.
     pty.send(b"f");
     pty.wait_for("free-only default selection", |s| {
-        s.contains("9 ticked.") && s.contains("tick up to 12")
+        s.contains("8 ticked.") && s.contains("tick up to 12")
     });
     assert_eq!(
         review_latest(&channel)["checked"]
@@ -1774,7 +1773,7 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
     );
     pty.send(b"f");
     pty.wait_for("fresh readiness after explicit retry", |s| {
-        s.contains("9 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+        s.contains("8 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
     });
     assert_eq!(
         review_latest(&channel)["checked"]
@@ -1964,16 +1963,16 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
     pty.wait_for("room after squad setup", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
-    // The judge is one of the nine advertised free models. Scan each model
+    // The judge is one of the eight advertised free models. Scan each model
     // once, and reuse those passes when the selected room starts.
     let requests = server.ping_requests();
-    assert_eq!(requests.len(), 9);
+    assert_eq!(requests.len(), 8);
     assert_eq!(
         requests
             .iter()
             .collect::<std::collections::BTreeSet<_>>()
             .len(),
-        9
+        8
     );
     onramp_capture("setup-command-room-80x24", &pty);
     pty.send(b"\x03");

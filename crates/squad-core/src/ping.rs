@@ -625,7 +625,7 @@ pub async fn contest_check(
         debug_assert!(prompt.len() < (INPUT_TOKENS as usize) * 4);
         let response = client
             .contest_probe(
-                &model.id,
+                model,
                 &prompt,
                 tokens,
                 model.lowest_reasoning_effort(),
@@ -855,7 +855,7 @@ impl ProofLedger {
         self.ledger.before_probe(&nick, &model.id, 1, tokens)?;
         let result = client
             .contest_probe(
-                &model.id,
+                model,
                 probe.prompt(),
                 tokens,
                 model.lowest_reasoning_effort(),

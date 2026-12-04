@@ -1,0 +1,825 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.229
+   Compiling memchr v2.8.3
+   Compiling once_cell v1.21.4
+   Compiling itoa v1.0.19
+   Compiling pin-project-lite v0.2.18
+   Compiling stable_deref_trait v1.2.1
+   Compiling bytes v1.12.2
+   Compiling futures-core v0.3.34
+   Compiling smallvec v1.16.6
+   Compiling autocfg v1.5.1
+   Compiling serde v1.0.229
+   Compiling futures-sink v0.3.34
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.3
+   Compiling litemap v0.8.3
+   Compiling zmij v1.0.23
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling icu_properties_data v2.4.0
+   Compiling slab v0.4.12
+   Compiling serde_json v1.0.154
+   Compiling percent-encoding v2.3.2
+   Compiling equivalent v1.0.3
+   Compiling icu_normalizer_data v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling futures-channel v0.3.34
+   Compiling tracing-core v0.1.36
+   Compiling fnv v1.0.7
+   Compiling futures-io v0.3.34
+   Compiling bitflags v2.13.2
+   Compiling zerocopy v0.8.65
+   Compiling regex-syntax v0.8.12
+   Compiling futures-task v0.3.34
+   Compiling hashbrown v0.17.2
+   Compiling cc v1.11.3
+   Compiling zeroize v1.9.2
+   Compiling httparse v1.10.1
+   Compiling ref-cast v1.0.27
+   Compiling lazy_static v1.5.1
+   Compiling tower-service v0.3.3
+   Compiling version_check v0.9.5
+   Compiling parking_lot_core v0.9.12
+   Compiling rustix v1.1.6
+   Compiling try-lock v0.2.5
+   Compiling rustls-pki-types v1.16.0
+   Compiling atomic-waker v1.1.2
+   Compiling untrusted v0.9.0
+   Compiling form_urlencoded v1.2.3
+   Compiling num-traits v0.2.19
+   Compiling httpdate v1.0.3
+   Compiling want v0.3.2
+   Compiling rustls v0.23.46
+   Compiling scopeguard v1.2.0
+   Compiling getrandom v0.3.4
+   Compiling base64 v0.23.1
+   Compiling aho-corasick v1.1.5
+   Compiling lock_api v0.4.14
+   Compiling foldhash v0.2.0
+   Compiling bit-vec v0.8.0
+   Compiling allocator-api2 v0.2.21
+   Compiling borrow-or-share v0.2.4
+   Compiling ahash v0.8.13
+   Compiling core-foundation-sys v0.8.7
+   Compiling log v0.4.35
+   Compiling fastrand v2.5.0
+   Compiling ipnet v2.12.2
+   Compiling unicode-general-category v1.1.0
+   Compiling subtle v2.6.1
+   Compiling bit-set v0.8.0
+   Compiling sync_wrapper v1.0.2
+   Compiling outref v0.5.2
+   Compiling iana-time-zone v0.1.65
+   Compiling tower-layer v0.3.3
+   Compiling pulldown-cmark v0.13.6
+   Compiling vsimd v0.8.0
+   Compiling micromap v0.3.0
+   Compiling webpki-roots v1.0.12
+   Compiling unicase v2.10.0
+   Compiling ryu v1.0.23
+   Compiling bytecount v0.6.9
+   Compiling base64 v0.22.1
+   Compiling http v1.5.0
+   Compiling hashbrown v0.16.1
+   Compiling target-tuple v1.0.2
+   Compiling tinyvec v1.13.3
+   Compiling dyn-clone v1.0.20
+   Compiling num-cmp v0.1.0
+   Compiling bit-vec v0.10.2
+   Compiling indexmap v2.14.2
+   Compiling winnow v1.0.5
+   Compiling quick-error v1.2.3
+   Compiling data-encoding v2.11.1
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling unarray v0.1.4
+   Compiling core_detect v1.0.0
+   Compiling bit-set v0.11.1
+   Compiling deadpool-runtime v0.1.4
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling tracing-log v0.2.0
+   Compiling sharded-slab v0.1.7
+   Compiling thread_local v1.1.10
+   Compiling nu-ansi-term v0.50.3
+   Compiling uuid-simd v0.8.0
+   Compiling termcolor v1.4.1
+   Compiling unicode-normalization v0.1.26
+   Compiling glob v0.3.4
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling getrandom v0.2.17
+   Compiling errno v0.3.15
+   Compiling wait-timeout v0.2.1
+   Compiling num_cpus v1.17.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling rand v0.10.4
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling rand_core v0.9.5
+   Compiling parking_lot v0.12.5
+   Compiling num-bigint v0.4.8
+   Compiling num-iter v0.1.46
+   Compiling http-body v1.1.0
+   Compiling ring v0.17.14
+   Compiling http-body-util v0.1.5
+   Compiling regex-automata v0.4.19
+   Compiling jsonschema-regex v0.46.10
+   Compiling num-rational v0.4.2
+   Compiling tempfile v3.27.0
+   Compiling rusty-fork v0.3.1
+   Compiling num v0.4.3
+   Compiling fraction v0.15.4
+   Compiling proptest v1.12.0
+   Compiling uuid v1.29.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling serde_path_to_error v0.1.20
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling synstructure v0.14.0
+   Compiling serde_derive_internals v0.30.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.9.0
+   Compiling tracing-attributes v0.1.31
+   Compiling async-stream-impl v0.3.6
+   Compiling rand v0.9.5
+   Compiling async-stream v0.3.6
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.229
+   Compiling futures-macro v0.3.34
+   Compiling ref-cast-impl v1.0.27
+   Compiling schemars_derive v1.2.3
+   Compiling rustls-webpki v0.103.17
+   Compiling regex v1.13.2
+   Compiling fancy-regex v0.18.0
+   Compiling tracing v0.1.44
+   Compiling tokio v1.54.1
+   Compiling futures-util v0.3.34
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling fluent-uri v0.4.1
+   Compiling chrono v0.4.45
+   Compiling email_address v0.2.10
+   Compiling serde_urlencoded v0.7.1
+   Compiling assert-json-diff v2.0.2
+   Compiling trybuild v1.0.125
+   Compiling referencing v0.46.10
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling futures-executor v0.3.34
+   Compiling url v2.5.9
+   Compiling futures v0.3.34
+   Compiling jsonschema v0.46.10
+   Compiling schemars v1.2.3
+   Compiling tokio-util v0.7.20
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling deadpool v0.12.3
+   Compiling squad-test-support v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-test-support)
+   Compiling tower-http v0.6.11
+   Compiling h2 v0.4.21
+   Compiling squad-protocol v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-protocol)
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling wiremock v0.6.5
+   Compiling reqwest v0.12.28
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.49s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/b685daeb921d70ee/out/squad_agents-b685daeb921d70ee)
+
+running 45 tests
+test agents::tournament::deadline_tests::entry_budget_scales_with_visible_allowance_and_keeps_the_floor ... ok
+test agents::member::recovery_tests::provider_retry_after_reaches_error_diagnostic ... ok
+test openrouter::sse::hostile_bytes_tests::invalid_utf8_is_rejected_at_every_chunk_boundary ... ok
+test agents::saved_count_tests::frozen_counts_reject_wrong_types_negative_and_oversized_values ... ok
+test openrouter::rate_limit::tests::summaries_fit_80_columns_and_round_up_the_next_retry ... ok
+test agents::complete_answer_tests::provider_cutoff_is_rejected_even_when_json_is_closed ... ok
+test openrouter::failure::tests::canonical_metadata_overrides_lossy_status_and_provider_prose ... ok
+test context::tournament_length_tests::ordinary_room_limit_is_removed_from_retained_tournament_prompts ... ok
+test openrouter::rate_limit::tests::fallback_grows_with_bounded_jitter_and_server_delay_is_never_shortened ... ok
+test agents::tournament::tests::detects_only_bare_acknowledgements ... ok
+test openrouter::credentials::tests::reflected_credentials_are_redacted_at_every_stream_split ... ok
+test agents::complete_answer_tests::cutoff_guard_keeps_the_existing_wrapped_object_contract ... ok
+test openrouter::tests::deadlines_are_protocol_constants_and_errors_are_sanitized ... ok
+test openrouter::sse::tests::every_byte_boundary_including_utf8_crlf_and_multiline ... ok
+test openrouter::tests::retry_after_supports_http_dates_and_delta_seconds ... ok
+test openrouter::tests::json_body_limit_is_checked_before_appending_the_extra_byte ... ok
+test catalog::hostile_catalog_tests::an_unsupported_typed_catalog_version_returns_an_error ... ok
+test openrouter::tests::documented_header_shapes_and_reset_precedence ... ok
+test agents::tournament::tests::relative_shrink_requires_future_work_language ... ok
+test wire_schema::tests::property_named_like_a_keyword_survives ... ok
+test wire_schema::tests::map_valued_objects_go_out_as_prompt_only_json ... ok
+test wire_schema::tests::strips_unportable_keywords_and_types_enums ... ok
+test wire_schema::tests::tagged_union_becomes_any_of_branches ... ok
+test openrouter::rate_limit::tests::cooldown_is_shared_by_callers_but_not_models_and_cancel_clears_notice ... ok
+test openrouter::rejection::tests::diagnostics_redact_after_control_filtering_and_json_decoding ... ok
+test openrouter::tests::unrepresentable_probe_timeouts_fail_before_transport ... ok
+test openrouter::tests::probes_are_bounded_silent_and_cancellable_even_after_cooldown_extension ... ok
+test openrouter::rejection::escaped_credential_tests::unicode_and_json_escaped_credentials_are_redacted_without_header_to_str ... ok
+test openrouter::sse::tests::rejects_unbounded_event_and_invalid_utf8 ... ok
+test openrouter::sse::hostile_bytes_tests::enormous_unterminated_events_are_bounded ... ok
+test openrouter::setup_quota_header_tests::named_daily_free_quota_preserves_the_actual_reset_header_for_setup ... ok
+test openrouter::tests::http_error_keeps_status_and_message_without_credentials_or_headers ... ok
+test openrouter::tests::embedded_provider_error_keeps_its_reason_and_redacts_credentials ... ok
+test openrouter::tests::enormous_non_rate_limited_retry_after_returns_a_deadline_error ... ok
+test catalog::transport_tests::public_get_attributes_only_provider_and_rejects_redirects_and_oversize ... ok
+test openrouter::sse::property_tests::property_sse_chunk_invariance ... ok
+test openrouter::tests::non_streaming_json_rejects_malformed_types_utf8_and_oversized_bodies ... ok
+test agents::property_tests::property_complete_reply ... ok
+test catalog::property_tests::property_catalog_decode ... ok
+test agents::negotiate::tests::negotiate_rejects_closed_valid_map_when_provider_reports_cutoff ... ok
+test openrouter::property_tests::property_api_reply_fields ... ok
+test readiness::tests::examples_validate_against_contest_schemas ... ok
+test readiness::tests::ballot_enforces_labels_integer_range_and_single_line ... ok
+test openrouter::sse::property_tests::property_sse_valid_payload ... ok
+test openrouter::sse::property_sse_size_scaled_runtime ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/agents_attribution.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/b9df6c0772723dbd/out/agents_attribution-b9df6c0772723dbd)
+
+running 2 tests
+test attribution_rejects_a_record_for_another_attempt_step_context_or_contest ... ok
+test each_new_mode_call_is_attributed_to_its_contest_step_pass_execution_work_and_attempt ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/agents_bass_ackwards_prd.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/de3d7ab4a20756c3/out/agents_bass_ackwards_prd-de3d7ab4a20756c3)
+
+running 2 tests
+test prose_budget_excludes_identifiers ... ok
+test member_contracts_require_one_lens_and_cap_additions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_blow_it_up.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/7d6f97e2b43d6b81/out/agents_blow_it_up-7d6f97e2b43d6b81)
+
+running 2 tests
+test adapter_rejects_missing_diversity_and_wrong_work_kinds ... ok
+test adapter_rejects_invalid_challenge_dependencies_and_invented_judge_fields ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_census.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/d0d3888b1b96ce28/out/agents_census-d0d3888b1b96ce28)
+
+running 2 tests
+test merge_sources_are_exact_and_models_cannot_supply_estimates ... ok
+test census_fixtures_enforce_anonymous_rating_coverage_and_exact_citations ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_context.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/9d4d4a6c3ccac186/out/agents_context-9d4d4a6c3ccac186)
+
+running 3 tests
+test future_history_rows_fail_closed ... ok
+test provider_role_rows_preserve_attribution_and_ignore_forged_names ... ok
+test user_retry_keeps_one_human_message_and_matches_the_original_projection ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/agents_debugging.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/e0b6008cc4715256/out/agents_debugging-e0b6008cc4715256)
+
+running 1 test
+test executor_contract_and_prose_budget_exclude_identity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_decide.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/ebd62bd981c0ea5a/out/agents_decide-ebd62bd981c0ea5a)
+
+running 1 test
+test explanation_cannot_name_winner_or_unknown_sensitivity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_forecast.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/c444d594b9fd9cc4/out/agents_forecast-c444d594b9fd9cc4)
+
+running 3 tests
+test repair_template_is_rendered_once_and_treats_rejected_text_as_data ... ok
+test prose_budget_excludes_ids_but_rejects_oversized_reasons ... ok
+test repair_diagnostics_reject_endpoints_then_accept_valid_revision ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_forge.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/131c0906934a992f/out/agents_forge-131c0906934a992f)
+
+running 1 test
+test executor_validator_rejects_missing_votes_and_long_repair_output ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_integration.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/d3827a62140c8af2/out/agents_integration-d3827a62140c8af2)
+
+running 38 tests
+test judge_evidence_and_repair_are_budgeted_once_in_one_user_message ... ok
+test accounting_rejects_invalid_costs_without_fabricating_zero ... ok
+test partial_usage_does_not_invent_token_totals_or_drop_a_known_cost ... ok
+test round_score_accounting_retains_case_round_work_and_attempt_identity ... ok
+test result_rejection_is_never_treated_as_acceptance ... ok
+test boundary_and_oversized_mandatory_material_fail_closed ... ok
+test contest_material_is_mandatory_and_cannot_be_dropped_for_budget ... ok
+test debate_instruction_uses_frozen_work_metadata_through_renderer ... ok
+test context_preserves_roles_quotes_and_removes_whole_old_exchange ... ok
+test tournament_rounds_end_with_current_task_and_own_critiques ... ok
+test unscored_notices_and_author_labels_are_never_system_instructions ... ok
+test member_estimates_the_assembled_prompt_before_dispatch ... ok
+test cancelled_queued_worker_makes_no_provider_call ... ok
+test cancellation_interrupts_active_http_and_retains_unknown_charge ... ok
+test provider_http_error_status_and_message_reach_failure_record_without_secrets ... ok
+test regeneration_uses_original_reply_anchor_and_preserves_frozen_quote_text ... ok
+test first_output_timeout_announces_the_cause_before_a_paid_retry ... ok
+test accounting_reconciles_same_attempt_and_keeps_unknown_cost ... ok
+test concurrent_members_have_no_foreign_history_or_reasoning_in_ingress ... ok
+test permanent_member_failure_is_reported_without_engine_transition_or_retry ... ok
+test cached_usage_cost_is_authoritative_and_generation_fallback_uses_native_tokens ... ok
+test patch_instruction_prose_does_not_enable_validation_or_a_paid_repair ... ok
+test patch_ids_come_from_server_metadata_and_ignore_smuggled_plan_evidence ... ok
+test case_bound_history_never_contains_a_different_case_or_member ... ok
+test tournament_long_plan_allowance_reaches_the_provider_request ... ok
+test actual_wire_keeps_funded_visible_cap_after_native_and_nancy_profile_normalization ... ok
+test accounting_rejection_after_dispatch_never_retries_a_paid_call ... ok
+test tournament_word_bound_uses_model_clamp_and_cutoff_is_visible ... ok
+test tournament_acknowledgements_retry_once_and_keep_labelled_final_text ... ok
+test repeated_provider_fields_have_bounded_accounting ... ok
+test tournament_rate_waits_do_not_consume_a_long_answers_generation_budget ... ok
+test long_streamed_reply_with_repeated_chunk_metadata_submits_constant_accounting ... ok
+test shrinking_future_work_entries_get_one_reminder_at_five_lengths ... ok
+test billed_empty_answer_retries_with_durable_failed_usage ... ok
+test ordinary_retry_has_two_durable_attempts_and_replaces_partial_output ... ok
+test exhausted_empty_answers_surface_reason_and_retain_both_charges ... ok
+test oversized_tournament_answer_requests_one_shorter_complete_plan ... ok
+test reconcile_gives_up_when_the_generation_lookup_never_answers ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.02s
+
+     Running tests/agents_judge.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/5ff8fd5d32048439/out/agents_judge-5ff8fd5d32048439)
+
+running 11 tests
+test standalone_and_debate_followups_remain_free_form ... ok
+test final_request_uses_high_reasoning_and_unsupported_models_omit_parameters ... ok
+test followup_requests_use_only_the_retained_case_material_in_one_user_message ... ok
+test foreign_owner_stale_repair_and_caller_supplied_repair_are_rejected ... ok
+test repair_reads_exact_work_attempt_and_preserves_two_message_framing_and_limits ... ok
+test judge_work_requests_never_carry_member_personas_or_a_member_identity ... ok
+test new_mode_member_calls_keep_the_ordinary_ceiling_and_the_binding_effort ... ok
+test all_four_new_modes_judge_with_medium_effort_and_the_4096_ceiling_whatever_the_binding_says ... ok
+test round_validation_uses_canonical_schema_and_shared_two_attempt_budget ... ok
+test round_repairs_cover_fractional_bounds_reasons_and_extra_fields ... ok
+test canonical_verdict_validation_rejects_totals_null_ties_and_repairs_override_reason ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_negotiate.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/e7f561ab0b3ec696/out/agents_negotiate-e7f561ab0b3ec696)
+
+running 1 test
+test validators_do_not_turn_missing_or_invalid_output_into_concessions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_openrouter.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/a592014b75d57090/out/agents_openrouter-a592014b75d57090)
+
+running 37 tests
+test footer_values_are_the_enforced_policy_and_fit_80_columns ... ok
+test ping_deadline_expires_only_when_the_clock_reaches_its_budget ... ok
+test request_reserves_reasoning_clamps_visible_and_rejects_invalid_parameters ... ok
+test catalog_reasoning_reply_can_think_silently_for_120_seconds ... ok
+test openrouters_404_with_a_json_body_still_triggers_alias_repair ... ok
+test api_key_never_appears_in_debug_errors_or_logs ... ok
+test rate_limit_after_generation_identity_is_not_replayed ... ok
+test reflected_credentials_never_leave_successful_provider_boundaries ... ok
+test headerless_rate_limits_grow_and_stop_after_three_retries ... ok
+test reasoning_budget_obeys_openrouter_mutually_exclusive_fields ... ok
+test missing_usage_is_unknown_and_response_model_is_not_rewritten ... ok
+test cooldown_past_authorized_deadline_fails_without_waiting_or_retrying ... ok
+test independent_clients_share_only_the_same_models_cooldown ... ok
+test constant_first_token_and_idle_deadlines ... ok
+test cancelling_a_rate_limit_wait_returns_without_advancing_time ... ok
+test captured_mistral_reasoning_only_stream_is_a_billed_truncation ... ok
+test perplexity_uses_prompt_json_and_preserves_citations_and_extensions ... ok
+test non_ascii_configured_credentials_are_redacted_from_successful_streams_and_json ... ok
+test silent_tournament_fails_at_90_seconds_and_names_that_limit ... ok
+test single_attempt_engine_policy_never_retries ... ok
+test typed_content_parts_extract_answer_in_order_without_private_thinking ... ok
+test every_request_disables_optional_search_including_account_defaults ... ok
+test catalog_alias_generation_and_structured_freeform_fixtures ... ok
+test tournament_cooldown_uses_the_extended_generation_deadline ... ok
+test judge_503_is_final_and_not_retried_by_rate_limit_policy ... ok
+test tournament_cooldown_beyond_the_bounded_credit_fails_at_once ... ok
+test named_error_events_and_ordinary_terminal_errors_are_not_retried ... ok
+test malformed_midstream_errors_and_terminal_4xx_do_not_complete ... ok
+test finish_reasons_terminal_usage_identity_and_reasoning_exclusion ... ok
+test retry_after_seconds_and_date_are_honored_without_real_sleep ... ok
+test empty_answers_fail_after_usage_with_safe_classification ... ok
+test rejected_requests_keep_nested_provider_reason_and_never_replay_http_or_sse ... ok
+test thinking_and_keepalives_count_as_activity_until_the_answer ... ok
+test cancellation_before_dispatch_during_headers_stream_and_retry_wait ... ok
+test ordinary_empty_response_retries_with_both_attempts_usage_retained ... ok
+test actual_http_fragmentation_and_broken_chunked_body ... ok
+test ordinary_retry_replaces_partial_output_and_is_bounded ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+     Running tests/agents_rank.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/40b433781923a5d6/out/agents_rank-40b433781923a5d6)
+
+running 1 test
+test strict_rank_outputs_and_prose_accounting ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_readback.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/68b9cc62dab8dd5d/out/agents_readback-68b9cc62dab8dd5d)
+
+running 1 test
+test member_output_and_word_budgets_do_not_accept_identity_metadata ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_registry.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/6983ce61ac96953b/out/agents_registry-6983ce61ac96953b)
+
+running 5 tests
+test implicit_unsupported_defaults_omit_and_explicit_values_fail ... ok
+test roster_bounds_are_checked_even_for_programmatic_configs ... ok
+test defaults_and_arbitrary_repeated_models_keep_personas_and_order ... ok
+test judges_have_task_specific_effort_and_visible_caps ... ok
+test precedence_budgets_and_complete_output_reservations ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/agents_resolver.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/040f6a9370671ad3/out/agents_resolver-040f6a9370671ad3)
+
+running 18 tests
+test provider_context_and_completion_limits_cannot_exceed_the_catalog_context ... ok
+test invalid_concrete_judge_prevents_all_paid_member_probes ... ok
+test unknown_concrete_names_its_environment_variable ... ok
+test concrete_identity_and_catalog_are_exact_and_shared ... ok
+test catalog_supported_probe_uses_lowest_effort ... ok
+test alias_absent_from_catalog_probes_and_retries_only_http_400 ... ok
+test probe_attempts_retain_metadata_and_usage_without_reasoning_or_output ... ok
+test identity_probe_uses_first_token_deadline_including_response_body ... ok
+test completions_remain_pinned_and_metadata_exposes_mismatch ... ok
+test public_nonstream_probe_and_catalog_methods_use_existing_transport ... ok
+test cancelled_billed_call_and_delayed_cost_remain_reconcilable ... ok
+test fresh_catalog_is_authoritative_and_cache_never_replaces_probe ... ok
+test cached_alias_target_must_still_be_in_the_fresh_catalog ... ok
+test billing_fixtures_keep_unknown_cost_and_usage_before_failure ... ok
+test cache_requires_three_transient_failures_and_no_more_than_24_hours ... ok
+test failed_and_invalid_alias_targets_are_offline_without_guessing ... ok
+test mode_fixtures_preserve_structured_outputs_and_exact_pass ... ok
+test startup_probes_overlap_and_preserve_roster_and_judge_order ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/agents_survey.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/212f51ac5bd868d1/out/agents_survey-212f51ac5bd868d1)
+
+running 1 test
+test canonical_ballot_adapter_rejects_counts_foreign_ids_invalid_confidence_and_missing_evidence ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_trace.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/b680d7956f9d3846/out/agents_trace-b680d7956f9d3846)
+
+running 3 tests
+test prose_budget_excludes_identifiers_enums_and_numbers ... ok
+test verification_contract_requires_complete_typed_verdicts ... ok
+test member_contract_drops_no_evidence_and_forbids_identity_metadata ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_tune.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/2871d95ebf87ce68/out/agents_tune-2871d95ebf87ce68)
+
+running 2 tests
+test tune_handler_is_registered_and_schema_has_no_authoritative_winner ... ok
+test score_requests_require_every_case_label_and_criterion ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_wire_schema.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/743bcb0da0b66988/out/agents_wire_schema-743bcb0da0b66988)
+
+running 8 tests
+test anthropic_reasoning_uses_effort_because_it_ignores_a_token_budget ... ok
+test openai_and_xai_reasoning_uses_effort_not_a_token_budget ... ok
+test gemini_reasoning_is_capped_at_low_effort_because_it_ignores_a_token_budget ... ok
+test map_schemas_go_out_without_response_format ... ok
+test anthropic_models_go_out_prompt_only_while_other_vendors_keep_the_schema ... ok
+test the_unsanitized_schema_would_have_failed ... ok
+test opus_census_hunt_gets_a_real_answer_not_the_constrained_placeholder ... ok
+test every_mode_schema_is_accepted_by_vendor_schema_rules ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agents_worker.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/5eff491aacb6a5dc/out/agents_worker-5eff491aacb6a5dc)
+
+running 6 tests
+test internal_retry_keeps_the_original_executor_running ... ok
+test cancelled_during_thinking_ack_never_polls_the_executor ... ok
+test heartbeats_continue_while_a_generation_is_active ... ok
+test held_ordinary_queue_allows_runnable_contest_then_resumes_on_release ... ok
+test bounded_queue_reports_canonical_depth_and_dispatches_one_at_a_time ... ok
+test fifo_and_duplicate_wakeups_never_overlap_generations ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/attempt_tracing_audit.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/11daceb3ffa7013e/out/attempt_tracing_audit-11daceb3ffa7013e)
+
+running 1 test
+test attempt_tracing_audit::real_stream_attempts_emit_all_new_mode_identities_without_bodies ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/catalog.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/0d3fce8b71545df4/out/catalog-0d3fce8b71545df4)
+
+running 17 tests
+test packaged_default_judge_is_recommended_with_role_evidence_without_full_proof_promotion ... ok
+test merge_keeps_new_models_and_endpoint_order_after_ranked_hints ... ok
+test hostile_hints_cannot_promote_paid_models_rebind_ids_or_change_accounting ... ok
+test proof_extension_accepts_old_catalogs_and_requires_all_contracts_and_valid_date ... ok
+test packaged_catalog_contains_existing_qualified_paid_picker_models ... ok
+test free_is_exact_for_both_prices_and_not_a_slug_convention ... ok
+test shipped_default_roster_and_judge_resolve_in_packaged_catalog_without_alias_probes ... ok
+test size_entry_note_and_schema_limits_are_enforced ... ok
+test timeout_is_bounded_and_uses_builtin_without_error ... ok
+test corrupt_cache_unwritable_path_and_independent_source_fallback_do_not_fail ... ok
+test disable_beats_refresh_with_zero_fetches_even_without_cache ... ok
+test review_oversized_catalog_explains_rejection_in_startup_status ... ok
+test failed_notes_are_remembered_for_six_hours_without_warm_start_noise ... ok
+test cache_refresh_expiry_and_delta_are_offline_and_deterministic ... ok
+test independent_source_outcomes_fit_one_startup_line ... ok
+test bad_json_http_failure_new_schema_and_oversize_preserve_last_good ... ok
+test independent_cache_expiry_reports_only_the_source_fetched ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/isolation.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/be16858c0dfe35d1/out/isolation-be16858c0dfe35d1)
+
+running 1 test
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+    Checking cfg-if v1.0.5
+    Checking memchr v2.8.3
+    Checking once_cell v1.21.4
+    Checking pin-project-lite v0.2.18
+    Checking itoa v1.0.19
+   Compiling serde_core v1.0.229
+    Checking stable_deref_trait v1.2.1
+    Checking futures-core v0.3.34
+    Checking bytes v1.12.2
+    Checking smallvec v1.16.6
+   Compiling autocfg v1.5.1
+    Checking rand_core v0.10.1
+    Checking futures-sink v0.3.34
+   Compiling serde v1.0.229
+   Compiling getrandom v0.4.3
+    Checking litemap v0.8.3
+    Checking writeable v0.6.4
+    Checking utf_types v1.0.0
+   Compiling icu_normalizer_data v2.4.0
+    Checking percent-encoding v2.3.2
+   Compiling icu_properties_data v2.4.0
+    Checking equivalent v1.0.3
+   Compiling zmij v1.0.23
+    Checking slab v0.4.12
+   Compiling find-msvc-tools v0.1.15
+   Compiling serde_json v1.0.154
+   Compiling shlex v2.0.1
+    Checking futures-task v0.3.34
+    Checking bitflags v2.13.2
+    Checking futures-channel v0.3.34
+   Compiling zerocopy v0.8.65
+    Checking fnv v1.0.7
+    Checking regex-syntax v0.8.12
+    Checking futures-io v0.3.34
+   Compiling ref-cast v1.0.27
+    Checking utf8_iter v1.1.0
+    Checking hashbrown v0.17.2
+   Compiling httparse v1.10.1
+    Checking zeroize v1.9.2
+   Compiling cc v1.11.3
+    Checking lazy_static v1.5.1
+   Compiling version_check v0.9.5
+    Checking tracing-core v0.1.36
+   Compiling rustix v1.1.6
+   Compiling parking_lot_core v0.9.12
+    Checking try-lock v0.2.5
+    Checking atomic-waker v1.1.2
+    Checking untrusted v0.9.0
+    Checking rustls-pki-types v1.16.0
+    Checking tower-service v0.3.3
+    Checking form_urlencoded v1.2.3
+   Compiling getrandom v0.3.4
+    Checking want v0.3.2
+   Compiling rustls v0.23.46
+    Checking scopeguard v1.2.0
+    Checking httpdate v1.0.3
+    Checking subtle v2.6.1
+    Checking bit-vec v0.8.0
+    Checking core-foundation-sys v0.8.7
+    Checking borrow-or-share v0.2.4
+    Checking ipnet v2.12.2
+    Checking lock_api v0.4.14
+    Checking aho-corasick v1.1.5
+    Checking foldhash v0.2.0
+   Compiling num-traits v0.2.19
+   Compiling unicode-general-category v1.1.0
+    Checking log v0.4.35
+    Checking base64 v0.23.1
+    Checking allocator-api2 v0.2.21
+    Checking fastrand v2.5.0
+    Checking bit-set v0.8.0
+    Checking http v1.5.0
+    Checking iana-time-zone v0.1.65
+    Checking sync_wrapper v1.0.2
+    Checking micromap v0.3.0
+    Checking vsimd v0.8.0
+   Compiling pulldown-cmark v0.13.6
+    Checking outref v0.5.2
+   Compiling ahash v0.8.13
+    Checking tower-layer v0.3.3
+    Checking webpki-roots v1.0.12
+    Checking quick-error v1.2.3
+    Checking indexmap v2.14.2
+    Checking tinyvec v1.13.3
+    Checking unicase v2.10.0
+    Checking base64 v0.22.1
+    Checking ryu v1.0.23
+    Checking num-cmp v0.1.0
+    Checking bit-vec v0.10.2
+    Checking data-encoding v2.11.1
+    Checking dyn-clone v1.0.20
+    Checking bytecount v0.6.9
+    Checking hashbrown v0.16.1
+    Checking chacha20 v0.10.2
+    Checking rand_xorshift v0.5.0
+    Checking core_detect v1.0.0
+    Checking deadpool-runtime v0.1.4
+    Checking unarray v0.1.4
+    Checking unicode-segmentation v1.13.3
+    Checking tracing-log v0.2.0
+    Checking sharded-slab v0.1.7
+    Checking thread_local v1.1.10
+    Checking nu-ansi-term v0.50.3
+    Checking uuid-simd v0.8.0
+    Checking bit-set v0.11.1
+    Checking unicode-normalization v0.1.26
+    Checking http-body v1.1.0
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+    Checking http-body-util v0.1.5
+    Checking tracing-subscriber v0.3.23
+    Checking socket2 v0.6.5
+    Checking mio v1.2.5
+    Checking getrandom v0.2.17
+    Checking errno v0.3.15
+    Checking wait-timeout v0.2.1
+    Checking num_cpus v1.17.0
+    Checking rand_core v0.9.5
+    Checking rand v0.10.4
+    Checking parking_lot v0.12.5
+    Checking num-integer v0.1.47
+    Checking num-complex v0.4.6
+    Checking regex-automata v0.4.19
+    Checking jsonschema-regex v0.46.10
+    Checking num-bigint v0.4.8
+    Checking num-iter v0.1.46
+   Compiling ring v0.17.14
+    Checking uuid v1.29.3
+    Checking serde_path_to_error v0.1.20
+    Checking tempfile v3.27.0
+    Checking rusty-fork v0.3.1
+    Checking num-rational v0.4.2
+    Checking proptest v1.12.0
+    Checking num v0.4.3
+    Checking fraction v0.15.4
+    Checking ppv-lite86 v0.2.21
+    Checking regex v1.13.2
+    Checking fancy-regex v0.18.0
+    Checking rand_chacha v0.9.0
+    Checking rand v0.9.5
+   Compiling synstructure v0.14.0
+   Compiling serde_derive_internals v0.30.0
+   Compiling tracing-attributes v0.1.31
+   Compiling async-stream-impl v0.3.6
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.229
+   Compiling futures-macro v0.3.34
+   Compiling ref-cast-impl v1.0.27
+   Compiling schemars_derive v1.2.3
+    Checking async-stream v0.3.6
+    Checking tokio v1.54.1
+    Checking futures-util v0.3.34
+    Checking tracing v0.1.44
+    Checking zerofrom v0.1.8
+    Checking yoke v0.8.4
+    Checking zerovec v0.11.9
+    Checking zerotrie v0.2.5
+    Checking rustls-webpki v0.103.17
+    Checking tinystr v0.8.5
+    Checking potential_utf v0.1.6
+    Checking icu_collections v2.4.0
+    Checking icu_locale_core v2.4.0
+    Checking futures-executor v0.3.34
+    Checking icu_provider v2.4.0
+    Checking futures v0.3.34
+    Checking fluent-uri v0.4.1
+    Checking email_address v0.2.10
+    Checking chrono v0.4.45
+    Checking serde_urlencoded v0.7.1
+    Checking assert-json-diff v2.0.2
+    Checking icu_properties v2.4.0
+    Checking icu_normalizer v2.4.0
+    Checking referencing v0.46.10
+    Checking schemars v1.2.3
+    Checking tokio-util v0.7.20
+    Checking tower v0.5.3
+    Checking deadpool v0.12.3
+    Checking squad-test-support v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-test-support)
+    Checking idna_adapter v1.2.2
+    Checking idna v1.1.0
+    Checking tokio-rustls v0.26.6
+    Checking h2 v0.4.21
+    Checking url v2.5.9
+    Checking jsonschema v0.46.10
+    Checking tower-http v0.6.11
+    Checking squad-protocol v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-protocol)
+    Checking hyper v1.13.0
+    Checking hyper-util v0.1.21
+    Checking hyper-rustls v0.27.10
+    Checking wiremock v0.6.5
+    Checking reqwest v0.12.28
+    Checking squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+    Checking squad-agents-tests v0.0.0 (/Users/shoemoney/squad-catalog-build/tests/trybuild/squad-agents)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.69s
+
+
+test [0m[1mtests/compile_fail/no_alternate_context.rs[0m ... [0m[32mok
+[0mtest [0m[1mtests/compile_fail/no_context_bus.rs[0m ... [0m[32mok
+[0mtest [0m[1mtests/compile_fail/no_core.rs[0m ... [0m[32mok
+[0mtest [0m[1mtests/compile_fail/no_feed_or_private_maps.rs[0m ... [0m[32mok
+[0mtest [0m[1mtests/compile_fail/no_sqlite.rs[0m ... [0m[32mok
+[0mtest [0m[1mtests/compile_fail/no_store.rs[0m ... [0m[32mok
+[0m
+
+test executors_cannot_import_storage_or_bus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.26s
+
+     Running tests/openrouter_contract.rs (/Users/shoemoney/squad-catalog-build/debug/build/squad-agents/80749dda3452aa91/out/openrouter_contract-80749dda3452aa91)
+
+running 9 tests
+test structured_output_requires_catalog_capabilities_and_compatible_provider_routing ... ok
+test catalog_and_generation_lookups_honor_metadata_cooldowns ... ok
+test streaming_json_without_error_redacts_metadata_before_rejecting_the_envelope ... ok
+test cancellation_and_drop_close_the_http_stream_at_the_peer ... ok
+test in_flight_budget_retries_only_after_server_delay ... ok
+test attribution_is_sent_on_catalog_generation_probe_and_stream ... ok
+test server_cooldowns_beyond_the_deadline_never_redispatch ... ok
+test credentials_echoed_in_error_frame_metadata_never_reach_events ... ok
+test every_documented_error_is_typed_redacted_in_http_json_sse_and_logs ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+   Doc-tests squad_agents
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
