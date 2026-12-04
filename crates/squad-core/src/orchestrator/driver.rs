@@ -128,7 +128,8 @@ impl Router {
             let mut q=db.prepare("SELECT contest_id FROM contests WHERE active=1 AND kind='debate' AND json_type(state_json,'$.debaters')='array'")?;
             Ok(q.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?)
         })?;
-        let mut outcomes = crate::router::question_first::expire_pending(self)?;
+        let mut outcomes = crate::router::question_first::recover_legacy(self)?;
+        outcomes.extend(crate::router::question_first::expire_pending(self)?);
         outcomes.extend(self.drive_tournaments()?);
         outcomes.extend(self.drive_grills()?);
         outcomes.extend(self.drive_census()?);

@@ -329,16 +329,18 @@ async fn expired_unaffordable_or_repriced_quote_never_forms_collection_requests(
                     plan_id: quote.plan_id,
                 })
                 .await;
-            let expected = match reason {
-                "expired" => ErrorCode::CONTEST_PLAN_EXPIRED,
-                "price" => ErrorCode::CONTEST_PLAN_STALE,
-                _ => ErrorCode::DAILY_MAX_REACHED,
-            };
-            assert!(
-                matches!(&result,RequestResult::Rejected{error,..} if error.code==expected),
-                "{result:?}"
-            );
-            assert!(room.state().await.pending_preflights.is_empty());
+            if reason == "budget" {
+                assert!(
+                    matches!(&result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),
+                    "{result:?}"
+                );
+                assert!(room.state().await.pending_preflights.is_empty());
+            } else {
+                let replacement = pending(result);
+                assert_ne!(replacement.plan_id, quote.plan_id);
+                assert_eq!(replacement.contest_id, quote.contest_id);
+                assert_eq!(room.state().await.pending_preflights.len(), 1);
+            }
             assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
             assert!(f.fake.captured_bodies().await.is_empty());
             room.shutdown().await.unwrap();
@@ -347,7 +349,7 @@ async fn expired_unaffordable_or_repriced_quote_never_forms_collection_requests(
 }
 
 #[tokio::test]
-async fn expired_question_first_quote_is_retired_on_restart_without_requests() {
+async fn expired_question_first_quote_is_renewed_on_restart_without_requests() {
     for mode in ["debate", "grill"] {
         let f = fixture(false).await;
         let room = f.open(OpenMode::Interactive).await;
@@ -361,12 +363,23 @@ async fn expired_question_first_quote_is_retired_on_restart_without_requests() {
         let room = f.open(OpenMode::Interactive).await;
         let state = room.state().await;
         assert!(
-            state.active_contest.is_none(),
-            "{mode}: expired quote left a phantom collection: {:?}",
-            state.active_contest
+            state.active_contest.is_some(),
+            "{mode}: renewed review lost its selection"
         );
-        assert!(state.pending_preflights.is_empty());
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM contests WHERE active=1"), 0);
+        assert_eq!(state.pending_preflights.len(), 1);
+        let PendingPreflight::Contest(replacement) = &state.pending_preflights[0] else {
+            panic!("expected replacement")
+        };
+        assert_ne!(replacement.plan_id, quote.plan_id);
+        assert!(
+            replacement
+                .warning
+                .as_ref()
+                .unwrap()
+                .as_str()
+                .contains("expired")
+        );
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM contests WHERE active=1"), 1);
         assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
         assert_eq!(f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.status')='expired'"),1);
         assert!(f.fake.captured_bodies().await.is_empty());
@@ -380,32 +393,57 @@ async fn expired_or_increased_quote_is_replaced_in_place_and_only_new_plan_can_s
         for reason in ["expired", "price"] {
             let f = fixture(false).await;
             let room = f.open(OpenMode::Interactive).await;
-            let old = pending(room.submit(f.request(&format!("@all ${mode} Compare designs"))).await);
+            let old = pending(
+                room.submit(f.request(&format!("@all ${mode} Compare designs")))
+                    .await,
+            );
             if reason == "expired" {
                 let past = (chrono::Utc::now() - chrono::Duration::seconds(1)).to_rfc3339();
                 f.db().execute("UPDATE contests SET expires_at=?,plan_json=json_set(plan_json,'$.preflight.expiresAt',?) WHERE contest_id=?",rusqlite::params![past,past,old.contest_id.to_string()]).unwrap();
             } else {
                 f.db().execute("UPDATE catalog SET pricing_json=json_object('prompt','0.00001','completion','0.00002')",[]).unwrap();
             }
-            let new = pending(room.submit(Request::ContestConfirm {request_id:EventId::new(),contest_id:old.contest_id,plan_id:old.plan_id}).await);
-            assert_eq!(new.contest_id,old.contest_id);
-            assert_ne!(new.plan_id,old.plan_id);
+            let new = pending(
+                room.submit(Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: old.contest_id,
+                    plan_id: old.plan_id,
+                })
+                .await,
+            );
+            assert_eq!(new.contest_id, old.contest_id);
+            assert_ne!(new.plan_id, old.plan_id);
             assert!(new.confirmation_required);
-            let warning=new.warning.as_ref().unwrap().as_str().to_lowercase();
-            if reason=="expired" {assert!(warning.contains("expired"));}
-            else {
-                assert!(new.estimate.reserved_usd>old.estimate.reserved_usd);
-                assert!(warning.contains("from $") && warning.contains(" to $"),"{warning}");
+            let warning = new.warning.as_ref().unwrap().as_str().to_lowercase();
+            if reason == "expired" {
+                assert!(warning.contains("expired"));
+            } else {
+                assert!(new.estimate.reserved_usd > old.estimate.reserved_usd);
+                assert!(
+                    warning.contains("from $") && warning.contains(" to $"),
+                    "{warning}"
+                );
             }
-            assert_eq!(f.scalar("SELECT COUNT(*) FROM work"),0);
+            assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
             assert!(f.fake.captured_bodies().await.is_empty());
-            let late=room.submit(Request::ContestConfirm {request_id:EventId::new(),contest_id:old.contest_id,plan_id:old.plan_id}).await;
-            assert!(matches!(late,RequestResult::Rejected{error,..} if error.code==ErrorCode::CONTEST_PLAN_STALE));
-            assert_eq!(room.state().await.pending_preflights.len(),1);
-            assert_eq!(f.scalar("SELECT COUNT(*) FROM work"),0);
-            confirm(&room,&new).await;
-            f.wait(||f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'")==1).await;
-            assert_eq!(f.fake.captured_bodies().await.len(),3);
+            let late = room
+                .submit(Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: old.contest_id,
+                    plan_id: old.plan_id,
+                })
+                .await;
+            assert!(
+                matches!(late,RequestResult::Rejected{error,..} if error.code==ErrorCode::CONTEST_PLAN_STALE)
+            );
+            assert_eq!(room.state().await.pending_preflights.len(), 1);
+            assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+            confirm(&room, &new).await;
+            f.wait(|| {
+                f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1
+            })
+            .await;
+            assert_eq!(f.fake.captured_bodies().await.len(), 3);
             room.shutdown().await.unwrap();
         }
     }
@@ -414,46 +452,243 @@ async fn expired_or_increased_quote_is_replaced_in_place_and_only_new_plan_can_s
 #[tokio::test]
 async fn expected_cost_exactly_at_threshold_runs_automatically() {
     for mode in ["debate", "grill"] {
-        let mut f=fixture(false).await;
-        let room=f.open(OpenMode::Interactive).await;
-        let quote=pending(room.submit(f.request(&format!("@all ${mode} Compare designs"))).await);
-        room.submit(Request::ContestCancel {request_id:EventId::new(),contest_id:quote.contest_id,plan_id:quote.plan_id}).await;
+        let mut f = fixture(false).await;
+        let room = f.open(OpenMode::Interactive).await;
+        let quote = pending(
+            room.submit(f.request(&format!("@all ${mode} Compare designs")))
+                .await,
+        );
+        room.submit(Request::ContestCancel {
+            request_id: EventId::new(),
+            contest_id: quote.contest_id,
+            plan_id: quote.plan_id,
+        })
+        .await;
         room.shutdown().await.unwrap();
-        f.config.budget.debate_confirm_usd=quote.estimate.estimated_usd;
-        let room=f.open(OpenMode::Interactive).await;
-        let result=room.submit(f.request(&format!("@all ${mode} Compare designs"))).await;
-        assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
-        f.wait(||f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'")==1).await;
-        assert_eq!(f.fake.captured_bodies().await.len(),3);
+        f.config.budget.debate_confirm_usd = quote.estimate.estimated_usd;
+        let room = f.open(OpenMode::Interactive).await;
+        let result = room
+            .submit(f.request(&format!("@all ${mode} Compare designs")))
+            .await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1)
+            .await;
+        assert_eq!(f.fake.captured_bodies().await.len(), 3);
         room.shutdown().await.unwrap();
     }
 }
 
 #[tokio::test]
 async fn trunk_unquoted_collection_waits_for_whole_job_review_on_reopen() {
-    for (mode,sql) in [("debate",include_str!("fixtures/question_first_trunk/debate.sql")),("grill",include_str!("fixtures/question_first_trunk/grill.sql"))] {
-        let f=fixture(false).await;
+    for (mode, sql) in [
+        (
+            "debate",
+            include_str!("fixtures/question_first_trunk/debate.sql"),
+        ),
+        (
+            "grill",
+            include_str!("fixtures/question_first_trunk/grill.sql"),
+        ),
+    ] {
+        let f = fixture(false).await;
         std::fs::create_dir_all(&f.config.data_dir).unwrap();
         f.db().execute_batch(sql).unwrap();
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE status='queued'"),3);
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.preflight.result'"),0);
-        let room=f.open(OpenMode::Interactive).await;
-        let state=room.state().await;
-        assert_eq!(state.pending_preflights.len(),1,"{mode}: unquoted legacy collection resumed");
-        let PendingPreflight::Contest(quote)=state.pending_preflights[0].clone() else {panic!("expected quote")};
-        assert!(quote.confirmation_required && quote.estimate.reserved_usd>0.);
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"),0);
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM work WHERE status='queued'"),
+            3
+        );
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.preflight.result'"),
+            0
+        );
+        let room = f.open(OpenMode::Interactive).await;
+        let state = room.state().await;
+        assert_eq!(
+            state.pending_preflights.len(),
+            1,
+            "{mode}: unquoted legacy collection resumed"
+        );
+        let PendingPreflight::Contest(quote) = state.pending_preflights[0].clone() else {
+            panic!("expected quote")
+        };
+        assert!(quote.confirmation_required && quote.estimate.reserved_usd > 0.);
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 0);
         assert!(f.fake.captured_bodies().await.is_empty());
         assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE runnable=1 AND held_by_contest_id IS NULL AND status IN ('queued','running')"),0);
         room.shutdown().await.unwrap();
-        let room=f.open(OpenMode::Interactive).await;
-        assert_eq!(room.state().await.pending_preflights.len(),1);
+        let room = f.open(OpenMode::Interactive).await;
+        assert_eq!(room.state().await.pending_preflights.len(), 1);
         assert!(f.fake.captured_bodies().await.is_empty());
-        confirm(&room,&quote).await;
-        f.wait(||f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'")==1).await;
-        assert_eq!(f.fake.captured_bodies().await.len(),3);
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM work"),3,"resume reuses original work");
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM events WHERE kind='user.message'"),1,"resume must not duplicate history");
+        confirm(&room, &quote).await;
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1)
+            .await;
+        assert_eq!(f.fake.captured_bodies().await.len(), 3);
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM work"),
+            3,
+            "resume reuses original work"
+        );
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM events WHERE kind='user.message'"),
+            1,
+            "resume must not duplicate history"
+        );
+        room.shutdown().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn trunk_collection_free_and_under_threshold_resume_and_cancel_retires_held_work() {
+    for (mode, sql) in [
+        (
+            "debate",
+            include_str!("fixtures/question_first_trunk/debate.sql"),
+        ),
+        (
+            "grill",
+            include_str!("fixtures/question_first_trunk/grill.sql"),
+        ),
+    ] {
+        for action in ["free", "under", "cancel", "budget"] {
+            let mut f = fixture(action == "free").await;
+            if action == "under" {
+                f.config.budget.debate_confirm_usd = 10_000.;
+            }
+            if action=="budget" {f.config.budget.daily_max_usd=0.;}
+            std::fs::create_dir_all(&f.config.data_dir).unwrap();
+            f.db().execute_batch(sql).unwrap();
+            if action == "free" {
+                f.db().execute("UPDATE catalog SET pricing_json=json_object('prompt','0','completion','0')",[]).unwrap();
+            }
+            let room = f.open(OpenMode::Interactive).await;
+            if matches!(action,"cancel"|"budget") {
+                let PendingPreflight::Contest(quote) =
+                    room.state().await.pending_preflights[0].clone()
+                else {
+                    panic!("expected quote")
+                };
+                let result=if action=="budget" {
+                    room.submit(Request::ContestConfirm {request_id:EventId::new(),contest_id:quote.contest_id,plan_id:quote.plan_id}).await
+                }else{
+                    room.submit(Request::ContestCancel {request_id:EventId::new(),contest_id:quote.contest_id,plan_id:quote.plan_id}).await
+                };
+                if action=="budget" {
+                    assert!(matches!(&result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),"{mode}: {result:?}");
+                }else{assert!(matches!(result,RequestResult::Accepted{..}),"{mode}: {result:?}");}
+                assert_eq!(
+                    f.scalar("SELECT COUNT(*) FROM work WHERE status='cancelled'"),
+                    3
+                );
+                assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 0);
+                assert!(f.fake.captured_bodies().await.is_empty());
+            } else {
+                f.wait(|| {
+                    f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1
+                })
+                .await;
+                assert!(room.state().await.pending_preflights.is_empty());
+                assert_eq!(f.fake.captured_bodies().await.len(), 3);
+                assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 3);
+            }
+            room.shutdown().await.unwrap();
+            let room = f.open(OpenMode::Interactive).await;
+            assert!(
+                room.state().await.pending_preflights.is_empty(),
+                "{mode}/{action}: duplicated quote"
+            );
+            assert_eq!(
+                f.fake.captured_bodies().await.len(),
+                if matches!(action,"cancel"|"budget") { 0 } else { 3 }
+            );
+            room.shutdown().await.unwrap();
+        }
+    }
+}
+
+#[tokio::test]
+async fn previously_accepted_collection_keeps_its_receipt_across_migration() {
+    for mode in ["debate", "grill"] {
+        let f = fixture(false).await;
+        let room = f.open(OpenMode::OneShot).await;
+        let quote = pending(
+            room.submit(f.request(&format!("@all ${mode} Compare designs")))
+                .await,
+        );
+        confirm(&room, &quote).await;
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 3);
+        assert!(f.fake.captured_bodies().await.is_empty());
+        room.shutdown().await.unwrap();
+        // ffa0be01a recorded acceptance but did not yet write this migration marker.
+        f.db().execute("UPDATE contests SET pending_request_json=json_remove(pending_request_json,'$.questionFirstAccepted')",[]).unwrap();
+        let room = f.open(OpenMode::Interactive).await;
+        assert!(room.state().await.pending_preflights.is_empty());
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1)
+            .await;
+        assert_eq!(f.fake.captured_bodies().await.len(), 3);
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 3);
+        room.shutdown().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn changed_models_keep_saved_paid_collection_quoted_and_cancellable() {
+    for sql in [
+        include_str!("fixtures/question_first_trunk/debate.sql"),
+        include_str!("fixtures/question_first_trunk/grill.sql"),
+    ] {
+        let mut f = fixture(true).await;
+        std::fs::create_dir_all(&f.config.data_dir).unwrap();
+        f.db().execute_batch(sql).unwrap();
+        f.config.budget.daily_max_usd = 10_000.;
+        for agent in &mut f.config.agents {
+            agent.model = format!("fixture/new-{}", agent.nick);
+        }
+        f.fake.server.reset().await;
+        let current = f
+            .config
+            .agents
+            .iter()
+            .map(|a| a.model.clone())
+            .chain(std::iter::once(f.config.judge.model.clone()));
+        let old = (0..3).map(|i| format!("fixture/member{i}"));
+        let models=current.map(|id|(id,false)).chain(old.map(|id|(id,true))).map(|(id,paid)|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":if paid {"0.000001"}else{"0"},"completion":if paid {"0.000002"}else{"0"}}})).collect::<Vec<_>>();
+        f.fake.catalog(serde_json::json!({"data":models})).await;
+        // Force the reopened room to resolve the edited roster against the new catalog.
+        f.db()
+            .execute_batch(
+                "DELETE FROM startup_resolution; DELETE FROM catalog; DELETE FROM alias_cache;",
+            )
+            .unwrap();
+        let room = f.open(OpenMode::Interactive).await;
+        let PendingPreflight::Contest(quote) = room.state().await.pending_preflights[0].clone()
+        else {
+            panic!("expected mixed-binding quote")
+        };
+        assert!(
+            quote.confirmation_required && quote.estimate.reserved_usd > 0.,
+            "saved paid answers cannot become a free shortcut"
+        );
+        assert!(f.fake.captured_bodies().await.is_empty());
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 0);
+        let result = room
+            .submit(Request::ContestCancel {
+                request_id: EventId::new(),
+                contest_id: quote.contest_id,
+                plan_id: quote.plan_id,
+            })
+            .await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM work WHERE status='cancelled'"),
+            3
+        );
+        assert!(f.fake.captured_bodies().await.is_empty());
         room.shutdown().await.unwrap();
     }
 }

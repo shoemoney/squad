@@ -45,6 +45,7 @@ pub(super) fn build(
     bindings: &BTreeMap<String, ExecutorBinding>,
     config: Option<&SquadConfig>,
     fresh: bool,
+    collection_bindings: Option<&BTreeMap<String, ExecutorBinding>>,
 ) -> Result<Quote> {
     let ParsedInput::QuestionFirst {
         input: conversation,
@@ -74,7 +75,8 @@ pub(super) fn build(
     // Zero price is independent of prompts, context size and participant choice.
     // Preserve free collection even in the lower-level router without a runtime
     // configuration; any unproven/paid binding takes the full checked path.
-    if all_free(tx, bindings) {
+    let collection_bindings = collection_bindings.unwrap_or(bindings);
+    if all_free(tx, bindings) && all_free(tx, collection_bindings) {
         let members = u32::try_from(candidates.len())
             .map_err(|_| invalid("Question-first roster is too large"))?;
         let mut collection = zero();
@@ -107,10 +109,12 @@ pub(super) fn build(
     let mut steps = Vec::with_capacity(candidates.len());
     let mut future_history = BTreeMap::new();
     for nick in candidates {
-        let binding = bindings.get(nick.as_str()).ok_or(StoreError::Domain(
-            ErrorCode::MODEL_UNAVAILABLE,
-            "Question-first member binding is unavailable",
-        ))?;
+        let binding = collection_bindings
+            .get(nick.as_str())
+            .ok_or(StoreError::Domain(
+                ErrorCode::MODEL_UNAVAILABLE,
+                "Question-first member binding is unavailable",
+            ))?;
         let member = config
             .agents
             .iter()
@@ -158,7 +162,7 @@ pub(super) fn build(
     }
     // Repair/output ceilings are a price projection; ordinary dispatch still
     // validates each actual request against its real context window.
-    let priced = bounds::price_projection(tx, bindings, &steps)?;
+    let priced = bounds::price_projection(tx, collection_bindings, &steps)?;
     let collection = DebateEstimate {
         estimated_usd: priced.estimated_usd,
         reserved_usd: priced.reserved_usd(),
@@ -409,15 +413,21 @@ fn grill(
                 total_rounds: u32::from(rounds),
             };
             let mut group = CommitGroup::speculative(tx)?;
+            // Keep the synthetic message and event identities equal, as required
+            // by UserMessage validation, without colliding with the restored input.
+            let projection_id = EventId::new();
+            let mut projection_input = input.clone();
+            projection_input.message_id = projection_id
+                .to_string()
+                .parse()
+                .map_err(|_| invalid("Invalid projection identity"))?;
             match super::grill::prepare(
                 tx,
                 &mut group,
-                input
-                    .message_id
-                    .to_string()
-                    .parse()
-                    .map_err(|_| invalid("Invalid question-first message identity"))?,
-                input.clone(),
+                // A restored collection already committed the original input ID.
+                // This discarded projection needs its own synthetic event identity.
+                projection_id,
+                projection_input,
                 setup,
                 bindings,
                 i64::MAX,

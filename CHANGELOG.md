@@ -39,7 +39,7 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
-- **Fixed:** Price question-first Debate and Grill jobs before collecting answers, including both the initial replies and the selected contest; keep free and under-threshold work automatic.
+- **Fixed:** Price question-first Debate and Grill jobs before collecting answers, including both the initial replies and the selected contest; keep free and at-or-below-threshold work automatic. Saved unquoted collections now wait for the same review; expired or increased-price quotes renew in place with fresh approval.
 
 - **Fixed:** Apply catalog price ceilings to paid and free model-proof requests before sending them, retaining any stricter approved bound.
 

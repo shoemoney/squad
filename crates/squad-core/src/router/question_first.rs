@@ -4,7 +4,7 @@ use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitGroup};
 use std::collections::BTreeMap;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct Pending {
     #[serde(rename = "questionFirstQuote")]
     question_first_quote: bool,
@@ -12,6 +12,10 @@ struct Pending {
     input: UserMessageInput,
     parsed: ParsedInput,
     fresh: bool,
+    #[serde(default)]
+    resume_existing: bool,
+    #[serde(default)]
+    collection_bindings: Option<BTreeMap<String, ExecutorBinding>>,
     bindings: BTreeMap<String, ExecutorBinding>,
 }
 
@@ -32,6 +36,7 @@ pub(super) fn prepare(
     threshold: f64,
     preconfirmed: bool,
     fresh: bool,
+    resume: Option<ContestId>,
 ) -> Result<RequestResult> {
     let ParsedInput::QuestionFirst {
         mode,
@@ -43,8 +48,8 @@ pub(super) fn prepare(
         return Err(stale());
     };
     if tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM contests WHERE active=1)",
-        [],
+        "SELECT EXISTS(SELECT 1 FROM contests WHERE active=1 AND contest_id<>?)",
+        [resume.map(|c| c.to_string()).unwrap_or_default()],
         |r| r.get::<_, bool>(0),
     )? {
         return Err(StoreError::Domain(
@@ -52,9 +57,25 @@ pub(super) fn prepare(
             "A contest is already running. Stop it before starting another.",
         ));
     }
-    let quote = super::question_first_quote::build(tx, &input, &parsed, bindings, config, fresh)?;
+    let collection_bindings = if let Some(contest) = resume {
+        let saved = legacy_bindings(tx, contest, bindings)?;
+        // The speculative native Grill quote must ignore only this held collection.
+        tx.execute("UPDATE contests SET pending_request_json=json_set(pending_request_json,'$.questionFirstQuote',1) WHERE contest_id=?",[contest.to_string()])?;
+        Some(saved)
+    } else {
+        None
+    };
+    let quote = super::question_first_quote::build(
+        tx,
+        &input,
+        &parsed,
+        bindings,
+        config,
+        fresh,
+        collection_bindings.as_ref(),
+    )?;
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    squad_store::accounting::admit(
+    let within_limit = match squad_store::accounting::admit(
         tx,
         &day,
         squad_store::accounting::reservation_micros(quote.estimate.reserved_usd).map_err(|_| {
@@ -64,9 +85,15 @@ pub(super) fn prepare(
             )
         })?,
         max,
-    )?;
+    ) {
+        Ok(()) => true,
+        Err(e) if resume.is_some() && e.domain_code() == Some(ErrorCode::DAILY_MAX_REACHED) => {
+            false
+        }
+        Err(e) => return Err(e),
+    };
     let spend = squad_store::accounting::daily(tx, &day)?;
-    let contest = ContestId::new();
+    let contest = resume.unwrap_or_else(ContestId::new);
     let kind = if *mode == parser::QuestionFirstMode::Grill {
         ContestKind::Grill
     } else {
@@ -76,19 +103,28 @@ pub(super) fn prepare(
         contest_id:contest,kind,plan_id:PlanId::new(),
         expires_at:g.accepted_at+chrono::Duration::milliseconds(constants::PREFLIGHT_EXPIRY_MS as i64),
         estimate:DebateEstimate {remaining_usd:max.saturating_sub(spend.spent_micros).saturating_sub(spend.reserved_micros) as f64/1e6,..quote.estimate},
-        participants:candidates.clone(),confirmation_required:quote.estimate.estimated_usd>threshold,
+        participants:candidates.clone(),confirmation_required:!within_limit || quote.estimate.estimated_usd>threshold,
         warning:Some(Text::new("Includes first answers from every addressed member plus the selected contest. After you choose participants, their actual contest price is checked again before contest work starts.").expect("literal")),
         settings:serde_json::json!({"questionFirst":true,"rounds":rounds,"collectionEstimate":quote.collection,"contestEstimate":quote.contest}),
     };
-    let state = ContestSelectionState {
-        contest_id: contest,
-        kind,
-        state: ContestSelectionStatus::CollectingAnswers,
-        state_version: 1,
-        question_message_id: input.message_id,
-        addressed: candidates.clone(),
-        answers: vec![],
-        required_picks: if kind == ContestKind::Grill { 1 } else { 2 },
+    let state = if resume.is_some() {
+        let raw: String = tx.query_row(
+            "SELECT state_json FROM contests WHERE contest_id=?",
+            [contest.to_string()],
+            |r| r.get(0),
+        )?;
+        serde_json::from_str(&raw)?
+    } else {
+        ContestSelectionState {
+            contest_id: contest,
+            kind,
+            state: ContestSelectionStatus::CollectingAnswers,
+            state_version: 1,
+            question_message_id: input.message_id,
+            addressed: candidates.clone(),
+            answers: vec![],
+            required_picks: if kind == ContestKind::Grill { 1 } else { 2 },
+        }
     };
     let pending = Pending {
         question_first_quote: true,
@@ -96,27 +132,16 @@ pub(super) fn prepare(
         input,
         parsed,
         fresh,
+        resume_existing: resume.is_some(),
+        collection_bindings,
         bindings: bindings.clone(),
     };
-    tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json,plan_id,plan_json,expires_at) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?,?,?,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::to_string(&pending)?,plan.plan_id.to_string(),serde_json::to_string(&PendingPreflight::Contest(plan.clone()))?,plan.expires_at.to_rfc3339()])?;
-    // The durable Debate preflight carrier is reserved for a selected pair.
-    // The whole-job review uses the existing typed result/snapshot carrier and
-    // a price notice; no native Debate protocol invariant is relaxed.
-    let payload = if kind == ContestKind::Debate {
-        EnvelopePayload::SystemNotice(SystemNotice {
-            code:Text::new("QUESTION_FIRST_QUOTE").expect("literal"),
-            text:Text::new(format!("Question-first Debate: first answers from {} members plus the selected contest. Estimated ${:.6}; maximum ${:.6}. {}",plan.participants.len(),plan.estimate.estimated_usd,plan.estimate.reserved_usd,
-                if !preconfirmed && plan.confirmation_required {"Nothing starts before approval. [n] Cancel (recommended); [y] approve the quoted job."} else {"Within the accepted limits; starting collection."})).map_err(|_|StoreError::Unavailable)?,
-            work_id:None,debate_id:None,case_id:None,contest_id:Some(contest),
-        })
+    if resume.is_some() {
+        tx.execute("UPDATE contests SET pending_request_json=?,plan_id=?,plan_json=?,expires_at=? WHERE contest_id=?",params![serde_json::to_string(&pending)?,plan.plan_id.to_string(),serde_json::to_string(&PendingPreflight::Contest(plan.clone()))?,plan.expires_at.to_rfc3339(),contest.to_string()])?;
     } else {
-        EnvelopePayload::ContestPreflight(plan.clone())
-    };
-    let seq = g.push(
-        tx,
-        super::envelope(id, Actor::System, vec![Recipient::Me], payload),
-    )?;
-    squad_store::contests::associate(tx, contest, kind, seq)?;
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json,plan_id,plan_json,expires_at) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?,?,?,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::to_string(&pending)?,plan.plan_id.to_string(),serde_json::to_string(&PendingPreflight::Contest(plan.clone()))?,plan.expires_at.to_rfc3339()])?;
+    }
+    let seq = publish(tx, g, id, &plan, preconfirmed)?;
     if preconfirmed || !plan.confirmation_required {
         return resolve(
             tx,
@@ -170,27 +195,25 @@ pub(super) fn resolve(
             "This question-first quote has not expired. Confirm it or cancel.",
         ));
     }
+    if !cancel && (expire || g.accepted_at >= plan.expires_at) {
+        return renew(tx, g, id, &plan, &pending, bindings, config, max, "expired");
+    }
     let (status, failure) = if cancel {
         (PreflightStatus::Cancelled, None)
-    } else if expire || g.accepted_at >= plan.expires_at {
-        (
-            PreflightStatus::Expired,
-            Some(super::error(
-                ErrorCode::CONTEST_PLAN_EXPIRED,
-                "Question-first quote expired. Submit the question again for a fresh price, or cancel.",
-            )),
-        )
     } else if pending.bindings != *bindings {
-        (
-            PreflightStatus::Rejected,
-            Some(super::error(
-                ErrorCode::CONTEST_PLAN_STALE,
-                "Models changed after this quote. Submit the question again to review its new price, or cancel.",
-            )),
-        )
+        return renew(
+            tx,
+            g,
+            id,
+            &plan,
+            &pending,
+            bindings,
+            config,
+            max,
+            "models changed",
+        );
     } else {
-        // Automatic admission uses the quote just built in this transaction.
-        // Explicit approval is a later transaction and must recheck its price.
+        // Automatic admission uses the quote built in this transaction.
         let repriced = if confirmation == Confirmation::Explicit {
             super::question_first_quote::build(
                 tx,
@@ -199,52 +222,73 @@ pub(super) fn resolve(
                 bindings,
                 config,
                 pending.fresh,
+                pending.collection_bindings.as_ref(),
             )?
             .estimate
         } else {
             plan.estimate.clone()
         };
-        if repriced.reserved_usd > plan.estimate.reserved_usd + 1e-9 {
-            (
+        if repriced.reserved_usd > plan.estimate.reserved_usd
+            || repriced.estimated_usd > plan.estimate.estimated_usd
+        {
+            return renew(
+                tx,
+                g,
+                id,
+                &plan,
+                &pending,
+                bindings,
+                config,
+                max,
+                "price increased",
+            );
+        }
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        match squad_store::accounting::admit(
+            tx,
+            &day,
+            squad_store::accounting::reservation_micros(repriced.reserved_usd)
+                .map_err(|_| stale())?,
+            max,
+        ) {
+            Ok(()) => (PreflightStatus::Confirmed, None),
+            Err(e) if e.domain_code() == Some(ErrorCode::DAILY_MAX_REACHED) => (
                 PreflightStatus::Rejected,
                 Some(super::error(
-                    ErrorCode::CONTEST_PLAN_STALE,
-                    "The question-first bound increased. Submit the question again to review its new price, or cancel.",
+                    ErrorCode::DAILY_MAX_REACHED,
+                    "The complete question-first job no longer fits the remaining daily limit. Review spending, submit a smaller question, or cancel.",
                 )),
-            )
-        } else {
-            let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-            match squad_store::accounting::admit(
-                tx,
-                &day,
-                squad_store::accounting::reservation_micros(repriced.reserved_usd).map_err(|_| StoreError::Domain(ErrorCode::COST_UNKNOWN,"Question-first cost cannot be represented safely. Choose other models or cancel."))?,
-                max,
-            ) {
-                Ok(()) => (PreflightStatus::Confirmed, None),
-                Err(e) if e.domain_code() == Some(ErrorCode::DAILY_MAX_REACHED) => (
-                    PreflightStatus::Rejected,
-                    Some(super::error(
-                        ErrorCode::DAILY_MAX_REACHED,
-                        "The complete question-first job no longer fits the remaining daily limit. Review spending, submit a smaller question, or cancel.",
-                    )),
-                ),
-                Err(e) => return Err(e),
-            }
+            ),
+            Err(e) => return Err(e),
         }
     };
     if status == PreflightStatus::Confirmed {
         // Keep the original question/event identity. Confirmation has its own receipt.
-        super::picks::collect(
-            tx,
-            g,
-            pending.original_id,
-            pending.input,
-            pending.parsed,
-            bindings,
-            pending.fresh,
-            contest,
-        )?;
+        if pending.resume_existing {
+            tx.execute("UPDATE work SET held_by_contest_id=NULL WHERE held_by_contest_id=? AND contest_id=? AND status='queued'",params![contest.to_string(),contest.to_string()])?;
+            tx.execute("UPDATE contests SET pending_request_json=json_object('rounds',json_extract(pending_request_json,'$.parsed.rounds'),'questionFirstAccepted',1),plan_id=NULL,plan_json=NULL,expires_at=NULL WHERE contest_id=?",[contest.to_string()])?;
+            super::picks::refresh(tx, g, id)?;
+        } else {
+            super::picks::collect(
+                tx,
+                g,
+                pending.original_id,
+                pending.input,
+                pending.parsed,
+                bindings,
+                pending.fresh,
+                contest,
+            )?;
+        }
     } else {
+        let mut q = tx.prepare(
+            "SELECT work_id FROM work WHERE contest_id=? AND status IN ('queued','running')",
+        )?;
+        let ids = q
+            .query_map([contest.to_string()], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        drop(q);
+        super::stop::cancel_work(tx, g, id, ids)?;
         let raw: String = tx.query_row(
             "SELECT state_json FROM contests WHERE contest_id=?",
             [contest.to_string()],
@@ -293,7 +337,7 @@ pub(super) fn resolve(
 fn stale() -> StoreError {
     StoreError::Domain(
         ErrorCode::CONTEST_PLAN_STALE,
-        "Question-first quote is no longer awaiting confirmation. Submit the question again for a fresh price, or cancel.",
+        "This quote is no longer awaiting confirmation. Review the current replacement quote, or cancel the current contest.",
     )
 }
 
@@ -330,7 +374,7 @@ pub(super) fn cancel(
     )
 }
 
-/// Retire expired reviews before native engines inspect their pending work.
+/// Renew expired reviews before native engines inspect their pending work.
 /// This commits no provider work and never changes another mode's plan.
 pub(crate) fn expire_pending(
     router: &super::Router,
@@ -356,4 +400,151 @@ pub(crate) fn expire_pending(
         })?);
     }
     Ok(outcomes)
+}
+
+/// Publish the same review carrier and labelled choices for initial and renewed quotes.
+fn publish(
+    tx: &Transaction<'_>,
+    g: &mut CommitGroup,
+    id: EventId,
+    plan: &ContestPreflight,
+    preconfirmed: bool,
+) -> Result<Cursor> {
+    let payload = if plan.kind == ContestKind::Debate {
+        EnvelopePayload::SystemNotice(SystemNotice {
+            code:Text::new("QUESTION_FIRST_QUOTE").expect("literal"),
+            text:Text::new(format!("Question-first Debate: first answers from {} members plus the selected contest. Estimated ${:.6}; maximum ${:.6}. {} {}",plan.participants.len(),plan.estimate.estimated_usd,plan.estimate.reserved_usd,plan.warning.as_ref().map(Text::as_str).unwrap_or_default(),if !preconfirmed && plan.confirmation_required {"Nothing starts before approval. [n] Cancel (recommended); [y] approve the quoted job."}else{"Within the accepted limits; starting collection."})).map_err(|_|StoreError::Unavailable)?,
+            work_id:None,debate_id:None,case_id:None,contest_id:Some(plan.contest_id),
+        })
+    } else {
+        EnvelopePayload::ContestPreflight(plan.clone())
+    };
+    let seq = g.push(
+        tx,
+        super::envelope(id, Actor::System, vec![Recipient::Me], payload),
+    )?;
+    squad_store::contests::associate(tx, plan.contest_id, plan.kind, seq)?;
+    Ok(seq)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn renew(
+    tx: &Transaction<'_>,
+    g: &mut CommitGroup,
+    id: EventId,
+    old: &ContestPreflight,
+    pending: &Pending,
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    config: Option<&SquadConfig>,
+    max: i64,
+    change: &str,
+) -> Result<RequestResult> {
+    let quote = super::question_first_quote::build(
+        tx,
+        &pending.input,
+        &pending.parsed,
+        bindings,
+        config,
+        pending.fresh,
+        pending.collection_bindings.as_ref(),
+    )?;
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let spend = squad_store::accounting::daily(tx, &day)?;
+    let plan=ContestPreflight {
+        plan_id:PlanId::new(),expires_at:g.accepted_at+chrono::Duration::milliseconds(constants::PREFLIGHT_EXPIRY_MS as i64),
+        estimate:DebateEstimate {remaining_usd:max.saturating_sub(spend.spent_micros).saturating_sub(spend.reserved_micros) as f64/1e6,..quote.estimate},
+        confirmation_required:true,
+        warning:Some(Text::new(format!("Previous quote {change}. Expected cost changed from ${:.6} to ${:.6}; maximum from ${:.6} to ${:.6}. Includes first answers and the selected contest. Review this replacement before starting. [Enter/n/Esc] Back (recommended); [y] approve this new figure only.",old.estimate.estimated_usd,quote.estimate.estimated_usd,old.estimate.reserved_usd,quote.estimate.reserved_usd)).map_err(|_|StoreError::Unavailable)?),
+        settings:serde_json::json!({"questionFirst":true,"rounds":old.settings.get("rounds"),"collectionEstimate":quote.collection,"contestEstimate":quote.contest}),
+        ..old.clone()
+    };
+    let mut pending = pending.clone();
+    pending.bindings = bindings.clone();
+    tx.execute("UPDATE contests SET plan_id=?,plan_json=?,expires_at=?,pending_request_json=? WHERE contest_id=? AND plan_id=? AND active=1",params![plan.plan_id.to_string(),serde_json::to_string(&PendingPreflight::Contest(plan.clone()))?,plan.expires_at.to_rfc3339(),serde_json::to_string(&pending)?,plan.contest_id.to_string(),old.plan_id.to_string()])?;
+    let seq = g.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::ContestPreflightResult(ContestPreflightResult {
+                contest_id: old.contest_id,
+                plan_id: old.plan_id,
+                status: if change == "expired" {
+                    PreflightStatus::Expired
+                } else {
+                    PreflightStatus::Rejected
+                },
+                confirmation: None,
+                error: None,
+            }),
+        ),
+    )?;
+    squad_store::contests::associate(tx, old.contest_id, old.kind, seq)?;
+    let cursor = publish(tx, g, id, &plan, false)?;
+    Ok(RequestResult::PendingConfirmation {
+        request_id: id,
+        preflight: PendingPreflight::Contest(plan),
+        cursor,
+    })
+}
+
+/// Fence old unquoted collection before recovery can expose a single eligible work.
+/// Confirmed pre-fix-of-this-migration jobs are recognized by their durable receipt.
+pub(super) fn hold_legacy(tx: &Transaction<'_>) -> Result<()> {
+    tx.execute_batch("UPDATE work SET held_by_contest_id=contest_id WHERE status IN ('queued','running') AND contest_id IN (SELECT contest_id FROM contests c WHERE active=1 AND json_extract(state_json,'$.state')='COLLECTING_ANSWERS' AND COALESCE(json_extract(pending_request_json,'$.questionFirstAccepted'),0)=0 AND COALESCE(json_extract(pending_request_json,'$.questionFirstQuote'),0)=0 AND NOT EXISTS(SELECT 1 FROM contest_events ce JOIN events e ON e.seq=ce.event_seq WHERE ce.contest_id=c.contest_id AND e.kind='contest.preflight.result' AND json_extract(e.payload,'$.status')='confirmed'));")?;
+    Ok(())
+}
+
+/// Replace the old basis with a whole-job review without duplicating work/history.
+pub(crate) fn recover_legacy(
+    router: &super::Router,
+) -> Result<Vec<squad_store::commit::CommitOutcome>> {
+    let ids=router.store.call(|db| {
+        let mut q=db.prepare("SELECT DISTINCT c.contest_id FROM contests c JOIN work w ON w.contest_id=c.contest_id WHERE c.active=1 AND json_extract(c.state_json,'$.state')='COLLECTING_ANSWERS' AND COALESCE(json_extract(c.pending_request_json,'$.questionFirstQuote'),0)=0 AND COALESCE(json_extract(c.pending_request_json,'$.questionFirstAccepted'),0)=0 AND w.held_by_contest_id=c.contest_id AND w.status IN ('queued','running')")?;
+        Ok(q.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?)
+    })?;
+    let mut outcomes = Vec::new();
+    for raw in ids {
+        let contest: ContestId = raw.parse().map_err(|_| stale())?;
+        let bindings = router.engine_bindings();
+        let config = router.engine_config.clone();
+        let max = router.daily_max;
+        let threshold = router.confirmation_threshold;
+        let id = EventId::new();
+        let digest = squad_store::commit::digest(&("question-first-upgrade", contest))?;
+        outcomes.push(router.store.commit(id,"question-first-upgrade".into(),digest,move |tx,g| {
+            let raw:String=tx.query_row("SELECT state_json FROM contests WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;
+            let state:ContestSelectionState=serde_json::from_str(&raw)?;
+            let seq:i64=tx.query_row("SELECT e.seq FROM events e JOIN contest_events ce ON ce.event_seq=e.seq WHERE ce.contest_id=? AND e.kind='user.message' ORDER BY e.seq LIMIT 1",[contest.to_string()],|r|r.get(0))?;
+            let source=squad_store::events::at(tx,seq)?;
+            let EnvelopePayload::UserMessage(message)=source.content else{return Err(stale())};
+            let rounds:u8=tx.query_row("SELECT json_extract(pending_request_json,'$.rounds') FROM contests WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;
+            let parsed=ParsedInput::QuestionFirst {
+                input:parser::ConversationalInput {raw:message.input.text.to_string(),quote:message.input.quote.clone().unwrap_or_default(),variable_updates:vec![]},
+                mode:if state.kind==ContestKind::Grill {parser::QuestionFirstMode::Grill}else{parser::QuestionFirstMode::Debate},
+                candidates:state.addressed,question:message.body,rounds,judge_requested:true,
+            };
+            let fresh=super::fresh::enabled(tx,contest)?;
+            prepare(tx,g,source.base.id,message.input,parsed,&bindings,config.as_ref(),max,threshold,false,fresh,Some(contest))
+        })?);
+    }
+    Ok(outcomes)
+}
+
+/// Collection keeps its saved models; the future selected contest uses current bindings.
+fn legacy_bindings(
+    tx: &Transaction<'_>,
+    contest: ContestId,
+    current: &BTreeMap<String, ExecutorBinding>,
+) -> Result<BTreeMap<String, ExecutorBinding>> {
+    let mut saved = current.clone();
+    let mut q = tx.prepare("SELECT work_id FROM work WHERE contest_id=? AND status='queued'")?;
+    for work_id in q.query_map([contest.to_string()], |r| r.get::<_, String>(0))? {
+        let (work, binding) =
+            squad_store::work::template(tx, work_id?.parse().map_err(|_| stale())?)?
+                .ok_or_else(stale)?;
+        saved.insert(work.target.to_string(), binding);
+    }
+    Ok(saved)
 }

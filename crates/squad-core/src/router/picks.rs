@@ -61,9 +61,9 @@ pub fn collect(
         ));
     }
     if super::question_first::is_quote(tx, contest)? {
-        tx.execute("UPDATE contests SET state_json=?,state_version=1,pending_request_json=?,plan_id=NULL,plan_json=NULL,expires_at=NULL WHERE contest_id=? AND active=1", params![serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds}).to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET state_json=?,state_version=1,pending_request_json=?,plan_id=NULL,plan_json=NULL,expires_at=NULL WHERE contest_id=? AND active=1", params![serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds,"questionFirstAccepted":true}).to_string(),contest.to_string()])?;
     } else {
-        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds}).to_string()])?;
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds,"questionFirstAccepted":true}).to_string()])?;
     }
     if fresh {
         super::fresh::mark(tx, contest)?;
