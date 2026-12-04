@@ -49,7 +49,18 @@ fn human_view_dividers_and_report_are_committed_only() {
         data: body,
     };
     view.apply(EventId::new(), &EnvelopePayload::ContestArtifact(a));
-    assert!(render(&view).iter().any(|l| l.starts_with("Tuned: 0.58")));
+    let rendered = render(&view);
+    assert!(
+        rendered
+            .iter()
+            .position(|l| l == "Grades are provisional: model-graded, not independently checked.")
+            .unwrap()
+            < rendered
+                .iter()
+                .position(|l| l.starts_with("Tuned: 0.58"))
+                .unwrap()
+    );
+    assert!(rendered.iter().any(|l| l.starts_with("Tuned: 0.58")));
 }
 
 #[test]

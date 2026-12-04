@@ -77,6 +77,12 @@ fn report_uses_the_winning_prompt_byte_for_byte_and_lineage() {
         redaction: vec![],
     };
     let report = squad_core::export::tune::report(&run);
+    assert!(
+        report
+            .find("Grades are provisional: model-graded, not independently checked.")
+            .unwrap()
+            < report.find("Tuned: 0.50").unwrap()
+    );
     assert!(report.contains(prompt));
     assert!(report.contains("Added precision"));
     assert!(report.contains("alice"));

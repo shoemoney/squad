@@ -47,6 +47,14 @@ pub fn render(view: &View) -> Vec<String> {
         .values()
         .filter(|a| a.contest_id == s.contest_id)
         .collect();
+    if artifacts.iter().any(|a| {
+        matches!(
+            a.artifact_kind.as_str(),
+            "tune.score" | "tune.generation" | "tune.report"
+        )
+    }) {
+        out.push("Grades are provisional: model-graded, not independently checked.".into());
+    }
     for a in &artifacts {
         let Some(body) = &a.body else {
             continue;

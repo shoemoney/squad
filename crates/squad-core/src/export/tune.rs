@@ -40,7 +40,7 @@ pub fn unified_diff(original: &str, winner: &str) -> String {
 pub fn report(run: &squad_store::tune::TuneRun) -> String {
     let Some(report) = &run.report else {
         let mut out = String::from(
-            "# TUNE\n\nNo final prompt has been selected.\nResume Tune to evaluate the retained candidates.\n",
+            "# TUNE\n\nGrades are provisional: model-graded, not independently checked.\n\nNo final prompt has been selected.\nResume Tune to evaluate the retained candidates.\n",
         );
         for (index, candidate) in run.candidates.iter().enumerate() {
             let author = candidate
@@ -59,13 +59,13 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
                 candidate.prompt
             );
             if candidate.incomplete {
-                out.push_str("\nEvaluation was incomplete; no verified score is available.\n");
+                out.push_str("\nEvaluation was incomplete; any model grades are provisional.\n");
             }
         }
         return out;
     };
     let mut out = format!(
-        "# TUNE\n\n{}\n\nReason: {}\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}\n```\n",
+        "# TUNE\n\nGrades are provisional: model-graded, not independently checked.\n\n{}\n\nReason: {}\n\n## Winning prompt\n\n{}\n\n## Diff\n\n```diff\n{}\n```\n",
         report.result_line,
         squad_protocol::human::humanize(&report.reason),
         report.prompt,

@@ -170,7 +170,7 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 | 🐛 Debug · `$debug` | Narrow a failure using tests you run and results you supply. |
 | 🔍 Trace · `$trace` | Audit claims against a source packet you supply. |
 | 🏅 Rank · `$rank` | Order supplied items through pair comparisons and audit cycles. |
-| 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
+| 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases; grades are provisional and model-graded, not independently checked. |
 | 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
 
 </details>
