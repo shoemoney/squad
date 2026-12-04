@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/setup_small_terminals.rs
+expression: visible
+---
+┌ Squad setup · 1 of 3 · Your OpenRoute┐
+│ Squad compares model answers, has    │
+│ models review them, and saves the    │
+│ result.                              │
+│ Your first contest with free models  │
+│ costs $0. An OpenRouter key is       │
+│ required.                            │
+│ Without a key: read help and quit    │
+│ setup; no offline demo is included.  │
+│ Creating a key is free.              │
+│                                      │
+│ Get one here:                        │
+│ https://openrouter.ai/keys           │
+│                                      │
+│ ╭ Key: paste it here ──────────────╮ │
+│ │ ▏                                │ │
+│ ╰──────────────────────────────────╯ │
+│ > [Enter] Check key (recommended)    │
+│ Saved only when you finish setup or  │
+│                                      │
+│ Alt+o Open key page                  │
+│ Enter Check key                      │
+│ Esc Quit setup options · F1 Help     │
+└──────────────────────────────────────┘

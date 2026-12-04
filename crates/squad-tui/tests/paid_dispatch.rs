@@ -47,6 +47,11 @@ fn contract(limit: f64, runs: bool, size: (u16, u16)) {
                 _ => unreachable!(),
             };
             app.session.snapshot.preflights.push(plan);
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+                .unwrap();
             app.handle(
                 Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
                 std::time::Duration::ZERO,

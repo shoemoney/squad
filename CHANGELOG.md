@@ -19,8 +19,43 @@ All notable changes to Squad will be documented in this file, following
 - **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
 
 
+- **Changed:** Explain session-limit scope and exact paid approval defaults in F1, preserving sub-cent prices and the complete-price requirement.
+
+- **Fixed:** Keep changed-plan warnings factual and derive their approval keys from the current confirmation limit instead of repeating Core key advice.
+
+- **Fixed:** Make paid F1 describe the exact live plan and keep retired reviews from blocking help examples.
+
+- **Fixed:** Let completed sessions return to guided work, palette commands and session switching when only retired preflight metadata remains; live price reviews still block navigation.
+
+- **Changed:** Use session-limit wording in paid warnings and capped quote explanations while retaining stored warnings and quote authority.
+
+- **Fixed:** Describe guided-review arrows as highlighting, and keep Enter and explicit approval labels consistent at every highlighted choice.
+
+- **Fixed:** Retire stale paid preflight panels and keys when their exact plans finish, while preserving fresh changed-plan and judge-only repair quotes.
+
+- **Fixed:** Apply the complete-price approval guard to saved-result quotes and measure monetary tokens against actual padded panels and the current confirmation limit.
+
+- **Changed:** Name the Session limit and its separate session ledger/local-day reset in paid preflight and guided review; distinguish remaining session funds from the confirmation limit.
+
+- **Fixed:** Keep selected models, prices and controls visible in small setup windows, retain full details through F1, and redraw modal screens immediately on resize without changing drafts.
+
+- **Fixed:** Prevent paid confirmation until its complete price is displayed at the current window size. Resize, new quotes and covering dialogs require the price to be shown again; small windows offer safe Back choices.
+
+- **Fixed:** Respect the confirmation limit in guided paid review: above it or without one, Enter goes back and paid approval requires the explicit choice.
+
+- **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
+
+- **Changed:** Mark setup’s low-readiness and retry defaults as recommended while retaining their keys and Back choices.
+
+- **Changed:** Name the spending guard Session limit in setup and refusals, explaining the local-day reset and separate session ledgers.
+
+- **Changed:** Explain Squad and the $0 first free-model contest on the key screen, state the key requirement and lack of an offline demo, and retain visible save timing and exits.
+
+- **Changed:** Clarified setup model-check vocabulary and ready/proven limits in F1 help, while retaining original technical check evidence.
+
+- **Changed:** Clarified preflight confirmation help and marked the displayed Run or Back default as recommended.
 - **Fixed:** Give rename and deletion their own help, bind failure details to the current event, and offer a Debate picker requiring exactly two explicitly selected members. Failed-reply receipts distinguish known charges, unknown charges and saved partial output.
-- **Changed:** Label preflight Run/Back defaults as recommended and clarify that Enter preserves the chosen price class; Enter runs the exact preflight within its allowance and goes back above it or with no allowance.
+
 
 - **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
 
@@ -52,6 +87,7 @@ Changes since v0.9.0-beta.1.
 
 ### Model catalog
 
+- **Fixed:** Disclose retired saved bindings before startup checks and require an explicit run-local choice for retired proof selections. Cached and newly probed alias targets pass the same retirement check before health checks or execution.
 - **Fixed:** Compare catalog drift against acknowledged retirements and hint-only metadata, reject stale captures, and keep historical missing hints from blocking proposals.
 
 - **Fixed:** Refresh release model metadata, hide five vanished IDs and the unserved free router, and audit prices, capabilities, expiry and provider availability in the daily catalog workflow.
@@ -78,6 +114,7 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Show exact micro-dollar amounts in spending refusals when the cost, remaining budget or limit is below one cent.
 - **Fixed:** Carry held model prices through startup, ping and alias checks, reject unpriced aliases before sending, and retain validated free-quota resets in scheduler failure receipts.
 
 - **Fixed:** Apply catalog price ceilings to paid and free model-proof requests before sending them, retaining any stricter approved bound.

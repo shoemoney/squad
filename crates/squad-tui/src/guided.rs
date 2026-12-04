@@ -275,7 +275,7 @@ impl App {
         if self.now_what.menu.is_none()
             && self.session.snapshot.context.pending_human.is_none()
             && self.session.snapshot.context.pending_pick.is_none()
-            && self.session.snapshot.preflights.is_empty()
+            && self.cost_review().is_none()
             && !self.session.active_contest()
             && self.replies_in_progress() == 0
             && self
@@ -315,7 +315,7 @@ impl App {
             self.save_guidance();
         }
         if self.session.active_contest()
-            || !self.session.snapshot.preflights.is_empty()
+            || self.cost_review().is_some()
             || self.replies_in_progress() > 0
             || self
                 .session
@@ -340,7 +340,7 @@ impl App {
                 .participants
                 .iter()
                 .all(|p| p.queue_depth == 0)
-            && self.session.snapshot.preflights.is_empty()
+            && self.cost_review().is_none()
             && self.session.snapshot.context.pending_human.is_none()
             && self.input.text().is_empty()
         {

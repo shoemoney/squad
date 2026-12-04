@@ -1,0 +1,40 @@
+---
+source: crates/squad-tui/tests/session_limit_words.rs
+expression: visible
+---
+┌ Squad setup · 2 of 3 · Scan models before choosing ──────────────────────────────────────────────────────────────────┐
+│ Squad asks each model for a short reply, so you only choose ones that work.                                          │
+│                                                                                                                      │
+│ > Free scan: $0.00 (Enter/f Check free models) (recommended; no charge)                                              │
+│                                                                                                                      │
+│ a  Optional paid scan (billed)                                                                                       │
+│ Paid option only: about $0.10 at most. Session limit: $5.00.                                                         │
+│ Applies to this session only; resets each local calendar day. New sessions have separate ledgers.                    │
+│ Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.                                                    │
+│                                                                                                                      │
+│ No paid model is called unless you choose a.                                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter/f Check free models · a Include paid models · Esc Back to key · q Back · ? Help                                │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

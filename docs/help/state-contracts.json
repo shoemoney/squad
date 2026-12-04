@@ -3252,6 +3252,12 @@
     "sites": 1
   },
   {
+    "key": "surface/ChainRecovery",
+    "state": "surface/ChainRecovery",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "surface/Commands",
     "state": "surface/Commands",
     "cause": "",
@@ -3290,6 +3296,12 @@
   {
     "key": "surface/Debate",
     "state": "surface/Debate",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/DebateMembers",
+    "state": "surface/DebateMembers",
     "cause": "",
     "sites": 1
   },
@@ -3516,6 +3528,12 @@
     "sites": 2
   },
   {
+    "key": "surface/ReplyKey",
+    "state": "surface/ReplyKey",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "surface/Reports",
     "state": "surface/Reports",
     "cause": "",
@@ -3556,6 +3574,18 @@
     "state": "surface/Search",
     "cause": "",
     "sites": 2
+  },
+  {
+    "key": "surface/SessionDelete",
+    "state": "surface/SessionDelete",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "surface/SessionRename",
+    "state": "surface/SessionRename",
+    "cause": "",
+    "sites": 1
   },
   {
     "key": "surface/Sessions",

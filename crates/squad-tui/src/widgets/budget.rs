@@ -276,7 +276,7 @@ pub fn render_effect(
         let refusal = view.refusal.clone().or_else(|| {
             (view.heat() == Some(Heat::Max)).then(|| {
                 format!(
-                    "Daily max of {} reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.",
+                    "Session limit of {} reached. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD or go back.",
                     money(view.max)
                 )
             })

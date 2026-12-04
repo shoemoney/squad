@@ -1,0 +1,34 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
+     Running tests/stale_preflight.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/stale_preflight-8993c86745540940)
+
+running 26 tests
+test live_second_80x24 ... ok
+test unrelated_fresh_80x24 ... ok
+test same_owner_ack_80x24 ... ok
+test same_cursor_ack_80x24 ... ok
+test retired_guided_80x24 ... ok
+test same_owner_ack_120x36 ... ok
+test opaque_terminal_80x24 ... ok
+test same_owner_replay_80x24 ... ok
+test opaque_unchanged_80x24 ... ok
+test opaque_same_head_80x24 ... ok
+test finished_result_80x24 ... ok
+test live_second_120x36 ... ok
+test same_owner_replay_120x36 ... ok
+test same_cursor_ack_120x36 ... ok
+test retired_guided_120x36 ... ok
+test unrelated_fresh_120x36 ... ok
+test resolved_80x24 ... ok
+test opaque_terminal_120x36 ... ok
+test finished_keys_80x24 ... ok
+test judge_only_80x24 ... ok
+test finished_result_120x36 ... ok
+test opaque_unchanged_120x36 ... ok
+test judge_only_120x36 ... ok
+test opaque_same_head_120x36 ... ok
+test finished_keys_120x36 ... ok
+test resolved_120x36 ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

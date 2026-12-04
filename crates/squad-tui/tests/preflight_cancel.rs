@@ -12,12 +12,20 @@ use std::time::Duration;
 fn app() -> App {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
     app.guided.screen = None;
+    app.confirmation_limit_usd = 0.0;
     app.session.snapshot.context.roster = ["alpha", "beta", "gamma"]
         .map(|n| n.parse().unwrap())
         .to_vec();
     app
 }
 fn key(app: &mut App, key: KeyCode) {
+    let size = app.viewport_size;
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.width, size.height))
+            .unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(app, f, Duration::ZERO))
+        .unwrap();
     app.handle(
         Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
         Duration::ZERO,

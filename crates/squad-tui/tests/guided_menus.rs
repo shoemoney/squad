@@ -1299,6 +1299,7 @@ fn guided_initial_model_repair_preflight_defaults_forward_only_after_exact_reque
             "the changed guided review needs a plain reason: {:?}",
             a.notice
         );
+        frame(&mut a, 80, 24);
         key(&mut a, KeyCode::Enter);
         assert!(
             matches!(a.pending, Some(Request::ContestConfirm { .. })),
@@ -1352,7 +1353,7 @@ fn guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native
         key(&mut a, KeyCode::Enter);
         assert!(
             matches!(a.pending, Some(Request::ContestCancel { .. })),
-            "unrelated/native review must retain Cancel: {case}: {:?}",
+            "unseen unrelated/native review must retain Cancel: {case}: {:?}",
             a.pending
         );
     }
@@ -1405,6 +1406,7 @@ fn free_context_model_repair_keeps_exact_guided_entry_ceiling_review_forward() {
         a.pending.is_none(),
         "a zero-dollar preview is still a real review, not implicit approval"
     );
+    frame(&mut a, 80, 24);
     key(&mut a, KeyCode::Enter);
     assert!(matches!(a.pending, Some(Request::ContestConfirm { .. })));
 }
@@ -1571,6 +1573,7 @@ fn every_supported_guided_mode_correlates_only_its_exact_initial_preflight() {
             guided.pending.is_none(),
             "{mode} must wait for explicit consent"
         );
+        frame(&mut guided, 80, 24);
         key(&mut guided, KeyCode::Enter);
         if kind == ContestKind::Debate {
             assert!(

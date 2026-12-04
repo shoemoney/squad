@@ -92,7 +92,9 @@ fn body(app: &App, quote: Option<&str>) -> String {
     format!("{}\n\n{}", quote.unwrap_or(explanation), reason(app))
 }
 fn approval_ready(app: &App, id: EventId, text: &str) -> bool {
-    !app.awaiting_ack
+    app.price_was_drawn(crate::paid_disclosure::ReviewId::Quota(id))
+        && money_fits(app, text)
+        && !app.awaiting_ack
         && resumable(app)
         && app.viewport_size.width >= 80
         && app.viewport_size.height >= 24
@@ -202,8 +204,12 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
     };
     use ratatui::layout::Rect;
     let area = frame.area();
+    app.viewport_size = area.as_size();
     Clear.render(area, frame.buffer_mut());
-    if area.width < 80 || area.height < 24 {
+    if area.width < 80
+        || area.height < 24
+        || !money_fits(app, latest_quote(app).map_or("", |(_, text)| text))
+    {
         app.quota_view.review = None;
         let choices = if running(app) {
             "Enter/q: cancel active work; keep room open"
@@ -284,6 +290,13 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
             .seen
             .extend(first..(first + usize::from(content.height)).min(lines));
     }
+    if app.help.is_none()
+        && !app.quit_confirmation
+        && let Some(review) = &app.quota_view.review
+        && review.seen.len() == review.lines
+    {
+        app.mark_price_drawn(crate::paid_disclosure::ReviewId::Quota(review.id));
+    }
     let ready = quote
         .as_ref()
         .is_some_and(|(id, text)| approval_ready(app, *id, text));
@@ -329,4 +342,20 @@ fn latest_quote(app: &App) -> Option<(EventId, &str)> {
             }
             _ => None,
         })
+}
+
+fn money_fits(app: &App, text: &str) -> bool {
+    use unicode_width::UnicodeWidthStr;
+    let inner = app
+        .theme
+        .panel_focused("Account free quota exhausted")
+        .inner(ratatui::layout::Rect::new(
+            0,
+            0,
+            app.viewport_size.width,
+            app.viewport_size.height,
+        ));
+    text.split_whitespace()
+        .filter(|word| word.contains('$'))
+        .all(|word| word.width() <= usize::from(inner.width))
 }

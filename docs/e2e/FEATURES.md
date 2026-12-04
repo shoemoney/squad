@@ -606,6 +606,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.help.CatalogWait` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Census` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.CensusReport` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.help.ChainRecovery` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Commands` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Composer` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Confirm` | — | — | tui | [tui owner evidence](features-tui.md) |
@@ -613,6 +614,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.help.Crosscheck` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.CrosscheckReport` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Debate` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.help.DebateMembers` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Debug` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Debugging` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Decide` | — | — | tui | [tui owner evidence](features-tui.md) |
@@ -650,6 +652,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.help.Rank` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Readback` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.ReadinessGate` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.help.ReplyKey` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Reports` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.ResultMenu` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.ResultReader` | — | — | tui | [tui owner evidence](features-tui.md) |
@@ -657,6 +660,8 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.help.RoomLocked` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.ScanConsent` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Search` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.help.SessionDelete` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.help.SessionRename` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Sessions` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Settings` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Startup` | — | — | tui | [tui owner evidence](features-tui.md) |
@@ -796,6 +801,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.verb.reserved.vote` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.delete-choice.delete-conversation-and-session-files` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.delete-choice.delete-conversation-keep-files` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.session-picker.delete-choice.keep` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.key.Backspace` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.key.Ctrl+c` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.key.Ctrl+u` | — | — | tui | [tui owner evidence](features-tui.md) |

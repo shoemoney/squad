@@ -35,6 +35,12 @@ fn catalog(template: Model) -> Vec<Model> {
         })
         .collect()
 }
+fn draw_quote(app: &mut App) {
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 36)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(app, frame, std::time::Duration::ZERO))
+        .unwrap();
+}
 fn complete_cost_quote(app: &mut App) -> FollowupQuoteAuthority {
     let Some(Request::FollowupQuote { request_id, .. }) = app.pending.take() else {
         panic!("expected an authoritative stage quote")
@@ -53,6 +59,7 @@ fn complete_cost_quote(app: &mut App) -> FollowupQuoteAuthority {
             model_calls: 9,
         },
     }));
+    draw_quote(app);
     authority
 }
 
@@ -368,7 +375,7 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             .unwrap()
             .title
             .iter()
-            .any(|line| line.contains("Likely $0.50; at most $1.25"))
+            .any(|line| line.contains("Likely $0.500000; at most $1.250000"))
     );
     assert!(app.pending.is_none());
     assert_eq!(app.now_what.confirmation, Some(Action::BlowUp));
@@ -784,7 +791,7 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.compact().contains("[y]Run this step"));
     assert!(!menu.unavailable.contains_key(&0));
-    assert_eq!(menu.options[0].price.as_deref(), Some("at most $1.25"));
+    assert_eq!(menu.options[0].price.as_deref(), Some("at most $1.250000"));
     assert!(app.pending.is_none());
     app.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
     let Some(Request::FollowupApprove {
@@ -3894,7 +3901,7 @@ fn every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and
             let menu = app.now_what.menu.as_ref().unwrap();
             let title = menu.title.join(" ");
             assert!(
-                title.contains(&format!("Likely ${likely:.2}; at most ${maximum:.2}")),
+                title.contains(&format!("Likely ${likely:.6}; at most ${maximum:.6}")),
                 "{action:?}, repaired={repaired}: {title}"
             );
             assert!(!title.contains("priced when you start"));
@@ -3902,6 +3909,7 @@ fn every_paid_chain_stage_waits_for_numeric_likely_and_maximum_quotes_before_and
                 app.pending.is_none(),
                 "receiving the numeric quote must not approve work"
             );
+            draw_quote(&mut app);
             app.handle(
                 key(if repaired {
                     KeyCode::Char('y')
@@ -3981,7 +3989,7 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
                 assert!(
                     menu.title
                         .iter()
-                        .any(|line| line.contains("above your $0.000001 limit"))
+                        .any(|line| line.contains("above your $0.000001 confirmation limit"))
                 );
                 assert!(
                     !menu

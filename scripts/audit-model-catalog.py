@@ -25,6 +25,16 @@ def drift(before, now):
     return [] if before == now else ["metadata or availability changed"]
 
 
+def write_retirements(hints, baseline):
+    reasons = {}
+    for mid, hint in hints["models"].items():
+        if hint.get("hidden", False):
+            conditions = baseline.get(mid, {}).get("conditions", [])
+            reasons[mid] = "; ".join(conditions) or "excluded from chat discovery: " + hint.get("note", "not a supported chat candidate")
+    (ROOT / "crates/squad-agents/src/catalog/builtin-retired.json").write_text(
+        json.dumps(reasons, indent=2, sort_keys=True) + "\n")
+
+
 def audit(raw, write=False):
     if write:
         validate_capture(raw)
@@ -86,6 +96,7 @@ def audit(raw, write=False):
         verdict_text = ", ".join(verdict) or "unchanged"
         rows.append(f"| `{mid}` | {summary(before, 'not recorded')} | {summary(now, 'absent')}; providers={len(endpoints)}, operational={operational} | {verdict_text} |")
     if write:
+        write_retirements(hints, observed)
         baseline_path.write_text(json.dumps(observed, indent=2, sort_keys=True) + "\n")
         snapshot.write_text(json.dumps({"data": refreshed}, indent=2) + "\n")
         encoded = json.dumps(hints, indent=2, ensure_ascii=False) + "\n"

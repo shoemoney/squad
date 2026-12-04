@@ -1081,7 +1081,13 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
         matchers::{body_partial_json, method, path},
     };
     let provider = FakeOpenRouter::start().await;
-    provider.catalog(fake_openrouter::catalog()).await;
+    let mut catalog = fake_openrouter::catalog();
+    for alias in ["~fixture/fast", "~fixture/slow"] {
+        let mut model = catalog["data"][0].clone();
+        model["id"] = serde_json::json!(alias);
+        catalog["data"].as_array_mut().unwrap().push(model);
+    }
+    provider.catalog(catalog).await;
     for (alias, delay) in [("~fixture/fast", 20), ("~fixture/slow", 1200)] {
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))

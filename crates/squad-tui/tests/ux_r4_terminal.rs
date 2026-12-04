@@ -386,7 +386,7 @@ fn the_preflight_panel_is_the_only_place_that_asks_for_y_or_n() {
     let buffer = draw(&mut app, (100, 30));
     let screen: String = (0..30).map(|y| row_text(&buffer, y) + "\n").collect();
     assert_eq!(
-        screen.matches("Y Run").count() + screen.matches("Enter/Y: Run").count(),
+        screen.matches("Enter/Y: Run (recommended)").count(),
         1,
         "{screen}"
     );

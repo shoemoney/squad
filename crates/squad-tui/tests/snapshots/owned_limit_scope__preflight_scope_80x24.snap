@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/owned_limit_scope.rs
+expression: text
+---
+ SQUAD / New room                                                               
+Free · paid requests disabled · request limits apply                            
+No members · /models to choose                                                  
+                                                                                
+                                                                                
+┌ Preflight ───────────────────────────────────────────────────────────────────┐
+│ Cost           9 calls · estimate $2.349800 · reserve $3.524600 ·            │
+│                session remaining $4.000000                                   │
+│ Session limit  Applies to this session only; resets each local calendar      │
+│                day. New sessions have separate ledgers.                      │
+│ Members        a vs b vs c                                                   │
+│ Mode           tournament                                                    │
+│ Search         Search fees: Sonar Pro Search per request; unbounded fees     │
+│                refused.                                                      │
+│ Breakdown      3 entrants · 5 answer calls · 2 judge calls                   │
+│                                                                              │
+│                                                                              │
+│ ▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+                                                                                
+                                                                                
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…                                                           
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

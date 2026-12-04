@@ -299,7 +299,7 @@ fn captures_every_requested_screen_at_both_sizes() {
             let t = text(&buf);
             if ready < 3 {
                 for label in [
-                    "Use the ones that are ready (default)",
+                    "Use the ones that are ready (recommended)",
                     "Include shaky",
                     "Add a key",
                     "Esc/q  Back",

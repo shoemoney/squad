@@ -51,11 +51,11 @@ async fn new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim() 
             "{text}"
         );
         assert!(
-            text.contains(&format!("estimate ${:.4}", plan.estimate.estimated_usd)),
+            text.contains(&format!("estimate ${:.6}", plan.estimate.estimated_usd)),
             "{text}"
         );
         assert!(
-            text.contains(&format!("remaining ${:.4}", plan.estimate.remaining_usd)),
+            text.contains(&format!("remaining ${:.6}", plan.estimate.remaining_usd)),
             "{text}"
         );
         match kind {
@@ -102,7 +102,11 @@ async fn new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim() 
                 .map(|c| c.symbol())
                 .collect();
             assert!(
-                output.contains("Y Run") || output.contains("Run (recommended)"),
+                output.contains(if view.enter_runs(app.confirmation_limit_usd) {
+                    "Enter/Y: Run (recommended)"
+                } else {
+                    "Enter: Back (recommended)"
+                }),
                 "{kind:?} {output}"
             );
             assert_eq!(app.fx.active_count(), 0);

@@ -36,3 +36,18 @@ Third wave: checks of the fixes themselves, and four more areas.
 | `cli-contract-audit.md` | `fix/v1.0.0-cli-contract-reconcile`: which side was changed for each of the 100 verifier rows |
 | `free-chain-budget.md` | Request and time budget of the guided chain on free models |
 | `upgrade-path.md` | Upgrade from the beta: migration, recovery copy, the way back |
+
+Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2), `fix-check-installer.md` (259521c64), `fix-check-verifier.md` (the development-build rule, 68a3cb306), `help-truth.md` (1,120 in-app help claims against key dispatch on 4e592970e).
+
+## Fifth wave (2026-12-04, 10:00 UTC)
+
+| Report | Subject | Head read |
+|---|---|---|
+| fix-check-f6.md | deleting a session, four outcomes | c01baa749 |
+| fix-check-catalog.md | retired models and the alias gate | ecea80077 and 0b82ff6c0 |
+| fix-check-quota-core-2.md | quota pause and resume, B1 to B6 | e08dec5e8 |
+| error-messages.md | every failure text a person can see (summary and worst 25) | release-1.0.0 d3577a5e9 |
+| mode-consistency.md | 19 modes by 10 behaviours | release-1.0.0 d3577a5e9 |
+| ledger-day-boundary.md | spend ledger at day and clock edges | release-1.0.0 and spend-admission |
+| changelog-readme-truth.md | changelog and README against 613 commits | release-1.0.0 and docs/v1.0.0-final-sync |
+| keys-and-colour.md | key map, colour independence, Esc, paste | release-1.0.0 d3577a5e9 |

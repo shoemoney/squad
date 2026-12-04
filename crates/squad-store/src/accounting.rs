@@ -166,33 +166,44 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
         return Err(StoreError::DomainOwned(
             ErrorCode::DAILY_MAX_REACHED,
             format!(
-                "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit. Choose fewer or cheaper members, raise today's limit, or go back.",
-                (additional as f64 / 10_000.).ceil() / 100.,
-                (max.saturating_sub(spend.spent_micros)
-                    .saturating_sub(spend.reserved_micros)
-                    .max(0) as f64
-                    / 10_000.)
-                    .floor()
-                    / 100.,
-                max as f64 / 1e6,
+                "This step may cost up to {}; {} is left of this session limit of {}. {SESSION_LIMIT_SCOPE} Choose fewer or cheaper members, raise the session limit, or go back.",
+                refusal_usd(additional, f64::ceil),
+                refusal_usd(
+                    max.saturating_sub(spend.spent_micros)
+                        .saturating_sub(spend.reserved_micros)
+                        .max(0),
+                    f64::floor
+                ),
+                refusal_usd(max, f64::round),
             ),
         ));
     }
     Ok(())
 }
-/// The refusal every daily-cap rejection starts with (PRD 02, 04, 05, 10), then,
-/// when known, what was spent and what the request needed (micro-dollars).
+// Keep nonzero sub-cent ledger amounts exact. Larger quotes retain their
+// conservative rounding: required cost up, remaining capacity down.
+fn refusal_usd(micros: i64, round_cents: fn(f64) -> f64) -> String {
+    if micros > 0 && micros < 10_000 {
+        format!("$0.{micros:06}")
+    } else {
+        format!("${:.2}", round_cents(micros as f64 / 10_000.) / 100.)
+    }
+}
+/// Human-visible scope; configuration and ledger identifiers stay compatible.
+pub const SESSION_LIMIT_SCOPE: &str = "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.";
+
+/// The shared refusal, with known required and remaining microdollars.
 pub fn daily_max_text(max_micros: i64, spent_and_required: Option<(i64, i64)>) -> String {
     match spent_and_required {
         Some((spent, required)) => format!(
-            "This step may cost up to ${:.2}; ${:.2} is left of today's ${:.2} limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
-            (required as f64 / 10_000.).ceil() / 100.,
-            (max_micros.saturating_sub(spent).max(0) as f64 / 10_000.).floor() / 100.,
-            max_micros as f64 / 1e6
+            "This step may cost up to {}; {} is left of this session limit of {}. {SESSION_LIMIT_SCOPE} Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
+            refusal_usd(required, f64::ceil),
+            refusal_usd(max_micros.saturating_sub(spent).max(0), f64::floor),
+            refusal_usd(max_micros, f64::round)
         ),
         None => format!(
-            "Today's ${:.2} limit cannot cover this step. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
-            max_micros as f64 / 1e6
+            "This session limit of {} cannot cover this step. {SESSION_LIMIT_SCOPE} Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.",
+            refusal_usd(max_micros, f64::round)
         ),
     }
 }
@@ -201,7 +212,7 @@ pub fn preview_refusal(estimated: f64, reserved_micros: i64, max: i64, spent: i6
     let common = daily_max_text(max, Some((spent, reserved_micros)));
     let reserved = reserved_micros as f64 / 1e6;
     format!(
-        "{common} Expected cost ${estimated:.6}; reservation ${reserved:.6}; daily limit ${:.6}. The reservation exceeds the remaining daily budget. Choose fewer or cheaper members, shorten the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD.",
+        "{common} Expected cost ${estimated:.6}; reservation ${reserved:.6}; session limit ${:.6}. The reservation exceeds the remaining session limit. Choose fewer or cheaper members, shorten the prompt/history, wait until the next local day, or raise SQUAD_DAILY_MAX_USD.",
         max as f64 / 1e6
     )
 }
