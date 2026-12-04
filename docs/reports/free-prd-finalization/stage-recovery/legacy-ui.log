@@ -1,0 +1,48 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+warning: unused import: `rusqlite::OptionalExtension`
+ --> crates/squad-core/src/router/prd_seat_recovery.rs:3:5
+  |
+3 | use rusqlite::OptionalExtension;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `checkpoint` is never used
+  --> crates/squad-core/src/router/prd_seat_recovery.rs:51:15
+   |
+51 | pub(super) fn checkpoint(
+   |               ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `copy` is never used
+  --> crates/squad-core/src/router/prd_seat_recovery.rs:73:15
+   |
+73 | pub(super) fn copy(db:&Connection, source:ContestId, destination:ContestId) -> Result<()> {
+   |               ^^^^
+
+warning: function `recovered` is never used
+  --> crates/squad-core/src/router/prd_seat_recovery.rs:86:15
+   |
+86 | pub(super) fn recovered(tx:&Transaction<'_>,g:&mut CommitGroup,id:EventId,state:&BassAckwardsPrdState)->Result<()> {
+   |               ^^^^^^^^^
+
+warning: function `original_seat` is never used
+   --> crates/squad-core/src/router/prd_seat_recovery.rs:101:15
+    |
+101 | pub(super) fn original_seat(db:&Connection,contest:ContestId,stage:BassAckwardsPrdStatus,target:&Target)->Result<Option<Seat>> {
+    |               ^^^^^^^^^^^^^
+
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+warning: `squad-core` (lib) generated 5 warnings (run `cargo fix --lib -p squad-core` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.64s
+     Running tests/now_what.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/now_what-5dfb4fd84c6fd906)
+
+running 4 tests
+test stopped_finalization_recovered_checkpoint_is_not_offered_again ... ok
+test stopped_finalization_exhausted_free_bindings_recommends_saved_partial_not_paid ... ok
+test stopped_finalization_menu_defaults_to_free_quote_and_keeps_a_saved_way_out ... ok
+test stopped_finalization_paid_choice_requires_model_selection_then_exact_quote ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.15s
+

@@ -1,0 +1,27 @@
+    Checking log v0.4.35
+    Checking tracing-core v0.1.36
+    Checking mio v1.2.5
+    Checking tracing v0.1.44
+    Checking tokio v1.54.1
+    Checking signal-hook-mio v0.2.5
+    Checking crossterm v0.29.0
+    Checking ratatui-crossterm v0.1.2
+    Checking ratatui v0.30.2
+    Checking tokio-util v0.7.20
+    Checking tokio-rustls v0.26.6
+    Checking tower v0.5.3
+    Checking deadpool v0.12.3
+    Checking squad-test-support v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-test-support)
+    Checking tower-http v0.6.11
+    Checking h2 v0.4.21
+    Checking squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-protocol)
+    Checking hyper v1.13.0
+    Checking hyper-util v0.1.21
+    Checking hyper-rustls v0.27.10
+    Checking wiremock v0.6.5
+    Checking reqwest v0.12.28
+    Checking squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-agents)
+    Checking squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-store)
+    Checking squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Checking squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.64s

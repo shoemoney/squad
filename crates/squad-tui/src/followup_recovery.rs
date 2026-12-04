@@ -29,7 +29,35 @@ pub struct Overrides {
     pub summary: bool,
 }
 impl App {
+    fn retained_prd_stage_notice(&self) -> Option<&SystemNotice> {
+        let result = self.now_what.result.as_ref().filter(|result| {
+            result.kind == ContestKind::BassAckwardsPrd
+                && result.status == crate::session::LifecycleStatus::Failed
+        })?;
+        self.session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(|event| {
+                let EnvelopePayload::SystemNotice(notice) = &event.content else {
+                    return None;
+                };
+                (notice.contest_id == Some(result.id)
+                    && matches!(
+                        notice.code.as_str(),
+                        "PRD_STAGE_STOPPED" | "PRD_STAGE_RECOVERED"
+                    ))
+                .then_some(notice)
+            })
+            .filter(|notice| notice.code.as_str() == "PRD_STAGE_STOPPED")
+    }
+
     pub fn failed_prd_finalization(&self) -> bool {
+        // Keep the public entry point used by the existing quote/picker path.
+        if self.retained_prd_stage_notice().is_some() {
+            return true;
+        }
         let Some(result) = self.now_what.result.as_ref().filter(|result| {
             result.kind == ContestKind::BassAckwardsPrd
                 && result.status == crate::session::LifecycleStatus::Failed
@@ -59,9 +87,11 @@ impl App {
         if !self.failed_prd_finalization() {
             return None;
         }
+        let retained_stage = self.retained_prd_stage_notice();
         let saved = self.now_what.result.as_ref()?.saved.is_some();
-        // If the local save failed, the existing save retry owns that decision.
-        if !saved {
+        // A stage before document assembly retains inputs rather than a PRD file.
+        // A failed final-document save still belongs to the existing save retry.
+        if !saved && retained_stage.is_none() {
             return None;
         }
         let current_free = self
@@ -98,26 +128,42 @@ impl App {
             .models
             .iter()
             .any(|model| model.free() && !failed.contains(model.resolved_slug.as_str()));
-        let options = vec![
+        let options = if retained_stage.is_some() {
+            vec![
+                OptionRow { key:'r', label:"Retry the retained PRD step with another free model".into(), compact_label:Some("Retry this PRD step with a free model".into()), description:"Use an untried free model. Completed sibling replies and the failed seat's exact inputs stay kept; no completed work repeats.".into(), price:Some("$0".into()), action:Action::Rematch },
+                OptionRow { key:'h', label:"Review a paid PRD step quote".into(), compact_label:None, description:"Explicitly choose a paid model, then review the saved-step and remaining-work quote. Back cancels; choosing this never starts a paid request.".into(), price:None, action:Action::ChangeJudge },
+                OptionRow { key:'q', label:if saved {"Keep the saved partial PRD and stop".into()} else {"Keep saved inputs and replies, and stop".into()}, compact_label:None, description:if saved {"The incomplete PRD names what is missing. Return to the room; saved work stays available.".into()} else {"No PRD document has been assembled yet. Return to the room; completed replies and exact stage inputs remain saved for later.".into()}, price:Some("$0".into()), action:Action::Leave },
+            ]
+        } else {
+            vec![
             OptionRow { key:'r', label:"Retry finalization with a stronger free model".into(), compact_label:None, description:"Use an untried free judge with the largest advertised context. Only the retained finalization runs; no earlier stage repeats.".into(), price:Some("$0".into()), action:Action::Rematch },
             OptionRow { key:'h', label:"Review a paid finalization quote".into(), compact_label:None, description:"Choose a paid judge explicitly, then review its exact saved-stage quote before any finalization request. Back cancels the quote.".into(), price:None, action:Action::ChangeJudge },
             OptionRow { key:'q', label:"Keep the saved partial PRD and stop".into(), compact_label:None, description:"Final must-have decisions are missing. Return to the room; the clearly marked incomplete file stays saved.".into(), price:Some("$0".into()), action:Action::Leave },
-        ];
-        let mut menu = Menu::new(
+        ]
+        };
+        let title = if let Some(notice) = retained_stage {
+            vec![
+                notice.text.to_string(),
+                "Completed work and exact step inputs are kept. Choose the next step.".into(),
+            ]
+        } else {
             vec![
                 "Finalization stopped; your last validated PRD is saved.".into(),
                 "Final must-have decisions were not applied. Choose the next step.".into(),
-            ],
-            options,
-            2,
-        );
+            ]
+        };
+        let mut menu = Menu::new(title, options, 2);
         menu.selected = if current_free && fresh_free { 0 } else { 2 };
         menu.options[menu.selected].label.push_str(" (recommended)");
         if !fresh_free {
-            menu.unavailable.insert(0, "No untried free judge remains in this room. Keep the partial PRD, return to the room and choose a different free model before retrying.".into());
+            menu.unavailable.insert(0, "No untried free model remains in this room. Keep the saved work, return to the room and choose a different free model before retrying.".into());
         }
         menu.groups = vec![(0, "Ways forward".into())];
-        menu.hint = "↓ Enter · r free retry · h paid quote · q/Esc keep partial and stop".into();
+        menu.hint = if retained_stage.is_some() {
+            "↓ Enter · r free retry · h paid quote · q/Esc keep work and stop".into()
+        } else {
+            "↓ Enter · r free retry · h paid quote · q/Esc keep partial and stop".into()
+        };
         Some(menu)
     }
 

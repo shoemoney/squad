@@ -4246,3 +4246,120 @@ fn stopped_finalization_recovered_checkpoint_is_not_offered_again() {
             .any(|row| row.label.contains("Retry finalization"))
     );
 }
+
+fn stopped_prd_stage_app(saved: bool) -> App {
+    let mut app = stopped_finalization_app(true);
+    let result = app.now_what.result.as_mut().unwrap();
+    let id = result.id;
+    if !saved {
+        result.saved = None;
+    }
+    app.session.snapshot.events.retain(|event| !matches!(&event.content,
+        EnvelopePayload::SystemNotice(n) if n.contest_id == Some(id) && n.code.as_str() == "PRD_FINALIZATION_STOPPED"));
+    app.session.snapshot.events.push(saved_followups::committed(
+        EnvelopePayload::SystemNotice(SystemNotice {
+            code: "PRD_STAGE_STOPPED".parse().unwrap(),
+            text: "PRD acceptance criteria stopped after two free models; shared requirements are missing.".parse().unwrap(),
+            work_id: None, debate_id: None, case_id: None, contest_id: Some(id),
+        }),
+    ));
+    app.rebuild_now_what();
+    app
+}
+
+#[test]
+fn retained_prd_step_menu_keeps_pre_document_inputs_and_free_quote_default() {
+    for saved in [false, true] {
+        let mut app = stopped_prd_stage_app(saved);
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.options.len(), 3);
+        assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+        assert_eq!(menu.options[menu.exit].action, Action::Leave);
+        assert_eq!(menu.options[0].price.as_deref(), Some("$0"));
+        assert!(
+            menu.options[0]
+                .description
+                .contains("no completed work repeats")
+        );
+        assert!(
+            menu.title
+                .join(" ")
+                .contains("shared requirements are missing")
+        );
+        if !saved {
+            assert!(menu.options[2].label.contains("saved inputs"));
+            assert!(menu.options[2].description.contains("No PRD document"));
+        }
+        for (width, height) in [(80, 24), (120, 36)] {
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            menu.render(
+                area,
+                &mut buffer,
+                &squad_tui::theme::Theme::new(ColorTier::NoColor),
+                false,
+            );
+            let text = buffer
+                .content
+                .chunks(width as usize)
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            for visible in ["free model", "paid PRD step quote", "stop", "recommended"] {
+                assert!(text.contains(visible), "{visible}: {text}");
+            }
+        }
+        app.now_what_event(&key(KeyCode::Enter));
+        let Some(Request::FollowupQuote { source, .. }) = app.pending else {
+            panic!("Enter must request only a checked free retained-step quote")
+        };
+        assert!(source.prd_free_roster);
+    }
+    let mut app = stopped_prd_stage_app(false);
+    app.now_what_event(&key(KeyCode::Esc));
+    assert!(app.pending.is_none());
+    assert!(app.now_what.result.is_some());
+}
+
+#[test]
+fn retained_prd_step_paid_choice_is_explicit_and_recovered_menu_retires() {
+    let mut app = stopped_prd_stage_app(false);
+    app.now_what_event(&key(KeyCode::Char('h')));
+    assert!(app.picker_requested);
+    assert!(app.pending.is_none(), "selection cannot start paid work");
+    app.picker_requested = false;
+    app.quit = false;
+    app.session
+        .snapshot
+        .models
+        .iter_mut()
+        .find(|model| model.nick == Actor::Judge)
+        .unwrap()
+        .pricing = serde_json::json!({"prompt":"0.001","completion":"0.002"});
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Leave,
+        "Enter cannot cross the chosen price class"
+    );
+    app.now_what_event(&key(KeyCode::Char('h')));
+    assert!(
+        matches!(app.pending.as_ref(), Some(Request::FollowupQuote { source, .. }) if !source.prd_free_roster)
+    );
+    let id = app.now_what.result.as_ref().unwrap().id;
+    app.session
+        .snapshot
+        .events
+        .push(saved_followups::committed(EnvelopePayload::SystemNotice(
+            SystemNotice {
+                code: "PRD_STAGE_RECOVERED".parse().unwrap(),
+                text: "The saved PRD step recovered".parse().unwrap(),
+                work_id: None,
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(id),
+            },
+        )));
+    assert!(!app.failed_prd_finalization());
+}
