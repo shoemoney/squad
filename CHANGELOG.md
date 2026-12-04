@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Submission acknowledgements distinguish store outages, stale work, and domain refusals without losing their original diagnostics.
+
 - **Fixed:** Executor submission refusals retain their original cause and recovery choices in a dedicated capability error.
 
 - **Tests:** Positively unsent worker cancellations require a known zero-cost accounting record while still proving the executor was never polled.
