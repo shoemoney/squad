@@ -49,4 +49,4 @@ Examples:
   squad send '@all hello'   Send to the newest session
   squad doctor              Check setup without opening a room
 
-Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 8 exact paid quote requires approval; 130 interrupted

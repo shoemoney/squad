@@ -74,7 +74,7 @@ Examples:
   squad send '@all hello'   Send to the newest session
   squad doctor              Check setup without opening a room
 
-Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 8 exact paid quote requires approval; 130 interrupted
 ```
 
 ## `squad completions`
@@ -1776,7 +1776,7 @@ Examples:
   squad send '@all hello'   Send to the newest session
   squad doctor              Check setup without opening a room
 
-Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 8 exact paid quote requires approval; 130 interrupted
 ```
 
 Exit 7 preserves completed work when the account daily free-request quota pauses a send. JSON ends with a versioned `error` record (`RATE_LIMITED`, `quotaResetAt` UTC, `resumeCommand`); stderr stays empty, including with `--quiet`. Text mode prints reset and labelled recovery choices unless quiet. Resume with `squad -r` after reset; paid switching requires reviewing a quote in the resumed interactive session.

@@ -578,7 +578,8 @@ async fn execute<R: RoomApi>(
                 if args.no_wait {
                     return Ok(0);
                 }
-                break accepted_id;
+                // Confirmation has its own receipt; the saved run owns the work.
+                break confirmed_run.unwrap_or(accepted_id);
             }
             RequestResult::Internal(_) => {
                 return Err(RoomError {

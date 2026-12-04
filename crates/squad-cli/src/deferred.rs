@@ -324,6 +324,16 @@ pub struct DeferredRoom {
 }
 impl DeferredRoom {
     pub async fn open(config: SquadConfig, recover: bool) -> Result<Self, CliError> {
+        Self::open_with_policy(config, recover, true).await
+    }
+    pub async fn open_for_send(config: SquadConfig, bounded_mode: bool) -> Result<Self, CliError> {
+        Self::open_with_policy(config, false, bounded_mode).await
+    }
+    async fn open_with_policy(
+        config: SquadConfig,
+        recover: bool,
+        force_mode_review: bool,
+    ) -> Result<Self, CliError> {
         if config.agents.iter().any(|a| a.model.starts_with('~'))
             || config.judge.model.starts_with('~')
         {
@@ -333,12 +343,20 @@ impl DeferredRoom {
             ));
         }
         let client=OpenRouterClient::from_config(&config).map_err(|_|crate::cost::error(ErrorCode::CONFIG_INVALID,"Cannot configure the provider client. Repair credentials (recommended): squad setup. Cancel: retain the saved job."))?;
-        Self::open_with_client(config, recover, client).await
+        Self::open_with_client_policy(config, recover, client, force_mode_review).await
     }
     pub async fn open_with_client(
         config: SquadConfig,
         recover: bool,
         client: OpenRouterClient,
+    ) -> Result<Self, CliError> {
+        Self::open_with_client_policy(config, recover, client, true).await
+    }
+    async fn open_with_client_policy(
+        config: SquadConfig,
+        recover: bool,
+        client: OpenRouterClient,
+        force_mode_review: bool,
     ) -> Result<Self, CliError> {
         if config.agents.iter().any(|a| a.model.starts_with('~'))
             || config.judge.model.starts_with('~')
@@ -349,7 +367,9 @@ impl DeferredRoom {
         let mut opening = config.clone();
         opening.ping.enabled = false;
         opening.ping.force = false;
-        opening.budget.debate_confirm_usd = 0.0;
+        if force_mode_review {
+            opening.budget.debate_confirm_usd = 0.0;
+        }
         let gate = Gate::default();
         let room = RoomHandle::open_with_launcher(
             opening,

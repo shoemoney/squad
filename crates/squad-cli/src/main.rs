@@ -1151,7 +1151,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     if args.max_usd.is_some() || exact_review {
                         if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::BudgetPing)));}
                         let interrupt=tokio::signal::ctrl_c();tokio::pin!(interrupt);
-                        let room=tokio::select!{biased;signal=&mut interrupt=>return signal.map(|()|130).map_err(|_|CliFailure { session_reference: None, public_cause: None, code:ErrorCode::NOT_READY,message:"Cannot install interrupt handler".into()}),room=squad_cli::deferred::DeferredRoom::open(config,false)=>room.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message})?};
+                        let room=tokio::select!{biased;signal=&mut interrupt=>return signal.map(|()|130).map_err(|_|CliFailure { session_reference: None, public_cause: None, code:ErrorCode::NOT_READY,message:"Cannot install interrupt handler".into()}),room=squad_cli::deferred::DeferredRoom::open_for_send(config,args.max_usd.is_some())=>room.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message})?};
                         return squad_cli::send::run_until(&room,&args,&mut output,||None,interrupt).await.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message});
                     }
                     // The send executor reads approval asynchronously so SIGINT
