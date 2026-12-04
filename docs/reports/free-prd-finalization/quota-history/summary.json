@@ -1,0 +1,27 @@
+{
+  "tested_head": "fbf322af5",
+  "external_requests_this_followup": 0,
+  "retained_live_free_requests": 83,
+  "cap": 130,
+  "real_spend_usd": 0,
+  "credential_prefix_matches": 0,
+  "protocol_test_passed": true,
+  "historical_red_failed_as_expected": true,
+  "historical_green_passed": true,
+  "mixed_stage_passed": true,
+  "mixed_loopback_posts": 7,
+  "mixed_attempt_rows": 7,
+  "synthetic_receipt_micros_once": 45,
+  "synthetic_receipt_replays": 2,
+  "synthetic_final_reserved_micros": 0,
+  "synthetic_final_unknown_calls": 0,
+  "harness_smoke_28_calls_passed": true,
+  "six_phase_retained_table_passed": true,
+  "fmt_passed": true,
+  "clippy_all_targets_warnings_denied_passed": [
+    "squad-core",
+    "squad-protocol"
+  ],
+  "upstream_comparison": "upstream-comparison.json",
+  "reset_independent_helper": "not published at fetched ac420c174560; permitted existing reset classifier fallback + exact one-line switch in README"
+}

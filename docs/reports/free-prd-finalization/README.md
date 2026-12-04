@@ -47,6 +47,13 @@ No additional external requests were used. [Rank-3 retained seat recovery](stage
 now also covers the PRD phases that replace models, including stages before
 document assembly. Optional review/must-have skips retain their existing behavior.
 
+## Allowance-history correction
+
+[Quota-history regression and shared-classifier comparison](quota-history/README.md):
+recognized daily allowance refusals stay eligible while genuine failure history
+is kept. The permitted reset-classifier fallback is in use; the report provides
+the exact one-line reset-independent helper switch once that helper is published.
+
 ## Evidence and verification
 
 - [Live result, comparison and capture details](live-r2/README.md)

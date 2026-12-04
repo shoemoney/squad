@@ -1,0 +1,13 @@
+{
+  "upstream_ref": "origin/fix/v1.0.0-quota-resume-core",
+  "upstream_sha": "ac420c17456088b825415357c992caac86cde6b4",
+  "upstream_definition_file": "crates/squad-core/src/router/bass_ackwards_prd.rs",
+  "upstream_definition_line": 2008,
+  "upstream_classifier_line": 2022,
+  "upstream_classifier": "squad_protocol::free_quota::reset",
+  "upstream_has_is_allowance_refusal": false,
+  "local_definition_file": "crates/squad-core/src/router/prd_seat_recovery.rs",
+  "local_classifier_line": 103,
+  "local_fallback": "squad_protocol::free_quota::reset",
+  "agreement": "Both exclude reset-classified account allowance refusals and preserve prior genuine history. Reset-independent no-reset handling awaits shared helper."
+}
