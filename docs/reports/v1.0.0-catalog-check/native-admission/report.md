@@ -55,3 +55,30 @@ provider start. This adverse actual-charge case needs the billing owner's shared
 comparison corrected. No caller-side replacement threshold/limit comparison is
 introduced here, per the coordinator's direction. The branch remains unverified
 while this money regression is red.
+
+## Merged validation
+
+On `861dce4fe`, `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings` passed. `cargo test -p squad-core --lib resolution::tests` passed 20 of 20. `cargo test -p squad-core --test retirement_receipts` passed 9 of 10, with the remaining ceiling case above. The earlier CLI `retired_proof` target passed 2 of 2.
+
+The seven-crate `cargo test` run with `--no-fail-fast` was still in progress at this checkpoint. Completed test summaries showed 891 passed, 25 failed, 1 ignored. The results are from before the legacy alias and inventory follow-up. Tests reported red so far:
+
+- `cancelled_during_thinking_ack_never_polls_the_executor`
+- `conformance_http_every_direct_tool_schema_validity_and_refusals`
+- `conformance_stdio_every_direct_tool_schema_validity_and_refusals`
+- `every_command_has_descriptions_and_examples`
+- `every_help_output_is_snapshotted`
+- `every_mcp_data_surface_has_a_feature_row`
+- `every_parser_command_and_argument_has_an_inventory_row`
+- `explicit_keep_is_verified_and_scoped_to_one_client`
+- `generated_reference_is_current`
+- `guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd`
+- `help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner`
+- `judge_fallback_and_unruled_findings_both_leave_patch_material`
+- `new_export_and_overwritten_export_are_private`
+- `saved_retirement::tests::staged_decisions_preserve_or_replace_the_exact_saved_seat`
+- `saved_retirement_startup_calls_the_production_chooser_before_any_model_request`
+- `session_picker_rename_delete_at_both_terminal_sizes`
+- `source_inventory_is_current`
+- `startup_picker_back_returns_to_recovery_instead_of_exiting`
+- `startup_reports_each_seat_before_the_last_probe_finishes`
+- `streamable_http_requires_bearer_for_discovery_and_calls`
