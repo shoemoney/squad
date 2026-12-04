@@ -1397,7 +1397,6 @@ pub fn write_export_file(
     filename: &str,
     bytes: &[u8],
 ) -> std::io::Result<std::path::PathBuf> {
-    use std::io::Write;
     if filename.is_empty()
         || std::path::Path::new(filename).components().count() != 1
         || !matches!(
@@ -1412,26 +1411,6 @@ pub fn write_export_file(
     }
     let directory = export_dir(data_dir)?;
     let destination = directory.join(filename);
-    let temporary = directory.join(format!(".{filename}.{}.tmp", uuid::Uuid::new_v4()));
-    let result = (|| {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let mut file = options.open(&temporary)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&temporary, &destination)?;
-        #[cfg(unix)]
-        std::fs::File::open(&directory)?.sync_all()?;
-        Ok(destination)
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&temporary);
-    }
-    result
+    squad_store::document::write_private(&destination, bytes, true)?;
+    Ok(destination)
 }

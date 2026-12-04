@@ -165,7 +165,7 @@ fn failed_scrub_releases_only_its_uncommitted_receipt() {
 }
 
 #[test]
-fn abandoned_precommit_receipt_stays_live_and_can_be_reclaimed_under_room_lease() {
+fn preexisting_precommit_receipt_stays_live_and_is_never_reclaimed() {
     let root = tempfile::tempdir().unwrap();
     let session = create(root.path());
     let receipt = session.data_dir.join(".deleted");
@@ -189,11 +189,16 @@ fn abandoned_precommit_receipt_stays_live_and_can_be_reclaimed_under_room_lease(
     assert!(squad_cli::sessions::delete(&root.path().join("data"), &session.id, false).is_err());
     assert_eq!(std::fs::read_to_string(&receipt).unwrap(), pending);
     drop(lease);
-    squad_cli::sessions::delete(&root.path().join("data"), &session.id, false).unwrap();
-    assert!(squad_store::session_lifecycle::is_deleted(
+    let error =
+        squad_cli::sessions::delete(&root.path().join("data"), &session.id, false).unwrap_err();
+    assert_eq!(error.code, squad_protocol::ErrorCode::UNAVAILABLE);
+    assert_eq!(std::fs::read_to_string(&receipt).unwrap(), pending);
+    assert!(session.data_dir.join("squad.db").is_file());
+    assert!(!squad_store::session_lifecycle::is_deleted(
         &session.data_dir
     ));
-    assert!(!session.data_dir.join("squad.db").exists());
+    assert!(error.message.contains("Keep data (recommended):"));
+    assert!(error.message.contains("Recover:"));
 }
 #[test]
 fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions() {
@@ -847,5 +852,32 @@ mod containment {
             "bidi control from filesystem path: {text:?}"
         );
         assert!(session.data_dir.join("squad.db").exists());
+    }
+}
+
+#[test]
+fn interrupted_deletion_is_visible_with_labelled_recovery_in_every_listing() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let token = format!(
+        "{}00000000-0000-4000-8000-000000000000\n",
+        squad_store::session_lifecycle::PENDING_DELETE_RECEIPT
+    );
+    for end in 0..=token.len() {
+        std::fs::write(session.data_dir.join(".deleted"), &token.as_bytes()[..end]).unwrap();
+        let rows = squad_cli::sessions::list_json(&root.path().join("data")).unwrap();
+        assert_eq!(rows.len(), 1, "prefix {end}");
+        let diagnostic = rows[0]
+            .diagnostic
+            .as_deref()
+            .expect("recovery must never be silent");
+        for label in [
+            "Finish deleting",
+            "Restore session (recommended)",
+            "Decide later",
+        ] {
+            assert!(diagnostic.contains(label));
+        }
+        assert!(squad_cli::sessions::render(&rows).contains("Restore session (recommended)"));
     }
 }
