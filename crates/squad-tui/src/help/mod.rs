@@ -746,7 +746,7 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
             )
         } else if next.command == "/stop" {
             format!(
-                "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} (recommended) · /stop cancels · Ctrl+C exits",
+                "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} (recommended) · /stop or Ctrl+C cancels",
                 next.label
             )
         } else {

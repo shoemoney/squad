@@ -9,7 +9,7 @@ pub struct Continuation {
 
 /// Safe default when a waiting phase has no committed review payload.
 pub const UNAVAILABLE_LABEL: &str = "Cancel: review details unavailable";
-pub const UNAVAILABLE_ROW: &str = "> [Enter] Cancel (recommended) · /stop cancels · Ctrl+C exits";
+pub const UNAVAILABLE_ROW: &str = "> [Enter] Cancel (recommended) · /stop or Ctrl+C cancels";
 
 /// Waiting is committed lifecycle state, independent of whether its review payload
 /// has arrived. Generic projections use the same protocol wire phases as typed ones.

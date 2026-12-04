@@ -563,7 +563,8 @@ impl HelpState {
         lines.push("Example above: replace the text with your own observation or decision.".into());
         lines.push(crate::pause::continuation_explanation(p.kind).into());
         lines.push(format!(
-            "/stop stops this contest · {} exits the room",
+            "/stop or {} cancels this contest; after it settles, {} exits the room",
+            bindings::key(Action::Quit),
             bindings::key(Action::Quit)
         ));
         if p.prompt.contains('\n') {

@@ -39,6 +39,11 @@ fn human_pause_help_and_footer_share_the_enter_action_for_every_mode() {
             ..Default::default()
         };
         let footer = pause::default_row(&context).unwrap();
+        let help = HelpState::human_prompt(&pending);
+        assert!(
+            help.contains("Ctrl+C cancels this contest"),
+            "{kind:?}: {help}"
+        );
         assert!(
             HelpState::human_prompt(&pending).contains(&footer),
             "{kind:?}"
