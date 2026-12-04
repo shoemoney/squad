@@ -4,7 +4,15 @@ ALTER TABLE attempts ADD COLUMN settled_cost_micros INTEGER CHECK (settled_cost_
 UPDATE attempts
 SET settled_cost_micros = COALESCE(
     reported_cost_micros,
+    -- Legacy estimates passed through a REAL USD value, so their original
+    -- integer is not recoverable at arbitrary magnitudes. Accept only scaled
+    -- values in [0, 2^50-1], where the old integer->USD->micro round trip has
+    -- less than half a micro of error. The bound also rejects infinities and
+    -- multiplication overflow before CAST can saturate to i64::MAX.
+    -- Unsafe estimates stay NULL; preserve their original ledger and REAL.
+    -- Real reported integer receipts above this bound remain authoritative.
     CASE WHEN unresolved = 0 AND estimated_cost_usd IS NOT NULL
+              AND estimated_cost_usd * 1000000 BETWEEN 0 AND 1125899906842623
          THEN CAST(ROUND(estimated_cost_usd * 1000000) AS INTEGER) END
 );
 
@@ -14,3 +22,57 @@ CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target)
 WHERE kind='reply' AND round IS NOT NULL AND debate_id IS NULL
   AND (CASE WHEN json_valid(scheduling_meta)
             THEN json_type(scheduling_meta,'$.replacedBy') ELSE NULL END) IS NULL;
+
+-- Durable admission owns its job hold in spend_daily. Starting a scope transfers
+-- part of that hold to an attempt; it does not reserve the same money twice.
+CREATE TABLE admission_runs (
+    run_id TEXT PRIMARY KEY,
+    ceiling_micros INTEGER CHECK (ceiling_micros >= 0),
+    debited_micros INTEGER NOT NULL DEFAULT 0 CHECK (debited_micros >= 0)
+) STRICT;
+
+CREATE TABLE admission_jobs (
+    run_id TEXT NOT NULL REFERENCES admission_runs(run_id),
+    job_id TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    contracts_json TEXT NOT NULL CHECK (json_valid(contracts_json)),
+    amount_micros INTEGER NOT NULL CHECK (amount_micros >= 0),
+    remaining_micros INTEGER NOT NULL CHECK (remaining_micros >= 0 AND remaining_micros <= amount_micros),
+    choice TEXT NOT NULL,
+    approved INTEGER NOT NULL CHECK (approved IN (0, 1)),
+    day TEXT NOT NULL,
+    PRIMARY KEY (run_id, job_id)
+) STRICT;
+
+CREATE TABLE admission_approvals (
+    approval_id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    job_id TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    accepted INTEGER NOT NULL DEFAULT 0 CHECK (accepted IN (0, 1)),
+    consumed INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1))
+) STRICT;
+
+CREATE TABLE admission_starts (
+    start_id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    job_id TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    amount_micros INTEGER NOT NULL CHECK (amount_micros >= 0),
+    day TEXT NOT NULL,
+    consumed INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1)),
+    UNIQUE (run_id, job_id, scope)
+) STRICT;
+
+-- Upgrade facts only. The migration runner records the verified copy and
+-- versions in this same transaction; rendering never acknowledges the notice.
+CREATE TABLE IF NOT EXISTS upgrade_notice_pending (
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+  from_version INTEGER NOT NULL,
+  to_version INTEGER NOT NULL,
+  recovery_path BLOB,
+  copy_error TEXT,
+  created_at TEXT NOT NULL,
+  CHECK ((recovery_path IS NOT NULL) != (copy_error IS NOT NULL))
+) STRICT;

@@ -48,6 +48,7 @@ pub fn apply(
             "Message is already superseded",
         ));
     }
+    let predecessor = work.work_id;
     work.work_id = WorkId::new();
     work.message_id = MessageId::new();
     work.attempt = 1;
@@ -68,6 +69,10 @@ pub fn apply(
             EnvelopePayload::MessageSuperseded(marker),
         ),
     )?;
+    // Reuse retry's durable inheritance: regeneration changes identity, not the
+    // original price choice, model, or accepted reservation bound.
+    tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",
+        params![work.work_id.to_string(),predecessor.to_string()])?;
     squad_store::work::insert(tx, &work, &binding, None)?;
     tx.execute(
         "INSERT INTO superseded VALUES (?1,?2,?3,?4,?5,?6,?7)",

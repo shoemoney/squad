@@ -483,6 +483,13 @@ async fn check_model(
         cached_age_seconds: None,
         readiness: None,
     };
+    if model.is_some_and(|m| !m.is_free())
+        && !approved_paid
+        && !crate::startup_consent::paid_allowed(store, seat)?
+    {
+        result.detail = crate::startup_consent::REFUSAL.into();
+        return Ok(result);
+    }
     let now = chrono::Utc::now().timestamp();
     let endpoint = cache_scope(config);
     let id = result.model.clone();
@@ -591,7 +598,7 @@ async fn check_model(
         {
             "price unavailable; local catalog pricing cannot bound this check, so Squad sent no model request. Refresh the catalog (r: Retry scan), or go Back (Esc) to choose a priced concrete model or cancel setup".into()
         } else if text.contains("paid scan not approved") {
-            "provider error; paid scan not approved".into()
+            crate::startup_consent::REFUSAL.into()
         } else if text.contains("alias needs a concrete model choice") {
             "not checked; this alias needs a concrete model choice".into()
         } else if status.is_none() && text.contains("not found") {
@@ -754,6 +761,7 @@ pub async fn diagnose_with_progress(
     )
     .await
     .map_err(|e| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string()))?;
+    crate::startup_consent::approve(&store, &snapshot)?;
     check_impl(&client, config, &snapshot, &store, progress, true).await
 }
 
@@ -797,6 +805,7 @@ pub async fn diagnose_snapshot_with_progress(
     persistence
         .save_resolution(snapshot)
         .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    crate::startup_consent::approve(&store, snapshot)?;
     let client = crate::room::configured_client(config)?;
     check_impl(&client, config, snapshot, &store, progress, true).await
 }

@@ -1,13 +1,10 @@
-//! Structure-derived reservation bounds for contest plans.
+//! Structure-derived reservation planning for contest plans.
 //!
-//! A plan step's input is bounded by what the step can actually receive: the
-//! frozen prompt templates, the mode's response schema, the frozen user inputs and
-//! the accepted artifacts of earlier steps, each capped by its own output ceiling.
-//! Sizes are in the same unit as ordinary dispatch (`squad_agents::context`,
-//! UTF-8 bytes plus framing), never the model's context window. Each step prices
-//! one permitted attempt at its worst case (including a repair resend), and the
-//! plan reserves every permitted attempt of every step, so a started attempt can
-//! always draw its frozen share.
+//! Input estimates combine frozen templates, schemas, user inputs and allowances
+//! for later artifacts. Word/token ratios are planning estimates unless the
+//! artifact validator independently enforces a serialized-byte cap. They do not
+//! bound arbitrary future provider text. Monetary shares remain fixed: completed
+//! request admission must refuse a call that exceeds its approved allowance.
 use crate::prompts::PromptPack;
 use rusqlite::Connection;
 use squad_protocol::*;
@@ -48,15 +45,16 @@ pub(super) fn reservation_cost(share: i64, calls: u64, attempts: i64) -> Result<
         .ok_or_else(|| invalid("Saved reservation cost exceeds micro-dollar range"))
 }
 
-/// Accepted output bytes per output token when it is re-sent in a later prompt.
-/// The ordinary estimator counts one token per byte, so this is the byte bound.
+/// Planning bytes per visible token when an artifact is re-sent later.
+/// This ratio does not impose a byte limit on unconstrained provider text.
 pub const OUTPUT_BYTES_PER_TOKEN: u64 = 4;
 /// Labels, identifiers and JSON quoting around one embedded artifact.
 pub const ARTIFACT_FRAME: u64 = 256;
 /// Role/name framing the estimator adds to the system and user messages.
 const MESSAGE_FRAME: u64 = 160;
 
-/// One accepted artifact of `visible_tokens` ceiling, as embedded in a later prompt.
+/// Planning allowance for an artifact embedded in a later prompt.
+/// Validators must independently enforce any claimed serialized-byte limit.
 // A widened u32 times four plus 256 is at most 2^34 + 252.
 pub fn artifact(visible_tokens: u32) -> u64 {
     u64::from(visible_tokens) * OUTPUT_BYTES_PER_TOKEN + ARTIFACT_FRAME
@@ -69,10 +67,11 @@ pub fn json_text(text: &str) -> u64 {
 pub fn schema_bytes(schema: serde_json::Value) -> u64 {
     schema.to_string().len() as u64
 }
-/// Generous bytes per word (about 6 on average), separator and JSON quoting included.
+/// Word-size planning allowance, including separators and JSON quoting.
+/// A legal word can exceed this average; it is not a byte upper bound.
 pub const BYTES_PER_WORD: u64 = 8;
-/// An accepted artifact whose validator enforces a word limit: the lesser of the
-/// word-limit bytes and the output ceiling bytes.
+/// The lesser word/token planning allowance, plus artifact framing.
+/// Word counts alone cannot guarantee this many serialized bytes.
 // Both inputs are widened u32; the largest product plus frame fits u64.
 pub fn limited(visible_tokens: u32, words: u32) -> u64 {
     (u64::from(words) * BYTES_PER_WORD).min(u64::from(visible_tokens) * OUTPUT_BYTES_PER_TOKEN)

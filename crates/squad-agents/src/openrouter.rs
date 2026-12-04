@@ -1073,6 +1073,7 @@ impl OpenRouterClient {
                     error.classify_price_filter(body.pointer("/provider/max_price").is_some());
                 }
                 if matches!(error.failure_kind(), Some(ProviderFailureKind::UnsupportedParameters | ProviderFailureKind::ParameterCombinationRejected))
+                    && !matches!(request.policy, ExecutionPolicy::SingleAttempt(_))
                     && !generation_started && !optional_parameters_removed
                 {
                     // Keep the role's schema, tools and output budget. Only remove
@@ -1104,9 +1105,10 @@ impl OpenRouterClient {
                     retry_after = Some(delay);
                 }
                 if let Some(delay) = retry_after { yield StreamEvent::RetryAfter { delay }; }
-                // A rejected rate-limited request has no generation to replace.
-                // Keep its admitted attempt identity and retry only before output.
-                if paced && !generation_started && rate_retries < 3 {
+                // Each executor-owned attempt needs fresh financial admission.
+                // Raw multi-attempt callers retain their bounded paced retries.
+                if paced && !matches!(request.policy, ExecutionPolicy::SingleAttempt(_))
+                    && !generation_started && rate_retries < 3 {
                     rate_retries += 1;
                     continue;
                 }
