@@ -1948,6 +1948,7 @@ impl Session {
                     (!s.state.is_terminal()).then(|| ContestState::Tournament(s.clone()));
             }
             EnvelopePayload::TournamentEntry(e) => {
+                self.debate_streams.remove(&e.generation.message_id);
                 self.debate_messages.insert(e.generation.message_id);
                 if let Some(card) = self.transcript.cards.get_mut(&e.generation.message_id) {
                     card.complete = true;

@@ -366,3 +366,85 @@ fn a_stream_assigned_to_an_inline_artifact_removes_its_ordinary_card_immediately
     draw(&mut app, 140);
     assert!(app.composed.transcript.message(g.message_id).is_none());
 }
+
+#[test]
+fn tournament_entry_streams_before_commit_and_yields_to_saved_entry() {
+    let mut app = app();
+    let id = ContestId::new();
+    let g = generation();
+    let member: MemberNick = "claude".parse().unwrap();
+    commit(
+        &mut app.session,
+        &g,
+        EnvelopePayload::TournamentSetup(TournamentSetup {
+            entry_tokens: None,
+            contest_id: id,
+            prompt_message_id: MessageId::new(),
+            prompt: "Fixture brief".into(),
+            entrants: vec![member.clone(), "other".parse().unwrap()],
+            judge_model: String::new(),
+            total_rounds: 1,
+            jury: TournamentJury::Peers,
+        }),
+    );
+    commit(
+        &mut app.session,
+        &g,
+        EnvelopePayload::TournamentState(TournamentState {
+            contest_id: id,
+            state: TournamentStatus::Answering,
+            state_version: 1,
+            round: 1,
+            replay: 0,
+            survivors: vec![member.clone(), "other".parse().unwrap()],
+            eliminated: vec![],
+            terminal_reason: None,
+        }),
+    );
+    app.session.reduce(
+        FeedItem::Delta(ProducerEnvelope {
+            base: base(&g),
+            content: EnvelopePayload::Delta(Delta {
+                generation: g.clone(),
+                chunk_index: 0,
+                text: "first chunk before finish".into(),
+                debate_id: None,
+                round: Some(1),
+                case_id: None,
+                contest_id: Some(id),
+                step_id: None,
+            }),
+        }),
+        FeedOrigin::Live,
+        Duration::ZERO,
+        &mut FxQueue::new(),
+    );
+    app.session.transcript.flush(Duration::from_millis(51));
+    draw(&mut app, 80);
+    let live = app.composed.transcript.message(g.message_id).unwrap();
+    assert!(!live.complete);
+    assert!(
+        live.before_body
+            .iter()
+            .any(|line| line.to_string().contains("first chunk before finish"))
+    );
+    commit(
+        &mut app.session,
+        &g,
+        EnvelopePayload::TournamentEntry(TournamentEntry {
+            generation: g.clone(),
+            contest_id: id,
+            round: 1,
+            replay: 0,
+            entrant: member,
+            outcome: DebateTurnOutcome::Completed {
+                content: "first chunk before finish".into(),
+                model: Text::new("fixture/model").unwrap(),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+        }),
+    );
+    draw(&mut app, 80);
+    assert!(app.composed.transcript.message(g.message_id).is_none());
+}

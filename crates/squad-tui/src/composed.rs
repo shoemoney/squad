@@ -385,6 +385,28 @@ impl Composed {
             let Some(card) = session.transcript.cards.get(&id) else {
                 continue;
             };
+            let live_tournament = !card.complete
+                && session.debate_streams.get(&card.id).is_some_and(|delta| {
+                    delta.case_id.is_none()
+                        && delta.contest_id.is_some_and(|id| {
+                            session
+                                .tournaments
+                                .get(&id)
+                                .is_some_and(|view| view.state == "ANSWERING")
+                        })
+                });
+            if live_tournament && !self.verdict_expanded {
+                let mut model =
+                    TranscriptMessage::new(card.id, format!("{} · submitting", card.author), "");
+                model.complete = false;
+                model.before_body.extend(
+                    card.text
+                        .split('\n')
+                        .map(|line| Line::raw(format!("│ {line}"))),
+                );
+                models.push(model);
+                continue;
+            }
             if session.debate_messages.contains(&card.id) {
                 if self.transcript.message(card.id).is_some() {
                     self.transcript.retain(|id| id != card.id);
