@@ -605,23 +605,11 @@ impl OpenRouterClient {
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
         let retry_after = retry_delay(response.headers(), status);
-        let quota_remaining = response
-            .headers()
-            .get("x-ratelimit-remaining")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.parse::<u64>().ok());
         let quota_reset = response
             .headers()
             .get("x-ratelimit-reset")
             .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.parse::<i64>().ok());
-        // Retain one validated public timestamp, never raw response headers.
-        let free_quota_reset = response
-            .headers()
-            .get("x-ratelimit-reset")
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.parse::<i64>().ok())
-            .filter(|value| *value > 0);
+            .and_then(|v| squad_protocol::free_quota::reset_millis(&json!(v)));
         // Keep a bounded, credential-redacted provider diagnostic, never headers.
         let mut bytes = response.bytes_stream();
         let mut body = Vec::new();
@@ -636,7 +624,6 @@ impl OpenRouterClient {
         let mut value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
         // Retain only the numeric quota facts; never persist arbitrary headers.
         if status == 429
-            && quota_remaining == Some(0)
             && (value
                 .pointer("/error/message")
                 .and_then(Value::as_str)
@@ -653,14 +640,6 @@ impl OpenRouterClient {
             value["error"]["metadata"]["quota_reset_ms"] = json!(reset);
         }
         let mut error = self.provider_error(&value, Some(status), &raw);
-        if status == 429
-            && let Some(reset) = free_quota_reset
-            && let TransportError::Failure { kind, message, .. } = &mut error
-            && (*kind == ProviderFailureKind::FreeQuotaExhausted
-                || message.to_ascii_lowercase().contains("free-models-per-day"))
-        {
-            message.push_str(&format!(" [free-quota-reset-ms={reset}]"));
-        }
         if status == 402
             && retry_after.is_some()
             && value

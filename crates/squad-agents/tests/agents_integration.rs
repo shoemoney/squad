@@ -1551,3 +1551,100 @@ async fn actual_wire_keeps_funded_visible_cap_after_native_and_nancy_profile_nor
         );
     }
 }
+
+#[tokio::test]
+async fn daily_quota_reset_survives_failed_detail_into_scheduler_payload() {
+    quota_failed_detail_case(false).await;
+}
+
+#[tokio::test]
+async fn lowercase_daily_quota_reset_survives_failed_detail_into_scheduler_payload() {
+    quota_failed_detail_case(true).await;
+}
+
+async fn quota_failed_detail_case(body_headers: bool) {
+    use futures::StreamExt;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let reset = chrono::Utc::now() + chrono::Duration::hours(12);
+    let millis = reset.timestamp_millis();
+    let server = MockServer::start().await;
+    let mut body = serde_json::json!({"error":{"code":429,"message":"Quota reached",
+            "metadata":{"limit_source":"openrouter_free_tier_daily"}}});
+    let mut response = ResponseTemplate::new(429);
+    if body_headers {
+        body["error"]["metadata"]["headers"] =
+            serde_json::json!({"x-ratelimit-reset":millis.to_string()});
+    } else {
+        // No remaining header: the named source already identifies daily exhaustion.
+        response = response.insert_header("x-ratelimit-reset", millis.to_string().as_str());
+    }
+    Mock::given(method("POST"))
+        .respond_with(response.set_body_json(body))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let client = OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key")
+        .unwrap()
+        .with_price_limits(BTreeMap::from([(
+            "fixture/free".into(),
+            serde_json::json!({"prompt":0,"completion":0,"request":0}),
+        )]));
+    let events: Vec<_> = client
+        .stream(
+            ChatRequest {
+                model: "fixture/free".into(),
+                messages: vec![],
+                visible_ceiling: 16,
+                published_output_limit: 128,
+                supports_reasoning: false,
+                supports_structured_output: false,
+                reasoning_effort: ReasoningEffort::Low,
+                reasoning_explicit: false,
+                response_format: None,
+                policy: ExecutionPolicy::SingleAttempt(DeadlineClass::FinalJudge),
+            },
+            CancellationToken::new(),
+        )
+        .collect()
+        .await;
+    let failure = events
+        .iter()
+        .find_map(|event| match event {
+            StreamEvent::AttemptFailed { error, .. } => Some(error),
+            _ => None,
+        })
+        .expect("daily request fails");
+    let fixture = Fixture::new("alice", "quota fixture");
+    let (context, _mailbox) = fixture.context();
+    let grant = fixture.grant.lock().unwrap().clone();
+    squad_agents::agents::failed_detail(
+        &context,
+        &grant,
+        ErrorCode::PROVIDER_ERROR,
+        Some(failure),
+        None,
+    )
+    .await
+    .unwrap();
+    let requests = fixture.requests.lock().unwrap();
+    let payload = requests
+        .iter()
+        .find_map(|request| match request {
+            ExecutorRequest::Failed { error, .. } => Some(error),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(
+        squad_protocol::free_quota::reset(payload).map(|date| date.timestamp_millis()),
+        Some(millis),
+        "body_headers={body_headers}: transport reset must reach the scheduler"
+    );
+    let diagnostic: serde_json::Value =
+        serde_json::from_str(payload.provider_message.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        diagnostic
+            .pointer("/error/metadata/quota_reset_ms")
+            .and_then(serde_json::Value::as_i64),
+        Some(millis)
+    );
+}

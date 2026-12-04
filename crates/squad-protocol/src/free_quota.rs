@@ -1,6 +1,29 @@
 //! Durable account-wide daily free quota facts shared by clients and scheduler.
 use crate::*;
 
+/// Accept only positive, representable Unix-millisecond quota resets.
+pub fn reset_millis(value: &serde_json::Value) -> Option<i64> {
+    let millis = value.as_i64().or_else(|| value.as_str()?.parse().ok())?;
+    (millis > 0 && chrono::DateTime::from_timestamp_millis(millis).is_some()).then_some(millis)
+}
+
+/// Shared parser for normalized receipts and recorded provider quota headers.
+/// Header names are case insensitive; conflicting valid values keep the later reset.
+pub fn metadata_reset(meta: &serde_json::Value) -> Option<i64> {
+    meta.get("quota_reset_ms")
+        .and_then(reset_millis)
+        .into_iter()
+        .chain(
+            meta.get("headers")
+                .and_then(serde_json::Value::as_object)
+                .into_iter()
+                .flatten()
+                .filter(|(name, _)| name.eq_ignore_ascii_case("x-ratelimit-reset"))
+                .filter_map(|(_, value)| reset_millis(value)),
+        )
+        .max()
+}
+
 pub fn reset(error: &ErrorPayload) -> Option<DateTime> {
     if error.provider_status != Some(429) {
         return None;
@@ -16,11 +39,7 @@ pub fn reset(error: &ErrorPayload) -> Option<DateTime> {
     {
         return None;
     }
-    let reset = meta
-        .get("quota_reset_ms")
-        .or_else(|| meta.pointer("/headers/X-RateLimit-Reset"))?;
-    let millis = reset.as_i64().or_else(|| reset.as_str()?.parse().ok())?;
-    chrono::DateTime::from_timestamp_millis(millis)
+    chrono::DateTime::from_timestamp_millis(metadata_reset(meta)?)
 }
 
 pub fn line(reset: DateTime) -> String {
