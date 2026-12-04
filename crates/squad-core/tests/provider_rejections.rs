@@ -152,6 +152,10 @@ async fn rejected_http_requests_are_not_requeued_and_share_only_cause_and_status
         assert!(!saved.contains("unsupported message role"));
         let forfeit:String=db.query_row("SELECT payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member0' AND json_extract(payload,'$.round')=2",[],|r|r.get(0)).unwrap();
         assert!(forfeit.contains("forfeit"));
+        assert!(
+            forfeit.contains(&squad_core::contest_failure::reason(&error)),
+            "{forfeit}"
+        );
         assert!(!forfeit.contains("unsupported message role"));
         let id: String = db
             .query_row(

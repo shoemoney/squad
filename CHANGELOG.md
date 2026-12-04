@@ -26,6 +26,8 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Make Enter follow the recommended recovery exit after failed startup checks, keep successful CLI JSON content intact, and withhold charge conclusions when saved failures lack a durable send record.
+
 - **Fixed:** Keep the optional keyboard retry control on eligible failed replies when cleaning their diagnostic text.
 
 - **Fixed:** Keep cleaned call-failure references and charge disclosures in shareable result files.
