@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Filter repeated activation keys before room menus and confirmations, require a fresh Enter gesture across displayed decisions, and give a pending preflight priority over stale transcript focus. Arrow and page scrolling still repeat. Legacy terminals require a different key before Enter on a new confirmation.
+
 - **Fixed:** Keep discard confirmations inert behind help, remove unavailable help examples when quota pauses arrive, and let people return to saved results while the account quota remains enforced. Paid quota quotes scroll and cannot be approved until every page has been displayed at the current terminal size.
 
 - **Fixed:** Keep replacement-key help private and make paid-review notices and cancellation fixtures agree with the configured Run/Back allowance.

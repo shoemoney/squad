@@ -342,3 +342,19 @@ fn quota_quote_is_read_only_while_real_running_work_and_paid_approval_cancel_fir
     assert!(matches!(approving.pending, Some(Request::Stop { .. })));
     assert!(!approving.quit);
 }
+
+#[test]
+fn repeat_enter_and_approval_keys_cannot_run_quota_choices() {
+    for size in [(80, 24), (120, 36)] {
+        for code in [KeyCode::Enter, KeyCode::Char('c'), KeyCode::Char('p')] {
+            let mut a = app(4102444800000);
+            a.viewport_size = size.into();
+            quote(&mut a);
+            let _ = frame(&mut a);
+            let mut repeated = KeyEvent::new(code, KeyModifiers::NONE);
+            repeated.kind = crossterm::event::KeyEventKind::Repeat;
+            a.handle(Event::Key(repeated), Duration::ZERO);
+            assert!(a.pending.is_none() && !a.quit);
+        }
+    }
+}

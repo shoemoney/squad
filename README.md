@@ -370,3 +370,13 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 🥊 Bring a question. Leave with fewer untested assumptions.
 
 [Report a bug](https://github.com/shoemoney/squad/issues) · [Releases](https://github.com/shoemoney/squad/releases) · [Back to top](#top)
+
+### Fresh confirmation keys
+
+Holding Enter does not approve a new price or confirmation. With enhanced
+keyboard reporting, release Enter, read the displayed confirmation, then press it
+again. On terminals that report every Enter as a press and never report release,
+a new confirmation requires a different key first: use an arrow then Enter, or
+its labelled approval key. If Enter is still latched, Squad explains how to
+return to the confirmation; that key sends no work. Arrows and page scrolling
+continue to repeat.

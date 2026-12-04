@@ -1657,3 +1657,19 @@ fn resumed_compact_start_keeps_idle_exit_and_active_cancel_visible() {
         assert!(!active.quit, "active work must cancel before quitting");
     }
 }
+
+#[test]
+fn repeat_enter_never_advances_any_guided_step() {
+    for size in [(80, 24), (120, 36)] {
+        for screen in keyboard_journey() {
+            let mut a = app();
+            a.viewport_size = size.into();
+            a.guided.screen = Some(screen.clone());
+            let mut repeated = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+            repeated.kind = crossterm::event::KeyEventKind::Repeat;
+            a.handle(Event::Key(repeated), Duration::ZERO);
+            assert_eq!(a.guided.screen, Some(screen), "{size:?}");
+            assert!(a.pending.is_none());
+        }
+    }
+}

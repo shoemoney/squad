@@ -297,6 +297,7 @@ where
     app.open_start_menu();
     app.track_completed_contests();
     app.refresh_preview();
+    app.attach_input();
     let epoch = Instant::now() - app.now();
     let mut last_draw = None;
     // Input bypasses stream/effect pacing, while queued input still coalesces before drawing.
@@ -368,6 +369,7 @@ where
                         terminal.swap_buffers();
                     }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
+                    app.input_frame_shown();
                     app.draws += 1; app.dirty = false; input_pending = false; input_batch = 0; effect_at = None; last_draw = Some(app.now());
                     crate::review_state::frame(app, app.draws, started.elapsed());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });

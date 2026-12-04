@@ -117,3 +117,66 @@ impl<W: Write> Drop for KeyboardSession<W> {
         let _ = self.restore();
     }
 }
+
+/// One gate before room modal dispatch. Repetition belongs to navigation only;
+/// no activation shortcut may borrow a held key from an earlier screen.
+#[derive(Default, Debug)]
+pub struct ActivationGuard {
+    enter_down: bool,
+    enhanced: bool,
+    enter_surface: Option<String>,
+    shown: Option<String>,
+}
+impl ActivationGuard {
+    pub fn frame_shown(&mut self, surface: String) {
+        self.shown = Some(surface);
+    }
+    pub fn dispatch(
+        &mut self,
+        key: &crossterm::event::KeyEvent,
+        surface: String,
+        framed: bool,
+        enhanced: bool,
+    ) -> bool {
+        self.enhanced |= enhanced || key.kind != KeyEventKind::Press;
+        if key.kind == KeyEventKind::Release {
+            if key.code == KeyCode::Enter {
+                self.enter_down = false;
+            }
+            return false;
+        }
+        if key.kind == KeyEventKind::Repeat {
+            return matches!(
+                key.code,
+                KeyCode::Up
+                    | KeyCode::Down
+                    | KeyCode::Left
+                    | KeyCode::Right
+                    | KeyCode::Home
+                    | KeyCode::End
+                    | KeyCode::PageUp
+                    | KeyCode::PageDown
+            );
+        }
+        if key.code != KeyCode::Enter {
+            // Legacy keyboards have no release event. A deliberate different key
+            // rearms Enter, without interpreting its repeat stream as a release.
+            if !self.enhanced {
+                self.enter_down = false;
+            }
+            return true;
+        }
+        let changed = self
+            .enter_surface
+            .as_ref()
+            .is_some_and(|old| old != &surface);
+        if (self.enhanced && self.enter_down)
+            || (framed && changed && (self.enter_down || self.shown.as_ref() != Some(&surface)))
+        {
+            return false;
+        }
+        self.enter_down = true;
+        self.enter_surface = Some(surface);
+        true
+    }
+}
