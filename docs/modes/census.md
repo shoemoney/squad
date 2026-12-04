@@ -44,11 +44,13 @@ Independent hunters see their assigned lens and current plan. The judge merges t
 
 ## 🙋 Human pauses
 
+> 🚧 The account-quota pause row is intended release behavior pending the quota lane, not verified current behavior. See the [shared product gate](README.md#-quota-and-session-controls).
+
 Empty-composer Enter takes the displayed default. Typing an answer is an explicit choice; silence supplies none.
 
 | ⏸️ Pause | 🎛️ Options | 👉 Preselected |
 | --- | --- | --- |
-| Cost confirmation, when required | Read the selected action: Enter runs work inside your limit; above your limit Enter returns to editing and `y` explicitly approves. Esc/`n` cancels. Read the [price controls](../pricing-and-limits.md#price-controls). | Enter never approves work above your limit. |
+| Cost confirmation, when required | Ordinary expert review: Enter/Esc/`n` cancels and `y` approves. Guided checked review can preselect Run; Enter approves that displayed plan. Neither action raises the daily cap. Read the [price controls](../pricing-and-limits.md#price-controls). | Cancel in ordinary review; the highlighted Run only in checked guided review. |
 | Between passes | `/continue` keeps the plan; `/continue "Updated plan"` replaces it. An eligible quoted plan can also be used. `/stop` ends the run. | Keep the current plan. |
 | Account free quota exhausted, when encountered | Wait and resume later, review a paid-switch quote, or quit while retaining the session. See the [shared quota controls](README.md#-quota-and-session-controls). | Wait and resume later; Enter exits with the session saved. |
 

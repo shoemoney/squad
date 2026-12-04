@@ -30,7 +30,7 @@ Choose the result you need. `squad modes` lists the available mode commands with
 | --- | --- |
 | `@all` | Use the room roster; explicit `@members` select a subset. |
 | `--` | Separates mode-specific input sections; consult the guide before pasting. |
-| Cost confirmation | Enter confirms work inside your limit; above the limit Enter returns to editing and `y` explicitly approves. Esc/`n` cancels. Read the [price controls](../pricing-and-limits.md#price-controls). Estimated spend and reserved money are different. |
+| Cost confirmation | Ordinary expert review: Enter/Esc/`n` cancels and `y` approves. Guided checked review can preselect Run; Enter approves that displayed plan. Neither action raises the daily cap. Read the [price controls](../pricing-and-limits.md#price-controls). Estimated spend and reserved money are different. |
 | `/stop` | End active work and keep accepted evidence. |
 | `/save` | In the terminal UI, save a shareable result; an explicit path chooses the destination, otherwise a numbered filename is used. |
 | `/export <mode>` | Export the fuller transcript and evidence. The TUI asks for a destination, initially `squad-export.md`; Enter writes, Esc cancels. An optional contest ID selects a retained run. |
@@ -49,7 +49,9 @@ The [offline fixture](../offline-fixture.md) isolates HOME and data, clears inhe
 
 ## ⏳ Quota and session controls
 
-These are 1.0 release behaviors. An account-wide free-model daily quota is different from an ordinary temporary rate limit. It pauses affected free work instead of repeatedly trying other free seats against the same exhausted account quota. Accepted work remains saved.
+> 🚧 **Intended release behavior, still a product gate.** The run-time pause and exit-7 contract below is not implemented in the audited trunk; setup-only quota interpretation exists in `crates/squad-cli/src/wizard/quota.rs`. Keep these intended controls for the pending quota lane; do not treat them as shipped behavior.
+
+These are intended 1.0 release behaviors. An account-wide free-model daily quota is different from an ordinary temporary rate limit. It pauses affected free work instead of repeatedly trying other free seats against the same exhausted account quota. Accepted work remains saved.
 
 | ⏸️ Quota choice | ⌨️ Control | 👉 Default |
 | --- | --- | --- |

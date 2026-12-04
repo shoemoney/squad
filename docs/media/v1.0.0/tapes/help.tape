@@ -19,7 +19,8 @@ Sleep 1s
 Type `python3 "$REC_REPO/docs/media/v1.0.0/reader-driver.py" squad`
 Enter
 Wait+Screen@30s /Build a plan/
-F1
+# reader-driver maps Ctrl+L to F1; VHS has no native function-key command.
+Ctrl+L
 Sleep 1s
 Show
 Sleep 3s

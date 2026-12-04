@@ -36,7 +36,7 @@ flowchart TD
 ## ⌨️ What Enter approves
 
 - ▶️ **Guided review and follow-ups:** Enter chooses the highlighted action after the quote is ready. A paid run says **Run this step · Enter starts paid work**.
-- 🛑 **Cost confirmation:** Enter confirms work inside the displayed limit. Above it, Enter returns to editing; Y is explicit approval. Read the selected action and footer. Esc/`n` cancels.
+- 🛑 **Ordinary expert cost confirmation:** Enter/Esc/`n` cancels; `y` approves. Checked guided review can preselect Run, so Enter approves the displayed plan. Above the confirmation threshold, the ordinary footer says **Enter: Back to edit the request**. This approval threshold is separate from the daily admission cap; neither Enter nor Y bypasses that cap.
 - 🧱 **Daily cap:** the run action does not raise it; a limit change requires its labelled choice. A likely-affordable run may use a hard cap equal to the remaining budget and stop with a partial result. Every attempt must fit before dispatch.
 - 🎛️ **Price class:** Enter keeps the selected class. Cheap, Mid-price, Premium and Free changes require their labelled selection. An unavailable preset is not silently replaced by another class.
 

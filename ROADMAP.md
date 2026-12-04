@@ -74,7 +74,7 @@ Real releases, published on [GitHub Releases](https://github.com/shoemoney/squad
 | Setup saves your key only when you finish or explicitly choose to | In qualification |
 | An installer that works on a stock macOS or Linux machine | In qualification |
 
-[Qualification checkpoint](docs/release/INTEGRATION-STATE.md#batch-eight-local-source-and-completed-focus) · [Draft 1.0 notes](docs/release/notes-v1.0.0.md) · [Live acceptance receipts](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary)
+[Qualification checkpoint](docs/release/INTEGRATION-STATE.md#latest-authoritative-checkpoint--corrected-expanded-batch-15) · [Draft 1.0 notes](docs/release/notes-v1.0.0.md) · [Live acceptance receipts](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary)
 
 ## ⬜ Next: plain mode, planned for the first release after 1.0
 

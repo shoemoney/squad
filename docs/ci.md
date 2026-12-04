@@ -59,3 +59,25 @@ The Rust job sets `SQUAD_TEST_TIMEOUT_MULTIPLIER=10` only for non-PR Linux runs 
 - 🔎 Recheck the current pool with `gh api repos/shoemoney/squad/actions/runners --jq '.runners[] | {name,status,labels:[.labels[].name]}'`.
 
 </details>
+
+## 🔗 Documentation checks
+
+Run these before merging documentation:
+
+```sh
+python3 -m unittest discover -s scripts/docs -p 'test_*.py'
+python3 scripts/docs/check-links.py
+# Optional public-link probe; non-successes are recorded with reasons:
+python3 scripts/docs/check-links.py --external --output /tmp/squad-doc-links.json
+```
+
+The link checker fails on missing internal files or Markdown anchors. It checks
+tracked Markdown plus new unignored Markdown, inline/reference links and HTML
+media attributes, excluding code examples. External URLs are checked separately:
+network failures and example/local endpoints are explicitly unchecked, rather
+than treated as proof of a broken public page.
+
+🚧 Automatic CI wiring is pending: the publishing credential cannot update
+`.github/workflows/ci.yml` without GitHub workflow scope, and this host has no
+usable GitHub SSH identity. The checker and parser tests run locally; they are
+not claimed to run automatically in CI.
