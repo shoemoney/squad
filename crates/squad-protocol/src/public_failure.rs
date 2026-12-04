@@ -496,6 +496,8 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                         "publicCause".into(),
                         serde_json::to_value(cause).unwrap_or(Value::Null),
                     );
+                } else {
+                    map.remove("publicCause");
                 }
                 // Generic legacy errors may carry both fields. Neither field
                 // is a safe diagnostic side channel.

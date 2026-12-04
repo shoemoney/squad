@@ -209,3 +209,19 @@ fn object_wrappers_keep_the_recognized_family_without_trusting_body_claims() {
     );
     assert!(!value.to_string().contains("PRIVATE_PROVIDER_BODY"));
 }
+
+#[test]
+fn malformed_public_cause_fields_cannot_be_a_diagnostic_side_channel() {
+    for claim in [
+        serde_json::json!({"class":"unknown","raw":"PRIVATE_PROVIDER_BODY"}),
+        serde_json::json!("PRIVATE_PROVIDER_BODY"),
+        serde_json::json!({"class":"provider","code":"PROVIDER_ERROR","status":400,"raw":"PRIVATE_PROVIDER_BODY"}),
+    ] {
+        let mut value = serde_json::json!({"error":{"code":"PROVIDER_ERROR","text":"PRIVATE_PROVIDER_BODY","publicCause":claim}});
+        public_failure::sanitize_value(&mut value);
+        assert!(
+            !value.to_string().contains("PRIVATE_PROVIDER_BODY"),
+            "{value}"
+        );
+    }
+}

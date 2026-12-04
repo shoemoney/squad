@@ -26,7 +26,7 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
-- **Fixed:** Treat JSON-string and unstructured error bodies as private diagnostics even when they claim public-cause metadata, and retain typed causes when presenting pre-start charge wording.
+- **Fixed:** Treat JSON-string and unstructured error bodies as private diagnostics even when they claim public-cause metadata, discard malformed public-cause fields, and retain typed causes when presenting pre-start charge wording.
 
 - **Fixed:** Retain typed failure causes and timeout durations through both shareable-export cleaning passes, matched to the original work and attempt, while preserving charge disclosures.
 
