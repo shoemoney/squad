@@ -312,13 +312,29 @@ fn closed_beta_database_recovery_is_byte_for_byte_and_writer_preserves_rows() {
         INSERT INTO vars(name,value) VALUES('ROUNDS',10),('GRILL_ROUNDS',2),('CENSUS_PASSES',2);
         INSERT INTO events VALUES(1,'old-message','main',1,1,'user.message','request',NULL,'user','[\"member\"]','{\"text\":\"retain conversation\"}','2026-12-04','2026-12-04',1,0,1);
         INSERT INTO history VALUES(1,'member',1,'old-message','message','user',NULL,'retain conversation','{}',0);").unwrap();
-    let tables: Vec<String> = db
+    let names: Vec<String> = db
         .prepare("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name")
         .unwrap()
         .query_map([], |row| row.get(0))
         .unwrap()
         .collect::<rusqlite::Result<_>>()
         .unwrap();
+    let tables: Vec<(String, Vec<String>)> = names
+        .into_iter()
+        .map(|name| {
+            let columns = db
+                .prepare(&format!(
+                    "PRAGMA table_info(\"{}\")",
+                    name.replace('"', "\"\"")
+                ))
+                .unwrap()
+                .query_map([], |row| row.get(1))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap();
+            (name, columns)
+        })
+        .collect();
     let before = table_rows(&db, &tables);
     drop(db);
     let old = std::fs::read(&path).unwrap();
@@ -338,7 +354,7 @@ fn closed_beta_database_recovery_is_byte_for_byte_and_writer_preserves_rows() {
     assert_eq!(
         db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
             .unwrap(),
-        27
+        CURRENT_VERSION
     );
     assert_eq!(
         table_rows(&db, &tables),
@@ -359,7 +375,7 @@ fn closed_beta_database_recovery_is_byte_for_byte_and_writer_preserves_rows() {
     assert_eq!(
         db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
             .unwrap(),
-        27
+        CURRENT_VERSION
     );
     assert_eq!(
         table_rows(&db, &tables),
@@ -368,20 +384,27 @@ fn closed_beta_database_recovery_is_byte_for_byte_and_writer_preserves_rows() {
     );
 }
 
-fn table_rows(db: &Connection, tables: &[String]) -> Vec<Vec<Vec<rusqlite::types::Value>>> {
+fn table_rows(
+    db: &Connection,
+    tables: &[(String, Vec<String>)],
+) -> Vec<Vec<Vec<rusqlite::types::Value>>> {
     tables
         .iter()
-        .map(|table| {
+        .map(|(table, columns)| {
+            let projection = columns
+                .iter()
+                .map(|name| format!("\"{}\"", name.replace('"', "\"\"")))
+                .collect::<Vec<_>>()
+                .join(",");
             let mut query = db
                 .prepare(&format!(
-                    "SELECT * FROM \"{}\" ORDER BY rowid",
+                    "SELECT {projection} FROM \"{}\" ORDER BY rowid",
                     table.replace('"', "\"\"")
                 ))
                 .unwrap();
-            let columns = query.column_count();
             query
                 .query_map([], |row| {
-                    (0..columns).map(|column| row.get(column)).collect()
+                    (0..columns.len()).map(|column| row.get(column)).collect()
                 })
                 .unwrap()
                 .collect::<rusqlite::Result<_>>()
@@ -428,7 +451,7 @@ fn writer_announces_upgrade_once_with_recovery_path() {
         "{notice}"
     );
     assert!(
-        notice.contains("from saved-data version 26 to 27"),
+        notice.contains(&format!("from saved-data version 26 to {CURRENT_VERSION}")),
         "{notice}"
     );
     assert!(
@@ -454,7 +477,7 @@ fn copy_failure_has_labelled_retry_and_cancel_without_offering_unavailable_read_
 #[allow(dead_code)]
 #[rustfmt::skip]
 #[path = "../tests/fixtures/v0_9_0_beta_1_schema.rs"]
-mod published_beta;
+pub(crate) mod published_beta;
 
 #[allow(dead_code)]
 #[rustfmt::skip]
@@ -528,4 +551,100 @@ fn unwritable_beta_folder_refuses_with_recovery_choices_and_unchanged_bytes() {
     );
     assert!(message.contains("Cancel:"), "{message}");
     assert!(std::fs::read(&path).unwrap() == original);
+}
+
+#[test]
+fn actual_schema28_upgrade_takes_one_original_version_copy_before_all_steps() {
+    for from in [26, 27] {
+        let (root, path, db) = fixture(from);
+        drop(db);
+        let original = std::fs::read(&path).unwrap();
+        let mut db = crate::open(&path).unwrap();
+        let mut applied = Vec::new();
+        migrate_with(&mut db,28,NUMBERED_MIGRATIONS,&mut |stage,version| {
+            if stage=="before_migration" {
+                let saved=copies(root.path());
+                assert_eq!(saved.len(),1,"one copy before every pending step from {from}");
+                assert!(saved[0].file_name().unwrap().to_string_lossy().contains(&format!(".recovery-v{from}-before-v28-")));
+                assert!(std::fs::read(&saved[0]).unwrap()==original);
+                assert_copy(&saved[0],from,1);
+                applied.push(version);
+            }
+            if stage=="after_migration" {
+                // A separate reader must still see the old complete schema,
+                // including while step 27 is finished and step 28 is pending.
+                let reader=Connection::open(&path).unwrap();
+                assert_eq!(reader.query_row("PRAGMA user_version",[],|row|row.get::<_,i64>(0)).unwrap(),from);
+                assert_eq!(reader.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='session_lifecycle')",[],|row|row.get::<_,bool>(0)).unwrap(),from>=27);
+            }
+            Ok(())
+        }).unwrap();
+        assert_eq!(applied, if from == 26 { vec![27, 28] } else { vec![28] });
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            28
+        );
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM pragma_table_info('attempts') WHERE name='settled_cost_micros'",[],|row|row.get::<_,i64>(0)).unwrap(),1);
+        assert_eq!(copies(root.path()).len(), 1);
+        // An ordinary reopen cannot create a second per-step/reopen image.
+        migrate_with(&mut db, 28, NUMBERED_MIGRATIONS, &mut |_, _| Ok(())).unwrap();
+        assert_eq!(copies(root.path()).len(), 1);
+    }
+}
+
+#[test]
+fn failure_in_either_actual_pending_step_rolls_back_the_entire_upgrade_run() {
+    for from in [26, 27] {
+        for (stop, version) in [
+            ("before_migration", 27),
+            ("after_migration", 27),
+            ("before_migration", 28),
+            ("after_migration", 28),
+            ("before_commit", 28),
+        ] {
+            if version <= from {
+                continue;
+            }
+            let (root, path, db) = fixture(from);
+            drop(db);
+            let original = std::fs::read(&path).unwrap();
+            let mut db = crate::open(&path).unwrap();
+            assert!(
+                migrate_with(&mut db, 28, NUMBERED_MIGRATIONS, &mut |stage, next| {
+                    if stage == stop && next == version {
+                        Err(rusqlite::Error::InvalidQuery)
+                    } else {
+                        Ok(())
+                    }
+                })
+                .is_err(),
+                "{from}: {stop} {version}"
+            );
+            assert_eq!(
+                db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+                    .unwrap(),
+                from
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='session_lifecycle')",
+                    [],
+                    |row| row.get::<_, bool>(0)
+                )
+                .unwrap(),
+                from >= 27
+            );
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM pragma_table_info('attempts') WHERE name='settled_cost_micros'",[],|row|row.get::<_,i64>(0)).unwrap(),0);
+            drop(db);
+            assert!(
+                std::fs::read(&path).unwrap() == original,
+                "{from}: {stop} {version}"
+            );
+            let saved = copies(root.path());
+            assert_eq!(saved.len(), 1);
+            assert!(std::fs::read(&saved[0]).unwrap() == original);
+            assert_copy(&saved[0], from, 1);
+        }
+    }
 }

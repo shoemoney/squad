@@ -219,4 +219,4 @@ fn migrate_followup_contexts(tx: &rusqlite::Transaction<'_>) -> rusqlite::Result
 
 #[cfg(test)]
 #[path = "schema_recovery_tests.rs"]
-mod recovery_tests;
+pub(crate) mod recovery_tests;

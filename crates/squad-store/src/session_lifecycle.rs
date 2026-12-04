@@ -354,9 +354,7 @@ mod tests {
     #[test]
     fn migration_from_26_and_delete_preserve_spend() {
         let mut db = Connection::open_in_memory().unwrap();
-        crate::schema::migrate(&mut db).unwrap();
-        db.execute_batch("DROP TABLE session_lifecycle; PRAGMA user_version=26;")
-            .unwrap();
+        crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
         crate::schema::migrate(&mut db).unwrap();
         super::rename(&db, "Renamed room").unwrap();
         assert!(super::rename(&db, "  ").is_err());
