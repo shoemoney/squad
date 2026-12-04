@@ -533,7 +533,7 @@ impl Router {
             let hashes = pack.composition_hashes().map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
             let mut plan=DebatePlan{preflight:DebatePreflight{judge_only:prior.is_some(),debate_id:id,plan_id:PlanId::new(),expires_at:chrono::Utc::now(),estimate:DebateEstimate{estimated_usd:0.,reserved_usd:0.,remaining_usd:0.,model_calls:0},judge_model:judge.as_ref().map(|j|j.resolved_slug.clone()),warning:warning.map(Text::new).transpose().map_err(|_|StoreError::Unavailable)?,confirmation_required:false,debaters:state.debaters.clone(),rounds:state.total_rounds,judge_requested,opening_round_required:sources.solutions.is_none()},sources,members,judge,prompts:FrozenPrompts{pack_version:pack.version().into(),composition_hashes:hashes,turn_words:config.prompts.limits.turn_words,final_turn_words:config.prompts.limits.final_turn_words},script_version:"debate-v1".into(),calls:vec![],prior_terminal:prior};
             let mut bounds=[0;2];
-            for (i,n) in state.debaters.iter().enumerate(){let size:i64=db.query_row("SELECT COALESCE(SUM(length(content)),0) FROM history WHERE context_id=?",[n.as_str()],|r|r.get(0))?;bounds[i]=size as u64+plan.sources.topic.len() as u64+plan.sources.instruction.len() as u64+4096;}
+            for (i, _) in state.debaters.iter().enumerate() { bounds[i] = member_context_bound(db, &pack, &config, &plan, i)?; }
             let judge_bound=plan.sources.topic.len() as u64+8192;
             preflight::freeze(&mut plan,preflight::ContextBounds{members:bounds,judge:judge_bound},f64::MAX,config.budget.debate_confirm_usd,chrono::Utc::now()).map_err(policy)?;
             let tx=db.transaction()?;
@@ -709,6 +709,130 @@ fn retained_setup(s: &Snapshot) -> Result<DebateSetup> {
             }
         })
         .ok_or(StoreError::Unavailable)
+}
+/// Bound the actual member message shape; preflight separately adds solution
+/// text and prior turn artifacts. Saved approved plans are never rewritten here.
+fn member_context_bound(
+    db: &rusqlite::Connection,
+    pack: &PromptPack,
+    config: &SquadConfig,
+    plan: &DebatePlan,
+    index: usize,
+) -> Result<u64> {
+    use squad_agents::openrouter::ChatMessage;
+    if !(u32::from(constants::MIN_ROUNDS)..=u32::from(constants::MAX_ROUNDS))
+        .contains(&plan.preflight.rounds)
+    {
+        return Err(policy(ErrorCode::INVALID_COMMAND));
+    }
+    let nick = &plan.preflight.debaters[index];
+    let member = config
+        .agents
+        .iter()
+        .find(|member| &member.nick == nick)
+        .ok_or(policy(ErrorCode::CONFIG_INVALID))?;
+    let model = &plan.members[index].resolved_slug;
+    let system = crate::runtime::render_member_system(pack, config, member, model)
+        .map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
+    let mut messages = vec![ChatMessage {
+        role: "system".into(),
+        name: None,
+        content: system,
+    }];
+    // Use the same trusted attribution as member_messages, including the notice
+    // prefix. Rust string lengths count UTF-8 bytes, unlike SQLite length(TEXT).
+    let history = squad_store::history::read(
+        db,
+        &ContextId(nick.to_string()),
+        HistoryPosition::new(i64::MAX).map_err(|_| StoreError::Unavailable)?,
+    )?;
+    for entry in history {
+        let (name, notice) = match entry.meta {
+            HistoryMetadata::Attributed {
+                author: Actor::Me, ..
+            } => (Some("me".into()), false),
+            HistoryMetadata::Attributed {
+                author: Actor::Member(author),
+                ..
+            } => (Some(author.to_string()), false),
+            HistoryMetadata::Attributed { .. } => (Some("squad".into()), true),
+            HistoryMetadata::Anonymous { .. } => (None, false),
+        };
+        messages.push(ChatMessage {
+            role: "user".into(),
+            name,
+            content: if notice {
+                format!("[squad notice]\n{}", entry.content)
+            } else {
+                entry.content
+            },
+        });
+    }
+    let mut project = |content: String| {
+        messages.push(ChatMessage {
+            role: "user".into(),
+            name: Some("squad".into()),
+            content: format!("[squad notice]\n{content}"),
+        })
+    };
+    if plan.preflight.opening_round_required {
+        project(serde_json::to_string(&DebateOpening {
+            debate_id: plan.preflight.debate_id,
+            debaters: plan.preflight.debaters.clone(),
+            topic_message_id: plan.sources.topic_message_id,
+            topic_text: Text::new(plan.sources.topic.clone())
+                .map_err(|_| policy(ErrorCode::INVALID_COMMAND))?,
+            instruction: plan.sources.instruction.clone(),
+            rounds: plan.preflight.rounds,
+            round: 0,
+        })?);
+    }
+    // Opening solutions are not known yet. Their identities have the same UUID
+    // width. Their future text uses preflight's prior-turn planning estimates;
+    // larger actual requests still require a fresh quote before dispatch.
+    let solutions = plan
+        .sources
+        .solutions
+        .clone()
+        .unwrap_or_else(|| {
+            [0, 1].map(|i| DebateSolution {
+                nick: plan.preflight.debaters[i].clone(),
+                message_id: plan.sources.topic_message_id,
+                text: String::new(),
+            })
+        })
+        .map(|mut solution| {
+            solution.text.clear();
+            solution
+        });
+    project(serde_json::to_string(&setup(plan, solutions))?);
+    let mut instruction_bound = 0;
+    for round in 0..=plan.preflight.rounds {
+        let opponent = &plan.preflight.debaters[1 - index];
+        let values = BTreeMap::from([
+            ("debate_id".into(), plan.preflight.debate_id.to_string()),
+            ("opponent".into(), opponent.to_string()),
+            ("round".into(), round.to_string()), ("rounds".into(), plan.preflight.rounds.to_string()),
+            ("turn_word_limit".into(), if round > 0 && round == plan.preflight.rounds {
+                plan.prompts.final_turn_words
+            } else { plan.prompts.turn_words }.to_string()),
+            ("round_data_json".into(), serde_json::json!({"debate_id": plan.preflight.debate_id,
+                "round": round, "rounds": plan.preflight.rounds, "self": nick,
+                "opponent": opponent, "closing_required": round > 0 && round == plan.preflight.rounds}).to_string()),
+        ]);
+        let id = crate::prompts::inputs::debate_composition(round, plan.preflight.rounds)
+            .map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
+        let content =
+            crate::runtime::render_member_instruction(pack, config, member, model, id, &values)
+                .map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
+        instruction_bound =
+            instruction_bound.max(squad_agents::context::estimate(&[ChatMessage {
+                role: "user".into(),
+                name: Some("squad".into()),
+                content,
+            }]));
+    }
+    Ok(squad_agents::context::estimate(&messages).saturating_add(instruction_bound))
 }
 fn setup(p: &DebatePlan, solutions: [DebateSolution; 2]) -> DebateSetup {
     DebateSetup {
