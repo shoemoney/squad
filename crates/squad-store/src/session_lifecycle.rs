@@ -323,7 +323,7 @@ fn delete_with(
         checkpoint("billing_evidence_saved")?;
         let tables = tx
             .prepare(
-                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'",
             )?
             .query_map([], |row| row.get::<_, String>(0))?
             .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -466,7 +466,8 @@ mod tests {
             .unwrap();
         let tables = |db: &Connection| {
             db.prepare(
-                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'
+                 UNION SELECT name FROM sqlite_temp_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'",
             )
             .unwrap()
             .query_map([], |r| r.get::<_, String>(0))
@@ -475,16 +476,37 @@ mod tests {
             .unwrap()
         };
         let before = tables(&db);
+        // Observe SQLite itself, not CREATE spellings. This also catches
+        // virtual/shadow and temporary tables dropped before the final catalog.
+        let created = std::sync::Arc::new(std::sync::Mutex::new(std::collections::BTreeSet::new()));
+        let observed = created.clone();
+        db.authorizer(Some(move |context: rusqlite::hooks::AuthContext<'_>| {
+            use rusqlite::hooks::{AuthAction, Authorization};
+            match context.action {
+                AuthAction::CreateTable { table_name }
+                | AuthAction::CreateTempTable { table_name }
+                | AuthAction::CreateVtable { table_name, .. }
+                    if !table_name.to_ascii_lowercase().starts_with("sqlite_") =>
+                {
+                    observed.lock().unwrap().insert(table_name.to_owned());
+                }
+                _ => {}
+            }
+            Authorization::Allow
+        }))
+        .unwrap();
         db.execute_batch(include_str!("../migrations/0028_settled_cost.sql"))
             .unwrap();
         db.execute_batch(extra_sql).unwrap();
-        tables(&db)
-            .difference(&before)
+        let mut discovered = created.lock().unwrap().clone();
+        // Renames are not CREATE events. Include final names from both schemas.
+        discovered.extend(tables(&db).difference(&before).cloned());
+        discovered
+            .into_iter()
             .filter(|name| {
                 !super::RETAINED_TABLES.contains(&name.as_str())
                     && !MIGRATION_28_DELETED_TABLES.contains(&name.as_str())
             })
-            .cloned()
             .collect()
     }
 
@@ -499,6 +521,55 @@ mod tests {
         assert_eq!(
             unclassified_28_tables("CREATE TABLE forgotten_billing_fact(id INTEGER)"),
             vec!["forgotten_billing_fact"]
+        );
+    }
+
+    #[test]
+    fn migration_policy_discovers_every_table_form_and_literal_sqlite_prefix() {
+        for (sql, name) in [
+            (
+                "CREATE TABLE IF NOT EXISTS sqliteXforgotten_fact(id INTEGER)",
+                "sqliteXforgotten_fact",
+            ),
+            (
+                "CREATE TABLE no_rowid_fact(id INTEGER PRIMARY KEY) WITHOUT ROWID",
+                "no_rowid_fact",
+            ),
+            (
+                "CREATE VIRTUAL TABLE virtual_fact USING fts5(body)",
+                "virtual_fact",
+            ),
+            (
+                "CREATE TEMP TABLE temp_fact(id INTEGER); ALTER TABLE temp_fact RENAME TO renamed_temp_fact",
+                "renamed_temp_fact",
+            ),
+            (
+                "CREATE TABLE staging_fact(id INTEGER); ALTER TABLE staging_fact RENAME TO renamed_fact",
+                "renamed_fact",
+            ),
+            (
+                "CREATE TEMP TABLE transient_fact(id INTEGER); DROP TABLE transient_fact",
+                "transient_fact",
+            ),
+        ] {
+            assert!(
+                unclassified_28_tables(sql).contains(&name.to_owned()),
+                "missed {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn deletion_scrubs_user_tables_with_sqlite_lookalike_names() {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        db.execute_batch("CREATE TABLE sqliteXprivate_fact(body TEXT); INSERT INTO sqliteXprivate_fact VALUES('private conversation')").unwrap();
+        super::delete(&mut db).unwrap();
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM sqliteXprivate_fact", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
         );
     }
 
