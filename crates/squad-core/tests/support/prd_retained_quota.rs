@@ -1,4 +1,5 @@
 //! Retained legacy merge admission must distinguish quota from model failure.
+use super::quota_test_runtime as tokio;
 use super::*;
 
 #[tokio::test]

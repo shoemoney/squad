@@ -61,6 +61,29 @@ async fn presence(
     }
     Ok(())
 }
+/// Presence without an active assignment cannot create a work failure. Keep its
+/// full rejection in diagnostics; only a real store outage stops the worker.
+async fn passive_presence(
+    context: &AgentContext,
+    status: PresenceStatus,
+    depth: usize,
+) -> Result<(), ReaderError> {
+    match presence(context, status, None, depth).await {
+        Err(error @ ReaderError::StoreUnavailable { .. }) => Err(error),
+        Err(ReaderError::SubmissionRejected { error }) => {
+            tracing::warn!(?error, "Presence without active work rejected");
+            Ok(())
+        }
+        Ok(())
+        | Err(
+            ReaderError::StaleWork
+            | ReaderError::Forbidden
+            | ReaderError::NotFound
+            | ReaderError::NotRunnable,
+        ) => Ok(()),
+    }
+}
+
 pub async fn start_attempt(
     context: &AgentContext,
     grant: &ExecutionGrant,
@@ -166,7 +189,7 @@ pub async fn run(
     heartbeat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         if context.cancel.is_cancelled() {
-            presence(&context, PresenceStatus::Offline, None, 0).await?;
+            passive_presence(&context, PresenceStatus::Offline, 0).await?;
             return Ok(());
         }
         let mut records = context.work.unfinished().await?;
@@ -236,53 +259,62 @@ pub async fn run(
                 .len()
                 .saturating_sub(1)
                 .min(constants::AGENT_QUEUE_DEPTH);
-            presence(&context, PresenceStatus::Thinking, Some(id), active_depth).await?;
+            let thinking =
+                presence(&context, PresenceStatus::Thinking, Some(id), active_depth).await;
             // Thinking acknowledgement may race a committed Stop. Do not poll
             // an executor whose durable grant has already been cancelled/replaced.
-            let result = match context.work.get(id).await {
-                Ok(Some(current))
-                    if current.status == WorkStatus::Running
-                        && current.attempt == grant.work.attempt =>
-                {
-                    let cancel = context.cancel.child_token();
-                    let future = executor.execute(&context, grant.clone(), cancel.clone());
-                    tokio::pin!(future);
-                    let mut renewal = tokio::time::interval(Duration::from_millis(
-                        constants::WORK_LEASE_RENEWAL_MS,
-                    ));
-                    renewal.tick().await;
-                    let mut cancellation_check = tokio::time::interval(Duration::from_millis(100));
-                    let mut stopping = false;
-                    loop {
-                        tokio::select! {
-                            biased;
-                            _ = context.cancel.cancelled(), if !stopping => { stopping = true; cancel.cancel(); },
-                            _ = cancellation_check.tick() => {
-                                match context.work.get(id).await {
-                                    // The executor can start its next attempt while
-                                    // retaining this worker and lease.
-                                    Ok(Some(current)) if current.status == WorkStatus::Running => {},
-                                    _ => cancel.cancel(),
+            let mut result = match thinking {
+                Err(error) => Err(error),
+                Ok(()) => match context.work.get(id).await {
+                    Ok(Some(current))
+                        if current.status == WorkStatus::Running
+                            && current.attempt == grant.work.attempt =>
+                    {
+                        let cancel = context.cancel.child_token();
+                        let future = executor.execute(&context, grant.clone(), cancel.clone());
+                        tokio::pin!(future);
+                        let mut renewal = tokio::time::interval(Duration::from_millis(
+                            constants::WORK_LEASE_RENEWAL_MS,
+                        ));
+                        renewal.tick().await;
+                        let mut cancellation_check =
+                            tokio::time::interval(Duration::from_millis(100));
+                        let mut stopping = false;
+                        let mut presence_error = None;
+                        loop {
+                            tokio::select! {
+                                biased;
+                                _ = context.cancel.cancelled(), if !stopping => { stopping = true; cancel.cancel(); },
+                                _ = cancellation_check.tick() => {
+                                    match context.work.get(id).await {
+                                        // The executor can start its next attempt while
+                                        // retaining this worker and lease.
+                                        Ok(Some(current)) if current.status == WorkStatus::Running => {},
+                                        _ => cancel.cancel(),
+                                    }
+                                },
+                                result = &mut future => break presence_error.map_or(result, Err),
+                                _ = heartbeat.tick(), if presence_error.is_none() => {
+                                    match context.work.get(id).await {
+                                        Ok(Some(current)) if matches!(current.status, WorkStatus::Running) => {},
+                                        _ => cancel.cancel(),
+                                    }
+                                    let observed_status = status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+                                    if let Err(error) = presence(&context, observed_status, Some(id), active_depth).await {
+                                        presence_error = Some(error);
+                                        cancel.cancel();
+                                    }
+                                },
+                                _ = renewal.tick() => {
+                                    if !matches!(context.submit.submit(ExecutorRequest::RenewLease { work_id: id, fence: grant.fence }).await,
+                                        RequestResult::Internal(InternalResult::LeaseRenewed { work_id, fence, .. }) if work_id == id && fence == grant.fence) { cancel.cancel(); }
                                 }
-                            },
-                            result = &mut future => break result,
-                            _ = heartbeat.tick() => {
-                                match context.work.get(id).await {
-                                    Ok(Some(current)) if matches!(current.status, WorkStatus::Running) => {},
-                                    _ => cancel.cancel(),
-                                }
-                                let observed_status = status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
-                                if presence(&context, observed_status, Some(id), active_depth).await.is_err() { cancel.cancel(); }
-                            },
-                            _ = renewal.tick() => {
-                                if !matches!(context.submit.submit(ExecutorRequest::RenewLease { work_id: id, fence: grant.fence }).await,
-                                    RequestResult::Internal(InternalResult::LeaseRenewed { work_id, fence, .. }) if work_id == id && fence == grant.fence) { cancel.cancel(); }
                             }
                         }
                     }
-                }
-                Ok(_) => Err(ReaderError::StaleWork),
-                Err(error) => Err(error),
+                    Ok(_) => Err(ReaderError::StaleWork),
+                    Err(error) => Err(error),
+                },
             };
             completed.insert((id, attempt));
             // An executor returning without a terminal result or a queued retry
@@ -293,8 +325,47 @@ pub async fn run(
             {
                 let mut current_grant = grant.clone();
                 current_grant.work.attempt = current.attempt;
-                let _ = crate::agents::failed(&context, &current_grant, ErrorCode::INTERNAL_ERROR)
-                    .await;
+                let failure = match &result {
+                    Err(ReaderError::SubmissionRejected { error }) => {
+                        let mut error = error.as_ref().clone();
+                        // The rejection supplies the cause; only this grant supplies identity.
+                        error.work_id = Some(current_grant.work.work_id);
+                        error.related_event_id = Some(current_grant.work.trigger_event_id);
+                        error.debate_id = current_grant.work.debate_id;
+                        error.case_id = current_grant.work.case_id;
+                        error.contest_id = current_grant.work.contest_id;
+                        if let Some(action) = &mut error.retry_action {
+                            action.work_id = current_grant.work.work_id;
+                        }
+                        acknowledged(
+                            context
+                                .submit
+                                .submit(ExecutorRequest::Failed {
+                                    work_id: current_grant.work.work_id,
+                                    attempt: current_grant.work.attempt,
+                                    fence: current_grant.fence,
+                                    epoch: current_grant.epoch,
+                                    error,
+                                    repair: None,
+                                })
+                                .await,
+                        )
+                    }
+                    Ok(())
+                    | Err(
+                        ReaderError::Forbidden
+                        | ReaderError::NotFound
+                        | ReaderError::NotRunnable
+                        | ReaderError::StaleWork,
+                    ) => {
+                        crate::agents::failed(&context, &current_grant, ErrorCode::INTERNAL_ERROR)
+                            .await
+                    }
+                    Err(error @ ReaderError::StoreUnavailable { .. }) => Err(error.clone()),
+                };
+                if let Err(error @ ReaderError::StoreUnavailable { .. }) = failure {
+                    result = Err(error);
+                }
             }
 
             // StartAttempt already moved a reservation share into a hold and counted
@@ -316,14 +387,13 @@ pub async fn run(
                 }
                 crate::agents::abandon(&context, &grant).await;
             }
-            presence(
+            passive_presence(
                 &context,
                 if result.is_ok() {
                     PresenceStatus::Idle
                 } else {
                     PresenceStatus::Error
                 },
-                None,
                 active_depth,
             )
             .await?;
@@ -332,7 +402,7 @@ pub async fn run(
             }
             continue;
         }
-        presence(&context, PresenceStatus::Idle, None, depth).await?;
+        passive_presence(&context, PresenceStatus::Idle, depth).await?;
         tokio::select! {
             biased;
             _ = context.cancel.cancelled() => {},

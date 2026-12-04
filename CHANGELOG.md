@@ -11,6 +11,27 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Held allowance screens show trusted local reset guidance, discard the selected saved contest only, filter obsolete errors and quotes, and name waiting chain stages. Legacy markers keep Ctrl+C safe, quota choices name the recommended free wait, and unsupported scoped actions keep work saved.
 
 - **Fixed:** Automatically held free work stays saved after reset expiry and reopening; quitting preserves it, paid continuation requires a quote, and discard requires confirmation.
+- **Fixed:** Bind a held-job paid quote and its one-use approval to the selected saved contest and work, price its frozen stages without unrelated room models, and refuse unsupported standalone paid conversion explicitly.
+
+- **Fixed:** Publish original-receipt quota hold and reset facts, backfill saved holds once, and expose reset maintenance without claiming a provider start; fallback checks never promise a provider reset.
+
+- **Added:** Cancel an individually selected held reply, case or debate using its current saved marker; release only that job’s unused reservations and retain started unknown charges.
+
+- **Fixed:** Never automatically resend an interrupted provider stream without a saved terminal result; retain its possible charge and labelled recovery, and keep definitive responses, unsent proofs and committed repairs distinct.
+
+- **Fixed:** Recognize daily allowance identity supplied only in HTTP headers, preserve its validated reset and handle non-object error bodies safely without confusing ordinary throttles with daily limits.
+
+- **Fixed:** Recommended tournament Stop retains Retry and Continue recovery choices on reopen without starting new calls or erasing saved answers and charges.
+
+- **Fixed:** Tournament recovery uses the schema-28 live-seat rule for guarded metadata and deterministic reply selection, and releases the current seat's unused hold when carrying a forfeit.
+
+- **Fixed:** Saved free work re-arms once after its originally validated allowance reset, atomically across hard kills; fallback checks remain bounded and do not invent provider resets.
+
+- **Fixed:** Approved paid continuations publish one Running event after their durable provider start even after free-quota episode metadata is removed.
+
+- **Fixed:** Requests blocked by an earlier unknown result report their own identity and unsent state while retaining the earlier cause for review.
+
+- **Changed:** Interrupted requests with a durable provider start and no committed local result remain result-unknown and are never resubmitted automatically. Saved answers and unresolved charges are retained; recovery offers an explicit Stop before a fresh reviewed request. Unstarted claims still resume, and committed rejected-output repairs keep their admitted repair path.
 
 ### Compatibility and scripting
 
@@ -23,6 +44,50 @@ Changes since v0.9.0-beta.1.
 - **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs. Invalid selections and negative or nonfinite `--max-usd` values exit with usage code 2.
 - **Changed:** With `--json`, help and version output use versioned JSON records; read their `text` field.
 - **Changed:** Identify Squad with application and repository headers on OpenRouter requests, including public catalog requests. Catalog requests send no key or prompt, and the hints host receives no app headers.
+- **Fixed:** Structured provider refusals forfeit only their tournament seat, distinguish a model declining from provider filtering, and retain the original response for review.
+- **Fixed:** Remove prose refusal inference for 1.0: valid paid answers such as “Sorry.” remain answers unless a structured provider or local bounded-reminder outcome says otherwise; heuristic refusal detection is a 1.1 candidate.
+- **Documentation:** Describe Retry failed seats, Continue with existing answers and Stop, including purchases and saved-answer behavior; visibly recommend the safest Stop choice in recovery and confirmation menus.
+
+- **Fixed:** Visible answers retain an explicit provider refusal flag in their usage receipt, independently of content filtering and the finish reason.
+
+- **Fixed:** Room runtime errors retain a rejected submission’s original code and explanation.
+
+- **Fixed:** New-mode execution retains typed submission refusals for work-local reporting.
+
+- **Fixed:** Native tournament feedback preserves storage failures instead of mislabeling them as unusable work.
+
+- **Fixed:** Router rejections identify actual SQL and store outages separately from domain internal errors.
+
+- **Fixed:** Rejected results and Thinking updates fail only their assigned work, preserve recovery choices, and let the next queued job run.
+
+- **Fixed:** Submission acknowledgements distinguish store outages, stale work, and domain refusals without losing their original diagnostics.
+
+- **Fixed:** Executor submission refusals retain their original cause and recovery choices in a dedicated capability error.
+
+- **Tests:** Positively unsent worker cancellations require a known zero-cost accounting record while still proving the executor was never polled.
+- **Fixed:** Recovery plan caps include settled conservative estimates for earlier lost-receipt attempts, preserving the fresh quote and the existing late-correction accounting rules.
+
+- **Fixed:** Tournament recovery upper-bound prices show all six decimal places from integer microdollars, so small or large caps are never rounded below their admitted amount.
+
+- **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
+- **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
+- **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** Unrecoverable work receipts settle at their reserved estimate after five minutes, including known IDs and crashed leases; live requests remain protected and late receipts still correct the charge.
+
+- **Fixed:** Authoritative provider costs settle charges even when token counters are missing; absent counts remain unknown, and corrections still trigger limit warnings.
+
+- **Fixed:** Startup-probe holds missed by a quick reopen are revisited by periodic receipt recovery after their existing grace period.
+
+- **Documentation:** Clarify schema-28 recovery compatibility, replacement markers, session deletion and retained billing/recovery copies.
+
+- **Fixed:** Daily free-quota errors retain their canonical allowance type in billing diagnostics even when no reset time is supplied.
+
+- **Fixed:** Schema-28 backfill leaves non-finite or unsafe historical float estimates without settled authority, preserving the original ledger instead of saturating an integer.
+
+- **Fixed:** Debate first and repair calls draw their own approved quote shares, and new quotes include rendered member prompts and framed UTF-8 history; unchanged paid plans no longer fail an averaged-share or full-context check.
+
+- **Fixed:** Debate round pricing refusals retain their true code and fresh-quote choices; they cannot advance a round as an unscored result.
+
 - **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
 
 - **Fixed:** Admission counts separately emitted response schemas as well as completed messages; previews reserve a bounded sanitized schema allowance and oversized requests stop before transport.
@@ -35,7 +100,7 @@ Changes since v0.9.0-beta.1.
 
 - **Fixed:** Finalized billing estimates remain inside plan caps and fallback allowances until real receipts correct them, using one integer settled-cost ledger.
 - **Changed:** Saved-data schema 28 preserves existing rows, backfills settled amounts, and fences older writers after a private recovery copy.
-- **Fixed:** Replaced tournament entrants release their seat while a second live reply remains forbidden; null or malformed legacy metadata stays conservatively live in the index.
+- **Fixed:** Replaced tournament entrants release their seat while a second live reply remains forbidden; SQL NULL or malformed scheduling metadata stays live in the index; a present replacedBy key, including JSON null, counts as replaced.
 
 - **Fixed:** Quota resets use the original durable receipt across replay and backward clock changes; legacy implausible resets stay ignored and produce explicit retry/resume/cancel advice.
 
@@ -85,9 +150,19 @@ Changes since v0.9.0-beta.1.
 
 - **Fixed:** Pause tournament non-answer reminders on daily free quota refusals instead of settling the seat with a fallback answer; retain completed entries for resume.
 
+- **Fixed:** Recognize daily free-quota markers regardless of letter case and preserve the exact HTTP reset time even without a remaining-count header.
+
+- **Fixed:** Preserve history-store outages during member context preparation and retries without inventing a failed seat or fallback result; release a known-unsent attempt at zero cost while retaining prior provider charges.
+
 - **Fixed:** Keep Blow it up rulings resumable on quota exhaustion without inventing a participant judge or replacing retained fallback material.
 
 - **Fixed:** Keep question-first debates collecting while a quota-paused answer resumes, and include the resumed answer in the participant picker.
+- **Fixed:** Retain the correct preceding-round feedback across tournament recovery jumps without mixing contests.
+
+- **Fixed:** Bound queued tournament dispatch, preserve watchdog retry deadlines and suspend queued clocks atomically during free-quota pauses.
+- **Fixed:** Offer bounded retries, saved-answer continuation and a default Stop after tournament failure; preserve original answers and charges instead of rerunning successful seats.
+- **Fixed:** Record an over-limit tournament answer as a forfeited seat with its original charge, while the other entrants keep streaming.
+
 - **Fixed:** Keep substantive numbers and software versions intact when hiding tournament model identities, including resumed runs with older identity maps.
 - **Fixed:** Align Blow it up ruling instructions with all three supplied schema statuses and distinguish unchallenged findings from whole-report judge fallback.
 
@@ -145,6 +220,7 @@ Changes since v0.9.0-beta.1.
 
 - **Fixed:** Offer paid continuation quotes for saved Debate and Grill runs using their full native attempt bounds.
 - **Fixed:** Carry held model prices through startup, ping and alias checks, reject unpriced aliases before sending, and retain validated free-quota resets in scheduler failure receipts.
+- **Fixed:** Anchor direct quota-failure admission to its original acceptance receipt, preserving the pause and replacement after the shared reset-parser upgrade.
 
 - **Fixed:** Apply catalog price ceilings to paid and free model-proof requests before sending them, retaining any stricter approved bound.
 

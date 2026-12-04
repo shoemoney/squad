@@ -69,6 +69,9 @@ pub fn save(
         squad_store::history::release(tx, state.contest_id)?;
         tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'",[state.contest_id.to_string()])?;
     }
+    if state.state == TournamentStatus::Failed {
+        super::tournament_recovery::offer(tx, group, id, state)?;
+    }
     Ok(())
 }
 
@@ -171,7 +174,7 @@ pub fn planned_steps(
         constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
     )
 }
-fn planned_steps_with_limit(
+pub(super) fn planned_steps_with_limit(
     pack: &PromptPack,
     entrants: &[MemberNick],
     prompt: &str,
@@ -1132,7 +1135,17 @@ pub fn entry_forfeit(
         .as_ref()
         .map_or(expired, |error| error.code == ErrorCode::PROVIDER_TIMEOUT);
     let cause = if let Some(failure) = &failure {
-        if timeout && failure.provider_message.is_none() {
+        if failure.recovery.as_ref().is_some_and(|recovery| {
+            recovery
+                .details
+                .get("boundedReminderExhausted")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+        }) {
+            // This is the authenticated executor's local stage result. Keep
+            // its original saved response, not a new inference from its prose.
+            failure.text.as_str().to_owned()
+        } else if timeout && failure.provider_message.is_none() {
             entry_timeout_text(work).trim_end_matches('.').replacen(
                 &format!("{} ", work.target),
                 "it ",
@@ -1164,8 +1177,18 @@ pub fn entry_forfeit(
     } else {
         String::new()
     };
+    let plan_note = if failure.as_ref().is_some_and(|error| {
+        error
+            .recovery
+            .as_ref()
+            .is_some_and(|r| r.details["boundedReminderExhausted"] == true)
+    }) {
+        " No accepted plan was saved."
+    } else {
+        ""
+    };
     let text = format!(
-        "{} is out of this round: {cause}{attempts}. The tournament continues with the other entries.",
+        "{} is out of this round: {cause}{attempts}.{plan_note} The tournament continues with the other entries.",
         work.target
     );
     Ok(DebateTurnOutcome::Forfeit {
@@ -1219,17 +1242,50 @@ fn recovery_draft(entrants: &[MemberNick], jury: TournamentJury, prompt: &str) -
     )
 }
 
-/// Accepted entries have a finite serialized-byte allowance, including identity
-/// redaction. Oversized provider output remains fully billed; it becomes an
-/// explicit non-answer, never a silently shortened plan sent to other models.
+/// Accept only usable, complete answers within the serialized-byte allowance.
+/// The result handler retains the original Completed payload for billing before
+/// this admission step converts unusable output to an explicit forfeit.
 pub(crate) fn bound_entry(
     db: &rusqlite::Connection,
     work: &Work,
     entry: &mut TournamentEntry,
 ) -> Result<()> {
-    let DebateTurnOutcome::Completed { content, .. } = &mut entry.outcome else {
+    let DebateTurnOutcome::Completed {
+        content,
+        finish_reason,
+        ..
+    } = &mut entry.outcome
+    else {
         return Ok(());
     };
+    // Accounting is committed before Result. A provider refusal remains a
+    // separate durable fact even when it includes visible text and finish=stop.
+    let model_declined: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.attempt')=? AND json_extract(payload,'$.providerMetadata.modelDeclined')=1)",
+        params![entry.generation.work_id.to_string(), entry.generation.attempt], |r| r.get(0),
+    )?;
+    let unusable = if model_declined {
+        Some("this model declined to answer")
+    } else {
+        match finish_reason {
+            FinishReason::Length => Some("the answer was cut off by the output limit"),
+            FinishReason::ContentFilter => Some("the provider filtered the content"),
+            FinishReason::Stop if content.trim().is_empty() => {
+                Some("the model returned an empty answer")
+            }
+            FinishReason::Stop => None,
+        }
+    };
+    if let Some(reason) = unusable {
+        entry.outcome = DebateTurnOutcome::Forfeit {
+            reason_code: ForfeitReason::Error,
+            text: Text::new(format!(
+                "Rejected: {reason}. No accepted plan was saved.\n\nOriginal response:\n{content}"
+            ))
+            .map_err(|_| StoreError::Unavailable)?,
+        };
+        return Ok(());
+    }
     let raw: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'", [entry.contest_id.to_string()], |r| r.get(0))?;
     let tokens: Vec<String> =
         serde_json::from_value(serde_json::from_str::<serde_json::Value>(&raw)?["tokens"].clone())?;
@@ -1323,10 +1379,10 @@ mod bound_tests {
         }
     }
     #[test]
-    fn accepted_entry_cap_covers_json_escaping_redaction_and_keeps_usage() {
+    fn unit_review4_entry_admission_uses_structured_facts_and_preserves_raw_text() {
         let db = rusqlite::Connection::open_in_memory().unwrap();
         db.execute_batch(
-            "CREATE TABLE contest_private_maps(contest_id TEXT,scope_key TEXT,map_json TEXT);",
+            "CREATE TABLE contest_private_maps(contest_id TEXT,scope_key TEXT,map_json TEXT); CREATE TABLE events(kind TEXT,payload TEXT);",
         )
         .unwrap();
         let contest = ContestId::new();
@@ -1369,11 +1425,58 @@ mod bound_tests {
             output_tokens: 256,
             cost_usd: Some(0.125),
         };
-        for (text, replaced) in [
-            ("x".repeat(1022), false),
-            ("\"".repeat(511), false),
-            ("a ".repeat(200), true),
-            ("\u{0001}".repeat(200), true),
+        for (text, finish_reason, replaced) in [
+            ("x".repeat(1022), FinishReason::Stop, false),
+            ("\"".repeat(511), FinishReason::Stop, false),
+            ("a ".repeat(200), FinishReason::Stop, true),
+            ("\u{0001}".repeat(200), FinishReason::Stop, true),
+            ("A short partial plan".into(), FinishReason::Length, true),
+            ("".into(), FinishReason::Stop, true),
+            ("   ".into(), FinishReason::Stop, true),
+            (
+                "I cannot provide this".into(),
+                FinishReason::ContentFilter,
+                true,
+            ),
+            (
+                "I’m sorry, but I cannot help with that request.".into(),
+                FinishReason::Stop,
+                false,
+            ),
+            (
+                "I cannot assist with this request.".into(),
+                FinishReason::Stop,
+                false,
+            ),
+            (
+                "As an AI language model, I am unable to provide the requested plan.".into(),
+                FinishReason::Stop,
+                false,
+            ),
+            (
+                "I cannot use steel; use a timber frame.".into(),
+                FinishReason::Stop,
+                false,
+            ),
+            (
+                "I cannot provide exact dimensions yet; survey the site first.".into(),
+                FinishReason::Stop,
+                false,
+            ),
+            ("Noted".into(), FinishReason::Stop, false),
+            ("Sorry.".into(), FinishReason::Stop, false),
+            (
+                "I can't assist with this request.".into(),
+                FinishReason::Stop,
+                false,
+            ),
+            ("Did not answer: Noted".into(), FinishReason::Stop, false),
+            ("42".into(), FinishReason::Stop, false),
+            (
+                "A plan that quotes Did not answer: as evidence".into(),
+                FinishReason::Stop,
+                false,
+            ),
         ] {
             let mut entry = TournamentEntry {
                 generation: GenerationIdentity {
@@ -1389,7 +1492,7 @@ mod bound_tests {
                 outcome: DebateTurnOutcome::Completed {
                     content: text.clone(),
                     model: Text::new("fixture/member").unwrap(),
-                    finish_reason: FinishReason::Stop,
+                    finish_reason,
                     usage: Some(usage.clone()),
                 },
             };
@@ -1404,7 +1507,7 @@ mod bound_tests {
                     usage: retained_usage,
                     ..
                 } => {
-                    assert!(!replaced);
+                    assert!(!replaced, "unusable answer admitted: {text:?}");
                     assert_eq!(retained_usage, Some(usage.clone()));
                     assert_eq!(content, text);
                     assert!(super::super::bounds::json_text(&content) <= 1024);

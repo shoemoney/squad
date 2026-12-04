@@ -9,6 +9,10 @@ const QUOTE_PREFIX: &str = "quota.paid.quote:";
 struct PaidQuote {
     quote_id: EventId,
     contest_id: ContestId,
+    #[serde(default)]
+    work_id: Option<WorkId>,
+    #[serde(default)]
+    targeted: bool,
     epoch: i64,
     material_digest: String,
     mapping: BTreeMap<String, String>,
@@ -36,6 +40,7 @@ fn material_digest(
     tx: &rusqlite::Transaction<'_>,
     contest: &str,
     mapping: &BTreeMap<String, String>,
+    targeted: bool,
 ) -> Result<String> {
     let mut snapshot = BTreeMap::new();
     let mut query = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")?;
@@ -71,10 +76,12 @@ fn material_digest(
         snapshot.insert(table, canonical_rows(tx, &sql, contest)?);
     }
     snapshot.insert("accepted-events".into(), canonical_rows(tx, "SELECT e.* FROM events e JOIN contest_events c ON c.event_seq=e.seq WHERE c.contest_id=? AND COALESCE(json_extract(e.payload,'$.code'),'') NOT GLOB 'FREE_QUOTA_PAID_*'", contest)?);
-    snapshot.insert(
-        "reviewed-roster".into(),
-        canonical_rows(tx, "SELECT * FROM models WHERE ? IS NOT NULL", contest)?,
-    );
+    if !targeted {
+        snapshot.insert(
+            "reviewed-roster".into(),
+            canonical_rows(tx, "SELECT * FROM models WHERE ? IS NOT NULL", contest)?,
+        );
+    }
     let mut prices = BTreeMap::new();
     for model in mapping.keys().chain(mapping.values()) {
         prices.insert(
@@ -120,11 +127,173 @@ fn canonical_rows(
     Ok(result)
 }
 
+// The targeted price set comes from this run's saved actors, not the room
+// roster. Many native setups retain a copy of every configured binding; filter
+// those maps by the run's selected participants before adding future stages.
+fn selected_models(tx: &rusqlite::Transaction<'_>, contest: &str) -> Result<Vec<String>> {
+    use std::collections::BTreeSet;
+    fn roles(value: &serde_json::Value, selected: &mut BTreeSet<String>) {
+        for key in ["participants", "entrants", "debaters", "grillers"] {
+            if let Some(names) = value.get(key).and_then(|names| names.as_array()) {
+                selected.extend(
+                    names
+                        .iter()
+                        .filter_map(|name| name.as_str().map(str::to_owned)),
+                );
+            }
+        }
+        if let Some(leader) = value.get("leader").and_then(|name| name.as_str()) {
+            selected.insert(leader.to_owned());
+        }
+    }
+    fn bindings(
+        value: &serde_json::Value,
+        selected: &BTreeSet<String>,
+        models: &mut BTreeSet<String>,
+        covered: &mut BTreeSet<String>,
+    ) {
+        if let Some(bindings) = value.as_object() {
+            for (actor, binding) in bindings {
+                if let Some(model) = binding
+                    .get("model")
+                    .and_then(|model| model.as_str())
+                    .filter(|_| selected.contains(actor))
+                {
+                    models.insert(model.to_owned());
+                    covered.insert(actor.to_owned());
+                }
+            }
+        }
+    }
+    fn frozen_model(value: &serde_json::Value, models: &mut BTreeSet<String>) -> bool {
+        if let Some(model) = value
+            .get("resolvedSlug")
+            .or_else(|| value.get("resolved_slug"))
+            .and_then(|model| model.as_str())
+            .filter(|model| !model.is_empty())
+        {
+            models.insert(model.to_owned());
+            true
+        } else {
+            false
+        }
+    }
+    let (kind, raw): (String, String) = tx.query_row(
+        "SELECT kind,plan_json FROM contests WHERE contest_id=?",
+        [contest],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    let mut sources = vec![serde_json::from_str::<serde_json::Value>(&raw)?];
+    let mut query=tx.prepare("SELECT scope_key,map_json FROM contest_private_maps WHERE contest_id=? AND (scope_key LIKE '%.setup' OR scope_key IN ('engine.plan','tournament.bindings','grill.provenance'))")?;
+    let values = query
+        .query_map([contest], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (scope, raw) in values {
+        let value: serde_json::Value = serde_json::from_str(&raw)?;
+        sources.push(if scope == "tournament.bindings" {
+            serde_json::json!({"bindings":value})
+        } else {
+            value
+        });
+    }
+    let prd: Option<String> = tx
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE contest_id=? AND record_key='setup'",
+            [contest],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if let Some(raw) = prd {
+        sources.push(serde_json::from_str(&raw)?);
+    }
+    let judge_required = kind != "grill"
+        && (kind != "debate" || sources[0]["judgeRequested"].as_bool().unwrap_or(false));
+    let mut selected = BTreeSet::new();
+    if judge_required {
+        selected.insert("judge".to_owned());
+    }
+    for source in &sources {
+        roles(source, &mut selected);
+        roles(&source["base"], &mut selected);
+        roles(&source["settings"]["setup"], &mut selected);
+        roles(&source["base"]["settings"]["setup"], &mut selected);
+    }
+    let mut models = BTreeSet::new();
+    let mut covered = BTreeSet::new();
+    for source in &sources {
+        // These are the native saved setup/plan shapes; do not inspect prompts,
+        // arbitrary metadata or unselected bindings for model-looking strings.
+        for location in [source, &source["settings"], &source["base"]["settings"]] {
+            bindings(&location["models"], &selected, &mut models, &mut covered);
+            bindings(&location["bindings"], &selected, &mut models, &mut covered);
+        }
+        for location in [source, &source["resolvedModels"]] {
+            if let Some(members) = location["members"].as_array() {
+                for member in members {
+                    if let Some(nick) = member["nick"]
+                        .as_str()
+                        .filter(|_| frozen_model(member, &mut models))
+                    {
+                        covered.insert(nick.to_owned());
+                    }
+                }
+            }
+            if frozen_model(&location["judge"], &mut models) {
+                covered.insert("judge".to_owned());
+            }
+        }
+        if let Some(model) = source["judgeModel"]
+            .as_str()
+            .filter(|model| !model.is_empty())
+        {
+            models.insert(model.to_owned());
+            covered.insert("judge".to_owned());
+        }
+    }
+    // Current replacement bindings are the durable authorization for ordinary
+    // failover; retired rows do not add a model to the selected job's quote.
+    let mut query = tx.prepare("SELECT target,json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL")?;
+    for row in query.query_map([contest], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })? {
+        let (actor, model) = row?;
+        covered.insert(actor);
+        models.insert(model);
+    }
+    if !selected.is_subset(&covered) {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_COMMAND,
+            "This saved job lacks frozen model bindings for a remaining paid stage, so its full price cannot be quoted safely. Keep waiting for the free reset (recommended), or cancel this selected job; no paid work was approved.",
+        ));
+    }
+    if models.is_empty() {
+        return Err(unavailable());
+    }
+    Ok(models.into_iter().collect())
+}
+
 pub fn paid(
     tx: &rusqlite::Transaction<'_>,
     group: &mut CommitGroup,
     id: EventId,
     confirm: Option<EventId>,
+    max: i64,
+) -> Result<()> {
+    paid_targeted(tx, group, id, confirm, None, None, max)
+}
+
+/// Price only the selected saved job. A standalone held job has no frozen
+/// contest plan or contest-scoped paid binding, so it cannot borrow another
+/// job's quote or consent.
+pub fn paid_targeted(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    confirm: Option<EventId>,
+    contest_id: Option<ContestId>,
+    work_id: Option<WorkId>,
     max: i64,
 ) -> Result<()> {
     let account_paused = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
@@ -152,12 +321,50 @@ pub fn paid(
     } else {
         None
     };
-    // Confirmation uses the reviewed contest only, never whichever queue is newest.
-    let contest = if let Some(quote) = &reviewed {
-        quote.contest_id.to_string()
+    if let Some(quote) = &reviewed
+        && (contest_id.is_some_and(|selected| selected != quote.contest_id)
+            || work_id.is_some_and(|selected| Some(selected) != quote.work_id))
+    {
+        return Err(stale());
+    }
+    let selected_work = reviewed
+        .as_ref()
+        .and_then(|quote| quote.work_id)
+        .or(work_id);
+    let selected_contest = reviewed
+        .as_ref()
+        .map(|quote| quote.contest_id)
+        .or(contest_id);
+    let work_contest = if let Some(work) = selected_work {
+        let owner: Option<(Option<String>, bool)> = tx.query_row(
+            "SELECT contest_id,json_extract(scheduling_meta,'$.quotaAutomaticHold')=1 FROM work WHERE work_id=? AND epoch=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL",
+            params![work.to_string(), epoch], |row| Ok((row.get(0)?, row.get::<_, Option<bool>>(1)?.unwrap_or(false)))
+        ).optional()?;
+        let (owner, held) = owner.ok_or_else(stale)?;
+        let owner = owner.ok_or(StoreError::Domain(ErrorCode::INVALID_COMMAND,
+            "This saved job has no reviewed paid continuation plan. Keep waiting for its free allowance reset, or cancel this selected job; another job's paid quote cannot approve it."))?;
+        let owner: ContestId = owner.parse().map_err(|_| stale())?;
+        if selected_contest.is_some_and(|selected| selected != owner) {
+            return Err(stale());
+        }
+        if !account_paused && !held {
+            return Err(unavailable());
+        }
+        Some(owner)
+    } else {
+        None
+    };
+    // Explicit selection is authoritative. Legacy callers without a selection
+    // retain their existing newest-contest behavior.
+    let contest = if let Some(selected) = selected_contest.or(work_contest) {
+        selected.to_string()
     } else {
         tx.query_row("SELECT w.contest_id FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE w.status='queued' AND c.active=1 AND w.epoch=(SELECT epoch FROM room_meta) AND json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND (? OR json_extract(w.scheduling_meta,'$.quotaAutomaticHold')=1) ORDER BY w.rowid DESC LIMIT 1", [account_paused], |r| r.get::<_, String>(0)).optional()?.ok_or_else(unavailable)?
     };
+    let live: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND epoch=? AND status='queued' AND json_type(scheduling_meta,'$.replacedBy') IS NULL)",params![contest,epoch],|row|row.get(0))?;
+    if !live {
+        return Err(stale());
+    }
     let active: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND active=1 AND epoch=?)",
         params![contest, epoch],
@@ -171,10 +378,17 @@ pub fn paid(
         return Err(unavailable());
     }
 
-    let mut query = tx.prepare("SELECT DISTINCT resolved_slug FROM models UNION SELECT DISTINCT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=?")?;
-    let models = query
-        .query_map([&contest], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let targeted = contest_id.is_some()
+        || work_id.is_some()
+        || reviewed.as_ref().is_some_and(|quote| quote.targeted);
+    let models = if targeted {
+        selected_models(tx, &contest)?
+    } else {
+        let mut query = tx.prepare("SELECT DISTINCT resolved_slug FROM models UNION SELECT DISTINCT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=?")?;
+        query
+            .query_map([&contest], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?
+    };
     let mut mapping = BTreeMap::new();
     let mut unit = 0i64;
     for model in models {
@@ -240,7 +454,7 @@ pub fn paid(
         .filter(|q| *q > 0)
         .ok_or_else(unavailable)?;
 
-    let digest = material_digest(tx, &contest, &mapping)?;
+    let digest = material_digest(tx, &contest, &mapping, targeted)?;
     let quote_id = if let Some(mut accepted) = reviewed {
         if accepted.amount_micros != quote
             || accepted.unit_micros != unit
@@ -305,6 +519,8 @@ pub fn paid(
         let record = PaidQuote {
             quote_id,
             contest_id: contest.parse().map_err(|_| stale())?,
+            work_id: selected_work,
+            targeted,
             epoch,
             material_digest: digest,
             mapping: mapping.clone(),
@@ -326,7 +542,7 @@ pub fn paid(
     group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
         code: Text::diagnostic(if approved { "FREE_QUOTA_PAID_APPROVED".into() } else { format!("FREE_QUOTA_PAID_QUOTE:{quote_id}") }),
         text: Text::diagnostic(format!("{}: up to ${:.6} for the retained contest's full call bound. Paid members: {}. {}", if approved {"Paid continuation approved"} else {"Paid continuation quote"}, quote as f64/1e6, mapping.values().cloned().collect::<Vec<_>>().join(", "), if approved {"Resuming saved work."} else {"Press c to accept this quote, or Enter to wait for the free reset."})),
-        work_id: None, debate_id: None, case_id: None, contest_id: Some(contest.parse().map_err(|_| stale())?),
+        work_id: selected_work, debate_id: None, case_id: None, contest_id: Some(contest.parse().map_err(|_| stale())?),
     })))?;
     Ok(())
 }
@@ -334,3 +550,7 @@ pub fn paid(
 #[cfg(test)]
 #[path = "free_quota_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "held_quote_tests.rs"]
+mod held_quote_tests;

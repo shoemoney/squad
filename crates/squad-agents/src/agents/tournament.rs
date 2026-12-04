@@ -141,9 +141,14 @@ pub async fn previous_entry(
     context: &AgentContext,
     grant: &ExecutionGrant,
 ) -> Result<Option<String>, ReaderError> {
-    let history = crate::context::read_history(context, grant)
-        .await
-        .map_err(|_| ReaderError::NotRunnable)?;
+    let history =
+        crate::context::read_history(context, grant)
+            .await
+            .map_err(|error| match error {
+                crate::context::ContextError::Reader(error) => error,
+                crate::context::ContextError::InvalidWork
+                | crate::context::ContextError::TooLarge { .. } => ReaderError::NotRunnable,
+            })?;
     Ok(history.iter().rev().find(|entry| matches!(&entry.meta,
         HistoryMetadata::Attributed { author: Actor::Member(nick), projection_key, .. }
             if grant.owner == ExecutorKey::Member(nick.clone()) && projection_key.as_str() == "tournament.entry"))

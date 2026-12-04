@@ -147,6 +147,11 @@ struct Scripted {
     calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     fail_member: bool,
     judge_delay: Duration,
+    judge_hold: Option<(
+        u8,
+        std::sync::Arc<std::sync::atomic::AtomicBool>,
+        std::sync::Arc<std::sync::atomic::AtomicBool>,
+    )>,
     db_path: std::path::PathBuf,
 }
 impl Respond for Scripted {
@@ -157,6 +162,16 @@ impl Respond for Scripted {
             .unwrap()
             .contains("summoned judge")
         {
+            if let Some((replay, hold, accepted)) = &self.judge_hold
+                && hold.load(std::sync::atomic::Ordering::SeqCst)
+            {
+                let db = rusqlite::Connection::open(&self.db_path).unwrap();
+                let matching:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE kind='tournament' AND json_extract(state_json,'$.round')=1 AND json_extract(state_json,'$.replay')=?)",[i64::from(*replay)],|r|r.get(0)).unwrap();
+                if matching {
+                    accepted.store(true, std::sync::atomic::Ordering::SeqCst);
+                    return Answers.respond(r).set_delay(Duration::from_secs(30));
+                }
+            }
             // Keep the original judge's repair count visible, while applying
             // exhaustion to the logical judging step on every replacement.
             let primary = body["model"] == "fixture/judge";
@@ -195,6 +210,20 @@ impl Fixture {
         fail_member: bool,
         judge_delay: Duration,
     ) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
+        self.script_with_judge_hold(invalid, fail_member, judge_delay, None)
+            .await
+    }
+    async fn script_with_judge_hold(
+        &self,
+        invalid: usize,
+        fail_member: bool,
+        judge_delay: Duration,
+        judge_hold: Option<(
+            u8,
+            std::sync::Arc<std::sync::atomic::AtomicBool>,
+            std::sync::Arc<std::sync::atomic::AtomicBool>,
+        )>,
+    ) -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
         let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
@@ -203,6 +232,7 @@ impl Fixture {
                 calls: calls.clone(),
                 fail_member,
                 judge_delay,
+                judge_hold,
                 db_path: self.config.data_dir.join("squad.db"),
             })
             .with_priority(1)
@@ -323,15 +353,123 @@ async fn tournament_stop_fences_judge_releases_holds_and_clear_removes_trophies(
 #[tokio::test]
 async fn tournament_restart_mid_judging_retains_entries_and_only_one_champion() {
     let f = Fixture::new().await;
-    f.script(0, false, Duration::from_millis(800)).await;
+    let judge_hold = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let judge_accepted = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    f.script_with_judge_hold(
+        0,
+        false,
+        Duration::ZERO,
+        Some((0, judge_hold.clone(), judge_accepted.clone())),
+    )
+    .await;
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, COMMAND)).await;
-    f.wait(|| f.count("tournament.entry") == 3 && f.terminal("JUDGING"))
+    f.wait(|| judge_accepted.load(std::sync::atomic::Ordering::SeqCst) && f.count("tournament.entry") == 3 && f.terminal("JUDGING")
+        && f.db().query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a USING(work_id) WHERE w.kind='judge.tournament' AND w.status='running')", [], |r| r.get::<_, bool>(0)).unwrap())
         .await;
+    let old_judge: String = f
+        .db()
+        .query_row(
+            "SELECT judge_work_id FROM tournament_rounds WHERE round=1 AND replay=0",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let entries: Vec<String> = f
+        .db()
+        .prepare("SELECT payload FROM events WHERE kind='tournament.entry' ORDER BY seq")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
     room.shutdown().await.unwrap();
+    judge_hold.store(false, std::sync::atomic::Ordering::SeqCst);
+    let before = f.fake.captured_bodies().await;
+    let entrant_calls = before
+        .iter()
+        .filter(|b| {
+            !b["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("summoned judge")
+        })
+        .count();
+    let calls = before.len();
     let room = f.open(OpenMode::Interactive).await;
+    f.wait(|| f.terminal("FAILED")).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        calls,
+        "a started judge without a committed answer must not be resubmitted on reopen"
+    );
+    assert_eq!(f.count("tournament.entry"), 3);
+    assert_eq!(f.count("tournament.champion"), 0);
+    let (status, unknown): (String, bool) = f.db().query_row("SELECT status,json_extract(scheduling_meta,'$.resultUnknown') FROM work WHERE work_id=?", [&old_judge], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+    assert_eq!((status.as_str(), unknown), ("failed", true));
+    assert_eq!(
+        old_judge,
+        f.db()
+            .query_row(
+                "SELECT judge_work_id FROM tournament_rounds WHERE round=1 AND replay=0",
+                [],
+                |r| r.get::<_, String>(0)
+            )
+            .unwrap()
+    );
+    let raw: String = f.db().query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.tournamentRecovery')=1 ORDER BY seq DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+    let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    let option = error
+        .recovery
+        .unwrap()
+        .options
+        .into_iter()
+        .find(|o| o.label.starts_with("Continue with existing answers"))
+        .unwrap();
+    let source: SavedFollowup = serde_json::from_str(option.draft.as_deref().unwrap()).unwrap();
+    let result = room
+        .submit(Request::FollowupStart {
+            request_id: EventId::new(),
+            source,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
     f.wait(|| f.terminal("COMPLETE")).await;
-    assert_eq!(f.count("tournament.entry"), 5);
+    assert_eq!(
+        f.count("tournament.entry"),
+        8,
+        "recovery carries the three original answers and then the two survivors"
+    );
+    for entry in entries {
+        assert_eq!(
+            f.db()
+                .query_row(
+                    "SELECT COUNT(*) FROM events WHERE kind='tournament.entry' AND payload=?",
+                    [entry],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            1,
+            "the accepted original entry stays immutable"
+        );
+    }
+    assert_eq!(
+        f.fake
+            .captured_bodies()
+            .await
+            .iter()
+            .filter(|b| !b["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("summoned judge"))
+            .count(),
+        entrant_calls,
+        "Continue must buy judges only, never another entrant answer"
+    );
     assert_eq!(f.count("tournament.champion"), 1);
     assert_eq!(
         f.db()
@@ -576,14 +714,39 @@ async fn tournament_restart_during_answering_keeps_completed_slots() {
 }
 #[tokio::test]
 async fn tournament_restart_during_replay_keeps_execution_identity_and_frozen_prompts() {
+    fn original_fields_remain(original: &serde_json::Value, current: &serde_json::Value) {
+        if let Some(fields) = original.as_object() {
+            for (key, value) in fields {
+                original_fields_remain(
+                    value,
+                    current
+                        .get(key)
+                        .unwrap_or_else(|| panic!("missing frozen key {key}")),
+                );
+            }
+        } else {
+            assert_eq!(
+                original, current,
+                "recovery may append instruction aliases, never change an original frozen value"
+            );
+        }
+    }
     let mut f = Fixture::new().await;
     let prompts = f._dir.path().join("prompts");
     std::fs::create_dir(&prompts).unwrap();
     f.config.prompts.directory = Some(prompts.clone());
-    f.script(3, false, Duration::from_millis(100)).await;
+    let replay_hold = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let replay_accepted = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    f.script_with_judge_hold(
+        3,
+        false,
+        Duration::from_millis(100),
+        Some((1, replay_hold.clone(), replay_accepted.clone())),
+    )
+    .await;
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, COMMAND)).await;
-    f.wait(||f.db().query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE json_extract(state_json,'$.replay')=1 AND json_extract(state_json,'$.state')='JUDGING')",[],|r|r.get::<_,bool>(0)).unwrap()).await;
+    f.wait(|| replay_accepted.load(std::sync::atomic::Ordering::SeqCst) && f.db().query_row("SELECT EXISTS(SELECT 1 FROM contests c JOIN tournament_rounds r USING(contest_id) JOIN work w ON w.work_id=r.judge_work_id JOIN attempts a ON a.work_id=w.work_id WHERE json_extract(c.state_json,'$.replay')=1 AND json_extract(c.state_json,'$.state')='JUDGING' AND r.replay=1 AND w.status='running')",[],|r|r.get::<_,bool>(0)).unwrap()).await;
     let before: String = f
         .db()
         .query_row(
@@ -592,25 +755,129 @@ async fn tournament_restart_during_replay_keeps_execution_identity_and_frozen_pr
             |r| r.get(0),
         )
         .unwrap();
+    let frozen: String = f
+        .db()
+        .query_row(
+            "SELECT map_json FROM contest_private_maps WHERE scope_key='tournament.member_prompts'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let entries: Vec<String> = f
+        .db()
+        .prepare("SELECT payload FROM events WHERE kind='tournament.entry' ORDER BY seq")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
     room.shutdown().await.unwrap();
+    replay_hold.store(false, std::sync::atomic::Ordering::SeqCst);
+    let bodies = f.fake.captured_bodies().await;
+    let calls = bodies.len();
+    let entrant_calls = bodies
+        .iter()
+        .filter(|b| {
+            !b["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("summoned judge")
+        })
+        .count();
     std::fs::write(
         prompts.join("tournament.judge.md"),
         "CHANGED_AFTER_ADMISSION {{tournament_schema_json}} {{tournament_judge_data_json}}",
     )
     .unwrap();
     let room = f.open(OpenMode::Interactive).await;
+    f.wait(|| f.terminal("FAILED")).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(
+        calls,
+        f.fake.captured_bodies().await.len(),
+        "reopen cannot automatically buy another started judge request"
+    );
+    let (status, unknown): (String, bool) = f.db().query_row("SELECT status,json_extract(scheduling_meta,'$.resultUnknown') FROM work WHERE work_id=?", [&before], |r| Ok((r.get(0)?,r.get(1)?))).unwrap();
+    assert_eq!((status.as_str(), unknown), ("failed", true));
+    assert_eq!(f.count("tournament.champion"), 0);
+    let raw: String = f.db().query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.tournamentRecovery')=1 ORDER BY seq DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+    let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    let source: SavedFollowup = serde_json::from_str(
+        error
+            .recovery
+            .unwrap()
+            .options
+            .into_iter()
+            .find(|o| o.label.starts_with("Continue with existing answers"))
+            .unwrap()
+            .draft
+            .as_deref()
+            .unwrap(),
+    )
+    .unwrap();
+    let result = room
+        .submit(Request::FollowupStart {
+            request_id: EventId::new(),
+            source,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
     f.wait(|| f.terminal("COMPLETE")).await;
     assert_eq!(
         before,
         f.db()
             .query_row(
-                "SELECT judge_work_id FROM tournament_rounds WHERE replay=1",
+                "SELECT judge_work_id FROM tournament_rounds WHERE round=1 AND replay=1",
                 [],
                 |r| r.get::<_, String>(0)
             )
             .unwrap()
     );
-    assert_eq!(f.count("tournament.entry"), 8);
+    assert_eq!(
+        f.count("tournament.entry"),
+        11,
+        "original/replay evidence remains and Continue only carries saved answers"
+    );
+    for entry in entries {
+        assert_eq!(
+            f.db()
+                .query_row(
+                    "SELECT COUNT(*) FROM events WHERE kind='tournament.entry' AND payload=?",
+                    [entry],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            1
+        );
+    }
+    let current: String = f
+        .db()
+        .query_row(
+            "SELECT map_json FROM contest_private_maps WHERE scope_key='tournament.member_prompts'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    original_fields_remain(
+        &serde_json::from_str(&frozen).unwrap(),
+        &serde_json::from_str(&current).unwrap(),
+    );
+    assert_eq!(frozen, f.db().query_row("SELECT map_json FROM contest_private_maps WHERE scope_key='tournament.recovery.original_prompts'", [], |r| r.get::<_, String>(0)).unwrap());
+    assert_eq!(
+        f.fake
+            .captured_bodies()
+            .await
+            .iter()
+            .filter(|b| !b["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("summoned judge"))
+            .count(),
+        entrant_calls
+    );
     assert_eq!(f.count("tournament.champion"), 1);
     assert!(f.fake.captured_bodies().await.iter().all(|b| {
         !b["messages"]
@@ -966,7 +1233,7 @@ async fn peer_fixture(cases: PeerCases) -> Fixture {
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .respond_with(cases)
-        .with_priority(1)
+        .with_priority(2)
         .mount(&f.fake.server)
         .await;
     f
@@ -1075,61 +1342,175 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
     let f = peer_fixture(PeerCases {
         quorum_failure: false,
         judge_failure: false,
-        delay: true,
+        delay: false,
     })
     .await;
+    let hold = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let delayed = hold.clone();
+    let accepted = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let observed = accepted.clone();
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(move |r: &HttpRequest| {
+            let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+            let peer = body["messages"][1]["content"]
+                .as_str()
+                .unwrap_or("")
+                .contains("You are a peer voter.");
+            if delayed.load(std::sync::atomic::Ordering::SeqCst)
+                && peer
+                && body["model"] == "fixture/member3"
+            {
+                observed.store(true, std::sync::atomic::Ordering::SeqCst);
+                Answers.respond(r).set_delay(Duration::from_secs(30))
+            } else {
+                PeerCases {
+                    quorum_failure: false,
+                    judge_failure: false,
+                    delay: false,
+                }
+                .respond(r)
+            }
+        })
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, PEER_COMMAND)).await;
-    f.wait(|| {
+    f.wait(|| accepted.load(std::sync::atomic::Ordering::SeqCst) &&  f.db().query_row("SELECT COUNT(*) FROM work WHERE kind='judge.tournament' AND status='completed'", [], |r| r.get::<_,i64>(0)).unwrap() >= 2
+        && f.db().query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a USING(work_id) WHERE w.kind='judge.tournament' AND w.status='running')", [], |r| r.get::<_,bool>(0)).unwrap()).await;
+    let completed: Vec<String> = f
+        .db()
+        .prepare("SELECT work_id FROM work WHERE kind='judge.tournament' AND status='completed'")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    let interrupted: Vec<String> = f.db().prepare("SELECT DISTINCT w.work_id FROM work w JOIN attempts a USING(work_id) WHERE w.kind='judge.tournament' AND w.status='running'").unwrap()
+        .query_map([], |r| r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
+    assert!(!interrupted.is_empty());
+    let completed_count = completed.len();
+    room.shutdown().await.unwrap();
+    hold.store(false, std::sync::atomic::Ordering::SeqCst);
+    let unknown_holds: Vec<(String, i64)> = interrupted
+        .iter()
+        .map(|work| {
+            let held: i64 = f
+                .db()
+                .query_row(
+                    "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",
+                    [work],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert!(
+                held > 0,
+                "an unfinished sent ballot retains its possible charge"
+            );
+            (work.clone(), held)
+        })
+        .collect();
+    let before = f.fake.captured_bodies().await;
+    let entrant_calls = before
+        .iter()
+        .filter(|b| {
+            b["messages"].as_array().unwrap().last().unwrap()["content"]
+                .as_str()
+                .unwrap_or("")
+                .starts_with("Tournament entry task:")
+        })
+        .count();
+    let room = f.open(OpenMode::Interactive).await;
+    f.wait(|| f.terminal("FAILED") || f.terminal("COMPLETE"))
+        .await;
+    for work in &interrupted {
+        let (status, unknown, attempts): (String,bool,i64) = f.db().query_row("SELECT status,json_extract(scheduling_meta,'$.resultUnknown'),(SELECT COUNT(*) FROM attempts a WHERE a.work_id=w.work_id) FROM work w WHERE work_id=?", [work], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
+        assert_eq!(
+            (status.as_str(), unknown, attempts),
+            ("failed", true, 1),
+            "started unfinished ballot is unknown and never rebilled automatically"
+        );
+    }
+    if f.terminal("FAILED") {
+        assert_eq!(
+            before.len(),
+            f.fake.captured_bodies().await.len(),
+            "no automatic replacement judge before explicit saved recovery"
+        );
+        let raw: String = f.db().query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.tournamentRecovery')=1 ORDER BY seq DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+        let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+        let source: SavedFollowup = serde_json::from_str(
+            error
+                .recovery
+                .unwrap()
+                .options
+                .into_iter()
+                .find(|o| o.label.starts_with("Continue with existing answers"))
+                .unwrap()
+                .draft
+                .as_deref()
+                .unwrap(),
+        )
+        .unwrap();
+        let result = room
+            .submit(Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            })
+            .await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        f.wait(|| f.terminal("COMPLETE")).await;
+    }
+    assert_eq!(f.count("tournament.champion"), 1);
+    assert!(
         f.db()
             .query_row(
                 "SELECT COUNT(*) FROM work WHERE kind='judge.tournament' AND status='completed'",
                 [],
-                |r| r.get::<_, i64>(0),
+                |r| r.get::<_, i64>(0)
             )
             .unwrap()
-            >= 2
-    })
-    .await;
-    let db = f.db();
-    let mut q = db
-        .prepare("SELECT work_id FROM work WHERE kind='judge.tournament' AND status='completed'")
-        .unwrap();
-    let completed = q
-        .query_map([], |r| r.get::<_, String>(0))
-        .unwrap()
-        .collect::<Result<Vec<_>, _>>()
-        .unwrap();
-    let before: i64 = f
-        .db()
-        .query_row(
-            "SELECT COUNT(*) FROM work WHERE kind='judge.tournament' AND status='completed'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    room.shutdown().await.unwrap();
-    let room = f.open(OpenMode::Interactive).await;
-    f.wait(|| f.terminal("COMPLETE")).await;
-    let ballots: i64 = f
-        .db()
-        .query_row(
-            "SELECT COUNT(*) FROM work WHERE kind='judge.tournament' AND status='completed'",
-            [],
-            |r| r.get(0),
-        )
-        .unwrap();
-    assert!(ballots >= before);
+            >= completed_count as i64
+    );
     for work in completed {
-        let attempts: i64 = f
-            .db()
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE work_id=?",
-                [work],
-                |r| r.get(0),
+        let (status,attempts): (String,i64) = f.db().query_row("SELECT status,(SELECT COUNT(*) FROM attempts a WHERE a.work_id=w.work_id) FROM work w WHERE work_id=?", [work], |r| Ok((r.get(0)?,r.get(1)?))).unwrap();
+        assert_eq!(
+            (status.as_str(), attempts),
+            ("completed", 1),
+            "completed ballots retain identity and never rebill"
+        );
+    }
+    assert_eq!(
+        f.fake
+            .captured_bodies()
+            .await
+            .iter()
+            .filter(
+                |b| b["messages"].as_array().unwrap().last().unwrap()["content"]
+                    .as_str()
+                    .unwrap_or("")
+                    .starts_with("Tournament entry task:")
             )
-            .unwrap();
-        assert_eq!(attempts, 1, "completed ballots must never be called again");
+            .count(),
+        entrant_calls,
+        "Continue buys judging only, never entrant answers"
+    );
+    for (work, held) in unknown_holds {
+        assert_eq!(
+            f.db()
+                .query_row(
+                    "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",
+                    [work],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            held,
+            "manual recovery must not make an earlier sent ballot free"
+        );
     }
     f.assert_ledger();
     room.shutdown().await.unwrap();
@@ -1226,7 +1607,7 @@ async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export()
     );
     room.shutdown().await.unwrap();
     // Restore the complete version-20 schema, including removing every later migration object.
-    f.db().execute_batch("DROP TRIGGER tournament_judge_round_slot; DROP TRIGGER tournament_judge_round_slot_update; DROP INDEX question_reply_trigger; DROP TABLE room_questions; DROP TABLE negative_nancy_ballots; DROP TABLE negative_nancy_runs; DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
+    f.db().execute_batch("ALTER TABLE attempts DROP COLUMN settled_cost_micros; DROP TABLE session_lifecycle; DROP INDEX work_round_judge_idx; CREATE UNIQUE INDEX work_round_judge_idx ON work(debate_id,round) WHERE kind='judge.round'; DROP TRIGGER tournament_judge_round_slot; DROP TRIGGER tournament_judge_round_slot_update; DROP INDEX question_reply_trigger; DROP TABLE room_questions; DROP TABLE negative_nancy_ballots; DROP TABLE negative_nancy_runs; DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
     let room = f.open(OpenMode::Interactive).await;
     assert_eq!(events(&f.db()), old_events);
     assert_eq!(
@@ -1492,7 +1873,7 @@ async fn check_real_router_reminder(case: ReminderCase) {
         .await,
         RequestResult::Accepted { .. }
     ));
-    f.wait(|| f.count("tournament.champion") == 1).await;
+    f.wait(|| f.terminal("FAILED")).await;
     assert!(
         started.elapsed() < Duration::from_millis(constants::WORK_LEASE_MS),
         "reminder stalled until lease recovery: {case:?}"
@@ -1520,7 +1901,7 @@ async fn check_real_router_reminder(case: ReminderCase) {
     assert_eq!(rows.len(), 2);
     for (work, attempt, status) in rows {
         assert_eq!(attempt, expected_calls);
-        assert_eq!(status, "completed");
+        assert_eq!(status, "failed");
         if matches!(case, ReminderCase::Refused) {
             let (deadline, ended): (String, String) = db.query_row("SELECT w.execution_deadline,a.ended_at FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=?", [&work], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
             let deadline = chrono::DateTime::parse_from_rfc3339(&deadline).unwrap();
@@ -1533,7 +1914,7 @@ async fn check_real_router_reminder(case: ReminderCase) {
         let (calls, spent): (i64, i64) = db
             .query_row(
                 "SELECT COUNT(*),SUM(reported_cost_micros) FROM attempts WHERE work_id=?",
-                [work],
+                [&work],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .unwrap();
@@ -1546,8 +1927,21 @@ async fn check_real_router_reminder(case: ReminderCase) {
         assert_eq!(
             spent,
             billed_calls * 45,
-            "both provider calls settle exactly once"
+            "each provider receipt is billed exactly once"
         );
+        let (unknown, held): (i64, i64) = db
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM attempts WHERE work_id=?1 AND unresolved=1 AND reported_cost_micros IS NULL AND settled_cost_micros IS NULL), (SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?1)",
+                [&work],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        if matches!(case, ReminderCase::ProviderFailure) {
+            assert_eq!(unknown, 1, "the failed no-ID reminder remains unknown");
+            assert!(held > 0, "the unknown started call retains its charge hold");
+        } else {
+            assert_eq!((unknown, held), (0, 0));
+        }
     }
     assert_eq!(
         db.query_row(
@@ -1558,9 +1952,53 @@ async fn check_real_router_reminder(case: ReminderCase) {
         .unwrap(),
         0
     );
+    assert_eq!(f.count("tournament.champion"), 0);
+    assert_eq!(
+        f.count("tournament.ranking"),
+        1,
+        "no judge call for the failed final"
+    );
+    let mut entries = db
+        .prepare("SELECT payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.round')=2")
+        .unwrap();
+    let entries = entries
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(entries.len(), 2);
+    for raw in entries {
+        let entry: TournamentEntry = serde_json::from_str(&raw).unwrap();
+        assert!(matches!(entry.outcome, DebateTurnOutcome::Forfeit { .. }));
+    }
+    let raw: String = db
+        .query_row(
+            "SELECT payload FROM events WHERE kind='error' ORDER BY seq DESC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    let menu = error
+        .recovery
+        .expect("failed tournament offers recovery choices");
+    assert_eq!(menu.options.len(), 3);
+    assert!(menu.options.iter().any(|o| o.selected
+        && o.label == "Stop (recommended: safest; no new calls)"
+        && o.action == RecoveryAction::Submit));
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.label.starts_with("Retry failed seats") && o.draft.is_some())
+    );
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.label.starts_with("Continue with existing answers") && o.draft.is_some())
+    );
     let transcript = room.export(ExportScope::Room, None).await.unwrap();
     assert_eq!(
-        transcript.matches("Did not answer: Noted.").count(),
+        transcript.matches("No accepted plan was saved.").count(),
         2,
         "{transcript}"
     );
@@ -1594,11 +2032,11 @@ async fn real_router_refreshes_the_deadline_after_a_slow_first_answer() {
     check_real_router_reminder(ReminderCase::SlowFirst).await;
 }
 #[tokio::test]
-async fn real_router_keeps_the_first_answer_when_reminder_admission_is_refused() {
+async fn real_router_forfeits_non_answer_when_reminder_admission_is_refused() {
     check_real_router_reminder(ReminderCase::Refused).await;
 }
 #[tokio::test]
-async fn real_router_keeps_the_first_answer_when_reminder_provider_fails() {
+async fn real_router_forfeits_non_answer_when_reminder_provider_fails() {
     check_real_router_reminder(ReminderCase::ProviderFailure).await;
 }
 

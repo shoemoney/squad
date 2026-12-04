@@ -9,7 +9,7 @@ use std::{
     collections::BTreeMap,
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering},
     },
     time::Duration,
 };
@@ -33,6 +33,25 @@ fn private_material(f: &Fixture) -> Vec<(String, String)> {
 
 #[tokio::test]
 async fn native_reminder_daily_quota_pauses_without_entry_and_resumes_saved_tournament() {
+    reminder_quota_pause(false, false, false).await;
+}
+
+#[tokio::test]
+async fn native_reminder_uppercase_daily_metadata_pauses_without_fallback_entry() {
+    reminder_quota_pause(true, false, false).await;
+}
+
+#[tokio::test]
+async fn native_reminder_uppercase_daily_header_only_reset_is_saved_exactly() {
+    reminder_quota_pause(false, true, false).await;
+}
+
+#[tokio::test]
+async fn unit_review4_native_reminder_allowance_identity_only_in_http_headers_pauses_exactly() {
+    reminder_quota_pause(false, true, true).await;
+}
+
+async fn reminder_quota_pause(uppercase_metadata: bool, header_only: bool, header_identity: bool) {
     let mut f = Fixture::new().await;
     f.config.ping.enabled = false;
     f.fake.server.reset().await;
@@ -42,6 +61,8 @@ async fn native_reminder_daily_quota_pauses_without_entry_and_resumes_saved_tour
     f.fake.catalog(serde_json::json!({"data":models})).await;
     let resumed = Arc::new(AtomicBool::new(false));
     let target_calls = Arc::new(AtomicUsize::new(0));
+    let provider_reset = Arc::new(AtomicI64::new(0));
+    let reset_seen = provider_reset.clone();
     let allow = resumed.clone();
     let calls = target_calls.clone();
     Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
@@ -54,8 +75,21 @@ async fn native_reminder_daily_quota_pauses_without_entry_and_resumes_saved_tour
                     if !task.contains("an acknowledgement is not an answer") {
                         return streaming("Noted.", "stop");
                     }
-                    let reset = (chrono::Utc::now() + chrono::Duration::seconds(3)).timestamp_millis();
-                    return ResponseTemplate::new(429).set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}))
+                    let reset = (chrono::Utc::now() + if header_only { chrono::Duration::hours(12) } else { chrono::Duration::seconds(3) }).timestamp_millis();
+                    reset_seen.store(reset, Ordering::SeqCst);
+                    if header_identity {
+                        return ResponseTemplate::new(429)
+                            .insert_header("x-ratelimit-limit-source", "OPENROUTER_FREE_TIER_DAILY")
+                            .insert_header("x-ratelimit-remaining", "0")
+                            .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                            .set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded"}}));
+                    }
+                    if header_only {
+                        return ResponseTemplate::new(429)
+                            .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                            .set_body_json(serde_json::json!({"error":{"code":429,"message":"FREE-MODELS-PER-DAY"}}));
+                    }
+                    return ResponseTemplate::new(429).set_body_json(serde_json::json!({"error":{"code":429,"message":if uppercase_metadata { "Rate limit exceeded" } else { "Rate limit exceeded: free-models-per-day-high-balance." },"metadata":{"limit_source":if uppercase_metadata { "OPENROUTER_FREE_TIER_DAILY" } else { "openrouter_free_tier_daily" },"headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}))
                         .set_delay(Duration::from_millis(100));
                 }
             }
@@ -120,6 +154,18 @@ async fn native_reminder_daily_quota_pauses_without_entry_and_resumes_saved_tour
         attempts,
         vec![(1, "completed".into()), (2, "failed".into())]
     );
+    if header_only {
+        let reset = squad_store::free_quota::active(&db, chrono::Utc::now())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            reset.timestamp_millis(),
+            provider_reset.load(Ordering::SeqCst),
+            "the durable quota barrier must retain the original twelve-hour HTTP reset independently of body metadata"
+        );
+        room.shutdown().await.unwrap();
+        return;
+    }
     let material = private_material(&f);
     assert!(!material.is_empty());
     f.assert_ledger();

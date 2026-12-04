@@ -451,6 +451,12 @@ pub async fn stream_attempt(
             // This guard proves finish exists through the accounting awaits;
             // no other task can mutate this local Option.
             StreamEvent::Complete { .. } if finish.is_some() => {
+                // Persist only visible answer material, never reasoning. Accounting
+                // alone is not a saved result and must not authorize a reminder.
+                account.record.provider_metadata.insert(
+                    "providerResult".into(),
+                    serde_json::json!({"content":content,"finishReason":finish}),
+                );
                 account.finish(UsageOutcome::Completed, chrono::Utc::now());
                 account.submit(context.submit.as_ref()).await?;
                 if !cancel.is_cancelled() {
@@ -496,7 +502,54 @@ pub async fn stream_attempt(
             _ => {}
         }
     }
-    if !transport_started {
+    // An interrupted transmitted stream is not a local provider result, even
+    // when an ID, token usage or provisional text arrived before disconnect.
+    let known_unsent = !transport_started || matches!(error, TransportError::RequestNotSent);
+    let result_unknown = transport_started
+        && !known_unsent
+        && matches!(
+            error,
+            TransportError::Network
+                | TransportError::Disconnected
+                | TransportError::MalformedEvent
+                | TransportError::FirstTokenTimeout { .. }
+                | TransportError::IdleTimeout
+                | TransportError::Deadline
+                | TransportError::Cancelled
+        );
+    if result_unknown {
+        account
+            .record
+            .provider_metadata
+            .insert("resultUnknown".into(), serde_json::json!(true));
+        account.record.provider_metadata.insert(
+            "resultUnknownCause".into(),
+            serde_json::json!(error.to_string()),
+        );
+        let cause_code = match error {
+            TransportError::FirstTokenTimeout { .. }
+            | TransportError::IdleTimeout
+            | TransportError::Deadline => ErrorCode::PROVIDER_TIMEOUT,
+            TransportError::Network | TransportError::Disconnected => {
+                ErrorCode::PROVIDER_NETWORK_ERROR
+            }
+            TransportError::Cancelled => ErrorCode::WORK_CANCELLED,
+            _ => ErrorCode::PROVIDER_ERROR,
+        };
+        account.record.provider_metadata.insert(
+            "resultUnknownCode".into(),
+            serde_json::to_value(cause_code).expect("error code serializes"),
+        );
+    } else if transport_started && !known_unsent {
+        // A fully received terminal rejection/empty result is positive local
+        // evidence, unlike EOF or timeout. It may fund an admitted repair.
+        account.record.provider_metadata.insert("providerTerminalResponse".into(), serde_json::json!({"error": error.to_string(), "status": error.http_status(), "kind": format!("{:?}",error.failure_kind())}));
+    }
+    if known_unsent {
+        account
+            .record
+            .provider_metadata
+            .insert("knownUnsent".into(), serde_json::json!(true));
         account.record.usage = Some(squad_protocol::Usage {
             input_tokens: 0,
             output_tokens: 0,
@@ -519,6 +572,11 @@ pub async fn stream_attempt(
             account.submit(context.submit.as_ref()).await?;
         }
     }
+    if result_unknown {
+        // Account atomically fenced and published this unknown work. Returning
+        // through the reader path prevents every adapter's retry/failover loop.
+        return Err(ExecutionError::Reader(ReaderError::NotRunnable));
+    }
     Err(if let Some(delay) = retry_after {
         ExecutionError::RetryAfter(error, delay)
     } else {
@@ -535,6 +593,10 @@ pub async fn abandon(context: &AgentContext, grant: &ExecutionGrant) {
     );
     // This path is entered only before the HTTP call. Make that positive
     // evidence explicit; missing generation metadata elsewhere is ambiguous.
+    account
+        .record
+        .provider_metadata
+        .insert("knownUnsent".into(), serde_json::json!(true));
     account.record.usage = Some(squad_protocol::Usage {
         input_tokens: 0,
         output_tokens: 0,
@@ -884,4 +946,22 @@ mod property_tests {
             prop_assert!(complete_object(&output).is_err());
         }
     }
+}
+
+/// The executor exhausted an admitted non-answer reminder. This is a local
+/// stage result, not a classification inferred by the router from answer prose.
+pub async fn failed_non_answer(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    content: &str,
+) -> Result<(), ReaderError> {
+    acknowledged(context.submit.submit(ExecutorRequest::Failed {
+        work_id:grant.work.work_id, attempt:grant.work.attempt, fence:grant.fence, epoch:grant.epoch, repair:None,
+        error:ErrorPayload {
+            code:ErrorCode::MODE_INVALID_OUTPUT, text:Text::diagnostic(format!("The model did not answer after its bounded reminder. Original response: {content}")), retryable:false,
+            related_event_id:Some(grant.work.trigger_event_id),work_id:Some(grant.work.work_id),debate_id:grant.work.debate_id,case_id:grant.work.case_id,contest_id:grant.work.contest_id,
+            earliest_cursor:None,retry_action:None,provider_status:None,provider_message:None,
+            recovery:Some(RecoveryDecision {options:Vec::new(),details:serde_json::json!({"boundedReminderExhausted":true})}),
+        },
+    }).await)
 }
