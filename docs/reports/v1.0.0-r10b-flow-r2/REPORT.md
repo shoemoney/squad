@@ -101,71 +101,56 @@ help distinguishes that from exiting after cancellation settles.
 
 ## Validation
 
-Final gates pending. Tests unset `NO_COLOR`, `COLORTERM`, `SQUAD_THEME`, `COLORFGBG`
-and use offline fixtures. This dev4 run uses one dedicated target directory,
-processor boost off, and no whole-workspace test suite. After the box's hard
-reset at approximately 07:33 UTC on 2026-12-04, every Cargo command uses the
-shared `~/.cache/squad-dev4-cargo.lock`, `CARGO_BUILD_JOBS=16` and `nice -n 10`.
-Only one Cargo build may run on the whole box until its cooler is repaired.
-The final crate runner uses four test slots; the project's CI lifecycle group
-reserves all slots for PTY, onramp, release and sessions tests. Workspace Clippy
-covers all targets; full runtime tests cover the modified lane's
-TUI and CLI crates. The integrator owns the combined workspace gate elsewhere.
+Production source: `7c4256afd`; remote immutable export: `af3d68618`
+(the intervening commits add only reviewed snapshots and validation receipts).
+Logs live in `validation/`; generated snapshot runs are not counted as gates.
+Tests unset `NO_COLOR`, `COLORTERM`, `SQUAD_THEME`, `COLORFGBG`, `INSTA_UPDATE`
+and `INSTA_FORCE_PASS`. Assertions, deadlines and timeout multipliers remain
+unchanged. The full workspace runtime suite is reserved for the integrator.
 
+| Check | Result |
+| --- | --- |
+| Formatting | Passed on final production source. |
+| Workspace Clippy, all targets, warnings denied | Passed on final production source. |
+| Original exhaustive registry test | Byte-for-byte preserved from reconciled lane `003b990a1` and original lane `428b3b579`. |
+| Strict guided-menu suite | 41 passed; snapshot updates disabled. |
+| Isolated restored editor-cue PTY | Passed in 11.309 seconds on the original deadline. |
+| Full TUI on dev4 | 1,348 passed / 3 failed / 14 skipped; 1,351 selected. |
+| Composed snapshot follow-up | Both diffs reviewed: recommendation suffix only. Strict test passed. |
+| Two dev4 workflow failures, each rerun alone | Same unchanged 45-second guards failed (80.151s / 98.729s total). |
+| Pinned release control for those workflows | Both fail on `c1d41a628` too (80.043s / 99.149s), with byte-identical test sources. |
+| Full TUI / CLI on dev2 | In progress. |
+| Doctests and ten repetitions of every guided PTY | Pending. |
 
-## Reset recovery checkpoint
+The Census regression was observed before implementation, together with the
+unchanged strict registry failure. Recommendation coverage was also added red
+first. The gate later caught a removed “Type below” cue: it failed both under
+suite load and alone at the original 30-second deadline. Restoring the cue fixed
+that isolated PTY. Read all six affected input snapshots before accepting only
+the cue/action rows, consuming one blank row.
 
-The machine hard-reset during qualification at approximately 07:33 UTC on
-2026-12-04. Background commands and `/tmp` logs were lost. The worktree and
-commits were intact; source `d9dff155d` was pushed before resuming. Earlier
-interrupted or lost full-gate attempts are not qualification passes. New logs
-are written directly into this report's persistent validation directory.
+The dev4 release control was forced through a clean TUI rebuild after an initial
+archive probe reused lane artifacts. That first probe is explicitly invalid and
+is not counted. The valid control executable lacks the lane-only `is_human_wait`
+symbol. Both workflow test sources have SHA-256
+`1a8d777805816451e79796e0a8d507c2797ff61181c7605b4cd9265574335a2b`.
+The two failures are therefore baseline-reproducible on dev4.
 
-Post-reset formatting and workspace Clippy (`--all-targets -- -D warnings`):
-passed. Full crate tests, doctests and 10x guided PTYs remain pending at this
-checkpoint.
+## Machine recovery and cleanup
 
-## Editor cue regression caught by the full gate
+Dev4 hard-reset at approximately 07:33 UTC on 2026-12-04. Background commands
+and temporary logs were lost; the worktree and commits were intact. Interrupted
+runs are not passes. Every subsequent dev4 Cargo command used the shared
+`~/.cache/squad-dev4-cargo.lock`, 16 jobs and nice priority 10; boost remained off.
+Dev4's owned 32 GB target and baseline source were removed before moving the
+remaining validation to dev2. No protected branch was checked out or pushed.
 
-The first guided PTY found that the recommendation copy removed the stable
-“Type below” editor readiness cue. The unchanged test failed at its original
-30-second deadline in the gate and again alone, with the editor screen captured
-in both logs. Restored the cue on its own short line; Enter/Back/Exit remain on
-the recommended-action line. Added the cue assertion to every guided input in
-the existing keyboard-journey test. Read all six resulting input snapshot diffs:
-only the cue/action rows change, consuming one blank row. The strict guided-menu
-suite passes all 41 tests with snapshot updating disabled. The isolated PTY now passes in 11.309 seconds on the unchanged deadline. Full
-TUI and CLI qualification remains pending; no assertion or deadline was weakened.
-
-## Full TUI checkpoint
-
-Ran all 1,351 TUI tests with `review-state`: 1,348 passed, 14 skipped, three
-failed. One failure was the expected recommendation marker in two composed-pick
-snapshots. Read both diffs and accepted only that one-line label addition at
-80x24 and 140x42; `composed_screens` then passes with updates disabled.
-
-Two workflow cases hit their original 45-second follow-up completion guards
-under suite load: `realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts`
-and `offline_each_menu_option_chains_saves_and_uses_fresh_provider_context`.
-Each must be rerun alone before classifying these as product failures. No
-assertion, deadline or fixture material has changed.
-
-The large-tournament workflow also failed alone in 80.151 seconds at the same
-45-second follow-up guard. It remains unqualified pending baseline comparison;
-this is not being dismissed merely as a suite-load failure.
-
-The every-option workflow also failed alone in 98.729 seconds at its unchanged
-45-second follow-up guard. A source-only archive of pinned trunk `c1d41a628`,
-excluding every `.env` path, is prepared for control testing. The branch is not
-switched; the control uses the same single build target and shared Cargo lock.
-
-A forced clean/rebuild made the pinned-trunk control valid: its executable lacks
-the lane-only `is_human_wait` symbol, and both workflow tests use byte-identical
-test source. Trunk also fails the same 45-second guards here (99.149 seconds for
-every-option and 80.043 seconds for large tournament). The initial cached archive
-probe is explicitly invalid and is not counted as baseline evidence. These two
-failures are baseline-reproducible on dev4, rather than introduced by this lane.
-
-The remaining validation is moving to quiet dev2. Dev4's owned Cargo target and
-source-only baseline are removed before a fresh remote target is created. Code
-continues to move through Git; no protected branch is checked out or pushed.
+Code moved through Git to a fresh, immutable dev2 source export that excludes
+all `.env` paths without reading their contents. One dedicated remote target is
+used. Dev2 boost was recorded enabled before validation and disabled for the
+run; it remains off under the task’s processor-boost rule. Two dev2 builds were active within the
+fleet allowance, but parallel linking caused memory pressure. Only this lane's
+processes were stopped; its interrupted compile and queued CLI run count as no
+results. Resumed with two build jobs and nice priority 10 under the shared lock.
+The nextest CI profile reserves lifecycle test capacity; no test deadline was
+changed to compensate for load.

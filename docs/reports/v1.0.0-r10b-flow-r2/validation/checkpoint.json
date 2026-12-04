@@ -47,23 +47,19 @@
       "strict_test": "composed_screens",
       "status": "passed"
     },
-    "pending_isolated": [
-      "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
-      "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context"
-    ],
     "isolated_large_tournament": {
       "status": "failed",
       "seconds": 80.151,
       "guard_seconds": 45,
       "multiplier": 1,
-      "next": "release-trunk baseline comparison"
+      "next": "Baseline reproduced; dev2 full TUI validation pending"
     },
     "isolated_every_option": {
       "status": "failed",
       "seconds": 98.729,
       "guard_seconds": 45,
       "multiplier": 1,
-      "next": "release-trunk baseline comparison"
+      "next": "Baseline reproduced; dev2 full TUI validation pending"
     },
     "baseline": {
       "source_commit": "c1d41a628",
@@ -78,11 +74,21 @@
   "baseline_cache_probe": {
     "status": "invalid; not a baseline result",
     "evidence": "Archived source lacks is_human_wait, but the reused workflow executables contain that lane-only symbol",
-    "next": "clean only the owned target squad-tui artifacts and force baseline rebuild; clean/rebuild lane after comparison"
+    "next": "Resolved by forced TUI clean/rebuild; valid baseline recorded under tui.baseline"
   },
   "dev4_cleanup": {
     "target_removed": true,
     "baseline_source_removed": true,
     "target_size_before_cleanup": "32G"
+  },
+  "remote_validation": {
+    "host": "dev2",
+    "source_export": "af3d68618",
+    "target": "/home/shoemoney/.cache/squad-r10b-flow-r2-validation/target",
+    "build_jobs": 2,
+    "nice": 10,
+    "boost": 0,
+    "status": "full TUI compiling; full CLI and doctests serialized behind it",
+    "interrupted_attempt": "16-job parallel linking caused memory pressure; only owned processes stopped before any tests; no result counted"
   }
 }
