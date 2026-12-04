@@ -2509,6 +2509,7 @@ mod tests {
                             std::time::Duration::ZERO,
                         )
                     };
+                    key(&mut app, KeyCode::Down);
                     key(&mut app, KeyCode::Enter);
                     assert!(matches!(
                         app.session_picker.as_ref().unwrap().edit,
@@ -3176,6 +3177,7 @@ mod tests {
                 }));
                 app.open_sessions();
                 let picker = app.session_picker.as_mut().unwrap();
+                picker.keep_current = false;
                 picker.selected = picker.entries.iter().position(|r| r.id == old.id).unwrap();
                 let key = |app: &mut App, code| {
                     app.handle(

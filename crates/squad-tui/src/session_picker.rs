@@ -585,6 +585,35 @@ impl App {
         }
     }
 }
+impl SessionPicker {
+    pub fn browse_menu(&self) -> crate::widgets::menu::Menu<Option<String>> {
+        use crate::widgets::menu::{Menu, OptionRow};
+        let mut options = vec![OptionRow {
+            key: '0',
+            label: "Keep current room".into(),
+            compact_label: None,
+            description: String::new(),
+            price: None,
+            action: None,
+        }];
+        options.extend(self.entries.iter().map(|entry| OptionRow {
+            key: ' ',
+            label: entry.label.clone(),
+            compact_label: None,
+            description: String::new(),
+            price: None,
+            action: Some(entry.id.clone()),
+        }));
+        let mut menu = Menu::new(vec![], options, 0);
+        menu.selected = if self.keep_current {
+            0
+        } else {
+            self.selected + 1
+        };
+        menu.recommended = Some(0);
+        menu
+    }
+}
 pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     let rect = Rect::new(
         area.x + 2,
@@ -735,10 +764,17 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     }
     let count = usize::from(inner.height.saturating_sub(13)).max(1);
     let top = picker.selected.saturating_sub(count - 1);
+    let menu = picker.browse_menu();
     let mut lines = vec![
         format!(
-            "{} Keep current room (recommended)",
-            if picker.keep_current { ">" } else { " " }
+            "{} {}{}",
+            if menu.selected == 0 { ">" } else { " " },
+            menu.options[0].label,
+            if menu.recommended == Some(0) {
+                " (recommended)"
+            } else {
+                ""
+            }
         ),
         "Enter: selected action · Esc: return without switching".to_owned(),
         "Drafts stay with their sessions while this app is open.".to_owned(),

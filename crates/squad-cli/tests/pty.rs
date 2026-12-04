@@ -2077,14 +2077,14 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     drop(squad_store::open(destination.data_dir.join("squad.db")).unwrap());
     pty.send(b"/sessions\r");
     pty.wait_for("session picker", |s| s.contains(&destination.id[..8]));
-    pty.send(b"\r");
+    pty.send(b"\x1b[B\r");
     // The empty destination has no application schema until navigation opens
     // its room. Input and a cleared picker footer can precede that open during
     // a partial terminal redraw. A read-only query must succeed before sampling
     // the ledger; it must never create an empty database on a premature read.
     pty.wait_for("destination room with opened store", |s| {
         s.contains("Input")
-            && !s.contains("Enter switch")
+            && !s.contains("Enter select")
             && attempts(&destination.data_dir).is_ok()
     });
     assert_eq!(session_dir(root.path()), destination.data_dir);
@@ -2103,7 +2103,7 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     );
     pty.send(b"q");
     pty.wait_for("destination after cancel", |s| {
-        s.contains("Input") && !s.contains("Enter switch")
+        s.contains("Input") && !s.contains("Enter select")
     });
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);

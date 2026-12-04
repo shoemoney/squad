@@ -1483,6 +1483,7 @@ async fn current_room_recovery_releases_its_lease_only_after_new_destination_ope
                 Duration::ZERO,
             )
         };
+        key(&mut app, crossterm::event::KeyCode::Down);
         key(&mut app, crossterm::event::KeyCode::Enter);
         if finish {
             key(&mut app, crossterm::event::KeyCode::Down);

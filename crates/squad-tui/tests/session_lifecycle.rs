@@ -729,6 +729,28 @@ fn delete_decision_full_80x24_snapshot() {
             && screen.contains("Esc keeps")
     );
     insta::assert_snapshot!("session_delete_decision_full_80x24", screen);
+    for (w, h) in [(80, 24), (120, 36)] {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(w, h)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        for label in [
+            "Keep (recommended)",
+            "Delete conversation; keep files",
+            "Delete conversation and session files",
+            "Esc keeps",
+        ] {
+            assert!(text.contains(label), "{w}x{h}: {label}");
+        }
+    }
     press(&mut app, KeyCode::Esc);
     assert!(matches!(
         app.session_picker.as_ref().unwrap().edit,
@@ -749,5 +771,32 @@ fn session_browser_enter_keeps_current_room_without_navigation() {
         assert!(full_session_frame(&mut app).contains("> Keep current room (recommended)"));
         press(&mut app, KeyCode::Enter);
         assert!(app.session_picker.is_none() && !app.quit && app.switch_session.is_none());
+    }
+}
+
+#[test]
+fn browser_shared_menu_recommends_only_keep_at_both_sizes() {
+    for (w, h) in [(80, 24), (120, 36)] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+        app.session_navigation = Some(Arc::new(Navigation(
+            Mutex::new(vec![("other".into(), "Other room".into())]),
+            Mutex::default(),
+        )));
+        app.open_sessions();
+        for _ in 0..2 {
+            let picker = app.session_picker.as_ref().unwrap();
+            let menu = picker.browse_menu();
+            assert_eq!(menu.recommended, Some(0));
+            assert_eq!(menu.options[0].label, "Keep current room");
+            let area = ratatui::layout::Rect::new(0, 0, w, h);
+            let mut buf = ratatui::buffer::Buffer::empty(area);
+            render(picker, area, &mut buf);
+            let screen: String = buf.content.iter().map(|c| c.symbol()).collect();
+            assert_eq!(screen.matches("(recommended)").count(), 1);
+            assert!(!screen.contains("Session ID: other (recommended)"));
+            press(&mut app, KeyCode::Down);
+        }
+        press(&mut app, KeyCode::Esc);
+        assert!(app.switch_session.is_none());
     }
 }
