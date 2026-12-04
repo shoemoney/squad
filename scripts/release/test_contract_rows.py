@@ -52,9 +52,11 @@ class ContractRows(unittest.TestCase):
                 if not error:
                     dbpath.parent.mkdir(parents=True)
                     with sqlite3.connect(dbpath) as db:db.execute('PRAGMA user_version=7')
+                    db.close()
                     (self.root/'sessions.db').write_bytes(b'index')
                     return {}
                 with sqlite3.connect(dbpath) as db:assert db.execute('PRAGMA user_version').fetchone()[0]==8
+                db.close()
                 if mutate:(self.root/'sessions.db').write_bytes(b'changed')
                 return dict(message='Newer data; upgrade Squad')
         m.Provider=Provider;m.Server=Server

@@ -25,4 +25,22 @@ class Inventory(unittest.TestCase):
         for actual in ({},dict(expected,source_commit='2'*40),dict(expected,ids=[])):
             with self.assertRaises(RuntimeError):
                 verify.check_inventory_manifest(actual,expected)
-        verify.check_inventory_manifest(expected,expected)
+        with self.assertRaises(RuntimeError):verify.check_inventory_manifest(expected,expected)
+
+    def test_third_review_source_pin_alone_is_not_artifact_proof(self):
+        import verify_release as verify
+        source=dict(source_commit='1'*40,ids=['one'],inventory_sha256='hash')
+        with self.assertRaises(RuntimeError):verify.check_inventory_manifest(dict(source),source)
+
+    def test_final_binding_rejects_different_bytes_version_and_target(self):
+        import verify_release as verify
+        with tempfile.TemporaryDirectory() as directory:
+            binary=Path(directory)/'squad';binary.write_bytes(b'candidate')
+            source=dict(source_commit='1'*40,ids=['one'])
+            binding=dict(sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),version='measured version',target='measured target')
+            actual=dict(source,artifact=binding)
+            verify.check_inventory_manifest(actual,source,binary,'measured version','measured target')
+            for field,value in [('sha256','0'*64),('version','other'),('target','other')]:
+                with self.assertRaises(RuntimeError):verify.check_inventory_manifest(dict(source,artifact=dict(binding,**{field:value})),source,binary,'measured version','measured target')
+            binary.write_bytes(b'substituted')
+            with self.assertRaises(RuntimeError):verify.check_inventory_manifest(actual,source,binary,'measured version','measured target')

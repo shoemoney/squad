@@ -10,11 +10,15 @@
 
 safe_retry_arg() {
   case "$1" in
-    *sk-*|eyJ*.*.*|*Bearer*|*token=*|*secret=*|*password=*|*key=*|*KEY=*|*://*@*) printf '%s' '[REDACTED: re-enter locally]' ;;
+    *ghp_*|*github_pat_*|*gho_*|*ghu_*|*ghs_*|*ghr_*|*sk-*|*[Bb][Ee][Aa][Rr][Ee][Rr]*|*eyJ*.*.*|*[Tt][Oo][Kk][Ee][Nn]=*|*[Ss][Ee][Cc][Rr][Ee][Tt]=*|*[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]=*|*[Kk][Ee][Yy]=*)
+      printf '%s' '[REDACTED: re-enter locally]' ;;
+    *://*) printf '%s' '[REDACTED URL: re-enter locally]' ;;
+    *=*) printf '%s=' "${1%%=*}"; safe_retry_arg "${1#*=}" ;;
     *[!a-zA-Z0-9_-]*) printf '%s' "$1" ;;
     *) if [ "${#1}" -ge 24 ]; then printf '%s' '[REDACTED: re-enter locally]'; else printf '%s' "$1"; fi ;;
   esac
 }
+
 retry_environment() {
   printf '%s\n' 'Before retrying, set again any temporary environment variables you used: SQUAD_VERSION, SQUAD_BASE_URL, SQUAD_INSTALL_DIR, SQUAD_MODIFY_PATH, HOME, PATH, SHELL, NO_COLOR. Values and credentials are not echoed; re-enter redacted arguments locally.' >&2
 }

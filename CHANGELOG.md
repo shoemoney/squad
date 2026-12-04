@@ -131,6 +131,8 @@ Changes since v0.9.0-beta.1.
 
 ### Install and platforms
 
+- **Fixed:** Preserve shipping nonpassing observations during development proofs, mask wrapped retry credentials, bind inventory pins to final binary bytes/version, and require both native acceptance jobs before publication.
+
 - **Fixed:** Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.
 
 - **Added:** Generate shell completions and a manual page, and inspect build identity and clearer doctor checks.

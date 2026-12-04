@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Release-owned contracts layered over the unchanged MCP owner's Python runner."""
 import asyncio
+import contextlib
 import hashlib
 import json
 from pathlib import Path
@@ -20,10 +21,11 @@ async def newer_schema(m):
                 await server.tool('squad_roster',{})
             files=list((home/'room').glob('sessions/*/squad.db'))
             assert len(files)==1, 'shipping process did not create one session database'
-            with sqlite3.connect(files[0]) as db:
-                current=db.execute('PRAGMA user_version').fetchone()[0]
-                assert current==m.CURRENT_SCHEMA, 'seed binary schema differs from selected candidate source'
-                db.execute('PRAGMA user_version='+str(current+1))
+            with contextlib.closing(sqlite3.connect(files[0])) as db:
+                with db:
+                    current=db.execute('PRAGMA user_version').fetchone()[0]
+                    assert current==m.CURRENT_SCHEMA, 'seed binary schema differs from selected candidate source'
+                    db.execute('PRAGMA user_version='+str(current+1))
             before=store_bytes(home/'room')
             server=m.Server(directory,provider,binary=m.BINARY)
             refusal='tool-error'

@@ -1,0 +1,47 @@
+# Binary-bound publication acceptance
+
+The source inventory is generated before compilation. Each platform build now runs scripts/release/bind_artifacts.py after cargo-dist creates its archive. It reads the archive's actual executable, measures its SHA-256 and native --version output in an isolated environment, verifies tag/source/target identity, and places artifact.sha256, artifact.version and artifact.target inside cli-inventory.json. Binary bytes and member layout stay unchanged. The archive and its SHA-256 sidecar are regenerated; any matching archive/sidecar digest fields in the local dist manifest are updated before upload. Only the job's selected native targets are bound, so a downloaded foreign archive is never executed on the wrong platform.
+
+The verifier independently regenerates the clean tagged source inventory and compares that part of the pin. It also runs the extracted executable's --version and requires the pin's artifact fields to match the observed version, target and binary digest. Missing binding, copied pin with different bytes, changed version/target, or changed source/policy metadata refuses. Installed bytes must still match the independently extracted reference. This binds the bytes accepted and published; it is not a comprehensive reproducible-build or build-environment attestation.
+
+## Strict pre-publication mode
+
+CI uses the real tag plus its local candidate artifacts:
+
+```bash
+bash scripts/release/verify-release.sh "$RELEASE_TAG" --publication-candidate --artifacts-dir target/distrib --method installer --report release-acceptance/native
+```
+
+This mode resolves/fetches the actual tag. It forbids --source-ref, --suite-ref and all SQUAD_VERIFY_* tool overrides; it runs the existing full acceptance checks and requires embedded identity equality. Its successful verdict is CANDIDATE_PASS, with publication_candidate=true, rehearsal=false and no relaxations. The ordinary --artifacts-dir/--source-ref rehearsal still produces REHEARSAL_PASS and cannot authorize publication. Published-tag verification remains the ordinary verifier command without either local mode.
+
+The acceptance matrix runs natively on Apple Silicon macOS and Linux x86_64 with no provider credentials. Helper/development builds use nice 15, three Cargo jobs and a per-job temporary target directory cleaned afterward. The Mac prerequisite check does not install or modify Homebrew. Reports and full evidence are retained even on failure; failed/skipped jobs cannot satisfy the host dependency.
+
+## Publication boundary
+
+Planning now uses dist plan, which performs no release creation. The host job depends on successful acceptance of both platforms. Before any dist host create/upload/release or gh release create operation, scripts/release/check_acceptance.py requires exactly two current-run platform summaries and checks:
+
+- strict CANDIDATE_PASS mode, actual tag/commit, no rehearsal or relaxation;
+- exact current archive and executable digests, measured version, and binary-bound source pin;
+- all mandatory acceptance checks, all three owner suites, zero runner errors, exact policy denominator and at least one product PASS per suite;
+- no failed, skipped, XFAIL or NOT_RUN observations, including supplementary development observations; approved N/A requires its exact tagged platform reason;
+- correct shipping/development source identity and a passing shipping counterpart where development execution is approved.
+
+The checker uses explicit runtime requirements, so Python optimization cannot remove these checks. GitHub downloads only acceptance-summary-* artifacts from the same workflow run. Missing, duplicate-platform, stale/different-byte or malformed proofs refuse publication. Full evidence artifacts are not mistaken for summaries.
+
+The exact native parser inventory test is also required to execute and pass once before packaging: Cargo success with zero matching tests is rejected. New generator/parser/binding/publication-check commands do not inherit GH_TOKEN.
+
+## Shipping observations and retry privacy
+
+A selected shipping status other than PASS or the explicitly approved NEEDS_DEV_BUILD deferral stays terminal. SKIP, SKIPPED, NOT_RUN, XFAIL, GAP and FAIL cannot become a development PASS. The selected development observation is retained separately, including its own failures; product counts and supplemental counts remain separate.
+
+Retry redaction handles option=value forms, known credential prefixes/JWTs wherever wrapped, bare long opaque values, named credential assignments and dynamic URLs (including opaque URL path components). Both Bash EOF recovery and the POSIX-shell guard are tested with five fake credential forms; fixed-string search across captured logs finds zero token matches. Redacted values must be re-entered locally, and temporary environment settings are still named without their values.
+
+## Validation and outstanding execution
+
+Red regressions were run before fixes: three release tests failed (selected shipping skip, unbound source pin, ungated publication); wrapped-token retry failed separately. An additional red test caught loss of a selected development failure when shipping had skipped.
+
+Green: **50 release Python tests**, **83 installer contracts** plus three HTTP recovery probes, **8 stock-machine checks**, ShellCheck, Bash syntax, help checks, Ruby YAML parsing and git diff --check. [Own test evidence](../reports/v1.0.0-publication-gate/).
+
+Archive binding/publication checks were exercised on synthetic archives and summaries with mocked version probes; no Cargo, real candidate build, real artifact acceptance, CI run, tag, publication, signing or service change occurred. The store N+1 harness now explicitly closes its SQLite writer before freezing bytes, avoiding an open connection at the refusal boundary. The duplicate MCP IDs and outstanding owner execution gaps still block full acceptance correctly.
+
+Workflow changes are committed locally for the authorized workflow-scope push. No ordinary OAuth push of this workflow change was attempted.

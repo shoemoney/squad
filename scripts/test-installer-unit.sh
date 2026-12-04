@@ -712,6 +712,29 @@ def retry_secrecy(case):
     case.check(case.result.returncode == 0 and secret not in case.result.stdout,'mirror display leaked token')
 test('retry/token-and-temporary-environment',retry_secrecy)
 
+def wrapped_retry_tokens(case):
+    source=(ROOT/'install.sh').read_bytes()
+    cut=source[:source.rfind(b'main "$@"')]+b'main'
+    forms=[('ghp_'+'A'*36,lambda token:'--version='+token),
+           ('eyJ'+'B'*30+'.payload.signature',lambda token:'--version='+token),
+           ('C'*40,lambda token:'https://download.invalid/'+token+'/archive'),
+           ('D'*40,lambda token:'--dir=https://download.invalid/'+token+'/archive'),
+           ('E'*40,lambda token:'--version='+token)]
+    output=''
+    for token,wrap in forms:
+        result=subprocess.run([BASH,'-s','--',wrap(token)],input=cut,env=case.env,capture_output=True)
+        case.check(result.returncode!=0,'truncation unexpectedly succeeded')
+        text=(result.stdout+result.stderr).decode();output+=text
+        dash=shutil.which('dash')
+        if dash:
+            guard=subprocess.run([dash,str(ROOT/'install.sh'),wrap(token)],env=case.env,capture_output=True)
+            case.check(guard.returncode!=0,'POSIX retry unexpectedly succeeded')
+            output+=(guard.stdout+guard.stderr).decode()
+        case.check(output.count(token)==0,'wrapped retry token appeared in log')
+    case.check(all(output.count(token)==0 for token,_ in forms),'token log grep must have zero matches')
+    print('Wrapped retry credential forms: 5; captured-log token matches: 0; POSIX guard exercised: '+str(bool(shutil.which('dash'))))
+test('retry/wrapped-token-log-zero-matches',wrapped_retry_tokens)
+
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)
 PY

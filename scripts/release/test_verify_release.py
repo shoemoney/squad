@@ -98,6 +98,36 @@ class Contract(unittest.TestCase):
         result=verify.merge_development(ship,dev,['deep'],Path('/dev'),'hash','1'*40,policy)
         self.assertEqual(result['features']['deep']['status'],'FAIL')
 
+    def test_third_review_selected_shipping_nonpass_wins(self):
+        policy=dict(visible=dict(execution='shipping'),deep=dict(execution='development',shipping_counterpart='visible'))
+        for status in ('SKIP','SKIPPED','NOT_RUN','XFAIL','GAP'):
+            ship=dict(features=dict(visible=dict(status='PASS'),deep=dict(status=status)))
+            dev=dict(features=dict(deep=dict(status='PASS')))
+            result=verify.merge_development(ship,dev,['deep'],Path('/dev'),'hash','1'*40,policy)
+            summary=verify.normalize(result,policy)
+            self.assertEqual(summary['status'],'FAIL',status)
+            self.assertEqual(result['features']['deep']['status'],status)
+
+    def test_publication_candidate_is_tag_bound_and_refuses_overrides(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args=verify.arguments(['v1.0.0','--publication-candidate','--artifacts-dir',directory])
+            self.assertTrue(args.publication_candidate)
+            self.assertIsNone(args.source_ref)
+            self.assertEqual(args.relaxations,[])
+            for extra in (['--source-ref','1'*40],['--suite-ref','cli=HEAD']):
+                with contextlib.redirect_stderr(io.StringIO()),self.assertRaises(SystemExit):
+                    verify.arguments(['v1.0.0','--publication-candidate','--artifacts-dir',directory,*extra])
+            with patch.dict(verify.os.environ,{'SQUAD_VERIFY_FIXTURE':'/arbitrary'},clear=True),contextlib.redirect_stderr(io.StringIO()),self.assertRaises(SystemExit):
+                verify.arguments(['v1.0.0','--publication-candidate','--artifacts-dir',directory])
+
+    def test_selected_shipping_skip_and_development_failure_are_both_retained(self):
+        policy=dict(visible=dict(execution='shipping'),deep=dict(execution='development',shipping_counterpart='visible'))
+        ship=dict(features=dict(visible=dict(status='PASS'),deep=dict(status='SKIP')))
+        dev=dict(features=dict(deep=dict(status='FAIL')))
+        summary=verify.normalize(verify.merge_development(ship,dev,['deep'],Path('/dev'),'hash','1'*40,policy),policy)
+        self.assertEqual(summary['counts'].get('SKIP'),1)
+        self.assertEqual(summary['counts'].get('FAIL'),1)
+
     def test_development_commit_must_equal_candidate(self):
         commit = '1' * 40
         verify.development_identity('squad 1.0.0 (commit ' + commit + '; built now)', commit, 'v1.0.0')
