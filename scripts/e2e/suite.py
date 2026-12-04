@@ -1023,10 +1023,16 @@ def interrupt(room):
         records = [json.loads(line) for line in stdout.splitlines()]
         assert any(row['type'] == 'ack' for row in records)
         assert all(row['schemaVersion'] == 1 for row in records)
+        totals = [row for row in records if row['type'] == 'usage.total']
+        assert len(totals) == 1, records
+        total = totals[0]
+        assert total['interrupted'] is True and total['stopped'] is True, total
+        assert total['chargesFinal'] is False and total['unknownCostCalls'] >= 1, total
+        assert total['knownCostUsd'] >= 0 and 'export room' in total['checkCommand'], total
         with room.db() as db:
             assert db.execute("SELECT COUNT(*) FROM work WHERE status IN ('queued','running')").fetchone()[0] == 0
             stopped = db.execute("SELECT status FROM work WHERE target='member0' AND kind='reply'").fetchall()
-            assert len(stopped) == 1 and stopped[0][0] in ('failed', 'cancelled'), stopped
+            assert len(stopped) == 1 and stopped[0][0] == 'cancelled', stopped
     finally:
         if process.poll() is None:
             process.kill()
