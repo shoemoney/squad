@@ -424,13 +424,18 @@ fn writer_notice_child() {
     let Some(path) = std::env::var_os("SQUAD_UPGRADE_NOTICE_TEST_DB") else {
         return;
     };
-    for _ in 0..2 {
-        crate::Store::open(&path).unwrap().close();
+    for index in 0..2 {
+        let store = crate::Store::open(&path).unwrap();
+        if index == 1 {
+            store.acknowledge_upgrade_notice().unwrap();
+        }
+        store.close();
     }
+    crate::Store::open(&path).unwrap().close();
 }
 
 #[test]
-fn writer_announces_upgrade_once_with_recovery_path() {
+fn writer_replays_upgrade_until_acknowledged_with_recovery_path() {
     let (root, path, db) = fixture(26);
     drop(db);
     let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -453,7 +458,7 @@ fn writer_announces_upgrade_once_with_recovery_path() {
             .lines()
             .filter(|line| line.starts_with("Session upgraded "))
             .count(),
-        1,
+        2,
         "{notice}"
     );
     assert!(
@@ -685,4 +690,261 @@ fn documented_rollback_words_match_the_upgrade_notice() {
     assert!(
         include_str!("../../../docs/data-compatibility.md").contains(crate::schema::ROLLBACK_STEPS)
     );
+}
+
+#[test]
+fn future_writer_refusal_leaves_namespace_bytes_and_modes_untouched() {
+    use std::os::unix::fs::PermissionsExt;
+    let (root, path, db) = fixture(28);
+    drop(db);
+    let db = Connection::open(&path).unwrap();
+    db.pragma_update(None, "user_version", 29).unwrap();
+    drop(db);
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+    fn snap(dir: &Path) -> Vec<(std::ffi::OsString, Vec<u8>, u32)> {
+        let mut result = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| {
+                let e = e.unwrap();
+                (
+                    e.file_name(),
+                    std::fs::read(e.path()).unwrap(),
+                    e.metadata().unwrap().permissions().mode(),
+                )
+            })
+            .collect::<Vec<_>>();
+        result.sort_by(|a, b| a.0.cmp(&b.0));
+        result
+    }
+    let before = snap(root.path());
+    assert!(crate::Store::open(&path).is_err());
+    assert!(
+        snap(root.path()) == before,
+        "directory changed after refusal"
+    );
+    assert!(crate::Store::open_room(root.path()).is_err());
+    assert!(
+        snap(root.path()) == before,
+        "directory changed after refusal"
+    );
+}
+#[test]
+fn pending_deletion_blocks_writer_before_any_jobs() {
+    let (root, path, db) = fixture(28);
+    drop(db);
+    std::fs::write(root.path().join(".deleted"), b"squad-delete-pen").unwrap();
+    assert!(crate::Store::open(path).is_err());
+}
+
+#[test]
+fn future_wal_with_missing_shm_refuses_without_creating_or_chmodding_files() {
+    use std::os::unix::fs::PermissionsExt;
+    let (root, path, db) = fixture(28);
+    db.pragma_update(None, "user_version", 29).unwrap();
+    std::fs::remove_file(root.path().join("squad.db-shm")).unwrap();
+    std::fs::write(root.path().join("main.lock"), b"existing lock contents").unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+    let snapshot = || {
+        let mut rows = std::fs::read_dir(root.path())
+            .unwrap()
+            .map(|e| {
+                let e = e.unwrap();
+                (
+                    e.file_name(),
+                    std::fs::read(e.path()).unwrap(),
+                    e.metadata().unwrap().permissions().mode(),
+                )
+            })
+            .collect::<Vec<_>>();
+        rows.sort_by(|a, b| a.0.cmp(&b.0));
+        rows
+    };
+    let before = snapshot();
+    assert!(crate::Store::open(&path).is_err());
+    assert!(snapshot() == before);
+    assert!(crate::Store::open_room(root.path()).is_err());
+    assert!(snapshot() == before);
+    drop(db);
+}
+
+#[test]
+fn future_refusal_offers_the_available_compatible_recovery_copy_and_steps() {
+    let (root, path, db) = fixture(28);
+    drop(db);
+    let copy = root
+        .path()
+        .join("squad.db.recovery-v28-before-v29-saved.db");
+    std::fs::copy(&path, &copy).unwrap();
+    let db = Connection::open(&path).unwrap();
+    db.pragma_update(None, "user_version", 29).unwrap();
+    drop(db);
+    let error = crate::Store::open(&path).err().unwrap().to_string();
+    let room_error = crate::Store::open_room(root.path())
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(room_error.contains(copy.to_str().unwrap()));
+    assert!(error.contains(copy.to_str().unwrap()));
+    assert!(error.contains(crate::schema::ROLLBACK_STEPS));
+    assert!(error.contains("recommended"));
+    assert!(error.contains("Cancel"));
+}
+
+#[test]
+fn recovery_intent_callback_does_not_run_when_the_room_is_busy() {
+    let (root, _, db) = fixture(28);
+    drop(db);
+    let marker = root.path().join(".deleted");
+    std::fs::write(&marker, b"squad-delete-p").unwrap();
+    let _lease = crate::room_lock::RoomLock::acquire(&root.path().join("main.lock")).unwrap();
+    let called = std::cell::Cell::new(false);
+    assert!(
+        crate::session_lifecycle::recover_deletion_with_intent(
+            root.path(),
+            crate::session_lifecycle::DeletionRecoveryChoice::FinishDeleting,
+            || {
+                called.set(true);
+                Ok(())
+            }
+        )
+        .is_err()
+    );
+    assert!(!called.get());
+    assert_eq!(std::fs::read(marker).unwrap(), b"squad-delete-p");
+}
+
+#[test]
+fn committed_upgrade_persists_pending_notice_without_a_writer_or_display() {
+    let (_root, path, mut db) = fixture(26);
+    let notice = migrate_with_notice(&mut db).unwrap().unwrap();
+    let (from, to, bytes): (i64, i64, Vec<u8>) = db.query_row(
+        "SELECT from_version,to_version,recovery_path FROM upgrade_notice_pending WHERE singleton=1", [],
+        |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
+    assert_eq!((from, to), (26, 28));
+    assert_eq!(bytes, notice.recovery_copy.as_os_str().as_encoded_bytes());
+    drop(db);
+    let db = crate::open(&path).unwrap();
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM upgrade_notice_pending", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+}
+
+// Provisional integration catalog: the billing owner alone edits numbered 0028.
+const NOTICE_DDL: &str = "CREATE TABLE IF NOT EXISTS upgrade_notice_pending (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1), from_version INTEGER NOT NULL,
+ to_version INTEGER NOT NULL, recovery_path BLOB, copy_error TEXT, created_at TEXT NOT NULL,
+ CHECK ((recovery_path IS NOT NULL) != (copy_error IS NOT NULL))) STRICT;";
+fn migrate_with_pending_contract(
+    db: &mut Connection,
+    checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
+) -> rusqlite::Result<Option<UpgradeNotice>> {
+    let sql = format!("{}\n{NOTICE_DDL}", migration_sql(28, NUMBERED_MIGRATIONS)?);
+    let catalog: Vec<_> = NUMBERED_MIGRATIONS
+        .iter()
+        .map(|(v, original)| (*v, if *v == 28 { sql.as_str() } else { *original }))
+        .collect();
+    migrate_with(db, 28, &catalog, checkpoint)
+}
+
+#[test]
+fn pending_notice_contract_replays_schema_only_upgrade_and_acknowledges_explicitly() {
+    let (_root, path, mut db) = fixture(26);
+    let fresh = migrate_with_pending_contract(&mut db, &mut |_, _| Ok(()))
+        .unwrap()
+        .unwrap();
+    let read = crate::upgrade_notice::pending_upgrade_notice(&db)
+        .unwrap()
+        .unwrap();
+    assert_eq!((read.from_version, read.to_version), (26, 28));
+    assert_eq!(read.recovery_copy.as_ref(), Some(&fresh.recovery_copy));
+    assert!(!read.created_at.is_empty());
+    drop(db); // No first frame, callback, stderr or writer acknowledged anything.
+    for _ in 0..2 {
+        let store = crate::Store::open(&path).unwrap();
+        let notice = store.pending_upgrade_notice().unwrap().unwrap();
+        assert_eq!(notice.recovery_copy.as_ref(), Some(&fresh.recovery_copy));
+        assert!(store.upgrade_notice().is_some());
+        store.close();
+    }
+    let store = crate::Store::open(&path).unwrap();
+    store.call(|db| { db.execute_batch("CREATE TRIGGER fail_notice_ack BEFORE DELETE ON upgrade_notice_pending BEGIN SELECT RAISE(ABORT,'injected ack write failure'); END;")?; Ok(()) }).unwrap();
+    assert!(store.acknowledge_upgrade_notice().is_err());
+    assert!(store.pending_upgrade_notice().unwrap().is_some());
+    store
+        .call(|db| {
+            db.execute_batch("DROP TRIGGER fail_notice_ack")?;
+            Ok(())
+        })
+        .unwrap();
+    store.acknowledge_upgrade_notice().unwrap();
+    store.acknowledge_upgrade_notice().unwrap();
+    assert!(store.pending_upgrade_notice().unwrap().is_none());
+    store.close();
+    let store = crate::Store::open(&path).unwrap();
+    assert!(store.pending_upgrade_notice().unwrap().is_none());
+    store.close();
+}
+
+#[test]
+fn pending_notice_contract_reports_missing_copy_and_survives_deletion() {
+    let (_root, _path, mut db) = fixture(27);
+    let fresh = migrate_with_pending_contract(&mut db, &mut |_, _| Ok(()))
+        .unwrap()
+        .unwrap();
+    crate::session_lifecycle::delete(&mut db).unwrap();
+    assert!(
+        crate::upgrade_notice::pending_upgrade_notice(&db)
+            .unwrap()
+            .unwrap()
+            .recovery_copy
+            .is_some()
+    );
+    std::fs::remove_file(fresh.recovery_copy).unwrap();
+    let pending = crate::upgrade_notice::pending_upgrade_notice(&db)
+        .unwrap()
+        .unwrap();
+    assert!(pending.recovery_copy.is_none());
+    assert!(pending.recovery_problem.unwrap().contains("unavailable"));
+    assert!(!pending.text.contains("Recovery copy:"));
+    assert!(
+        crate::upgrade_notice::pending_upgrade_notice(&db)
+            .unwrap()
+            .is_some()
+    );
+    crate::upgrade_notice::acknowledge_upgrade_notice(&db).unwrap();
+    assert!(
+        crate::upgrade_notice::pending_upgrade_notice(&db)
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn pending_notice_contract_commit_boundary_is_atomic() {
+    for fail in ["notice_recorded", "before_commit", "committed"] {
+        let (_root, path, mut db) = fixture(26);
+        assert!(
+            migrate_with_pending_contract(&mut db, &mut |stage, _| if stage == fail {
+                Err(rusqlite::Error::InvalidQuery)
+            } else {
+                Ok(())
+            })
+            .is_err()
+        );
+        drop(db);
+        let db = crate::open(path).unwrap();
+        let version: i64 = db
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, if fail == "committed" { 28 } else { 26 });
+        assert_eq!(
+            crate::upgrade_notice::pending_upgrade_notice(&db)
+                .unwrap()
+                .is_some(),
+            fail == "committed"
+        );
+    }
 }

@@ -17,7 +17,59 @@ impl std::fmt::Display for StoreError {
             Self::DomainOwned(_, message) => f.write_str(message),
             Self::Domain(_, message) => f.write_str(message),
             Self::Sql(error) => write!(f, "Storage operation failed: {}", sql_remedy(error)),
-            Self::AtPath(path, error) => write!(f, "{} [store: {}]", error, path.display()),
+            Self::AtPath(path, error) => {
+                write!(f, "{} [store: {}]", error, path.display())?;
+                if matches!(error.as_ref(),Self::Sql(rusqlite::Error::InvalidParameterName(name)) if name=="squad-newer-schema")
+                {
+                    let mut found = false;
+                    let prefix = format!(
+                        "{}.recovery-v",
+                        path.file_name().unwrap_or_default().to_string_lossy()
+                    );
+                    if let Some(parent) = path.parent()
+                        && let Ok(entries) = std::fs::read_dir(parent)
+                    {
+                        let mut paths = entries
+                            .filter_map(|entry| entry.ok())
+                            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+                            .filter(|entry| {
+                                entry
+                                    .file_name()
+                                    .to_str()
+                                    .and_then(|name| name.strip_prefix(prefix.as_str()))
+                                    .and_then(|rest| rest.split("-before-v").next())
+                                    .and_then(|number| number.parse::<i64>().ok())
+                                    .is_some_and(|version| {
+                                        version <= crate::schema::CURRENT_VERSION
+                                    })
+                            })
+                            .map(|entry| entry.path())
+                            .collect::<Vec<_>>();
+                        paths.sort();
+                        for copy in paths {
+                            found = true;
+                            write!(
+                                f,
+                                "\nCompatible-version recovery candidate: {:?}",
+                                copy.as_os_str()
+                            )?;
+                        }
+                    }
+                    if found {
+                        write!(
+                            f,
+                            "\nRestore only into a separate data-directory copy:\n{}",
+                            crate::schema::ROLLBACK_STEPS
+                        )?;
+                    } else {
+                        write!(
+                            f,
+                            "\nNo compatible-version recovery file was found beside this store. Use a compatible newer build (recommended), restore an external backup into a separate directory, or cancel."
+                        )?;
+                    }
+                }
+                Ok(())
+            }
             Self::Json(_) => f.write_str("Invalid stored contract"),
             Self::Unavailable => f.write_str("Store unavailable"),
         }
@@ -67,7 +119,7 @@ fn sql_remedy(error: &rusqlite::Error) -> &'static str {
     use rusqlite::ErrorCode as E;
     if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-newer-schema")
     {
-        return "this database was created by a newer version of Squad. Upgrade Squad before opening this session. Keep the database; do not delete it or start over.";
+        return "this database was created by a newer version of Squad. Upgrade Squad before opening this session. Keep the database; do not delete it or start over.\n1. Use a compatible newer Squad build (recommended).\n2. Restore a compatible recovery copy into a separate data directory, retaining this upgraded directory for billing reconciliation.\n3. Cancel and leave this directory unchanged.";
     }
     if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-development-schema")
     {

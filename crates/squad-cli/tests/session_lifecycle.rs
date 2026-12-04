@@ -1,4 +1,8 @@
 //! Offline command and storage lifecycle contracts; no provider calls.
+#[allow(dead_code)]
+#[rustfmt::skip]
+#[path = "../../squad-store/tests/fixtures/v0_9_0_beta_1_schema.rs"]
+mod published_beta;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -205,8 +209,15 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
     let root = tempfile::tempdir().unwrap();
     let first = create(root.path());
     let second = create(root.path());
-    let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
-    db.execute_batch("ALTER TABLE attempts DROP COLUMN settled_cost_micros; DROP TABLE session_lifecycle; PRAGMA user_version=26;")
+    let path = first.data_dir.join("squad.db");
+    std::fs::remove_file(&path).unwrap();
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let _ = std::fs::remove_file(first.data_dir.join(format!("squad.db{suffix}")));
+    }
+    let mut db = rusqlite::Connection::open(&path).unwrap();
+    published_beta::migrate(&mut db).unwrap();
+    db.execute_batch("CREATE TABLE session_meta(id TEXT PRIMARY KEY,created INTEGER NOT NULL,opened INTEGER NOT NULL)").unwrap();
+    db.execute("INSERT INTO session_meta VALUES (?,1,1)", [&first.id])
         .unwrap();
     db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(1,'original','main',1,1,'user.message','request','me','[\"me\"]','{\"text\":\"Original question\"}','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z',1,0,1)", []).unwrap();
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0)", []).unwrap();
@@ -426,6 +437,9 @@ fn committed_tombstone_stays_hidden_after_interrupted_cleanup() {
     let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
     squad_store::session_lifecycle::delete(&mut db).unwrap();
     drop(db);
+    let pending = squad_cli::sessions::list(&root.path().join("data")).unwrap_err();
+    assert!(pending.message.contains("no surviving saved-file choice"));
+    squad_cli::sessions::recover(&root.path().join("data"), &session.id, "finish").unwrap();
     assert!(
         squad_cli::sessions::list(&root.path().join("data"))
             .unwrap()
@@ -914,6 +928,51 @@ fn deletion_discloses_retained_recovery_copies_before_and_after_confirmation() {
         assert_eq!(backup.exists(), !with_files);
         if !with_files {
             assert_eq!(std::fs::read(&backup).unwrap(), b"earlier conversation");
+        }
+    }
+}
+
+#[test]
+fn recovery_command_reaches_restore_finish_and_later_without_provider_work() {
+    for action in ["restore", "finish", "later"] {
+        let root = tempfile::tempdir().unwrap();
+        let session = create(root.path());
+        std::fs::write(session.data_dir.join(".deleted"), b"squad-delete-p").unwrap();
+        let out = cli(
+            root.path(),
+            &[
+                "sessions",
+                "recover",
+                &session.id,
+                "--action",
+                action,
+                "--json",
+            ],
+        );
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(value["type"], "session.updated");
+        if action == "restore" {
+            assert!(!session.data_dir.join(".deleted").exists());
+        }
+        if action == "later" {
+            assert_eq!(
+                std::fs::read(session.data_dir.join(".deleted")).unwrap(),
+                b"squad-delete-p"
+            );
+        }
+        if action == "finish" {
+            assert!(
+                root.path()
+                    .join("data/deleted-sessions")
+                    .join(&session.id)
+                    .join("ledger.db")
+                    .is_file()
+            );
         }
     }
 }

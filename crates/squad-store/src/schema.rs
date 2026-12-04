@@ -14,7 +14,8 @@ pub fn configure(connection: &Connection) -> rusqlite::Result<()> {
 }
 /// Apply the initial schema atomically, once. Foreign keys remain enabled.
 pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
-    if let Some(notice) = migrate_with_notice(connection)? {
+    migrate_with_notice(connection)?;
+    if let Some(notice) = crate::upgrade_notice::pending_upgrade_notice(connection)? {
         show_upgrade_notice(&notice.text);
     }
     Ok(())
@@ -26,12 +27,21 @@ pub struct UpgradeNotice {
     pub text: String,
 }
 pub fn migrate_with_notice(connection: &mut Connection) -> rusqlite::Result<Option<UpgradeNotice>> {
-    migrate_with(
+    let fresh = migrate_with(
         connection,
         CURRENT_VERSION,
         NUMBERED_MIGRATIONS,
         &mut |_, _| Ok(()),
-    )
+    )?;
+    // Legacy callers receive replay too. New callers use the pending reader,
+    // whose optional path also represents a missing/unavailable recovery image.
+    if let Some(pending) = crate::upgrade_notice::pending_upgrade_notice(connection)? {
+        return Ok(pending.recovery_copy.map(|recovery_copy| UpgradeNotice {
+            recovery_copy,
+            text: pending.text,
+        }));
+    }
+    Ok(fresh)
 }
 pub fn show_upgrade_notice(notice: &str) {
     use std::io::Write;
@@ -55,6 +65,12 @@ fn migrate_with(
     catalog: &[(i64, &str)],
     checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
 ) -> rusqlite::Result<Option<UpgradeNotice>> {
+    let existing: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if existing > target {
+        return Err(rusqlite::Error::InvalidParameterName(
+            "squad-newer-schema".into(),
+        ));
+    }
     configure(connection)?;
     connection.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
@@ -134,6 +150,14 @@ fn migrate_with(
         }
         if version != target {
             tx.pragma_update(None, "user_version", target)?;
+        }
+        // The numbered migration owns the table. Missing DDL fails closed:
+        // never commit an upgrade whose disclosure cannot be replayed.
+        if target >= 28
+            && let Some(path) = &recovery
+        {
+            crate::upgrade_notice::record(&tx, version, target, path)?;
+            checkpoint("notice_recorded", target)?;
         }
         checkpoint("before_commit", target)?;
         tx.commit()?;
