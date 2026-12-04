@@ -1540,13 +1540,13 @@ mod tests {
         let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture")
             .unwrap()
             .with_price_limits(std::collections::BTreeMap::from([(
-                "fixture/model".into(),
+                "fixture/price-filtered".into(),
                 ceiling,
             )]));
         let events = client
             .stream(
                 ChatRequest {
-                    model: "fixture/model".into(),
+                    model: "fixture/price-filtered".into(),
                     messages: vec![],
                     visible_ceiling: 16,
                     published_output_limit: 32,
