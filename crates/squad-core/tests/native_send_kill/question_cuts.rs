@@ -52,7 +52,8 @@ async fn question_writer_cut_child() {
         .ordinary_job_quote(&db, &f.config)
         .unwrap()
         .upper_bound_micros();
-    let input = squad_agents::context::estimate_request(prepared.work()[0].request());
+    let request = prepared.work()[0].request().clone();
+    let input = squad_agents::context::estimate_request(&request);
     drop(db);
     std::fs::write(path.with_extension("quote"), maximum.to_string()).unwrap();
     let confirm = || Request::QuestionConfirm {
@@ -66,7 +67,7 @@ async fn question_writer_cut_child() {
             RequestResult::PendingConfirmation { .. }
         ));
     }
-    if operation == "transfer" {
+    if matches!(operation.as_str(), "transfer" | "grant") {
         assert!(matches!(
             router.process(confirm(), None).unwrap().result,
             RequestResult::Accepted { .. }
@@ -82,7 +83,8 @@ async fn question_writer_cut_child() {
             router.process(confirm(), None).unwrap().result,
             RequestResult::Accepted { .. }
         )),
-        "transfer" => {
+        "transfer" | "grant" => {
+            let admit = operation == "grant";
             store
                 .call(move |db| {
                     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -106,6 +108,27 @@ async fn question_writer_cut_child() {
                         20_000_000,
                     )?;
                     tx.commit()?;
+                    if admit {
+                        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                        let mut budget = RunBudget::open_in(&tx, &run.to_string(), None).unwrap();
+                        let decision = decide_native_send_in(
+                            &tx,
+                            &mut budget,
+                            &grant,
+                            request,
+                            &AdmissionPolicy {
+                                daily_limit_micros: 20_000_000,
+                                confirmation_threshold_micros: 0,
+                                force_review: false,
+                            },
+                            None,
+                        );
+                        let NativeSendDecision::Run(permit) = decision else {
+                            panic!("funded Question did not issue a grant: {decision:?}");
+                        };
+                        tx.commit()?;
+                        drop(permit);
+                    }
                     Ok(())
                 })
                 .unwrap();
@@ -142,6 +165,7 @@ fn question_and_prepaid_transfer_writer_cuts_keep_exact_ownership() {
         ("pending", "INSERT INTO room_questions"),
         ("accept", "UPDATE admission_approvals SET consumed=1"),
         ("transfer", "INSERT INTO attempts("),
+        ("grant", "INSERT INTO admission_starts("),
     ] {
         let baseline = tempfile::tempdir().unwrap();
         let path = baseline.path().join("squad.db");
@@ -175,8 +199,10 @@ fn question_and_prepaid_transfer_writer_cuts_keep_exact_ownership() {
                 .parse()
                 .unwrap();
             let committed = cut == "after_commit";
-            let funded = operation == "transfer" || operation == "accept" && committed;
-            let moved = operation == "transfer" && committed;
+            let funded =
+                matches!(operation, "transfer" | "grant") || operation == "accept" && committed;
+            let moved = operation == "grant" || operation == "transfer" && committed;
+            let granted = operation == "grant" && committed;
             let review = operation != "pending" || committed;
             for _ in 0..2 {
                 let mut db = Connection::open(&path).unwrap();
@@ -211,11 +237,17 @@ fn question_and_prepaid_transfer_writer_cuts_keep_exact_ownership() {
                         i64::from(funded),
                         i64::from(funded),
                         i64::from(moved),
-                        0
+                        i64::from(granted)
                     )
                 );
                 assert_eq!(rows.4 + rows.5, if funded { maximum } else { 0 });
                 assert_eq!(rows.5, if moved { maximum / 2 } else { 0 });
+                if granted {
+                    let state: String = db
+                        .query_row("SELECT state FROM admission_starts", [], |r| r.get(0))
+                        .unwrap();
+                    assert_eq!(state, "abandoned");
+                }
             }
         }
     }
