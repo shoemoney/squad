@@ -11,8 +11,8 @@ expression: screen
 │ ✗ There are no models to choose from yet.                                    │
 │                                                                              │
 │                                                                              │
-│ Press r to fetch the list again. If it keeps happening, press Esc to check   │
-│ your key.                                                                    │
+│ Press r to fetch the list again. If it keeps happening, press Esc to return  │
+│ (setup: key; saved session: room).                                           │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -23,6 +23,6 @@ expression: screen
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│ Enter Select recovery · ↑/↓ Choose · r Retry scan · Esc Back to change key   │
-│ q Back · ? Help                                                              │
+│ Enter Select recovery · ↑/↓ Choose · r Retry scan                            │
+│ Esc Back to key / saved session · q Back · ? Help                            │
 └──────────────────────────────────────────────────────────────────────────────┘

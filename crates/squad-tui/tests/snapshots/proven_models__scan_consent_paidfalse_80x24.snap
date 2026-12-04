@@ -9,7 +9,9 @@ expression: screen
 │                                                                              │
 │ a  Optional paid scan (billed)                                               │
 │ At most $0.02                                                                │
-│ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         │
+│ Applies to this session only; resets each local calendar day. New sessions   │
+│ have separate ledgers.                                                       │
+│ Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.            │
 │                                                                              │
 │ No paid model is called unless you choose a.                                 │
 │                                                                              │
@@ -21,8 +23,6 @@ expression: screen
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
-│                                                                              │
-│ Enter/f Check free models · a Include paid models · Esc Back to key · q Back │
-│ ? Help                                                                       │
+│ Enter/f Check free models · a Include paid models · Esc Back to key entry    │
+│ q Back · ? Help                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘

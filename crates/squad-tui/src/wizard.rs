@@ -1382,7 +1382,7 @@ impl Picker {
         let more_below = top + list_height < total;
         let mut summary = format!("{count} ticked. You can tick up to {MAX_MEMBERS}.");
         if count > 0 {
-            summary.push_str(" Enter saves (recommended).");
+            summary.push_str(" Enter saves.");
         }
         if more_below {
             summary.push_str(&format!(
@@ -1712,7 +1712,7 @@ impl Picker {
             ],
         );
         let actions = [
-            "[r] Retry scan (recommended)",
+            "[r] Retry scan",
             "[k] Change key",
             "[f] Use free models ($0)",
             "[b] Back",

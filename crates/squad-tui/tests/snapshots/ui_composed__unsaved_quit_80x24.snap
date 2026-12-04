@@ -25,4 +25,4 @@ Next: Write @all and a question, then press Enter. · F7 details
 ─ Input · To squad ────────────────────────────────────────────────── line 2/2 ─
 > An unsaved draft
   with another line
-DIALOG · Enter / Esc / n keep editing · y discard and quit · Ctrl+P commands
+Enter/Esc/n keep editing · y discard and quit · F1 help

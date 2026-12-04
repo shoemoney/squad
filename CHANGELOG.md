@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Awaited participant selection accepts one Escape after upper panels close. Plain and shared recovery retain the same computed recommendation while browsing, and completion footers describe Enter/Tab acceptance versus sending from the composer's own predicate.
+
 - **Clarified:** Confirmation approval is required when work can cost more than the threshold, based on its ceiling rather than its expected cost. The ceiling/default-row regression remains red until the revised shared admission interface is supplied; no interim policy comparison is added.
 
 - **Fixed:** Identify stable recommendations in plain recovery and whole-path review independently of the cursor; respect an explicit paid preset and recommend free models otherwise. Pending price review names Wait as recommended.

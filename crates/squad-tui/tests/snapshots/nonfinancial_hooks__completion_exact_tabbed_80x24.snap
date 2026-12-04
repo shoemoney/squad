@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/nonfinancial_hooks.rs
+expression: screen
+---
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+Members · alpha · beta
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @alpha …                                                        │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+  @alpha
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @alpha
+Enter accept · Esc close · Ctrl+C confirm quit · Tab accept · F1 help

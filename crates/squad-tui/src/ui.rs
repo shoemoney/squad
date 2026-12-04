@@ -1936,6 +1936,12 @@ pub fn room_key_help_at(app: &App, now: Duration) -> String {
         "PLAN · Waiting for acknowledgement · F1 help".to_owned()
     } else if !app.session.snapshot.preflights.is_empty() {
         "Esc/n/q cancel · y approve · F1 help".to_owned()
+    } else if app.completion_open && app.composer_active() && app.focus_input {
+        if app.enter_accepts_completion() {
+            "Enter accept · Tab accept · Esc close · F1 help".to_owned()
+        } else {
+            "Enter send · Tab accept · Esc close · F1 help".to_owned()
+        }
     } else if matches!(
         app.guided.screen,
         Some(

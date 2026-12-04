@@ -564,7 +564,7 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
     let mut lines = if let Some(pick) = &app.session.pick {
         let request = &pick.request;
         let mut lines = vec![format!(
-            "Choose exactly {} eligible member name(s). Type only the @names, then Enter. /stop cancels selection; Ctrl+C stops active work and keeps the session open.",
+            "Choose exactly {} eligible member name(s). Type only the @names, then Enter. Esc cancels selection when no overlay is open; /stop also cancels. Ctrl+C stops active work and keeps the session open.",
             request.required_picks
         )];
         if request.eligible.is_empty() {

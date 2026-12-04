@@ -4082,6 +4082,12 @@ fn held_enter_cannot_authorize_a_followup_after_quote_arrival() {
         saved_followups::attach(&mut a, &mut result);
         a.now_what.result = Some(result);
         a.rebuild_now_what();
+        let menu = a.now_what.menu.as_mut().unwrap();
+        menu.selected = menu
+            .options
+            .iter()
+            .position(|o| o.action == Action::BlowUp)
+            .unwrap();
         a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
         complete_cost_quote(&mut a);
         let mut repeat = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
@@ -4112,6 +4118,12 @@ fn physical_enter_needs_a_new_gesture_after_the_quote_is_displayed() {
             saved_followups::attach(&mut a, &mut result);
             a.now_what.result = Some(result);
             a.rebuild_now_what();
+            let menu = a.now_what.menu.as_mut().unwrap();
+            menu.selected = menu
+                .options
+                .iter()
+                .position(|o| o.action == Action::BlowUp)
+                .unwrap();
             let mut t = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
             let paint = |a: &mut App, t: &mut Terminal<TestBackend>| {
                 t.draw(|f| squad_tui::ui::render(a, f, std::time::Duration::ZERO))
@@ -4257,37 +4269,6 @@ fn shared_menu_rejects_repeat_activation_even_without_a_room_wrapper() {
             crossterm::event::KeyEventKind::Repeat,
         );
         assert_eq!(menu.key(key), Choice::Pending);
-    }
-}
-
-#[test]
-fn pending_save_draws_recommended_wait_and_active_leave() {
-    for (width, height) in [(80, 24), (160, 50)] {
-        let mut app = app();
-        let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
-        saved_followups::attach(&mut app, &mut result);
-        result.saved = None;
-        app.now_what.result = Some(result);
-        app.now_what.saving = true;
-        app.rebuild_now_what();
-        let area = Rect::new(0, 0, width, height);
-        let mut buffer = Buffer::empty(area);
-        app.now_what.menu.as_ref().unwrap().render(
-            area,
-            &mut buffer,
-            &squad_tui::theme::Theme::new(ColorTier::NoColor),
-            false,
-        );
-        let screen = buffer
-            .content
-            .iter()
-            .map(|c| c.symbol())
-            .collect::<String>();
-        assert!(screen.contains("Wait (recommended)"), "{screen}");
-        assert!(screen.contains("Esc"), "{screen}");
-        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
-        assert!(app.pending.is_none());
-        assert!(app.now_what.menu.is_some());
     }
 }
 

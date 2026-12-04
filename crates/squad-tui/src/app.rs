@@ -1678,6 +1678,8 @@ impl App {
             && (self.notice.is_some() || self.session.last_error.is_some())
         {
             Notice
+        } else if self.session.snapshot.context.pending_pick.is_some() {
+            Stop
         } else if self.reply_running() && !self.contest_running() {
             Stop
         } else if self.contest_running() {
@@ -3270,7 +3272,7 @@ impl App {
     /// Enter takes the selection only when the user engaged the list
     /// (Tab/arrows) or the token under the cursor is a prefix the selection
     /// would change. A fully typed command submits instead.
-    fn enter_accepts_completion(&self) -> bool {
+    pub(crate) fn enter_accepts_completion(&self) -> bool {
         if self.completion_tabbed {
             return true;
         }

@@ -9,7 +9,9 @@ expression: screen
 │                                                                              │
 │ > Enter/a  Include paid models (recommended) (billed)                        │
 │ At most $0.02                                                                │
-│ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         │
+│ Applies to this session only; resets each local calendar day. New sessions   │
+│ have separate ledgers.                                                       │
+│ Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.            │
 │                                                                              │
 │ This saved room uses paid models. Enter includes them; f switches to         │
 │ free-only.                                                                   │
@@ -21,8 +23,6 @@ expression: screen
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│                                                                              │
-│                                                                              │
-│ f Check free models · Enter/a Include paid models · Esc Back to key · q Back │
-│ ? Help                                                                       │
+│ f Check free models · Enter/a Include paid models · Esc Back to key entry    │
+│ q Back · ? Help                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘

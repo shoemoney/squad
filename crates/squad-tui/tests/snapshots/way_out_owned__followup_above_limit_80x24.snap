@@ -7,12 +7,12 @@ expression: screen
 │ For: Attack the plan                                                         │
 │ Using: Member0's final plan; word count: 4                                   │
 │ Likely $0.500000; at most $1.250000. Session remaining: $6.000000.           │
+│ The session spending limit still applies.                                    │
 │ Session limit: Applies to this session only; resets each local calendar day. │
 │ New sessions have separate ledgers.                                          │
 │ Approval needs Y: above your $0.1 confirmation limit.                        │
 │   [y] Run this step · Y approves · at most $1.250000                         │
 │ > [q] Back to the result · free (recommended)                                │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │

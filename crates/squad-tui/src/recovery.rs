@@ -38,6 +38,16 @@ pub fn ensure_decision(app: &mut App) {
     {
         error.recovery = Some(crate::help::recovery::fallback_decision());
     }
+    if let Some(recovery) = app
+        .session
+        .error_payload
+        .as_mut()
+        .and_then(|e| e.recovery.as_mut())
+        && recovery.details["recommendedIndex"].as_u64().is_none()
+        && let Some(index) = plain_recommended(recovery)
+    {
+        recovery.details["recommendedIndex"] = serde_json::json!(index);
+    }
 }
 
 pub fn decision(app: &App) -> Option<&RecoveryDecision> {
@@ -538,6 +548,7 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
         .position(|o| o.action == RecoveryAction::Cancel)
         .unwrap_or_else(|| recovery.options.len().saturating_sub(1));
     let mut menu = Menu::new(vec![], options, exit);
+    menu.recommended = plain_recommended(recovery);
     menu.selected = recovery
         .options
         .iter()
@@ -558,6 +569,16 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
 /// provide a work-specific recommendation; otherwise keeping the draft costs
 /// nothing and does not replace models or resubmit work.
 fn plain_recommended(recovery: &RecoveryDecision) -> Option<usize> {
+    if let Some(index) = recovery.details["recommendedIndex"]
+        .as_u64()
+        .and_then(|i| usize::try_from(i).ok())
+        && index < recovery.options.len()
+        && recovery.details["disabled"]
+            .get(index.to_string())
+            .is_none()
+    {
+        return Some(index);
+    }
     let enabled = |index: usize| {
         recovery.details["disabled"]
             .get(index.to_string())

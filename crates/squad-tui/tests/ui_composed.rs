@@ -113,8 +113,11 @@ async fn composed_screens() {
             app.escape(Duration::ZERO);
             assert_eq!(
                 screen(&mut app, width, height).contains("Enter: keep running"),
-                matches!(stage, "debate" | "pick")
+                stage == "debate"
             );
+            if stage == "pick" {
+                assert!(matches!(app.pending, Some(Request::Stop { .. })));
+            }
             app.expire(Duration::from_secs(3));
             assert!(!screen(&mut app, width, height).contains("Press Esc again"));
             assert!(app.fx.queue_mut().is_empty());

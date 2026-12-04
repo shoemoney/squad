@@ -2877,6 +2877,8 @@ fn refusal_help_names_the_actual_preselected_option_without_consuming_it() {
     );
     a.session.error_payload = Some(error.clone());
     a.session.last_error = Some(error.text.to_string());
+    squad_tui::recovery::ensure_decision(&mut a);
+    let error = a.session.error_payload.clone().unwrap();
     press(&mut a, KeyCode::F(1));
     let notice = a.help.as_ref().unwrap().notice.as_ref().unwrap();
     let selected = error

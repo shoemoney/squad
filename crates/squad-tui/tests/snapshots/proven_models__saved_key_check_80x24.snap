@@ -3,7 +3,9 @@ source: crates/squad-tui/tests/proven_models.rs
 expression: screen
 ---
 ┌ Squad setup · 1 of 3 · Your OpenRouter key ──────────────────────────────────┐
-│ Squad needs one OpenRouter key for free and paid models.                     │
+│ Squad compares model answers, has models review them, and saves the result.  │
+│ Your first contest with free models costs $0. An OpenRouter key is required. │
+│ Without a key: read help and quit setup; no offline demo is included.        │
 │ Creating a key is free.                                                      │
 │                                                                              │
 │ Get one here: https://openrouter.ai/keys                                     │
@@ -16,8 +18,6 @@ expression: screen
 │                                                                              │
 │ Session only: the key stays in memory and is not saved. Only nonsecret model │
 │ IDs are retained. Supply the key again after exit.                           │
-│                                                                              │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │
