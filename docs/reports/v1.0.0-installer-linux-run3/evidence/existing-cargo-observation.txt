@@ -1,0 +1,4 @@
+    PID     ELAPSED  NI COMMAND
+ 453031       41:24   0 /home/shoemoney/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/bin/cargo test --workspace --no-fail-fast
+
+No Cargo command was started by this recheck.

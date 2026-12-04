@@ -1,0 +1,39 @@
+$ /bin/bash -c 'printf %s '"'"'(
+  { curl -fSLO http://127.0.0.1:44751/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz || {
+    download_status=$?
+    printf '"'"'"'"'"'"'"'"'%s\n'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'The archive download failed; nothing was installed.'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'A — Retry this complete recipe (recommended).'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.'"'"'"'"'"'"'"'"' >&2
+    exit "$download_status"
+  }; } &&
+  { curl -fSLO http://127.0.0.1:44751/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || {
+    download_status=$?
+    printf '"'"'"'"'"'"'"'"'%s\n'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'The archive download failed; nothing was installed.'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'A — Retry this complete recipe (recommended).'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.'"'"'"'"'"'"'"'"' >&2
+    exit "$download_status"
+  }; } &&
+  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '"'"'"'"'"'"'"'"'%s\n'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'The archive checksum did not match; nothing was installed.'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'A — Delete the downloaded archive and checksum, then retry this complete recipe (recommended).'"'"'"'"'"'"'"'"' '"'"'"'"'"'"'"'"'B — Stop; keep existing installations unchanged and retain the files only for inspection.'"'"'"'"'"'"'"'"' >&2; exit 1; }; } &&
+  tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad" &&
+  "$HOME/.local/bin/squad" --version &&
+  "$HOME/.local/bin/squad" --help
+) && export PATH="$HOME/.local/bin:$PATH"
+
+printf "N1_COMMAND=%s\n" "$(command -v squad)"; test "$(command -v squad)" = "$HOME/.local/bin/squad"
+'"'"' | /bin/bash'
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+100   220  100   220    0     0   545k      0 --:--:-- --:--:-- --:--:--  214k
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+100   108  100   108    0     0   270k      0 --:--:-- --:--:-- --:--:--  105k
+squad-cli-x86_64-unknown-linux-gnu.tar.xz: OK
+squad 1.0.0
+squad 1.0.0
+N1_COMMAND=/tmp/squad-real-failures-ambb3ux0/N1-piped-recipe-retains-path/.local/bin/squad
+
+EXIT=0
+STATE_OK=True
+LABELLED_CHOICES=False

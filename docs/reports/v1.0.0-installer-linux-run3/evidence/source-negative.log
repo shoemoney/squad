@@ -1,0 +1,6 @@
+127.0.0.1 - - [04/Dec/2026 04:59:32] "GET /squad-cli-x86_64-unknown-linux-gnu.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 04:59:32] "GET /squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 HTTP/1.1" 200 -
+checksum: PASS: 1765ad3dcbb7a61f9ac5aefd4cd433cd9f58f037924b1c48b6cb1efe793d107f
+install: PASS: installed bytes match independently verified release archive
+EXPECTED_REJECTION: development binary source/version differs from candidate
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []

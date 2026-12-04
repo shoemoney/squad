@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "tag": "v1.0.0",
+  "method": "archive",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+  "factory_path": "/usr/bin:/bin:/usr/sbin:/sbin",
+  "checks": {
+    "execution": {
+      "status": "FAIL",
+      "detail": "cli inventory absent from dd0a3a8dfc5350f76be61c70a7c38be6418afce9; integrate the owner suite or supply --suite-ref cli=REVIEWED_SHA"
+    },
+    "uninstall": {
+      "status": "PASS",
+      "detail": "exit 0; retained config/data: []; unexpected: []"
+    }
+  },
+  "suites": {
+    "cli": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-cli-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-cli-inventory": {
+          "status": "NOT_RUN",
+          "execution": {
+            "role": "not-run",
+            "binary": null,
+            "sha256": null,
+            "source_commit": null,
+            "shipping_commit": null,
+            "development_commit": null
+          }
+        }
+      },
+      "detail": "Source inventory unavailable; suite not executed"
+    },
+    "tui": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-tui-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-tui-inventory": {
+          "status": "NOT_RUN",
+          "execution": {
+            "role": "not-run",
+            "binary": null,
+            "sha256": null,
+            "source_commit": null,
+            "shipping_commit": null,
+            "development_commit": null
+          }
+        }
+      },
+      "detail": "Source inventory unavailable; suite not executed"
+    },
+    "mcp-data": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-mcp-data-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-mcp-data-inventory": {
+          "status": "NOT_RUN",
+          "execution": {
+            "role": "not-run",
+            "binary": null,
+            "sha256": null,
+            "source_commit": null,
+            "shipping_commit": null,
+            "development_commit": null
+          }
+        }
+      },
+      "detail": "Source inventory unavailable; suite not executed"
+    }
+  },
+  "limitations": [],
+  "sandbox": "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-release-reh-fbdaba50d019472a/.release-sandboxes/squad-release-3_v07sao",
+  "execution_uid": 1000,
+  "os_release": "PRETTY_NAME=\"Ubuntu 26.04.1 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"26.04\"\nVERSION=\"26.04.1 LTS (Resolute Raccoon)\"\nVERSION_CODENAME=resolute\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=resolute\nLOGO=ubuntu-logo\n",
+  "controller_sha": "6a56df0498d188ad27a8bddf60ec6248c7e75813",
+  "tool_versions": {
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "bash": "GNU bash, version 5.3.9(1)-release (x86_64-pc-linux-gnu)"
+  },
+  "controller_sha256": "0a56ede316edddbb7bd4ab5e9a106930c2ba19684ac979c901fae4915d05e8d7",
+  "release_tag_commit": "dd0a3a8dfc5350f76be61c70a7c38be6418afce9",
+  "row_policy_commit": "dd0a3a8dfc5350f76be61c70a7c38be6418afce9",
+  "release_source_evidence": "Local candidate source commit; unpublished rehearsal",
+  "rehearsal": true,
+  "relaxations": [
+    "--artifacts-dir",
+    "--source-ref"
+  ],
+  "uninstall": {
+    "retained_product_files": [],
+    "unexpected": [],
+    "working_directory_files": []
+  },
+  "sandbox_retained": true,
+  "verdict": "FAIL"
+}

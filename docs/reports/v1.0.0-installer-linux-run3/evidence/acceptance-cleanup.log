@@ -1,0 +1,1 @@
+$ git -C /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-release-reh-fbdaba50d019472a worktree remove --force /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-release-reh-fbdaba50d019472a/.release-sandboxes/squad-release-3_v07sao/source-cli

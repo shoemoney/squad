@@ -1,0 +1,10 @@
+$ /bin/bash /repo/install.sh --dir /tmp/squad-real-failures-ambb3ux0/F2-newer-existing/bin
+Installed version: 2.0.0; requested version: 1.0.0.
+error: existing installation is newer or its version is unknown; nothing replaced.
+A — Keep the existing copy (recommended).
+B — Back up the complete data directory, then repeat with --allow-downgrade. Older versions may not open newer saved data.
+C — Cancel this installation.
+
+EXIT=1
+STATE_OK=True
+LABELLED_CHOICES=True

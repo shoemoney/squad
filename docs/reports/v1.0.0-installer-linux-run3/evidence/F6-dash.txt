@@ -1,0 +1,8 @@
+$ /bin/dash /repo/install.sh --dir /tmp/squad-real-failures-ambb3ux0/F6-dash/bin
+Bash is required; nothing was changed.
+A — Retry with Bash (recommended): bash '/repo/install.sh' '--dir' '/tmp/squad-real-failures-ambb3ux0/F6-dash/bin'
+B — Cancel: leave the existing installation unchanged.
+
+EXIT=1
+STATE_OK=True
+LABELLED_CHOICES=True

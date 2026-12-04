@@ -1,0 +1,1 @@
+/squad-install-test-aneykI-opensuse_tumbleweed_latest-curl network=bridge nano_cpus=2000000000 memory=4294967296

@@ -1,0 +1,7 @@
+{
+  "command": "bash SCRATCH/gate-negative/scripts/test-installer-unit.sh",
+  "change": "scratch test-installer-recovery.py prints RUN3_SENTINEL_RECOVERY_FAILURE and exits 73",
+  "exit": 73,
+  "sentinel_present": true,
+  "unit_body_not_run": true
+}

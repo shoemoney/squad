@@ -1,0 +1,5 @@
+WARNING: REHEARSAL OVERRIDES ACTIVE: --artifacts-dir, --source-ref
+execution: FAIL: cli inventory absent from dd0a3a8dfc5350f76be61c70a7c38be6418afce9; integrate the owner suite or supply --suite-ref cli=REVIEWED_SHA
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /home/shoemoney/squad-installer-run3/acceptance-pinned/REPORT.md
+Overall: FAIL

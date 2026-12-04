@@ -1,0 +1,98 @@
+[
+  {
+    "case": "fedora_latest-curl.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "ubuntu_24.04-curl.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "debian_12-curl.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "fedora_latest-wget.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "debian_stable-slim-curl.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "opensuse_tumbleweed_latest-wget.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "debian_12-wget.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "ubuntu_22.04-wget.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "ubuntu_22.04-curl.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "ubuntu_24.04-wget.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "opensuse_tumbleweed_latest-curl.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "debian_stable-slim-wget.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "archlinux_latest-curl.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "rockylinux_10-wget.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "rockylinux_10-curl.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  },
+  {
+    "case": "archlinux_latest-wget.log",
+    "real_http_probes": 3,
+    "contracts": 83,
+    "pass_": true
+  }
+]

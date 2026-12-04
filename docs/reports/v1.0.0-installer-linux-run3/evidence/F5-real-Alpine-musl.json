@@ -1,0 +1,9 @@
+{
+  "case": "F5-real-Alpine-musl",
+  "exit": 1,
+  "expected_exit": 1,
+  "state_ok": true,
+  "choices_ok": true,
+  "output": "This looks like a musl system (for example Alpine). The Squad release is built\nfor glibc and will not run here, so it was not installed.\n\nThere is no verified musl build; Linux ARM64 and musl are planned for 2.0.\nA \u2014 Use a supported glibc distribution (recommended).\nB \u2014 Advanced manual source compilation is unverified; check prerequisites:\n    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source\nC \u2014 Cancel; nothing installed.\n",
+  "pass": true
+}

@@ -1,0 +1,82 @@
+--- scripts/test-install.sh
++++ scratch/test-install.sh
+@@ -24,7 +24,7 @@
+ for tool in python3 shellcheck curl tar; do
+   command -v "$tool" >/dev/null 2>&1 || { echo "Missing $tool. Install the test-driver prerequisites listed at the top of scripts/test-install.sh, then retry." >&2; exit 2; }
+ done
+-ROOT=$(cd "$(dirname "$0")/.." && pwd)
++ROOT=/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-release-reh-fbdaba50d019472a
+ WORK=$(mktemp -d "${TMPDIR:-/tmp}/squad-install-test.XXXXXX")
+ PORT="${SQUAD_TEST_PORT:-$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')}"
+ PASS=0
+@@ -36,7 +36,7 @@
+ HOST_TARGET=x86_64-unknown-linux-gnu
+ SERVER_BIND=127.0.0.1
+ DOCKER_HOST_ADDRESS=${SQUAD_TEST_DOCKER_HOST:-127.0.0.1}
+-DOCKER_OPTIONS=(--platform linux/amd64 --network host)
++DOCKER_OPTIONS=(--platform linux/amd64 --network bridge)
+ if [[ $HOST_OS == Darwin ]]; then
+   HOST_TARGET=aarch64-apple-darwin
+   SERVER_BIND=0.0.0.0
+@@ -45,6 +45,8 @@
+ fi
+
+ cleanup() {
++  mkdir -p "$RECHECK_CAPTURE"
++  find "$WORK" -maxdepth 1 -type f \( -name "*.log" -o -name "out-*" \) -exec cp {} "$RECHECK_CAPTURE/" \;
+   [ -z "$ACTIVE_CONTAINER" ] || docker rm -f "$ACTIVE_CONTAINER" >/dev/null 2>&1 || true
+   if [ -n "$SERVER_PID" ]; then
+     kill "$SERVER_PID" 2>/dev/null || true
+@@ -91,12 +93,15 @@
+   case "$1" in
+     ubuntu* | debian*) echo "apt-get update -qq >/dev/null && apt-get install -y -qq $2 xz-utils python3 ca-certificates >/dev/null" ;;
+     fedora*) if [ "$2" = wget ]; then echo "dnf install -y -q wget xz python3 >/dev/null && rpm -e --nodeps curl"; else echo "dnf install -y -q xz python3 >/dev/null"; fi ;;
+-    alpine*) echo "apk add -q bash $2 xz ca-certificates" ;;
++    rockylinux*) echo "dnf install -y -q --allowerasing curl wget tar xz python3 ca-certificates >/dev/null; mkdir -p /hidden-fetcher; mv /usr/bin/$([ "$2" = curl ] && echo wget || echo curl) /hidden-fetcher/" ;;
++    opensuse*) echo "zypper --non-interactive install curl wget tar xz python3 ca-certificates >/dev/null; mkdir -p /hidden-fetcher; mv /usr/bin/$([ "$2" = curl ] && echo wget || echo curl) /hidden-fetcher/" ;;
++    archlinux*) echo "pacman -Syu --noconfirm curl wget tar xz python ca-certificates >/dev/null; mkdir -p /hidden-fetcher; mv /usr/bin/$([ "$2" = curl ] && echo wget || echo curl) /hidden-fetcher/" ;;
++    alpine*) echo "apk add -q bash $2 xz ca-certificates python3" ;;
+   esac
+ }
+
+ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
+-  local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://$DOCKER_HOST_ADDRESS:$PORT/install.sh" pipe rc install_args
++  local image=$1 tool=$2 expect=$3 log="$WORK/${1//[:\/]/_}-$2.log" url="http://127.0.0.1:$PORT/install.sh" pipe rc install_args
+   if [ "$tool" = curl ]; then pipe="curl -fsSL $url | bash"; else pipe="wget -qO- $url | bash"; fi
+   if [[ -n ${SQUAD_TEST_VERSION:-} ]]; then
+     printf -v install_args ' -s -- --version %q' "$TAG"
+@@ -104,7 +109,7 @@
+   fi
+   set +e
+   ACTIVE_CONTAINER="squad-install-test-${WORK##*.}-${image//[:\/]/_}-$tool"
+-  docker run -d --name "$ACTIVE_CONTAINER" --cpus 2 --memory 4g "${DOCKER_OPTIONS[@]}" "$image" sleep infinity >"$log" 2>&1
++  docker run -d --name "$ACTIVE_CONTAINER" --cpus 2 --memory 4g "${DOCKER_OPTIONS[@]}" -v "$WORK/serve:/local-serve:ro" "$image" sleep infinity >"$log" 2>&1
+   rc=$?
+   if [ "$rc" -eq 0 ]; then
+     docker exec "$ACTIVE_CONTAINER" sh -c "
+@@ -112,6 +117,8 @@
+     $(prep "$image" "$tool")
+     command -v $tool >/dev/null
+     $( [ "$tool" = wget ] && echo '! command -v curl >/dev/null' || echo '! command -v wget >/dev/null' )
++    python3 -m http.server "$PORT" --bind 127.0.0.1 --directory /local-serve >/tmp/recheck-http.log 2>&1 &
++    sleep 1
+     mkdir -p /home/tester
+     chown 1000:1000 /home/tester
+   " >>"$log" 2>&1
+@@ -134,6 +141,7 @@
+     if [ "$tool" = wget ]; then
+       case "$image" in
+         ubuntu*|debian*) docker exec "$ACTIVE_CONTAINER" sh -c 'apt-get install -y -qq curl >/dev/null' >>"$log" 2>&1 ;;
++        rockylinux*|opensuse*|archlinux*) docker exec "$ACTIVE_CONTAINER" sh -c 'mv /hidden-fetcher/curl /usr/bin/curl' >>"$log" 2>&1 ;;
+         fedora*) docker exec "$ACTIVE_CONTAINER" sh -c 'dnf install -y -q curl >/dev/null' >>"$log" 2>&1 ;;
+       esac
+       rc=$?
+@@ -170,7 +178,7 @@
+   SKIP=7
+   printf 'SKIP Linux container matrix: SQUAD_TEST_HOST_ONLY=1; native mirror cases still run.\n'
+ elif command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+-  for image in ubuntu:24.04 debian:12 fedora:latest; do
++  for image in ubuntu:24.04 debian:12 fedora:latest debian:stable-slim ubuntu:22.04 rockylinux:10 opensuse/tumbleweed:latest archlinux:latest; do
+     for tool in curl wget; do
+       docker_case "$image" "$tool" ok >"$WORK/out-${image//[:\/]/_}-$tool" 2>&1
+     done

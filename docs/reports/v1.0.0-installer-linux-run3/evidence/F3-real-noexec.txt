@@ -1,0 +1,13 @@
+$ /bin/bash /repo/install.sh --dir /noexec/bin --allow-downgrade
+Installed version: unknown; requested version: 1.0.0.
+Explicit replacement override accepted. Older versions may not open newer saved data; keep your backup.
+Installing squad v1.0.0 for x86_64-unknown-linux-gnu
+Checksum verified.
+error: cannot run staged binary in /noexec/bin: /repo/install.sh: line 727: /noexec/bin/.squad.new.3FgZ5X: Permission denied. Any existing copy was kept.
+A — Use a compatible executable filesystem/platform (recommended).
+B — Retry with --dir a-compatible-directory.
+C — Cancel.
+
+EXIT=1
+STATE_OK=True
+LABELLED_CHOICES=True

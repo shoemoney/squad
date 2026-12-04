@@ -1,0 +1,9 @@
+661c6ac7e82095b34b1719921529ffe5d276daac4613f797bc12fa23534dcf32
+This looks like a musl system (for example Alpine). The Squad release is built
+for glibc and will not run here, so it was not installed.
+
+There is no verified musl build; Linux ARM64 and musl are planned for 2.0.
+A — Use a supported glibc distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.

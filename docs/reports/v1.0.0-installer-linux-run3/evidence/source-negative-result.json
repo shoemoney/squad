@@ -1,0 +1,21 @@
+{
+  "scope": "production install() stage isolated from the known missing-CLI-inventory preflight; not a full verifier acceptance run",
+  "expected_source": "dd0a3a8dfc5350f76be61c70a7c38be6418afce9",
+  "expected_version": "0.9.0-beta.1",
+  "checks": {
+    "checksum": {
+      "status": "PASS",
+      "detail": "1765ad3dcbb7a61f9ac5aefd4cd433cd9f58f037924b1c48b6cb1efe793d107f"
+    },
+    "install": {
+      "status": "PASS",
+      "detail": "installed bytes match independently verified release archive"
+    },
+    "uninstall": {
+      "status": "PASS",
+      "detail": "exit 0; retained config/data: []; unexpected: []"
+    }
+  },
+  "error": "development binary source/version differs from candidate",
+  "refused": true
+}

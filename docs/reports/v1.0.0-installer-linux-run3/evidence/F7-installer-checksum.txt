@@ -1,0 +1,10 @@
+$ /bin/bash /repo/install.sh --dir /tmp/squad-real-failures-ambb3ux0/F7-installer-checksum/bin
+Installing squad v1.0.0 for x86_64-unknown-linux-gnu
+error: checksum mismatch for squad-cli-x86_64-unknown-linux-gnu.tar.xz (expected 0000000000000000000000000000000000000000000000000000000000000000, got 3e0db58f8ba7f0c55b1203965035ee7a82715b6fac6c36fbe6644a25032316e7). Nothing was installed. Retry with a trusted release source or choose another --version <tag>; do not bypass verification.
+A — Download again from the trusted release source (recommended).
+B — Choose another published --version TAG; never bypass verification.
+C — Cancel; nothing installed.
+
+EXIT=1
+STATE_OK=True
+LABELLED_CHOICES=True

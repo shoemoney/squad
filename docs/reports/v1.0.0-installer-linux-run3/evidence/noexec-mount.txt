@@ -1,0 +1,1 @@
+6428 6419 0:1487 / /noexec rw,nosuid,nodev,noexec,relatime - tmpfs tmpfs rw,size=16384k,inode64

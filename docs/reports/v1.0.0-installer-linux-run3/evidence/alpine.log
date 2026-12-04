@@ -1,0 +1,30 @@
+( 1/17) Installing ncurses-terminfo-base (6.6_p20261114-r0)
+( 2/17) Installing libncursesw (6.6_p20261114-r0)
+( 3/17) Installing readline (8.3.3-r1)
+( 4/17) Installing bash (5.3.9-r2)
+  Executing bash-5.3.9-r2.post-install
+( 5/17) Installing libexpat (2.11.0-r0)
+( 6/17) Installing libbz2 (1.0.8-r6)
+( 7/17) Installing libffi (3.8.2-r1)
+( 8/17) Installing xz-libs (5.8.4-r0)
+( 9/17) Installing libgcc (15.2.0-r9)
+(10/17) Installing libstdc++ (15.2.0-r9)
+(11/17) Installing mpdecimal (4.0.1-r0)
+(12/17) Installing libpanelw (6.6_p20261114-r0)
+(13/17) Installing sqlite-libs (3.54.1-r0)
+(14/17) Installing python3 (3.14.10-r1)
+(15/17) Installing python3-pycache-pyc0 (3.14.10-r1)
+(16/17) Installing pyc (3.14.10-r1)
+(17/17) Installing python3-pyc (3.14.10-r1)
+Executing busybox-1.38.0-r9.trigger
+OK: 49.5 MiB in 33 packages
+This looks like a musl system (for example Alpine). The Squad release is built
+for glibc and will not run here, so it was not installed.
+
+There is no verified musl build; Linux ARM64 and musl are planned for 2.0.
+A — Use a supported glibc distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
+
+{"case": "F5-real-Alpine-musl", "choices_ok": true, "exit": 1, "expected_exit": 1, "pass": true, "state_ok": true}

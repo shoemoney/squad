@@ -1,0 +1,63 @@
+{
+  "actual_checks": {
+    "execution": {
+      "status": "FAIL",
+      "detail": "cli inventory absent from dd0a3a8dfc5350f76be61c70a7c38be6418afce9; integrate the owner suite or supply --suite-ref cli=REVIEWED_SHA"
+    },
+    "uninstall": {
+      "status": "PASS",
+      "detail": "exit 0; retained config/data: []; unexpected: []"
+    }
+  },
+  "actual_suite_rows": {
+    "cli": {
+      "harness-cli-inventory": {
+        "status": "NOT_RUN",
+        "execution": {
+          "role": "not-run",
+          "binary": null,
+          "sha256": null,
+          "source_commit": null,
+          "shipping_commit": null,
+          "development_commit": null
+        }
+      }
+    },
+    "tui": {
+      "harness-tui-inventory": {
+        "status": "NOT_RUN",
+        "execution": {
+          "role": "not-run",
+          "binary": null,
+          "sha256": null,
+          "source_commit": null,
+          "shipping_commit": null,
+          "development_commit": null
+        }
+      }
+    },
+    "mcp-data": {
+      "harness-mcp-data-inventory": {
+        "status": "NOT_RUN",
+        "execution": {
+          "role": "not-run",
+          "binary": null,
+          "sha256": null,
+          "source_commit": null,
+          "shipping_commit": null,
+          "development_commit": null
+        }
+      }
+    }
+  },
+  "expected_policy_counts": {
+    "cli": 387,
+    "tui": 768,
+    "mcp-data": 483
+  },
+  "expected_product_pass": 0,
+  "expected_product_fail_observed": 0,
+  "expected_product_not_run": 1638,
+  "explicit_skips": 0,
+  "warning": "Unexecuted policy rows are failures of proof, not passing product coverage. Stock report emits only three harness placeholder rows on this preflight failure."
+}

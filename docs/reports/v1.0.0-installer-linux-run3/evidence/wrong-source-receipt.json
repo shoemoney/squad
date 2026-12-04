@@ -1,0 +1,7 @@
+{
+  "source_path": "/home/shoemoney/squad-targets/flakes/release/squad",
+  "version": "squad 0.9.0-beta.1 (commit af19a880d8840e81f972071c7ce354b73dc32ddb; built 2026-12-04T10:35:41Z; target x86_64-unknown-linux-gnu)",
+  "binary_sha256": "44c6b24f8c0e48594fb1882d385034f42bb85aa11c8c63a93f927a592e39927d",
+  "archive_sha256": "1765ad3dcbb7a61f9ac5aefd4cd433cd9f58f037924b1c48b6cb1efe793d107f",
+  "build_action": "none; copied existing completed build read-only"
+}

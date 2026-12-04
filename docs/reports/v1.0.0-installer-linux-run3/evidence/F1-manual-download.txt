@@ -1,0 +1,32 @@
+$ /bin/bash -c '(
+  { curl -fSLO http://127.0.0.1:44751/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz || {
+    download_status=$?
+    printf '"'"'%s\n'"'"' '"'"'The archive download failed; nothing was installed.'"'"' '"'"'A — Retry this complete recipe (recommended).'"'"' '"'"'B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.'"'"' >&2
+    exit "$download_status"
+  }; } &&
+  { curl -fSLO http://127.0.0.1:44751/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || {
+    download_status=$?
+    printf '"'"'%s\n'"'"' '"'"'The archive download failed; nothing was installed.'"'"' '"'"'A — Retry this complete recipe (recommended).'"'"' '"'"'B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.'"'"' >&2
+    exit "$download_status"
+  }; } &&
+  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '"'"'%s\n'"'"' '"'"'The archive checksum did not match; nothing was installed.'"'"' '"'"'A — Delete the downloaded archive and checksum, then retry this complete recipe (recommended).'"'"' '"'"'B — Stop; keep existing installations unchanged and retain the files only for inspection.'"'"' >&2; exit 1; }; } &&
+  tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad" &&
+  "$HOME/.local/bin/squad" --version &&
+  "$HOME/.local/bin/squad" --help
+) && export PATH="$HOME/.local/bin:$PATH"
+'
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+curl: (22) The requested URL returned error: 404
+The archive download failed; nothing was installed.
+A — Retry this complete recipe (recommended).
+B — Stop; keep existing installations unchanged and inspect or delete the downloaded files.
+
+EXIT=22
+STATE_OK=True
+LABELLED_CHOICES=True

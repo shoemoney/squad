@@ -1,0 +1,9 @@
+$ /bin/bash /repo/install.sh --dir /tmp/squad-real-failures-ambb3ux0/F8-broken-uninstall/bin --uninstall
+error: version probe failed for /tmp/squad-real-failures-ambb3ux0/F8-broken-uninstall/bin/squad (exit 127): /tmp/squad-real-failures-ambb3ux0/F8-broken-uninstall/bin/squad: line 2: /definitely-missing-squad-runtime: No such file or directory
+A — Inspect and confirm this is your Squad file (recommended).
+B — Remove only this confirmed file: repeat --uninstall --dir with --force-uninstall.
+C — Cancel; no files removed.
+
+EXIT=1
+STATE_OK=True
+LABELLED_CHOICES=True

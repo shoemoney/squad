@@ -1,0 +1,6 @@
+$ /bin/bash /repo/install.sh --uninstall --force-uninstall
+error: --force-uninstall requires --uninstall and an explicit --dir. A — Inspect the exact file first (recommended). B — Cancel.
+
+EXIT=1
+STATE_OK=True
+LABELLED_CHOICES=True

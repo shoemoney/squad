@@ -1,0 +1,8 @@
+{
+  "source": "dd0a3a8dfc5350f76be61c70a7c38be6418afce9",
+  "controller": "6a56df0498d188ad27a8bddf60ec6248c7e75813",
+  "installer_sha256": "7360351f635b5048397f02be1a7bc41464ee0bfa2277b499d3788c44a7b9e3ae",
+  "source_matches": true,
+  "cargo_started": false,
+  "published": false
+}
