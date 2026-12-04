@@ -1599,3 +1599,65 @@ async fn unit_review4_recommended_stop_preserves_saved_retry_and_continue_after_
         );
     }
 }
+
+#[tokio::test]
+async fn native_preparation_without_a_send_keeps_the_typed_admission_failure() {
+    let (f, mut router, works) = tournament().await;
+    f.store
+        .call(|db| {
+            squad_core::admission::RunBudget::open(db, "native-room", None).unwrap();
+            Ok(())
+        })
+        .unwrap();
+    let (work, owner) = &works[0];
+    let grant = start(&mut router, work, owner);
+    let work_id = work.work_id;
+    let attempt = grant.work.attempt;
+    f.store.call(move |db| {
+        assert!(squad_store::accounting::generation_is_known_unsent(db, work_id, attempt)?);
+        let counts: (i64, i64) = db.query_row(
+            "SELECT (SELECT count(*) FROM attempts WHERE work_id=?1 AND attempt=?2),
+                    (SELECT count(*) FROM admission_starts WHERE generation_work_id=?1 AND generation_attempt=?2)",
+            rusqlite::params![work_id.to_string(), attempt], |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        assert_eq!(counts, (1, 0), "logical preparation is not a physical send");
+        Ok(())
+    }).unwrap();
+
+    let mut error =
+        squad_core::router::error(ErrorCode::COST_UNKNOWN, "Review this exact new quote");
+    error.work_id = Some(work_id);
+    error.contest_id = work.contest_id;
+    assert!(matches!(
+        executor(
+            &mut router,
+            owner.clone(),
+            ExecutorRequest::Failed {
+                work_id,
+                attempt,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                error: error.clone(),
+                repair: None,
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+    f.store
+        .call(move |db| {
+            let (status, raw, may_have_started): (String, String, bool) = db.query_row(
+                "SELECT status,error_json,provider_may_have_started FROM work WHERE work_id=?",
+                [work_id.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )?;
+            assert_eq!(status, "failed");
+            assert!(!may_have_started);
+            let committed: ErrorPayload = serde_json::from_str(&raw)?;
+            assert_eq!(
+                committed, error,
+                "preserve the typed admission error and its review choices"
+            );
+            Ok(())
+        })
+        .unwrap();
+}
