@@ -37,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 > 🧪 **Prerelease.** The latest published release is **v0.9.0-beta.1**. **1.0.0 is in release qualification and is not released.** Everything marked 🆕 below is on the 1.0 candidate branch and is not in a published build yet. [Which version do I get?](docs/install.md)
 
-## 🗺️ Contents
+## 📚 Contents
 
 <table>
 <tr>
@@ -65,7 +65,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 **📚 Reference**<br>
 [💸 Pricing and limits](#-pricing-and-limits)<br>
 [🛟 Member fail-over](#-member-fail-over)<br>
-[⌨️ Commands](#-command-reference)<br>
+[🎹 Commands](#-command-reference)<br>
 [📦 Platforms](#-platform-grid)<br>
 [🔧 Troubleshooting](#-troubleshooting)<br>
 [📍 Roadmap](#-roadmap) · [🧪 Evidence](#-evidence-and-limits)
@@ -426,7 +426,7 @@ squad
 
 [First-run walkthrough and keys](docs/getting-started.md) · `squad doctor` checks setup offline · `squad -r` resumes the newest session · a bare `squad` starts a new one.
 
-## ⌨️ Command reference
+## 🎹 Command reference
 
 <details open>
 <summary>🧰 Commands</summary>
@@ -450,7 +450,7 @@ squad
 </details>
 
 <details>
-<summary>🎹 Keys in the room</summary>
+<summary>⌨ Keys in the room</summary>
 
 | Key | Effect |
 |:--|:--|
