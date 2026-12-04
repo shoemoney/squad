@@ -1,0 +1,125 @@
+# Guided-flow release reconciliation
+
+Branch: `fix/v1.0.0-r10b-flow-r2`.
+Base: reconciled lane `003b990a1`; release trunk merged at `c1d41a628`.
+The locally updated CI-only release trunk `8db7fb8bb` was also merged without
+conflicts in `e0446565c`; its four routing tests pass.
+
+Code under final qualification: `d9dff155d` (waiting-state fix `c5c899859`,
+guided recommendations `2fef87beb`, cancellation-copy correction `d9dff155d`).
+
+## Preserved lane behavior
+
+- Cancelling a preflight restores the editor text, caret, selection and attachments.
+- Guided participant cancellation restores the exact original field, including an empty
+  field meaning everyone and numeric participant entries, without a result-menu detour.
+- Guided F1 explains the upcoming participant and cost choices before admission.
+- Free model selection is acknowledged within existing picker rows.
+- Advertised guided/setup controls have focused executable tests.
+- The integrator's reconciliation excludes the old lane's broad fixture batching.
+
+## Merge review
+
+The only textual conflict was `docs/e2e/tui-source-lock.json`. Regenerated it
+with `python3 scripts/e2e/tui_inventory.py --write` against the combined code.
+The merged Rust retains both the lane's saved editor state and trunk's current
+cost disclosure, expert-offer preservation, compact Start footer, native key
+routing, PRD review and session retirement fixes. The whole-path PTY review
+waits for complete choice rows before asserting the original contract.
+
+Read all eleven imported snapshot diffs, including style information. Six expert
+snapshots add the compact menu footer. Five setup-key snapshots cover 0x0,
+12x3, 40x8, 80x24 and 120x40. They match trunk exactly; no snapshot was
+accepted to hide a lane failure.
+
+The product-rule pass adds 42 deliberately reviewed one-line snapshot changes
+across the guided screens, sizes and themes: recommended defaults, accurate
+participant input and the compact Start recommendation suffix. The imported
+compact exit/stop footer remains intact. All 41 guided-menu tests then pass with
+snapshot updating disabled. Existing assertions and the compact wording contract
+are unchanged.
+
+## Waiting-state repair
+
+The failing strict registry contract constructs generic protocol phases without
+`pending_human` or the typed Census state. Help previously inferred human waiting
+only from an executable typed continuation. Generic `WAITING_FOR_PLAN` therefore
+fell through to “Now running”; the Session lifecycle made the same mistake.
+
+Added the regression before implementation and observed Census `Running` instead
+of `HumanWaiting`. Also reproduced the unchanged strict registry failure.
+`pause::is_human_wait` now recognizes committed waiting phases independently of
+whether review data exists. Lifecycle, report headers, F1 and the outcome footer
+share that distinction. Missing review data offers an explicitly recommended
+Enter cancellation (`/stop`), without inventing an answer or accepting a plan.
+
+Checked waiting states:
+
+| State | Behavior |
+| --- | --- |
+| Census `WAITING_FOR_PLAN`, typed | Accept current plan; replacement-plan and cancel commands remain available. |
+| Census generic `WAITING_FOR_PLAN` | Human waiting; missing-review cancellation default. |
+| Readback `AWAITING_HUMAN`, typed and generic | Human waiting; typed pending review continues with unanswered readings OPEN; absent review cancels. |
+| Debug `AWAITING_HUMAN`, typed and generic | Human waiting; typed pending review continues with an unknown result; absent review cancels. |
+| Bass Ackwards PRD `AWAITING_HUMAN`, typed and generic | Human waiting; typed pending review accepts the review and advances/saves; absent review cancels. |
+| Generic `WAITING_FOR_HUMAN` / `HUMAN_REVIEW` aliases | Same human-wait classification and safe missing-review cancellation. |
+| Debate / Grill participant selection | Existing eligible-name default and cancel remain; insufficient eligible names retain their specific cancellation explanation. |
+| All 19 modes with a committed human prompt | Card and F1 share the same recommended continuation and its explanation. |
+| Canonical terminal state with stale active/review snapshot | Result wins in lifecycle, cards and F1; Enter cannot submit a stale answer; starting a new mode remains possible. |
+
+The exhaustive lifecycle registry test is byte-for-byte unchanged. Collecting
+participants without a selection prompt remains running; preflight confirmation
+retains its explicit approval/cancel contract.
+
+Human review cards now show the committed Readback choices and Debug outcome
+labels, with the same default and skip consequence as F1. No budgets, price class,
+model selection, provider fixture material or deadlines were changed.
+
+## Product-rule review
+
+Guided menu and editor advertised controls retain executable coverage. Every
+screen in the keyboard journey now displays its recommendation and back/exit
+controls; typed participant selections display “use entered models” instead of
+claiming Enter will use everyone. Default keys and action indices are unchanged. Cancellation
+restores the current brief/participants. Paid-path tests cover Cheap, Mid and
+Premium, each above and below the full-path bound: Enter approves only the frozen
+current-stage quote, preselects stage-by-stage execution, and preserves the chosen
+roster and price class. The four forecast choices include current-stage execution,
+spending review, model selection and cancellation; selecting Enter does not raise
+the person's cap. Waiting defaults are marked recommended and retain cancellation. Ctrl+C is
+accurately described as cancelling active human/selection work; shared review
+help distinguishes that from exiting after cancellation settles.
+
+## Generated files
+
+- `python3 scripts/e2e/tui_inventory.py --write`: still **768 rows / zero gaps**;
+  updated source hashes and feature source-line locations for the merged handlers
+  and this waiting-state repair. No feature rows or mappings were added/removed.
+- `python3 docs/help/audit.py`: still **773 source sites / 715 approved contracts**;
+  refreshed five PRD router source-line references inherited from trunk.
+  `docs/help/state-contracts.json` is unchanged by this repair.
+
+## Validation
+
+Final gates pending. Tests unset `NO_COLOR`, `COLORTERM`, `SQUAD_THEME`, `COLORFGBG`
+and use offline fixtures. This dev4 run uses one dedicated target directory,
+processor boost off, and no whole-workspace test suite. After the box's hard
+reset at approximately 07:33 UTC on 2026-12-04, every Cargo command uses the
+shared `~/.cache/squad-dev4-cargo.lock`, `CARGO_BUILD_JOBS=16` and `nice -n 10`.
+Only one Cargo build may run on the whole box until its cooler is repaired.
+The final crate runner uses four test slots; the project's CI lifecycle group
+reserves all slots for PTY, onramp, release and sessions tests. Workspace Clippy
+covers all targets; full runtime tests cover the modified lane's
+TUI and CLI crates. The integrator owns the combined workspace gate elsewhere.
+
+
+## Reset recovery checkpoint
+
+The machine hard-reset during qualification at approximately 07:33 UTC on
+2026-12-04. Background commands and `/tmp` logs were lost. The worktree and
+commits were intact; source `d9dff155d` was pushed before resuming. Earlier
+interrupted or lost full-gate attempts are not qualification passes. New logs
+are written directly into this report's persistent validation directory.
+
+Post-reset formatting check: passed. Clippy, full crate tests, doctests and
+10x guided PTYs remain pending at this checkpoint.

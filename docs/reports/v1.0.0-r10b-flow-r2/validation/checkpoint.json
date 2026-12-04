@@ -1,0 +1,16 @@
+{
+  "source_head": "d9dff155d00aac5c847bb366830a78e8adf89a38",
+  "reset_utc": "2026-12-04T07:33:00Z (approximate)",
+  "format": {
+    "status": "passed",
+    "exit_code": 0,
+    "command": "flock ~/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo fmt --all -- --check"
+  },
+  "remaining": [
+    "workspace clippy -D warnings",
+    "full squad-tui and squad-cli tests",
+    "doctests",
+    "guided PTYs ten times each",
+    "target cleanup"
+  ]
+}
