@@ -18,16 +18,16 @@
     "CARGO_BUILD_JOBS": "8",
     "CARGO_INCREMENTAL": "0"
   },
-  "workspace_revision": "48cdeeafa17a884d869a7272f2ebbab6588e2104",
+  "workspace_revision": "662820e80ef23dece174f4e0b62a232f82c1d3d1",
   "host": {
     "system": "Darwin",
     "machine": "arm64"
   },
-  "started_utc": "20261204T012114Z",
-  "seconds": 377.319,
+  "started_utc": "20261204T012825Z",
+  "seconds": 610.678,
   "exit_code": -15,
-  "log": "/tmp/squad-tui-workspace-gate-20261204T012114Z.log",
-  "log_sha256": "332cab2c97a3db74bee0344f9305640706aaa89acc88377e7a8b779fc6c86528",
+  "log": "/tmp/squad-tui-workspace-gate-20261204T012825Z.log",
+  "log_sha256": "4157d3a3a62f452977dc74b27a5221fe2c729bb9bdda0208549102ff780b4703",
   "attempts": [
     {
       "command": [
@@ -235,7 +235,39 @@
       "log": "/tmp/squad-tui-workspace-gate-20261204T012114Z.log",
       "log_sha256": "332cab2c97a3db74bee0344f9305640706aaa89acc88377e7a8b779fc6c86528",
       "verification_note": "Stopped the still-green run when origin/release-1.0.0 advanced to 39e923cf2 with first-run test synchronization. Merge the latest release, retain both session coverage and readiness fixes, then run the complete required gate on that tree."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "662820e80ef23dece174f4e0b62a232f82c1d3d1",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T012825Z",
+      "seconds": 610.678,
+      "exit_code": -15,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T012825Z.log",
+      "log_sha256": "4157d3a3a62f452977dc74b27a5221fe2c729bb9bdda0208549102ff780b4703",
+      "verification_note": "Stopped after the original stage-admission disclosure assertion caught an omitted unchanged-limit phrase. Restore that phrase within the three-line disclosure, keep the assertion, and rerun complete proof and gate."
     }
   ],
-  "verification_note": "Stopped the still-green run when origin/release-1.0.0 advanced to 39e923cf2 with first-run test synchronization. Merge the latest release, retain both session coverage and readiness fixes, then run the complete required gate on that tree."
+  "verification_note": "Stopped after the original stage-admission disclosure assertion caught an omitted unchanged-limit phrase. Restore that phrase within the three-line disclosure, keep the assertion, and rerun complete proof and gate."
 }
