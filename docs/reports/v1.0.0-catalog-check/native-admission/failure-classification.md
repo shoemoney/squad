@@ -72,4 +72,35 @@ A means catalog integration ownership. B routes the failure to the imported admi
 | `two_rate_limit_rejections_recover_without_manual_retry` | B (provisional) | thread 'two_rate_limit_rejections_recover_without_manual_retry' (12443498) panicked at crates/squad-core/tests/support/m6_room.rs:102:10: M6 condition timed out: timed out waiting for m6_room.rs::wait committed progress after 15s (SQUAD_TEST_TIMEOUT_MULTIPLIER The bridge owner reports this case green in the focused acceptance at f8b1c8b73. |
 | `work_receipt_sweeper_preserves_startup_probe_ownership` | B (provisional) | thread 'work_receipt_sweeper_preserves_startup_probe_ownership' (12443539) panicked at crates/squad-core/tests/m6_operational.rs:503:5: assertion 'left == right' failed |
 
-Bridge source head `090a1a547` merges `1f2e7a9dc`. The receipt test file is unchanged. The exact ceiling test and receipt suite are queued behind the active workspace run.
+Bridge source head `090a1a547` merges `1f2e7a9dc`. The receipt test file is unchanged. The results on the later bridge merge are below.
+
+## Shared ceiling correction
+
+Source head `6e2bbf343f3a646a90ab82f2527f157e193647d1` merges core bridge `fe192b5a2`. The retirement receipt test source is byte-identical to `92ba22ccb`.
+
+- `ceiling-regression-189ef64bc` exited 0. test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.75s
+- `receipts-189ef64bc` exited 0. test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.26s
+- `ceiling-fmt` exited 0.
+- `ceiling-clippy` exited 101.
+- `bridge-judges` exited 101. test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.42s
+
+Receipt suite by test:
+
+- `invalid_keep_ceiling_has_public_finite_nonnegative_cause_without_requests` — ok
+- `a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves` — ok
+- `pending_forged_and_wrong_scope_receipts_never_authorize_but_committed_proof_passes_both_gates` — ok
+- `inventory_membership_cannot_authorize_either_retirement_gate` — ok
+- `reopen_and_refusal_loops_never_start_keep_proofs_without_choice` — ok
+- `unapproved_keep_above_confirmation_threshold_forms_no_request` — ok
+- `unknown_keep_probe_is_not_replayed_on_same_durable_run` — ok
+- `zero_cost_proof_obeys_the_existing_free_admission_rule_after_paid_budget_is_exhausted` — ok
+- `proof_limits_and_unpriced_paid_models_form_no_request` — ok
+- `failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_followup_request` — ok
+
+The dedicated build target was removed after the checks.
+
+The earlier judge-rate-limit failures `final_debate_verdict_survives_two_rate_limits` and `judges_retry_rate_limits_and_cancel_queued_and_active_calls` passed on this head. Remaining bridge failures route to admission/core:
+
+- `final_and_round_deadlines_are_terminal_without_hidden_retries` returned COST_UNKNOWN instead of PROVIDER_TIMEOUT.
+- `round_exhaustion_is_unscored_and_daily_limit_can_refuse_only_the_repair_call` observed one call instead of two.
+- Workspace Clippy rejects a collapsible conditional in the imported core admission code.
