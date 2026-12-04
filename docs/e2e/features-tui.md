@@ -515,8 +515,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-grill-resume | grill: resume | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-running | grill: running | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-save | grill: save | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
-| tui-mode-judge-followup | Quote a ruling and ask @judge; the follow-up preserves the sealed case identity | crates/squad-core/src/runtime/judge.rs:459 | slice-d:case-provider-recovery |
-| tui-mode-judge-quoted-question | Quote a source and ask @judge; recover a failed case to a real ruling | crates/squad-core/src/runtime/judge.rs:491 | slice-d:case-provider-recovery |
+| tui-mode-judge-followup | Quote a ruling and ask @judge; the follow-up preserves the sealed case identity | crates/squad-core/src/runtime/judge.rs:460 | slice-d:case-provider-recovery |
+| tui-mode-judge-quoted-question | Quote a source and ask @judge; recover a failed case to a real ruling | crates/squad-core/src/runtime/judge.rs:492 | slice-d:case-provider-recovery |
 | tui-mode-negative_nancy-failure | negative_nancy: failure | crates/squad-tui/src/typeahead.rs:33 | slice-d:failure-negative_nancy |
 | tui-mode-negative_nancy-input | negative_nancy: input | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
 | tui-mode-negative_nancy-reader | negative_nancy: reader | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
@@ -618,10 +618,10 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:513 | pty:signals_during_stream_leave_work_resumable |
 | tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1864 | pty:startup_ping_recovery_cases_at_both_sizes |
 | tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1458 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
-| tui-quota-paid-quote | Paid continuation quote and spending refusal | crates/squad-tui/src/free_quota.rs:744 | slice-d:quota |
-| tui-quota-pause | Daily free quota: local reset and preselected wait | crates/squad-tui/src/free_quota.rs:744 | slice-d:quota-lifecycle |
-| tui-quota-quit | Quit a quota-paused session while keeping saved work | crates/squad-tui/src/free_quota.rs:744 | slice-d:quota-lifecycle |
-| tui-quota-wait-resume | Keep accepted work and resume after reset | crates/squad-tui/src/free_quota.rs:744 | slice-d:quota-lifecycle |
+| tui-quota-paid-quote | Paid continuation quote and spending refusal | crates/squad-tui/src/free_quota.rs:799 | slice-d:quota |
+| tui-quota-pause | Daily free quota: local reset and preselected wait | crates/squad-tui/src/free_quota.rs:799 | slice-d:quota-lifecycle |
+| tui-quota-quit | Quit a quota-paused session while keeping saved work | crates/squad-tui/src/free_quota.rs:799 | slice-d:quota-lifecycle |
+| tui-quota-wait-resume | Keep accepted work and resume after reset | crates/squad-tui/src/free_quota.rs:799 | slice-d:quota-lifecycle |
 | tui-reader-controls | Large saved report: arrows, PgUp/PgDn, g/G, Home/End, technical details roundtrip | scripts/e2e/tui.py:153 | reader-controls |
 | tui-recovery-accounting | Dead-end recovery Accounting | crates/squad-tui/src/help/mod.rs:154 | slice-d:accounting |
 | tui-recovery-cancelledreply | Dead-end recovery CancelledReply | crates/squad-tui/src/help/mod.rs:154 | slice-d:case-key-recovery |
@@ -755,7 +755,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-slash-theme | /theme dispatched inside app | crates/squad-tui/src/typeahead.rs:78 | themes |
 | tui-slash-who | /who dispatched inside app | crates/squad-protocol/src/parser/parser.rs:720 | commands |
 | tui-startup-early-input | Typing and Enter while the room opens are visibly refused; ready room starts a saved task | crates/squad-tui/src/startup.rs:432 | slice-d:startup-early-input |
-| tui-startup-writer-marker-refusal | Malformed writer marker refuses startup with cooked terminal and no empty session | crates/squad-cli/src/main.rs:635 | pty:malformed_writer_marker_does_not_leave_an_empty_startup_session |
+| tui-startup-writer-marker-refusal | Malformed writer marker refuses startup with cooked terminal and no empty session | crates/squad-cli/src/main.rs:655 | pty:malformed_writer_marker_does_not_leave_an_empty_startup_session |
 | tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:61 | mode:tournament |
 | tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:59 | kit:cost-confirmation |
 | tui-state-decision-admission | decision.admission | crates/squad-tui/src/review_state.rs:58 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
