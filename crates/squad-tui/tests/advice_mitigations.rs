@@ -65,3 +65,81 @@ fn rank1_grill_procedures_are_unverified_in_summary_sources_and_live_plans() {
         assert!(visible.contains("Untested model procedure"), "{visible}");
     }
 }
+
+fn artifact_fixture(mode: &str, kind: &str) -> squad_protocol::ContestArtifact {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+        "../squad-core/tests/fixtures/live_modes/{mode}.headless.json"
+    ));
+    let records: Vec<serde_json::Value> =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    serde_json::from_value(
+        records
+            .iter()
+            .rev()
+            .find(|r| r["payload"]["artifactKind"] == kind)
+            .unwrap()["payload"]
+            .clone(),
+    )
+    .unwrap()
+}
+fn visible_copy(text: &str, needle: &str) {
+    use ratatui::widgets::{Paragraph, Widget, Wrap};
+    for (width, height) in [(80, 24), (120, 36)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        Paragraph::new(text)
+            .wrap(Wrap { trim: false })
+            .render(area, &mut buffer);
+        let rendered = words(&screen(&buffer, width));
+        assert!(rendered.contains(needle), "{width}x{height}: {rendered}");
+    }
+}
+#[test]
+fn rank2_debug_discloses_unrun_model_procedure_and_original_limits() {
+    use squad_protocol::*;
+    let artifact = artifact_fixture("debug", "debug.report");
+    let mut report: debugging::DebuggingReport =
+        serde_json::from_value(artifact.body.clone().unwrap()).unwrap();
+    report.limits = "No data changes. No external services.".into();
+    let full = squad_core::export::debugging::report_text(&report, true);
+    let document = saved(&full, ContestKind::Debugging);
+    assert!(
+        result::outcome_summary(&document)
+            .unwrap()
+            .contains("Model procedure; not run or safety-verified")
+    );
+    assert!(document.contains("Model summary; not checked against the recorded procedure"));
+    assert!(
+        full.find("No data changes. No external services.").unwrap()
+            < full.find("RUN THE TEST").unwrap()
+    );
+    let mut view = squad_tui::widgets::debugging::View::default();
+    view.state = Some(DebuggingState {
+        contest_id: artifact.contest_id,
+        state_version: 1,
+        state: DebuggingStatus::Complete,
+        step_id: None,
+        round: 1,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    });
+    let mut artifact = artifact;
+    artifact.body = Some(serde_json::to_value(report).unwrap());
+    view.artifacts.insert(EventId::new(), artifact);
+    visible_copy(
+        &squad_tui::widgets::debugging::render(&view).join("\n"),
+        "Model procedure; not run or safety-verified",
+    );
+    let prompt = squad_core::export::debugging::action_prompt(
+        "No data changes. No external services.",
+        "SELECT status FROM tasks",
+        "short",
+        "read only",
+    );
+    assert!(prompt.find("No data changes").unwrap() < prompt.find("RUN THE TEST").unwrap());
+    visible_copy(&prompt, "No data changes. No external services.");
+    visible_copy(
+        &prompt,
+        "have not been run or independently checked by Squad",
+    );
+}

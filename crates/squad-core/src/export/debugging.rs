@@ -14,6 +14,13 @@ pub fn hypothesis_label(report: &DebuggingReport, id: &str) -> String {
             |i| format!("Hypothesis {}", i + 1),
         )
 }
+/// Shared action-boundary copy for terminal and headless human requests.
+pub fn action_prompt(limits: &str, instruction: &str, effort: &str, safety: &str) -> String {
+    format!(
+        "{}\nOriginal limits:\n{limits}\nCheck these limits first. /continue records an unknown result; /stop stops, or revise the brief.\n\nRUN THE TEST\n{instruction}\nEffort: {effort} · Model safety label: {safety}\n/answer O1 <what you saw>",
+        super::advice::DEBUG
+    )
+}
 pub fn report_text(r: &DebuggingReport, details: bool) -> String {
     let hypothesis_name = |id: &str| hypothesis_label(r, id);
     let explain = |text: &str| {
@@ -37,6 +44,10 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
         squad_protocol::human::humanize(&r.reason),
         r.brief,
         r.limits
+    );
+    out.insert_str(
+        "# DEBUG\n\n".len(),
+        &format!("{}\n\n", super::advice::DEBUG_SUMMARY),
     );
     for h in &r.differential {
         let _ = writeln!(
@@ -87,7 +98,13 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
         };
         let _ = writeln!(out, "\n## ROUND {}\n", round.round);
         if let Some(s) = &round.selection {
-            let _ = writeln!(out, "RUN THE TEST: {}\n", s.instruction);
+            let _ = writeln!(
+                out,
+                "{}\n\nOriginal limits:\n{}\n\nRecorded selected procedure (not the model's later narrative):\n\nRUN THE TEST: {}\n",
+                super::advice::DEBUG,
+                r.limits,
+                s.instruction
+            );
             for o in &s.outcomes {
                 let _ = writeln!(out, "- {}: {}", outcome_name(&o.label), o.description);
             }
@@ -149,7 +166,7 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
     if let Some(n) = &r.narrative {
         let _ = writeln!(
             out,
-            "\n## Report\n\n{}\n\nNext test: {}",
+            "\n## Report\n\nModel summary; not checked against the recorded procedure.\n\n{}\n\nNext test: {}",
             explain(n.summary.as_str()),
             n.next_test.as_deref().unwrap_or("None proposed")
         );

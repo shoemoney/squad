@@ -11,9 +11,7 @@ pub fn lines(s: &DebuggingState) -> Vec<String> {
         ),
         match s.state {
             DebuggingStatus::Hypothesizing | DebuggingStatus::Merging => "DIFFERENTIAL",
-            DebuggingStatus::AwaitingHuman => {
-                "RUN THE TEST · answer pending · /answer O1 <what you saw>"
-            }
+            DebuggingStatus::AwaitingHuman => "Model-proposed procedure · awaiting your decision",
             DebuggingStatus::Eliminating => "RESULT",
             _ => "",
         }

@@ -1906,7 +1906,13 @@ fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     let report = doc
         .find("Report")
-        .and_then(|s| first_prose(&s.body))
+        .and_then(|s| {
+            first_prose(
+                s.body
+                    .strip_prefix("Model summary; not checked against the recorded procedure.\n\n")
+                    .unwrap_or(&s.body),
+            )
+        })
         .unwrap_or_default();
     let report = if report.chars().count() <= 160 {
         report
@@ -1923,7 +1929,8 @@ fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     Some(Parts {
         summary: format!(
-            "{} assessed. Result: {result}. {report}",
+            "{} {} assessed. Result: {result}. {report}",
+            super::advice::DEBUG_SUMMARY,
             plural(
                 doc.find("DIFFERENTIAL")
                     .map_or(0, |section| super::readable::table_column(

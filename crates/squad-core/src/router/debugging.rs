@@ -914,10 +914,11 @@ pub(crate) fn drive_move(
                     kind: ContestKind::Debugging,
                     state_version: s.state_version + 2,
                     step_id: step,
-                    prompt: format!(
-                        "RUN THE TEST\n{instruction}\nEffort: {} · Safety: {}\n/answer O1 <what you saw>",
-                        squad_protocol::human::label(&test.effort),
-                        squad_protocol::human::label(&test.safety)
+                    prompt: crate::export::debugging::action_prompt(
+                        &setup.limits,
+                        &instruction,
+                        &squad_protocol::human::label(&test.effort),
+                        &squad_protocol::human::label(&test.safety),
                     ),
                     items: selection
                         .outcomes
