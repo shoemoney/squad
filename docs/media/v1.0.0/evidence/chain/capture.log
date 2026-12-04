@@ -1,0 +1,86 @@
+File: /tmp/tmpnlmdp5vg.tape
+Output .mp4 /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/chain.mp4
+Set Shell bash
+Set FontFamily DejaVu Sans Mono
+Set FontSize 26
+Set LetterSpacing 0
+Set Width 1312
+Set Height 1120
+Set LineHeight 1.35
+Set Padding 40
+Set Theme Catppuccin Mocha
+Set TypingSpeed 35ms
+Set Framerate 10
+Set WindowBar Colorful
+Env REC_BINARY=/data/cache/targets/squad-v100-media/release/squad
+Env CARGO_TARGET_DIR=/data/cache/targets/squad-v100-media
+Env REC_FIXTURE=/data/cache/targets/rc09/debug/examples/mock_openrouter
+Hide 
+Type REC_PACE=0.18 source docs/media/v1.0.0/fixture-shell.sh wizard-recording-compact; export SQUAD_DAILY_MAX_USD=200
+Enter 1
+Sleep 1s
+Type squad
+Enter 1
+Wait 30s Screen Build a plan
+Show 
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/chain/marks/start.png
+Sleep 4s
+Enter 1
+Sleep 300ms
+Enter 1
+Type Save a job safely after a worker crash
+Enter 1
+Sleep 300ms
+Enter 1
+Wait 20s Screen Whole guided path
+Sleep 3s
+Enter 1
+Wait 30s Screen Now what\?
+Sleep 500ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/chain/marks/plan.png
+Sleep 3s
+Enter 1
+Wait 15s Screen Run this step
+Sleep 300ms
+Enter 1
+Wait 40s Screen Now what\?
+Sleep 500ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/chain/marks/attack.png
+Sleep 3s
+Enter 1
+Wait 15s Screen Run this step
+Sleep 300ms
+Enter 1
+Wait 40s Screen Now what\?
+Sleep 500ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/chain/marks/patch.png
+Sleep 3s
+Enter 1
+Wait 15s Screen Run this step
+Sleep 300ms
+Enter 1
+Wait 40s Screen Now what\?
+Sleep 500ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/chain/marks/nancy.png
+Sleep 3s
+Enter 1
+Wait 15s Screen Run this step
+Sleep 300ms
+Enter 1
+Wait 60s Screen PRD saved:
+Wait 15s Screen Now what\?
+Sleep 500ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/chain/marks/saved.png
+Sleep 3s
+Enter 1
+Sleep 500ms
+Screenshot /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/chain/marks/reader.png
+Sleep 3s
+Hide 
+Ctrl C
+Sleep 300ms
+Type cp *-prd.md "/home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/evidence/chain/saved-report.md"
+Enter 1
+Sleep 300ms
+Creating /home/shoemoney/.t3/worktrees/Squad/docs-v1.0.0-final-media-926bd9925af7a67f/docs/media/v1.0.0/chain.mp4...
+Host your GIF on vhs.charm.sh: vhs publish <file>.gif

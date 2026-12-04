@@ -1,0 +1,406 @@
+eo3o
+
+Squad setup - 1 of 3
+
+Your OpenRouter key
+
+Squad needs one OpenRouter key for free and paid models.
+
+Creating a key is free.
+
+Get one here: https://openrouter.ai/keys
+
+Key: paste it here
+
+> [Enter] Check this key
+
+Saved only when you finish setup or choose Save my key and try again later:
+
+.env
+
+in this session's folder
+
+Alt+o Open key page
+
+Enter Check key - Esc Quit setup options
+
+Fl Help
+
+
+coo
+
+Squad setup - 1 of 3
+
+Your OpenRouter key
+
+Squad needs one OpenRouter key for free and paid models.
+
+Creating a key is free.
+
+Get one here: https://openrouter.ai/keys
+
+Key: paste it here
+
+eccccccccce
+
+> [Enter] Check this key
+
+Saved only when you finish setup or choose Save my key and try again later:
+
+env
+
+in this session's folder
+
+Alt+o Open key page
+
+Enter Check key - Esc Quit setup options
+
+Fl Help
+
+
+coo
+
+2 oF
+
+Squad setup
+
+Scan models before choosing
+
+Squad asks each model for a short reply, so you only choose ones that work.
+
+> Free scan: $0.00 (Enter/f Check free models) (no charge)
+
+a Optional paid scan (billed)
+
+Paid option only: at most $0.13 for 3 paid models (3 model-role checks).
+
+Includes one ping and up to two ballot/readiness requests per role, with
+
+fees. 8 unavailable or unpriced roles skipped; no generation calls for them
+
+Daily budget: $5.00; its Limit can stop checks early.
+
+Change it: quit, then run SQUAD DAILY MAX USD=5 squad (sets $5/day).
+
+No paid model is called unless you choose a.
+
+Enter/f Check free models
+
+a Include paid models
+
+Esc Back to key - q Back
+
+? Help
+
+
+coo
+
+Choose models
+
+f All free
+
+4 proven
+
+1/1 Move
+
+e Expert
+
+Fl Help
+
+FREE
+
+no cost; limited and not always reliable
+
+[x] super
+
+FREE
+
+v
+
+proven
+
+reads images and video
+
+[x] ultra
+
+FREE
+
+v
+
+proven
+
+large open model
+
+[x] nano
+
+FREE
+
+v
+
+proven
+
+small open model
+
+flint
+
+FREE
+
+v
+
+[]
+
+v
+
+proven
+
+built for coding
+
+{]
+
+ernie
+
+FREE
+
+ready
+
+general chat and reasoning
+
+I
+
+Lightning
+
+FREE
+
+v
+
+ready
+
+open model for chat
+
+tl
+
+gemma
+
+FREE
+
+v
+
+ready
+
+Google open model for chat
+
+i
+
+particle
+
+FREE
+
+v
+
+ready
+
+general chat; lightly tested
+
+gemma_26b
+
+FREE
+
+v
+
+ready
+
+open model for chat
+
+PAID
+
+need credits on your OpenRouter account
+
+{]
+
+claude
+
+PAID o not checked
+
+Paid models were not
+
+checked,
+
+It
+
+fable
+
+PAID o not checked
+
+Paid models were not
+
+checked,
+
+i
+
+openai
+
+PAID o not checked
+
+Paid models were not
+
+checked,
+
+td
+
+grok
+
+PAID o not checked
+
+Paid models were not
+
+checked,
+
+super OpenRouter ID: nvidia/nemotron-3.5-super-vl: free
+
+Strict ballot JSON and labels passed
+
+3 ticked. You can tick up to 12. 7 more models below 1
+
+ernie will judge debates; it is not in the room (FREE); full catalog proof
+
+incomplete (contest-chain evidence only)
+
+Using free models. Have fun, but they are limited and not reliable.
+
+Prices per reply: 500 input + 500 output tokens (about 375 words each).
+
+Space Tick - Enter Save and open
+
+r Retry scan
+
+Esc Back - q Back - ? Help
+
+
+eee
+
+SQUAD / New room
+
+FREE: Super, Ultra, Nano
+
+Free models: no charge
+
+Start here
+
+Ctrl+G: expert/guided
+
+What are you here to do?
+
+> 1. [p] Build a plan
+
+2
+
+[b] Break something
+
+ci
+
+[c] Just chat
+
+Compete for the best plan; find risks, fix them, save the PRD
+
+You provide: a goal or question, then choose models.
+
+You get: a plan you can test, improve and save as a PRD.
+
+Cost: free with free models.
+
+1/7. Enter
+
+Esc chat
+
+qg/Ctrl+C quit
+
+F1/? help - $/@ normal prompt
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+eee
+
+SQUAD / New room
+
+FREE: Super, Ultra, Nano
+
+Free models: no charge
+
+Start here
+
+Ctrl+G: expert/guided
+
+Build a plan
+
+>i1.
+
+Tournament
+
+[a]
+
+[b]
+
+Forge
+
+[c]
+
+Debate
+
+[d]
+
+Decide
+
+fe]
+
+Forecast
+
+[f]
+
+Write the PRD (build spec)
+
+[g]
+
+Negotiate
+
+[h]
+
+Rank
+
+[i]
+
+Survey
+
+[U]
+
+Census
+
+[q]
+
+Back
+
+Compete to choose the best plan
+
+You provide: Enter the question or goal, paste a plan, or file:<path>.
+
+You get: a winning plan and the comparison behind it.
+
+Cost: free with free models.
+
+t/s Enter
+
+0/[q] Back - Esc
+
+Ctrl+C quit
+
+F1/? help - $/@ normal prompt
+
+— Input
+
+To squad
+
+> @all your question...

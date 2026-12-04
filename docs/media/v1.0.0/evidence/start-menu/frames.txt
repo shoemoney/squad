@@ -1,0 +1,388 @@
+eco
+
+SQUAD / New room
+
+FREE: Claude, Gemini, OpenAI
+
+Free models: no charge
+
+Start here
+
+Ctrl+G: expert/guided
+
+What are you here to do?
+
+> 1. [p] Build a plan
+
+2
+
+[b] Break something
+
+3
+
+[ce] Just chat
+
+Compete for the best plan; find risks, fix them, save the PRD
+
+You provide: a goal or question, then choose models.
+
+You get: a plan you can test, improve and save as a PRD.
+
+Cosi ihee; with nee model s=
+
+t/s Enter
+
+Esc chat
+
+q/Ctrl+C quit
+
+F1/? help - $/@ normal prompt
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+eco
+
+SQUAD / New room
+
+FREE: Claude, Gemini, OpenAI
+
+Free models: no charge
+
+Start here
+
+Ctrl+G: expert/guided
+
+What are you here to do?
+
+> 1. [p] Build a plan
+
+2
+
+[b] Break something
+
+3
+
+[ce] Just chat
+
+Compete for the best plan; find risks, fix them, save the PRD
+
+You provide: a goal or question, then choose models.
+
+You get: a plan you can test, improve and save as a PRD.
+
+Cosi aimee; with iinee models=
+
+t/s Enter
+
+Esc chat
+
+q/Ctrl+C quit
+
+F1/? help - $/@ normal prompt
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+eco
+
+SQUAD / New room
+
+FREE: Claude, Gemini, OpenAI
+
+Free models: no charge
+
+Start here
+
+Ctrl+G: expert/guided
+
+What are you here to do?
+
+> 1. [p] Build a plan
+
+2
+
+[b] Break something
+
+3
+
+[ce] Just chat
+
+Compete for the best plan; find risks, fix them, save the PRD
+
+You provide: a goal or question, then choose models.
+
+You get: a plan you can test, improve and save as a PRD.
+
+Cosi aimee; with iinee models=
+
+t/s Enter
+
+Esc chat
+
+q/Ctrl+C quit
+
+F1/? help - $/@ normal prompt
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+eco
+
+SQUAD / New room
+
+FREE: Claude, Gemini, OpenAI
+
+Free models: no charge
+
+Start here
+
+Ctrl+G: expert/guided
+
+Build a plan
+
+>1.
+
+Tournament
+
+[a]
+
+[b]
+
+Forge
+
+[c]
+
+Debate
+
+[d]
+
+Decide
+
+[e]
+
+Forecast
+
+[f]
+
+Write the PRD (build spec)
+
+[g]
+
+Negotiate
+
+[h]
+
+Rank
+
+[i]
+
+Survey
+
+Census
+
+[U]
+
+[q]
+
+Back
+
+Compete to choose the best plan
+
+You provide: Enter the question or goal, paste a plan, or file:<path>.
+
+You get: a winning plan and the comparison behind it.
+
+Cost: free with free models.
+
+1/. Enter
+
+0/[q] Back - Esc
+
+Ctrl+C quit
+
+F1/? help - $/@ normal prompt
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+eco
+
+SQUAD / New room
+
+FREE: Claude, Gemini, OpenAI
+
+Free models: no charge
+
+Start here
+
+Ctrl+G: expert/guided
+
+Build a plan
+
+>1.
+
+Tournament
+
+[a]
+
+[b]
+
+Forge
+
+[c]
+
+Debate
+
+[d]
+
+Decide
+
+[e]
+
+Forecast
+
+[f]
+
+Write the PRD (build spec)
+
+[g]
+
+Negotiate
+
+[h]
+
+Rank
+
+[i]
+
+Survey
+
+Census
+
+[U]
+
+[q]
+
+Back
+
+Compete to choose the best plan
+
+You provide: Enter the question or goal, paste a plan, or file:<path>.
+
+You get: a winning plan and the comparison behind it.
+
+Cost: free with free models.
+
+1/. Enter
+
+0/[q] Back - Esc
+
+Ctrl+C quit
+
+F1/? help - $/@ normal prompt
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+eco
+
+SQUAD / New room
+
+FREE: Claude, Gemini, OpenAI
+
+Free models: no charge
+
+Start here
+
+Ctrl+G: expert/guided
+
+Build a plan
+
+>1.
+
+Tournament
+
+[a]
+
+[b]
+
+Forge
+
+[c]
+
+Debate
+
+[d]
+
+Decide
+
+[e]
+
+Forecast
+
+[f]
+
+Write the PRD (build spec)
+
+[g]
+
+Negotiate
+
+[h]
+
+Rank
+
+[i]
+
+Survey
+
+Census
+
+[U]
+
+[q]
+
+Back
+
+Compete to choose the best plan
+
+You provide: Enter the question or goal, paste a plan, or file:<path>.
+
+You get: a winning plan and the comparison behind it.
+
+Cost: free with free models.
+
+1/. Enter
+
+0/[q] Back - Esc
+
+Ctrl+C quit
+
+F1/? help - $/@ normal prompt
+
+— Input
+
+To squad
+
+> @all your question...
