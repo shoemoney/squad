@@ -536,13 +536,6 @@ pub async fn stream_attempt(
             serde_json::json!({"error": cause.to_string(), "status": cause.http_status(), "kind": format!("{:?}",cause.failure_kind())}),
         );
     }
-    if let TransportError::NativeFailure {
-        disposition: NativeFailureDisposition::DefiniteFailure,
-        cause,
-    } = error
-    {
-        error = *cause;
-    }
     if known_unsent {
         account
             .record

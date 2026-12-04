@@ -708,6 +708,17 @@ impl TransportError {
     }
 
     pub fn retryable(&self) -> bool {
+        if let Some((disposition, cause)) = self.native_failure() {
+            return disposition == NativeFailureDisposition::DefiniteFailure
+                && (cause.retryable()
+                    || matches!(
+                        cause,
+                        Self::Network
+                            | Self::Disconnected
+                            | Self::FirstTokenTimeout { .. }
+                            | Self::IdleTimeout
+                    ));
+        }
         if let Some(kind) = self.failure_kind() {
             return kind.recovery() == RecoveryClass::Retry;
         }

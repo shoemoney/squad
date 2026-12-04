@@ -174,7 +174,7 @@ pub fn account(
                     let mut work = squad_store::work::template(tx, record.work_id)?.ok_or(StoreError::Unavailable)?.0;
                     work.attempt = record.attempt;
                     let code=record.provider_metadata.get("resultUnknownCode").cloned().map(serde_json::from_value::<ErrorCode>).transpose()?.unwrap_or(ErrorCode::PROVIDER_ERROR);
-                    let mut cause = error(code, "The provider stream ended without a committed local result");
+                    let mut cause = error(code, "The provider outcome is unknown because the stream ended without a committed local result");
                     cause.provider_message = record.provider_metadata.get("resultUnknownCause").and_then(serde_json::Value::as_str).map(str::to_owned);
                     live_unknown(tx, group, id, &work, cause)?;
                 } else if record.provider_metadata.get("providerResult").is_some_and(|v|v.get("content").is_some_and(serde_json::Value::is_string) && v.get("finishReason").is_some_and(serde_json::Value::is_string))

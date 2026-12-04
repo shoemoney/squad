@@ -323,6 +323,21 @@ async fn execute(
         let command = request(&rig.config, text);
         let configuring = matches!(command, Request::Configure { .. });
         let result = room.submit(command).await;
+        let result = match result {
+            RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Contest(quote),
+                ..
+            } if quote.kind == ContestKind::Tune => {
+                assert_eq!(state.seen.load(SeqCst), 0);
+                room.submit(Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: quote.contest_id,
+                    plan_id: quote.plan_id,
+                })
+                .await
+            }
+            result => result,
+        };
         let accepted = match &result {
             RequestResult::Internal(InternalResult::Text { text }) if configuring => {
                 text.ends_with("· applies to the next contest")
