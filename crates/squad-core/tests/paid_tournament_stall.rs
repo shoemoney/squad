@@ -258,6 +258,14 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         forfeited_with_streaming_peers,
         "{scenario}: forfeit must settle while both peers still run"
     );
+    if scenario == "filter" {
+        let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
+        assert!(
+            reason.contains("the provider filtered the content"),
+            "{reason}"
+        );
+        assert!(!reason.contains("this model declined to answer"));
+    }
     if matches!(scenario, "plain-refusal" | "refusal-with-content") {
         let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
         assert!(reason.contains("this model declined to answer"), "{reason}");
@@ -298,6 +306,7 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         .unwrap(),
         0
     );
+    let expected_unknown = i64::from(scenario == "reminder-fallback");
     assert_eq!(
         db.query_row(
             "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
@@ -305,22 +314,31 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
             |r| r.get::<_, i64>(0)
         )
         .unwrap(),
-        0
+        expected_unknown
     );
-    assert_eq!(
-        db.query_row(
+    let reserved: i64 = db
+        .query_row(
             "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
             [],
-            |r| r.get::<_, i64>(0)
+            |r| r.get(0),
         )
-        .unwrap(),
-        0
-    );
+        .unwrap();
+    if expected_unknown == 0 {
+        assert_eq!(reserved, 0);
+    } else {
+        assert!(
+            reserved > 0,
+            "unreceipted provider failure retains its conservative hold"
+        );
+    }
     let (calls, cost): (i64, i64) = db.query_row(
         "SELECT COUNT(*), COALESCE(SUM(reported_cost_micros),0) FROM attempts WHERE work_id IN (SELECT work_id FROM work WHERE target='member2')",
         [], |r| Ok((r.get(0)?, r.get(1)?)),
     ).unwrap();
-    let expected_calls = if matches!(scenario, "empty" | "reminder" | "reminder-fallback") {
+    let expected_calls = if matches!(
+        scenario,
+        "empty" | "refusal" | "reminder" | "reminder-fallback"
+    ) {
         2
     } else {
         1
@@ -339,5 +357,16 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         "{scenario}: retain every original provider receipt"
     );
     f.assert_ledger();
+    if expected_unknown > 0 {
+        let finalized = squad_store::accounting::finalize_lost_ids(
+            &db,
+            chrono::Utc::now() + chrono::Duration::minutes(6),
+        )
+        .unwrap();
+        assert_eq!(finalized.len(), 1);
+        let (spent, settled, unknown, held): (i64,i64,i64,i64) = db.query_row("SELECT (SELECT SUM(spent_micros) FROM spend_daily),(SELECT SUM(settled_cost_micros) FROM attempts),(SELECT SUM(unknown_calls) FROM spend_daily),(SELECT SUM(reserved_micros) FROM spend_daily)",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
+        assert_eq!(spent, settled);
+        assert_eq!((unknown, held), (0, 0));
+    }
     room.shutdown().await.unwrap();
 }

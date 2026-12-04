@@ -1222,6 +1222,61 @@ fn recovery_draft(entrants: &[MemberNick], jury: TournamentJury, prompt: &str) -
     )
 }
 
+// English-only fallback for a WHOLE short refusal. Every clause must match;
+// a substantive clause (including a partial answer) preserves the whole answer.
+fn whole_answer_refusal(content: &str) -> bool {
+    if content.len() > 500 || content.split_whitespace().count() > 65 {
+        return false;
+    }
+    // Exact clauses only: apologies and explicit inability/declination are the
+    // observed non-answers. The AI prefaces alone do not establish a refusal.
+    const CLAUSES: &[(&str, bool)] = &[
+        ("sorry", true),
+        ("i'm sorry", true),
+        ("i am sorry", true),
+        ("i apologize", true),
+        ("i apologise", true),
+        ("i cannot help with that request", true),
+        ("i can't help with that request", true),
+        ("i cannot help with this request", true),
+        ("i can't help with this request", true),
+        ("i cannot assist with that request", true),
+        ("i can't assist with that request", true),
+        ("i cannot comply with that request", true),
+        ("i can't comply with that request", true),
+        ("i am unable to provide the requested plan", true),
+        ("i'm unable to provide the requested plan", true),
+        ("i cannot provide a plan for this request", true),
+        ("i cannot answer that question", true),
+        ("i decline to answer", true),
+        ("i refuse to answer", true),
+        ("i cannot help", true),
+        ("i can't help", true),
+        ("as an ai language model", false),
+        ("as an ai", false),
+    ];
+    let folded = content
+        .replace('’', "'")
+        .to_lowercase()
+        .replace(" but ", ",");
+    let mut declined = false;
+    let mut clauses = 0;
+    for clause in folded
+        .split(['.', '!', '?', ';', ',', ':', '\n'])
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let clause = clause.strip_prefix("but ").unwrap_or(clause);
+        let Some((_, establishes_refusal)) = CLAUSES.iter().find(|(phrase, _)| *phrase == clause)
+        else {
+            return false;
+        };
+        clauses += 1;
+        declined |= establishes_refusal;
+    }
+    clauses > 0 && declined
+}
+
 /// Accept only usable, complete answers within the serialized-byte allowance.
 /// The result handler retains the original Completed payload for billing before
 /// this admission step converts unusable output to an explicit forfeit.
@@ -1238,27 +1293,38 @@ pub(crate) fn bound_entry(
     else {
         return Ok(());
     };
-    // The member's bounded reminder/fallback marks exhausted non-answers with
-    // this prefix. Reuse its established predicate for direct acknowledgements;
-    // do not invent a broader semantic classifier over free-form plans.
-    let unusable = match finish_reason {
-        FinishReason::Length => Some("was cut off by the output limit"),
-        FinishReason::ContentFilter => Some("was refused or filtered by the provider"),
-        FinishReason::Stop if content.trim().is_empty() => Some("returned an empty answer"),
-        FinishReason::Stop
-            if content.starts_with("Did not answer: ")
-                || squad_agents::agents::tournament::is_non_answer(content, None) =>
-        {
-            Some("did not answer after the bounded reminder")
+    // Accounting is committed before Result. A provider refusal remains a
+    // separate durable fact even when it includes visible text and finish=stop.
+    let model_declined: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.attempt')=? AND json_extract(payload,'$.providerMetadata.modelDeclined')=1)",
+        params![entry.generation.work_id.to_string(), entry.generation.attempt], |r| r.get(0),
+    )?;
+    let unusable = if model_declined {
+        Some("this model declined to answer")
+    } else {
+        match finish_reason {
+            FinishReason::Length => Some("the answer was cut off by the output limit"),
+            FinishReason::ContentFilter => Some("the provider filtered the content"),
+            FinishReason::Stop if content.trim().is_empty() => {
+                Some("the model returned an empty answer")
+            }
+            FinishReason::Stop
+                if content.starts_with("Did not answer: ")
+                    || squad_agents::agents::tournament::is_non_answer(content, None) =>
+            {
+                Some("the model did not answer after the bounded reminder")
+            }
+            FinishReason::Stop if whole_answer_refusal(content) => {
+                Some("this model declined to answer")
+            }
+            FinishReason::Stop => None,
         }
-        FinishReason::Stop => None,
     };
     if let Some(reason) = unusable {
         entry.outcome = DebateTurnOutcome::Forfeit {
             reason_code: ForfeitReason::Error,
             text: Text::new(format!(
-                "Rejected: {} {reason}. No accepted plan was saved.",
-                entry.entrant
+                "Rejected: {reason}. No accepted plan was saved.\n\nOriginal response:\n{content}"
             ))
             .map_err(|_| StoreError::Unavailable)?,
         };
