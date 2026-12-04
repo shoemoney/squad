@@ -3945,6 +3945,63 @@ async fn legacy_paid_starts_refuse_hard_ceiling_before_generation() {
 }
 
 #[tokio::test]
+async fn ask_approval_requires_the_returned_quote_receipt() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_CONFIRM_USD", "0");
+    let mut session = StdioMcp::start(&mut command).await;
+    let preview = session.tool("squad_ask", json!({"prompt":"Review this plan"})).await;
+    let refused = session.tool_error("squad_contest_confirm", json!({
+        "run_id": preview["runId"],
+        "confirm": true
+    })).await;
+    assert_eq!(refused["code"], "INVALID_COMMAND");
+    assert!(provider.captured_bodies().await.is_empty());
+    let approval = &preview["next_call"]["arguments"];
+    let accepted = session.tool("squad_contest_confirm", approval.clone()).await;
+    assert_eq!(accepted["approvedQuote"], preview["quote"]);
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn tournament_first_call_returns_an_exact_quote_without_generation() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let preview = session.tool("squad_tournament_start", json!({
+        "prompt":"Review this plan",
+        "confirm":true
+    })).await;
+    assert_eq!(preview["status"], "pending_confirmation");
+    assert!(preview["quote"]["upperBoundMicros"].as_u64().is_some_and(|n| n > 0));
+    assert!(provider.captured_bodies().await.is_empty());
+    session.finish().await;
+}
+
+macro_rules! paid_review_preview_test {
+    ($case:ident, $tool:literal) => {
+        #[tokio::test]
+        async fn $case() {
+            let root = tempfile::tempdir().unwrap();
+            let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+            let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+            let result = session.tool($tool, json!({"subject":"Review this plan","max_usd":100})).await;
+            assert_eq!(result["status"], "pending_confirmation");
+            assert!(result["quote"]["upperBoundMicros"].as_u64().is_some_and(|n| n > 0));
+            assert!(provider.chat_bodies().is_empty());
+            session.finish().await;
+        }
+    };
+}
+
+paid_review_preview_test!(nancy_first_call_returns_an_exact_quote, "squad_negative_nancy");
+paid_review_preview_test!(blow_it_up_first_call_returns_an_exact_quote, "squad_blow_it_up");
+paid_review_preview_test!(direct_tournament_first_call_returns_an_exact_quote, "squad_tournament");
+paid_review_preview_test!(grill_first_call_returns_an_exact_quote, "squad_grill");
+paid_review_preview_test!(forge_first_call_returns_an_exact_quote, "squad_forge");
+
+#[tokio::test]
 async fn ask_confirm_without_a_returned_quote_starts_no_generation() {
     let root = tempfile::tempdir().unwrap();
     let provider = tournament_provider().await;
