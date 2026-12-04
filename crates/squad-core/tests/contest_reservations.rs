@@ -1081,46 +1081,26 @@ async fn ordinary_reply_above_default_review_limit_never_prepares_a_wire_send() 
     let result = room
         .submit(f.request(&room, "@claude Review this design").await)
         .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = result
+    else {
+        panic!("expected the exact ordinary quote to require explicit review: {result:?}");
+    };
+    assert_eq!(review.reason, QuestionReviewReason::AboveThreshold);
     assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
+        review.quote.upper_bound_micros
+            > squad_core::admission::ceiling_from_usd(constants::DEFAULT_DEBATE_CONFIRM_USD)
+                .unwrap()
     );
-    let error = squad_test_support::timeout(
-        Duration::from_secs(15),
-        "ordinary logical quote requires review",
-        async {
-            loop {
-                let db = f.db();
-                let error = db.query_row(
-                    "SELECT error_json FROM work WHERE target='claude' AND status='failed'",
-                    [],
-                    |row| row.get::<_, String>(0),
-                );
-                match error {
-                    Ok(error) => break serde_json::from_str::<ErrorPayload>(&error).unwrap(),
-                    Err(rusqlite::Error::QueryReturnedNoRows) => {}
-                    Err(error) => panic!("{error:?}"),
-                }
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        },
-    )
-    .await
-    .unwrap();
-    assert_eq!(error.code, ErrorCode::COST_UNKNOWN);
-    assert!(error.text.as_str().contains("reply's quote"), "{error:?}");
-    assert!(
-        error
-            .recovery
-            .unwrap()
-            .options
-            .iter()
-            .any(|option| option.selected)
-    );
+    assert!(review.work_ids.is_empty());
+    assert!(!review.receipt_id.is_empty());
     let counts = f
         .db()
         .query_row(
-            "SELECT (SELECT count(*) FROM attempts), (SELECT count(*) FROM admission_starts),
+            "SELECT (SELECT count(*) FROM work), (SELECT count(*) FROM attempts),
+                (SELECT count(*) FROM admission_starts),
                 (SELECT count(*) FROM events WHERE kind='message.final')",
             [],
             |row| {
@@ -1128,11 +1108,12 @@ async fn ordinary_reply_above_default_review_limit_never_prepares_a_wire_send() 
                     row.get::<_, i64>(0)?,
                     row.get::<_, i64>(1)?,
                     row.get::<_, i64>(2)?,
+                    row.get::<_, i64>(3)?,
                 ))
             },
         )
         .unwrap();
-    assert_eq!(counts, (0, 0, 0));
+    assert_eq!(counts, (0, 0, 0, 0));
     assert!(f.fake.captured_bodies().await.is_empty());
     room.shutdown().await.unwrap();
 }
