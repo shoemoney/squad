@@ -632,7 +632,10 @@ impl OpenRouterClient {
                     .pointer("/error/metadata/limit_source")
                     .and_then(Value::as_str)
                     == Some("openrouter_free_tier_daily"))
-            && let Some(reset) = quota_reset
+            // Preserve both validated sources before writing the canonical field.
+            && let Some(reset) = value.pointer("/error/metadata")
+                .and_then(squad_protocol::free_quota::metadata_reset)
+                .into_iter().chain(quota_reset).max()
         {
             if !value["error"]["metadata"].is_object() {
                 value["error"]["metadata"] = json!({});

@@ -1562,16 +1562,45 @@ async fn lowercase_daily_quota_reset_survives_failed_detail_into_scheduler_paylo
     quota_failed_detail_case(true).await;
 }
 
+#[tokio::test]
+async fn header_reset_cannot_shorten_body_reset_in_scheduler_or_pause() {
+    for body_headers in [false, true] {
+        quota_reset_payload_case(body_headers, Some(false)).await;
+    }
+}
+
+#[tokio::test]
+async fn body_reset_cannot_shorten_header_reset_in_scheduler_or_pause() {
+    for body_headers in [false, true] {
+        quota_reset_payload_case(body_headers, Some(true)).await;
+    }
+}
+
 async fn quota_failed_detail_case(body_headers: bool) {
+    quota_reset_payload_case(body_headers, None).await;
+}
+
+async fn quota_reset_payload_case(body_headers: bool, header_later: Option<bool>) {
     use futures::StreamExt;
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
     let reset = chrono::Utc::now() + chrono::Duration::hours(12);
-    let millis = reset.timestamp_millis();
+    let earlier = reset.timestamp_millis();
+    let millis = earlier + if header_later.is_some() { 3_600_000 } else { 0 };
     let server = MockServer::start().await;
     let mut body = serde_json::json!({"error":{"code":429,"message":"Quota reached",
             "metadata":{"limit_source":"openrouter_free_tier_daily"}}});
     let mut response = ResponseTemplate::new(429);
-    if body_headers {
+    if let Some(header_later) = header_later {
+        let body_reset = if header_later { earlier } else { millis };
+        let header_reset = if header_later { millis } else { earlier };
+        if body_headers {
+            body["error"]["metadata"]["headers"] =
+                serde_json::json!({"x-ratelimit-reset":body_reset.to_string()});
+        } else {
+            body["error"]["metadata"]["quota_reset_ms"] = serde_json::json!(body_reset);
+        }
+        response = response.insert_header("x-ratelimit-reset", header_reset.to_string().as_str());
+    } else if body_headers {
         body["error"]["metadata"]["headers"] =
             serde_json::json!({"x-ratelimit-reset":millis.to_string()});
     } else {
@@ -1639,6 +1668,19 @@ async fn quota_failed_detail_case(body_headers: bool) {
         Some(millis),
         "body_headers={body_headers}: transport reset must reach the scheduler"
     );
+    let scheduler_reset = squad_protocol::free_quota::reset(payload).unwrap();
+    // The pause screen renders this same shared line from its barrier reset.
+    let pause_line = squad_protocol::free_quota::line(scheduler_reset);
+    let expected = chrono::DateTime::from_timestamp_millis(millis)
+        .unwrap()
+        .with_timezone(&chrono::Local)
+        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+        .to_string();
+    assert!(
+        pause_line.contains(&expected),
+        "pause must show the later reset: {pause_line}"
+    );
+    assert_eq!(failure.free_quota_reset_ms(), Some(millis));
     let diagnostic: serde_json::Value =
         serde_json::from_str(payload.provider_message.as_deref().unwrap()).unwrap();
     assert_eq!(
