@@ -302,7 +302,9 @@ fn input_file_and_invalid_path_recovery_and_participant_selection() {
     key(&mut a, KeyCode::Enter);
     assert!(a.notice.as_ref().unwrap().contains("Esc goes back"));
     assert!(a.pending.is_none());
-    assert!(frame(&mut a, 80, 24).contains("Cannot inspect that file."));
+    let failure = frame(&mut a, 80, 24);
+    assert!(failure.contains("The plan file does not exist."));
+    assert!(!failure.contains("/does-not-exist"));
     a.input.save_for_replacement();
     paste(&mut a, &format!("file:{}", path.display()));
     key(&mut a, KeyCode::Enter);
