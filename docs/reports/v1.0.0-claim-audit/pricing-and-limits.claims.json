@@ -1,0 +1,62 @@
+{
+  "page": "docs/pricing-and-limits.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "> \u26a0\ufe0f The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. `SQUAD_DAILY_MAX_USD` keeps its current name; deletion retains the session ledger. See [session management](session-management.md).",
+      "doc": "docs/pricing-and-limits.md:3",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43",
+      "verdict": "true on trunk",
+      "note": "Session-local connection, local-day grouping"
+    },
+    {
+      "claim": "The terminal app and `squad send` have a daily limit and confirmation threshold, with no separately configurable per-job ceiling. A terminal per-job ceiling is a 1.1 candidate, not current behavior. <!-- pending: terminal-per-job-1.1 --> `--max-usd` for `squad run plan` and `squad send` is pending and is not available in the checked trunk. <!-- pending: spend-admission -->",
+      "doc": "docs/pricing-and-limits.md:13",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1024",
+      "verdict": "true on trunk",
+      "note": "Current send/plan lack cap field; visible future plan not current flag"
+    },
+    {
+      "claim": "Pending the words branch (`fix/v1.0.0-tui-blind-c-words`): whole-cent amounts show two decimal places. <!-- pending: fix/v1.0.0-tui-blind-c-words --> A displayed ceiling rounds up and the amount left rounds down, so rounding never promises more room or less cost than is true. <!-- pending: fix/v1.0.0-tui-blind-c-words --> Amounts below one cent show their first two significant digits and never appear as `$0.00`. <!-- pending: fix/v1.0.0-tui-blind-c-words --> Machine output is never rounded for display and carries the ledger\u2019s value as a decimal number; the integer ledger is the authority.",
+      "doc": "docs/pricing-and-limits.md:27",
+      "source": "origin/fix/v1.0.0-tui-blind-c-words:crates/squad-protocol/src/human_money.rs:8",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visible pending words-branch formatting rule"
+    },
+    {
+      "claim": "> \ud83c\udd95 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->",
+      "doc": "docs/pricing-and-limits.md:46",
+      "source": "origin/fix/v1.0.0-tui-blind-c-r2:crates/squad-tui/src/guided_chain_review.rs:157; recovery.rs:264",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Owner-directed next batch rules; visible qualifier"
+    },
+    {
+      "claim": "- \ud83d\uded1 **Ordinary expert cost confirmation:** Enter/Esc/`n` cancels; `y` approves. Checked guided review can preselect Run, so Enter approves the displayed plan. Above the confirmation threshold, the ordinary footer says **Enter: Back to edit the request**. This approval threshold is separate from the daily admission cap; neither Enter nor Y bypasses that cap.",
+      "doc": "docs/pricing-and-limits.md:49",
+      "source": "0dd4b95f5:crates/squad-tui/tests/preflight.rs:300",
+      "verdict": "true on trunk",
+      "note": "Source assertion of Enter/Esc/n cancel vs literal y; not fresh execution"
+    },
+    {
+      "claim": "| `SQUAD_DAILY_MAX_USD` | `$150` | Local-day cap in the session ledger, including pending work; not an account-wide OpenRouter cap |",
+      "doc": "docs/pricing-and-limits.md:74",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:162",
+      "verdict": "true on trunk",
+      "note": "150 default; effective day/session override can differ"
+    },
+    {
+      "claim": "| `SQUAD_DEBATE_CONFIRM_USD` | `$2` | Expected-cost threshold above which normal admission requires confirmation |",
+      "doc": "docs/pricing-and-limits.md:75",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:165",
+      "verdict": "true on trunk",
+      "note": "2 expected-cost confirmation default"
+    },
+    {
+      "claim": "`--yes` in headless use approves confirmation; it does not bypass admission, pricing or the daily cap. On the checked trunk, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release their hold. Other unresolved receipts can retain holds. **Coming with 1.0, pending integration:** retain uncertainty and possible charges for the no-ID case too. <!-- pending: fix/v1.0.0-one-admission -->",
+      "doc": "docs/pricing-and-limits.md:85",
+      "source": "origin/fix/v1.0.0-one-admission:crates/squad-store/src/accounting.rs:955",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Coming-with-1.0 statement; today no-ID failed attempts can settle zero"
+    }
+  ]
+}

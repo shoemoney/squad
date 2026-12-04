@@ -1,0 +1,27 @@
+{
+  "page": "docs/prompt-pack.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "| `SQUAD_DAILY_MAX_USD` | `$150` | Daily admission limit |",
+      "doc": "docs/prompt-pack.md:56",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:162",
+      "verdict": "true on trunk",
+      "note": "150 default; effective day/session override can differ"
+    },
+    {
+      "claim": "| `SQUAD_DEBATE_CONFIRM_USD` | `$2` | Expected-cost threshold for confirmation |",
+      "doc": "docs/prompt-pack.md:57",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:165",
+      "verdict": "true on trunk",
+      "note": "2 expected-cost confirmation default"
+    },
+    {
+      "claim": "The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. These defaults come from [`constants.rs`](../crates/squad-protocol/src/constants.rs); prompt overrides do not change them.",
+      "doc": "docs/prompt-pack.md:59",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43",
+      "verdict": "true on trunk",
+      "note": "Session-local connection, local-day grouping"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "page": "docs/session-management.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "`/sessions` (or Ctrl+P \u2192 Sessions) opens the picker. Each row includes its name,",
+      "doc": "docs/session-management.md:3",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:158",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "Home/End, Backspace/Delete and Ctrl+U edit it; Enter saves and Esc cancels.",
+      "doc": "docs/session-management.md:8",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:176",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "squad sessions                       # existing list command",
+      "doc": "docs/session-management.md:20",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad sessions list --json           # explicit list alias",
+      "doc": "docs/session-management.md:21",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad sessions rename <id-or-prefix> \"Project notes\"",
+      "doc": "docs/session-management.md:22",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad sessions delete <id-or-prefix> # terminal confirmation; Enter keeps it",
+      "doc": "docs/session-management.md:23",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad sessions delete <id-or-prefix> --yes --json",
+      "doc": "docs/session-management.md:24",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad sessions delete <id-or-prefix> --yes --with-files",
+      "doc": "docs/session-management.md:25",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    }
+  ]
+}

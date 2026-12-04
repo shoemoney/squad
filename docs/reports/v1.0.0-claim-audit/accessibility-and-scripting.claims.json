@@ -1,0 +1,41 @@
+{
+  "page": "docs/accessibility-and-scripting.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "squad send --file message.txt --json --quiet",
+      "doc": "docs/accessibility-and-scripting.md:48",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad sessions --json --quiet",
+      "doc": "docs/accessibility-and-scripting.md:50",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad models --json --quiet",
+      "doc": "docs/accessibility-and-scripting.md:51",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad doctor --json --quiet",
+      "doc": "docs/accessibility-and-scripting.md:52",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad run plan 'Build a service where all requests are accepted without authentication.' --json -o service-prd.md",
+      "doc": "docs/accessibility-and-scripting.md:53",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    }
+  ]
+}

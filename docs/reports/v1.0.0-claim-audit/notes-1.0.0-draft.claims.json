@@ -1,0 +1,139 @@
+{
+  "page": "docs/release/notes-1.0.0-draft.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "- **Use scripts and coding tools.** Headless commands separate human results from explicit protocol JSON. Shell completions, a manual page, clearer doctor checks and a generated CLI reference make the command interface easier to discover. The tool server returns public reports and structured refusals and cleans up cancelled work. See the candidate and beta sections in [CHANGELOG.md](../../CHANGELOG.md).",
+      "doc": "docs/release/notes-1.0.0-draft.md:12",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:243",
+      "verdict": "true on trunk",
+      "note": "Bash/Zsh/Fish remain supported subset of expanded Shell enum"
+    },
+    {
+      "claim": "The [macOS rehearsal](../reports/v1.0.0-release-rehearsal-macos.md) records the measured local packaging checks and the failing full acceptance gate. No published 1.0.0 download or tap update was tested.",
+      "doc": "docs/release/notes-1.0.0-draft.md:15",
+      "source": "docs/reports/v1.0.0-release-rehearsal-macos.md:1",
+      "verdict": "true on trunk",
+      "note": "Historical named source/report; imported docs do not bump manifest"
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/release/notes-1.0.0-draft.md:24",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag declaration; command group arguments checked in prior example scan"
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/release/notes-1.0.0-draft.md:32",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag declaration; command group arguments checked in prior example scan"
+    },
+    {
+      "claim": "**Planned for the unreleased 1.0 candidate: saved-data versions 26 or 27 become 28.** <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:39",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:5",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "Each call\u2019s settled charge is stored as one whole-number amount in millionths of a dollar, with provider receipts kept separately from estimates. <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:40",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:5",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "A replaced tournament seat no longer blocks its replacement. <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:41",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/migrations/0028_settled_cost.sql:20",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "1. **Before upgrading, close every Squad process, including MCP servers.** Opening the updated candidate saves a private recovery copy before the first incompatible write and upgrades versions 26 or 27 to 28. <!-- pending: schema-28 --> The copy covers this session database, not settings or exports. <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:43",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:51",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "2. **Identify the exact recovery file printed by the upgrade notice.** It is `<data-dir>/sessions/<UUID>/squad.db.recovery-v26-before-v28-<nonce>.db` or `squad.db.recovery-v27-before-v28-<nonce>.db` in that same session folder. <!-- pending: schema-28 --> The old version in the filename determines which older build can read it; a normal successful reopen does not create another migration copy. <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:44",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:51",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "3. **To roll back, close all Squad processes again and keep the full upgraded root unchanged for later results and billing reconciliation.** Make a separate rollback root; substitute your absolute paths, full session UUID and exact recovery filename below. <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:45",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:51",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "4. **In the separate copy only, move the upgraded database and all SQLite sidecars aside, then restore the named recovery image as `squad.db`.** Keep the original recovery file and mode `0600`; never lower `user_version`. <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:57",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:51",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "**You should see:** `cmp` prints nothing, and `ls` shows both files; the restored `squad.db` starts with `-rw-------`. The safety folder holds the upgraded database and any sidecars that existed. <!-- pending: schema-28 --> Repeat in the separate copy for each session you need to restore. <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:77",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:5",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "5. **Use a compatible older executable to open the separate rollback root.** For a version-26 recovery image, use v0.9.0-beta.1; version 27 needs a version-27-compatible build, not the beta. <!-- pending: schema-28 --> With that older executable selected on PATH, run:",
+      "doc": "docs/release/notes-1.0.0-draft.md:78",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:51",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "squad --data-dir \"$ROLLBACK\" -r \"$SESSION\"",
+      "doc": "docs/release/notes-1.0.0-draft.md:81",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag declaration; command group arguments checked in prior example scan"
+    },
+    {
+      "claim": "**You should see:** the session at its pre-upgrade snapshot; later changes are absent there and remain in the untouched upgraded root. <!-- pending: schema-28 --> Neither the beta nor a version-27-only build can open the upgraded version-28 database. <!-- pending: schema-28 -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:84",
+      "source": "origin/fix/v1.0.0-one-admission@a45fd36b0:crates/squad-store/src/schema.rs:5",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visibly scoped to planned unreleased upgrade section"
+    },
+    {
+      "claim": "Explicit model settings and saved rosters stay in use; existing settings and keys need no format change or move. Session-only keys must be supplied again after exit. With no explicit judge setting, the default judge is the free Ernie model; paid setup starts with Mid-price and offers Cheap and Premium. The writer-version warning is advisory and cannot reverse a database upgrade.",
+      "doc": "docs/release/notes-1.0.0-draft.md:86",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:869",
+      "verdict": "true on trunk",
+      "note": "Explicit settings win; paid preset Mid in wizard"
+    },
+    {
+      "claim": "The default data root is `~/Library/Application Support/squad` on macOS or `~/.local/share/squad` on Linux; use your actual root if overridden by `--data-dir`, `SQUAD_DATA_DIR` or `XDG_DATA_HOME`.",
+      "doc": "docs/release/notes-1.0.0-draft.md:88",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag declaration; command group arguments checked in prior example scan"
+    },
+    {
+      "claim": "If `fix/v1.0.0-paid-tournament-stall` is integrated, use that updated build for its new tournament recovery actions; older schema-27 builds can omit mapped round feedback or reject those saved choices. <!-- pending: schema-28 --> <!-- pending: fix/v1.0.0-paid-tournament-stall -->",
+      "doc": "docs/release/notes-1.0.0-draft.md:89",
+      "source": "origin/fix/v1.0.0-paid-tournament-stall:docs/data-compatibility.md (Tournament recovery actions)",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Conditional on named lane; not merged-trunk behavior"
+    },
+    {
+      "claim": "- Archives cover Apple Silicon macOS and GNU Linux x64; other platforms have no prebuilt release. The Linux glibc minimum is **2.35**, specified in [installation prerequisites](../install.md#-before-you-start) and checked in the [release runbook](RELEASING.md).",
+      "doc": "docs/release/notes-1.0.0-draft.md:94",
+      "source": "0dd4b95f5:install.sh:14",
+      "verdict": "true on trunk",
+      "note": "Source prerequisite, not platform install success"
+    }
+  ]
+}

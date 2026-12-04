@@ -1,0 +1,230 @@
+{
+  "page": "docs/getting-started.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.",
+      "doc": "docs/getting-started.md:3",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43",
+      "verdict": "true on trunk",
+      "note": "Session-local connection, local-day grouping"
+    },
+    {
+      "claim": "> \ud83c\udd95 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->",
+      "doc": "docs/getting-started.md:9",
+      "source": "origin/fix/v1.0.0-tui-blind-c-r2:crates/squad-tui/src/guided_chain_review.rs:157; recovery.rs:264",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Owner-directed next batch rules; visible qualifier"
+    },
+    {
+      "claim": "- \ud83d\udce6 Install Squad and check `squad --version`. These instructions describe the 1.0 branch; earlier published releases can differ.",
+      "doc": "docs/getting-started.md:11",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "- \ud83d\udda5\ufe0f Use an interactive terminal at least **80 columns \u00d7 24 rows**.",
+      "doc": "docs/getting-started.md:12",
+      "source": "0dd4b95f5:crates/squad-tui/src/layout.rs:4",
+      "verdict": "true on trunk",
+      "note": "Minimum terminal geometry"
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/getting-started.md:17",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "> \ud83d\udc40 **You should see:** the key-entry screen, or **Choose where to keep setup** if the settings destination is unusable. On this branch, a fresh bare `squad` also opens setup when no roster has been chosen, including when a key was supplied through the environment.",
+      "doc": "docs/getting-started.md:20",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "1. **Recommended \u2014 masked setup:** run `squad setup` in a terminal, paste into its masked key field, choose your models and finish to save privately. Setup writes the settings file with owner-only permissions (`0600` on Unix).",
+      "doc": "docs/getting-started.md:37",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:177",
+      "verdict": "true on trunk",
+      "note": "Private settings creation; shell prompt route separately synthetic-PTY tested"
+    },
+    {
+      "claim": "3. **Private settings file \u2014 useful for MCP:** choose an absolute path in a private directory and run `squad setup --env-file /absolute/private/squad.conf`. Setup saves the file privately after you finish. Reuse it with `squad --env-file /absolute/private/squad.conf mcp`; client arguments contain the file path, never the key. Keep the file out of version control and do not display its contents.",
+      "doc": "docs/getting-started.md:44",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "If an older setup screen fails, use the hidden prompt or a supported newer setup build; do not replace a key placeholder in a command line. `squad doctor` can check credential presence without displaying the key. Do not use shell tracing while handling credentials.",
+      "doc": "docs/getting-started.md:46",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "| \ud83d\udcc1 **Choose where to keep setup** | `Enter` or `s`: Continue for this session only | `p`: type a writable settings-file path; `q`/`Esc`: exit |",
+      "doc": "docs/getting-started.md:67",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/setup_destination.rs:247",
+      "verdict": "true on trunk",
+      "note": "Session-only default, path choice and exit menu"
+    },
+    {
+      "claim": "| \ud83d\udd11 **OpenRouter key** | Paste the key, then `Enter`: check this key | `Alt+O`: open the key page; `F1`: help; `Esc`: Quit setup choices |",
+      "doc": "docs/getting-started.md:68",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1655",
+      "verdict": "true on trunk",
+      "note": "Wizard input branches; prices/preset fail-closed source in tui wizard"
+    },
+    {
+      "claim": "| \ud83c\udd93 **Scan models before choosing**, when offered | Fresh paid-capable key: `Enter`/`f` checks free models | `a`: approve the displayed paid scan; `Esc`/`q`: back to key |",
+      "doc": "docs/getting-started.md:69",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1655",
+      "verdict": "true on trunk",
+      "note": "Wizard input branches; prices/preset fail-closed source in tui wizard"
+    },
+    {
+      "claim": "| \u2705 **Choose models** | Review checked members and judge; `Enter` finishes setup | Arrows move, `Space` toggles, `r` rescans, `Esc` goes back |",
+      "doc": "docs/getting-started.md:70",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1655",
+      "verdict": "true on trunk",
+      "note": "Wizard input branches; prices/preset fail-closed source in tui wizard"
+    },
+    {
+      "claim": "A validated key stays in memory until you **finish setup**, or explicitly select **Save my key and try again later**. Esc, quit and Ctrl+C do not save it. A quit confirmation defaults to continuing setup; choose its labelled exit to leave. Session-only setup never writes the credential and asks for it again after exit; it can retain nonsecret model IDs in the session.",
+      "doc": "docs/getting-started.md:72",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:176",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "A free-only key can proceed directly into free checks without the optional paid-scan consent screen. For a paid scan, read its **at most** price and checked scope before pressing `a`. After scanning, `1` chooses **Cheap**, `2` **Mid-price**, `3` **Premium**, and `f` **Free**. Fresh paid setup starts at Mid-price. Enter accepts the displayed selection; it does not choose a different price class. If the preset cannot supply its required ready models, setup explains that and waits for a deliberate alternative.",
+      "doc": "docs/getting-started.md:74",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1655",
+      "verdict": "true on trunk",
+      "note": "Wizard input branches; prices/preset fail-closed source in tui wizard"
+    },
+    {
+      "claim": "| \ud83d\udcbe **Enter / s**, preselected | **Save my key and try again later**: save only the validated key, preserve model settings, then exit. Run `squad` after the displayed reset. In session-only mode this instead says **Try later (key is not saved)**. |",
+      "doc": "docs/getting-started.md:82",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/unavailable.rs:45",
+      "verdict": "true on trunk",
+      "note": "Three action rows plus help; validated-key save only explicit choice"
+    },
+    {
+      "claim": "| \ud83d\udcb3 **p** | **Choose paid models**: opens fresh priced consent. A key without credits needs credits or a funded key before paid scanning. |",
+      "doc": "docs/getting-started.md:83",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/unavailable.rs:45",
+      "verdict": "true on trunk",
+      "note": "Three action rows plus help; validated-key save only explicit choice"
+    },
+    {
+      "claim": "| \ud83d\udeaa **q / Esc** | **Quit without saving the key**: leave settings unchanged. |",
+      "doc": "docs/getting-started.md:84",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/unavailable.rs:45",
+      "verdict": "true on trunk",
+      "note": "Three action rows plus help; validated-key save only explicit choice"
+    },
+    {
+      "claim": "| \u2754 **F1 / ?** | Open help without scanning or saving; `Esc` closes help first. |",
+      "doc": "docs/getting-started.md:85",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/unavailable.rs:45",
+      "verdict": "true on trunk",
+      "note": "Three action rows plus help; validated-key save only explicit choice"
+    },
+    {
+      "claim": "These are three action rows plus help on this branch. There is no automatic paid fallback. If some free models still work, setup keeps those available rather than claiming every free model is blocked.",
+      "doc": "docs/getting-started.md:87",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/unavailable.rs:45",
+      "verdict": "true on trunk",
+      "note": "Menu rows counted in code"
+    },
+    {
+      "claim": "Ordinary expert cost review preselects cancellation: Enter cancels and `y` approves. Guided checked review can select Run for Enter. See [what Enter approves](pricing-and-limits.md#price-controls).",
+      "doc": "docs/getting-started.md:94",
+      "source": "0dd4b95f5:crates/squad-tui/tests/preflight.rs:300",
+      "verdict": "true on trunk",
+      "note": "Source assertion of Enter/Esc/n cancel vs literal y; not fresh execution"
+    },
+    {
+      "claim": "| \u2754 F1 | Context help; close help before choosing an action |",
+      "doc": "docs/getting-started.md:111",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:176",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| \ud83e\udded Ctrl+P | Command palette |",
+      "doc": "docs/getting-started.md:112",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:158",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| \ud83c\udf9b\ufe0f Ctrl+G | Guided/expert presentation |",
+      "doc": "docs/getting-started.md:113",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:151",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| \ud83d\uded1 Ctrl+C | Cancel active work; when idle, exit. Read local confirmation/recovery choices |",
+      "doc": "docs/getting-started.md:114",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:176",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| \u21a9\ufe0f Ctrl+J / Alt+Enter | Newline; Shift+Enter needs terminal keyboard support |",
+      "doc": "docs/getting-started.md:115",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:279",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| \ud83c\udf4e Default macOS data root | `~/Library/Application Support/squad` |",
+      "doc": "docs/getting-started.md:121",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:379",
+      "verdict": "true on trunk",
+      "note": "Platform data root with XDG override"
+    },
+    {
+      "claim": "| \ud83d\udc27 Default Linux data root | `~/.local/share/squad`; absolute `XDG_DATA_HOME` changes its base |",
+      "doc": "docs/getting-started.md:122",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:400",
+      "verdict": "true on trunk",
+      "note": "Platform data root with XDG override"
+    },
+    {
+      "claim": "| \ud83d\uddc4\ufe0f Session database | `sessions/<session-id>/squad.db` under the data root |",
+      "doc": "docs/getting-started.md:124",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:188",
+      "verdict": "true on trunk",
+      "note": "Per-session database filename"
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "docs/getting-started.md:128",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/getting-started.md:129",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "> \ud83d\udc40 **You should see:** saved session IDs, then the newest resumed session. Bare `squad` starts a new session. Close Squad before backing up the whole data directory.",
+      "doc": "docs/getting-started.md:132",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    }
+  ]
+}

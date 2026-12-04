@@ -79,7 +79,7 @@ def main():
         text=(ROOT/name).read_text(errors='replace');commands=[]
         # The audit reports contain quoted examples about the audit itself; do not
         # recursively interpret their result tables as new executable instructions.
-        if not name.startswith('docs/reports/v1.0.0-docs-'):
+        if not name.startswith(('docs/reports/v1.0.0-docs-', 'docs/reports/v1.0.0-claim-audit/')):
             for snippet,tokens in snippets(text):
                 path,bad=check(tokens,index)
                 first=tokens[0]

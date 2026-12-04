@@ -1,0 +1,76 @@
+{
+  "page": "docs/terminal-support.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "- \ud83d\udcd0 Make the window at least **80\u00d724**.",
+      "doc": "docs/terminal-support.md:8",
+      "source": "0dd4b95f5:crates/squad-tui/src/layout.rs:4",
+      "verdict": "true on trunk",
+      "note": "Minimum terminal geometry"
+    },
+    {
+      "claim": "- \ud83d\udd0e Check `squad --version`; old screenshots and terminal reports do not certify a newer binary.",
+      "doc": "docs/terminal-support.md:10",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "| \ud83d\udcd0 Size | At least 80\u00d724; undersized screen asks you to resize and retains room activity | Enlarge the window; follow its cancel/exit footer |",
+      "doc": "docs/terminal-support.md:31",
+      "source": "0dd4b95f5:crates/squad-tui/src/layout.rs:4",
+      "verdict": "true on trunk",
+      "note": "Minimum terminal geometry"
+    },
+    {
+      "claim": "| \ud83d\udccb Copy | Ctrl+Y sends selected/focused messages through OSC 52; delivery is not acknowledged | Save/export to a file, or use native text selection |",
+      "doc": "docs/terminal-support.md:35",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:176",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| \u21a9\ufe0f Newline | Ctrl+J or Alt+Enter; Shift+Enter needs keyboard protocol support | Use Ctrl+J, since unsupported Shift+Enter can submit |",
+      "doc": "docs/terminal-support.md:36",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:279",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| \ud83e\uddf9 Repaint | Ctrl+L redraws | Resize and retry repaint if the terminal was disturbed |",
+      "doc": "docs/terminal-support.md:38",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:176",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| \u23f8\ufe0f Suspend | Ctrl+Z does not suspend | Exit when idle and resume with `squad -r` |",
+      "doc": "docs/terminal-support.md:39",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "B -->|Yes| D{At least 80 by 24?}",
+      "doc": "docs/terminal-support.md:46",
+      "source": "0dd4b95f5:crates/squad-tui/src/layout.rs:4",
+      "verdict": "true on trunk",
+      "note": "Minimum terminal geometry"
+    },
+    {
+      "claim": "F --> G[Use Ctrl+J if Shift+Enter is unsupported]",
+      "doc": "docs/terminal-support.md:50",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:279",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/terminal-support.md:57",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "page": "docs/troubleshooting.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "squad doctor",
+      "doc": "docs/troubleshooting.md:8",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "| `OPENROUTER_API_KEY is required. Add it to .env or the process environment.` | No effective key | \ud83d\udd11 Run `squad setup` in a terminal. |",
+      "doc": "docs/troubleshooting.md:19",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "| `Cannot create and atomically replace a private write-check file in the settings directory. Choose another file or continue session-only.` | Parent write/rename probe failed | \ud83e\udde0 Choose `s` for session-only setup. |",
+      "doc": "docs/troubleshooting.md:30",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard/setup_destination.rs:247",
+      "verdict": "true on trunk",
+      "note": "Session-only default, path choice and exit menu"
+    },
+    {
+      "claim": "Setup checks its destination before downloading model metadata. A typed/validated key is saved only by finishing setup or the labelled **Save my key and try again later** action. `q`/Esc/Ctrl+C do not save it. [Quota choices and keys](getting-started.md#-when-the-free-daily-quota-runs-out).",
+      "doc": "docs/troubleshooting.md:36",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:176",
+      "verdict": "true on trunk",
+      "note": "Context-specific key definition; modifier/repeat spending restrictions visibly next-batch"
+    },
+    {
+      "claim": "| `Terminal too small: needs 80\u00d724, has {width}\u00d7{height}. Resize to continue, or Ctrl+C to quit.` | Window cannot show the room | \ud83d\udda5\ufe0f Enlarge it to at least 80\u00d724. Active-work controls can replace the quit wording. |",
+      "doc": "docs/troubleshooting.md:50",
+      "source": "0dd4b95f5:crates/squad-tui/src/layout.rs:4",
+      "verdict": "true on trunk",
+      "note": "Minimum terminal geometry"
+    }
+  ]
+}

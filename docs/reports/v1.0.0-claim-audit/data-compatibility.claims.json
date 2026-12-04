@@ -1,0 +1,41 @@
+{
+  "page": "docs/data-compatibility.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "The published **0.8.0 and 0.9.0-beta.1 both use SQLite schema 26**. Opening an",
+      "doc": "docs/data-compatibility.md:3",
+      "source": "0dd4b95f5:crates/squad-store/src/schema.rs:5",
+      "verdict": "true on trunk",
+      "note": "Current27 rejects newer; beta26 reader ceiling checked in tagged code"
+    },
+    {
+      "claim": "session. It retains the legacy source as `squad.db.pre-sessions`. Use `squad sessions`",
+      "doc": "docs/data-compatibility.md:46",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "and `squad -r <ID>` after migration. Back up the complete data directory, including",
+      "doc": "docs/data-compatibility.md:47",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "Before opening beta data with a current build, close Squad and copy the entire data root to a separate backup folder you choose. There is no automatic full-directory backup for the schema-27 upgrade. To return to v0.9.0-beta.1, close the newer build and restore that complete copy; the beta cannot open a schema-27 database. See the [beta upgrade and rollback steps](release/notes-v1.0.0.md#-upgrade-from-v090-beta1).",
+      "doc": "docs/data-compatibility.md:52",
+      "source": "0dd4b95f5:crates/squad-store/src/schema.rs:5",
+      "verdict": "true on trunk",
+      "note": "Current27 rejects newer; beta26 reader ceiling checked in tagged code"
+    },
+    {
+      "claim": "Planned for the unreleased money batch, schema **28** adds settled costs, receipt evidence and admission records: billing facts only, with no prompts or keys in those records. <!-- pending: schema-28 --> A recovery copy of the session database is made before the upgrade; follow the [upgrade and rollback walkthrough](release/notes-v1.0.0.md#-upgrade-from-v090-beta1). <!-- pending: schema-28 -->",
+      "doc": "docs/data-compatibility.md:56",
+      "source": "origin/fix/v1.0.0-one-admission:crates/squad-store/src/schema.rs:5",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visible planned/unreleased compatibility section"
+    }
+  ]
+}

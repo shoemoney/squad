@@ -1,0 +1,104 @@
+{
+  "page": "docs/install.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "> \ud83d\udcbe **Planned saved-data upgrade for unreleased 1.0:** versions 26 or 27 become 28 after a private recovery copy is saved beside the session database. <!-- pending: schema-28 --> Follow the [numbered upgrade and recovery-copy rollback walkthrough](release/notes-v1.0.0.md#-upgrade-from-v090-beta1) and [data compatibility guidance](data-compatibility.md) before opening existing sessions.",
+      "doc": "docs/install.md:5",
+      "source": "origin/fix/v1.0.0-one-admission:crates/squad-store/src/schema.rs:5",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visible planned/unreleased compatibility section"
+    },
+    {
+      "claim": "| \ud83d\udc27 Linux x64 | GNU/glibc **2.35+** | Bash, curl or wget, CA certificates, tar, xz, coreutils and ldd |",
+      "doc": "docs/install.md:12",
+      "source": "0dd4b95f5:install.sh:14",
+      "verdict": "true on trunk",
+      "note": "Installer libc minimum"
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/install.md:59",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/install.md:60",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "> \ud83d\udc40 **You should see:** `Checksum verified.`, an installed path ending in `.local/bin/squad`, a `squad` version and command help. If the directory is absent from PATH, the installer prints the line to add to your shell profile.",
+      "doc": "docs/install.md:63",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/install.md:117",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/install.md:118",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/install.md:141",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/install.md:142",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "Install Git, Rust 1.99.1 and a C compiler and linker. On macOS, install Xcode",
+      "doc": "docs/install.md:156",
+      "source": "0dd4b95f5:rust-toolchain.toml:2",
+      "verdict": "true on trunk",
+      "note": "Toolchain pin; package/bin declarations and output path not a build receipt"
+    },
+    {
+      "claim": "rustup toolchain install 1.99.1 --profile minimal",
+      "doc": "docs/install.md:162",
+      "source": "0dd4b95f5:rust-toolchain.toml:2",
+      "verdict": "true on trunk",
+      "note": "Toolchain pin; package/bin declarations and output path not a build receipt"
+    },
+    {
+      "claim": "rustup run 1.99.1 cargo build --release --locked -p squad-cli",
+      "doc": "docs/install.md:163",
+      "source": "0dd4b95f5:rust-toolchain.toml:2",
+      "verdict": "true on trunk",
+      "note": "Toolchain pin; package/bin declarations and output path not a build receipt"
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/install.md:177",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
+    },
+    {
+      "claim": "> \ud83d\udc40 **You should see:** the interactive OpenRouter key screen, or destination-repair choices first if settings cannot be saved. Use a terminal at least **80\u00d724**. Follow [First saved result](getting-started.md).",
+      "doc": "docs/install.md:180",
+      "source": "0dd4b95f5:crates/squad-tui/src/layout.rs:4",
+      "verdict": "true on trunk",
+      "note": "Minimum terminal geometry"
+    }
+  ]
+}
