@@ -15,10 +15,18 @@ use support::*;
 use tokio_util::sync::CancellationToken;
 
 async fn tournament() -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
+    tournament_with_prices(false).await
+}
+async fn tournament_with_prices(priced: bool) -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
     let f = Fixture::new(3, 20_000_000).await;
     f.store
-        .call(|db| {
+        .call(move |db| {
             db.execute("UPDATE catalog SET context_length=1000000", [])?;
+            if priced {
+                // Freeze positive fixture prices before admission, so the
+                // unresolved-charge control represents a paid request.
+                db.execute(r#"UPDATE catalog SET pricing_json='{"prompt":"0.000001","completion":"0.000002"}'"#, [])?;
+            }
             Ok(())
         })
         .unwrap();
@@ -401,7 +409,7 @@ async fn cooldown_credit_is_durable_idempotent_bounded_and_fenced() {
 
 #[tokio::test]
 async fn early_provider_timeout_keeps_its_cause_unknown_without_automatic_retry() {
-    let (f, mut router, works) = tournament().await;
+    let (f, mut router, works) = tournament_with_prices(true).await;
     let (work, owner) = &works[0];
     let grant = start(&mut router, work, owner);
     let cause = format!("{} produced no output for 90 seconds.", work.target);

@@ -369,6 +369,12 @@ fn private_repair_tables_content_and_metadata_are_not_read_by_public_core_projec
         .unwrap();
         // These serialized public projections are core inputs to tool results;
         // actual MCP dispatch is covered by its owning crate, not this test.
+        // Idle presence is stamped at snapshot time; it is unrelated to any
+        // private-table read. Normalize only this volatile observation clock.
+        let mut public = serde_json::to_value(&public).unwrap();
+        for participant in public["participants"].as_array_mut().unwrap() {
+            participant.as_object_mut().unwrap().remove("observedAt");
+        }
         let values = [
             serde_json::to_string(&public).unwrap(),
             format!("{snapshot:?}"),
