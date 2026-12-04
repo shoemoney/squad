@@ -98,10 +98,10 @@ async fn native_reminder_daily_quota_pauses_without_entry_and_resumes_saved_tour
     }
     assert_eq!(f.count("tournament.champion"), 0);
     let db = f.db();
-    let (old, replacement, history, context): (String, String, i64, String) = db.query_row(
+    let (old, replacement, history, context): (String, String, Option<i64>, String) = db.query_row(
         "SELECT work_id,json_extract(scheduling_meta,'$.replacedBy'),history_through,context_id FROM work WHERE target='member0' AND kind='reply' AND round=1 AND status='failed'",
         [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).unwrap();
-    let queued: (String, i64, String) = db
+    let queued: (String, Option<i64>, String) = db
         .query_row(
             "SELECT status,history_through,context_id FROM work WHERE work_id=?",
             [&replacement],
