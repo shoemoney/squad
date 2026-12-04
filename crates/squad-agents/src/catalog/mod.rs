@@ -140,7 +140,10 @@ impl fmt::Display for Status {
                     "Could not read descriptions"
                 };
                 let copy = if *built_in { "included" } else { "saved" };
-                write!(f, "{trouble}. Using {copy} ones. Model list is current.")
+                write!(
+                    f,
+                    "{trouble}. Using {copy} ones. Model list is current.\n1. Recommended: inspect the local model list without generating replies: squad catalog.\n2. Repair the connection or descriptions file before refreshing: squad catalog --refresh.\n3. Exit; keep settings."
+                )
             }
             Self::Unchanged { .. } => write!(f, "Model list is up to date."),
             Self::Fallback {
@@ -156,19 +159,19 @@ impl fmt::Display for Status {
                     let copy = if *built_in { "included" } else { "saved" };
                     return write!(
                         f,
-                        "Model list is too large. Using {copy} list. It may be out of date."
+                        "Model list is too large. Using {copy} list. It may be out of date.\n1. Recommended: inspect the local model list and its dates without generating replies: squad catalog.\n2. Repair the connection or catalog file, then refresh: squad catalog --refresh.\n3. Exit; keep settings."
                     );
                 }
                 let verb = if *unreadable { "read" } else { "download" };
                 if *built_in {
                     write!(
                         f,
-                        "Could not {verb} models. Using this version's list. It may be out of date."
+                        "Could not {verb} models. Using this version's list. It may be out of date.\n1. Recommended: inspect the local model list and its dates without generating replies: squad catalog.\n2. Repair the connection or catalog file, then refresh: squad catalog --refresh.\n3. Exit; keep settings."
                     )
                 } else {
                     write!(
                         f,
-                        "Could not {verb} models. Using your saved list. It may be out of date."
+                        "Could not {verb} models. Using your saved list. It may be out of date.\n1. Recommended: inspect the local model list and its dates without generating replies: squad catalog.\n2. Repair the connection or catalog file, then refresh: squad catalog --refresh.\n3. Exit; keep settings."
                     )
                 }
             }
@@ -778,6 +781,52 @@ mod property_tests {
         ]) {
             if let Err(error) = super::parse_catalog(&bytes) { prop_assert!(!error.is_empty()); }
             if let Err(error) = super::parse_models(&bytes) { prop_assert!(!error.is_empty()); }
+        }
+    }
+}
+
+#[cfg(test)]
+mod public_fallback_tests {
+    #[test]
+    fn descriptions_fallback_also_has_choices_without_provider_diagnostics() {
+        let text = super::Status::NotesFallback {
+            count: 1,
+            built_in: true,
+            reason: "Bearer private-token".into(),
+        }
+        .to_string();
+        assert!(text.contains("Model list is current"));
+        assert!(text.contains("Recommended:"));
+        assert!(text.contains("3. Exit"));
+        assert!(!text.contains("private-token"));
+    }
+    #[test]
+    fn every_fallback_has_nonspending_inspection_and_an_exit() {
+        for built_in in [false, true] {
+            for reason in [
+                "fetch failed",
+                "model list too large",
+                "sk-or-v1-private Bearer token",
+            ] {
+                let status = super::Status::Fallback {
+                    count: 0,
+                    built_in,
+                    reason: reason.into(),
+                    unreadable: false,
+                };
+                let text = status.to_string();
+                assert!(text.contains("Recommended: inspect the local model list"));
+                assert!(text.contains("Repair the connection or catalog file"));
+                assert!(text.contains("3. Exit"));
+                assert!(!text.contains("sk-or-v1-private"));
+                assert!(
+                    text.contains(if built_in {
+                        "this version's list"
+                    } else {
+                        "your saved list"
+                    }) || text.contains("list is too large")
+                );
+            }
         }
     }
 }

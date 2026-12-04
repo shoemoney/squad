@@ -157,10 +157,36 @@ struct LiveRuntime {
     mode: OpenMode,
 }
 fn runtime_error(error: ReaderError) -> RoomError {
-    RoomError::new(
-        ErrorCode::UNAVAILABLE,
-        format!("Executor runtime: {error:?}"),
-    )
+    let cause = match error {
+        ReaderError::Forbidden => {
+            "Room worker unavailable: this process does not own the selected execution."
+        }
+        ReaderError::NotFound => {
+            "Room worker unavailable: the selected execution could not be found."
+        }
+        ReaderError::NotRunnable => {
+            "Room worker unavailable: the selected execution is not ready to run."
+        }
+        ReaderError::StaleWork => {
+            "Room worker unavailable: the selected work changed before the operation completed."
+        }
+        ReaderError::StoreUnavailable { message } => {
+            let lower = message.to_ascii_lowercase();
+            if lower.contains("locked") || lower.contains("busy") {
+                "Room worker unavailable: the saved database is busy or locked."
+            } else if lower.contains("permission") {
+                "Room worker unavailable: file permissions blocked access to saved data."
+            } else if lower.contains("contract")
+                || lower.contains("corrupt")
+                || lower.contains("malformed")
+            {
+                "Room worker unavailable: saved data does not match its expected format."
+            } else {
+                "Room worker unavailable: saved data could not be read safely."
+            }
+        }
+    };
+    RoomError::new(ErrorCode::UNAVAILABLE, cause)
 }
 impl RoomRuntime for LiveRuntime {
     fn ready(&mut self) -> RoomFuture<'_, ()> {
@@ -1087,4 +1113,26 @@ pub fn export_offline(
         id,
     )
     .map_err(export_error)
+}
+
+#[cfg(test)]
+mod public_runtime_error_tests {
+    #[test]
+    fn runtime_failure_keeps_public_cause_without_debug_payloads() {
+        for (message, expected) in [
+            ("database is locked", "busy or locked"),
+            (
+                "Invalid stored contract sk-or-v1-private Bearer other-token",
+                "expected format",
+            ),
+        ] {
+            let error = super::runtime_error(squad_protocol::ReaderError::StoreUnavailable {
+                message: message.into(),
+            });
+            assert!(error.message.contains(expected));
+            assert!(!error.message.contains("sk-or-v1-private"));
+            assert!(!error.message.contains("other-token"));
+            assert!(!error.message.contains("StoreUnavailable"));
+        }
+    }
 }

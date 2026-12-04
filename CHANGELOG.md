@@ -26,6 +26,9 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Preserve specific CLI failure causes, route diagnostic and session notices through labelled recovery, and recommend inspection before any new paid work. Mask nested errors, verbose diagnostics and shared exports; retain safe quota-reset facts and failure references without provider bodies.
+- **Fixed:** Make startup, input, catalog fallback and saved-output recovery actionable; distinguish requests never sent, reconciled proof charges and calls awaiting final receipts. Guard new CLI output/error return sites for presentation review.
+
 - **Fixed:** Keep provider bodies from changing the diagnosed cause, show account-check failures through the CLI recovery boundary, disclose uncertain startup-check charges, and reject whitespace inside a key before checking it.
 
 - **Fixed:** Route CLI command and event failures through one private-data-safe presentation boundary, with recommended recovery choices, first-run commands and usage readback before retrying interrupted work.

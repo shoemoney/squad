@@ -68,7 +68,13 @@ Tally · beta: 0
 
 ## beta · debate 01900000-0000-7000-8000-000000000100 · round 3
 
-Forfeit (timeout): Timed out
+Forfeit (timeout): The provider timed out before completing the reply.
+1. Recommended: inspect retained evidence and account settings before starting more work.
+2. Edit the request or model settings without submitting new work.
+3. Exit; keep saved work.
+Reference: 01900000-0000-7000-8000-000000000036
+Cost unknown: unknown counts calls without a final cost. Already started provider calls may remain billable. Check the accompanying usage total or OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call.
+details: PROVIDER_TIMEOUT
 
 ```text
 __     _______ ____  ____ ___ ____ _____

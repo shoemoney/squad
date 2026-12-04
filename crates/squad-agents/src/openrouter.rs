@@ -374,76 +374,73 @@ pub enum TransportError {
 }
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Self::Failure {
-            kind,
-            status,
-            message,
-            ..
-        } = self
-        {
-            if let Some(status) = status {
-                write!(f, "OpenRouter HTTP {status}: ")?;
-            } else {
-                f.write_str("OpenRouter: ")?;
+        use squad_protocol::{ErrorCode, public_failure};
+        let sentence = match self {
+            Self::Failure { kind, status, .. } => {
+                public_failure::cause(ErrorCode::PROVIDER_ERROR, *status, kind.message())
             }
-            if !message.is_empty() {
-                write!(f, "{message}; ")?;
+            Self::Http(status) | Self::HttpMessage { status, .. } => {
+                public_failure::cause(ErrorCode::PROVIDER_ERROR, Some(*status), "")
             }
-            return f.write_str(kind.message());
+            Self::ProviderResponse {
+                status: None,
+                message,
+                raw,
+            } if raw.is_empty()
+                && message
+                    == "Provider JSON response exceeded the 16 MiB limit; request a smaller response or try another model" =>
+            {
+                "The provider response exceeds Squad's 16 MiB limit."
+            }
+            Self::ProviderResponse { status, .. } | Self::Provider(status) => {
+                public_failure::cause(ErrorCode::PROVIDER_ERROR, *status, "")
+            }
+            Self::RequestNotSent => public_failure::NOT_SENT,
+            Self::Network | Self::Disconnected => {
+                "The connection dropped before the reply completed."
+            }
+            Self::FirstTokenTimeout { seconds } => {
+                return write!(
+                    f,
+                    "The provider produced no output for {}.",
+                    limits::timeout_duration(*seconds)
+                );
+            }
+            Self::IdleTimeout => {
+                return write!(
+                    f,
+                    "The provider sent no activity for {}.",
+                    limits::timeout_duration(limits::IDLE_TIMEOUT_MS / 1000)
+                );
+            }
+            Self::Deadline => "The provider timed out before completing the reply.",
+            Self::InvalidConfiguration => "The configured provider credentials are malformed.",
+            Self::InvalidModel => "The configured model name is invalid.",
+            Self::ModelNotFound => "The selected model is missing or retired.",
+            Self::UnsupportedReasoning => {
+                "The selected model does not support the reasoning setting."
+            }
+            Self::OutputLimit => "The requested output allowance is invalid.",
+            Self::MalformedEvent => "The provider returned an unreadable stream event.",
+            Self::EmptyResponse(_) => "The provider returned no usable visible answer.",
+            Self::Cancelled => {
+                "The provider operation was cancelled; already started calls may remain billable."
+            }
+        };
+        f.write_str(sentence)?;
+        if self.failure_kind() == Some(ProviderFailureKind::FreeQuotaExhausted) {
+            f.write_str(" Stop free calls; completed work is saved.")?;
+            if let Some(reset) = self
+                .free_quota_reset_ms()
+                .and_then(chrono::DateTime::<chrono::Utc>::from_timestamp_millis)
+            {
+                write!(f, " Reset: {}.", reset.format("%Y-%m-%d %H:%M:%S UTC"))?;
+            }
         }
-        if let Self::FirstTokenTimeout { seconds } = self {
-            return write!(
-                f,
-                "produced no output for {}",
-                limits::timeout_duration(*seconds)
-            );
+        if let Some(status) = self.http_status() {
+            write!(f, "\ndetails: HTTP {status}")?;
         }
-        if matches!(self, Self::IdleTimeout) {
-            return write!(
-                f,
-                "sent no provider activity for {}",
-                limits::timeout_duration(limits::IDLE_TIMEOUT_MS / 1000)
-            );
-        }
-        if matches!(self, Self::UnsupportedReasoning) {
-            return f.write_str("MODEL_PARAMETER_UNSUPPORTED: reasoning");
-        }
-        if let Self::EmptyResponse(kind) = self {
-            let reason = match kind {
-                EmptyResponseKind::NoContent => "provider returned no visible answer",
-                EmptyResponseKind::ReasoningOnly => {
-                    "provider returned reasoning only, without a visible answer"
-                }
-                EmptyResponseKind::Truncated => {
-                    "provider exhausted its output limit without a visible answer"
-                }
-                EmptyResponseKind::ReasoningTruncated => {
-                    "provider exhausted its output limit on reasoning without a visible answer"
-                }
-                EmptyResponseKind::Refusal => "provider refused without a visible answer",
-                EmptyResponseKind::ToolCall => {
-                    "provider returned an unsupported tool call without a visible answer"
-                }
-                EmptyResponseKind::ProviderError => {
-                    "provider ended with an error without a visible answer"
-                }
-            };
-            return write!(f, "OpenRouter: {reason}");
-        }
-        if let Self::ProviderResponse {
-            status, message, ..
-        } = self
-        {
-            return if let Some(status) = status {
-                write!(f, "OpenRouter HTTP {status}: {message}")
-            } else {
-                write!(f, "OpenRouter provider: {message}")
-            };
-        }
-        if let Self::HttpMessage { status, message } = self {
-            return write!(f, "OpenRouter HTTP {status}: {message}");
-        }
-        write!(f, "OpenRouter transport: {self:?}")
+        Ok(())
     }
 }
 impl std::error::Error for TransportError {}
@@ -1405,7 +1402,9 @@ mod tests {
             OpenRouterClient::new(&format!("{}/", server.uri()), "fixture-secret").unwrap();
         let error = client.fetch_catalog().await.unwrap_err();
         let text = error.to_string();
-        assert!(text.contains("HTTP 400: Only one reasoning option allowed"));
+        assert!(text.contains("rejected the request parameters"));
+        assert!(text.contains("details: HTTP 400"));
+        assert!(!text.contains("Only one reasoning option allowed"));
         assert!(!text.contains("fixture-secret"));
         assert!(!text.contains("header-secret"));
         assert!(!text.contains('\u{1b}'));
@@ -1429,7 +1428,13 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error.http_status(), Some(503));
-        assert!(error.to_string().contains("Model overloaded"));
+        assert!(
+            error
+                .to_string()
+                .contains("No provider is available for this model and routing policy"),
+            "{error}"
+        );
+        assert!(!error.to_string().contains("Model overloaded"));
         assert!(!error.to_string().contains("fixture-secret"));
         assert!(!error.to_string().contains('\u{1b}'));
     }
@@ -1847,6 +1852,43 @@ mod fit_reply_property_tests {
                 {"type":"thinking", "text":raw}
             ]);
             prop_assert_eq!(answer_text(&content), raw);
+        }
+    }
+}
+
+#[cfg(test)]
+mod public_display_tests {
+    use super::*;
+    #[test]
+    fn transport_display_never_copies_provider_diagnostics() {
+        for private in [
+            "sk-or-v1-0123456789abcdef0123456789abcdef",
+            "Bearer a-different-private-token",
+            r#"{"model":"private/model","messages":[{"role":"user","content":"PRIVATE_REQUEST_BODY"}]}"#,
+        ] {
+            let errors = [
+                TransportError::ProviderResponse {
+                    status: Some(500),
+                    message: private.into(),
+                    raw: private.into(),
+                },
+                TransportError::HttpMessage {
+                    status: 403,
+                    message: private.into(),
+                },
+                TransportError::Failure {
+                    kind: ProviderFailureKind::BadKey,
+                    status: Some(401),
+                    message: private.into(),
+                    raw: private.into(),
+                },
+            ];
+            for error in errors {
+                let text = error.to_string();
+                assert!(!text.contains(private));
+                assert!(!text.contains("PRIVATE_REQUEST_BODY"));
+                assert!(text.contains("details: HTTP"));
+            }
         }
     }
 }

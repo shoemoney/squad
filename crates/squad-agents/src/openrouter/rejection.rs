@@ -469,7 +469,7 @@ mod tests {
             assert!(!error.retryable());
             assert!(!error.size_rejected());
             assert!(!error.to_string().contains("retired"));
-            assert!(error.to_string().contains("endpoint capabilities"));
+            assert!(error.to_string().contains("parameter combination"));
         }
         // A real missing model retains its existing alias-repair path.
         let missing = json!({"error":{"code":404,"message":"Model not found"}});

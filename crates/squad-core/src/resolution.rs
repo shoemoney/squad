@@ -223,7 +223,7 @@ impl ResolutionStore for ResolutionPersistence {
             // A billing receipt is authoritative even when token counters are absent.
             let reported=probe.usage.as_ref().and_then(|u|u.cost).filter(|cost|cost.is_finite() && *cost >= 0.0).map(squad_store::accounting::reported_micros).transpose().map_err(|_|StoreError::Unavailable)?;
             let cost=reported.or_else(|| probe.generation_id.is_none().then_some(
-                if probe.error.as_deref()==Some("OpenRouter transport: RequestNotSent") {0} else {reserved}
+                if probe.error.as_deref().is_some_and(|error| error == "OpenRouter transport: RequestNotSent" || error == squad_protocol::public_failure::NOT_SENT) {0} else {reserved}
             ));
             if let Some(cost)=cost {
                 let reservation = format!("startup:{id}:{attempt}");
