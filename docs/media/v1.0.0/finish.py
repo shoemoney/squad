@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """Optimize GIF, retain MP4, extract six full-size stills and scan their text."""
-import hashlib,json,os,re,subprocess,sys,tempfile
+import hashlib,json,os,re,subprocess,sys,tempfile,shutil
 from pathlib import Path
 from PIL import Image,ImageDraw
 os.environ['OMP_THREAD_LIMIT']='1'
@@ -15,10 +15,12 @@ for name in sys.argv[1:]:
   run('ffmpeg','-v','error','-threads','2','-filter_complex_threads','1','-i',str(mp4),'-vf','fps=5,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4','-y',str(raw))
   run('gifsicle','-O3','--lossy=80',str(raw),'-o',str(gif)); assert gif.stat().st_size<8000000
  texts=[]; samples=[]
- for i in range(6):
-  t=.2+(duration-.5)*i/5; frame=d/f'frame-{i+1}.png'
-  run('ffmpeg','-v','error','-threads','2','-ss',str(t),'-i',str(gif),'-frames:v','1','-y',str(frame))
-  texts.append(run('tesseract',str(frame),'stdout','--psm','11').decode()); im=Image.open(frame).convert('RGB'); samples.append(im.resize((656,round(im.height/2))))
+ with tempfile.TemporaryDirectory() as extracted:
+  run('ffmpeg','-v','error','-threads','2','-i',str(gif),'-vsync','0',str(Path(extracted)/'%05d.png'))
+  frames=sorted(Path(extracted).glob('*.png')); assert len(frames)>=6
+  for i in range(6):
+   frame=d/f'frame-{i+1}.png';shutil.copyfile(frames[round((len(frames)-1)*i/5)],frame)
+   texts.append(run('tesseract',str(frame),'stdout','--psm','11').decode()); im=Image.open(frame).convert('RGB'); samples.append(im.resize((656,round(im.height/2))))
  (d/'frames.txt').write_text('\n\n'.join(texts))
  w,h=samples[0].size; sheet=Image.new('RGB',(w*2,(h+24)*3),'#181825');draw=ImageDraw.Draw(sheet)
  for i,im in enumerate(samples):

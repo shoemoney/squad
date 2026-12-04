@@ -1,0 +1,20 @@
+{
+  "name": "themes",
+  "seconds": 11.96,
+  "width": 1312,
+  "height": 1120,
+  "gif_bytes": 619729,
+  "mp4_bytes": 334344,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "1e9ea488012f9f5e547d45affc3e5ab817f42d0b0a48e03a695b89fafd0808c9",
+    ".mp4": "138e17b87e31034afca36685f3b1e0ac499924cdacb5480745e00da638d70d68"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}

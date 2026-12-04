@@ -1,0 +1,400 @@
+coe
+
+SQUAD / New room
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+Start here
+
+Ask everyone: @all <question>
+
+Ask one: @claude
+
+Run a contest: type $ to see 19 modes
+
+Ctrl+P commands
+
+Fl help
+
+Ctrl+C quit
+
+TIP: @all what's the most underrated Unix command?
+
+Themes
+
+Live preview
+
+Dark
+
+>
+
+catppuccin-mocha
+
+dark
+
+dracula
+
+everforest-dark
+
+github-dark
+
+gruvbox-dark
+
+Ctrl+C exit
+
+t/t preview
+
+Enter keep
+
+Esc restore previous
+
+Fl help
+
+Next: Write @all and a question, then press Enter
+
+F7 details
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+coe
+
+SQUAD / New room
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+Start here
+
+Ask everyone: @all <question>
+
+Ask one: @claude
+
+Run a contest: type $ to see 19 modes
+
+Ctrl+P commands
+
+Fl help
+
+Ctrl+C quit
+
+TIP: @all what's the most underrated Unix command?
+
+Themes
+
+Live preview
+
+Dark
+
+>
+
+catppuccin-mocha
+
+dark
+
+dracula
+
+everforest-dark
+
+github-dark
+
+gruvbox-dark
+
+Ctrl+C exit
+
+t/t preview
+
+Enter keep
+
+Esc restore previous
+
+Fl help
+
+Next: Write @all and a question, then press Enter
+
+F7 details
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+coo
+
+SQUAD / New room
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+Start here
+
+Ask everyone: Gall <question>
+
+Ask one: @claude
+
+Run a contest: type $ to see 19 modes
+
+Ctrl+P commands
+
+Fl help
+
+Ctrl+C quit
+
+TIP: @all what's the most underrated Unix command?
+
+Themes
+
+Live preview
+
+Dark
+
+catppuccin-mocha
+
+dracula
+
+everforest-dark
+
+github-dark
+
+gruvbox-dark
+
+Ctrl+C exit
+
+t/t preview
+
+Enter keep
+
+Esc restore previous
+
+Fl help
+
+Next: Write @all and a question, then press Enter
+
+F7 details
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+coo
+
+SQUAD / New room
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+Start here
+
+Ask everyone: @all <question>
+
+Ask one: @claude ...
+
+Run a contest: type $ to see 19 modes
+
+Ctrl+P commands
+
+Fl help
+
+Ctrl+C quit
+
+TIP: @claude @gemini $debate tabs or spaces @judge
+
+Themes
+
+Live preview
+
+Dark
+
+catppuccin-mocha
+
+dark
+
+> dracula
+
+everforest-dark
+
+github-dark
+
+gruvbox-dark
+
+t/. preview
+
+Enter keep
+
+Esc restore previous
+
+Fl help
+
+Ctrl+C exit
+
+Next: Write @all and a question, then press Enter
+
+F7 details
+
+— Input
+
+To squad
+
+> @all your question...
+
+
+coo
+
+SQUAD / New room
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+Start here
+
+Ask everyone: @all <question>
+
+Ask one: @claude ..
+
+Run a contest: type $ to see 19 modes
+
+Ctrl+P commands
+
+Fl help
+
+Ctrl+C quit
+
+TIP: @claude @gemini $debate tabs or spaces @judge
+
+Theme dracula saved
+
+/theme changes it.
+
+F7 details
+
+Esc close
+
+— Input
+
+To squad
+
+= Galt your question...
+
+INPUT -
+
+Ctrl+F search
+
+F6 focus
+
+Fl help - Ctrl+C quit
+
+Ctrl+P commands
+
+
+eoo
+
+SQUAD / New room
+
+FREE: claude, gemini, openai
+
+Free models: no charge
+
+Members
+
+claude
+
+gemini
+
+openai
+
+Start here
+
+Ask everyone: @all <question>
+
+Ask one: @claude ..
+
+Run a contest: type $ to see 19 modes
+
+Ctrl+P commands
+
+Fl help
+
+Ctrl+C quit
+
+TIP: @claude @gemini $debate tabs or spaces @judge
+
+Theme dracula saved
+
+/theme changes it.
+
+F7 details
+
+Esc close
+
+— Input
+
+To squad
+
+> Galt your question...
+
+INPUT -
+
+Ctrl+F search
+
+Fé focus
+
+Fl help
+
+Ctrl+C quit
+
+Ctrl+P commands
