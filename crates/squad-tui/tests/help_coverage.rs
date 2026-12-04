@@ -233,6 +233,14 @@ fn help_references_follow_inventories_and_current_values() {
     for v in VARIABLE_INVENTORY {
         assert!(settings.contains(v.name.as_str()));
     }
+    assert!(
+        settings
+            .lines()
+            .zip(settings.lines().skip(1))
+            .any(|(daily, ordinary)| {
+                daily.contains("SQUAD_DAILY_MAX_USD") && ordinary.contains("SQUAD_CONFIRM_USD: $2")
+            })
+    );
     assert!(settings.contains(": 7 ("));
     assert_eq!(
         squad_tui::typeahead::describe("/help", &[]),

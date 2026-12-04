@@ -538,6 +538,10 @@ pub fn reference(
                     v.description
                 )
             })
+            .chain([
+                "SQUAD_DAILY_MAX_USD: $150 default daily limit per session. Set before starting Squad.".into(),
+                "SQUAD_CONFIRM_USD: $2 default approval threshold for ordinary questions, retries and regenerations. The daily limit still applies.".into(),
+            ])
             .collect::<Vec<_>>()
             .join("\n"),
         HelpContext::ResultMenu | HelpContext::FollowupConfirm => menus::reference(),

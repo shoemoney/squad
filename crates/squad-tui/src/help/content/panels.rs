@@ -13,6 +13,7 @@ pub static Participants: HelpTopic = HelpTopic {
     tips: &[
         "F8 also shows model identity, presence, queue and per-member usage. Up and Down choose a member; Esc / q / F8 close.",
         "Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150 per local day in each session. Other tools using your OpenRouter key are not counted here.",
+        "Set SQUAD_CONFIRM_USD for ordinary questions, retries and regenerations. The default is $2. Quotes above it require approval. The daily spending limit still applies.",
     ],
     see_also: &[HelpContext::Composer],
 };
