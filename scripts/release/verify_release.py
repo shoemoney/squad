@@ -467,6 +467,28 @@ class Verification:
         development_identity(sp.check_output([str(binary), '--version'], env=self.env, text=True), self.data['release_tag_commit'], self.args.tag)
         return merge_development(raw, observed, selected, binary, self.devhash, self.data['release_tag_commit'], policy), rc
 
+    def retirement(self):
+        """Additional shipping-only rows, separate from the CLI owner's inventory."""
+        tree = self.work / 'source-cli'
+        policy_path = tree / 'scripts/release/retirement-rows.json'
+        policy = json.loads(policy_path.read_text(), object_pairs_hook=unique_object)
+        if not policy or any(row.get('execution') != 'shipping' for row in policy.values()):
+            raise RuntimeError('retirement rows must execute on shipping artifact')
+        destination = self.report / 'retirement.json'
+        rc = self.run([sys.executable, tree / 'scripts/release/verify_retirement.py', self.bin,
+                       '--output', destination], 'retirement.log', self.env, cwd=self.cwd, timeout=300)
+        raw = json.loads(destination.read_text(), object_pairs_hook=unique_object) if destination.exists() else {}
+        check_candidate(raw, self.bin, self.data['binary_sha256'])
+        rows = normalize(raw, list(policy))
+        binary_rows(rows['rows'], 'shipping', self.bin, self.data['binary_sha256'], self.data['shipping_source_commit'])
+        rows.update(exit_code=rc, policy_sha256=digest(policy_path))
+        if rc or digest(self.bin) != self.data['binary_sha256']:
+            rows['status'] = 'FAIL'
+        self.data['retirement_rows'] = rows
+        for identifier, row in rows['rows'].items():
+            self.check(identifier, row['status'], row.get('detail', ''))
+        self.check('retirement-suite', rows['status'], 'Shipping-only saved-roster retirement contracts; see retirement.json')
+
     def install(self):
         osname, arch = platform.system(), platform.machine()
         if osname == 'Darwin' and arch in ('arm64', 'aarch64'):
@@ -869,6 +891,7 @@ class Verification:
             self.prepare_sources()
             self.install()
             self.smoke()
+            self.retirement()
             self.prepare_tools()
             self.suites()
             if self.args.live:

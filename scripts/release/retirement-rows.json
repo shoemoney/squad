@@ -1,0 +1,50 @@
+{
+  "retirement.direct.replace": {
+    "owner": "release",
+    "execution": "shipping",
+    "route": "direct",
+    "choice": "replace"
+  },
+  "retirement.direct.keep": {
+    "owner": "release",
+    "execution": "shipping",
+    "route": "direct",
+    "choice": "keep"
+  },
+  "retirement.direct.cancel": {
+    "owner": "release",
+    "execution": "shipping",
+    "route": "direct",
+    "choice": "cancel"
+  },
+  "retirement.direct.pipe": {
+    "owner": "release",
+    "execution": "shipping",
+    "route": "direct",
+    "choice": "pipe"
+  },
+  "retirement.alias.replace": {
+    "owner": "release",
+    "execution": "shipping",
+    "route": "alias",
+    "choice": "replace"
+  },
+  "retirement.alias.keep": {
+    "owner": "release",
+    "execution": "shipping",
+    "route": "alias",
+    "choice": "keep"
+  },
+  "retirement.alias.cancel": {
+    "owner": "release",
+    "execution": "shipping",
+    "route": "alias",
+    "choice": "cancel"
+  },
+  "retirement.alias.pipe": {
+    "owner": "release",
+    "execution": "shipping",
+    "route": "alias",
+    "choice": "pipe"
+  }
+}

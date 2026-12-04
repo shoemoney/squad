@@ -1,0 +1,69 @@
+{
+  "status": "FAIL",
+  "features": {
+    "retirement.direct.replace": {
+      "status": "NOT_RUN",
+      "detail": "No supplied artifact from merged catalog/verifier candidate is available",
+      "execution": {
+        "role": "not-run",
+        "binary": null
+      }
+    },
+    "retirement.direct.keep": {
+      "status": "NOT_RUN",
+      "detail": "No supplied artifact from merged catalog/verifier candidate is available",
+      "execution": {
+        "role": "not-run",
+        "binary": null
+      }
+    },
+    "retirement.direct.cancel": {
+      "status": "NOT_RUN",
+      "detail": "No supplied artifact from merged catalog/verifier candidate is available",
+      "execution": {
+        "role": "not-run",
+        "binary": null
+      }
+    },
+    "retirement.direct.pipe": {
+      "status": "NOT_RUN",
+      "detail": "No supplied artifact from merged catalog/verifier candidate is available",
+      "execution": {
+        "role": "not-run",
+        "binary": null
+      }
+    },
+    "retirement.alias.replace": {
+      "status": "NOT_RUN",
+      "detail": "No supplied artifact from merged catalog/verifier candidate is available",
+      "execution": {
+        "role": "not-run",
+        "binary": null
+      }
+    },
+    "retirement.alias.keep": {
+      "status": "NOT_RUN",
+      "detail": "No supplied artifact from merged catalog/verifier candidate is available",
+      "execution": {
+        "role": "not-run",
+        "binary": null
+      }
+    },
+    "retirement.alias.cancel": {
+      "status": "NOT_RUN",
+      "detail": "No supplied artifact from merged catalog/verifier candidate is available",
+      "execution": {
+        "role": "not-run",
+        "binary": null
+      }
+    },
+    "retirement.alias.pipe": {
+      "status": "NOT_RUN",
+      "detail": "No supplied artifact from merged catalog/verifier candidate is available",
+      "execution": {
+        "role": "not-run",
+        "binary": null
+      }
+    }
+  }
+}
