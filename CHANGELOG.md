@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Describe guided-review arrows as highlighting, and keep Enter and explicit approval labels consistent at every highlighted choice.
+
 - **Fixed:** Retire stale paid preflight panels and keys when their exact plans finish, while preserving fresh changed-plan and judge-only repair quotes.
 
 - **Fixed:** Apply the complete-price approval guard to saved-result quotes and measure monetary tokens against actual padded panels and the current confirmation limit.

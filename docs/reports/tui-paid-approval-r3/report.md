@@ -45,4 +45,21 @@ The independent audit pinned012a3fe3. The current renderer already shows
 Enter Use selected only inside the limit; above/no limit it says Back;3/t
 approves. Selected-row coverage and the owned raw-warning phrase are next.
 
-verified — stale_preflight26, affected contracts28, fmt and Clippy pass
+Stale checkpoint: stale_preflight26, affected contracts28, fmt and Clippy pass.
+
+## Guided footer checkpoint
+
+The current conditional Enter footer was already repaired after the audit's
+pinned012 revision. A new explicit matrix checks24 distinct size/limit/highlight
+states at80x24/120x36 and44 actual dispatched choices: every above/no-limit Enter
+returns Back, and explicit3/t approves the same frozen plan from every highlight.
+The recommended action remains attached to Run or Cancel when the highlight moves.
+
+Arrows now say Highlight, matching what they do when Enter is reserved for Back;
+they no longer imply that highlighting alone chooses an action. That caption's
+new assertion failed first at both sizes. New guided_footer2 plus existing
+guided_confirmation_limit9, guided_visibility5, owned_limit_scope5 and
+guided_chain_forecast5 pass26 cases. Snapshots retain the above-limit default
+and existing full-price frames. Crate fmt and all-target Clippy pass.
+
+verified

@@ -270,7 +270,7 @@ pub fn render(
     buffer: &mut Buffer,
 ) -> bool {
     let footer = [
-        ("↑/↓", "Choose"),
+        ("↑/↓", "Highlight"),
         (
             "Enter",
             if review.enter_runs {
