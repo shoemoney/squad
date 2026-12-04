@@ -10,7 +10,7 @@ use ratatui::{
 };
 use std::sync::Arc;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SessionEntry {
     pub id: String,
     pub label: String,
@@ -103,7 +103,7 @@ pub trait SessionNavigation: Send + Sync {
     }
     fn open(&self, id: &str) -> RoomFuture<'_, OpenSession>;
 }
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum PickerEdit {
     #[default]
     Browse,
@@ -126,7 +126,7 @@ pub enum PickerEdit {
         files: String,
     },
 }
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SessionPicker {
     pub keep_current: bool,
     pub entries: Vec<SessionEntry>,
@@ -184,6 +184,13 @@ impl App {
     }
     pub(crate) fn session_picker_event(&mut self, event: crossterm::event::Event) {
         use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
+        if self
+            .session_picker
+            .as_ref()
+            .is_some_and(|p| !p.accepts_event(&event))
+        {
+            return;
+        }
         if let Event::Paste(text) = &event {
             if let Some(SessionPicker {
                 edit:
@@ -234,7 +241,7 @@ impl App {
             match &mut picker.edit {
                 PickerEdit::Outcome { choice, .. } => {
                     match key.code {
-                        KeyCode::Up | KeyCode::Down | KeyCode::Tab => *choice = 1 - *choice,
+                        KeyCode::Up | KeyCode::Down => *choice = 1 - *choice,
                         KeyCode::Esc => self.session_picker = None,
                         KeyCode::Enter if *choice == 0 => self.session_picker = None,
                         KeyCode::Enter => {
@@ -260,7 +267,7 @@ impl App {
                 PickerEdit::Recovery { choice } => {
                     match key.code {
                         KeyCode::Esc => picker.edit = PickerEdit::Browse,
-                        KeyCode::Up | KeyCode::Down | KeyCode::Tab => {
+                        KeyCode::Up | KeyCode::Down => {
                             let count = if picker.entries.get(picker.selected).is_some_and(|e| {
                                 e.label.contains("Restore destination unavailable")
                             }) {
@@ -334,7 +341,7 @@ impl App {
                 PickerEdit::Busy { choice } => {
                     match key.code {
                         KeyCode::Esc => picker.edit = PickerEdit::Browse,
-                        KeyCode::Up | KeyCode::Down | KeyCode::Tab => *choice = 1 - *choice,
+                        KeyCode::Up | KeyCode::Down => *choice = 1 - *choice,
                         KeyCode::Enter if *choice == 0 => picker.edit = PickerEdit::Browse,
                         KeyCode::Enter => {
                             self.session_picker = None;
@@ -425,11 +432,9 @@ impl App {
                 }
                 PickerEdit::Delete { choice, .. } => {
                     match key.code {
-                        KeyCode::Esc | KeyCode::Char('q') => picker.edit = PickerEdit::Browse,
-                        KeyCode::Up | KeyCode::Left => *choice = choice.saturating_sub(1),
-                        KeyCode::Down | KeyCode::Right | KeyCode::Tab => {
-                            *choice = (*choice + 1) % 3
-                        }
+                        KeyCode::Esc => picker.edit = PickerEdit::Browse,
+                        KeyCode::Up => *choice = choice.saturating_sub(1),
+                        KeyCode::Down => *choice = (*choice + 1) % 3,
                         KeyCode::Enter if *choice == 0 => picker.edit = PickerEdit::Browse,
                         KeyCode::Enter => {
                             if let Some(entry) = picker.entries.get(picker.selected) {
@@ -550,14 +555,6 @@ impl App {
             KeyCode::Down => {
                 picker.selected = (picker.selected + 1).min(picker.entries.len().saturating_sub(1))
             }
-            KeyCode::PageUp => {
-                picker.keep_current = false;
-                picker.selected = picker.selected.saturating_sub(8);
-            }
-            KeyCode::PageDown => {
-                picker.keep_current = false;
-                picker.selected = (picker.selected + 8).min(picker.entries.len().saturating_sub(1))
-            }
             KeyCode::Enter => {
                 if let Some(entry) = picker.entries.get(picker.selected) {
                     if self
@@ -597,6 +594,87 @@ impl App {
     }
 }
 impl SessionPicker {
+    /// Keep ignored input out of the application routing path as well as this modal.
+    pub(crate) fn accepts_event(&self, event: &crossterm::event::Event) -> bool {
+        use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
+        let Event::Key(key) = event else {
+            return matches!(event, Event::Resize(..))
+                || (matches!(event, Event::Paste(_))
+                    && matches!(self.edit, PickerEdit::Rename { .. }));
+        };
+        if key.kind != KeyEventKind::Press {
+            return false;
+        }
+        if key.code == KeyCode::Char('c') && key.modifiers == KeyModifiers::CONTROL {
+            return true;
+        }
+        if matches!(self.edit, PickerEdit::Rename { .. }) {
+            return (key.code == KeyCode::Char('u') && key.modifiers == KeyModifiers::CONTROL)
+                || (matches!(key.code, KeyCode::Char(_))
+                    && !key.modifiers.intersects(
+                        KeyModifiers::CONTROL
+                            | KeyModifiers::ALT
+                            | KeyModifiers::SUPER
+                            | KeyModifiers::HYPER
+                            | KeyModifiers::META,
+                    ))
+                || (key.modifiers.is_empty()
+                    && matches!(
+                        key.code,
+                        KeyCode::Enter
+                            | KeyCode::Esc
+                            | KeyCode::F(1)
+                            | KeyCode::Home
+                            | KeyCode::End
+                            | KeyCode::Left
+                            | KeyCode::Right
+                            | KeyCode::Backspace
+                            | KeyCode::Delete
+                    ));
+        }
+        if !key.modifiers.is_empty() {
+            return false;
+        }
+        if matches!(
+            key.code,
+            KeyCode::Enter | KeyCode::Esc | KeyCode::F(1) | KeyCode::Up | KeyCode::Down
+        ) {
+            return true;
+        }
+        matches!(self.edit, PickerEdit::Browse)
+            && match key.code {
+                KeyCode::Char('q') => true,
+                KeyCode::Char('d') => self.entries.get(self.selected).is_some(),
+                KeyCode::Char('r') => self
+                    .entries
+                    .get(self.selected)
+                    .is_some_and(|e| !e.label.starts_with("[Recovery]")),
+                _ => false,
+            }
+    }
+}
+impl SessionPicker {
+    pub fn deferred_deletion(&self, current: &str) -> Option<(String, bool)> {
+        let PickerEdit::Delete { choice, .. } = self.edit else {
+            return None;
+        };
+        let entry = self.entries.get(self.selected)?;
+        (entry.id == current && (1..=2).contains(&choice)).then(|| (entry.id.clone(), choice == 2))
+    }
+    pub fn deferred_recovery(&self, current: &str) -> Option<(String, bool, bool)> {
+        let PickerEdit::Recovery { choice } = self.edit else {
+            return None;
+        };
+        let entry = self.entries.get(self.selected)?;
+        (entry.id == current && choice < 2 && !entry.label.starts_with("[Recovery] Unavailable:"))
+            .then(|| {
+                (
+                    entry.id.clone(),
+                    choice == 1,
+                    choice == 0 && entry.label.contains("Restore destination unavailable"),
+                )
+            })
+    }
     pub fn browse_menu(&self) -> crate::widgets::menu::Menu<Option<String>> {
         use crate::widgets::menu::{Menu, OptionRow};
         let mut options = vec![OptionRow {
@@ -636,19 +714,29 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     let (title, footer) = match picker.edit {
         PickerEdit::Outcome { .. } => (
             "Session outcome",
-            "↑/↓ choose · Enter selects · Esc returns to room",
+            "↑/↓ choose · Enter select · Esc back · F1 help · Ctrl+C quit",
         ),
         PickerEdit::Recovery { .. } => (
             "Session recovery",
-            "↑/↓ choose · Enter selects · Esc leaves unchanged",
+            "↑/↓ choose · Enter select · Esc back · F1 help · Ctrl+C quit",
         ),
         PickerEdit::Browse => (
             "Sessions · Esc / q close",
-            "↑/↓ choose · Enter select · r rename · d delete · F1 help · Ctrl+C exit",
+            if picker.entries.is_empty() {
+                "Enter select · Esc/q back · F1 help · Ctrl+C quit"
+            } else if picker
+                .entries
+                .get(picker.selected)
+                .is_some_and(|e| e.label.starts_with("[Recovery]"))
+            {
+                "↑/↓ choose · Enter/d recover · Esc back · F1 help · Ctrl+C quit"
+            } else {
+                "↑/↓ choose · Enter select · r rename · d delete · F1 help · Ctrl+C exit"
+            },
         ),
         PickerEdit::Busy { .. } => (
             "Work must stop before deletion",
-            "↑/↓ choose · Enter selects · Esc back",
+            "↑/↓ choose · Enter select · Esc back · F1 help · Ctrl+C quit",
         ),
         PickerEdit::Rename { .. } => (
             "Rename session",
@@ -730,7 +818,7 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             .collect();
         let after = crate::text::help_prefix(&text[*cursor..], width / 2);
         Paragraph::new(format!(
-            "Rename session\n\n{before}│{after}\n\nEnter saves · Esc cancels · Ctrl+U clears\n{}",
+            "Rename session\n\n{before}│{after}\n\nEsc: keep name (recommended) · Enter saves · Ctrl+U clears\n←/→ Home/End move · Backspace/Delete edit · type or paste text\n{}",
             picker.notice.as_deref().unwrap_or("Name cannot be empty.")
         ))
         .wrap(Wrap { trim: false })
@@ -814,7 +902,9 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             usize::from(inner.width),
         ));
     }
-    if picker.entries.is_empty() {
+    if picker.entries.is_empty() && picker.keep_current {
+        lines.push("No saved sessions. Keep returns to this room.".into());
+    } else if picker.entries.is_empty() {
         lines.push(
             "No saved sessions.
 > [Enter] Start work in this room · Esc back"
@@ -909,13 +999,26 @@ pub async fn navigate_recovery(
     id: &str,
     finish: bool,
 ) -> NewSessionWithNotice {
+    navigate_recovery_choice(navigation, config, old_room, id, finish, false).await
+}
+pub async fn navigate_recovery_choice(
+    navigation: &dyn SessionNavigation,
+    config: squad_protocol::SquadConfig,
+    old_room: &dyn RoomPort,
+    id: &str,
+    finish: bool,
+    restart: bool,
+) -> NewSessionWithNotice {
     let (next_id, config, room, mut notice, mut retired) =
         navigate(navigation, &SessionDestination::New, config, old_room, None).await?;
     if notice.is_none() {
         notice = Some(
-            navigation
-                .recover(id, finish)
-                .unwrap_or_else(|error| format!("Recovery incomplete. {error}")),
+            (if restart {
+                navigation.recover_new(id)
+            } else {
+                navigation.recover(id, finish)
+            })
+            .unwrap_or_else(|error| format!("Recovery incomplete. {error}")),
         );
         retired = navigation.was_retired(id);
     }
