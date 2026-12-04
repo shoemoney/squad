@@ -262,6 +262,7 @@ fn freeze_selected_price_class(
             .and_then(|m| m.get(binding.model.as_str()).cloned());
     }
     if class.is_none()
+        && meta.get("planId").is_some()
         && let Some(contest) = work.contest_id
     {
         // Older plans lack the admission map. Recover their own quoted facts,
@@ -325,6 +326,21 @@ pub(crate) fn quoted_price_class(plan: &serde_json::Value, model: &str) -> Optio
         .filter(|class| matches!(*class, "free" | "paid"))
     {
         return Some(class.into());
+    }
+    // Debate plans retain their original FrozenModel snapshots, with the
+    // serde field names of orchestrator::types::FrozenModel. A positive
+    // recorded rate proves paid; free requires every recorded rate to be zero.
+    if let Some(models) = base.get("resolvedModels") {
+        let members = models.get("members").and_then(serde_json::Value::as_array)
+            .into_iter().flatten();
+        for quoted in members.chain(models.get("judge")) {
+            if quoted.get("resolved_slug").and_then(serde_json::Value::as_str) != Some(model) { continue; }
+            let rates=["input_usd_per_million","output_usd_per_million","fixed_usd_per_call"]
+                .map(|field|quoted.get(field).and_then(serde_json::Value::as_f64));
+            if rates.iter().flatten().any(|rate| !rate.is_finite() || *rate < 0.0) { return None; }
+            if rates.iter().flatten().any(|rate| *rate > 0.0) { return Some("paid".into()); }
+            if rates.iter().all(|rate| *rate == Some(0.0)) { return Some("free".into()); }
+        }
     }
     let estimate = &base["estimate"];
     (estimate["estimatedUsd"].as_f64() == Some(0.0)
@@ -456,4 +472,21 @@ pub fn finish(db: &Connection, id: WorkId, status: WorkStatus, event: Cursor) ->
     let status = serde_json::to_value(status)?;
     if db.execute("UPDATE work SET status=?1,runnable=0,lease_fence=lease_fence+1,completed_event_seq=?2,error_json=CASE WHEN ?1='completed' THEN NULL ELSE error_json END WHERE work_id=?3 AND status IN ('queued','running')",params![status.as_str(),event.get(),id.to_string()])?!=1 {return Err(invalid("Work already terminal"));}
     Ok(())
+}
+
+#[cfg(test)]
+mod quoted_class_tests {
+    use super::*;
+    #[test]
+    fn mixed_legacy_debate_quotes_keep_per_model_paid_and_free_evidence() {
+        let plan=serde_json::json!({"estimate":{"estimatedUsd":1.0,"reservedUsd":2.0},
+            "resolvedModels":{"members":[
+                {"resolved_slug":"old/free","input_usd_per_million":0.0,"output_usd_per_million":0.0,"fixed_usd_per_call":0.0},
+                {"resolved_slug":"old/paid","input_usd_per_million":1.0,"output_usd_per_million":2.0,"fixed_usd_per_call":0.0}],
+                "judge":{"resolved_slug":"old/judge","input_usd_per_million":0.0,"output_usd_per_million":0.0,"fixed_usd_per_call":0.01}}});
+        assert_eq!(quoted_price_class(&plan,"old/free"),Some("free".into()));
+        assert_eq!(quoted_price_class(&plan,"old/paid"),Some("paid".into()));
+        assert_eq!(quoted_price_class(&plan,"old/judge"),Some("paid".into()));
+        assert_eq!(quoted_price_class(&plan,"unquoted/model"),None);
+    }
 }

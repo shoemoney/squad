@@ -184,9 +184,7 @@ fn legacy_free_or_recorded_paid_queued_work_remains_compatible() {
                     Some(20),
                     1000000,
                 )
-                .expect(
-                    "free legacy work and a recorded paid choice must remain compatible",
-                );
+                .expect("free legacy work and a recorded paid choice must remain compatible");
                 assert_eq!(
                     tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
                     1
@@ -296,26 +294,48 @@ fn oversized_completed_prompt_is_refused_instead_of_clamped_for_admission() {
 #[test]
 fn missing_or_legacy_choice_cannot_authorize_a_free_to_paid_upgrade() {
     for class in [None, Some("unknown"), Some("legacy")] {
-        let dir=tempfile::tempdir().unwrap();let path=dir.path().join("squad.db");
-        let store=Store::open(&path).unwrap();let event=support::event(&store);let grant=grant(event.base.id);let saved=grant.clone();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("squad.db");
+        let store = Store::open(&path).unwrap();
+        let event = support::event(&store);
+        let grant = grant(event.base.id);
+        let saved = grant.clone();
         store.call(move |db| {
             db.execute("INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",params![json!({"prompt":"0","completion":"0"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
             squad_store::work::insert(db,&saved.work,&saved.binding,None)?;
             db.execute("UPDATE work SET attempt=1,scheduling_meta=json_remove(scheduling_meta,'$.selectedPriceClass','$.selectedPriceModel') WHERE work_id=?",[saved.work.work_id.to_string()])?;
             if let Some(class)=class {db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.selectedPriceClass',?) WHERE work_id=?",params![class,saved.work.work_id.to_string()])?;}
             Ok(())
-        }).unwrap();drop(store);
-        Store::open(&path).unwrap().call(move |db| {
-            let tx=db.transaction()?;
-            tx.execute("UPDATE catalog SET pricing_json=? WHERE slug='test/price'",[json!({"prompt":"0.000001","completion":"0.000002"}).to_string()])?;
-            let error=a::start_priced(&tx,&grant,chrono::Utc::now(),"2026-12-04",Some(20),1000000)
-                .expect_err("missing historical evidence must not authorize a paid request");
-            assert_eq!(error.domain_code(),Some(ErrorCode::COST_UNKNOWN));
-            assert!(error.to_string().contains("fresh quote"));
-            assert!(error.to_string().contains("free model"));
-            assert!(error.to_string().contains("cancel"));
-            assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,0);
-            tx.commit()?;Ok(())
         }).unwrap();
+        drop(store);
+        Store::open(&path)
+            .unwrap()
+            .call(move |db| {
+                let tx = db.transaction()?;
+                tx.execute(
+                    "UPDATE catalog SET pricing_json=? WHERE slug='test/price'",
+                    [json!({"prompt":"0.000001","completion":"0.000002"}).to_string()],
+                )?;
+                let error = a::start_priced(
+                    &tx,
+                    &grant,
+                    chrono::Utc::now(),
+                    "2026-12-04",
+                    Some(20),
+                    1000000,
+                )
+                .expect_err("missing historical evidence must not authorize a paid request");
+                assert_eq!(error.domain_code(), Some(ErrorCode::COST_UNKNOWN));
+                assert!(error.to_string().contains("fresh quote"));
+                assert!(error.to_string().contains("free model"));
+                assert!(error.to_string().contains("cancel"));
+                assert_eq!(
+                    tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+                    0
+                );
+                tx.commit()?;
+                Ok(())
+            })
+            .unwrap();
     }
 }
