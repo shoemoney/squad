@@ -75,9 +75,11 @@ async fn retired_alias(cached: bool) {
     const RETIRED: &str = "openrouter/free";
     let root = tempfile::tempdir().unwrap();
     let server = MockServer::start().await;
-    let catalog = serde_json::json!({"data": [ALIAS, RETIRED, "test/model"].map(|id|
+    let entries = [ALIAS, RETIRED, "test/model"].map(|id| {
         serde_json::json!({"id":id,"context_length":1000000,
-            "pricing":{"prompt":"0","completion":"0"}}))});
+            "pricing":{"prompt":"0","completion":"0"}})
+    });
+    let catalog = serde_json::json!({"data": entries});
     Mock::given(method("GET"))
         .and(path("/models"))
         .respond_with(ResponseTemplate::new(200).set_body_json(catalog.clone()))
