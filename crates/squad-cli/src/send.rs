@@ -414,6 +414,11 @@ async fn execute<R: RoomApi>(
                     EnvelopePayload::WorkState(work) => work.error.as_ref(),
                     _ => None,
                 };
+                if let Some(reset) = event_error.and_then(squad_protocol::free_quota::reset) {
+                    writeln!(output.stderr, "{}", squad_protocol::free_quota::line(reset))
+                        .map_err(io_error)?;
+                    return Ok(7);
+                }
                 if let Some(error) = event_error
                     && (failure.is_none()
                         || matches!(

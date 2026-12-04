@@ -760,6 +760,24 @@ pub fn barrier(tx: &Transaction<'_>, group: &mut CommitGroup, commit: BarrierCom
                     return Err(invalid());
                 }
                 tx.execute("UPDATE work SET status='failed',runnable=0,lease_fence=lease_fence+1 WHERE work_id=?",[work.work_id.to_string()])?;
+                group.push(
+                    tx,
+                    event(EnvelopePayload::WorkState(WorkStateEvent {
+                        work_id: work.work_id,
+                        trigger_event_id: work.trigger_event_id,
+                        target: work.target.clone(),
+                        context_id: work.context_id.clone(),
+                        attempt: record.attempt,
+                        status: WorkStatus::Failed,
+                        error: Some(super::error(
+                            ErrorCode::PROVIDER_TIMEOUT,
+                            "Crosscheck assignment expired or exhausted its attempts",
+                        )),
+                        debate_id: work.debate_id,
+                        case_id: work.case_id,
+                        contest_id: work.contest_id,
+                    })),
+                )?;
             }
             squad_store::contest_steps::settle(
                 tx,

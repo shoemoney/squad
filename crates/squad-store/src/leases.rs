@@ -89,7 +89,28 @@ pub fn eligible_at(db: &Connection, now: DateTime) -> Result<Vec<WorkRecord>> {
     let ids = query
         .query_map([now.to_rfc3339()], |r| r.get::<_, String>(0))?
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    ids.into_iter()
+    // Most rooms have no quota barrier. Retain the original queue-read path
+    // instead of decoding every work template and checking it a second time.
+    let available = if crate::free_quota::active(db, now)?.is_none() {
+        ids
+    } else {
+        let mut available = Vec::new();
+        for id in ids {
+            let work_id = id
+                .parse()
+                .map_err(|_| invalid("Invalid stored work identity"))?;
+            if let Some((work, binding)) = crate::work::template(db, work_id)?
+                && (crate::free_quota::paid_binding(db, work.contest_id, binding.model.as_str())?
+                    .is_some()
+                    || !crate::free_quota::blocked(db, binding.model.as_str(), now)?)
+            {
+                available.push(id);
+            }
+        }
+        available
+    };
+    available
+        .into_iter()
         .map(|id| {
             crate::work::record(
                 db,
@@ -121,9 +142,18 @@ pub fn claim(
     if scope.is_some_and(|scope| !scope.contains(&id)) {
         return Ok(None);
     }
-    let Some((mut work, binding)) = crate::work::template(db, id)? else {
+    let Some((mut work, mut binding)) = crate::work::template(db, id)? else {
         return Ok(None);
     };
+    if let Some(model) =
+        crate::free_quota::paid_binding(db, work.contest_id, binding.model.as_str())?
+    {
+        binding.model = Text::diagnostic(model);
+        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.binding.model',?) WHERE work_id=?", params![binding.model.as_str(), id.to_string()])?;
+    }
+    if crate::free_quota::blocked(db, binding.model.as_str(), now)? {
+        return Ok(None);
+    }
     if !key.owns(&work) {
         return Err(crate::StoreError::Domain(
             ErrorCode::PRODUCER_FORBIDDEN,
@@ -176,6 +206,7 @@ pub fn claim(
     work.attempt = attempt;
     work.history_through = HistoryPosition::new(pos).map_err(invalid)?;
     Ok(Some(ExecutionGrant {
+        price_ceiling: None,
         binding,
         work,
         owner: key.clone(),

@@ -55,6 +55,7 @@ fn step_attempt_barrier_and_report_traces_exclude_bodies() {
         step_id: Some(step),
     };
     let grant = ExecutionGrant {
+        price_ceiling: None,
         work,
         owner: ExecutorKey::Case(CaseId::new()),
         binding: ExecutorBinding {

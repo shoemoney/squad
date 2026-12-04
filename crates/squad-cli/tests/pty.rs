@@ -3019,144 +3019,6 @@ async fn c_locale_tui_draws_only_ascii_glyphs() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn session_picker_rename_delete_at_both_terminal_sizes() {
-    if pty_deadline::run_test("session_picker_rename_delete_at_both_terminal_sizes") {
-        return;
-    }
-    for (cols, rows) in [(80, 24), (120, 36)] {
-        let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 2]).await;
-        let root = tempfile::tempdir().unwrap();
-        let mut pty = Pty::spawn_sized(
-            root.path(),
-            Some(&server),
-            &[("SQUAD_FX", "off")],
-            cols,
-            rows,
-        );
-        pty.wait_for("initial room", ready_screen);
-        pty.send(b"\x1b");
-        let current = session_dir(root.path());
-        let other = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
-        squad_cli::sessions::rename(&root.path().join("data"), &other.id, "Saved fixture").unwrap();
-        std::fs::write(other.data_dir.join("result.md"), "Keep this result").unwrap();
-        pty.send(b"/sessions\r");
-        pty.wait_for("session actions", |s| {
-            s.contains("r rename") && s.contains("d delete") && s.contains("Saved fixture")
-        });
-        pty.send(b"r");
-        pty.wait_for("prefilled rename", |s| {
-            s.contains("Rename session") && s.contains("Saved fixture")
-        });
-        pty.send(b"\x15abc\x1b[H\x1b[C\x1b[3~\x1b[DX\x1b[F\x7fq");
-        pty.send("\x1b[200~λ\x1b[201~".as_bytes());
-        pty.wait_for("Unicode rename cursor editing", |s| s.contains("Xaqλ"));
-        pty.send(b"\x1bOP");
-        pty.wait_for("rename help", |s| s.contains("Help"));
-        pty.send(b"\x1b");
-        pty.wait_for("rename help returns to field", |s| {
-            s.contains("Rename session") && s.contains("Xaqλ")
-        });
-        pty.send(b"\x15\r");
-        pty.wait_for("empty name refused", |s| s.contains("Name cannot be empty"));
-        pty.send(b"Cancelled name\x1b");
-        pty.wait_for("cancelled rename", |s| {
-            s.contains("Saved fixture") && s.contains("r rename")
-        });
-        pty.send(b"r\x15Renamed fixture\r");
-        pty.wait_for("saved rename", |s| {
-            s.contains("Renamed fixture") && s.contains("Session renamed")
-        });
-        assert_eq!(
-            squad_cli::sessions::list(&root.path().join("data"))
-                .unwrap()
-                .iter()
-                .find(|s| s.id == other.id)
-                .unwrap()
-                .name,
-            "Renamed fixture"
-        );
-        pty.send(b"\x1b[3~");
-        pty.wait_for("safe delete confirmation", |s| {
-            s.contains("Delete session: Renamed fixture")
-                && s.contains("> Keep")
-                && s.contains("Exports saved elsewhere")
-        });
-        pty.send(b"\x1b");
-        pty.wait_for("delete Escape keeps session", |s| {
-            s.contains("r rename") && s.contains("Renamed fixture")
-        });
-        pty.send(b"d");
-        pty.wait_for("delete reopens with Keep", |s| s.contains("> Keep"));
-        pty.send(b"\t");
-        pty.wait_for("delete Tab chooses conversation", |s| {
-            s.contains("> Delete conversation; keep files")
-        });
-        pty.send(b"\x1b[A");
-        pty.wait_for("delete Up chooses Keep", |s| s.contains("> Keep"));
-        pty.send(b"\x1b[C");
-        pty.wait_for("delete Right chooses conversation", |s| {
-            s.contains("> Delete conversation; keep files")
-        });
-        pty.send(b"\x1b[D");
-        pty.wait_for("delete Left chooses Keep", |s| s.contains("> Keep"));
-        pty.send(b"\r");
-        pty.wait_for("keep returns to list", |s| {
-            s.contains("r rename") && s.contains("Renamed fixture")
-        });
-        assert!(other.data_dir.join("squad.db").exists());
-        pty.send(b"d\x1b[B\r");
-        pty.wait_for("conversation removed", |s| {
-            s.contains("Session deleted") && !s.contains("Renamed fixture")
-        });
-        assert_eq!(
-            std::fs::read_to_string(other.data_dir.join("result.md")).unwrap(),
-            "Keep this result"
-        );
-        assert!(!other.data_dir.join("squad.db").exists());
-        assert!(current.join("squad.db").exists());
-        pty.send(b"\x1b");
-        let disposable =
-            squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
-        squad_cli::sessions::rename(
-            &root.path().join("data"),
-            &disposable.id,
-            "Disposable files",
-        )
-        .unwrap();
-        std::fs::write(
-            disposable.data_dir.join("result.md"),
-            "Remove only by explicit choice",
-        )
-        .unwrap();
-        pty.send(b"/sessions\r");
-        pty.wait_for("disposable session listed", |s| {
-            s.contains("Disposable files")
-        });
-        pty.send(b"d");
-        pty.wait_for("disposable confirmation", |s| {
-            s.contains("Delete session: Disposable files") && s.contains("> Keep")
-        });
-        pty.send(b"\t\t");
-        pty.wait_for("explicit files option", |s| {
-            s.contains("> Delete conversation and session files")
-        });
-        pty.send(b"\r");
-        pty.wait_for("explicit files deletion completes", |s| {
-            s.contains("Session deleted") && !s.contains("Disposable files")
-        });
-        assert!(!disposable.data_dir.exists());
-        pty.send(b"d");
-        pty.wait_for("current room protected", |s| {
-            s.contains("Cannot delete the currently open session")
-        });
-        pty.send(b"\x1b\x03");
-        assert_eq!(pty.wait_exit().exit_code(), 0);
-        assert_restored(&pty);
-        assert!(server.captured_bodies().await.is_empty());
-    }
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster() {
     if pty_deadline::run_test(
         "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
@@ -3343,6 +3205,144 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
         pty.send(b"\x03");
         assert_eq!(pty.wait_exit().exit_code(), 0);
         assert_restored(&pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_picker_rename_delete_at_both_terminal_sizes() {
+    if pty_deadline::run_test("session_picker_rename_delete_at_both_terminal_sizes") {
+        return;
+    }
+    for (cols, rows) in [(80, 24), (120, 36)] {
+        let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 2]).await;
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            Some(&server),
+            &[("SQUAD_FX", "off")],
+            cols,
+            rows,
+        );
+        pty.wait_for("initial room", ready_screen);
+        pty.send(b"\x1b");
+        let current = session_dir(root.path());
+        let other = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
+        squad_cli::sessions::rename(&root.path().join("data"), &other.id, "Saved fixture").unwrap();
+        std::fs::write(other.data_dir.join("result.md"), "Keep this result").unwrap();
+        pty.send(b"/sessions\r");
+        pty.wait_for("session actions", |s| {
+            s.contains("r rename") && s.contains("d delete") && s.contains("Saved fixture")
+        });
+        pty.send(b"r");
+        pty.wait_for("prefilled rename", |s| {
+            s.contains("Rename session") && s.contains("Saved fixture")
+        });
+        pty.send(b"\x15abc\x1b[H\x1b[C\x1b[3~\x1b[DX\x1b[F\x7fq");
+        pty.send("\x1b[200~λ\x1b[201~".as_bytes());
+        pty.wait_for("Unicode rename cursor editing", |s| s.contains("Xaqλ"));
+        pty.send(b"\x1bOP");
+        pty.wait_for("rename help", |s| s.contains("Help"));
+        pty.send(b"\x1b");
+        pty.wait_for("rename help returns to field", |s| {
+            s.contains("Rename session") && s.contains("Xaqλ")
+        });
+        pty.send(b"\x15\r");
+        pty.wait_for("empty name refused", |s| s.contains("Name cannot be empty"));
+        pty.send(b"Cancelled name\x1b");
+        pty.wait_for("cancelled rename", |s| {
+            s.contains("Saved fixture") && s.contains("r rename")
+        });
+        pty.send(b"r\x15Renamed fixture\r");
+        pty.wait_for("saved rename", |s| {
+            s.contains("Renamed fixture") && s.contains("Session renamed")
+        });
+        assert_eq!(
+            squad_cli::sessions::list(&root.path().join("data"))
+                .unwrap()
+                .iter()
+                .find(|s| s.id == other.id)
+                .unwrap()
+                .name,
+            "Renamed fixture"
+        );
+        pty.send(b"\x1b[3~");
+        pty.wait_for("safe delete confirmation", |s| {
+            s.contains("Delete session: Renamed fixture")
+                && s.contains("> Keep")
+                && s.contains("Exports saved elsewhere")
+        });
+        pty.send(b"\x1b");
+        pty.wait_for("delete Escape keeps session", |s| {
+            s.contains("r rename") && s.contains("Renamed fixture")
+        });
+        pty.send(b"d");
+        pty.wait_for("delete reopens with Keep", |s| s.contains("> Keep"));
+        pty.send(b"\t");
+        pty.wait_for("delete Tab chooses conversation", |s| {
+            s.contains("> Delete conversation; keep files")
+        });
+        pty.send(b"\x1b[A");
+        pty.wait_for("delete Up chooses Keep", |s| s.contains("> Keep"));
+        pty.send(b"\x1b[C");
+        pty.wait_for("delete Right chooses conversation", |s| {
+            s.contains("> Delete conversation; keep files")
+        });
+        pty.send(b"\x1b[D");
+        pty.wait_for("delete Left chooses Keep", |s| s.contains("> Keep"));
+        pty.send(b"\r");
+        pty.wait_for("keep returns to list", |s| {
+            s.contains("r rename") && s.contains("Renamed fixture")
+        });
+        assert!(other.data_dir.join("squad.db").exists());
+        pty.send(b"d\x1b[B\r");
+        pty.wait_for("conversation removed", |s| {
+            s.contains("Session deleted") && !s.contains("Renamed fixture")
+        });
+        assert_eq!(
+            std::fs::read_to_string(other.data_dir.join("result.md")).unwrap(),
+            "Keep this result"
+        );
+        assert!(!other.data_dir.join("squad.db").exists());
+        assert!(current.join("squad.db").exists());
+        pty.send(b"\x1b");
+        let disposable =
+            squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
+        squad_cli::sessions::rename(
+            &root.path().join("data"),
+            &disposable.id,
+            "Disposable files",
+        )
+        .unwrap();
+        std::fs::write(
+            disposable.data_dir.join("result.md"),
+            "Remove only by explicit choice",
+        )
+        .unwrap();
+        pty.send(b"/sessions\r");
+        pty.wait_for("disposable session listed", |s| {
+            s.contains("Disposable files")
+        });
+        pty.send(b"d");
+        pty.wait_for("disposable confirmation", |s| {
+            s.contains("Delete session: Disposable files") && s.contains("> Keep")
+        });
+        pty.send(b"\t\t");
+        pty.wait_for("explicit files option", |s| {
+            s.contains("> Delete conversation and session files")
+        });
+        pty.send(b"\r");
+        pty.wait_for("explicit files deletion completes", |s| {
+            s.contains("Session deleted") && !s.contains("Disposable files")
+        });
+        assert!(!disposable.data_dir.exists());
+        pty.send(b"d");
+        pty.wait_for("current room protected", |s| {
+            s.contains("Cannot delete the currently open session")
+        });
+        pty.send(b"\x1b\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+        assert!(server.captured_bodies().await.is_empty());
     }
 }
 

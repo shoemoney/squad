@@ -275,7 +275,9 @@ fn reason(error: &TransportError) -> String {
                 Kind::BudgetExceeded => "no access; account budget reached",
                 Kind::PermissionDenied => "no access; permission denied",
                 Kind::ModelUnavailable => "not found",
-                Kind::RateLimited | Kind::InFlightBudget => "rate limited",
+                Kind::RateLimited | Kind::FreeQuotaExhausted | Kind::InFlightBudget => {
+                    "rate limited"
+                }
                 Kind::Timeout => "timed out",
                 Kind::Overloaded => "overloaded",
                 Kind::Upstream | Kind::Server | Kind::Unmapped => "temporarily unavailable",
@@ -284,11 +286,12 @@ fn reason(error: &TransportError) -> String {
             };
             // Publish only recognized public quota facts, never provider prose
             // which may echo a key, prompt or diagnostic payload.
-            if matches!(kind, Kind::RateLimited)
+            if matches!(kind, Kind::RateLimited | Kind::FreeQuotaExhausted)
                 && let Some(provider_reason) = error.provider_reason()
-                && provider_reason
-                    .to_ascii_lowercase()
-                    .contains("free-models-per-day")
+                && (matches!(kind, Kind::FreeQuotaExhausted)
+                    || provider_reason
+                        .to_ascii_lowercase()
+                        .contains("free-models-per-day"))
             {
                 let mut detail =
                     "rate limited; free-models-per-day account quota reached".to_owned();
@@ -1088,6 +1091,19 @@ mod setup_quota_reason_tests {
             detail.contains("[free-quota-reset-ms=1796342400000]"),
             "{detail}"
         );
+    }
+    #[test]
+    fn typed_account_quota_remains_a_setup_quota_with_generic_provider_message() {
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::FreeQuotaExhausted,
+            status: Some(429),
+            message: "Quota reached [free-quota-reset-ms=1796342400000]".into(),
+            raw: String::new(),
+        };
+        let detail = reason(&error);
+        assert!(detail.starts_with("rate limited"));
+        assert!(detail.contains("free-models-per-day"));
+        assert!(detail.contains("[free-quota-reset-ms=1796342400000]"));
     }
     #[test]
     fn daily_quota_detail_keeps_only_the_named_cause_and_validated_public_reset() {

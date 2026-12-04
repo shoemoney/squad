@@ -1899,6 +1899,9 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if crate::free_quota::handle(self, &event) {
+            return;
+        }
         self.ensure_guided_chain_review();
         if self.guided_chain_event(&event) {
             return;

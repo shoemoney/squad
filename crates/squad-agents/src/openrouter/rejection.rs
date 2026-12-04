@@ -4,7 +4,11 @@ impl TransportError {
     pub fn request_rejected(&self) -> bool {
         if let Some(kind) = self.failure_kind() {
             return matches!(kind.recovery(), RecoveryClass::EditRequest)
-                || kind == ProviderFailureKind::ModelUnavailable;
+                || matches!(
+                    kind,
+                    ProviderFailureKind::ModelUnavailable
+                        | ProviderFailureKind::UnsupportedParameters
+                );
         }
         matches!(self.http_status(), Some(400 | 404 | 413 | 422))
     }
@@ -191,7 +195,7 @@ impl OpenRouterClient {
             self.redact_diagnostic(&Value::String(reason.unwrap_or(raw).to_owned()), 0);
         let message = self.sanitize_error(redacted_reason.as_str().unwrap_or_default(), false);
         let kind = ProviderFailureKind::classify(status, error, &message);
-        let diagnostic = if value.get("usage").is_some() || value.get("id").is_some() {
+        let mut diagnostic = if value.get("usage").is_some() || value.get("id").is_some() {
             // Retain a compact billing receipt even when a failed non-streaming
             // response has a very large raw provider diagnostic.
             let usage = value
@@ -209,6 +213,24 @@ impl OpenRouterClient {
         } else {
             value.clone()
         };
+        if kind == ProviderFailureKind::FreeQuotaExhausted {
+            // Billing envelopes retain the daily barrier's numeric reset facts.
+            let meta = error.get("metadata");
+            let reset = meta
+                .and_then(|m| {
+                    m.get("quota_reset_ms")
+                        .or_else(|| m.pointer("/headers/X-RateLimit-Reset"))
+                })
+                .and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok()));
+            if let Some(reset) = reset {
+                if !diagnostic["error"]["metadata"].is_object() {
+                    diagnostic["error"]["metadata"] = json!({});
+                }
+                diagnostic["error"]["metadata"]["quota_reset_ms"] = json!(reset);
+                diagnostic["error"]["metadata"]["limit_source"] =
+                    json!("openrouter_free_tier_daily");
+            }
+        }
         TransportError::Failure {
             kind,
             status,

@@ -14,6 +14,7 @@ pub mod schema;
 
 pub mod open;
 pub use open::open;
+pub mod free_quota;
 pub mod leases;
 
 pub mod cases;

@@ -395,6 +395,18 @@ impl RoomApi for RoomHandle {
                 Progress::Failed
             };
         }
+        // Native terminal state is authoritative even for older sessions whose
+        // expired assignments were not accompanied by a terminal work event.
+        if !crosschecks.is_empty() && crosschecks.values().all(|s| s.is_terminal()) {
+            return if crosschecks
+                .values()
+                .all(|s| *s == CrosscheckStatus::Complete)
+            {
+                Progress::Succeeded
+            } else {
+                Progress::Failed
+            };
+        }
         if !surveys.is_empty() && surveys.values().all(|s| s.is_terminal()) {
             return if surveys.values().all(|s| *s == SurveyStatus::Complete) {
                 Progress::Succeeded
@@ -830,6 +842,22 @@ impl Runtime {
                         } else if prd_free_scan {
                             crate::wizard::run_prd_free_recovery(&options, environment, &config)
                                 .await
+                        } else if draft.as_ref().is_some_and(|draft| {
+                            draft.guided_origin.as_ref().is_some_and(|(_, mode, _, _)| {
+                                matches!(mode.as_str(), "$probe" | "$negotiate")
+                            }) || draft
+                                .input
+                                .text()
+                                .split_whitespace()
+                                .any(|word| matches!(word, "$probe" | "$negotiate"))
+                        }) {
+                            crate::wizard::run_participant_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                draft.as_ref().and_then(|draft| draft.minimum_model_context),
+                            )
+                            .await
                         } else {
                             crate::wizard::run_with_min_context(
                                 &options,
@@ -1194,6 +1222,44 @@ mod tests {
         crosscheck.state_version += 1;
         state.events.push(event(
             2,
+            request,
+            EnvelopePayload::CrosscheckState(crosscheck),
+        ));
+        assert_eq!(RoomHandle::progress(&state, request), Progress::Succeeded);
+    }
+    #[test]
+    fn crosscheck_terminal_state_ends_legacy_run_with_unpublished_failed_assignment() {
+        let request = EventId::new();
+        let mut state = state();
+        let mut crosscheck = CrosscheckState {
+            contest_id: ContestId::new(),
+            plan_id: PlanId::new(),
+            plan_version: 1,
+            grid_version: 1,
+            state_version: 1,
+            status: CrosscheckStatus::BuildingGrid,
+            step_id: None,
+            terminal_reason: None,
+        };
+        state.events.push(event(
+            1,
+            request,
+            EnvelopePayload::CrosscheckState(crosscheck.clone()),
+        ));
+        assert_eq!(RoomHandle::progress(&state, request), Progress::Running);
+        let mut stale = match work(request, "a", WorkStatus::Queued) {
+            EnvelopePayload::WorkState(work) => work,
+            _ => unreachable!(),
+        };
+        stale.contest_id = Some(crosscheck.contest_id);
+        state
+            .events
+            .push(event(2, request, EnvelopePayload::WorkState(stale)));
+        assert_eq!(RoomHandle::progress(&state, request), Progress::Running);
+        crosscheck.status = CrosscheckStatus::Complete;
+        crosscheck.state_version += 1;
+        state.events.push(event(
+            3,
             request,
             EnvelopePayload::CrosscheckState(crosscheck),
         ));

@@ -6,6 +6,7 @@ fn grant() -> ExecutionGrant {
     let step = StepId::new();
     let case = CaseId::new();
     ExecutionGrant {
+        price_ceiling: None,
         binding: ExecutorBinding {
             model: Text::new("frozen/executor").unwrap(),
             effort: ReasoningEffort::High,
