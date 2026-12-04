@@ -117,3 +117,101 @@ fn saved_report_locator_hides_internal_uuid_directories_in_compact_view() {
         "{compact}"
     );
 }
+
+#[test]
+fn revision_timeout_stays_visible_while_retry_timer_restarts() {
+    use squad_protocol::*;
+    use squad_tui::widgets::contest_status::WorkCard;
+    let mut session = nancy_view::session(NegativeNancyStatus::Revising);
+    let id = *session.contests.keys().next().unwrap();
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    let work = WorkId::new();
+    let event = EventId::new();
+    let now = DateTime::from(std::time::SystemTime::now());
+    session.snapshot.events.push(CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: event,
+            room_id: MainRoom::Main,
+            correlation_id: event,
+            causation_id: None,
+            sender: Actor::System,
+            recipients: vec![],
+            created_at: now,
+        },
+        commit: CommitFields {
+            seq: Cursor::new(1).unwrap(),
+            accepted_at: now,
+            commit_index: 0,
+            commit_size: 1,
+        },
+        content: EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: event,
+            target: Target::Member("ultra".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Failed,
+            contest_id: Some(id),
+            debate_id: None,
+            case_id: None,
+            error: Some(
+                serde_json::from_value(serde_json::json!({
+                    "code": "PROVIDER_TIMEOUT", "text": "Timed out", "retryable": false
+                }))
+                .unwrap(),
+            ),
+        }),
+    });
+    session.contests.get_mut(&id).unwrap().work.insert(
+        work,
+        WorkCard {
+            work_id: work,
+            target: "ultra".into(),
+            attempt: 2,
+            status: WorkStatus::Running,
+            error: None,
+        },
+    );
+    session.phase_notice = Some((id, "revising · step 4".into()));
+    assert!(
+        squad_tui::widgets::negative_nancy::revision_retry_notice(&session)
+            .unwrap()
+            .contains("attempt 1 failed: timed out; retry 2 running")
+    );
+    for (width, height) in [(80, 24), (120, 36)] {
+        use ratatui::{Terminal, backend::TestBackend, layout::Size};
+        let mut app = squad_tui::app::App::new(
+            squad_tui::fx::TerminalCaps::resolve(|_| None, false, Size::new(width, height))
+                .unwrap(),
+        );
+        app.session.snapshot = session.snapshot.clone();
+        app.session.contests = session.contests.clone();
+        app.session.phase_notice = session.phase_notice.clone();
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        let text = (0..height)
+            .map(|y| {
+                (0..width)
+                    .map(|x| buffer[(x, y)].symbol())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("timed out"), "{text}");
+        assert!(text.contains("retry 2 running"), "{text}");
+        assert!(text.contains("/stop cancels"), "{text}");
+    }
+    session
+        .contests
+        .get_mut(&id)
+        .unwrap()
+        .work
+        .get_mut(&work)
+        .unwrap()
+        .status = WorkStatus::Completed;
+    assert!(squad_tui::widgets::negative_nancy::revision_retry_notice(&session).is_none());
+}

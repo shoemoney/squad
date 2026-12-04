@@ -25,6 +25,55 @@ pub fn lines(state: &NegativeNancyState) -> Vec<String> {
         .collect()
 }
 
+/// Keep the previous failure visible while a revision retries. The latest work
+/// card replaces its failed attempt, but the committed event remains evidence.
+pub fn revision_retry_notice(session: &crate::session::Session) -> Option<String> {
+    session.contests.values().find_map(|view| {
+        let Some(ContestState::NegativeNancy(state)) = &view.state else {
+            return None;
+        };
+        if state.state != negative_nancy::NegativeNancyStatus::Revising {
+            return None;
+        }
+        view.work.values().find_map(|current| {
+            if current.attempt < 2
+                || !matches!(current.status, WorkStatus::Queued | WorkStatus::Running)
+            {
+                return None;
+            }
+            session.snapshot.events.iter().rev().find_map(|event| {
+                let EnvelopePayload::WorkState(previous) = &event.content else {
+                    return None;
+                };
+                if previous.work_id != current.work_id
+                    || previous.contest_id != Some(state.contest_id)
+                    || previous.attempt + 1 != current.attempt
+                    || previous.status != WorkStatus::Failed
+                {
+                    return None;
+                }
+                let error = previous.error.as_ref()?;
+                let cause = if error.code == ErrorCode::PROVIDER_TIMEOUT {
+                    "timed out".to_owned()
+                } else {
+                    squad_core::contest_failure::reason(error)
+                };
+                Some(format!(
+                    "{} revision attempt {} failed: {cause}; retry {} {}. /stop cancels.",
+                    current.target,
+                    previous.attempt,
+                    current.attempt,
+                    if current.status == WorkStatus::Queued {
+                        "queued"
+                    } else {
+                        "running"
+                    },
+                ))
+            })
+        })
+    })
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct View {
     pub state: Option<NegativeNancyState>,

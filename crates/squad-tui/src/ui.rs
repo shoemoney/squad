@@ -166,11 +166,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     let active_replacement = app.session.active_replacement_notice();
     let replacing = active_replacement.is_some();
-    let primary = active_replacement
-        .as_ref()
-        .and_then(|_| {
-            app.session
-                .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+    let primary = crate::widgets::negative_nancy::revision_retry_notice(&app.session)
+        .or_else(|| {
+            active_replacement.as_ref().and_then(|_| {
+                app.session
+                    .provider_wait_hint(
+                        squad_protocol::DateTime::from(std::time::SystemTime::now()),
+                    )
+            })
         })
         .or_else(|| {
             app.session
