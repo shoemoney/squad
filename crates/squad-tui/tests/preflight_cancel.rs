@@ -69,6 +69,10 @@ fn cancelling_preview_restores_exact_composer_and_attachments_for_both_keys() {
             "@alpha @beta @gamma $tournament Keep a bounded queue and daily backups"
         };
         a.input.apply(EditorAction::Insert(draft.into())).unwrap();
+        a.input.apply(EditorAction::Left(false)).unwrap();
+        a.input.apply(EditorAction::Left(true)).unwrap();
+        let caret = a.input.cursor();
+        let selection = a.input.selection();
         key(&mut a, KeyCode::Enter);
         assert!(
             matches!(a.pending.take(), Some(Request::UserMessage { .. })),
@@ -115,6 +119,8 @@ fn cancelling_preview_restores_exact_composer_and_attachments_for_both_keys() {
             cursor: None,
         });
         assert_eq!(a.input.text(), draft);
+        assert_eq!(a.input.cursor(), caret);
+        assert_eq!(a.input.selection(), selection);
         assert_eq!(a.quotes.ids, [quote]);
         assert_eq!(a.quotes.reply_to, [reply]);
         assert!(a.focus_input && a.now_what.menu.is_none());
@@ -371,4 +377,73 @@ fn repeated_interrupt_during_preview_cancellation_never_stops_nonexistent_work()
     );
     assert!(a.quit_confirmation && !a.quit);
     assert_eq!(a.input.text(), "Keep this draft");
+}
+
+#[test]
+fn every_guided_mode_cancellation_keeps_the_original_participant_caret() {
+    use squad_tui::guided::{self, Screen};
+    let mut modes = 0;
+    for (mode, _) in squad_tui::typeahead::MODES {
+        if *mode == "$why_it_fails" {
+            continue;
+        }
+        modes += 1;
+        for cancel in [KeyCode::Enter, KeyCode::Esc] {
+            let mut a = app();
+            a.session.snapshot.context.roster =
+                ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
+                    .map(|n| n.parse().unwrap())
+                    .to_vec();
+            let material = match *mode {
+                "$trace" => "Retention\n--\nRecords are retained for thirty days.",
+                "$crosscheck" => {
+                    "Maintain service\n--\nKeep the service available; no extra staff."
+                }
+                "$rank" => "user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+                "$tune" => "PROMPT answer clearly\n--\nprovide helpful concise answers",
+                "$negotiate" => "Reliable delivery -- Supplier needs cash",
+                _ => "Build a database service",
+            };
+            let door = guided::door(mode);
+            a.guided.screen = Some(Screen::Participants(door, (*mode).into(), material.into()));
+            let participants = if *mode == "$debate" {
+                "alpha beta"
+            } else {
+                "1 2 3 4 5 6"
+            };
+            a.input
+                .apply(EditorAction::Insert(participants.into()))
+                .unwrap();
+            a.input.apply(EditorAction::Left(false)).unwrap();
+            let caret = a.input.cursor();
+            key(&mut a, KeyCode::Enter);
+            assert!(a.pending.take().is_some(), "{mode}: {:?}", a.notice);
+            a.acknowledge(RequestResult::PendingConfirmation {
+                request_id: EventId::new(),
+                preflight: preflight(ContestId::new()),
+                cursor: Cursor::new(1).unwrap(),
+            });
+            key(&mut a, cancel);
+            assert!(
+                matches!(a.pending.take(), Some(Request::ContestCancel { .. })),
+                "{mode}"
+            );
+            a.acknowledge(RequestResult::Accepted {
+                request_id: EventId::new(),
+                event_ids: vec![],
+                cursor: None,
+            });
+            assert_eq!(a.input.text(), participants, "{mode}");
+            assert_eq!(a.input.cursor(), caret, "{mode}");
+            assert!(
+                matches!(&a.guided.screen, Some(Screen::Participants(_, actual, text)) if actual == mode && text == material),
+                "{mode}"
+            );
+            assert!(
+                a.now_what.menu.is_none() && a.now_what.result.is_none(),
+                "{mode}"
+            );
+        }
+    }
+    assert_eq!(modes, 19);
 }

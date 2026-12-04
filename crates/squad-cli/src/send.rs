@@ -226,6 +226,12 @@ async fn execute<R: RoomApi>(
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
+                if let Some(reset) = squad_protocol::free_quota::reset(&error) {
+                    output
+                        .free_quota(request_id, &error, reset)
+                        .map_err(io_error)?;
+                    return Ok(7);
+                }
                 let message = if error.code == ErrorCode::DAILY_MAX_REACHED {
                     reservation_diagnostic(
                         &serde_json::to_value(room.state().await).unwrap_or_default(),
@@ -417,8 +423,11 @@ async fn execute<R: RoomApi>(
                     _ => None,
                 };
                 if let Some(reset) = event_error.and_then(squad_protocol::free_quota::reset) {
-                    writeln!(output.stderr, "{}", squad_protocol::free_quota::line(reset))
-                        .map_err(io_error)?;
+                    if let Some(error) = event_error {
+                        output
+                            .free_quota(request_id, error, reset)
+                            .map_err(io_error)?;
+                    }
                     return Ok(7);
                 }
                 if let Some(error) = event_error
@@ -671,6 +680,19 @@ mod diagnostic_tests {
             Some(3.0),
             "DAILY_MAX_REACHED",
         );
-        insta::assert_snapshot!(text, @"This step may cost up to $3.00; $2.32 is left of today's $2.50 limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.");
+        insta::assert_snapshot!(text, @"This step may cost up to $3.00; $2.32 is left of this session limit of $2.50. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.");
+        let lower = text.to_ascii_lowercase();
+        for false_claim in [
+            "exhausted",
+            "limit reached",
+            "limit has been reached",
+            "daily cap was spent",
+            "daily_max_reached",
+        ] {
+            assert!(
+                !lower.contains(false_claim),
+                "a reservation refusal must not claim the cap was spent: {text}"
+            );
+        }
     }
 }
