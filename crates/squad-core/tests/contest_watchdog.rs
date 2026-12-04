@@ -157,7 +157,8 @@ fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
         1_000_000,
     )
     .unwrap();
-    let now = chrono::Utc::now();
+    // Begin in the past so pause, claim, provider start and sweeps move forward.
+    let now = chrono::Utc::now() - chrono::Duration::minutes(5);
     let reset = now + chrono::Duration::hours(12);
     let work_id = WorkId::new();
     let id = EventId::new();
@@ -199,6 +200,8 @@ fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
         record.deadline.is_none(),
         "quota waiting time must not consume execution time"
     );
+    assert!(record.runnable, "paused work must remain resumable");
+    let claim_at = chrono::Utc::now();
     let grant = store
         .call(move |db| {
             assert!(
@@ -206,8 +209,19 @@ fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
                     .iter()
                     .any(|w| w.work_id == work_id)
             );
+            // Model elapsed quota waiting by expiring the persisted barrier,
+            // rather than claiming in the future relative to executor::start.
+            let expired_reset = claim_at - chrono::Duration::seconds(1);
+            let mut failure = squad_core::router::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+            failure.provider_status = Some(429);
+            failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":expired_reset.timestamp_millis()}}}).to_string());
+            assert_eq!(db.execute("UPDATE work SET error_json=? WHERE status='failed' AND kind='reply'", [serde_json::to_string(&failure)?])?, 1);
+            assert!(squad_store::free_quota::active(db, claim_at)?.is_none());
+            // Resume the final admitted attempt, so deadline expiry is terminal
+            // rather than correctly scheduling an automatic retry.
+            db.execute("UPDATE work SET attempt=? WHERE work_id=?", params![constants::attempt_limit(&WorkKind::CrosscheckInventory) - 1, work_id.to_string()])?;
             assert!(
-                squad_store::leases::eligible_at(db, reset + chrono::Duration::seconds(1))?
+                squad_store::leases::eligible_at(db, claim_at)?
                     .iter()
                     .any(|w| w.work_id == work_id)
             );
@@ -215,19 +229,22 @@ fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
                 db,
                 work_id,
                 &ExecutorKey::Member("bob".parse().unwrap()),
-                reset + chrono::Duration::seconds(1),
+                claim_at,
                 None,
             )
         })
         .unwrap()
         .unwrap();
-    assert_eq!(grant.work.attempt, 1);
+    assert_eq!(
+        grant.work.attempt,
+        u32::from(constants::attempt_limit(&WorkKind::CrosscheckInventory))
+    );
     let started_at = chrono::Utc::now();
     let started = squad_core::router::executor::start(
         &store,
         grant.owner,
         work_id,
-        1,
+        grant.work.attempt,
         grant.fence,
         Some(10),
         1_000_000,
@@ -236,15 +253,51 @@ fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
     let RequestResult::Internal(InternalResult::Started(started)) = started.result else {
         panic!("expected provider start")
     };
-    assert!(started.deadline.unwrap() >= started_at + chrono::Duration::seconds(180));
-    // The quota barrier must not suspend a genuinely running provider call.
-    watchdog::sweep(&mut router, reset + chrono::Duration::seconds(2)).unwrap();
-    assert_ne!(
-        store
-            .call(move |db| squad_store::work::record(db, work_id))
-            .unwrap()
-            .unwrap()
-            .status,
-        WorkStatus::Running
+    assert!(
+        started_at >= claim_at,
+        "provider start must not precede the lease claim: start={started_at}, claim={claim_at}"
     );
+    let deadline = started
+        .deadline
+        .expect("resumed Crosscheck execution deadline");
+    assert!(deadline >= claim_at + chrono::Duration::seconds(180));
+    assert!(deadline >= started_at + chrono::Duration::seconds(180));
+    assert!(deadline <= chrono::Utc::now() + chrono::Duration::seconds(180));
+    // Simulate lease renewals so only execution expiry can settle this call.
+    store
+        .call(move |db| {
+            db.execute(
+                "UPDATE work SET lease_until=? WHERE work_id=?",
+                params![
+                    (deadline + chrono::Duration::minutes(1)).to_rfc3339(),
+                    work_id.to_string()
+                ],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    assert!(
+        watchdog::sweep(&mut router, deadline - chrono::Duration::milliseconds(1))
+            .unwrap()
+            .is_empty()
+    );
+    let running = store
+        .call(move |db| squad_store::work::record(db, work_id))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        running.status,
+        WorkStatus::Running,
+        "fresh allowance must not expire early"
+    );
+    assert_eq!(running.deadline, Some(deadline));
+    // Even a renewed lease cannot keep a provider running past its deadline.
+    watchdog::sweep(&mut router, deadline + chrono::Duration::milliseconds(1)).unwrap();
+    let expired = store
+        .call(move |db| squad_store::work::record(db, work_id))
+        .unwrap()
+        .unwrap();
+    assert_eq!(expired.status, WorkStatus::Failed);
+    assert_eq!(expired.error.unwrap().code, ErrorCode::PROVIDER_TIMEOUT);
+    assert!(!expired.runnable);
 }
