@@ -1,0 +1,32 @@
+{
+  "source": "38e1f73595d2b37168843d90caaec4b88035af95",
+  "base": "5a142ea132ef8b8f0106d3bab159529102ca98fe",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "buildJobs": 6,
+  "testThreads": 6,
+  "deadlineMultiplier": 1,
+  "format": "passed",
+  "clippy": "passed",
+  "exitCode": 101,
+  "testTargets": 430,
+  "passed": 4046,
+  "failed": 8,
+  "ignored": 15,
+  "failedTests": [
+    "every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices",
+    "every_onramp_state_keeps_warnings_and_controls_at_80_columns",
+    "every_patch_member_rate_limited_returns_to_failure_menu",
+    "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+    "full_and_short_plan_chains_write_prd_from_saved_context_after_resume",
+    "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+    "rate_limited_champion_fails_over_and_guided_chain_saves_prd",
+    "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+  ],
+  "logSha256": "4e7b7066468144a2a66ab2c3ce406c593d870efdeb47f4773f40deab503386f2",
+  "sourceUnchangedDuringGate": true,
+  "counting": "Last Rust result per top-level Cargo Running/Doc-tests block; nested PTY child summaries are excluded.",
+  "cleanup": {
+    "ownedCargoTargetRemoved": true,
+    "temporaryBaseCheckoutRemoved": true
+  }
+}

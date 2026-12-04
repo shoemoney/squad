@@ -1,0 +1,44 @@
+{
+  "description": "Own-word regression modelled on round-six report 5ec820da3, not the saved wick document.",
+  "task": "Implement mandatory lock acquire and release hooks.",
+  "badRisk": "The mandatory lock is implemented.",
+  "pendingRisk": "The mandatory lock remains unimplemented; acquire and release stubs must be replaced and verified.",
+  "history": [
+    {
+      "status": "unruled",
+      "handling": "The mandatory lock is implemented.",
+      "detail": {
+        "title": "Mandatory lock",
+        "exploit": "Concurrent writes can bypass the guard."
+      }
+    },
+    {
+      "status": "unruled",
+      "handling": "Mandatory lock acquire and release hooks are stubs.",
+      "detail": {
+        "title": "Mandatory lock",
+        "exploit": "The planned lock is not implemented yet."
+      }
+    }
+  ],
+  "verificationOnlyTask": "Verify the existing mandatory lock implementation; no lock construction remains.",
+  "completedButUnverifiedRisk": "Earlier lock stubs were replaced; the mandatory lock is implemented and awaits verification.",
+  "importTask": "Implement bounded streaming import.",
+  "importPendingRisk": "Streaming import remains unimplemented; replace unbounded whole-file handling and verify the byte cap.",
+  "importHistory": [
+    {
+      "status": "unruled",
+      "handling": "Import now streams with a 100 MB fallback.",
+      "detail": {
+        "title": "Backup import"
+      }
+    },
+    {
+      "status": "unruled",
+      "handling": "Unbounded whole-file import is not handled.",
+      "detail": {
+        "title": "Backup import"
+      }
+    }
+  ]
+}

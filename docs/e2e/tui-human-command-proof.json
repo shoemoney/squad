@@ -4,24 +4,30 @@
     "size": "80x24",
     "command": "/answer O1",
     "rendered_input_frames": [
-      "0033-command.txt"
-    ]
+      "0030-command.txt"
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "mode": "debug",
     "size": "120x36",
     "command": "/answer O1",
     "rendered_input_frames": [
-      "0033-command.txt"
-    ]
+      "0030-command.txt"
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "mode": "readback",
     "size": "80x24",
     "command": "/continue",
     "rendered_input_frames": [
-      "0035-command.txt"
-    ]
+      "0033-command.txt"
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "mode": "readback",
@@ -29,7 +35,9 @@
     "command": "/continue",
     "rendered_input_frames": [
       "0034-command.txt"
-    ]
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "mode": "census",
@@ -37,7 +45,9 @@
     "command": "/continue",
     "rendered_input_frames": [
       "0039-command.txt"
-    ]
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   },
   {
     "mode": "census",
@@ -45,6 +55,8 @@
     "command": "/continue",
     "rendered_input_frames": [
       "0039-command.txt"
-    ]
+    ],
+    "binary_sha256": "ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c",
+    "evidence_root": "/tmp/squad-tui-final-release-complete-r2"
   }
 ]

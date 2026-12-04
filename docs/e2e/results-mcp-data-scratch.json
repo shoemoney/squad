@@ -1,0 +1,305 @@
+{
+  "schemaVersion": 1,
+  "binary": "/Users/shoemoney/squad-targets/e2e-data/debug/squad",
+  "executionSnapshot": true,
+  "binarySha256": "ea742036dcb148a5d1e9bb9779234807ee00325718c8062da16be2837d926fe1",
+  "features": {
+    "mcp-http-oauth": {
+      "status": "PASS",
+      "seconds": 3.348
+    },
+    "data-session-delete-confirmed": {
+      "status": "PASS",
+      "seconds": 1.147
+    },
+    "data-session-rename": {
+      "status": "PASS",
+      "seconds": 1.424
+    }
+  },
+  "historicalSchemaShapes": {},
+  "releasedUpgrade": {},
+  "outputFieldEvidence": {
+    "mcp-output-room": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-trophies": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-day": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-spent-usd": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-reserved-usd": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-limit-usd": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-unknown-calls": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend-has-unreconciled-charges": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-dailyspend": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-nick": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-requested-slug": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-resolved-slug": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-context-length": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-roster-order": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-resolved-at": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-free": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-model-pricing": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-models": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-presence-nick": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-presence-status": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-presence-queue-depth": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-presence-observed-at": [
+      "mcp-http-oauth"
+    ],
+    "mcp-output-participants": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-nick": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-model": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-detail": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-free": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-price-known": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-ok": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-latency-ms": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-response": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-cached-age-seconds": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingresult-readiness": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingreport-models": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-pingreport-notice": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-modelchecks": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-droppedmembers": [
+      "data-session-delete-confirmed",
+      "data-session-rename",
+      "mcp-http-oauth"
+    ],
+    "mcp-output-reservationpolicy": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-status": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-runid": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-estimatedusd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-reservedusd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-worstcaseusd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-expiresat": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-calls": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestusage-calls": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-unknowncalls": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestusage-unknown-calls": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-costusd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestusage-cost-usd": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-usage": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-queued": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-queued": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-running": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-running": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-completed": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-completed": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-failed": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-failed": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-cancelled": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestworkcounts-cancelled": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-work": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestactivity-work": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-contestactivity-usage": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-kind": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-errors": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-member": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-reply": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-error": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ],
+    "mcp-output-replies": [
+      "data-session-delete-confirmed",
+      "data-session-rename"
+    ]
+  },
+  "scratchMerge": {
+    "branch": "scratch/mcp-data-session-proof",
+    "head": "24c3e051d467e253e7d54f2d2d9722327e2bcaf5",
+    "featureHead": "6c073cf96f78dba471eb6b464284955e9f5556c0",
+    "parent": "d7391b963397a4a311200a0a0b2f3612cff00360",
+    "mergedIntoOwnedBranch": false,
+    "scope": "Filtered functional proof; not a release gate"
+  }
+}

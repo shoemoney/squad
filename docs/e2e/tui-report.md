@@ -1,72 +1,68 @@
-# TUI 1.0 release verification
+> Integration scope: the retained768-row/416-journey observations below belong
+> to the owner's named frozen source. The merged release tree adds strict full
+> helper/mapping/registry manifests, session-safety repairs and completed-frame
+> telemetry. Its full gate and fresh source-bound journey run are separate
+> required receipts; historical PASS rows are not silently promoted to this tree.
 
-## Open product defects
+# TUI release evidence — final gate blocked
 
-- **TUI-001:** The session picker has no rename control. `tui-session-rename` retains an assertion as XFAIL.
-- **TUI-002:** The session picker has no delete control. `tui-session-delete` retains an assertion as XFAIL.
+## Release blocker
 
-The 1.0 release bar is **not met**. There are 302 recorded coverage gaps. Per-mode terminal failure handling, three human-pause variations, context-specific key hints, several overlay/recovery edges, and early chain-stage quit/resume paths still need executable assertions. Dynamic palette entries and some per-mode phase combinations also need finer inventory rows; the inventory is not yet an exhaustive enumeration of the entire interactive surface.
+The external SSD disappeared at the start of the final workspace gate. `/Volumes/storage` is absent; `~/squad-targets` is a broken symlink to `/Volumes/storage/squad/targets`. `diskutil list external` lists no device. Cargo exited 101 before Clippy could start: “failed to create directory /Users/shoemoney/squad-targets: File exists”. No service was stopped, internal rebuild attempted, or shared symlink changed.
 
-## Integration correction
+The required final gate and deletion of the dedicated cache are unfinished. This is **not a qualified release**. Reattach the SSD, run the exact command below on this product tree, then remove only `~/squad-targets/e2e-tui`. Frozen binaries and raw proof remain available under `/tmp` independently of that cache.
 
-The historical results below and `tui-results.json` retain the worker's original receipt. Integration found that substring matching assigned the left-click binding to a keyboard-only editor journey. That journey does not assert a mouse click. Current source mapping now leaves left-click as GAP and tests the distinction: the corrected historical classification is **372 PASS, 303 GAP, two XFAIL** out of 677 rows. This does not create fresh candidate execution evidence or change the original recorded source/binary hashes.
+## Final table
 
-## Measured candidate run (original receipt)
+| Table | Rows | Proven | Expected failures | GAP |
+|---|---:|---:|---:|---:|
+| Features | 768 | 768 | 0 | 0 |
+| Real-binary PTY journeys | 416 | 416 | 0 | 0 |
 
-| Item | Result |
-|---|---:|
-| Inventoried feature rows | 677 |
-| Features with passing end-to-end evidence | 373 |
-| Known missing features with expected failures | 2 |
-| Recorded GAP rows | 302 |
-| Unexpected failures | 0 |
-| Passing executable journeys | 96 |
-| Expected-failing executable journeys | 2 |
-| Full candidate suite | 756.065 seconds (12.6 minutes) |
+The complete suite passed at both 80×24 and 120×36 in **881.374 seconds (14m41s)**, exit 0. The fast CI subset passed all 13 journeys in 74.753 seconds; its other rows are explicitly NOT_RUN. No journey was skipped in the complete run. [Inventory](features-tui.md), [full results](tui-results.json), [durable database proof](tui-durable-proof.json), [human controls](tui-human-command-proof.json), [free roster](tui-free-roster-proof.json) and [former defect proof](tui-product-fixes-proof.json) retain the evidence.
 
-During final evidence review, 78 previously unmapped rows were matched to already executed assertions (mode help/back keys, structural states, setup help and recovery routes). Five setup state IDs were also added from CLI instrumentation; four have executed assertions and the scan-progress state remains GAP. These mapping updates are recorded in the public JSON; the executed journeys are unchanged.
+The immutable candidate is source **625400a2fd2438285f990592b08754896d934ba2**, binary SHA-256 **ac3ebad02f15b8fed068d8a4ea71bf532c8d97780c785c9dc3065789c1224c8c**. Application, fixture provider and PTY kit are frozen in `/tmp/squad-tui-final-release-candidate-r2`; raw complete proof is `/tmp/squad-tui-final-release-complete-r2`. All executed provider traffic uses isolated loopback fixtures and synthetic credentials. Six independent sessions keep the complete suite below 25 minutes. One Cargo build runs at a time with eight jobs.
 
-The free-roster row was corrected after the run to point to the executed `chaos-chain` journeys; the happy fixture used by the ordinary chain test has nonzero prices. The catalog rows of all five fixture models were checked for zero prompt/completion prices at both sizes: [free-roster proof](tui-free-roster-proof.json). The public results record this mapping correction and retain the original run hashes.
+## Last gaps closed
 
-The full release runner exits **1** because GAP and XFAIL remain. No failure or omitted feature is converted into a pass.
+- Debug, Trace and Census failures now resolve their committed native setup and preselect Retry. Both-size journeys verify labelled alternatives, unchanged original task fields across the two setups, completion, saved Markdown and reader end. Ordinary authoritative admission still applies.
+- PRD human review retains request ownership through stage retirement, clearing awaiting_ack. Completion, an edited `/answer` note followed by `/continue`, and `/stop` cancellation each reach saved readable results at both sizes. The displayed answer hint is no longer swallowed as Markdown HTML.
+- Failed-result ChangeJudge and EditPlan actions have real journeys. They retain the original result and selected price class; the edited request runs to a new saved result.
+- The missing-key renderer had no live caller and was removed with `tui-recovery-missingkey`. Live setup.key coverage remains. `UseSummary` and `WithoutSmallest` were never emitted; those enum variants, dead handlers and help entries were removed with `tui-result-action-usesummary` and `tui-result-action-withoutsmallest`. Core recovery and backward-compatible override reading remain. Isolated renderer tests were retargeted to the actual setup renderer. No test was deleted.
+- Early brief/Enter during held room opening is visibly refused: “Room is still opening. Wait, then press p or b to choose a task.” The blind startup sleep was removed and queued input is drained before handoff. No contest or user request starts; a later chosen task completes. Both sizes prove it.
+- Setup shows the exact key destination, using `~` only for home. Both home-relative and absolute destinations outside the fake home are proved at both sizes; showing the screen does not save a key.
+- Context help and the key reference show each active chord once with its actual action. Context overrides preserve panel-close versus transcript-quit behavior. The final gate caught composer-only Ctrl+J leaking into Global keys; the product filter was repaired and the original negative assertion is unchanged. That assertion passed independently and fresh complete PTY key-reference journeys passed at both sizes.
+- Capped cost review states likely cost, uncapped maximum, the hard remaining-budget cap and its daily-budget reason, partial-result risk and unchanged limit once, in three lines. Back remains selected; Enter starts no work when the uncapped maximum exceeds the confirmation limit. The original unchanged-limit assertion is retained.
 
-Candidate source: `154ba6881`. Branch: `test/v1.0.0-e2e-tui`, based on `origin/integration/v0.9.0-rc1`. The final pre-gate fetch/merge reported that integration was already current. Exact binary, fixture, driver, inventory and harness hashes are in [the machine-readable results](tui-results.json). The harness candidate override was separately verified by routing five actual app launches through a recording wrapper.
+Three unreachable rows were removed; two real failed-result actions, early input and three copy/reference checks account for the final 768 rows. Spending limits and price classes were not loosened.
 
-The real binary ran in private tmux PTYs against the offline Rust fixture provider and review-kit adapters. HOME, configuration, stores and output paths were isolated; `--env-file /dev/null` or private synthetic setup settings were used. No real provider account was used. Raw evidence remains at `/tmp/squad-e2e-tui-final/`; private synthetic settings and SQLite databases are not committed.
+## Full coverage and merges
 
-## Passing critical journeys
+All 19 modes run from the start menu through input and participants to a saved file opened in the reader and scrolled to its end at both sizes. The 38 stores have the expected contest kind, no active contest and SQLite integrity ok. The full suite covers free Enter-only, paid small-context and insufficient-PRD-budget chains; stage quit/resume; failure classes and recovery; cancellation; help, hints, bindings, slash commands and palette actions; all 19 themes, NO_COLOR, size guard and guided/expert persistence.
 
-- All 19 modes, from the start menu through input, participants, work, saved Markdown, reader end/home controls, explicit save, export, quit and resume, at **80x24 and 120x36**. Rendered reader end markers and saved filenames were asserted. All 38 durable stores were separately checked for the selected contest kind, zero active contests, and SQLite integrity: [durable proof](tui-durable-proof.json).
-- Large-document reader controls at both sizes: arrows, PgUp/PgDn, Home/End, g/G, and technical-details open/close.
-- Every registered slash command has passing candidate evidence. Typed `/answer` and `/continue` were additionally verified in the rendered input frames for Debug, Readback and Census at both sizes: [human-command proof](tui-human-command-proof.json).
-- Every one of the 19 built-in themes was applied, persisted and rendered at both sizes. NO_COLOR, size-guard recovery, guided/expert persistence, palette-to-theme dispatch, and session listing passed.
-- Rate limits, dropped connections and mid-stream cancellation recovered to saved results at both sizes. Setup variants, malformed-output retry, save repair, credential repair, cost approval and the rotating-failure chain passed at both sizes.
-- Reused real-binary PTY contracts passed for the free Enter-only chain, paid small-context chain, resumed PRD-budget recovery, session switching, help roundtrips, interruption, hangup recovery, and the canonical transcript journey.
+Session proof includes rename editing, delete confirmation and cancellation, current-session protection, empty picker, saved-file handling and retained spend rows. The original qualified native session test was restored after an incoming merge dropped it and passes in the complete suite.
 
-These journeys do not prove every key hint on every screen. Remaining unproved behaviors are marked GAP in [the feature table](features-tui.md).
+The branch includes expected-failure fixes through **89b6ca4af** and release-1.0.0 through **39e923cf2**. integration/v0.9.0-rc1 is an ancestor. A final fetch found release-1.0.0 advanced to c09afb3f1 with verifier integration and release records; that newer batch has not been merged or qualified here while the build volume is unavailable. Diagnostic attempts remain in the receipts: original failing product assertions, driver/readiness failures, and the complete gate that caught the global-reference regression. Assertions were not loosened, ignored or deleted to obtain passing proof. The code-derived inventory staleness check passes with 768 rows and zero gaps; it rejects unreviewed screen, binding, slash command and theme additions.
 
-## Product fix
+## Installed public beta
 
-The composer advertised Shift+End selection, but the global End handler intercepted it. The handler now lets Shift+End reach the editor while preserving plain End's return-live behavior. The PTY editor journey failed before the fix and passed at both sizes after rebuilding; it also passed in the final full candidate run. Before/after evidence is in `/tmp/squad-e2e-tui-editor-before/` and `/tmp/squad-e2e-tui-editor-after/`.
+| v0.9.0-beta.1 | PASS | FAIL | Needs dev build | GAP | Total |
+|---|---:|---:|---:|---:|---:|
+| Journeys | 9 | 7 | 400 | 0 | 416 |
+| Features | 20 | 41 | 707 | 0 | 768 |
 
-## Staleness and runner
+The public installer downloaded and checksum-verified the beta into a temporary directory. The exact installed file was selected with SQUAD_BIN; no development binary was substituted. The latest complete installed check took **54.848 seconds**, exit 1. Hook-dependent journeys are explicitly counted.
 
-`cargo test -p squad-tui --test e2e_inventory` checks the generated registry table and a conservative source lock. Negative checks exercise the actual failure path for a new structural screen ID, binding, slash command and theme without updated rows. The lock also detects newly added TUI Rust modules and changes to interactive handlers.
+Seven beta differences remain visible: four older guided/PRD quote flows, malformed-writer startup cleanup, the picker predating rename/delete, and a missing rendered idle-exit hint after resumed replies. In the last case both replies recover; the readiness assertion times out before attempting exit, so this is not evidence that recovery itself fails. [Installed report](tui-installed-beta-report.md) and [receipt](tui-installed-beta-results.json) retain the installer/artifact hashes and each failure. macOS was executed; the portable Unix runner's Linux path was not executed here.
 
-Run instructions and fast/diagnostic options are in [tui-runner.md](tui-runner.md). The one-argument entry point is `scripts/e2e/run-tui.sh BINARY`; a compatible prebuilt PTY harness is discovered beside the binary or in its Cargo build directory, or selected explicitly.
-
-## Final workspace gate
-
-**PASS (exit 0).** Formatting, Clippy with warnings denied, and all workspace tests passed in the required final gate without competing journeys. Both staleness tests passed. The earlier overlapping run hit a five-second timeout in `dead_end_direct_mcp_tools_offer_recovery_without_provider_calls` (`squad-cli --test mcp`); that test passed in the isolated final gate. All 54 existing PTY tests passed in both gates. The final command was:
+## Required gate
 
 ```sh
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
 ```
 
-`CARGO_TARGET_DIR=$HOME/squad-targets/e2e-tui` and `CARGO_BUILD_JOBS=8` were used, with one build at a time. Final gate log: `/tmp/squad-e2e-tui-final-gate.log`.
+Use CARGO_TARGET_DIR="$HOME/squad-targets/e2e-tui", CARGO_BUILD_JOBS=8 and CARGO_INCREMENTAL=0. No Cargo/E2E process remains. The latest [gate receipt](tui-workspace-gate.json) records the blocked command, source revision, duration, log hash and nine attempts. The preceding full gate completed with exactly one failed target, the unchanged help-reference assertion now repaired. A final complete green gate remains mandatory. The dedicated cache cannot be deleted while its external volume is unavailable; its shared parent symlink remains intact.
 
-## Cleanup
+The coordinator notification could not be delivered through T3: this environment currently has no linked environments. The final report therefore carries the blocker directly.
 
-Removed `$HOME/squad-targets/e2e-tui` after the final gate and verified that it no longer exists. Review evidence stays outside Git. No shared service was stopped.
-
-unverified
+blocked
