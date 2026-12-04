@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Startup-probe holds missed by a quick reopen are revisited by periodic receipt recovery after their existing grace period.
+
 - **Documentation:** Clarify schema-28 recovery compatibility, replacement markers, session deletion and retained billing/recovery copies.
 
 - **Fixed:** Daily free-quota errors retain their canonical allowance type in billing diagnostics even when no reset time is supplied.
