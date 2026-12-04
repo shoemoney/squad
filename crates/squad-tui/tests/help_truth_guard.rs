@@ -191,7 +191,7 @@ fn plan_help_and_footer_follow_actual_approval_cancel_and_interrupt_dispatch() {
     assert!(
         help::topic(HelpContext::Confirm)
             .summary
-            .contains("Recovery review: Enter approves")
+            .contains("do not use Enter above your confirmation limit")
     );
     for recovery in [false, true] {
         for code in [
@@ -456,6 +456,8 @@ fn advertised(text: &str) -> Vec<KeyEvent> {
             || c == '@')
     }) {
         let event = match token {
+            "PageUp" => Some(KeyEvent::new(KeyCode::PageUp, KeyModifiers::NONE)),
+            "PageDown" => Some(KeyEvent::new(KeyCode::PageDown, KeyModifiers::NONE)),
             "↑" => Some(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)),
             "↓" => Some(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
             _ => help::bindings::parse(token)
@@ -1294,4 +1296,328 @@ fn rendered_guided_footer_keys_use_the_live_owner() {
         inert.is_empty(),
         "inert rendered guided footer keys: {inert:?}"
     );
+}
+
+#[test]
+fn completed_result_footer_always_preserves_the_way_out() {
+    for scope in [
+        "bass_ackwards_prd",
+        "negative_nancy",
+        "tournament",
+        "debate",
+    ] {
+        for follow in [false, true] {
+            let row = squad_tui::ui::completion_hints(scope, 80, follow);
+            assert!(row.starts_with("Esc dismiss · Ctrl+C stop/quit"), "{row}");
+            assert!(unicode_width::UnicodeWidthStr::width(row.as_str()) <= 80);
+        }
+    }
+}
+
+#[test]
+fn recovery_help_replaces_retained_transcript_and_chain_topics() {
+    use ratatui::{Terminal, backend::TestBackend};
+    for name in ["recovery", "chain-recovery"] {
+        let mut a = component_fixture(name, KeyEvent::new(KeyCode::Null, KeyModifiers::NONE));
+        a.focus_input = false;
+        press(&mut a, KeyCode::F(1), KeyModifiers::NONE);
+        let mut terminal = Terminal::new(TestBackend::new(100, 40)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(
+            text.contains(if name == "recovery" {
+                "Recovery choices"
+            } else {
+                "Saved chain recovery"
+            }),
+            "{text}"
+        );
+        assert!(
+            !text.contains("F6: Focus") && !text.contains("The contest has ended"),
+            "{text}"
+        );
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        assert!(a.help.is_none());
+    }
+}
+#[test]
+fn preflight_labels_respect_focus_and_above_limit_recovery() {
+    use squad_tui::widgets::preflight::PreflightView;
+    for focus in [false, true] {
+        for recovery in [false, true] {
+            let mut a = surface("plan");
+            a.focus_input = focus;
+            a.recovery_review = recovery;
+            a.confirmation_limit_usd = 0.5;
+            let view = PreflightView {
+                plan: plan(),
+                pending: false,
+            };
+            let text = squad_tui::ui::price_review_controls(&a, &view);
+            if !focus || recovery {
+                assert!(!text.contains("Enter"), "{text}");
+            } else {
+                assert!(text.contains("Enter edit request"), "{text}");
+            }
+            assert!(text.contains("cancel"));
+            press(&mut a, KeyCode::Enter, KeyModifiers::NONE);
+            if !focus {
+                assert!(
+                    a.pending.is_none(),
+                    "transcript Enter must not be advertised as price review"
+                );
+            } else {
+                // This records the current over-limit recovery defect so its owner fix forces copy review.
+                assert_eq!(
+                    matches!(a.pending, Some(Request::ContestConfirm { .. })),
+                    recovery
+                );
+                assert_eq!(
+                    matches!(a.pending, Some(Request::ContestCancel { .. })),
+                    !recovery
+                );
+            }
+        }
+    }
+}
+#[test]
+fn shared_picker_interrupt_copy_distinguishes_direct_quit() {
+    let topic = help::topic(HelpContext::ModelPicker);
+    let description = topic
+        .keys
+        .iter()
+        .find(|(key, _)| *key == "Ctrl+C")
+        .unwrap()
+        .1;
+    assert!(description.contains("no-usable recovery: quit directly"));
+    assert!(description.contains("Member picker: quit choices"));
+    // The CLI terminal-loop exception is reviewed against its separate interrupt arm.
+    let dispatcher = include_str!("../../squad-cli/src/wizard/unavailable.rs");
+    assert!(dispatcher.contains("Decision::Quit"));
+    assert!(dispatcher.contains("interrupted"));
+}
+
+#[test]
+fn collecting_pick_interrupt_help_describes_stop_and_keeps_room_open() {
+    let mut a = app();
+    a.session.snapshot.context.active_contest =
+        Some(ContestState::Selection(ContestSelectionState {
+            contest_id: ContestId::new(),
+            kind: ContestKind::Debate,
+            state: ContestSelectionStatus::CollectingAnswers,
+            state_version: 1,
+            question_message_id: MessageId::new(),
+            addressed: vec!["alpha".parse().unwrap()],
+            answers: vec![],
+            required_picks: 2,
+        }));
+    let text = help::states::selection_surface(&a).unwrap();
+    assert!(text.contains("Ctrl+C stops active work") && !text.contains("Ctrl+C exits"));
+    press(&mut a, KeyCode::Char('c'), KeyModifiers::CONTROL);
+    assert!(matches!(a.pending, Some(Request::Stop { .. })));
+    assert!(!a.quit);
+}
+
+#[path = "support/nancy_view.rs"]
+mod nancy_footer_fixture;
+#[test]
+fn paused_completed_room_keeps_escape_and_conditional_quit_visible_at_eighty() {
+    use ratatui::{Terminal, backend::TestBackend};
+    let mut a = app();
+    a.session = nancy_footer_fixture::session(
+        squad_protocol::negative_nancy::NegativeNancyStatus::Complete,
+    );
+    a.session.snapshot.context.active_contest = a
+        .session
+        .contests
+        .values()
+        .next()
+        .and_then(|v| v.state.clone());
+    // The view fixture also needs the committed terminal event used by Esc's dismissal target.
+    a.session.snapshot.events.push(CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::Me,
+            recipients: vec![Recipient::Me],
+            created_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+        },
+        content: EnvelopePayload::ContestState(
+            a.session.snapshot.context.active_contest.clone().unwrap(),
+        ),
+        commit: CommitFields {
+            seq: Cursor::new(1).unwrap(),
+            accepted_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+            commit_index: 0,
+            commit_size: 1,
+        },
+    });
+    // Known accounting isolates outcome dismissal from the separate unknown-cost notice.
+    a.session.snapshot.daily_spend.unknown_calls = 0;
+    a.session.transcript.follow = false;
+    a.input
+        .apply(EditorAction::Insert("Retained draft".into()))
+        .unwrap();
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let row: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(80)
+        .last()
+        .unwrap()
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(
+        row.contains("Esc dismiss") && row.contains("Ctrl+C confirm quit"),
+        "{row}"
+    );
+    press(&mut a, KeyCode::End, KeyModifiers::NONE);
+    assert!(a.session.transcript.follow);
+    assert!(!a.composed.outcome_bar.is_empty());
+    press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+    assert!(a.composed.outcome_bar.is_empty());
+    assert!(!a.quit && a.pending.is_none());
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let footer: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(80)
+        .last()
+        .unwrap()
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(footer.contains("Ctrl+C confirm quit"), "{footer}");
+    assert!(
+        !footer.contains("Esc dismiss"),
+        "post-dismiss {:?}: {footer}",
+        a.escape_action(Duration::ZERO)
+    );
+    press(&mut a, KeyCode::Char('c'), KeyModifiers::CONTROL);
+    assert!(a.quit_confirmation && !a.quit);
+    assert_eq!(a.input.text(), "Retained draft");
+}
+
+#[test]
+fn palette_dynamic_notice_distinguishes_every_enter_outcome() {
+    for name in ["palette-empty", "palette-one", "palette-disabled"] {
+        let a = component_fixture(name, KeyEvent::new(KeyCode::Null, KeyModifiers::NONE));
+        let help = HelpState::from_app(&a, HelpContext::Palette);
+        let notice = help.notice.unwrap();
+        assert!(notice.contains("activates an available row, explains an unavailable row, or clears the filter when there are no matches"), "{notice}");
+        assert!(!notice.contains("Enter runs or inserts"));
+    }
+}
+
+#[test]
+fn result_reader_always_draws_escape_and_returns_to_options_at_eighty() {
+    use ratatui::{Terminal, backend::TestBackend};
+    let mut a = topic_origin(
+        HelpContext::ResultReader,
+        KeyEvent::new(KeyCode::Null, KeyModifiers::NONE),
+    )
+    .unwrap();
+    a.now_what.result.as_mut().unwrap().saved = Some(squad_tui::save::SavedResult {
+        path: "/tmp/guard-retained-result.md".into(),
+        markdown: "Retained result\n\n".repeat(40),
+        acknowledgement: "saved fixture".into(),
+    });
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(text.contains("Esc"), "{text}");
+    press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+    assert!(!a.now_what.reading && a.now_what.menu.is_some());
+}
+
+#[test]
+fn recovery_origin_does_not_append_composer_or_mode_reference_keys() {
+    use ratatui::{Terminal, backend::TestBackend};
+    for context in [
+        HelpContext::Composer,
+        HelpContext::Transcript,
+        HelpContext::Debate,
+    ] {
+        let a = component_fixture("recovery", KeyEvent::new(KeyCode::Null, KeyModifiers::NONE));
+        let help = HelpState::from_app(&a, context);
+        let mut terminal = Terminal::new(TestBackend::new(100, 40)).unwrap();
+        terminal
+            .draw(|f| squad_tui::widgets::help::render(&help, f.area(), f.buffer_mut()))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(text.contains("Recovery choices"));
+        for stale in [
+            "Ctrl+F",
+            "F6:",
+            "Space:",
+            "Enter submits",
+            "The contest has ended",
+        ] {
+            assert!(!text.contains(stale), "{context:?}: {stale}: {text}");
+        }
+    }
+}
+
+#[test]
+fn retained_panels_do_not_advertise_approval_they_block() {
+    for owner in ["participants", "diagnostics", "settings"] {
+        let mut a = surface(owner);
+        a.session.snapshot.preflights.push(plan());
+        let view = squad_tui::widgets::preflight::PreflightView {
+            plan: plan(),
+            pending: false,
+        };
+        let controls = squad_tui::ui::price_review_controls(&a, &view);
+        assert!(!controls.contains("Enter") && !controls.contains("Y explicit"));
+        assert!(!squad_tui::ui::room_key_help(&a).contains("y approve"));
+        let before = observe(&mut a);
+        press(&mut a, KeyCode::Char('y'), KeyModifiers::NONE);
+        assert_eq!(observe(&mut a), before);
+    }
+}
+
+#[test]
+fn chain_recovery_more_actions_claim_is_backed_by_its_folded_menu() {
+    let mut a = component_fixture(
+        "chain-recovery",
+        KeyEvent::new(KeyCode::Null, KeyModifiers::NONE),
+    );
+    assert!(a.now_what.menu.as_ref().unwrap().folded_primary.is_some());
+    let before = observe(&mut a);
+    press(&mut a, KeyCode::Tab, KeyModifiers::NONE);
+    assert!(a.now_what.menu.as_ref().unwrap().full_list);
+    assert_ne!(observe(&mut a), before);
 }

@@ -583,7 +583,7 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
+        "Draft kept for editing.\n\nWith composer focus: Enter sends the edited draft as chat.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: stop work or quit (unsaved draft asks)"
     );
     assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
     // Another reason on the same kind of card is unchanged.
@@ -940,7 +940,8 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
             .collect::<String>()
     };
     assert!(row(19).contains("rank · Complete"));
-    assert!(row(23).contains("/save · /export") && row(23).contains("F7"));
+    assert!(row(23).contains("Esc dismiss") && row(23).contains("Ctrl+C"));
+    assert!(row(23).contains("End: back to live"));
     assert!(row(20).contains("Saved report"));
     assert!(row(22).contains("F1 help"));
 }

@@ -290,7 +290,7 @@ pub fn terminal_explanation(reason: &str) -> String {
     }
     let cause = crate::markdown::sanitize(reason).replace('_', " ");
     format!(
-        "Why this run ended: {cause}\nReview retained evidence before starting again. Use /save when a result is available, or /export room to keep the transcript. Ctrl+C exits."
+        "Why this run ended: {cause}\nReview retained evidence before starting again. Use /save when a result is available, or /export room to keep the transcript. Ctrl+C cancels work or a plan first; otherwise quits (unsaved draft asks)."
     )
 }
 

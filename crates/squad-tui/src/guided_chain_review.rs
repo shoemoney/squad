@@ -237,7 +237,7 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
             &[("Ctrl+C", "Cancel pending work")]
         } else {
             &[
-                ("Enter", "Use selected"),
+                ("Enter", "Choose highlighted"),
                 ("Esc/q", "Cancel"),
                 ("↑/↓", "Choose"),
                 ("F1", "Help"),

@@ -84,7 +84,7 @@ pub static ModelPicker: HelpTopic = HelpTopic {
     keys: &[
         (
             super::super::bindings::hint(super::super::bindings::Action::Quit).0,
-            "Open Quit setup choices (Continue setup recommended)",
+            "Member picker: quit choices (Continue recommended); no-usable recovery: quit directly",
         ),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
@@ -222,7 +222,7 @@ pub static CreditsLink: HelpTopic = HelpTopic {
 pub static ReadinessGate: HelpTopic = HelpTopic {
     id: "contest-readiness",
     title: "Models are not ready for this contest",
-    summary: "Some chosen models did not pass the contest checks. s swaps them for ready models and is the initial default; r runs anyway; c, q or Esc cancels. Arrows change the choice and Enter chooses it. Running anyway can stall or end early. Normal budget checks still apply. Ctrl+C exits.",
+    summary: "Some chosen models did not pass the contest checks. s swaps them for ready models and is the initial default; r runs anyway; c, q or Esc cancels. Arrows change the choice and Enter chooses it. Running anyway can stall or end early. Normal budget checks still apply. Ctrl+C cancels work or a plan first; otherwise quits (unsaved draft asks).",
     keys: &[
         ("Up", "Previous choice"),
         ("Down", "Next choice"),

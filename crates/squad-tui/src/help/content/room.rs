@@ -74,7 +74,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Review members, work, estimated cost and upper bound. With composer focus: Ordinary plan: Enter goes back to edit. Recovery review: Enter approves even above the confirmation limit in this version. Press y to approve a ready plan; n or q to cancel. Esc keeps the draft.",
+    summary: "Review members, work, estimated cost and upper bound. With composer focus: Ordinary plan: Enter goes back to edit. Recovery review: do not use Enter above your confirmation limit; it currently approves even above that limit. Press y to approve a ready plan; n or q to cancel. Esc keeps the draft.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -128,7 +128,7 @@ pub static QuitConfirm: HelpTopic = HelpTopic {
 pub static ExportPath: HelpTopic = HelpTopic {
     id: "exportpath",
     title: "Export destination",
-    summary: "For an export, Tab offers a new filename after a collision; edit an unwritable path to a writable directory. Enter writes the export; Esc cancels. In setup destination entry, Enter only accepts the destination and returns to setup; it saves neither an export nor the key, and Tab has no action.",
+    summary: "For an export, Tab offers a new filename after a collision; edit an unwritable path to a writable directory. When no request acknowledgement is pending, Enter writes the export; Esc cancels. In setup destination entry, Enter only accepts the destination and returns to setup; it saves neither an export nor the key, and Tab has no action.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Enter),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -266,7 +266,7 @@ pub static AdmissionWaiting: HelpTopic = HelpTopic {
 pub static ResultReader: HelpTopic = HelpTopic {
     id: "read-result",
     title: "Read the result",
-    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Technical run details are hidden initially; use the details toggle to read identifiers, provenance and export commands. Toggle back to restore your result position. Esc from details returns to the result; Esc or v from the result returns to the same options. q leaves the result for the start menu or room. Ctrl+C cancels work or a pending plan first; otherwise quits, with draft confirmation.",
+    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PgUp/PgDn move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Technical run details are hidden initially; use the details toggle to read identifiers, provenance and export commands. Toggle back to restore your result position. Esc from details returns to the result; Esc or v from the result returns to the same options. q leaves the result for the start menu or room. Ctrl+C cancels work or a pending plan first; otherwise quits, with draft confirmation.",
     keys: &[
         crate::help::bindings::hint(crate::help::bindings::Action::ResultDetails),
         ("Up", "Read earlier lines"),

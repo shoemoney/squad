@@ -872,6 +872,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         String::new()
     } else if complete_room
+        && !matches!(app.escape_action(now), crate::app::EscapeAction::Wait)
+        && !app.awaiting_ack
         && room_navigation_available(app)
         && !app.session.execution_in_flight()
         && !app.session.active_contest()
@@ -983,6 +985,27 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.recovery_review,
             app.confirmation_limit_usd,
         );
+        if view.confirmation_required() && !view.pending {
+            let controls = price_review_controls(app, &view);
+            Clear.render(
+                Rect::new(
+                    rect.x + 1,
+                    rect.bottom().saturating_sub(2),
+                    rect.width.saturating_sub(2),
+                    1,
+                ),
+                frame.buffer_mut(),
+            );
+            Paragraph::new(controls).style(theme.accent()).render(
+                Rect::new(
+                    rect.x + 1,
+                    rect.bottom().saturating_sub(2),
+                    rect.width.saturating_sub(2),
+                    1,
+                ),
+                frame.buffer_mut(),
+            );
+        }
     }
     if let Some(review) = &app.guided_chain_review {
         let rect = crate::guided_chain_review::rect(area);
@@ -1039,7 +1062,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if let Some(path) = &mut app.export_path {
         dialog = Some(geometry.transcript.union(geometry.input));
         clear_overlay_rows(geometry.transcript, area, frame.buffer_mut());
-        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.overlay("Export")).render(geometry.transcript, frame.buffer_mut());
+        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\n{}\n{}", if app.awaiting_ack { "Waiting for acknowledgement · Esc cancel" } else { "Enter save · Esc cancel" }, app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.overlay("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
         if app.theme_picker.is_none()
             && let Some((x, y)) = path.cursor_in(geometry.input)
@@ -1794,7 +1817,7 @@ mod waiting_tests {
     }
 }
 
-/// One completion hint row, retaining the export scope even in an 80-column room.
+/// A completion row preserving dismissal and interrupts before optional commands.
 pub fn completion_hints(scope: &str, width: usize, follow: bool) -> String {
     completion_hints_with_interrupt(scope, width, follow, "Ctrl+C stop/quit")
 }
@@ -1804,36 +1827,23 @@ fn completion_hints_with_interrupt(
     follow: bool,
     interrupt: &str,
 ) -> String {
-    let mut parts = vec![
+    let mut parts = vec!["Esc dismiss".to_owned(), interrupt.to_owned()];
+    if !follow {
+        parts.push("End: back to live".to_owned());
+    }
+    // Keep the way out and interrupt outcome intact; add only whole optional controls.
+    for optional in [
         "/save".to_owned(),
         format!("/export {scope}"),
         "F7 details".to_owned(),
-        "Esc dismiss".to_owned(),
         "Ctrl+G mode".to_owned(),
-        interrupt.to_owned(),
-    ];
-    if !follow {
-        parts.insert(0, "End: back to live".to_owned());
-        parts.retain(|part| part != "Ctrl+G mode");
-    }
-    let mut row = parts.join(" · ");
-    if unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
-        row = row.replace("F7 details", "F7");
-    }
-    if unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
-        row = row.replace("Esc dismiss", "Esc");
-    }
-    for optional in ["Ctrl+G mode", "Esc dismiss", "F7 details"] {
-        if unicode_width::UnicodeWidthStr::width(row.as_str()) <= width {
-            break;
+    ] {
+        let candidate = format!("{} · {optional}", parts.join(" · "));
+        if unicode_width::UnicodeWidthStr::width(candidate.as_str()) <= width {
+            parts.push(optional);
         }
-        parts.retain(|part| part != optional);
-        row = parts
-            .join(" · ")
-            .replace("F7 details", "F7")
-            .replace("Esc dismiss", "Esc");
     }
-    row
+    parts.join(" · ")
 }
 
 pub fn clear_overlay_rows(rect: Rect, canvas: Rect, buffer: &mut ratatui::buffer::Buffer) {
@@ -1885,7 +1895,14 @@ pub fn room_key_help_at(app: &App, now: Duration) -> String {
     } else if !app.session.snapshot.preflights.is_empty() && app.awaiting_ack {
         "PLAN · Waiting for acknowledgement · F1 help".to_owned()
     } else if !app.session.snapshot.preflights.is_empty() {
-        "Esc/n/q cancel · y approve · F1 help".to_owned()
+        if app.read_only_allows(&crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Char('y'),
+            crossterm::event::KeyModifiers::NONE,
+        )) {
+            "Esc/n/q cancel · y approve · F1 help".to_owned()
+        } else {
+            "Esc cancel plan · F1 help".to_owned()
+        }
     } else if matches!(
         app.guided.screen,
         Some(
@@ -2011,4 +2028,29 @@ pub fn fit_room_footer(app: &App, controls: &str, width: usize) -> String {
         }
     }
     row
+}
+
+/// The preflight's displayed Enter action follows today's input owner, not intended routing.
+pub fn price_review_controls(app: &App, view: &PreflightView) -> &'static str {
+    if !app.read_only_allows(&crossterm::event::KeyEvent::new(
+        crossterm::event::KeyCode::Char('y'),
+        crossterm::event::KeyModifiers::NONE,
+    )) {
+        return "Esc cancel plan; close the other panel before requesting review";
+    }
+    if !app.focus_input && !app.participant_details {
+        "Esc/n/q cancel · Y explicit approval (transcript focused)"
+    } else if app.recovery_review {
+        let estimate = match &view.plan {
+            squad_protocol::PendingPreflight::Debate(p) => &p.estimate,
+            squad_protocol::PendingPreflight::Contest(p) => &p.estimate,
+        };
+        if estimate.estimated_usd > app.confirmation_limit_usd {
+            "Above your limit: Esc/n/q cancel · Y explicit approval"
+        } else {
+            "Enter approve repaired plan · Esc/n/q cancel · Y explicit approval"
+        }
+    } else {
+        "Enter edit request · Esc/n/q cancel · Y explicit approval"
+    }
 }

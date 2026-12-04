@@ -83,7 +83,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             };
             if crate::widgets::input::validate_input(&draft).is_err() {
                 app.notice = Some(
-                    "Material is too long for this command. Choose Edit or Cancel; Ctrl+C exits."
+                    "Material is too long for this command. Choose Edit or Cancel; Ctrl+C stops work or quits (unsaved draft asks)."
                         .into(),
                 );
                 app.dirty = true;

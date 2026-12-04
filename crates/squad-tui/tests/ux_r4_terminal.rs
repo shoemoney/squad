@@ -385,7 +385,7 @@ fn the_preflight_panel_is_the_only_place_that_asks_for_y_or_n() {
     app.notice = Some("Admission pending · Y Confirm · N Cancel".into());
     let buffer = draw(&mut app, (100, 30));
     let screen: String = (0..30).map(|y| row_text(&buffer, y) + "\n").collect();
-    assert_eq!(screen.matches("Y Confirm").count(), 1, "{screen}");
+    assert_eq!(screen.matches("Y explicit approval").count(), 1, "{screen}");
     assert!(!screen.contains("Admission pending"), "{screen}");
 }
 

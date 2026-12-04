@@ -587,7 +587,10 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
         let wire = serde_json::to_value(&state.state).ok()?;
         let phase = phase_help(HelpContext::Pick, wire.as_str()?)?;
         vec![
-            format!("{}: {} Ctrl+C exits.", phase.label, phase.answer),
+            format!(
+                "{}: {} Ctrl+C stops active work and keeps the room open; when idle it quits (unsaved draft asks).",
+                phase.label, phase.answer
+            ),
             format!(
                 "{} of {} addressed members have supplied answers. The room will name eligible participants when selection opens.",
                 state.answers.len(),

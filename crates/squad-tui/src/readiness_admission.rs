@@ -315,7 +315,7 @@ pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, bu
 /// Admission controls, ordered before generic help.
 pub fn footer() -> &'static [(&'static str, &'static str)] {
     &[
-        ("Enter", "Select"),
+        ("Enter", "Choose highlighted"),
         ("Esc/q", "Cancel"),
         ("Ctrl+C", "Stop work or quit (draft asks)"),
         ("↑/↓", "Choose"),

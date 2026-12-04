@@ -24,11 +24,30 @@ const ARMED_STOP: help::HelpTopic = help::HelpTopic {
     tips: &[],
     see_also: &[HelpContext::Confirm],
 };
+const RECOVERY_CHOICES: help::HelpTopic = help::HelpTopic {
+    id: "recovery-choices",
+    title: "Recovery choices",
+    summary: "Only the labelled recovery choices apply here. Enter chooses the highlighted option. Esc cancels and keeps your draft. Ctrl+C cancels work or a plan first; otherwise quits, asking about an unsaved draft.",
+    keys: &[],
+    commands: &[],
+    tips: &["Esc or F1 closes help and returns to recovery."],
+    see_also: &[],
+};
+const CHAIN_RECOVERY: help::HelpTopic = help::HelpTopic {
+    id: "chain-recovery",
+    title: "Saved chain recovery",
+    summary: "The saved chain could not be loaded. Choose Fresh chain to preserve the bad file and start again, Folder to show its path, or Leave to return to the room. Enter chooses the highlighted option; Esc leaves. Ctrl+C cancels work or a plan first; otherwise quits, asking about an unsaved draft.",
+    keys: &[],
+    commands: &[],
+    tips: &["Esc or F1 closes help and returns to recovery."],
+    see_also: &[],
+};
 #[derive(Clone, Debug)]
 pub struct HelpState {
     /// Requested key-reference context. Use display_context() for the visible topic.
     pub context: HelpContext,
     binding_context: HelpContext,
+    origin_topic: Option<(HelpContext, &'static help::HelpTopic)>,
     examples_enabled: bool,
     history: Vec<HelpState>,
     origin: HelpContext,
@@ -50,6 +69,7 @@ impl HelpState {
         Self {
             context,
             binding_context: context,
+            origin_topic: None,
             examples_enabled: true,
             history: Vec::new(),
             origin: context,
@@ -190,7 +210,7 @@ impl HelpState {
                 },
             );
             help.notice = Some(format!(
-                "Find a command or topic without leaving your current task.\nFilter: {}\n{}\nClose help to keep filtering or choosing. Enter runs or inserts the selected action as labelled. Esc closes the palette; no action runs by opening help.",
+                "Find a command or topic without leaving your current task.\nFilter: {}\n{}\nClose help to keep filtering or choosing. Enter activates an available row, explains an unavailable row, or clears the filter when there are no matches. Esc closes the palette; no action runs by opening help.",
                 palette.query, selected
             ));
         }
@@ -273,7 +293,7 @@ impl HelpState {
         }
         if routed == HelpContext::ReadinessGate && app.readiness_admission.pending.is_some() {
             let admission = &app.readiness_admission;
-            let mut lines = vec!["Choose how to continue this contest. Opening help does not send it. Close help to use the options; Ctrl+C cancels work; idle Ctrl+C quits.".to_owned()];
+            let mut lines = vec!["Choose how to continue this contest. Opening help does not send it. Close help to use the options; Ctrl+C cancels work; idle Ctrl+C quits (unsaved draft asks).".to_owned()];
             for name in &admission.members {
                 let cause = app
                     .session
@@ -314,7 +334,7 @@ impl HelpState {
         {
             let mut lines = vec![if let Some(action) = app.now_what.confirmation {
                 format!(
-                    "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
+                    "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits (unsaved draft asks).",
                     help::menus::action_label(action),
                     if app
                         .now_what
@@ -328,7 +348,7 @@ impl HelpState {
                     }
                 )
             } else {
-                "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C cancels work; idle Ctrl+C quits.".into()
+                "Choose your next step. Enter chooses the highlighted option; Esc leaves the result; Ctrl+C cancels work; idle Ctrl+C quits (unsaved draft asks).".into()
             }];
             if let Some(result) = &app.now_what.result {
                 use crate::session::LifecycleStatus;
@@ -405,7 +425,14 @@ impl HelpState {
             && app.recovery_review
             && let Some(notice) = &mut help.notice
         {
-            *notice = notice.replace("Back to edit the request is preselected: Enter / Esc / n / q goes back; y approves.", "Recovery review: with composer focus, Enter approves the displayed plan even above the confirmation limit. y approves; Esc / n / q cancels.");
+            *notice = notice.replace("Back to edit the request is preselected: Enter / Esc / n / q goes back; y approves.", "Recovery review: do not use Enter above your confirmation limit; with composer focus it currently approves even above that limit. y approves; Esc / n / q cancels.");
+        }
+        if context == HelpContext::Confirm
+            && !app.focus_input
+            && !app.participant_details
+            && let Some(notice) = &mut help.notice
+        {
+            *notice = "Transcript owns Enter. Cancel this review before changing focus. Esc/n/q cancels; y explicitly approves the displayed plan. Do not use Enter to approve this review.".into();
         }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
@@ -507,6 +534,40 @@ impl HelpState {
                 None => summary.into(),
             });
         }
+        if crate::recovery::decision(app).is_some()
+            && routed != HelpContext::FreeQuota
+            && app.guided_chain_review.is_none()
+            && app.guided.screen.is_none()
+            && app.now_what.menu.is_none()
+            && app.session_picker.is_none()
+            && app.readiness_admission.pending.is_none()
+            && app.palette.is_none()
+            && app.theme_picker.is_none()
+            && !app.quit_confirmation
+        {
+            help.origin_topic = Some((help.context, &RECOVERY_CHOICES));
+            let decision = crate::recovery::decision(app).unwrap();
+            if context != HelpContext::Error {
+                let mut lines = vec![
+                    app.session
+                        .error_payload
+                        .as_ref()
+                        .map_or_else(String::new, |e| e.text.to_string()),
+                    "Choose a repair. Esc cancels and keeps the draft.".into(),
+                ];
+                lines.extend(decision.options.iter().map(|o| {
+                    format!(
+                        "{}{}: {}",
+                        if o.selected { "> Enter / " } else { "" },
+                        o.key,
+                        o.label
+                    )
+                }));
+                help.notice = Some(lines.join("\n"));
+            }
+        } else if app.now_what.chain_error.is_some() && app.now_what.menu.is_some() {
+            help.origin_topic = Some((help.context, &CHAIN_RECOVERY));
+        }
         help
     }
     /// Refresh dynamic context only; browsing, filters and scroll remain owned by the reader.
@@ -529,6 +590,7 @@ impl HelpState {
             || self.notice != fresh.notice;
         self.context = next_context;
         self.routed_context = fresh.routed_context;
+        self.origin_topic = fresh.origin_topic;
         self.binding_context = fresh.binding_context;
         self.notice = fresh.notice;
         self.mode = fresh.mode;
@@ -931,6 +993,9 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         ));
     let inner = block.inner(modal);
     block.render(modal, buf);
+    let scoped_origin = state
+        .origin_topic
+        .is_some_and(|(origin, _)| state.context == origin);
     let t = if state.context == HelpContext::Confirm
         && state
             .notice
@@ -938,6 +1003,10 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             .is_some_and(|n| n.starts_with("Stop armed:"))
     {
         &ARMED_STOP
+    } else if let Some((origin, topic)) = state.origin_topic
+        && state.context == origin
+    {
+        topic
     } else {
         help::topic(state.display_context())
     };
@@ -969,7 +1038,10 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
     {
         lines.push(Line::styled("Local keys", theme.chrome()));
     }
-    if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
+    if !scoped_origin
+        && state.context == HelpContext::GuidedMenus
+        && help::costs::is_mode(state.display_context())
+    {
         for (key, action) in [
             ("Enter", "Continue to participants"),
             ("Ctrl+J", "Insert a newline"),
@@ -983,7 +1055,10 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             lines.push(Line::raw(format!("{k}: {d}")));
         }
     }
-    if state.context == HelpContext::GuidedMenus && help::costs::is_mode(state.display_context()) {
+    if !scoped_origin
+        && state.context == HelpContext::GuidedMenus
+        && help::costs::is_mode(state.display_context())
+    {
         lines.push(Line::raw("Command-prompt examples below include the mode command. In this guided step, enter only the material described above."));
     }
     for (command, description) in t.commands {
@@ -1004,7 +1079,7 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             lines.push(Line::raw(*tip));
         }
     }
-    if state.context == HelpContext::Composer {
+    if state.context == HelpContext::Composer && !scoped_origin {
         lines.push(Line::raw(bindings::newline_hint()));
         for b in bindings::composer_rows()
             .filter(|b| !matches!(b.key, "Ctrl+L" | "Ctrl+Z" | "Left click" | "Tab"))
@@ -1023,11 +1098,13 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             bindings::key(Action::Enter)
         )));
     }
-    lines.extend(
-        help::reference(state.display_context(), &state.vars)
-            .lines()
-            .map(|line| Line::raw(line.to_owned())),
-    );
+    if !scoped_origin {
+        lines.extend(
+            help::reference(state.display_context(), &state.vars)
+                .lines()
+                .map(|line| Line::raw(line.to_owned())),
+        );
+    }
     lines.extend(details);
     if state.display_context() == HelpContext::ResultReader
         && let Some(notice) = &state.notice

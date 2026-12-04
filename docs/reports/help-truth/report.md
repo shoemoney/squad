@@ -1,6 +1,6 @@
 # Help truth repair
 
-**Current disposition:** [complete recheck after c4ec8280b](recheck.md). The sections below preserve the earlier pass and its then-reserved file handoffs; their counts and file-ownership statements are historical. The recheck includes the subsequent copy-only edits in those files.
+**Current disposition:** [second independent review follow-up](second-recheck.md). The [previous complete recheck](recheck.md) is retained as history. The sections below preserve the earlier pass and its then-reserved file handoffs; their counts and file-ownership statements are historical. The recheck includes the subsequent copy-only edits in those files.
 
 Base: `4e592970ee8aea42595ec2a1d06e3c2e40cc6aa5`. Audit fetched from `origin/review/v1.0.0-readthroughs` before edits. Recovery owner branch was read at `56e175ab3`; confirmation/wording owner branch at `17783159b`. Their dispatch, price-disclosure and recovery changes were inspected before changing copy. No dispatch, confirmation, session, recovery, help registry or help widget code is changed here.
 
