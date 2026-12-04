@@ -176,10 +176,10 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             let dispatch_timeout: bool = tx.query_row("SELECT COALESCE(julianday(json_extract(scheduling_meta,'$.tournamentDispatchDeadline'))<=julianday(?),0) FROM work WHERE work_id=?", params![now.to_rfc3339(),work_id.to_string()], |r| r.get(0))?;
             if record.status == WorkStatus::Queued && record.deadline.is_none() && dispatch_timeout {
                 if ordinary_reply(&work) {
-                    failure.text = Text::diagnostic("This earlier reply was not started within two minutes; its executor did not claim it. Dismiss this notice to continue, or edit and submit the original question again under your current limits.");
+                    failure.text = Text::diagnostic("This earlier reply was not started within two minutes; its executor did not claim it. Dismiss this notice to continue; the saved question and accepted results are kept.");
                     let draft = match squad_store::events::by_id(tx, work.trigger_event_id)? {
                         Some(event) => match event.content {
-                            EnvelopePayload::UserMessage(message) => Some(message.input.text.to_string()),
+                            EnvelopePayload::UserMessage(message) if !message.input.text.as_str().starts_with(SAVED_FOLLOWUP_PREFIX) => Some(message.input.text.to_string()),
                             _ => None,
                         },
                         None => None,
