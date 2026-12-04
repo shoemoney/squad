@@ -6,6 +6,8 @@
   "real_disk_complete": true,
   "loaded_complete_suites": 3,
   "loaded_failed": 0,
-  "cleanup_pending": true,
-  "push_permission_block": "GitHub OAuth credential lacks workflow scope"
+  "cleanup_pending": false,
+  "push_permission_block": "GitHub OAuth credential lacks workflow scope",
+  "cleanup_receipt": "cleanup.json",
+  "publication_complete": false
 }

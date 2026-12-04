@@ -5,8 +5,12 @@
   "candidate_code": "e74e868c077ca19ff2758eca8b47ee157dfde671",
   "reason": "GitHub refused the OAuth App workflow creation/update because its credential lacks workflow scope. Existing SSH credential was also rejected.",
   "secrets_read_or_printed": false,
-  "private_credential_request": "timed out without a supplied value",
-  "work_continues": true,
-  "latest_attempt_at": "2026-12-04T12:06:16.700550+00:00",
-  "latest_attempt": "After exact standard gate: GitHub again rejected workflow update without workflow scope."
+  "private_credential_request": "Final secure file-delivery request timed out after 50 seconds without a supplied value.",
+  "work_continues": false,
+  "latest_attempt_at": "2026-12-04T13:30:28.076863+00:00",
+  "latest_attempt": "After completed gate, real-disk observation, all three loaded confirmations, cleanup and receipt commit: GitHub again rejected workflow update without workflow scope.",
+  "receipt_commit_attempted": "84323ca311a607497aeff3a397c282369ab54a62",
+  "local_checks_complete": true,
+  "publication_complete": false,
+  "remote_head_confirmed": "37994691a6c68073fa8f57fe5a79a37549284bbc"
 }
