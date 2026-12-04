@@ -175,6 +175,23 @@ pub(crate) fn suspend_tournament_quota_deadlines_in(
 
 pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
     let mut outcomes = crate::router::quota_limits::maintain(router, now)?;
+    let pending = router
+        .store
+        .call(|db| crate::router::recovery::pending_unknown(db))?;
+    if !pending.is_empty() {
+        let id = EventId::new();
+        outcomes.push(router.store.commit(
+            id,
+            "unknown-result-recovery".into(),
+            squad_store::commit::digest(&(id, &pending))?,
+            move |tx, group| {
+                for work_id in pending {
+                    crate::router::recovery::settle_unknown(tx, group, id, work_id)?;
+                }
+                Ok(group.accepted(id))
+            },
+        )?);
+    }
     outcomes.extend(suspend_quota_deadlines(router, now)?);
     let cutoff = now
         .checked_sub_signed(chrono::Duration::seconds(SETTLEMENT_GRACE_SECONDS))
@@ -235,19 +252,13 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             if !matches!(record.status, WorkStatus::Queued | WorkStatus::Running) { continue; }
             let mut work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
             work.attempt = record.attempt;
-            // An expired, durably started call can use an admitted retry. A
-            // missing call or exhausted budget must settle instead of waiting.
-            let budget = if work.kind == WorkKind::BlowItUpRule {
-                let ordinal: u32 = tx.query_row("SELECT ordinal FROM contest_steps WHERE step_id=?",[work.step_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
-                if ordinal == 4 {1}else{2}
-            } else if matches!(work.kind, WorkKind::Judge | WorkKind::JudgeRound | WorkKind::SurveyExtract | WorkKind::SurveyReport) {
-                work.attempt
-            } else {u32::from(super::rounds::attempt_limit(&work.kind))};
-            let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",params![work_id.to_string(),work.attempt],|r|r.get(0))?;
-            if started && record.status == WorkStatus::Running && work.attempt < budget {
-                let retain_deadline = is_tournament_work(tx, &work)?;
-                tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=CASE WHEN ? THEN execution_deadline ELSE NULL END WHERE work_id=?",params![retain_deadline,work_id.to_string()])?;
-                crate::router::contests::queued(tx,group,&work)?;
+            let started:bool=tx.query_row("SELECT provider_may_have_started=1 OR EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt) FROM work WHERE work_id=?",[work_id.to_string()],|r|r.get(0))?;
+            if started && record.status == WorkStatus::Running {
+                // Includes ended-but-uncommitted results after settlement grace.
+                // Expire only this owner; other streams retain their leases.
+                tx.execute("UPDATE work SET lease_until=? WHERE work_id=?",params![now.to_rfc3339(),work_id.to_string()])?;
+                squad_store::leases::recover_work(tx,work_id,now)?;
+                crate::router::recovery::settle_unknown(tx,group,id,work_id)?;
                 continue;
             }
             // terminal() also fences old owners and releases only unstarted holds.

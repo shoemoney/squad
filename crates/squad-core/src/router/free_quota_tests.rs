@@ -1,10 +1,17 @@
 use super::*;
 
-fn native_quote(grill: bool, rounds: u32, judge_only: bool, held: bool, reset_expired: bool) {
+fn native_quote(
+    grill: bool,
+    rounds: u32,
+    judge_only: bool,
+    held: bool,
+    reset_expired: bool,
+    start_after_approval: bool,
+) {
     let store = squad_store::Store::open(":memory:").unwrap();
     store.call(move |db| {
-        let tx = db.transaction()?;
-        let mut group = CommitGroup::speculative(&tx)?;
+        let commit_id = EventId::new();
+        squad_store::commit::commit(db, commit_id, "native-paid-quote", &commit_id.to_string(), |tx, group| {
         let contest = ContestId::new();
         let plan_id = PlanId::new();
         let estimate = DebateEstimate {
@@ -72,7 +79,9 @@ fn native_quote(grill: bool, rounds: u32, judge_only: bool, held: bool, reset_ex
                 work_id: None, debate_id: None, case_id: None, contest_id: None,
             }));
         let trigger = event.base.id;
-        group.push(&tx, event)?;
+        let cursor = group.push(tx, event)?;
+        let committed=squad_store::events::at(tx,cursor.get())?;
+        squad_store::history::project(tx,&squad_store::history::attributed(&committed,ContextId("alice".into()),"fixture",HistoryRole::User,None,"Frozen admitted paid continuation material".into())?)?;
         let work = Work {
             work_id: WorkId::new(), message_id: MessageId::new(),
             in_reply_to_message_id: Some(MessageId::new()), kind: WorkKind::Reply,
@@ -82,61 +91,121 @@ fn native_quote(grill: bool, rounds: u32, judge_only: bool, held: bool, reset_ex
             max_output_tokens: Some(2048), contest_id: None, step_id: None,
         };
         let binding = ExecutorBinding { model: Text::new("fixture/model:free").unwrap(), effort: ReasoningEffort::Low };
-        squad_store::work::insert(&tx, &work, &binding, None)?;
+        squad_store::work::insert(tx, &work, &binding, None)?;
         tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json) VALUES (?,?,1,1,'{}',1,?,?)",
             params![contest.to_string(), if grill { "grill" } else { "debate" }, plan_id.to_string(), plan.to_string()])?;
         let mut failure = super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.provider_status = Some(429);
         failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at + if reset_expired { chrono::Duration::seconds(-1) } else { chrono::Duration::hours(12) }).timestamp_millis()}}}).to_string());
-        tx.execute("UPDATE work SET contest_id=?,error_json=? WHERE work_id=?", params![contest.to_string(), serde_json::to_string(&failure)?, work.work_id.to_string()])?;
+        tx.execute("UPDATE work SET contest_id=?1,scheduling_meta=json_set(scheduling_meta,'$.work.contestId',?1),error_json=?2 WHERE work_id=?3", params![contest.to_string(), serde_json::to_string(&failure)?, work.work_id.to_string()])?;
         for (slug, price) in [("fixture/model:free", "0"), ("fixture/model", "0.000001")] {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![slug, serde_json::json!({"prompt":price,"completion":price}).to_string(), group.accepted_at.to_rfc3339()])?;
         }
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.planId',?) WHERE work_id=?",params![plan_id.to_string(),work.work_id.to_string()])?;
         if held {
             let pool = format!("plan:{plan_id}");
             let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
-            squad_store::accounting::reserve(&tx, &pool, None, &day, 0, 100_000_000)?;
+            squad_store::accounting::reserve(tx, &pool, None, &day, 0, 100_000_000)?;
             tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?", params![contest.to_string(), plan_id.to_string(), pool])?;
-            tx.execute("UPDATE work SET runnable=0,scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true'),'$.quotaAutomaticReplacements',3) WHERE work_id=?", [work.work_id.to_string()])?;
+            tx.execute("UPDATE work SET runnable=0,scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true'),'$.quotaAutomaticReplacements',3,'$.quotaFirstPauseMs',?) WHERE work_id=?", params![group.accepted_at.timestamp_millis(),work.work_id.to_string()])?;
+            group.push(tx,envelope(EventId::new(),Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+                code:Text::new("FREE_QUOTA_AUTOMATIC_LIMIT").unwrap(),text:Text::new("Saved quota hold").unwrap(),work_id:Some(work.work_id),debate_id:None,case_id:None,contest_id:Some(contest),
+            })))?;
         }
-        paid(&tx, &mut group, EventId::new(), None, 100_000_000)?;
+        paid(tx, group, EventId::new(), None, 100_000_000)?;
         let (amount, unit): (i64, i64) = tx.query_row("SELECT json_extract(map_json,'$.amountMicros'),json_extract(map_json,'$.unitMicros') FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'", [], |r| Ok((r.get(0)?,r.get(1)?)))?;
         assert_eq!(unit, 20_000);
         assert_eq!(amount, unit * i64::try_from(calls).unwrap());
-        assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
+        assert!(squad_store::free_quota::paid_binding(tx, Some(contest), "fixture/model:free")?.is_none());
         if held {
-            assert!(!squad_store::work::record(&tx, work.work_id)?.unwrap().runnable, "a quote does not authorize dispatch");
+            assert!(!squad_store::work::record(tx, work.work_id)?.unwrap().runnable, "a quote does not authorize dispatch");
             let quote_id: String = tx.query_row("SELECT json_extract(map_json,'$.quoteId') FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'", [], |r|r.get(0))?;
             let quote_id = quote_id.parse().unwrap();
-            assert!(paid(&tx, &mut group, EventId::new(), Some(quote_id), 1).is_err(), "current cap still bounds explicit approval");
-            assert!(!squad_store::work::record(&tx, work.work_id)?.unwrap().runnable);
-            paid(&tx, &mut group, EventId::new(), Some(quote_id), 100_000_000)?;
-            assert!(squad_store::work::record(&tx, work.work_id)?.unwrap().runnable, "accepted paid quote releases the held fresh row");
-            assert_eq!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.as_deref(), Some("fixture/model"));
+            assert!(paid(tx, group, EventId::new(), Some(quote_id), 1).is_err(), "current cap still bounds explicit approval");
+            assert!(!squad_store::work::record(tx, work.work_id)?.unwrap().runnable);
+            paid(tx, group, EventId::new(), Some(quote_id), 100_000_000)?;
+            assert!(squad_store::work::record(tx, work.work_id)?.unwrap().runnable, "accepted paid quote releases the held fresh row");
+            assert_eq!(squad_store::free_quota::paid_binding(tx, Some(contest), "fixture/model:free")?.as_deref(), Some("fixture/model"));
         }
+        Ok(group.accepted(commit_id))
+        })?;
         Ok(())
     }).unwrap();
+    if start_after_approval {
+        let grant = store
+            .call(|db| {
+                let raw: String = db.query_row("SELECT work_id FROM work", [], |r| r.get(0))?;
+                squad_store::leases::claim(
+                    db,
+                    raw.parse().unwrap(),
+                    &ExecutorKey::Member("alice".parse().unwrap()),
+                    chrono::Utc::now(),
+                    None,
+                )
+            })
+            .unwrap()
+            .expect("approved held work can be claimed");
+        let id = grant.work.work_id;
+        let result = super::super::executor::start(
+            &store,
+            grant.owner.clone(),
+            id,
+            grant.work.attempt,
+            grant.fence,
+            Some(32),
+            100_000_000,
+        )
+        .unwrap();
+        assert!(
+            matches!(
+                result.result,
+                RequestResult::Internal(InternalResult::Started(_))
+            ),
+            "{:?}",
+            result.result
+        );
+        super::super::executor::start(
+            &store,
+            grant.owner,
+            id,
+            grant.work.attempt,
+            grant.fence,
+            Some(32),
+            100_000_000,
+        )
+        .unwrap();
+        store.call(move|db|{
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[id.to_string()],|r|r.get::<_,i64>(0))?,1);
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.status')='running'",[id.to_string()],|r|r.get::<_,i64>(0))?,1,"paid approval must not erase the durable held-start publication authority");
+            Ok(())
+        }).unwrap();
+    }
 }
 
 #[test]
 fn native_debate_paid_quote_uses_full_attempt_bound() {
-    native_quote(false, 2, false, false, false);
+    native_quote(false, 2, false, false, false, false);
 }
 #[test]
 fn native_judge_only_paid_quote_uses_final_judge_bound() {
-    native_quote(false, 2, true, false, false);
+    native_quote(false, 2, true, false, false, false);
 }
 #[test]
 fn native_grill_paid_quote_uses_full_attempt_bound() {
-    native_quote(true, 2, false, false, false);
+    native_quote(true, 2, false, false, false, false);
 }
 
 #[test]
 fn quota_limits_paid_confirmation_releases_hold_only_after_quote_and_cap_check() {
-    native_quote(false, 2, false, true, false);
+    native_quote(false, 2, false, true, false, false);
 }
 
 #[test]
 fn quota_limits_held_quote_remains_available_after_account_reset() {
-    native_quote(false, 2, false, true, true);
+    native_quote(false, 2, false, true, true, false);
+}
+
+#[test]
+fn quota_paid_start_after_hold_publishes_one_durable_running_event() {
+    native_quote(false, 2, false, true, false, true);
 }

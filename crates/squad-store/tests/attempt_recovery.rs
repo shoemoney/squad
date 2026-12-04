@@ -22,11 +22,12 @@ fn round_fixture() -> (Store, WorkId, ExecutorKey) {
     (store, id, ExecutorKey::Case(case))
 }
 #[test]
-fn interrupted_round_calls_keep_two_attempt_limit_and_unknown_accounting() {
+fn interrupted_round_call_stays_unknown_without_automatic_second_attempt() {
     let (store, id, owner) = round_fixture();
     store
         .call(move |db| {
-            for ordinal in 1..=2 {
+            {
+                let ordinal = 1;
                 let tx = db.transaction()?;
                 let grant =
                     squad_store::leases::claim(&tx, id, &owner, chrono::Utc::now(), None)?.unwrap();
@@ -67,14 +68,17 @@ fn interrupted_round_calls_keep_two_attempt_limit_and_unknown_accounting() {
             assert!(
                 squad_store::leases::claim(&tx, id, &owner, chrono::Utc::now(), None)?.is_none()
             );
-            assert_eq!(squad_store::work::record(&tx, id)?.unwrap().attempt, 2);
+            let recovered = squad_store::work::record(&tx, id)?.unwrap();
+            assert_eq!(recovered.status, WorkStatus::Failed);
+            assert_eq!(recovered.attempt, 1);
+            assert!(recovered.error.unwrap().text.as_str().contains("unknown"));
             assert_eq!(
                 squad_store::accounting::daily(&tx, "2026-11-24")?.unknown_calls,
-                2
+                1
             );
             assert_eq!(
                 tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
-                2
+                1
             );
             tx.commit()?;
             Ok(())

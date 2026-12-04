@@ -113,7 +113,9 @@ fn quota_limits_maximum_wait_parks_without_forfeiting_or_replay_reset() {
     let store = Store::open(":memory:").unwrap();
     let now = chrono::Utc::now();
     let first = fixture(&store, now);
-    let next = reject(&store, first, now, now + chrono::Duration::hours(24));
+    // With no usable provider reset, the labelled fallback must still stop
+    // at the 25-hour horizon. A validated natural reset is a separate episode.
+    let next = reject(&store, first, now, now + chrono::Duration::days(7));
     store.call(move |db| {
         db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.tournamentDispatchDeadline',?) WHERE work_id=?", rusqlite::params![(now+chrono::Duration::minutes(2)).to_rfc3339(),next.to_string()])?;
         Ok(())
@@ -129,7 +131,7 @@ fn quota_limits_maximum_wait_parks_without_forfeiting_or_replay_reset() {
     store.call(move |db| {
         let row = squad_store::work::record(db, next)?.unwrap();
         assert_eq!(row.status, WorkStatus::Queued);
-        assert!(!row.runnable, "25h is the maximum automatic wait even after reset expires");
+        assert!(!row.runnable, "25h bounds fallback checks; an expired fallback is not a new provider reset");
         assert!(db.query_row("SELECT json_extract(scheduling_meta,'$.tournamentDispatchDeadline') IS NULL FROM work WHERE work_id=?", [next.to_string()], |r|r.get::<_,bool>(0))?,"holding work must discard its old dispatch clock so reopening can start it");
         let notice: String = db.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT'", [], |r| r.get(0))?;
         assert!(notice.contains("25 hours") && notice.contains("squad -r"));
@@ -268,4 +270,279 @@ fn quota_limits_crossing_horizon_after_claim_cannot_start_or_consume_an_ordinal(
         report.eligible.iter().any(|row| row.work_id == next),
         "explicit reopening retains the saved work identity"
     );
+}
+
+#[test]
+fn quota_natural_reset_rearms_saved_hold_once_without_reopen() {
+    let store = Store::open(":memory:").unwrap();
+    let now = chrono::Utc::now();
+    let origin = now - chrono::Duration::hours(4);
+    let mut work = fixture(&store, origin);
+    for cycle in 0..2 {
+        let at = origin + chrono::Duration::hours(cycle * 2);
+        work = reject(&store, work, at, at - chrono::Duration::seconds(1));
+    }
+    let due = now + chrono::Duration::hours(2);
+    work = reject(&store, work, now, due);
+    let mut router = super::super::Router::new(
+        store.clone(),
+        vec!["alice".parse().unwrap()],
+        BTreeMap::new(),
+        1_000_000,
+    )
+    .unwrap();
+    crate::orchestrator::watchdog::sweep(&mut router, due - chrono::Duration::milliseconds(1))
+        .unwrap();
+    store
+        .call(move |db| {
+            assert!(!squad_store::work::record(db, work)?.unwrap().runnable);
+            Ok(())
+        })
+        .unwrap();
+    crate::orchestrator::watchdog::sweep(&mut router, due + chrono::Duration::milliseconds(1))
+        .unwrap();
+    store
+        .call(move |db| {
+            let row = squad_store::work::record(db, work)?.unwrap();
+            assert_eq!(row.status, WorkStatus::Queued);
+            assert!(
+                row.runnable,
+                "a trusted natural reset must release the saved hold without a person's action"
+            );
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))?,
+                4
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [work.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0,
+                "rearm is not a provider start"
+            );
+            Ok(())
+        })
+        .unwrap();
+    crate::orchestrator::watchdog::sweep(&mut router, due + chrono::Duration::milliseconds(2))
+        .unwrap();
+    store.call(move|db| {
+        let count:i64=db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_REARMED' AND json_extract(payload,'$.workId')=?",[work.to_string()],|r|r.get(0))?;
+        assert_eq!(count,1,"repeated timer delivery consumes one durable rearm");
+        let (saved,binding)=squad_store::work::template(db,work)?.unwrap();
+        assert_eq!(saved.history_through.get(),1);
+        assert_eq!(binding.model.as_str(),"fixture/model:free");
+        Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn quota_natural_reset_reopen_before_due_keeps_hold_and_after_due_rearms_once() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("room.sqlite");
+    let store = Store::open(&path).unwrap();
+    let now = chrono::Utc::now();
+    let origin = now - chrono::Duration::hours(4);
+    let mut work = fixture(&store, origin);
+    for cycle in 0..2 {
+        let at = origin + chrono::Duration::hours(cycle * 2);
+        work = reject(&store, work, at, at - chrono::Duration::seconds(1));
+    }
+    let due = now + chrono::Duration::hours(2);
+    work = reject(&store, work, now, due);
+    drop(store);
+    for at in [
+        due - chrono::Duration::seconds(1),
+        due - chrono::Duration::milliseconds(1),
+    ] {
+        let store = Store::open(&path).unwrap();
+        let report =
+            super::super::recovery::recover_on_open_mode(&store, OpenMode::Interactive, at)
+                .unwrap();
+        assert!(!report.eligible.iter().any(|r| r.work_id == work));
+        store
+            .call(move |db| {
+                assert!(
+                    !squad_store::work::record(db, work)?.unwrap().runnable,
+                    "opening before a trusted reset must not reset the retry episode"
+                );
+                Ok(())
+            })
+            .unwrap();
+    }
+    for at in [
+        due + chrono::Duration::milliseconds(1),
+        due + chrono::Duration::milliseconds(2),
+    ] {
+        let store = Store::open(&path).unwrap();
+        let report =
+            super::super::recovery::recover_on_open_mode(&store, OpenMode::Interactive, at)
+                .unwrap();
+        assert!(report.eligible.iter().any(|r| r.work_id == work));
+        store
+            .call(move |db| {
+                assert_eq!(
+                    db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))?,
+                    4
+                );
+                Ok(())
+            })
+            .unwrap();
+    }
+}
+
+fn pause_rearm_write(statement: &str) {
+    let phase = std::env::var("SQUAD_REARM_PHASE").unwrap();
+    let matched = match phase.as_str() {
+        "row" => statement.starts_with("UPDATE work SET runnable=1"),
+        "notice" => {
+            statement.starts_with("INSERT INTO events") && statement.contains("FREE_QUOTA_REARMED")
+        }
+        "cursor" => statement.starts_with("UPDATE room_meta SET next_event_seq="),
+        "receipt" => statement.starts_with("INSERT INTO receipts"),
+        "commit" => statement == "COMMIT",
+        _ => false,
+    };
+    if matched {
+        std::fs::write(std::env::var("SQUAD_REARM_READY").unwrap(), "ready").unwrap();
+        loop {
+            std::thread::park();
+        }
+    }
+}
+
+#[test]
+fn quota_rearm_crash_worker() {
+    let Ok(path) = std::env::var("SQUAD_REARM_DB") else {
+        return;
+    };
+    let due = chrono::DateTime::from_timestamp_millis(
+        std::env::var("SQUAD_REARM_DUE").unwrap().parse().unwrap(),
+    )
+    .unwrap();
+    let store = Store::open(&path).unwrap();
+    store
+        .call(|db| {
+            db.trace_v2(
+                rusqlite::trace::TraceEventCodes::SQLITE_TRACE_STMT,
+                Some(|event: rusqlite::trace::TraceEvent<'_>| {
+                    if let rusqlite::trace::TraceEvent::Stmt(statement, _) = event {
+                        pause_rearm_write(
+                            &statement
+                                .expanded_sql()
+                                .unwrap_or_else(|| statement.sql().into_owned()),
+                        );
+                    }
+                }),
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let mut router = super::super::Router::new(
+        store,
+        vec!["alice".parse().unwrap()],
+        BTreeMap::new(),
+        1_000_000,
+    )
+    .unwrap();
+    crate::orchestrator::watchdog::sweep(&mut router, due).unwrap();
+    // Reaching this boundary means the complete release transaction committed.
+    std::fs::write(std::env::var("SQUAD_REARM_READY").unwrap(), "committed").unwrap();
+    loop {
+        std::thread::park();
+    }
+}
+
+#[test]
+fn quota_natural_reset_hard_kill_between_release_writes_rearms_once() {
+    use std::process::{Command, Stdio};
+    for phase in [
+        "row",
+        "notice",
+        "cursor",
+        "receipt",
+        "commit",
+        "after_commit",
+    ] {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("room.sqlite");
+        let ready = directory.path().join("ready");
+        let now = chrono::Utc::now();
+        let origin = now - chrono::Duration::hours(4);
+        let store = Store::open(&path).unwrap();
+        let mut work = fixture(&store, origin);
+        for cycle in 0..2 {
+            let at = origin + chrono::Duration::hours(cycle * 2);
+            work = reject(&store, work, at, at - chrono::Duration::seconds(1));
+        }
+        let reset = now + chrono::Duration::hours(2);
+        work = reject(&store, work, now, reset);
+        drop(store);
+        let at = reset + chrono::Duration::milliseconds(1);
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "router::failover::quota_limit_coverage::quota_rearm_crash_worker",
+                "--nocapture",
+            ])
+            .env("SQUAD_REARM_DB", &path)
+            .env("SQUAD_REARM_DUE", at.timestamp_millis().to_string())
+            .env("SQUAD_REARM_PHASE", phase)
+            .env("SQUAD_REARM_READY", &ready)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let limit = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !ready.exists() && std::time::Instant::now() < limit {
+            assert!(
+                child.try_wait().unwrap().is_none(),
+                "rearm child exited before {phase}"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        if !ready.exists() {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("rearm child did not reach {phase}");
+        }
+        let reached = std::fs::read_to_string(&ready).unwrap();
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert_eq!(
+            reached,
+            if phase == "after_commit" {
+                "committed"
+            } else {
+                "ready"
+            },
+            "natural release must perform its durable writes before {phase}"
+        );
+        let store = Store::open(&path).unwrap();
+        store.call(move|db|{
+            let count:i64=db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_REARMED'",[],|r|r.get(0))?;
+            assert_eq!(count,if phase=="after_commit"{1}else{0},"partial release must roll back at {phase}");
+            Ok(())
+        }).unwrap();
+        // A restart and duplicate timer delivery must finish the same release,
+        // never allocate another seat or consume a provider-call ordinal.
+        super::super::recovery::recover_on_open_mode(&store, OpenMode::Interactive, at).unwrap();
+        let mut router = super::super::Router::new(
+            store.clone(),
+            vec!["alice".parse().unwrap()],
+            BTreeMap::new(),
+            1_000_000,
+        )
+        .unwrap();
+        crate::orchestrator::watchdog::sweep(&mut router, at).unwrap();
+        store.call(move|db|{
+            assert!(squad_store::work::record(db,work)?.unwrap().runnable,"release must resume at {phase}");
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_REARMED' AND json_extract(payload,'$.workId')=?",[work.to_string()],|r|r.get::<_,i64>(0))?,1,"one release at {phase}");
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM work",[],|r|r.get::<_,i64>(0))?,4);
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[work.to_string()],|r|r.get::<_,i64>(0))?,0);
+            Ok(())
+        }).unwrap();
+    }
 }

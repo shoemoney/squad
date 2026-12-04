@@ -208,7 +208,7 @@ async fn queued_entrants_expire_without_a_runtime() {
 }
 
 #[tokio::test]
-async fn watchdog_retry_preserves_deadline_and_commits_current_attempt() {
+async fn watchdog_lost_started_result_stays_unknown_without_retry() {
     let (f, mut router, works) = tournament().await;
     let (work, owner) = &works[0];
     let grant = start(&mut router, work, owner);
@@ -233,16 +233,22 @@ async fn watchdog_retry_preserves_deadline_and_commits_current_attempt() {
         .call(move |db| squad_store::work::record(db, id))
         .unwrap()
         .unwrap();
-    assert_eq!(record.status, WorkStatus::Queued);
+    assert_eq!(record.status, WorkStatus::Failed);
+    assert!(
+        record
+            .error
+            .as_ref()
+            .and_then(|e| e.recovery.as_ref())
+            .is_some_and(|menu| menu.details["resultUnknown"] == true)
+    );
     let attempt:u32 = f.store.call(move |db| Ok(db.query_row("SELECT json_extract(payload,'$.attempt') FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1", [id.to_string()], |r|r.get(0))?)).unwrap();
     assert_eq!(
         attempt, 1,
-        "committed queue event must retain the durable attempt"
+        "committed unknown-result event retains the consumed ordinal"
     );
     assert_eq!(
-        record.deadline,
-        Some(deadline),
-        "watchdog retry must retain original budget"
+        record.deadline, None,
+        "terminal unknown work is not given another execution clock"
     );
     watchdog::sweep(&mut router, deadline + chrono::Duration::seconds(1)).unwrap();
     assert_eq!(
@@ -253,6 +259,12 @@ async fn watchdog_retry_preserves_deadline_and_commits_current_attempt() {
             .status,
         WorkStatus::Failed
     );
+    f.store.call(move|db|{
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[id.to_string()],|r|r.get::<_,i64>(0))?,1);
+        let last:String=db.query_row("SELECT json_extract(payload,'$.status') FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1",[id.to_string()],|r|r.get(0))?;
+        assert_eq!(last,"failed");
+        Ok(())
+    }).unwrap();
 }
 
 #[tokio::test]

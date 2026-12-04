@@ -501,6 +501,9 @@ pub(crate) fn start_with_budget(
             tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![deadline.to_rfc3339(), work_id.to_string()])?;
             record.deadline = Some(deadline);
         }
+        if let Some(error)=super::recovery::unknown_result_refusal(tx,work_id,Some(attempt))? {
+            return Ok(RequestResult::Rejected {request_id:id,error});
+        }
         let original_attempt = work.attempt;
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
