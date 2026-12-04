@@ -2956,12 +2956,22 @@ fn dumb_terminal_offers_plain_setup_without_fullscreen() {
     }
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[("TERM", "dumb")]);
-    pty.wait_for("plain key prompt", |s| s.contains("Key:"));
+    pty.wait_for("plain key decision", |screen| {
+        screen.contains("Key choices")
+            && screen.contains("1. Leave setup without saving (default) (recommended)")
+            && screen.contains("2. Enter a hidden key")
+            && screen.contains("3. Back")
+            && screen.contains("4. Quit")
+            && screen.trim_end().ends_with("Choice:")
+    });
     pty.send(b"?\n");
     pty.wait_for("plain help", |s| s.contains("Headless commands:"));
     pty.wait_for("fresh key question after help", |screen| {
-        screen.trim_end().ends_with("Key:")
-            && String::from_utf8_lossy(&pty.raw()).matches("Key:").count() >= 2
+        screen.trim_end().ends_with("Choice:")
+            && String::from_utf8_lossy(&pty.raw())
+                .matches("Key choices")
+                .count()
+                >= 2
     });
     pty.send(b"\n");
     assert_eq!(pty.wait_exit().exit_code(), 0);
