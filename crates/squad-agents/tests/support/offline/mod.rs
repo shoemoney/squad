@@ -501,7 +501,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
                 return streaming("Invalid rewrite", "stop");
             }
         }
-        if all_text.contains("Attack the supplied target") && model == "fixture/member2" {
+        // The 8192-token repair now selects the proven Super/Ultra/Nano
+        // roster: vanished Flint is hidden and Ernie is not an attack-proven
+        // entrant. Keep its malformed attack on Nano while preserving the
+        // original chaos roles for every other scenario and stage.
+        let bad_attacker = if scenario == "chain-paid-8192" {
+            "fixture/member1"
+        } else {
+            "fixture/member2"
+        };
+        if all_text.contains("Attack the supplied target") && model == bad_attacker {
             return streaming("Invalid critique", "stop");
         }
         if (name == "bass_ackwards_prd_response" || all_text.contains("isolated backward PRD"))
