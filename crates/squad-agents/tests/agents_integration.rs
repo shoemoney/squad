@@ -288,8 +288,8 @@ async fn ordinary_lost_partial_keeps_one_attempt_and_known_billing_is_not_an_ans
             .and_then(|value| value.as_str())
             .is_some_and(|cause| !cause.is_empty())
     );
-    assert!(terminal.provider_metadata.get("providerResult").is_none());
-    assert!(terminal.provider_metadata.get("knownUnsent").is_none());
+    assert!(!terminal.provider_metadata.contains_key("providerResult"));
+    assert!(!terminal.provider_metadata.contains_key("knownUnsent"));
     assert_eq!(
         terminal.usage.as_ref().and_then(|usage| usage.cost_usd),
         Some(0.000045),
@@ -1442,8 +1442,8 @@ async fn first_output_timeout_warns_then_keeps_the_started_result_unknown_withou
         TransportError::FirstTokenTimeout { seconds: 180 }.to_string(),
         "retain the original enforced timeout cause"
     );
-    assert!(terminal.provider_metadata.get("knownUnsent").is_none());
-    assert!(terminal.provider_metadata.get("providerResult").is_none());
+    assert!(!terminal.provider_metadata.contains_key("knownUnsent"));
+    assert!(!terminal.provider_metadata.contains_key("providerResult"));
     assert!(
         terminal
             .usage
