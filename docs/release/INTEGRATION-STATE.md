@@ -25,14 +25,16 @@ Its owner froze source while both pinned gates run. The root service
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
 ```
 
-Formatting and Clippy passed. Tests remain active; do not edit that checkout or
-restart again if the branch moves. Gate output and exit receipts survive process
+Formatting and Clippy passed. The full test run completed at14:46:50.569634 UTC:
+5,082 passed,4 failed,17 ignored, across482 target blocks. All seven crates and
+doctest groups completed. The known long workflows both passed. Do not treat
+this red exploratory result as qualification or re-run it unchanged. Gate output and exit receipts survive process
 restarts under `/data/cache/targets/rc09/integration-logs/v1-batch26-gate*`.
 The first launcher exited 127 before Cargo because its PATH omitted Cargo; that
 bootstrap failure is archived separately and is not a product/test failure.
 
-Observed reds so far are the two newly exposed PTY expectations and one product
-price-format regression. This is partial progress, not final counts:
+The four observed reds are the two newly exposed PTY expectations, one product
+price-format regression and the owner-owned stale golden:
 
 - `patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd`:
   saved-paid consent row now has a deliberate recommended marker.
@@ -42,6 +44,9 @@ price-format regression. This is partial progress, not final counts:
 - `every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices`:
   six-decimal whole-cent human prices are a product regression by coordinator
   ruling. Its two-decimal assertion at line 890 is unchanged.
+- `guided_complete_prices_and_controls_share_supported_frames`: the owner's
+  `guided_full_price_80x24` golden predates the restored upper-bound labels. It
+  refreshes with the formatter; root did not regenerate it.
 
 The `m6_setup` and `ux_r5_install` tests passed here. Their dev2 failures are the
 stray-musl-loader host condition, separately assigned to the release-scripts

@@ -168,3 +168,33 @@ Read-only inventory on repairbe8d5e1a6 found six whole-cent human-display expect
 The five CLI sites call `assert_prices_drawn` at line35, which constructs `format!("${amount:.6}")` after actual UI drawing at80x24/120x36. That shared expectation is the central point to reconcile while preserving all three exact amount checks and display receipts. The unchanged line890 remains the two-decimal product-regression detector.
 
 Separate human sub-cent expectations are MCP line887 `$0.000001` (d247ee181), Probe line841 the same remainder/limit and Survey line664 `$0.001000` (305da1a73). They are not whole-cent findings, but the eventual first-two-significant-digit formatter may require their display expectations to change. Machine JSON prices, exact quote/authority values and microdollar accounting checks retain their original precision. No Cargo, provider calls or runtime verification was performed for this static inventory.
+
+## Gate26 completed exploratory result
+
+Pinned3ba9f3101513da1ca0816c255b40b4192112bb72 completed the exact standard gate, no fail-fast, at2026-12-04T14:46:50.569634Z. Formatting and strict all-target workspace Clippy passed. The full test run returned101: **5,082 top-level passed,4 failed,17 ignored**, across482 targets including all seven doctest groups. Emitted summaries show5,084/6/17 because PTY children repeat two successes and two failures; those are not extra top-level tests. See `gate26.json` and complete `gate26-execution.json`, both pinned to the immutable raw-log SHA.
+
+| Package | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| agents | 246 | 0 | 0 |
+| CLI | 793 | 3 | 2 |
+| core | 1,118 | 0 | 0 |
+| protocol | 1,191 | 0 | 0 |
+| store | 167 | 0 | 1 |
+| test-support | 1 | 0 | 0 |
+| TUI | 1,566 | 1 | 14 |
+
+The four failing tests are exactly the two PTY follow-ups above, P4 whole-cent price formatting, and the owner's stale `guided_full_price_80x24` snapshot in `guided_visibility::guided_complete_prices_and_controls_share_supported_frames`. Root read and archived the snapshot diff but did not regenerate it; the restored upper-bound heading and rows explain that diff. Its owner refreshes it after the formatter repair.
+
+All29 core targets missed by gate25 and all previously unrun crate/doc groups now completed. Both known long workflow cases passed here with unchanged deadlines and no timeout multiplier. Both installer-contract tests (`m6_setup`, `ux_r5_install`) passed on dev3; dev2's stray musl loader is separately routed. No additional product cause emerged in this run.
+
+This is **not qualification**. The next words head must contain durable replacement-seat projection across reopen/resync and the new money formatter; the two PTY adaptations also need execution in that successor. No trunk push, post-gate scripts, fresh CLI acceptance or live calls were performed on this red exploratory head. The core owner's reserved build turn follows the final release; root has no Cargo queued.
+
+## Reconciliation with formatter9499088a3
+
+The coordinator authorized one literal-only reconciliation after formatter9499088a3 arrived. Human whole-cent expectations now use literal `$18.84`, `$4.68`, `$10.38`, `$0.34`, `$1.25`; the helper checks complete amount tokens so those literals cannot pass by matching a six-decimal prefix. Tournament's human limit is `$0.05`; Survey's sub-cent limit/remainder is `$0.0010`. MCP/Probe one-microdollar expectations stay `$0.000001`. The unchanged line890 remains the original two-decimal quote predicate. No product formatter is called by these tests; machine JSON, numeric ledger, raw authority, caps and deadlines stay unchanged.
+
+For D-shaped Nancy, the literal frame requires estimate `$0.69`, ceiling `$6.19`, remainder `$18.84`, with Run selected/recommended. The three raw values are retained from the native read-only quote, not reconstructed from the rounded ceiling. Independent integer-cent assertions check nearest estimate, upward reservation and downward remainder before checking drawn literals. Exact quote ID/fingerprint/source, no-write/no-provider work before approval, and original native approval/accounting assertions remain.
+
+**Inherited: default row decided on the estimate; changes with `fix/v1.0.0-one-admission`.** This fixture has UI threshold `$2`, estimate `$0.686159` and ceiling displayed `$6.19`; the words formatter deliberately leaves existing `within_limit` policy unchanged. The coordinator explicitly authorizes recording the current Run default here. The admission batch will intentionally flip this test's expected default to Back by comparing the ceiling for every caller; that later change is required repair, not a words regression.
+
+This reconciliation is not yet a runtime pass. Its focused execution is against the formatter head plus this commit; a qualifying workspace gate still waits for the owner's final head and independent clearance.

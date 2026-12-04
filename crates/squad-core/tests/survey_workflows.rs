@@ -661,7 +661,7 @@ async fn daily_max_refuses_survey_before_any_provider_call() {
     let text = error.text.as_str();
     assert!(
         text.starts_with("This step may cost up to $")
-            && text.contains("$0.001000 is left of this session limit of $0.001000"),
+            && text.contains("$0.0010 is left of this session limit of $0.0010"),
         "{text}"
     );
     assert!(

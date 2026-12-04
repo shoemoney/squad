@@ -29,15 +29,22 @@ fn draw_review(app: &mut App, size: (u16, u16)) -> String {
         .join("\n")
 }
 
-fn assert_prices_drawn(app: &mut App, size: (u16, u16), amounts: [f64; 3]) {
+fn assert_prices_drawn(app: &mut App, size: (u16, u16), prices: [&str; 3]) -> String {
     let visible = draw_review(app, size);
-    for amount in amounts {
-        let price = format!("${amount:.6}");
+    for price in prices {
+        // Literal human expectations must match a complete amount, not the
+        // prefix of an over-precise amount such as $4.680000.
         assert!(
-            visible.contains(&price),
-            "{size:?}: missing {price}: {visible}"
+            visible.match_indices(price).any(|(index, _)| {
+                visible[index + price.len()..]
+                    .chars()
+                    .next()
+                    .is_none_or(|next| !next.is_ascii_digit())
+            }),
+            "{size:?}: missing complete {price}: {visible}"
         );
     }
+    visible
 }
 
 fn counts(store: &squad_store::Store) -> (i64, i64, i64, i64) {
@@ -256,7 +263,33 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size: (u16, 
         app.pending.is_none(),
         "an undrawn quote cannot authorize Nancy"
     );
-    assert_prices_drawn(&mut app, size, prices);
+    // These raw figures come from the real, read-only native quote, never
+    // reconstructed from the rounded frame. Check each rounding direction
+    // independently of the product formatter before checking literal text.
+    let [estimate_micros, reserve_micros, remaining_micros] =
+        prices.map(|amount| (amount * 1_000_000.0).round() as i64);
+    assert_eq!((estimate_micros + 5_000) / 10_000, 69);
+    assert_eq!((reserve_micros + 9_999) / 10_000, 619);
+    assert_eq!(remaining_micros / 10_000, 1_884);
+    let frame = assert_prices_drawn(&mut app, size, ["$0.69", "$6.19", "$18.84"]);
+    assert!(
+        frame.lines().any(|line| {
+            line.contains("Likely $0.69; at most $6.19") && line.contains("$18.84")
+        }),
+        "estimate, ceiling and remainder must retain their meanings: {frame}"
+    );
+    assert_eq!(app.confirmation_limit_usd, 2.0);
+    assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 0);
+    assert!(
+        frame.lines().any(|line| {
+            line.contains("Run this step")
+                && line.contains("at most $6.19")
+                && line.contains("(recommended)")
+        }),
+        "the inherited estimate-based policy currently recommends Run: {frame}"
+    );
+    // This inherited default follows the estimate, not the ceiling. The
+    // one-admission batch will intentionally change it to Back for this quote.
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
@@ -503,7 +536,7 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_s
                         app.pending.is_none(),
                         "{kind:?}: an undrawn preflight cannot approve"
                     );
-                    assert_prices_drawn(&mut app, size, [4.68, 10.38, 18.84]);
+                    assert_prices_drawn(&mut app, size, ["$4.68", "$10.38", "$18.84"]);
                     app.handle(
                         Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
                         Duration::ZERO,
@@ -608,7 +641,7 @@ fn guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(
         app.pending.is_none(),
         "an undrawn guided quote cannot approve"
     );
-    assert_prices_drawn(&mut app, size, [4.68, 10.38, 18.84]);
+    assert_prices_drawn(&mut app, size, ["$4.68", "$10.38", "$18.84"]);
     // The guided panel labels 3/t as explicit approval; Y belongs to the
     // native/saved-quote panels. Above $2, its Enter default remains Cancel.
     app.handle(
@@ -837,7 +870,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                 app.pending.is_none(),
                 "{mode:?}: an undrawn quote cannot approve"
             );
-            assert_prices_drawn(&mut app, size, [4.68, 10.38, 18.84]);
+            assert_prices_drawn(&mut app, size, ["$4.68", "$10.38", "$18.84"]);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
                 Duration::ZERO,
@@ -896,7 +929,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                     .iter()
                     .any(|line| line.contains("Likely $0.34; at most $1.25"))
             );
-            assert_prices_drawn(&mut app, size, [0.34, 1.25, 18.84]);
+            assert_prices_drawn(&mut app, size, ["$0.34", "$1.25", "$18.84"]);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
                 Duration::ZERO,
