@@ -307,12 +307,18 @@ pub async fn prove_with_progress(
     if !free && !cheap && ids.is_empty() {
         return Err("Choose --free (recommended), --cheap --max-usd 0.25, or explicit model IDs with --max-usd. Ctrl+C leaves.".into());
     }
-    let client = squad_agents::openrouter::OpenRouterClient::from_config(config)
+    let mut client = squad_agents::openrouter::OpenRouterClient::from_config(config)
         .map_err(|_| "Cannot configure proof provider.")?;
     let inventory = squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.map_err(|_| "Cannot fetch provider inventory. Retry, use squad catalog for cached models, or leave.")?).map_err(|_| "Invalid provider inventory.")?;
     let mut models = Vec::new();
     for id in ids {
         let chosen = squad_agents::catalog::retirement::choose(id, &inventory, progress)?;
+        if squad_agents::catalog::retirement::reason(&chosen).is_some() {
+            client = client
+                .with_retired_model_for_run(&chosen)
+                .await
+                .map_err(|error| error.to_string())?;
+        }
         let model = inventory.get(&chosen).ok_or_else(|| {
             format!("Unknown model {id}. Choose an ID from squad catalog, retry, or leave.")
         })?;
