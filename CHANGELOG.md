@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Interrupted deletion receipts keep sessions discoverable and report labelled finish, restore (recommended), and decide-later recovery choices.
+
 - **Fixed:** Slash-command exports use the same private atomic writer as CLI exports, with mode 0600 and refusal of symbolic links.
 
 - **Fixed:** Session deletion retains billing attempt identities, provider receipts and unresolved holds alongside totals, and explains what is kept.

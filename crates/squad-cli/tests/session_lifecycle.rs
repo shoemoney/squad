@@ -854,3 +854,30 @@ mod containment {
         assert!(session.data_dir.join("squad.db").exists());
     }
 }
+
+#[test]
+fn interrupted_deletion_is_visible_with_labelled_recovery_in_every_listing() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    let token = format!(
+        "{}00000000-0000-4000-8000-000000000000\n",
+        squad_store::session_lifecycle::PENDING_DELETE_RECEIPT
+    );
+    for end in 0..=token.len() {
+        std::fs::write(session.data_dir.join(".deleted"), &token.as_bytes()[..end]).unwrap();
+        let rows = squad_cli::sessions::list_json(&root.path().join("data")).unwrap();
+        assert_eq!(rows.len(), 1, "prefix {end}");
+        let diagnostic = rows[0]
+            .diagnostic
+            .as_deref()
+            .expect("recovery must never be silent");
+        for label in [
+            "Finish deleting",
+            "Restore session (recommended)",
+            "Decide later",
+        ] {
+            assert!(diagnostic.contains(label));
+        }
+        assert!(squad_cli::sessions::render(&rows).contains("Restore session (recommended)"));
+    }
+}

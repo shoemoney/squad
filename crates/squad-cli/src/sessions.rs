@@ -479,6 +479,11 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     if !notices.is_empty() || folders != indexed {
         rebuild(root, &index, &folders, &mut notices)?;
     }
+    for id in &folders {
+        if let Some(notice) = deletion_recovery_notice(&root.join("sessions").join(id), id) {
+            notices.push(notice);
+        }
+    }
     // A first discovery may have had no readable timestamp to cache. Retry only
     // those unknown rows, so a healed store regains its actual recency without
     // reopening every healthy session on each launch.
@@ -1078,10 +1083,10 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                     .unwrap_or_default(),
                 opened_millis: opened,
                 damaged,
-                diagnostic: damaged.then(|| format!(
+                diagnostic: deletion_recovery_notice(&dir, &id).or_else(|| damaged.then(|| format!(
                     "Session {id} store is damaged or missing: {}. Cause: store could not be read.\nRestore (recommended): restore this store from backup.\nStart fresh: run a bare squad to start a new session.",
                     dir.join("squad.db").display()
-                )),
+                ))),
                 store_path: dir.join("squad.db"),
                 messages: message_count(&dir),
                 first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),
@@ -1092,6 +1097,15 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
             }
         })
         .collect())
+}
+
+fn deletion_recovery_notice(dir: &Path, id: &str) -> Option<String> {
+    squad_store::session_lifecycle::interrupted_deletion(dir).then(|| {
+        format!(
+            "Session {id}: {}",
+            squad_store::session_lifecycle::DELETION_RECOVERY_CHOICES
+        )
+    })
 }
 
 fn is_deleted(dir: &Path) -> bool {
@@ -1386,6 +1400,12 @@ pub fn render(sessions: &[Summary]) -> String {
             "{}  {} {}  {}{}\n",
             opened, session.messages, noun, prompt, ellipsis
         ));
+        if let Some(diagnostic) = &session.diagnostic
+            && diagnostic.contains("Interrupted session deletion")
+        {
+            text.push_str(diagnostic);
+            text.push('\n');
+        }
     }
     text.push_str("Resume the latest with: squad -r. Use squad sessions --json for selection identifiers. A bare squad starts a new session.\n");
     text

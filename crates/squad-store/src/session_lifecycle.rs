@@ -7,6 +7,25 @@ pub const PENDING_DELETE_RECEIPT: &str = "squad-delete-pending-v1:";
 /// Recognize only a bounded, regular, unaliased reservation created by this
 /// version. Unrecognized receipts retain their historical final-marker meaning.
 pub fn pending_delete_receipt(dir: &std::path::Path) -> bool {
+    let Some(bytes) = receipt_bytes(dir) else {
+        return false;
+    };
+    let Some(id) = bytes
+        .strip_prefix(PENDING_DELETE_RECEIPT.as_bytes())
+        .and_then(|id| id.strip_suffix(b"\n"))
+    else {
+        return false;
+    };
+    id.len() == 36
+        && id.iter().enumerate().all(|(index, byte)| {
+            if [8, 13, 18, 23].contains(&index) {
+                *byte == b'-'
+            } else {
+                byte.is_ascii_hexdigit()
+            }
+        })
+}
+fn receipt_bytes(dir: &std::path::Path) -> Option<Vec<u8>> {
     use std::io::Read;
     let path = dir.join(".deleted");
     let regular = |metadata: &std::fs::Metadata| {
@@ -23,10 +42,10 @@ pub fn pending_delete_receipt(dir: &std::path::Path) -> bool {
         true
     };
     let Ok(before) = std::fs::symlink_metadata(&path) else {
-        return false;
+        return None;
     };
     if !regular(&before) {
-        return false;
+        return None;
     }
     let mut options = std::fs::OpenOptions::new();
     options.read(true);
@@ -36,52 +55,103 @@ pub fn pending_delete_receipt(dir: &std::path::Path) -> bool {
         options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
     let Ok(file) = options.open(&path) else {
-        return false;
+        return None;
     };
     let Ok(opened) = file.metadata() else {
-        return false;
+        return None;
     };
     if !regular(&opened) {
-        return false;
+        return None;
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         if before.dev() != opened.dev() || before.ino() != opened.ino() {
-            return false;
+            return None;
         }
     }
     let mut bytes = Vec::new();
     if file.take(128).read_to_end(&mut bytes).is_err() {
-        return false;
+        return None;
     }
     let Ok(after) = std::fs::symlink_metadata(&path) else {
-        return false;
+        return None;
     };
     if !regular(&after) {
-        return false;
+        return None;
     }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         if after.dev() != opened.dev() || after.ino() != opened.ino() {
-            return false;
+            return None;
         }
     }
-    let Some(id) = bytes
-        .strip_prefix(PENDING_DELETE_RECEIPT.as_bytes())
-        .and_then(|id| id.strip_suffix(b"\n"))
-    else {
+    Some(bytes)
+}
+
+/// A short write (including an empty reservation) is ambiguous. Only a readable
+/// current-version transactional decision allows recovery; arbitrary legacy
+/// markers, unsafe leaves and damaged stores keep their final-marker meaning.
+pub fn interrupted_deletion(dir: &std::path::Path) -> bool {
+    let Some(bytes) = receipt_bytes(dir) else {
         return false;
     };
-    id.len() == 36
-        && id.iter().enumerate().all(|(index, byte)| {
-            if [8, 13, 18, 23].contains(&index) {
-                *byte == b'-'
-            } else {
-                byte.is_ascii_hexdigit()
-            }
-        })
+    let prefix = PENDING_DELETE_RECEIPT.as_bytes();
+    let plausible = prefix.starts_with(&bytes) || bytes.starts_with(prefix);
+    if !plausible {
+        return false;
+    }
+    Connection::open_with_flags(
+        dir.join("squad.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .and_then(|db| {
+        db.query_row(
+            "SELECT deleted FROM session_lifecycle WHERE singleton=1",
+            [],
+            |row| row.get::<_, bool>(0),
+        )
+    })
+    .is_ok_and(|deleted| !deleted)
+}
+
+pub const DELETION_RECOVERY_CHOICES: &str = "Interrupted session deletion.\n1. Finish deleting: remove conversation data; keep billing evidence.\n2. Restore session (recommended): keep the conversation and cancel deletion.\n3. Decide later: leave everything unchanged and choose another session or exit.";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DeletionRecoveryChoice {
+    FinishDeleting,
+    RestoreSession,
+    DecideLater,
+}
+
+/// Explicit recovery only. The room lease excludes a still-running deletion.
+/// Finish keeps the ledger in place; the presentation owner may archive it after
+/// checkpointing, using the same no-replace retirement path as ordinary deletion.
+pub fn recover_deletion(
+    dir: &std::path::Path,
+    choice: DeletionRecoveryChoice,
+) -> std::io::Result<()> {
+    if choice == DeletionRecoveryChoice::DecideLater {
+        return Ok(());
+    }
+    let _lock = crate::room_lock::RoomLock::acquire(&dir.join("main.lock"))?;
+    if !interrupted_deletion(dir) {
+        return Err(std::io::Error::other(
+            "Deletion recovery state changed; rescan before choosing.",
+        ));
+    }
+    match choice {
+        DeletionRecoveryChoice::RestoreSession => {
+            std::fs::remove_file(dir.join(".deleted"))?;
+            crate::document::sync_parent(&dir.join(".deleted"))
+        }
+        DeletionRecoveryChoice::FinishDeleting => {
+            let mut db = crate::open(dir.join("squad.db")).map_err(std::io::Error::other)?;
+            delete(&mut db).map_err(std::io::Error::other)
+        }
+        DeletionRecoveryChoice::DecideLater => Ok(()),
+    }
 }
 
 /// Read the transactional decision independently of any receipt reservation.
@@ -109,7 +179,7 @@ pub fn is_deleted(dir: &std::path::Path) -> bool {
         Ok(_) => true,
         Err(error) => error.kind() != std::io::ErrorKind::NotFound,
     };
-    if receipt && !pending_delete_receipt(dir) {
+    if receipt && !pending_delete_receipt(dir) && !interrupted_deletion(dir) {
         return true;
     }
     if let Some(parent) = dir.parent()
@@ -197,7 +267,7 @@ mod tests {
         .unwrap();
         assert!(super::pending_delete_receipt(root.path()));
         assert!(!super::is_deleted(root.path()));
-        for marker in [b"".as_slice(), b"DO_NOT_REPLACE", &[b'x'; 256]] {
+        for marker in [b"DO_NOT_REPLACE".as_slice(), &[b'x'; 256]] {
             std::fs::write(&path, marker).unwrap();
             assert!(!super::pending_delete_receipt(root.path()));
             assert!(super::is_deleted(root.path()));
@@ -277,6 +347,69 @@ mod tests {
         );
     }
     #[test]
+    fn every_interrupted_receipt_prefix_keeps_session_discoverable() {
+        let root = tempfile::tempdir().unwrap();
+        let mut db = crate::open(root.path().join("squad.db")).unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        let token = format!(
+            "{}00000000-0000-4000-8000-000000000000\n",
+            super::PENDING_DELETE_RECEIPT
+        );
+        for end in 0..=token.len() {
+            // Simulate termination immediately after exclusive creation or any short write.
+            std::fs::write(root.path().join(".deleted"), &token.as_bytes()[..end]).unwrap();
+            assert!(
+                !super::is_deleted(root.path()),
+                "receipt prefix {end} silently hid the session"
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_recovery_restores_finishes_or_leaves_the_decision_pending() {
+        use super::DeletionRecoveryChoice::*;
+        for choice in [RestoreSession, FinishDeleting, DecideLater] {
+            let root = tempfile::tempdir().unwrap();
+            let mut db = crate::open(root.path().join("squad.db")).unwrap();
+            crate::schema::migrate(&mut db).unwrap();
+            db.execute_batch("CREATE TABLE private_conversation(text TEXT); INSERT INTO private_conversation VALUES ('keep until explicit decision');").unwrap();
+            std::fs::write(root.path().join(".deleted"), b"squad-delete-pend").unwrap();
+            assert!(super::interrupted_deletion(root.path()));
+            // A living process must not have its reservation reclaimed.
+            let lock = crate::room_lock::RoomLock::acquire(&root.path().join("main.lock")).unwrap();
+            if choice != DecideLater {
+                assert!(super::recover_deletion(root.path(), choice).is_err());
+            }
+            drop(lock);
+            super::recover_deletion(root.path(), choice).unwrap();
+            let count: i64 = db
+                .query_row("SELECT COUNT(*) FROM private_conversation", [], |r| {
+                    r.get(0)
+                })
+                .unwrap();
+            assert_eq!(count, if choice == FinishDeleting { 0 } else { 1 });
+            assert_eq!(super::is_deleted(root.path()), choice == FinishDeleting);
+            assert_eq!(
+                super::interrupted_deletion(root.path()),
+                choice == DecideLater
+            );
+            assert_eq!(
+                root.path().join(".deleted").exists(),
+                choice != RestoreSession
+            );
+        }
+    }
+
+    #[test]
+    fn legacy_empty_marker_without_transactional_decision_remains_final() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join(".deleted"), []).unwrap();
+        assert!(super::is_deleted(root.path()));
+        assert!(!super::interrupted_deletion(root.path()));
+        assert!(!root.path().join("squad.db").exists());
+    }
+
+    #[test]
     fn deletion_keeps_reconcilable_billing_evidence() {
         let mut db = Connection::open_in_memory().unwrap();
         crate::schema::migrate(&mut db).unwrap();
@@ -286,11 +419,48 @@ mod tests {
                    ('unknown',1,1,'member','member','receipt-pending','test/model','2026-12-04','2026-12-04T00:00:00Z','unknown',1,NULL);
             INSERT INTO reservations(reservation_id,epoch,work_id,attempt,amount_usd,unresolved,day,amount_micros) VALUES ('hold',1,'unknown',1,0.0009,1,'2026-12-04',900);").unwrap();
         super::delete(&mut db).unwrap();
-        assert_eq!(db.query_row("SELECT provider_request_id FROM attempts WHERE unresolved=1", [], |r| r.get::<_, String>(0)).unwrap(), "receipt-pending");
-        assert_eq!(db.query_row("SELECT amount_micros FROM reservations WHERE work_id='unknown'", [], |r| r.get::<_, i64>(0)).unwrap(), 900);
-        assert_eq!(db.query_row("SELECT reported_cost_micros FROM attempts WHERE work_id='known'", [], |r| r.get::<_, i64>(0)).unwrap(), 42);
-        assert_eq!(db.query_row("SELECT reserved_micros FROM spend_daily", [], |r| r.get::<_, i64>(0)).unwrap(), 900);
-        assert!(db.prepare("PRAGMA foreign_key_check").unwrap().query([]).unwrap().next().unwrap().is_none());
+        assert_eq!(
+            db.query_row(
+                "SELECT provider_request_id FROM attempts WHERE unresolved=1",
+                [],
+                |r| r.get::<_, String>(0)
+            )
+            .unwrap(),
+            "receipt-pending"
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT amount_micros FROM reservations WHERE work_id='unknown'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            900
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT reported_cost_micros FROM attempts WHERE work_id='known'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            42
+        );
+        assert_eq!(
+            db.query_row("SELECT reserved_micros FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            900
+        );
+        assert!(
+            db.prepare("PRAGMA foreign_key_check")
+                .unwrap()
+                .query([])
+                .unwrap()
+                .next()
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
