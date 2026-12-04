@@ -303,14 +303,14 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.doctor.terminal-capabilities` | Doctor: Terminal capabilities | [crates/squad-cli/src/doctor.rs:243](../../crates/squad-cli/src/doctor.rs#L243) | cli | `scripts/e2e/suite.py::doctor` |
 | `cli.doctor.working-directory-environment-file` | Doctor: Working-directory environment file | [crates/squad-cli/src/doctor.rs:125](../../crates/squad-cli/src/doctor.rs#L125) | cli | `scripts/e2e/suite.py::configuration` |
 | `cli.exit.0` | Success | [crates/squad-cli/src/main.rs:46](../../crates/squad-cli/src/main.rs#L46) | cli | `scripts/e2e/suite.py::discovery` |
-| `cli.exit.1` | Operation failure or human intervention required | [crates/squad-cli/src/send.rs:495](../../crates/squad-cli/src/send.rs#L495) | cli | `scripts/e2e/suite.py::mode_debug` |
-| `cli.exit.130` | Interrupted | [crates/squad-cli/src/send.rs:559](../../crates/squad-cli/src/send.rs#L559) | cli | `scripts/e2e/suite.py::interrupt` |
+| `cli.exit.1` | Operation failure or human intervention required | [crates/squad-cli/src/send.rs:518](../../crates/squad-cli/src/send.rs#L518) | cli | `scripts/e2e/suite.py::mode_debug` |
+| `cli.exit.130` | Interrupted | [crates/squad-cli/src/send.rs:582](../../crates/squad-cli/src/send.rs#L582) | cli | `scripts/e2e/suite.py::interrupt` |
 | `cli.exit.2` | Usage error | [crates/squad-cli/src/args.rs:11](../../crates/squad-cli/src/args.rs#L11) | cli | `scripts/e2e/suite.py::invalid_arguments` |
 | `cli.exit.3` | Configuration or credentials | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::configuration` |
 | `cli.exit.4` | Storage or session failure | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.exit.5` | Provider unavailable | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::provider_failure` |
 | `cli.exit.6` | Budget refusal | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::budgets` |
-| `cli.exit.7` | Account daily free quota paused; reset and resume information retained | [crates/squad-cli/src/send.rs:233](../../crates/squad-cli/src/send.rs#L233) | cli | `scripts/e2e/suite.py::quota_output` |
+| `cli.exit.7` | Account daily free quota paused; reset and resume information retained | [crates/squad-cli/src/send.rs:256](../../crates/squad-cli/src/send.rs#L256) | cli | `scripts/e2e/suite.py::quota_output` |
 | `cli.failover` | Judge fallback after provider failure | [crates/squad-core/src/router/blow_it_up.rs:1](../../crates/squad-core/src/router/blow_it_up.rs#L1) | cli | `scripts/e2e/suite.py::failover` |
 | `cli.file.buslog` | Private JSONL bus diagnostics | [crates/squad-cli/src/buslog.rs:1](../../crates/squad-cli/src/buslog.rs#L1) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.file.logs` | logs/squad.jsonl | [crates/squad-cli/src/logging.rs:155](../../crates/squad-cli/src/logging.rs#L155) | cli | `scripts/e2e/suite.py::doctor` |

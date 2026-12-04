@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 pub async fn stop_and_report<R: RoomApi>(
     room: &R,
     start: Option<Cursor>,
+    request_id: EventId,
     output: &mut Output<'_>,
 ) -> Result<u8, RoomError> {
     let result = room
@@ -19,8 +20,13 @@ pub async fn stop_and_report<R: RoomApi>(
         })
         .await;
     let stopped = !matches!(&result, RequestResult::Rejected { error, .. } if error.code != ErrorCode::NOTHING_TO_STOP);
+    let events = crate::send::recent_events(room, start).await?;
+    let state = room.state().await;
     let mut charges = BTreeMap::new();
-    for event in crate::send::recent_events(room, start).await? {
+    for event in events
+        .into_iter()
+        .filter(|event| R::relevant(&state, request_id, event))
+    {
         match event.content {
             // A leased attempt may reach the provider before a running event or
             // usage record is committed. Stop's terminal work event retains its

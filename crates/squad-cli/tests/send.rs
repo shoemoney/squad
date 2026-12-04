@@ -933,6 +933,19 @@ async fn interrupt_stops_before_shutdown_and_reports_known_and_unknown_charges()
             "outcome":"unknown","usage":null,"responseModel":null,"day":"2026-11-24"
         })),
     ]);
+    // An older job's receipt can arrive while this command is running.
+    let mut older_receipt = event(
+        4,
+        "usage.record",
+        json!({
+            "workId":"01900000-0000-7000-8000-000000000003","attempt":1,"target":"beta","contextId":"main:beta",
+            "model":"public/model","startedAt":"2026-11-23T00:00:00Z",
+            "outcome":"completed","usage":{"inputTokens":10,"outputTokens":2,"costUsd":99.0},
+            "responseModel":null,"day":"2026-11-23"
+        }),
+    );
+    older_receipt.base.correlation_id = EventId::new();
+    room.emitted.borrow_mut().push(older_receipt);
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     let signal = async {
         while room.requests.borrow().is_empty() {

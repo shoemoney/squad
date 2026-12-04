@@ -37,6 +37,7 @@ pub async fn run_until<R: RoomApi>(
     mut confirm: impl FnMut() -> Option<bool>,
     interrupt: impl std::future::Future<Output = io::Result<()>>,
 ) -> Result<u8, RoomError> {
+    let request_id = EventId::new();
     let mut tap = crate::buslog::BodyTap::start(room.subscribe());
     let start = match room.page_events(None, 1).await {
         Ok(events) => events.last().map(|e| e.commit.seq),
@@ -46,14 +47,14 @@ pub async fn run_until<R: RoomApi>(
         }
     };
     let result = tokio::select! {
-        result = execute(room, args, output, &mut confirm) => result,
+        result = execute(room, args, output, &mut confirm, request_id) => result,
         signal = interrupt => {
             if signal.is_err() {
                 let _ = room.shutdown().await;
                 return Err(RoomError { code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false });
             }
             let cleanup = async {
-                let result = crate::interruption::stop_and_report(room, start, output).await;
+                let result = crate::interruption::stop_and_report(room, start, request_id, output).await;
                 if let Some(tap) = tap.as_mut() { tap.drain(); }
                 let shutdown = room.shutdown().await;
                 result.and_then(|code| shutdown.map(|()| code))
@@ -87,6 +88,7 @@ async fn execute<R: RoomApi>(
     args: &Send,
     output: &mut Output<'_>,
     confirm: &mut impl FnMut() -> Option<bool>,
+    id: EventId,
 ) -> Result<u8, RoomError> {
     let mut feed = room.subscribe();
     if let Some(checks) = room
@@ -108,7 +110,6 @@ async fn execute<R: RoomApi>(
     }
     let state = room.state().await;
     let context = R::parse_context(&state);
-    let id = EventId::new();
     let mut meta = SubmissionMeta::default();
     if args.quote.len() > 12 {
         output
