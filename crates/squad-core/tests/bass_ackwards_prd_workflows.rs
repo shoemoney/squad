@@ -7,8 +7,10 @@ mod prd_retained_quota;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
+// Preserve the mode-recovery harness's local test-attribute shim in nested fixtures.
 use squad_protocol::*;
 use std::{collections::BTreeMap, time::Duration};
+use tokio::test as prd_async_test;
 use wiremock::{
     Mock, Request as HttpRequest, Respond, ResponseTemplate,
     matchers::{method, path},
@@ -3010,7 +3012,8 @@ async fn every_retained_prd_stage_retries_failed_seats_with_exact_inputs_and_kee
             assert_eq!(ids.len(),1,"completed siblings must never dispatch again");
             let plan:String=db.query_row("SELECT plan_json FROM contests WHERE contest_id=?",[current.contest_id.to_string()],|r|r.get(0))?;
             let plan:Value=serde_json::from_str(&plan)?;
-            let exact_input=copied["seats"][0]["material"]["system"].as_str().unwrap().len()+copied["seats"][0]["material"]["user"].as_str().unwrap().len()+bass_ackwards_prd::output_schema(&failed_kind).unwrap().to_string().len()+160; // the existing two-message framing allowance
+            let schema_bytes = bass_ackwards_prd::output_schema(&failed_kind).unwrap().to_string().len();
+            let exact_input=copied["seats"][0]["material"]["system"].as_str().unwrap().len()+copied["seats"][0]["material"]["user"].as_str().unwrap().len()+schema_bytes+squad_agents::context::schema_wire_bound(schema_bytes as u64) as usize+160; // rendered input once plus schema, its wire escaping bound and two-message framing
             assert_eq!(plan["settings"]["stepInputBounds"][serde_json::to_value(&failed_kind)?.as_str().unwrap()],json!(exact_input),"rendered projection bytes must be quoted exactly once");
             let first_ordinal:i64=db.query_row("SELECT MIN(s.ordinal) FROM contest_steps s JOIN work w ON w.step_id=s.step_id WHERE w.contest_id=?",[current.contest_id.to_string()],|r|r.get(0))?;
             let expected_ordinal=match failed_kind {WorkKind::BassAckwardsPrdDone=>1,WorkKind::BassAckwardsPrdFreeze=>2,WorkKind::BassAckwardsPrdTree=>3,WorkKind::BassAckwardsPrdMerge=>4,WorkKind::BassAckwardsPrdRevise=>6,WorkKind::BassAckwardsPrdApply=>10,_=>unreachable!()};

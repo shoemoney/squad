@@ -1,12 +1,12 @@
 //! Retained legacy merge admission must distinguish quota from model failure.
 use super::*;
 
-#[tokio::test]
+#[prd_async_test]
 async fn quota_retained_merge_readmission_preserves_same_physical_judge() {
     retained_merge_failure(true).await;
 }
 
-#[tokio::test]
+#[prd_async_test]
 async fn quota_retained_merge_readmission_still_excludes_true_model_failure() {
     retained_merge_failure(false).await;
 }
