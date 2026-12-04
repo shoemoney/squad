@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Extreme legacy estimates keep consuming capped budgets with saturating arithmetic; corrections cannot add a receipt to an already-charged amount with an unknown baseline.
+
 - **Fixed:** Reopening a room cannot run paid startup or alias probes against its saved free choice; skipped checks explain how to approve a scan or choose free models.
 
 - **Fixed:** Retry and automatic replacement preserve the original price-class choice and accepted quote; missing paid consent cannot become paid consent after a catalog refresh.

@@ -846,13 +846,67 @@ pub fn finalize_lost_ids(db: &Connection, now: DateTime) -> Result<Vec<(WorkId, 
     }
     Ok(finalized)
 }
+/// A finalized legacy REAL estimate can lack its original integer baseline.
+/// Never add a receipt to that already-charged amount as though it were zero.
+pub fn correction_baseline(db: &Connection, work: WorkId, attempt: u32) -> Result<Option<i64>> {
+    let (settled, reported, estimate, unresolved): (Option<i64>, Option<i64>, Option<f64>, bool) = db.query_row(
+        "SELECT settled_cost_micros,reported_cost_micros,estimated_cost_usd,unresolved FROM attempts WHERE work_id=? AND attempt=?",
+        params![work.to_string(), attempt], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+    let baseline = settled.or(reported);
+    if baseline.is_none() && !unresolved && estimate.is_some() {
+        return Err(StoreError::Domain(
+            ErrorCode::COST_UNKNOWN,
+            "The saved legacy charge has no recoverable integer correction baseline. Review the saved ledger (recommended), restore its private pre-upgrade recovery copy for reconciliation, or cancel this correction. The existing charge is retained; no automatic adjustment was made.",
+        ));
+    }
+    Ok(baseline)
+}
+
+fn settled_amount(settled: Option<i64>, estimate: Option<f64>, unresolved: bool) -> i64 {
+    settled.unwrap_or_else(|| {
+        if !unresolved && estimate.is_some() {
+            i64::MAX
+        } else {
+            0
+        }
+    })
+}
+
+/// Saturating receipt/estimate totals keep unsafe legacy charges inside caps.
+/// NULL is no authority to reuse money that was already conservatively charged.
+pub fn settled_cost_totals(
+    db: &Connection,
+    contest: Option<ContestId>,
+    day: Option<&str>,
+) -> Result<(i64, i64)> {
+    let mut query = db.prepare("SELECT reported_cost_micros,settled_cost_micros,estimated_cost_usd,unresolved FROM attempts WHERE (?1 IS NULL OR contest_id=?1) AND (?2 IS NULL OR day=?2)")?;
+    let rows = query.query_map(params![contest.map(|id| id.to_string()), day], |row| {
+        Ok((
+            row.get::<_, Option<i64>>(0)?,
+            row.get::<_, Option<i64>>(1)?,
+            row.get::<_, Option<f64>>(2)?,
+            row.get::<_, bool>(3)?,
+        ))
+    })?;
+    let (mut reported, mut estimated) = (0i64, 0i64);
+    for row in rows {
+        let (receipt, settled, estimate, unresolved) = row?;
+        if let Some(amount) = receipt {
+            reported = reported.saturating_add(amount);
+        } else {
+            estimated = estimated.saturating_add(settled_amount(settled, estimate, unresolved));
+        }
+    }
+    Ok((reported, estimated))
+}
+
 /// Idempotent corrections apply only their difference. No work foreign key permits late billing after clear.
 pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     if record.validate().is_err() {
         return Err(invalid("Invalid accounting attempt"));
     }
     let row:Option<(String,Option<i64>,bool,String,String,String)>=db.query_row("SELECT day,settled_cost_micros,unresolved,target,context_id,model FROM attempts WHERE work_id=? AND attempt=?",params![record.work_id.to_string(),record.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional()?;
-    let Some((day, old, unknown, target, context, model)) = row else {
+    let Some((day, _old, unknown, target, context, model)) = row else {
         return Err(invalid("Accounting has no provider start record"));
     };
     if target != record.target.to_string()
@@ -898,7 +952,7 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     let outcome = serde_json::to_value(&record.outcome)?;
     let stale_pending = old_ended.is_some() && record.ended_at.is_none();
     if let Some(cost) = cost {
-        let old = old.unwrap_or(0);
+        let old = correction_baseline(db, record.work_id, record.attempt)?.unwrap_or(0);
         if old < 0 {
             return Err(invalid("Invalid stored reported cost"));
         }
@@ -931,10 +985,7 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
 pub fn budget(db: &Connection, day: &str, max: i64) -> Result<BudgetStateEvent> {
     let max = effective_daily_max(db, day, max)?;
     let spend = daily(db, day)?;
-    let estimated: i64 = db.query_row(
-        "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE day=? AND reported_cost_micros IS NULL AND settled_cost_micros IS NOT NULL",
-        [day], |row| row.get(0),
-    )?;
+    let estimated = settled_cost_totals(db, None, Some(day))?.1;
     Ok(BudgetStateEvent {
         spent_usd: spend.spent_micros as f64 / 1e6,
         reserved_usd: spend.reserved_micros as f64 / 1e6,
@@ -1235,11 +1286,27 @@ fn frozen_input_bound(db: &Connection, work: &Work) -> Result<Option<u64>> {
 }
 
 fn fallback_spent(db: &Connection, work: WorkId, unknown: i64) -> Result<i64> {
-    Ok(db.query_row(
-        "SELECT COALESCE(SUM(COALESCE(settled_cost_micros,?)),0) FROM attempts WHERE work_id=?",
-        params![unknown, work.to_string()],
-        |r| r.get(0),
-    )?)
+    let mut query = db.prepare(
+        "SELECT settled_cost_micros,estimated_cost_usd,unresolved FROM attempts WHERE work_id=?",
+    )?;
+    let rows = query.query_map([work.to_string()], |r| {
+        Ok((
+            r.get::<_, Option<i64>>(0)?,
+            r.get::<_, Option<f64>>(1)?,
+            r.get::<_, bool>(2)?,
+        ))
+    })?;
+    let mut total = 0i64;
+    for row in rows {
+        let (settled, estimate, unresolved) = row?;
+        let amount = if settled.is_none() && (unresolved || estimate.is_none()) {
+            unknown
+        } else {
+            settled_amount(settled, estimate, unresolved)
+        };
+        total = total.saturating_add(amount);
+    }
+    Ok(total)
 }
 
 fn fallback_remaining(db: &Connection, grant: &ExecutionGrant) -> Result<Option<i64>> {

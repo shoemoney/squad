@@ -107,6 +107,53 @@ fn schema27_settlements_backfill_only_safe_authority_without_recharging() {
 }
 
 type Rows = Vec<Vec<rusqlite::types::Value>>;
+#[test]
+fn precision_lost_legacy_charge_never_corrects_from_an_invented_zero() {
+    use squad_protocol::*;
+    let mut db = Connection::open_in_memory().unwrap();
+    populate27(&mut db);
+    let work = WorkId::new();
+    db.execute(
+        "UPDATE attempts SET work_id=? WHERE work_id='precision_lost'",
+        [work.to_string()],
+    )
+    .unwrap();
+    schema::migrate(&mut db).unwrap();
+    let before = squad_store::accounting::daily(&db, "2026-12-06").unwrap();
+    let now = chrono::Utc::now();
+    let record = UsageRecord {
+        work_id: work,
+        attempt: 1,
+        target: Target::Member("alice".parse().unwrap()),
+        context_id: ContextId("alice".into()),
+        model: Text::new("test/model").unwrap(),
+        provider_request_id: Some("late".into()),
+        started_at: now,
+        ended_at: Some(now),
+        outcome: UsageOutcome::Failed,
+        usage: Some(Usage {
+            input_tokens: 1,
+            output_tokens: 1,
+            cost_usd: Some(0.125),
+        }),
+        day: "2026-12-06".into(),
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+        response_model: None,
+        estimated_cost_usd: None,
+        provider_metadata: Default::default(),
+    };
+    for _ in 0..2 {
+        let error = squad_store::accounting::reconcile(&db, &record)
+            .expect_err("lost integer baseline must require explicit recovery");
+        assert!(error.to_string().contains("baseline"), "{error}");
+        assert_eq!(
+            squad_store::accounting::daily(&db, "2026-12-06").unwrap(),
+            before
+        );
+    }
+}
 type TableSnapshot = (String, Vec<String>, Rows);
 fn snapshot(db: &Connection) -> Vec<TableSnapshot> {
     let tables:Vec<String>=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").unwrap().query_map([],|r|r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
