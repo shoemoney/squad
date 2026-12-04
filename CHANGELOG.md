@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Add session rename and confirmed deletion in the picker and CLI, preserving saved files by default and retaining daily spend.
+
 ### Fixed
 
 - Keep confirmed, addition and unresolved Census counts and missing-review phases in the opening; verify free Census at zero and exhausted paid caps.

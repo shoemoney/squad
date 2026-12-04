@@ -833,3 +833,21 @@ mod saved_count_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod property_tests {
+    use super::*;
+    use proptest::prelude::*;
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_complete_reply(value in squad_test_support::property::json()) {
+            let content = serde_json::to_string(&value).unwrap();
+            let mut output = StreamOutput { content, finish_reason: FinishReason::Stop, usage: None };
+            prop_assert_eq!(complete_json(&output).unwrap(), value.clone());
+            output.finish_reason = FinishReason::Length;
+            prop_assert!(complete_json(&output).is_err());
+            prop_assert!(complete_object(&output).is_err());
+        }
+    }
+}

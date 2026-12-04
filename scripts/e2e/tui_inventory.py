@@ -83,8 +83,8 @@ def inventory():
     for identifier,description,path,test in [
         ('session-list','List saved sessions','session_picker.rs','navigation'),
         ('session-switch','Switch sessions preserving draft','session_picker.rs','GAP'),
-        ('session-rename','TUI-001: no TUI rename control','session_picker.rs','expected:TUI-001'),
-        ('session-delete','TUI-002: no TUI delete control','session_picker.rs','expected:TUI-002'),
+        ('session-rename','Rename session in place, refusing empty names','session_picker.rs','pty:session_picker_rename_delete_at_both_terminal_sizes'),
+        ('session-delete','Confirm deletion with Keep preselected and preserve saved files','session_picker.rs','pty:session_picker_rename_delete_at_both_terminal_sizes'),
         ('size-guard','Resize below 80x24, recover to same state','layout.rs','navigation'),
         ('no-color','NO_COLOR renders without colour SGR','fx/caps.rs','no-color'),
         ('guided-expert','Ctrl+G persists expert/guided preference','guided.rs','navigation'),
@@ -96,6 +96,34 @@ def inventory():
         full_path='crates/squad-tui/src/'+path
         anchor={'session_picker.rs':'pub fn open_sessions','layout.rs':'pub const MIN_WIDTH','fx/caps.rs':'let no_color','guided.rs':'pub fn toggle_guidance','plan_chain.rs':'pub struct PlanChain','followup_recovery.rs':'pub fn show_followup_recovery','now_what.rs':'pub enum Action'}[path]
         add(identifier,description,full_path,source(full_path).index(anchor),test)
+    picker_path='crates/squad-tui/src/session_picker.rs'
+    picker_text=source(picker_path)
+    picker_proof='pty:session_picker_rename_delete_at_both_terminal_sizes'
+    for identifier,description,anchor in [
+        ('r','r opens a prefilled rename field',"KeyCode::Char('r')"),
+        ('d','d opens deletion confirmation with Keep selected',"KeyCode::Char('d')"),
+        ('delete','Delete opens deletion confirmation',"KeyCode::Char('d')"),
+        ('rename-enter','Enter saves a nonempty name and refuses an empty name','PickerEdit::Rename'),
+        ('rename-esc','Esc cancels rename and keeps the original name','PickerEdit::Rename'),
+        ('rename-ctrl-u','Ctrl+U clears the rename field',"KeyCode::Char('u')"),
+        ('rename-left','Left moves the rename cursor','KeyCode::Left =>'),
+        ('rename-right','Right moves the rename cursor','KeyCode::Right =>'),
+        ('rename-home','Home moves to the start of the name','KeyCode::Home =>'),
+        ('rename-end','End moves to the end of the name','KeyCode::End =>'),
+        ('rename-backspace','Backspace removes text before the cursor','KeyCode::Backspace =>'),
+        ('rename-delete','Delete removes text after the cursor','KeyCode::Delete =>'),
+        ('rename-paste','Bracketed paste preserves Unicode in a name','Event::Paste'),
+        ('rename-printable','Printable input including q edits the name',"KeyCode::Char(c)"),
+        ('rename-f1','F1 help returns to the unchanged rename field','KeyCode::F(1)'),
+        ('delete-enter','Enter keeps by default or confirms the chosen deletion','PickerEdit::Delete'),
+        ('delete-esc','Esc cancels deletion','PickerEdit::Delete'),
+        ('delete-up','Up selects the preceding confirmation option','PickerEdit::Delete'),
+        ('delete-down','Down selects the following confirmation option','PickerEdit::Delete'),
+        ('delete-left','Left selects the preceding confirmation option','PickerEdit::Delete'),
+        ('delete-right','Right selects the following confirmation option','PickerEdit::Delete'),
+        ('delete-tab','Tab cycles confirmation options including explicit file removal','PickerEdit::Delete'),
+    ]:
+        add('session-key-'+identifier,description,picker_path,picker_text.index(anchor),picker_proof)
     path='scripts/review-kit/v2/journeys.py'; text=source(path)
     for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
         add('journey-'+name,'Offline recovery/setup journey '+name,path,text.index(" '"+name+"':"),'kit:'+name)
@@ -234,7 +262,7 @@ def document(rows):
     gaps=sum(r['test']=='GAP' for r in rows)
     lines=['# Terminal UI end-to-end inventory','',
         '## Open release requirements','',
-        '- TUI-001 / TUI-002: session rename and delete have no interactive implementation in `session_picker.rs`. The runner retains failing assertions as XFAIL; these still fail the release run.',
+        '- TUI-001 / TUI-002: session rename/delete assertions now run as ordinary journeys. The mapped PTY contract verifies rename/cancel/refusal and confirmed deletion at both terminal sizes.',
         '- GAP means no asserted executable journey is currently mapped. It is a release failure, never a pass.',
         '- A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.',
         '- Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.',
