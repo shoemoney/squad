@@ -391,6 +391,7 @@ impl RoomHandle {
         }
         let path = config.data_dir.join("squad.db");
         let store = open_configured_store(&config, &path)?;
+        crate::session_log::install(&store, &config)?;
         let mut persistence =
             crate::resolution::ResolutionPersistence::new(store.clone(), daily_max)?;
         let client =
@@ -622,6 +623,9 @@ impl RoomHandle {
             offline: offline.clone(),
             observations: Mutex::new((receiver, offline)),
         })
+    }
+    pub fn full_log_path(&self) -> std::path::PathBuf {
+        self.ping_config.data_dir.join("log.md")
     }
     pub fn storage_errors(&self) -> Option<std::sync::Arc<std::sync::Mutex<Option<String>>>> {
         self.resources

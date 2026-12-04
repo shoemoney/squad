@@ -1495,6 +1495,13 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
         result["juryRule"].as_str().is_some_and(|r| !r.is_empty()),
         "{result}"
     );
+    let log = result["fullLogPath"].as_str().unwrap();
+    assert!(log.ends_with("log.md"));
+    assert!(
+        std::fs::read_to_string(log)
+            .unwrap()
+            .contains("Peer ballot")
+    );
     let markdown = result["markdown"].as_str().unwrap();
     assert!(markdown.contains("Participants judging:"), "{result}");
     assert!(markdown.contains("Ballot unavailable"), "{result}");

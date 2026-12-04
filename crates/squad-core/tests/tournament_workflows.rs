@@ -953,9 +953,23 @@ impl Respond for PeerCases {
             {
                 return ResponseTemplate::new(503);
             }
-            if self.delay && b["model"] == "fixture/member2" {
-                return Answers.respond(r).set_delay(Duration::from_millis(500));
-            }
+            let voter = b["model"]
+                .as_str()
+                .unwrap()
+                .strip_prefix("fixture/")
+                .unwrap();
+            let round = data["round"].as_u64().unwrap();
+            let reply = structured_judge(serde_json::json!({
+                "ranking": data["entries"].as_array().unwrap().iter().map(|entry| {
+                    let label = entry["label"].as_str().unwrap();
+                    serde_json::json!({"label":label,"score":8,"critique":format!("Ballot {voter}/{round}/{label} | distinct note  ")})
+                }).collect::<Vec<_>>()
+            }));
+            return if self.delay && voter == "member2" {
+                reply.set_delay(Duration::from_millis(500))
+            } else {
+                reply
+            };
         } else if self.judge_failure && user.contains("Tournament prompt and anonymized answers") {
             return ResponseTemplate::new(503);
         }
@@ -1009,6 +1023,8 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
             "{text}"
         );
     }
+    let log_path = room.full_log_path();
+    let live_log = std::fs::read_to_string(&log_path).unwrap();
     let exported = room
         .export(ExportScope::Tournament, Some(rounds[0].contest_id))
         .await
@@ -1021,6 +1037,7 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
         .split_once("### Tournament exchange (verbatim)")
         .unwrap()
         .1;
+    let mut saved = live_log.as_str();
     let mut submissions = 0;
     let mut critiques = 0;
     let mut failures = 0;
@@ -1041,6 +1058,8 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
                 );
                 rest = rest.split_once(&section).unwrap().1;
                 rest = rest.split_once(&content).unwrap().1;
+                saved = saved.split_once(&section).unwrap().1;
+                saved = saved.split_once(&content).unwrap().1;
                 submissions += 1;
             }
             EnvelopePayload::ContestReport(report) if report.data.get("peerBallot").is_some() => {
@@ -1051,14 +1070,26 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
                     report.data["round"], ballot.voter
                 );
                 rest = rest.split_once(&heading).unwrap().1;
+                saved = saved.split_once(&heading).unwrap().1;
                 if let Some(response) = ballot.response {
                     for note in response.ranking {
-                        assert_eq!(note.critique, "Supported proposal");
+                        assert_eq!(
+                            note.critique,
+                            format!(
+                                "Ballot {}/{}/{} | distinct note  ",
+                                ballot.voter, report.data["round"], note.label
+                            )
+                        );
                         rest = rest.split_once(&note.critique).unwrap().1;
+                        saved = saved.split_once(&note.critique).unwrap().1;
                         critiques += 1;
                     }
                 } else {
-                    assert!(rest.starts_with(ballot.failure.as_deref().unwrap()));
+                    assert!(rest.starts_with("unavailable"));
+                    rest = rest
+                        .split_once(ballot.failure.as_deref().unwrap())
+                        .unwrap()
+                        .1;
                     failures += 1;
                 }
             }
@@ -1066,7 +1097,7 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
         }
     }
     assert_eq!(submissions, 9);
-    assert!(critiques > 0);
+    assert_eq!(critiques, 22);
     assert_eq!(failures, 2);
     let saved =
         squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
@@ -1099,6 +1130,17 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
     );
     f.assert_ledger();
     room.shutdown().await.unwrap();
+    // Simulate a torn append after SQLite commits the last display event.
+    let end = live_log.rfind("<!-- squad-end ").unwrap();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&log_path)
+        .unwrap()
+        .set_len(u64::try_from(end + 7).unwrap())
+        .unwrap();
+    let reopened = f.open(OpenMode::Interactive).await;
+    assert_eq!(std::fs::read_to_string(&log_path).unwrap(), live_log);
+    reopened.shutdown().await.unwrap();
 }
 #[tokio::test]
 async fn peer_below_quorum_is_labelled_as_judge_fallback() {
@@ -1166,7 +1208,16 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
             |r| r.get(0),
         )
         .unwrap();
+    let log_path = room.full_log_path();
     room.shutdown().await.unwrap();
+    let prefix = std::fs::read_to_string(&log_path).unwrap();
+    let trailer = prefix.rfind("<!-- squad-end ").unwrap();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&log_path)
+        .unwrap()
+        .set_len(u64::try_from(trailer + 6).unwrap())
+        .unwrap();
     let room = f.open(OpenMode::Interactive).await;
     f.wait(|| f.terminal("COMPLETE")).await;
     let ballots: i64 = f
@@ -1189,6 +1240,16 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
             .unwrap();
         assert_eq!(attempts, 1, "completed ballots must never be called again");
     }
+    let restored_log = std::fs::read_to_string(&log_path).unwrap();
+    assert!(restored_log.starts_with(&prefix));
+    let ids = restored_log
+        .lines()
+        .filter_map(|line| line.strip_prefix("<!-- squad-end "))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        ids.len(),
+        ids.iter().collect::<std::collections::BTreeSet<_>>().len()
+    );
     f.assert_ledger();
     room.shutdown().await.unwrap();
 }

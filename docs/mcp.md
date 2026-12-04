@@ -348,7 +348,8 @@ Review the completed response's `winnerPlan` and rankings. The brief asks the en
 
 Omit `participants` to enter the first four available members in roster order.
 Use `"participants":["@all"]` for everyone or pass a list of member nicknames.
-The preview lists the selected members.
+The preview lists the selected members. The completed result includes
+`fullLogPath`, the path to the room’s local Markdown session log.
 
 `squad_tournament_start` accepts optional `jury`: `"peers"` (default, participants judging) or
 `"judge"` (single judge). Unknown values return `INVALID_COMMAND` with the allowed values.

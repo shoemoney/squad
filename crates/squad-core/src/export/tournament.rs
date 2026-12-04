@@ -1,6 +1,6 @@
 use super::{heading, paragraph};
 use squad_protocol::*;
-use std::{collections::BTreeSet, fmt::Write};
+use std::fmt::Write;
 pub(super) const ANSWER_MARKER: &str = "**Answer**";
 pub(super) fn answer(out: &mut String, text: &str) {
     // Quote every line so model headings cannot become transcript section headers.
@@ -264,88 +264,175 @@ pub(super) fn has_comparison_reference(critique: &str) -> bool {
         .is_match(critique)
 }
 
-/// Exact, ordered Tournament evidence, protected from prose formatting.
+/// The saved, human-readable evidence for one event. The session log uses
+/// these same records, so the ballot order and author attribution agree.
+pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
+    let mut out = String::new();
+    match &event.content {
+        EnvelopePayload::UserMessage(message) => {
+            let _ = writeln!(out, "## {}\n", event.base.sender);
+            super::readable::verbatim(&mut out, &message.body);
+        }
+        EnvelopePayload::MessageFinal(message) => {
+            let _ = writeln!(out, "## {}\n", event.base.sender);
+            super::readable::verbatim(&mut out, &message.content);
+        }
+        EnvelopePayload::DebateTurn(turn) => {
+            let _ = writeln!(out, "## Debate round {} · @{}\n", turn.round, turn.speaker);
+            match &turn.outcome {
+                DebateTurnOutcome::Completed { content, .. } => {
+                    super::readable::verbatim(&mut out, content)
+                }
+                DebateTurnOutcome::Forfeit { text, .. } => {
+                    super::readable::verbatim(&mut out, text.as_str())
+                }
+            }
+        }
+        EnvelopePayload::CaseRuling(ruling) => {
+            let _ = writeln!(out, "## Judge · {}\n", ruling.completed.model);
+            super::readable::verbatim(&mut out, ruling.content.as_str());
+        }
+        EnvelopePayload::TournamentSetup(setup) => {
+            let scoring = if setup.jury == TournamentJury::Peers {
+                tournament_peer_jury(&setup.judge_model, None)
+            } else {
+                format!("Judge: {}", setup.judge_model)
+            };
+            let _ = writeln!(
+                out,
+                "## Tournament · {} rounds · {scoring}\n",
+                setup.total_rounds
+            );
+        }
+        EnvelopePayload::TournamentState(state) => {
+            let _ = writeln!(
+                out,
+                "## Tournament · Round {} · {} left · {}\n",
+                state.round,
+                state.survivors.len(),
+                human::label(&state.state)
+            );
+        }
+        EnvelopePayload::TournamentEntry(entry) => {
+            let _ = writeln!(
+                out,
+                "## Round {} · replay {} · {} · attempt {}\n",
+                entry.round, entry.replay, entry.entrant, entry.generation.attempt
+            );
+            match &entry.outcome {
+                DebateTurnOutcome::Completed { content, .. } => {
+                    super::readable::verbatim(&mut out, content)
+                }
+                DebateTurnOutcome::Forfeit { reason_code, text } => {
+                    let _ = writeln!(out, "Forfeit · {reason_code:?}\n");
+                    super::readable::verbatim(&mut out, text.as_str());
+                }
+            }
+        }
+        EnvelopePayload::ContestReport(report) => {
+            if let (Some(round), Some(ballot)) = (
+                report.data["round"].as_u64(),
+                report.data.get("peerBallot").and_then(|value| {
+                    serde_json::from_value::<TournamentBallot>(value.clone()).ok()
+                }),
+            ) {
+                let status = if ballot.response.is_some() {
+                    "accepted"
+                } else {
+                    "unavailable"
+                };
+                let _ = writeln!(
+                    out,
+                    "## Peer ballot · round {round} · {} · {status}\n",
+                    ballot.voter
+                );
+                if let Some(response) = ballot.response {
+                    for note in &response.ranking {
+                        if let Some((_, entrant)) =
+                            ballot.labels.iter().find(|(label, _)| label == &note.label)
+                        {
+                            let _ = writeln!(
+                                out,
+                                "@{} → @{entrant} · blind entry {} · {}/10\n",
+                                ballot.voter, note.label, note.score
+                            );
+                            super::readable::verbatim(&mut out, &note.critique);
+                        }
+                    }
+                } else if let Some(failure) = ballot.failure {
+                    super::readable::verbatim(&mut out, &failure);
+                }
+            }
+        }
+        EnvelopePayload::TournamentRanking(ranking) => {
+            let _ = writeln!(
+                out,
+                "## Round {} · replay {} results\n",
+                ranking.round, ranking.replay
+            );
+            if let Some(peer) = &ranking.peer {
+                let _ = writeln!(out, "{}\n", super::tournament_votes::participation(peer));
+            }
+            for row in &ranking.ranking {
+                let score = ranking
+                    .peer
+                    .as_ref()
+                    .and_then(|peer| super::tournament_votes::score(peer, &row.nick))
+                    .or_else(|| row.score.map(|score| format!("{score}/10")))
+                    .unwrap_or_else(|| "score unavailable".into());
+                let _ = writeln!(out, "#{} @{} · {score}\n", row.rank, row.nick);
+                if let Some(score) = ranking
+                    .peer
+                    .as_ref()
+                    .and_then(|peer| peer.scores.iter().find(|score| score.entrant == row.nick))
+                {
+                    let median = score
+                        .median
+                        .map_or_else(|| "unavailable".into(), |median| median.to_string());
+                    let _ = writeln!(
+                        out,
+                        "{} ballots · median {median} · {} last-place votes\n",
+                        score.ballots, score.last_place_votes
+                    );
+                }
+                let note = if ranking.peer.is_some() {
+                    super::tournament_votes::judge_critique(row)
+                } else {
+                    row.critique.as_deref()
+                };
+                if let Some(note) = note {
+                    super::readable::verbatim(&mut out, note);
+                }
+            }
+            if let Some(cut) = ranking.ranking.last() {
+                let reason = ranking.peer.as_ref().map_or_else(
+                    || "last in the judge’s ranking".into(),
+                    super::tournament_votes::elimination,
+                );
+                let _ = writeln!(out, "Cut @{} · {reason}\n", cut.nick);
+            }
+        }
+        EnvelopePayload::TournamentChampion(champion) => {
+            let _ = writeln!(
+                out,
+                "## Champion @{} · {} trophies\n",
+                champion.champion, champion.trophies
+            );
+            for placement in &champion.placements {
+                let _ = writeln!(out, "{}. @{}", placement.placement, placement.nick);
+            }
+            out.push('\n');
+        }
+        _ => {}
+    }
+    out
+}
+
 pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> String {
     let mut events = events
         .iter()
         .filter(|event| super::contest_id(&event.content) == Some(id))
         .collect::<Vec<_>>();
     events.sort_by_key(|event| event.commit.seq);
-    let mut out = String::new();
-    let mut reported = BTreeSet::new();
-    let write_ballot = |out: &mut String, round: u32, ballot: &TournamentBallot| {
-        let _ = writeln!(
-            out,
-            "Peer ballot · round {round} · {} · {}",
-            ballot.voter,
-            ballot.failure.as_deref().unwrap_or("accepted")
-        );
-        if let Some(response) = &ballot.response {
-            for note in &response.ranking {
-                if let Some((_, entrant)) =
-                    ballot.labels.iter().find(|(label, _)| label == &note.label)
-                {
-                    let _ = writeln!(out, "@{entrant} · {}/10\n{}", note.score, note.critique);
-                }
-            }
-        }
-        out.push('\n');
-    };
-    for event in events {
-        match &event.content {
-            EnvelopePayload::TournamentEntry(entry) => {
-                let _ = writeln!(
-                    out,
-                    "Round {} · replay {} · {} · attempt {}",
-                    entry.round, entry.replay, entry.entrant, entry.generation.attempt
-                );
-                match &entry.outcome {
-                    DebateTurnOutcome::Completed { content, .. } => {
-                        let _ = writeln!(out, "{content}\n");
-                    }
-                    DebateTurnOutcome::Forfeit { text, .. } => {
-                        let _ = writeln!(out, "Forfeit: {text}\n");
-                    }
-                }
-            }
-            EnvelopePayload::ContestReport(report) => {
-                if let (Some(round), Some(ballot)) = (
-                    report.data["round"]
-                        .as_u64()
-                        .and_then(|round| u32::try_from(round).ok()),
-                    report.data.get("peerBallot").and_then(|value| {
-                        serde_json::from_value::<TournamentBallot>(value.clone()).ok()
-                    }),
-                ) {
-                    reported.insert((round, ballot.voter.clone()));
-                    write_ballot(&mut out, round, &ballot);
-                }
-            }
-            EnvelopePayload::TournamentRanking(ranking) => {
-                if let Some(peer) = &ranking.peer {
-                    for ballot in &peer.ballots {
-                        if !reported.contains(&(ranking.round, ballot.voter.clone())) {
-                            write_ballot(&mut out, ranking.round, ballot);
-                        }
-                    }
-                }
-                for row in &ranking.ranking {
-                    let note = if ranking.peer.is_some() {
-                        super::tournament_votes::judge_critique(row)
-                    } else {
-                        row.critique.as_deref()
-                    };
-                    if let Some(note) = note {
-                        let _ = writeln!(
-                            out,
-                            "Round {} · @{} feedback\n{note}\n",
-                            ranking.round, row.nick
-                        );
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    out
+    events.into_iter().map(evidence).collect()
 }

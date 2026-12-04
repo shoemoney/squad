@@ -215,7 +215,7 @@ pub fn advance(
                 step_id: step,
                 artifact_event_ids: vec![],
                 skipped_work_ids: vec![],
-                data: serde_json::json!({"peerBallot":p.ballots.last(),"round":s.round}),
+                data: serde_json::json!({"peerBallot":p.ballots.last(),"round":s.round,"replay":s.replay}),
             }),
         )?;
     }

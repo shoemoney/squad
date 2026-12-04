@@ -80,6 +80,18 @@ impl Output<'_> {
         }
     }
 
+    pub fn full_log(&mut self, path: &std::path::Path) -> io::Result<()> {
+        if !self.quiet {
+            writeln!(
+                self.stderr,
+                "Full log: {}",
+                sanitize(&path.display().to_string())
+            )
+        } else {
+            Ok(())
+        }
+    }
+
     pub fn record(&mut self, mut value: Value) -> io::Result<()> {
         // Version the CLI record, leaving nested shared protocol payloads intact.
         value["schemaVersion"] = json!(1);

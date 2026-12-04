@@ -512,6 +512,7 @@ impl Backend {
         result["rankings"] = json!(run.rankings);
         result["placements"] = json!(run.champion.map(|c| &c.placements));
         result["markdown"] = json!(markdown);
+        result["fullLogPath"] = json!(room.full_log_path().display().to_string());
         Ok(result)
     }
 

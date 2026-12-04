@@ -92,7 +92,13 @@ pub fn critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
 /// The accepted ranking also carries an optional judge's fallback/tie critique.
 pub fn judge_critique(row: &squad_protocol::TournamentRank) -> Option<&str> {
     let text = row.critique.as_deref()?;
-    text.find("\nJudge (").map(|at| &text[at + 1..])
+    let rule = text.lines().next()?;
+    if rule.contains("unavailable")
+        || !(rule.starts_with("judge fallback") || rule.contains("tie-break: judge"))
+    {
+        return None;
+    }
+    text.rfind("\nJudge (").map(|at| &text[at + 1..])
 }
 pub(super) fn attributed_critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
     p.ballots

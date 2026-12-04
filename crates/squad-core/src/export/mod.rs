@@ -9,7 +9,7 @@ mod probe;
 mod readable;
 pub mod result;
 pub mod survey;
-mod tournament;
+pub(crate) mod tournament;
 pub mod tournament_votes;
 use crate::banner::{Banner, render_default};
 use squad_protocol::*;
@@ -139,7 +139,7 @@ pub fn export(
             // Keep the source exchange in the visible export, ahead of the
             // diagnostic appendix stripped by the CLI's human presentation.
             let mut archive = String::from("\n### Tournament exchange (verbatim)\n\n");
-            readable::verbatim(&mut archive, &evidence);
+            archive.push_str(&evidence);
             output.insert_str(record, &archive);
         }
     }
