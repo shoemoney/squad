@@ -46,7 +46,7 @@ Both runs completed 30 prompts and 240 replies. The configured seven numbered fi
 
 Memory growth decreased, but remained. The corrected soak failed one resize oracle at prompt 30, 80x24: the snapshot after the harness's fixed 0.4-second wait lacked the expected SQUAD header. Every other resize oracle, all paging/search checks, and all reply completions passed. The after run had one-minute host load reaching about 68; no causal attribution of that missed snapshot is established. The failure is preserved, not waived or retried into a green result.
 
-[Baseline summary](/tmp/squad-review-soak-before/summary.json) · [Corrected summary](/tmp/squad-review-soak-after/summary.json) · [Baseline timeline](/tmp/squad-review-soak-before/timeline.tsv) · [Corrected timeline](/tmp/squad-review-soak-after/timeline.tsv) · [Interactive comparison](/tmp/squad-review-soak-comparison.html)
+Baseline summary (not kept in the repository) · Corrected summary (not kept in the repository) · Baseline timeline (not kept in the repository) · Corrected timeline (not kept in the repository) · Interactive comparison (not kept in the repository)
 
 
 ## Gate preparation corrections
