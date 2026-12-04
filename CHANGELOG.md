@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 - **Fixed:** Preserve native slash commands, restore Ctrl+D cancellation, and give text and roster decisions numbered recommended defaults with a literal custom-entry step.
 - **Fixed:** Show paid-call bounds and remaining budget before startup checks, preliminary answer collection and chat, including chat during human pauses; preserve explicit approval of follow-up quotes above the confirmation threshold.
 - **Fixed:** Adapt retained-request repairs to visible plain input and explain the full-terminal route for unavailable judge repair.
+- **Fixed:** Give local save/export and session/theme actions concrete replacement commands; disclose remaining full-screen action limits, repeat custom-entry choices after errors, label work controls, preserve the Census saved-plan default, and cancel native price reviews on EOF.
+- **Pending:** Replace initial, unquoted and follow-up financial Enter decisions with the shared core admission policy; ceiling-threshold regressions remain failing until integration.
 - Automate the independent 35-scenario review with offline binary journeys; see `docs/reports/plain-mode-r2.md` for measured coverage and limitations.
 
 ## 1.0 release trunk (unreleased on this branch)

@@ -111,6 +111,12 @@ committed results remain exportable; the CLI does not launch detached workers.
 
 ## Plain mode
 
+The post-1.0 development lane is awaiting shared financial-admission integration.
+The latest review found unsafe Enter defaults for initial and unquoted paid
+work, and for a follow-up ceiling above the confirmation threshold. The repair
+is not release-ready; the acceptance report separates these failing regressions
+from historical passing journeys.
+
 `squad --plain` runs a line-oriented session, including first-run setup, mode
 selection, cost approvals, human pauses, saved results, follow-on choices and
 sessions and ordinary addressed chat. Its bounded line reader disables canonical
@@ -150,7 +156,9 @@ existing result controller supplies follow-on choices and guided-chain lineage.
 Use `squad --plain -r` to resume the newest session, or
 `squad --plain -r <session-id>` for a selected session. The start menu also lists
 saved sessions. Ctrl+C prints the resume command and closes the room. Pending
-human input and cost approvals are restored from durable events.
+human input and explicitly abandoned cost approvals are restored from durable
+events. End of input during a native price review cancels its approval and
+states that no work was approved and no new charge was made.
 
 Pipes and scripts retain their existing command behavior and do not prompt.
 The PTY tests use an offline provider and check raw bytes for escape sequences;
@@ -161,7 +169,8 @@ they do not substitute for manual testing with a screen reader or braille displa
 Every text decision first offers a numbered recommended default, custom entry,
 Back and Quit. The custom-entry step states what an empty line does and keeps
 numeric answers and whitespace literally; a numeric answer is never a navigation
-choice at that step.
+choice at that step. The labelled literal-entry options repeat after file errors,
+oversized input and Help.
 At a text prompt, `back` returns and `quit` leaves; prefix any answer with a
 backslash to enter a command word literally, for example `\back`, `\quit`, or `\?`.
 Use `\file:` to enter a literal file-prefix word. Other leading backslashes
@@ -214,6 +223,16 @@ result keeps the members, judge and saved trees unchanged and starts no work.
 Use a capable terminal without `--plain` or `SQUAD_PLAIN` for those controls. For automation and pipes, use
 `squad send`, `squad run plan`, `squad sessions`, `squad modes`, or MCP. Piped
 input never becomes an approval script for the interactive wizard.
+
+In room input, `/save` explicitly offers a headless export of the entire room
+transcript, rather than saving a focused reply. `/export` gives an exact command
+for its scope; `/sessions` shows rename, delete and resume commands, and `/theme`
+explains the terminal theme route. Resume instructions retain the selected data
+root and settings file. Help topic search, command palette, history/copy/quoted
+reply selection, focused actions and grid/trace/diagnostic overlays require the
+full terminal interface; plain help names export, addressed input and doctor
+alternatives. Expert roster columns and the ready-model shortcut are also
+explicitly unavailable; select model numbers using the spoken readiness fields.
 
 The offline acceptance ledger is [plain-mode r2](reports/plain-mode-r2.md).
 Its PTY and pipe checks verify emitted text and engine outcomes, not actual

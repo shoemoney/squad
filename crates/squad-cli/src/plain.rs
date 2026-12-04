@@ -11,6 +11,12 @@ use std::{
     time::Duration,
 };
 
+const ACTION_LIMITS: &str = "Help topic search and the command palette are unavailable here. Type ? for plain help; use squad --help or squad modes for command syntax.
+Full-screen history search and copy selection are unavailable here. The headless reader is squad export room; use /export room for its exact saved-session command, then search and copy in your text editor.
+A quoted reply or focused reply action is unavailable here. Include the source text and recipient in a new addressed message; use the full terminal interface to bind an action to the original reply.
+The grid, trace overlay and diagnostic overlay are unavailable here. Read saved results with the document choices or /export; run squad doctor for setup diagnostics. The Trace contest remains available in mode choices.
+To use these full-screen actions, type quit, unset SQUAD_PLAIN, and run squad without --plain in a capable terminal. In a saved room, /sessions gives exact resume commands.";
+
 const SESSION_BUDGET_SCOPE: &str = "This limit applies to this saved session only and resets each local calendar day. Other sessions have separate ledgers.";
 
 pub const HELP: &str = "Plain mode uses numbered choices and one line of input at a time.
@@ -38,7 +44,13 @@ Choose Preferences to switch between guided choices and expert room input.
 Follow-up action numbers remain the same across result menus.
 Document prompts offer more, skip to section, and done.
 Pipes keep the non-interactive command behavior.
-Headless commands: squad send, squad run plan, squad sessions, squad modes.";
+Headless commands: squad send, squad run plan, squad sessions, squad modes.
+In room input, /save and /export give exact saved-transcript export commands; /sessions gives rename, delete and resume commands; /theme explains the full-screen theme route.
+Help topic search and the command palette are unavailable here; use squad --help or squad modes.
+History search and copy selection are unavailable here; export the room and use a text editor.
+A quoted reply or focused reply action is unavailable here; include source text and recipient in a new message, or resume in the full terminal interface for original-reply binding.
+The grid, trace overlay and diagnostic overlay are unavailable here; read saved results, export, or run squad doctor.
+For full-screen actions type quit, unset SQUAD_PLAIN, and run squad without --plain in a capable terminal.";
 
 fn error(message: impl Into<String>) -> RoomError {
     RoomError {
@@ -130,6 +142,7 @@ enum Answer {
 #[derive(Default)]
 struct Input {
     quitting: bool,
+    ended: bool,
     returning: bool,
     models: bool,
     fresh: bool,
@@ -148,6 +161,7 @@ impl Input {
         label: &str,
         default: &str,
         secret: bool,
+        literal_choices: Option<&str>,
     ) -> Result<Answer, RoomError> {
         loop {
             let _echo = if secret { Some(Echo::hide()?) } else { None };
@@ -158,6 +172,9 @@ impl Input {
                 #[cfg(unix)]
                 rustix::termios::tcflush(io::stdin(), rustix::termios::QueueSelector::IFlush)
                     .map_err(|_| error("Cannot discard queued approval input."))?;
+            }
+            if let Some(choices) = literal_choices {
+                say(choices)?;
             }
             say(label)?;
             let (tx, rx) = tokio::sync::oneshot::channel();
@@ -184,6 +201,7 @@ impl Input {
                 preview_text(&line, 200)?;
             }
             if count == 0 {
+                self.ended = true;
                 say(
                     "Input ended. Saved work is kept. Unfinished input was discarded.\nResume command:\nsquad --plain -r",
                 )?;
@@ -280,12 +298,14 @@ impl Input {
             "Help for {}.\n{prefix}\nThis is custom text entry. Numbers are literal answers.\nEnter chooses this default: {default_choice}.\nType back to return or quit to leave. Prefix a command word with a backslash to enter it literally.",
             label.trim_end_matches(':')
         );
-        say(&format!(
-            "Enter your {} on one line. Numbers are literal answers here.\nEnter chooses this recommended default: {default_choice}.\nType back to return or quit to leave. Press Ctrl+D to discard unfinished input and leave.",
+        let literal_choices = format!(
+            "Enter your {} on one line. Numbers are literal answers here; use the keys in brackets.\n1. {default_choice} [Enter] (default) (recommended)\n2. {custom_choice} [type text]\n3. Back [back]\n4. Quit [quit]\nPress Ctrl+D to discard unfinished input and leave.",
             label.trim_end_matches(':').to_lowercase()
-        ))?;
+        );
         loop {
-            let answer = self.line(label, default, secret).await?;
+            let answer = self
+                .line(label, default, secret, Some(&literal_choices))
+                .await?;
             if !secret
                 && !self.literal_text
                 && label != "Settings file:"
@@ -406,7 +426,7 @@ impl Input {
                 say("Queued input is discarded. Enter a fresh answer after the prompt.")?;
             }
             match self
-                .line("Choice:", &ids[default].to_string(), false)
+                .line("Choice:", &ids[default].to_string(), false, None)
                 .await?
             {
                 Answer::Text(text) => {
@@ -645,6 +665,7 @@ pub async fn run(
     say(
         "Plain mode uses line input and separate approval and document steps.\nFull-screen multiline editing, mouse controls, live layout and model-repair overlays\nrequire the terminal interface.\nTo use them, type quit, then run squad without --plain in a capable terminal.\nFor scripts, use squad send, squad run plan, or MCP.",
     )?;
+    say(ACTION_LIMITS)?;
     say(
         "Input limit: 65536 bytes per line.\nTask and content prompts accept file: followed by a regular UTF-8 file path.\nFile limit: one mebibyte.\nText is confirmed after Enter.\nBackspace edits the current line.",
     )?;
@@ -684,8 +705,12 @@ async fn launch(
     if needs_setup && !setup_plain(input, options, environment).await? {
         return Ok(0);
     }
-    let mut config = SquadConfig::load_with_env(options, environment)
-        .map_err(|errors| error(errors.to_string()))?;
+    let mut config =
+        SquadConfig::load_with_env(options, environment).map_err(|errors| RoomError {
+            code: ErrorCode::CONFIG_INVALID,
+            retryable: false,
+            message: errors.to_string(),
+        })?;
     // Keep the configured confirmation policy for the plain result controller.
     // The room clone below separately requests all native cost preflights.
     let root = config.data_dir.clone();
@@ -703,12 +728,13 @@ async fn launch(
                         say("No saved sessions.")?;
                         continue;
                     }
+                    session_routes(&root, &all, config.env_file.as_deref())?;
                     let labels = all
                         .iter()
                         .map(|s| {
                             format!(
                                 "{} opened {}",
-                                squad_protocol::room_title(None, Some(&s.first_prompt)),
+                                squad_protocol::room_title(Some(&s.name), Some(&s.first_prompt)),
                                 s.last_opened
                             )
                         })
@@ -1144,7 +1170,7 @@ async fn setup_plain(
                     .collect::<Vec<_>>()
                     .join(" ");
                 say(
-                    "Roster.\nEnter uses the listed default.\nOr type model numbers separated by spaces.\nOther commands: free, cheap, mid, premium, expert, retry.",
+                    "Roster.\nEnter uses the listed default.\nOr type model numbers separated by spaces.\nOther commands: free, cheap, mid, premium, expert, retry.\nThe ready-model shortcut is unavailable here; select model numbers using each row's Readiness. Expert toggles eligibility but keeps the same spoken row fields.\nExpert detail columns are unavailable here; type quit, unset SQUAD_PLAIN, then run squad without --plain in a capable terminal.",
                 )?;
                 if let Some(class) = picker.paid_price_class {
                     say(&format!("Paid price class: {}.", class.label()))?;
@@ -1338,6 +1364,90 @@ fn parse_request(state: &crate::adapter::State, message: &str) -> Result<Request
     Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, false)
         .map_err(|e| error(e.message))
 }
+fn shell_word(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "'\\''"))
+}
+
+fn session_root(config: &SquadConfig) -> &std::path::Path {
+    config
+        .data_dir
+        .parent()
+        .and_then(std::path::Path::parent)
+        .unwrap_or(&config.data_dir)
+}
+
+fn session_routes(
+    root: &std::path::Path,
+    sessions: &[crate::sessions::Summary],
+    env_file: Option<&std::path::Path>,
+) -> Result<(), RoomError> {
+    say(
+        "Session rename and delete are unavailable inside plain mode. Type quit before running these commands. Rename replaces the name; delete asks for confirmation and keeps saved files and spend records. Replace 'New session name' with your chosen name.",
+    )?;
+    let root = shell_word(&root.to_string_lossy());
+    let settings = env_file
+        .map(|path| format!(" --env-file {}", shell_word(&path.to_string_lossy())))
+        .unwrap_or_default();
+    for saved in sessions {
+        let id = shell_word(&saved.id);
+        say(&format!(
+            "Session {}. ID {}.\nRename: squad sessions rename {id} 'New session name' --data-dir {root}\nDelete with confirmation: squad sessions delete {id} --data-dir {root}\nResume: squad --plain -r {id} --data-dir {root}{settings}",
+            saved.name, saved.id
+        ))?;
+    }
+    say(
+        "Recommended: keep this session or choose a listed session. Back returns; quit leaves saved work intact.",
+    )
+}
+
+fn export_route(
+    app: &App,
+    config: &SquadConfig,
+    session_id: &str,
+    request: &Request,
+) -> Result<bool, RoomError> {
+    let (scope, contest, path) = match request {
+        Request::Export { scope, id } => {
+            let target = match squad_tui::actions::resolve_export_target(&app.session, scope, *id) {
+                Ok(target) => target,
+                Err(reason) => {
+                    say(&reason)?;
+                    say(
+                        "Recommended: use /export room to save the transcript, or select a completed result before exporting its scope. Back returns to mode choices; quit keeps saved work.",
+                    )?;
+                    return Ok(true);
+                }
+            };
+            (
+                serde_json::to_value(scope)
+                    .ok()
+                    .and_then(|value| value.as_str().map(str::to_owned))
+                    .ok_or_else(|| error("Cannot name this export scope."))?,
+                target.map(|id| format!(" {id}")).unwrap_or_default(),
+                "squad-export.md".to_owned(),
+            )
+        }
+        Request::Save { path } => {
+            say(
+                "Focused-reply Save is unavailable here. The replacement below saves the entire room transcript, including committed replies, instead. Automatic contest result saving is separate.",
+            )?;
+            (
+                "room".to_owned(),
+                String::new(),
+                path.clone().unwrap_or_else(|| "squad-room.md".into()),
+            )
+        }
+        _ => return Ok(false),
+    };
+    say(&format!(
+        "Export uses the saved-store reader outside this plain session. No provider work was requested.\nRecommended: type quit, then run:\nsquad export {scope}{contest} -r {} --data-dir {} -o {}\nOr continue with room input; back returns to mode choices; quit keeps saved work.",
+        shell_word(session_id),
+        shell_word(&session_root(config).to_string_lossy()),
+        shell_word(&path),
+    ))?;
+    Ok(true)
+}
+
 async fn session_loop(
     input: &mut Input,
     room: &RoomHandle,
@@ -1380,6 +1490,9 @@ async fn session_loop(
     }
     'session: loop {
         if let Some(request) = next.take() {
+            if export_route(&app, config, id, &request)? {
+                continue;
+            }
             let mut request = request;
             loop {
                 if !approve_unquoted(input, room, &request).await? {
@@ -1703,7 +1816,40 @@ async fn session_loop(
                 }
                 Answer::Quit => return Ok(0),
             };
+            match message.trim() {
+                "/sessions" => {
+                    let sessions = crate::sessions::list(session_root(config))
+                        .map_err(crate::adapter::error)?;
+                    session_routes(session_root(config), &sessions, config.env_file.as_deref())?;
+                    say(
+                        "To open another session, use its Resume command after quit. To return to Start here, type back for mode choices, then back again.",
+                    )?;
+                    continue;
+                }
+                "/theme" => {
+                    say(
+                        "Theme selection is unavailable here because plain output has no colour or full-screen layout. To list installed themes, type quit then run squad theme list. To select a theme, unset SQUAD_PLAIN and resume in a capable terminal using:",
+                    )?;
+                    say(&full_resume_command(config, id))?;
+                    say(
+                        "Recommended: continue with plain room input. Back returns to mode choices; quit keeps saved work.",
+                    )?;
+                    continue;
+                }
+                _ => {}
+            }
             match parse_request(&state, &message) {
+                Ok(Request::Help) => {
+                    say(HELP)?;
+                    say(ACTION_LIMITS)?;
+                    say(&format!(
+                        "Full terminal resume command after quit and unsetting SQUAD_PLAIN:\n{}",
+                        full_resume_command(config, id)
+                    ))?;
+                }
+                Ok(request @ (Request::Save { .. } | Request::Export { .. })) => {
+                    export_route(&app, config, id, &request)?;
+                }
                 Ok(Request::Models) => {
                     say("Current models.")?;
                     for agent in &config.agents {
@@ -2149,6 +2295,9 @@ async fn bound_approval(input: &mut Input, title: &str, remaining: f64) -> Resul
     let answer = input
         .menu(title, &labels, usize::from(remaining <= 0.0))
         .await?;
+    if input.ended {
+        say("Price review cancelled. No work was approved and no new charge was made.")?;
+    }
     Ok(answer == Answer::Text("0".into()))
 }
 
@@ -2235,8 +2384,11 @@ async fn approve(
             plan_id: p.plan_id,
         },
     };
-    // Quit leaves the durable pending approval resumable without admitting work.
-    Ok(if answer == Answer::Quit {
+    if input.ended {
+        say("Price review cancelled. No work was approved and no new charge was made.")?;
+    }
+    // Explicit Quit retains a resumable quote; EOF cancels its durable approval.
+    Ok(if answer == Answer::Quit && !input.ended {
         None
     } else {
         Some(request)
@@ -2406,6 +2558,7 @@ async fn human(
         {
             Answer::Text(n) if n == "0" => parse_request(state, "/continue").map(Some),
             Answer::Text(_) => loop {
+                input.empty_default = Some("Continue with saved plan".into());
                 match input
                     .text("Plan (Enter keeps the saved plan):", "", false)
                     .await?
@@ -2463,11 +2616,11 @@ fn work_commands(input: &mut Input) -> Result<Vec<String>, RoomError> {
     Ok(commands)
 }
 async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(), RoomError> {
+    const WORK_CONTROLS: &str = "1. Continue working [Enter] (default) (recommended)\n2. Stop work [stop]\n3. Quit [quit]\nType ? for help. Other input during work is discarded.";
     let mut seen = BTreeSet::new();
     let mut stage = String::new();
-    say(
-        "Models are working. Type stop to stop this work, quit to leave, or ? for help. Other input during work is discarded.",
-    )?;
+    say("Models are working.")?;
+    say(WORK_CONTROLS)?;
     loop {
         let state = RoomApi::state(room).await;
         let related = crate::adapter::related(&state, id);
@@ -2475,23 +2628,28 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
         let mut ignored = false;
         for command in work_commands(input)? {
             match command.as_str() {
-                "stop" => {
+                "" | "1" | "continue" => {}
+                "2" | "stop" => {
                     let request = parse_request(&state, "/stop")?;
                     match room.submit(request).await {
                         RequestResult::Rejected { error, .. } => say(error.text.as_str())?,
                         _ => say("Stopping work. Saved evidence is kept.")?,
                     }
                 }
-                "quit" | "exit" => {
+                "3" | "quit" | "exit" => {
                     input.quitting = true;
                     return Ok(());
                 }
-                "?" | "help" => say(HELP)?,
+                "?" | "help" => {
+                    say(HELP)?;
+                    say(WORK_CONTROLS)?;
+                }
                 _ => ignored = true,
             }
         }
         if ignored {
-            updates.push("Input during work was discarded. Use stop, quit, or help.".into());
+            updates.push("Input during work was discarded.".into());
+            updates.push(WORK_CONTROLS.into());
         }
         let context = RoomHandle::parse_context(&state);
         if let Some(contest) = &context.active_contest

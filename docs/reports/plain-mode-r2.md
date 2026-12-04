@@ -6,6 +6,47 @@ updated. The independent review on `origin/docs/plain-mode-review` recorded 24
 passes and 11 failures at `fb8c4763`. Its ranked F1–F11 findings are separate
 from the eleven failed journey rows.
 
+## Current fix-check review: admission integration pending
+
+The independent review at `d518cde12`,
+`docs/reports/v1.0.0-readthroughs/fix-check-plain-mode.md`, found gaps not
+established by the prior green gate. This lane is **not ready**. Eight new
+real-binary regressions reproduce unsafe Enter approval for initial Forge and
+Tournament, chat, Debate/Grill collection, startup checks, paid setup checks,
+and a follow-up whose likely price is below the threshold but ceiling is above.
+These remain failing until the coordinator supplies the final
+`squad_core::admission::decide_admission` signature. No new local financial
+comparison substitutes for that function. No integration or release is claimed.
+
+Items 3–6 are repaired: Save/Export explain exact headless routes; named
+sessions expose rename/delete/resume commands retaining the active settings
+file; unavailable full-screen actions have specific alternatives; literal
+entry repeats numbered choices on errors/Help; work controls name recommended
+Continue, Stop and Quit; fatal configuration errors have the configuration exit
+code and labelled next options; Census replacement defaults name the saved plan.
+The settings-file route was an additional source-review finding and failed its
+own focused journey before repair.
+
+EOF during a native price review now cancels its durable quote and says no work
+was approved or new charge made. The Ctrl+D journey checks zero generations and
+resumes to verify that approval is gone. A separate real PTY-master closure
+checks bounded process exit and zero generations; it can terminate via SIGHUP,
+so it does not establish readable post-hangup output or durable cancellation.
+An already exited command is not an input prompt; fatal output still lists
+recommended repair, help and leave paths. Exit summaries retain saved-work and
+resume instructions without requesting another input line.
+
+Item 7's correction is accepted: the previous 67-check suite consisted of
+60 real PTY journeys, four fixture/renderer unit checks and three real pipe
+journeys. The added fix-check cases are real PTY journeys. Earlier results and
+the 35-row table below belong specifically to pushed source `70503979c`; they
+are historical evidence, not proof that the new admission requirements pass.
+The focused non-admission regression gate passed 78 checks (74 PTY journeys
+and four unit checks) plus all three pipe journeys once, with eight admission
+regressions explicitly filtered. Formatting and changed-crate all-target Clippy
+with warnings denied passed. Current command logs and remaining checks are recorded in
+`plain-mode-r2-fix-check-validation/summary.json`.
+
 ## Independent follow-up review
 
 The source review of `ec97a30ee` on `origin/review/v1.0.0-readthroughs`
@@ -44,7 +85,7 @@ The review describes missing price disclosure rather than a demonstrated bypass
 of the engine's daily limit; those are distinct guarantees. The earlier scoped
 parity labels did not justify advertising repairs the adapter could not display.
 
-## Current validation checkpoint
+## Historical validation checkpoint on 70503979c
 
 **Outcome: verified on pushed source `70503979c`.** The branch was pushed before
 verification, with its then-unverified state documented. Every command below ran
@@ -61,7 +102,7 @@ new evidence bundle are a subsequent documentation-only update.
 | Dedicated 67-check acceptance suite, ten consecutive rounds | 670 passed; zero failed |
 | Private debug and optimized binaries | fingerprinted before build-directory removal |
 
-The acceptance suite contains 64 PTY-side checks and three pipe checks. The crate
+That acceptance suite contained 60 PTY journeys, four unit checks and three pipe checks. The crate
 gate also ran those suites once before the ten dedicated rounds. Configured
 confirmation thresholds below and above two dollars, literal numeric human notes,
 and the actual Enter-only chain driver all passed. The corrected key decision
@@ -114,7 +155,7 @@ claiming identical terminal controls or real assistive-technology certification.
 Test names below are filters in `crates/squad-cli/tests/plain_interactive.rs`
 unless another suite is named. Grouped journeys inspect saved content.
 
-| # | Independent journey | Original review | ec97 review: implemented / demonstrated | Current revision | Automated proof |
+| # | Independent journey | Original review | ec97 review: implemented / demonstrated | 70503979c runtime result | Automated proof |
 |---|---|---|---|---|---|
 | 1 | No key, Enter leaves setup | PASS | Yes / Yes | pass | `r2_no_key_enter_leaves_setup_without_provider_work` |
 | 2 | First run with fixture key | PASS | Yes / Yes | pass | `first_run_hides_key_and_saves_free_roster` |

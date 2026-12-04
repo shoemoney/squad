@@ -50,6 +50,15 @@ fn main() -> ExitCode {
         || matches!(&cli.command, Some(Command::Send(args)) if args.json)
         || matches!(&cli.command, Some(Command::Sessions { json: true, .. }))
         || matches!(&cli.command, Some(Command::Run { command: cli::RunCommand::Plan(args) }) if args.json);
+    let plain_failure_options = cli
+        .command
+        .as_ref()
+        .is_none_or(|command| matches!(command, Command::Setup))
+        && (cli.plain
+            || squad_tui::accessibility::Presentation::detect().plain
+            || std::env::var("TERM").as_deref() == Ok("dumb"))
+        && std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal();
     let result = run(cli);
     squad_tui::startup::discard_handoff();
     match result {
@@ -75,6 +84,12 @@ fn main() -> ExitCode {
                         &squad_cli::explain::retry_command(&args)
                     ))
                 );
+                if plain_failure_options {
+                    eprintln!(
+                        "Next options:\n1. Fix configuration and retry (recommended): {}\n2. Read configuration help: squad --help\n3. Leave: this command has already exited; saved work is kept.",
+                        human_text(&squad_cli::explain::retry_command(&args))
+                    );
+                }
             }
             ExitCode::from(squad_cli::explain::exit_code(error.code))
         }

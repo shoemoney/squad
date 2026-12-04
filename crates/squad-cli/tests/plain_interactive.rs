@@ -19,6 +19,8 @@ struct Plain {
     output: Arc<Mutex<Vec<u8>>>,
     offset: usize,
     sent: Vec<String>,
+    reader_stop: Arc<std::sync::atomic::AtomicBool>,
+    reader_thread: Option<std::thread::JoinHandle<()>>,
 }
 impl Plain {
     fn start(root: &Path, base: &str, resume: bool, budget: &str) -> Self {
@@ -113,13 +115,31 @@ impl Plain {
         let writer = pair.master.take_writer().unwrap();
         let output = Arc::new(Mutex::new(Vec::new()));
         let target = output.clone();
-        std::thread::spawn(move || {
+        let reader_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stopped = reader_stop.clone();
+        let master_fd = pair.master.as_raw_fd().expect("Unix PTY descriptor");
+        let reader_thread = std::thread::spawn(move || {
             let mut buf = [0; 8192];
-            while let Ok(n) = reader.read(&mut buf) {
-                if n == 0 {
-                    break;
+            while !stopped.load(std::sync::atomic::Ordering::Acquire) {
+                let mut ready = filedescriptor::pollfd {
+                    fd: master_fd,
+                    events: filedescriptor::POLLIN,
+                    revents: 0,
+                };
+                // The owning master outlives this joined reader, including on hangup.
+                if filedescriptor::poll(
+                    std::slice::from_mut(&mut ready),
+                    Some(Duration::from_millis(100)),
+                )
+                .unwrap_or(0)
+                    == 0
+                {
+                    continue;
                 }
-                target.lock().unwrap().extend_from_slice(&buf[..n]);
+                match reader.read(&mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => target.lock().unwrap().extend_from_slice(&buf[..n]),
+                }
             }
         });
         Self {
@@ -129,7 +149,27 @@ impl Plain {
             output,
             offset: 0,
             sent: Vec::new(),
+            reader_stop,
+            reader_thread: Some(reader_thread),
         }
+    }
+    fn hangup(&mut self) {
+        self.reader_stop
+            .store(true, std::sync::atomic::Ordering::Release);
+        self.reader_thread.take().unwrap().join().unwrap();
+        self.writer = Box::new(std::io::sink());
+        let replacement = native_pty_system()
+            .openpty(PtySize {
+                rows: 24,
+                cols: 80,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .unwrap();
+        // Closing every master descriptor creates an actual terminal hangup;
+        // no process signal or EOF keystroke substitutes for this event.
+        self.master = replacement.master;
+        drop(replacement.slave);
     }
     fn resize(&self, rows: u16, cols: u16) {
         self.master
@@ -266,6 +306,11 @@ impl Drop for Plain {
         if self.child.try_wait().ok().flatten().is_none() {
             let _ = self.child.kill();
             let _ = self.child.wait();
+        }
+        self.reader_stop
+            .store(true, std::sync::atomic::Ordering::Release);
+        if let Some(reader) = self.reader_thread.take() {
+            let _ = reader.join();
         }
     }
 }
@@ -2243,7 +2288,13 @@ async fn r2_back_returns_one_step_and_human_defaults_name_the_consequence() {
             loop {
                 let menu = p.until("Choice:");
                 if menu.contains("Human input") {
-                    let default = menu
+                    let decision = menu.rsplit_once("Human input").unwrap().1;
+                    assert_eq!(decision.matches("(recommended)").count(), 1, "{decision}");
+                    if let Some((_, working)) = menu.split_once("Models are working.") {
+                        let controls = working.split("Stage:").next().unwrap();
+                        assert_eq!(controls.matches("(recommended)").count(), 1, "{controls}");
+                    }
+                    let default = decision
                         .lines()
                         .find(|line| line.contains("(default)"))
                         .unwrap();
@@ -2704,3 +2755,7 @@ async fn r2_session_list_enter_resumes_the_same_room_and_history() {
 include!("support/plain_review_controls_cases.rs");
 include!("support/plain_review_repairs_cases.rs");
 include!("support/plain_review_prices_cases.rs");
+
+include!("support/plain_fix_admission_cases.rs");
+include!("support/plain_fix_action_cases.rs");
+include!("support/plain_fix_prompt_cases.rs");
