@@ -307,9 +307,7 @@ fn reason(error: &TransportError) -> String {
             if matches!(kind, Kind::RateLimited | Kind::FreeQuotaExhausted)
                 && let Some(provider_reason) = error.provider_reason()
                 && (matches!(kind, Kind::FreeQuotaExhausted)
-                    || provider_reason
-                        .to_ascii_lowercase()
-                        .contains("free-models-per-day"))
+                    || squad_protocol::free_quota::is_daily_identifier(provider_reason))
             {
                 let mut detail =
                     "rate limited; free-models-per-day account quota reached".to_owned();
@@ -1160,6 +1158,29 @@ mod current_snapshot_cache_tests {
 #[cfg(test)]
 mod setup_quota_reason_tests {
     use super::*;
+    #[test]
+    fn cousin_free_daily_identifiers_remain_ordinary_rate_limit_display() {
+        for message in [
+            "Rate limit exceeded: free-models-per-day-high-balance.",
+            "Rate limit exceeded: prefix-free-models-per-day.",
+            "Rate limit exceeded: free-models-per-day_extra.",
+            "Rate limit exceeded: free-models-per-day2.",
+        ] {
+            let error = TransportError::Failure {
+                kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+                status: Some(429),
+                message: message.into(),
+                raw: String::new(),
+            };
+            let detail = reason(&error);
+            assert!(
+                !detail.contains("free-models-per-day"),
+                "a cousin identifier is not the account daily allowance: {message}: {detail}"
+            );
+            assert!(!detail.contains("account quota reached"), "{detail}");
+            assert!(detail.starts_with("rate limited;"), "{detail}");
+        }
+    }
     #[test]
     fn named_free_daily_quota_preserves_provider_cause_and_actual_reset_evidence() {
         let message =
