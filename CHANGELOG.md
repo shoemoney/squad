@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 ### Added
 
 - Interactive plain mode with numbered menus, hidden key setup, fresh-input cost approvals, literal and multiline input, addressed chat, speakable result pages, guided follow-ons, session resume, and append-only model progress.
+- Add session rename and confirmed deletion in the picker and CLI, preserving saved files by default and retaining daily spend.
 
 ### Fixed
 

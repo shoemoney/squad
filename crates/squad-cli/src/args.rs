@@ -176,7 +176,7 @@ impl Parser for Cli {
         let mut cli = Self::from_arg_matches(&matches)?;
         match &mut cli.command {
             Some(Command::Send(args)) => args.json = cli.json,
-            Some(Command::Sessions { json }) => *json = cli.json,
+            Some(Command::Sessions { json, .. }) => *json = cli.json,
             Some(Command::Run {
                 command: RunCommand::Plan(args),
             }) => args.json = cli.json,
@@ -309,11 +309,13 @@ pub enum Command {
         after_help = "Examples:\n  squad models\nProven models passed recorded ballot, attack, ruling and revision checks. Ready models passed your ballot check within seven days."
     )]
     Models,
-    /// List your sessions, newest first, with the id to resume each one
+    /// List, rename or delete saved sessions (files are kept unless requested)
     #[command(
-        after_help = "Examples:\n  squad sessions\n  squad sessions --json\n  squad -r <short-id>"
+        after_help = "Examples:\n  squad sessions list --json\n  squad sessions rename <short-id> \"Project notes\"\n  squad sessions delete <short-id> --yes\n  squad sessions delete <short-id> --yes --with-files\nDeletion keeps daily spend and external exports. Without --yes, a terminal confirmation is required. Names contain 1 to 256 characters."
     )]
     Sessions {
+        #[command(subcommand)]
+        command: Option<SessionCommand>,
         /// Print a versioned sessions envelope instead of the table
         #[arg(skip)]
         json: bool,
@@ -1061,4 +1063,36 @@ mod malformed_export_matches {
         assert_eq!(error.kind(), clap::error::ErrorKind::InvalidSubcommand);
         assert!(error.to_string().contains("export scope"));
     }
+}
+
+/// Manage saved sessions without opening a provider connection.
+#[derive(Debug, clap::Subcommand)]
+pub enum SessionCommand {
+    /// List saved sessions (also the default for `squad sessions`)
+    #[command(after_help = "Examples:\n  squad sessions list\n  squad sessions list --json")]
+    List,
+    /// Change a display name without rewriting conversation history
+    #[command(
+        after_help = "Examples:\n  squad sessions rename <short-id> \"Project notes\"\n  squad sessions rename <short-id> \"Project notes\" --json"
+    )]
+    Rename {
+        /// Saved session UUID or unique prefix of at least 8 characters
+        id: String,
+        /// New display name (1 to 256 characters; quote names containing spaces)
+        name: String,
+    },
+    /// Delete conversation data, retaining daily spend and exported files
+    #[command(
+        after_help = "Examples:\n  squad sessions delete <short-id>\n  squad sessions delete <short-id> --yes --json\n  squad sessions delete <short-id> --yes --with-files\nEnter keeps the session at the terminal prompt. JSON never prompts and requires --yes. Daily spend and external exports are retained."
+    )]
+    Delete {
+        /// Saved session UUID or unique prefix of at least 8 characters
+        id: String,
+        /// Confirm deletion without a terminal prompt (required for scripts)
+        #[arg(long)]
+        yes: bool,
+        /// Also remove files inside the session directory; external exports stay
+        #[arg(long)]
+        with_files: bool,
+    },
 }

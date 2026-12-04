@@ -1258,7 +1258,131 @@ _arguments "${_arguments_options[@]}" : \
 '--help[Print help]' \
 '-V[Print version]' \
 '--version[Print version]' \
+":: :_squad__subcmd__sessions_commands" \
+"*::: :->sessions" \
 && ret=0
+
+    case $state in
+    (sessions)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-sessions-command-$line[1]:"
+        case $line[1] in
+            (list)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(rename)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Saved session UUID or unique prefix of at least 8 characters:_default' \
+':name -- New display name (1 to 256 characters; quote names containing spaces):_default' \
+&& ret=0
+;;
+(delete)
+_arguments "${_arguments_options[@]}" : \
+'--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
+'-r+[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--resume=[Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix]::session-id:_default' \
+'--env-file=[Load this environment file (default\: project .env, then user config)]:path:_files' \
+'--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
+'--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
+'--yes[Confirm deletion without a terminal prompt (required for scripts)]' \
+'--with-files[Also remove files inside the session directory; external exports stay]' \
+'--json[Emit versioned JSON for programs; never prompt]' \
+'--plain[Use line-oriented menus (also SQUAD_PLAIN=1)]' \
+'--quiet[Suppress human command output and progress (JSON results remain available)]' \
+'(--guided)--expert[Use compact decision menus (default\: saved preference)]' \
+'(--expert)--guided[Show guided decision menus (default\: saved preference)]' \
+'(--ping)--no-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--ping)--skip-ping[Skip startup reachability requests (default\: configured ping policy)]' \
+'(--no-ping)--ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'(--no-ping)--force-ping[Check every model even if it passed recently (default\: reuse recent checks)]' \
+'--bus-log-bodies[Include human-visible message bodies in bus diagnostics; requires --bus-log]' \
+'--no-catalog-update[Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)]' \
+'-h[Print help]' \
+'--help[Print help]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':id -- Saved session UUID or unique prefix of at least 8 characters:_default' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__sessions__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-sessions-help-command-$line[1]:"
+        case $line[1] in
+            (list)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(rename)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(delete)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
 ;;
 (doctor)
 _arguments "${_arguments_options[@]}" : \
@@ -1490,7 +1614,31 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (sessions)
 _arguments "${_arguments_options[@]}" : \
+":: :_squad__subcmd__help__subcmd__sessions_commands" \
+"*::: :->sessions" \
 && ret=0
+
+    case $state in
+    (sessions)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:squad-help-sessions-command-$line[1]:"
+        case $line[1] in
+            (list)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(rename)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(delete)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
 ;;
 (doctor)
 _arguments "${_arguments_options[@]}" : \
@@ -1523,7 +1671,7 @@ _squad_commands() {
 'export:Export saved conversation or contest results without starting model calls' \
 'catalog:List free models from the local cache or public catalog' \
 'models:List the configured models in team order' \
-'sessions:List your sessions, newest first, with the id to resume each one' \
+'sessions:List, rename or delete saved sessions (files are kept unless requested)' \
 'doctor:Check local setup and show a labelled result and fix for each problem' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
@@ -1843,7 +1991,7 @@ _squad__subcmd__help_commands() {
 'export:Export saved conversation or contest results without starting model calls' \
 'catalog:List free models from the local cache or public catalog' \
 'models:List the configured models in team order' \
-'sessions:List your sessions, newest first, with the id to resume each one' \
+'sessions:List, rename or delete saved sessions (files are kept unless requested)' \
 'doctor:Check local setup and show a labelled result and fix for each problem' \
 'help:Print this message or the help of the given subcommand(s)' \
     )
@@ -2041,8 +2189,27 @@ _squad__subcmd__help__subcmd__send_commands() {
 }
 (( $+functions[_squad__subcmd__help__subcmd__sessions_commands] )) ||
 _squad__subcmd__help__subcmd__sessions_commands() {
-    local commands; commands=()
+    local commands; commands=(
+'list:List saved sessions (also the default for \`squad sessions\`)' \
+'rename:Change a display name without rewriting conversation history' \
+'delete:Delete conversation data, retaining daily spend and exported files' \
+    )
     _describe -t commands 'squad help sessions commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__sessions__subcmd__delete_commands] )) ||
+_squad__subcmd__help__subcmd__sessions__subcmd__delete_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help sessions delete commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__sessions__subcmd__list_commands] )) ||
+_squad__subcmd__help__subcmd__sessions__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help sessions list commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__help__subcmd__sessions__subcmd__rename_commands] )) ||
+_squad__subcmd__help__subcmd__sessions__subcmd__rename_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad help sessions rename commands' commands "$@"
 }
 (( $+functions[_squad__subcmd__help__subcmd__setup_commands] )) ||
 _squad__subcmd__help__subcmd__setup_commands() {
@@ -2125,8 +2292,58 @@ _squad__subcmd__send_commands() {
 }
 (( $+functions[_squad__subcmd__sessions_commands] )) ||
 _squad__subcmd__sessions_commands() {
-    local commands; commands=()
+    local commands; commands=(
+'list:List saved sessions (also the default for \`squad sessions\`)' \
+'rename:Change a display name without rewriting conversation history' \
+'delete:Delete conversation data, retaining daily spend and exported files' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
     _describe -t commands 'squad sessions commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__delete_commands] )) ||
+_squad__subcmd__sessions__subcmd__delete_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions delete commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__help_commands] )) ||
+_squad__subcmd__sessions__subcmd__help_commands() {
+    local commands; commands=(
+'list:List saved sessions (also the default for \`squad sessions\`)' \
+'rename:Change a display name without rewriting conversation history' \
+'delete:Delete conversation data, retaining daily spend and exported files' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'squad sessions help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__help__subcmd__delete_commands] )) ||
+_squad__subcmd__sessions__subcmd__help__subcmd__delete_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions help delete commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__help__subcmd__help_commands] )) ||
+_squad__subcmd__sessions__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions help help commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__help__subcmd__list_commands] )) ||
+_squad__subcmd__sessions__subcmd__help__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions help list commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__help__subcmd__rename_commands] )) ||
+_squad__subcmd__sessions__subcmd__help__subcmd__rename_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions help rename commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__list_commands] )) ||
+_squad__subcmd__sessions__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions list commands' commands "$@"
+}
+(( $+functions[_squad__subcmd__sessions__subcmd__rename_commands] )) ||
+_squad__subcmd__sessions__subcmd__rename_commands() {
+    local commands; commands=()
+    _describe -t commands 'squad sessions rename commands' commands "$@"
 }
 (( $+functions[_squad__subcmd__setup_commands] )) ||
 _squad__subcmd__setup_commands() {
