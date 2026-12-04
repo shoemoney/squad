@@ -7,7 +7,10 @@ pub struct ConfigurationFailure {
     numeric_value: Option<String>,
 }
 impl ConfigurationFailure {
-    pub fn from_error(error: &ConfigError, environment: &squad_protocol::config::EffectiveEnvironment) -> Self {
+    pub fn from_error(
+        error: &ConfigError,
+        environment: &squad_protocol::config::EffectiveEnvironment,
+    ) -> Self {
         use ConfigError::*;
         let (phrase, variable): (&'static str, Option<&str>) = match error {
             MissingHome => (
@@ -116,12 +119,21 @@ impl ConfigurationFailure {
                 "SQUAD_JUDGE_FALLBACKS must refer to distinct configured members.",
                 Some("SQUAD_JUDGE_FALLBACKS"),
             ),
-            WordLimit(variable) => ("must be a positive integer.", match variable.as_str() {
-                "SQUAD_ROOM_WORDS"=>Some("SQUAD_ROOM_WORDS"),"SQUAD_TURN_WORDS"=>Some("SQUAD_TURN_WORDS"),
-                "SQUAD_FINAL_TURN_WORDS"=>Some("SQUAD_FINAL_TURN_WORDS"),"SQUAD_PLAN_WORDS"=>Some("SQUAD_PLAN_WORDS"),_=>None,
-            }),
-            ReasoningEffort(variable) => ("must be low, medium, or high.",
-                (environment.source(variable)!=squad_protocol::config::VariableSource::Default).then_some(variable.as_str())),
+            WordLimit(variable) => (
+                "must be a positive integer.",
+                match variable.as_str() {
+                    "SQUAD_ROOM_WORDS" => Some("SQUAD_ROOM_WORDS"),
+                    "SQUAD_TURN_WORDS" => Some("SQUAD_TURN_WORDS"),
+                    "SQUAD_FINAL_TURN_WORDS" => Some("SQUAD_FINAL_TURN_WORDS"),
+                    "SQUAD_PLAN_WORDS" => Some("SQUAD_PLAN_WORDS"),
+                    _ => None,
+                },
+            ),
+            ReasoningEffort(variable) => (
+                "must be low, medium, or high.",
+                (environment.source(variable) != squad_protocol::config::VariableSource::Default)
+                    .then_some(variable.as_str()),
+            ),
             EmptyPath(_) => (
                 "A configured path must be nonempty. Set --data-dir or --env-file explicitly.",
                 None,

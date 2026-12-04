@@ -57,12 +57,17 @@ impl CliFailure {
             public_cause: error.public_cause,
         }
     }
-    fn configuration(errors: &[squad_protocol::config::ConfigError], effective:&squad_protocol::config::EffectiveEnvironment) -> Self {
+    fn configuration(
+        errors: &[squad_protocol::config::ConfigError],
+        effective: &squad_protocol::config::EffectiveEnvironment,
+    ) -> Self {
         match errors.first() {
             Some(error) => Self::public(
                 ErrorCode::CONFIG_INVALID,
                 PublicCause::configuration(
-                    squad_cli::configuration_failure::ConfigurationFailure::from_error(error,effective),
+                    squad_cli::configuration_failure::ConfigurationFailure::from_error(
+                        error, effective,
+                    ),
                 ),
             ),
             None => Self::config("Configuration validation failed".into()),
@@ -387,7 +392,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     // Catalog discovery needs neither credentials nor a room/session allocation.
     if let Some(Command::Catalog { refresh, command }) = &cli.command {
         if !effective.errors.is_empty() {
-            return Err(CliFailure::configuration(&effective.errors,&effective));
+            return Err(CliFailure::configuration(&effective.errors, &effective));
         }
         if let Some(squad_cli::args::CatalogCommand::Prove {
             free,
@@ -402,7 +407,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     Some(error) => CliFailure::public(
                         ErrorCode::CONFIG_INVALID,
                         PublicCause::configuration(
-                            squad_cli::configuration_failure::ConfigurationFailure::from_error(error,&effective),
+                            squad_cli::configuration_failure::ConfigurationFailure::from_error(
+                                error, &effective,
+                            ),
                         ),
                     ),
                     None => CliFailure::config("Configuration validation failed".into()),
@@ -552,7 +559,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         && !matches!(cli.command, Some(Command::Export(_) | Command::Mcp(_)))
         && let Err(errors) = &config
     {
-        return Err(CliFailure::configuration(errors,&effective));
+        return Err(CliFailure::configuration(errors, &effective));
     }
     if cli.command.is_none()
         && cli.resume.is_none()
@@ -859,7 +866,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .cloned()
                 .collect();
             if !errors.is_empty() {
-                return Err(CliFailure::configuration(&errors,&effective));
+                return Err(CliFailure::configuration(&errors, &effective));
             }
         }
         let data_dir = effective
@@ -1003,7 +1010,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             message,
         });
     }
-    let mut config = config.map_err(|errors| CliFailure::configuration(&errors,&effective))?;
+    let mut config = config.map_err(|errors| CliFailure::configuration(&errors, &effective))?;
     config.guided_menus = if cli.expert {
         Some(false)
     } else if cli.guided {

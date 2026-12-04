@@ -103,7 +103,12 @@ pub fn run(
                 "Configuration: PASS - {source}; process environment overrides file values; parsing and references validated"
             );
             for agent in &config.agents {
-                let _ = writeln!(text, "  {}: {}", agent.nick, squad_cli::models::configured_model(config,Some(&agent.nick)));
+                let _ = writeln!(
+                    text,
+                    "  {}: {}",
+                    agent.nick,
+                    squad_cli::models::configured_model(config, Some(&agent.nick))
+                );
             }
             let _ = writeln!(
                 text,
@@ -111,7 +116,7 @@ pub fn run(
                 config.defaults.rounds,
                 config.defaults.grill_rounds,
                 config.budget.daily_max_usd,
-                squad_cli::models::configured_model(config,None)
+                squad_cli::models::configured_model(config, None)
             );
             text.push_str(&environment_lines(config, effective));
         }
@@ -136,8 +141,9 @@ pub fn run(
                     };
                     let _ = writeln!(text, "Configuration: FAIL - {phrase}");
                 } else {
-                    let facts =
-                        squad_cli::configuration_failure::ConfigurationFailure::from_error(error,effective);
+                    let facts = squad_cli::configuration_failure::ConfigurationFailure::from_error(
+                        error, effective,
+                    );
                     let _ = writeln!(text, "Configuration: FAIL - {}", facts.report());
                 }
             }
@@ -312,7 +318,10 @@ pub fn run(
     // Each source above has already projected safe facts; never certify a report
     // as a PublicCause or run it through diagnostic string classification.
     text.push_str("\n1. Recommended — Follow the specific repair above, then rerun squad doctor.\n2. Inspect command help: squad doctor --help\n3. Exit; keep saved files.\n");
-    text.push_str(&format!("{}\n",squad_cli::failure::charge_text(squad_cli::failure::Charge::NotStarted)));
+    text.push_str(&format!(
+        "{}\n",
+        squad_cli::failure::charge_text(squad_cli::failure::Charge::NotStarted)
+    ));
     Report {
         text,
         code: u8::from(other_failed || missing_key_only),
@@ -427,7 +436,10 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
     // Each source above has already projected safe facts; never certify a report
     // as a PublicCause or run it through diagnostic string classification.
     text.push_str("\n1. Recommended — Follow the specific repair above, then rerun squad doctor.\n2. Inspect command help: squad doctor --help\n3. Exit; keep saved files.\n");
-    text.push_str(&format!("{}\n",squad_cli::failure::charge_text(squad_cli::failure::Charge::NotStarted)));
+    text.push_str(&format!(
+        "{}\n",
+        squad_cli::failure::charge_text(squad_cli::failure::Charge::NotStarted)
+    ));
     Report {
         text,
         code: u8::from(failed),
@@ -690,11 +702,7 @@ mod tests {
         );
         assert_eq!(report.code, 1);
         assert!(report.text.contains("No OpenRouter key is configured."));
-        assert!(
-            report
-                .text
-                .contains("Credential presence: FAIL - missing")
-        );
+        assert!(report.text.contains("Credential presence: FAIL - missing"));
         assert!(report.text.contains("Data directory: FAIL"));
         assert!(report.text.contains("Terminal capabilities:"));
         assert!(report.text.contains("SQUAD_REASONING_EFFORT_<NICK>"));

@@ -555,7 +555,9 @@ impl ArgumentFailure {
             _ => "The command could not be used with these arguments.",
         };
         let mut text = phrase.to_owned();
-        if let Some(option)=&self.option {text.push_str(&format!(" Option: {option}."));}
+        if let Some(option) = &self.option {
+            text.push_str(&format!(" Option: {option}."));
+        }
         if let Some(value) = &self.rejected {
             text.push_str(&format!(" Rejected argument: {value}."));
         }
@@ -640,11 +642,18 @@ pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
                 && raw.chars().all(|c| c.is_ascii_lowercase() || c == '-')
         })
         .cloned();
-    let context_option=error.get(ContextKind::InvalidArg).map(ToString::to_string);
-    let option=active.get_arguments().filter_map(|arg|arg.get_long()).find(|name| {
-        let flag=format!("--{name}");
-        context_option.as_deref().is_some_and(|ctx|ctx.strip_prefix(&flag).is_some_and(|tail|tail.is_empty()||tail.starts_with([' ','=','<'])))
-    }).map(|name|format!("--{name}"));
+    let context_option = error.get(ContextKind::InvalidArg).map(ToString::to_string);
+    let option = active
+        .get_arguments()
+        .filter_map(|arg| arg.get_long())
+        .find(|name| {
+            let flag = format!("--{name}");
+            context_option.as_deref().is_some_and(|ctx| {
+                ctx.strip_prefix(&flag)
+                    .is_some_and(|tail| tail.is_empty() || tail.starts_with([' ', '=', '<']))
+            })
+        })
+        .map(|name| format!("--{name}"));
     let facts = ArgumentFailure {
         kind: error.kind(),
         path,
