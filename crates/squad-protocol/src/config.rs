@@ -207,7 +207,9 @@ pub enum EffectsMode {
 }
 
 /// Local startup errors retain the exact diagnostic contract without storing values.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(
+    Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema,
+)]
 pub enum ConfigError {
     EnvironmentFileNotFound(PathBuf),
     EnvironmentFileUnreadable(PathBuf),
@@ -264,6 +266,15 @@ pub enum ConfigError {
 
     AliasCacheTtl,
     Ping,
+}
+impl ConfigError {
+    /// Values here are the caller's configuration names/values, never key bytes,
+    /// environment-file contents, provider bodies or validator output.
+    pub fn public_cause(&self) -> crate::PublicCause {
+        crate::PublicCause::Configuration {
+            error: self.clone(),
+        }
+    }
 }
 impl std::error::Error for ConfigError {}
 impl fmt::Display for ConfigError {

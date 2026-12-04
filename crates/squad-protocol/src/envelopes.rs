@@ -481,11 +481,14 @@ pub enum RecoveryAction {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(from = "ErrorPayloadWire", into = "ErrorPayloadWire")]
+#[schemars(with = "ErrorPayloadWire")]
 pub struct ErrorPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery: Option<RecoveryDecision>,
     pub code: ErrorCode,
+    /// Compatibility diagnostic; use public_cause() for source-owned facts.
+    /// Provider/model/validator details are not public merely because they are Text.
     pub text: Text,
     pub retryable: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -505,9 +508,99 @@ pub struct ErrorPayload {
     /// Sanitized upstream HTTP status for provider failures; never headers or credentials.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_status: Option<u16>,
-    /// Sanitized, bounded upstream error message for provider failures.
+    /// Legacy diagnostic/control hint. Bodies and rejected text remain private;
+    /// only typed public causes or explicitly validated quota facts are public.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider_message: Option<String>,
+}
+
+// The optional wire field lives beside the diagnostic while source metadata is
+// carried by Text internally. Existing Rust payload literals and old string-only
+// records remain compatible; no protected producer must change in this patch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+struct ErrorPayloadWire {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    recovery: Option<RecoveryDecision>,
+    code: ErrorCode,
+    text: Text,
+    retryable: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    related_event_id: Option<EventId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    work_id: Option<WorkId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    debate_id: Option<DebateId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    case_id: Option<CaseId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    earliest_cursor: Option<Cursor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    retry_action: Option<RetryAction>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    contest_id: Option<ContestId>,
+    /// Sanitized upstream HTTP status for provider failures; never headers or credentials.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provider_status: Option<u16>,
+    /// Sanitized, bounded upstream error message for provider failures.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provider_message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    public_cause: Option<PublicCause>,
+}
+
+impl From<ErrorPayload> for ErrorPayloadWire {
+    fn from(error: ErrorPayload) -> Self {
+        let public_cause = error.public_cause().cloned();
+        Self {
+            recovery: error.recovery,
+            code: error.code,
+            text: error.text,
+            retryable: error.retryable,
+            related_event_id: error.related_event_id,
+            work_id: error.work_id,
+            debate_id: error.debate_id,
+            case_id: error.case_id,
+            earliest_cursor: error.earliest_cursor,
+            retry_action: error.retry_action,
+            contest_id: error.contest_id,
+            provider_status: error.provider_status,
+            provider_message: error.provider_message,
+            public_cause,
+        }
+    }
+}
+impl From<ErrorPayloadWire> for ErrorPayload {
+    fn from(wire: ErrorPayloadWire) -> Self {
+        let text = match wire.public_cause {
+            Some(cause) => wire.text.with_public_cause(cause),
+            None => wire.text,
+        };
+        Self {
+            recovery: wire.recovery,
+            code: wire.code,
+            text,
+            retryable: wire.retryable,
+            related_event_id: wire.related_event_id,
+            work_id: wire.work_id,
+            debate_id: wire.debate_id,
+            case_id: wire.case_id,
+            earliest_cursor: wire.earliest_cursor,
+            retry_action: wire.retry_action,
+            contest_id: wire.contest_id,
+            provider_status: wire.provider_status,
+            provider_message: wire.provider_message,
+        }
+    }
+}
+impl ErrorPayload {
+    pub fn public_cause(&self) -> Option<&PublicCause> {
+        self.text.public_cause()
+    }
+    pub fn with_public_cause(mut self, cause: PublicCause) -> Self {
+        self.text = self.text.with_public_cause(cause);
+        self
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

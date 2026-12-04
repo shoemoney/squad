@@ -433,8 +433,13 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     .unwrap_or("saved event; use its event or run identifier");
                 let quota_hint = crate::free_quota::public_metadata(status, hint);
                 let keep_hint = hint == NOT_SENT || quota_hint.is_some();
+                let declared = map.get("publicCause").and_then(|value| {
+                    serde_json::from_value::<crate::PublicCause>(value.clone()).ok()
+                });
                 let mut safe = message(code, status, hint, reference);
-                let specific = if code == ErrorCode::COST_UNKNOWN {
+                let specific = if let Some(cause) = &declared {
+                    Some(cause.sentence())
+                } else if code == ErrorCode::COST_UNKNOWN {
                     Some(cost_cause(raw).to_owned())
                 } else if code == ErrorCode::DAILY_MAX_REACHED {
                     budget_cause(raw)
@@ -448,6 +453,12 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                 };
                 if let Some(specific) = specific {
                     safe = safe.replacen(cause(code, status, hint), &specific, 1);
+                }
+                if let Some(cause) = declared {
+                    map.insert(
+                        "publicCause".into(),
+                        serde_json::to_value(cause).unwrap_or(Value::Null),
+                    );
                 }
                 // Generic legacy errors may carry both fields. Neither field
                 // is a safe diagnostic side channel.
@@ -482,6 +493,7 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                         "retryAction",
                         "providerStatus",
                         "providerMessage",
+                        "publicCause",
                     ]
                     .contains(&key.as_str())
                 });
