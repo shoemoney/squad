@@ -355,7 +355,7 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `env.SQUAD_BUILD_COMMIT` | SQUAD_BUILD_COMMIT | [crates/squad-cli/src/args.rs:9](../../crates/squad-cli/src/args.rs#L9) | cli | `scripts/e2e/suite.py::version_identity` |
 | `env.SQUAD_BUILD_DATE` | SQUAD_BUILD_DATE | [crates/squad-cli/src/args.rs:9](../../crates/squad-cli/src/args.rs#L9) | cli | `scripts/e2e/suite.py::version_identity` |
 | `env.SQUAD_BUILD_TARGET` | SQUAD_BUILD_TARGET | [crates/squad-cli/src/args.rs:9](../../crates/squad-cli/src/args.rs#L9) | cli | `scripts/e2e/suite.py::version_identity` |
-| `env.SQUAD_CATALOG` | SQUAD_CATALOG | [crates/squad-protocol/src/config.rs:536](../../crates/squad-protocol/src/config.rs#L536) | cli | `scripts/e2e/suite.py::catalog_proof` |
+| `env.SQUAD_CATALOG` | SQUAD_CATALOG | [crates/squad-protocol/src/config.rs:536](../../crates/squad-protocol/src/config.rs#L536) | cli | `scripts/e2e/suite.py::network_policy` |
 | `env.SQUAD_CENSUS_PASSES` | SQUAD_CENSUS_PASSES | [crates/squad-protocol/src/config.rs:686](../../crates/squad-protocol/src/config.rs#L686) | cli | `scripts/e2e/suite.py::settings` |
 | `env.SQUAD_DAILY_MAX_USD` | SQUAD_DAILY_MAX_USD | [crates/squad-protocol/src/config.rs:788](../../crates/squad-protocol/src/config.rs#L788) | cli | `scripts/e2e/suite.py::budgets` |
 | `env.SQUAD_DATA_DIR` | SQUAD_DATA_DIR | [crates/squad-protocol/src/config.rs:552](../../crates/squad-protocol/src/config.rs#L552) | cli | `scripts/e2e/suite.py::configuration` |

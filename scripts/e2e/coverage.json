@@ -318,7 +318,7 @@
   "env.SQUAD_BUILD_COMMIT": "version_identity",
   "env.SQUAD_BUILD_DATE": "version_identity",
   "env.SQUAD_BUILD_TARGET": "version_identity",
-  "env.SQUAD_CATALOG": "catalog_proof",
+  "env.SQUAD_CATALOG": "network_policy",
   "env.SQUAD_CENSUS_PASSES": "settings",
   "env.SQUAD_DAILY_MAX_USD": "budgets",
   "env.SQUAD_DATA_DIR": "configuration",

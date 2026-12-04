@@ -33,6 +33,7 @@ def mutations():
     add('D6-refresh', 'network_policy', 'main', 'catalog_options.refresh = *refresh;', 'catalog_options.refresh = false;')
     marker = '    let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);'
     envs = [
+        ('PING','network_policy','off'), ('CATALOG','network_policy','off'),
         ('USER_NAME','environment_effects',None), ('PERSONA_MEMBER0','environment_effects',None),
         ('REASONING_EFFORT','environment_effects',None), ('REASONING_EFFORT_MEMBER0','environment_effects',None),
         ('JUDGE_MODEL','environment_effects','fixture/judge'), ('JUDGE_REASONING_EFFORT','environment_effects',None),

@@ -182,7 +182,10 @@ def install(m):
 
 def paid_proofs(room):
     def spent():
-        with sqlite3.connect(room.data/'squad.db') as db:
+        ledger = room.data/'squad.db'
+        if not ledger.is_file():
+            return 0
+        with sqlite3.connect(ledger) as db:
             return db.execute('SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily').fetchone()[0]
     def prove(args, expected, cap, skipped=()):
         start = len(room.traffic())

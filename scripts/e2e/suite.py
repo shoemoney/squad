@@ -891,6 +891,7 @@ def catalog_free(room):
 
 @case('catalog_proof')
 def catalog_proof(room):
+    semantic_cases.paid_proofs(room)
     for selector in [('--free',), ('--cheap', '--max-usd', '0.25'), ('fixture/member0', '--max-usd', '0.05')]:
         out = room.invoke('catalog', 'prove', *selector)
         assert 'MODEL  BALLOT  ATTACK  RULING  REVISE' in out.stdout and 'Proof budget' in out.stdout
@@ -910,7 +911,6 @@ def catalog_proof(room):
     assert 'Downloaded the latest model list' in out.stdout and 'Loading model catalog' in out.stderr
     out = room.invoke('catalog', '--refresh', env=dict(overrides, SQUAD_TEST_CATALOG_MODELS_URL='invalid'))
     assert 'off' in out.stdout.lower() or 'list' in out.stdout.lower()
-    semantic_cases.paid_proofs(room)
 
 
 @case('failover')
