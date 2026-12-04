@@ -463,7 +463,7 @@ async fn authorize(
         let mut response = connection_failure(
             StatusCode::UNAUTHORIZED,
             "Sign-in to the Squad tool server failed.",
-            "Sign in again with this server's access token, not your OpenRouter key; use the configured bearer file or OAuth sign-in.",
+            "Sign in again with this server's access token, not your OpenRouter key; use this server's configured token file or OAuth sign-in.",
         );
         response
             .headers_mut()
@@ -829,6 +829,15 @@ mod tests {
                         .as_str()
                         .unwrap()
                         .contains("not your OpenRouter key")
+                );
+            }
+            if kind == "auth" {
+                assert!(
+                    value["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("configured token file"),
+                    "{value}"
                 );
             }
             assert_eq!(
