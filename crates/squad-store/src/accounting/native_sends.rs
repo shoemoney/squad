@@ -1006,7 +1006,9 @@ pub(super) fn reconcile_managed(db: &Connection, record: &UsageRecord) -> Result
 }
 
 pub(super) fn release_known_generation(db: &Connection, work: WorkId) -> Result<()> {
-    let mut q=db.prepare("SELECT attempt FROM attempts WHERE work_id=? AND unresolved=0 AND settled_cost_micros IS NULL")?;
+    // A late bill can coexist with cash returned by a newer unsent grant.
+    // The native marker below determines whether that cash can be released.
+    let mut q = db.prepare("SELECT attempt FROM attempts WHERE work_id=? AND unresolved=0")?;
     let attempts = q
         .query_map([work.to_string()], |r| r.get::<_, u32>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;

@@ -636,3 +636,114 @@ async fn owned_native_review_can_resume_after_cleanup() {
     let result = decide_native_send_in(&tx, &mut run, &grant, request(), &policy, Some(approval));
     assert!(matches!(result, NativeSendDecision::Run(_)), "{result:?}");
 }
+
+#[tokio::test]
+async fn cancellation_releases_returned_cash_after_an_older_send_is_billed() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    let (_dir, store, mut db, mut grant) = fixture();
+    let req = request();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        chrono::Utc::now(),
+        &day,
+        Some(squad_agents::context::estimate_request(&req)),
+        1_000_000,
+    )
+    .unwrap();
+    let mut run = RunBudget::open_in(&tx, "late-cancel", Some(1_000_000)).unwrap();
+    let NativeSendDecision::Run(first) =
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+    else {
+        panic!("first physical grant");
+    };
+    let first_id = first.start_id().to_owned();
+    tx.commit().unwrap();
+
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "30")
+                .set_body_json(serde_json::json!({"error":{"code":429,"message":"rate limited"}})),
+        )
+        .mount(&server)
+        .await;
+    let client =
+        OpenRouterClient::new(&format!("{}/late-cancel/api/v1/", server.uri()), "fixture").unwrap();
+    let owner = AdmissionOwner::new(store, policy);
+    let mut stream =
+        first.start_provider(&owner, &client, tokio_util::sync::CancellationToken::new());
+    let second_id = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while let Some(event) = stream.next().await {
+            if let StreamEvent::ResponseMetadata { fields } = event
+                && fields.get(squad_protocol::billing::NATIVE_SEND_ORDINAL_KEY)
+                    == Some(&serde_json::json!(2))
+            {
+                return fields[squad_protocol::billing::NATIVE_SEND_START_ID_KEY]
+                    .as_str()
+                    .unwrap()
+                    .to_owned();
+            }
+        }
+        panic!("second physical grant was not prepared");
+    })
+    .await
+    .unwrap();
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    let receipt = ProviderReceipt::from_usage(
+        Some("billed-older-send"),
+        &squad_agents::openrouter::Usage {
+            cost: Some(0.000007),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .unwrap();
+    settle(&mut db, &first_id, &receipt).unwrap();
+    assert!(abandon_prepared(&mut db, &second_id).unwrap());
+
+    let tx = db.transaction().unwrap();
+    let event = tx
+        .query_row("SELECT MAX(seq) FROM events", [], |row| row.get(0))
+        .unwrap();
+    squad_store::work::finish(
+        &tx,
+        grant.work.work_id,
+        WorkStatus::Cancelled,
+        Cursor::new(event).unwrap(),
+    )
+    .unwrap();
+    tx.commit().unwrap();
+
+    let check = |db: &Connection| {
+        let daily = squad_store::accounting::daily(db, &day).unwrap();
+        assert_eq!(daily.spent_micros, 7);
+        assert_eq!(daily.reserved_micros, 0);
+        assert_eq!(daily.unknown_calls, 0);
+        let held: i64 = db
+            .query_row(
+                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(held, 0);
+    };
+    check(&db);
+    assert!(restore_admission(&mut db).unwrap().is_empty());
+    check(&db);
+    drop(stream);
+    owner.flush_cleanup().unwrap();
+    check(&db);
+}
