@@ -326,7 +326,7 @@ pub(crate) fn try_next(
                 }
             }
         }
-        let fallback_data = if work.kind == WorkKind::BlowItUpRule {
+        let fallback_data = if work.kind == WorkKind::BlowItUpRule && !quota {
             let contest = work.contest_id.ok_or(StoreError::Unavailable)?;
             tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![contest.to_string(),serde_json::json!({"member":nick,"binding":replacement_binding}).to_string()])?;
             Some(super::blow_it_up::stage_input(
@@ -334,6 +334,8 @@ pub(crate) fn try_next(
                 &super::blow_it_up::load_state(tx, contest)?,
                 &Target::Judge,
             )?)
+        } else if quota {
+            meta.get("fallbackData").cloned()
         } else {
             None
         };
