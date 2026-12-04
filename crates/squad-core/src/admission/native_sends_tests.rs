@@ -1,6 +1,7 @@
 use super::*;
 use squad_agents::openrouter::{ChatMessage, ChatRequest, ExecutionPolicy};
 use squad_protocol::*;
+use tokio_util::sync::CancellationToken;
 
 fn request() -> ChatRequest {
     ChatRequest {
@@ -635,4 +636,637 @@ async fn owned_native_review_can_resume_after_cleanup() {
     let mut run = RunBudget::open_in(&tx, "owned-review", None).unwrap();
     let result = decide_native_send_in(&tx, &mut run, &grant, request(), &policy, Some(approval));
     assert!(matches!(result, NativeSendDecision::Run(_)), "{result:?}");
+}
+
+#[tokio::test]
+async fn cancellation_releases_returned_cash_after_an_older_send_is_billed() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    let (_dir, store, mut db, mut grant) = fixture();
+    let req = request();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        chrono::Utc::now(),
+        &day,
+        Some(squad_agents::context::estimate_request(&req)),
+        1_000_000,
+    )
+    .unwrap();
+    let mut run = RunBudget::open_in(&tx, "late-cancel", Some(1_000_000)).unwrap();
+    let NativeSendDecision::Run(first) =
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+    else {
+        panic!("first physical grant");
+    };
+    let first_id = first.start_id().to_owned();
+    tx.commit().unwrap();
+
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "30")
+                .set_body_json(serde_json::json!({"error":{"code":429,"message":"rate limited"}})),
+        )
+        .mount(&server)
+        .await;
+    let client =
+        OpenRouterClient::new(&format!("{}/late-cancel/api/v1/", server.uri()), "fixture").unwrap();
+    let owner = AdmissionOwner::new(store, policy);
+    let mut stream =
+        first.start_provider(&owner, &client, tokio_util::sync::CancellationToken::new());
+    let second_id = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        while let Some(event) = stream.next().await {
+            if let StreamEvent::ResponseMetadata { fields } = event
+                && fields.get(squad_protocol::billing::NATIVE_SEND_ORDINAL_KEY)
+                    == Some(&serde_json::json!(2))
+            {
+                return fields[squad_protocol::billing::NATIVE_SEND_START_ID_KEY]
+                    .as_str()
+                    .unwrap()
+                    .to_owned();
+            }
+        }
+        panic!("second physical grant was not prepared");
+    })
+    .await
+    .unwrap();
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    let receipt = ProviderReceipt::from_usage(
+        Some("billed-older-send"),
+        &squad_agents::openrouter::Usage {
+            cost: Some(0.000007),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .unwrap();
+    settle(&mut db, &first_id, &receipt).unwrap();
+    assert!(abandon_prepared(&mut db, &second_id).unwrap());
+
+    let tx = db.transaction().unwrap();
+    let event = tx
+        .query_row("SELECT MAX(seq) FROM events", [], |row| row.get(0))
+        .unwrap();
+    squad_store::work::finish(
+        &tx,
+        grant.work.work_id,
+        WorkStatus::Cancelled,
+        Cursor::new(event).unwrap(),
+    )
+    .unwrap();
+    tx.commit().unwrap();
+
+    let check = |db: &Connection| {
+        let daily = squad_store::accounting::daily(db, &day).unwrap();
+        assert_eq!(daily.spent_micros, 7);
+        assert_eq!(daily.reserved_micros, 0);
+        assert_eq!(daily.unknown_calls, 0);
+        let held: i64 = db
+            .query_row(
+                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(held, 0);
+    };
+    check(&db);
+    assert!(restore_admission(&mut db).unwrap().is_empty());
+    check(&db);
+    drop(stream);
+    owner.flush_cleanup().unwrap();
+    check(&db);
+}
+
+#[tokio::test]
+async fn owned_final_gate_review_can_resume_after_cleanup() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent, TransportError};
+    use tokio_util::sync::CancellationToken;
+    let (_dir, store, mut db, mut grant) = fixture();
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let mut policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        now,
+        &day,
+        Some(squad_agents::context::estimate_request(&request())),
+        1_000_000,
+    )
+    .unwrap();
+    let mut run = RunBudget::open_in(&tx, "owned-final-gate-review", None).unwrap();
+    let NativeSendDecision::Run(first) =
+        decide_native_send_in(&tx, &mut run, &grant, request(), &policy, None)
+    else {
+        panic!("first grant fits original threshold");
+    };
+    let first_id = first.start_id().to_owned();
+    tx.commit().unwrap();
+    let owner = AdmissionOwner::new(store, policy.clone());
+    policy.confirmation_threshold_micros = 0;
+    owner.set_policy(policy.clone());
+    let mock = wiremock::MockServer::start().await;
+    let client = OpenRouterClient::new(&mock.uri(), "fixture").unwrap();
+    let events = first
+        .start_provider(&owner, &client, CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    owner.flush_cleanup().unwrap();
+    assert!(mock.received_requests().await.unwrap().is_empty());
+    let id = events
+        .iter()
+        .find_map(|event| match event {
+            StreamEvent::AttemptFailed {
+                error: TransportError::AdmissionRefused { receipt_id, .. },
+                ..
+            } => receipt_id.as_deref(),
+            _ => None,
+        })
+        .expect("review locator");
+    let state: String = db
+        .query_row(
+            "SELECT state FROM admission_starts WHERE start_id=?",
+            [&first_id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state, "abandoned");
+    let approval = lookup_review(&db, id).unwrap().accept(&db).unwrap();
+    let tx = db.transaction().unwrap();
+    let mut run = RunBudget::open_in(&tx, "owned-final-gate-review", None).unwrap();
+    let result = decide_native_send_in(&tx, &mut run, &grant, request(), &policy, Some(approval));
+    assert!(matches!(result, NativeSendDecision::Run(_)), "{result:?}");
+}
+
+#[tokio::test]
+async fn competing_native_senders_share_one_grant_and_one_physical_hold() {
+    use futures::StreamExt;
+    use squad_agents::{
+        accounting::NativeGenerationSender,
+        openrouter::{OpenRouterClient, StreamEvent},
+    };
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let (_dir, store, mut db, mut grant) = fixture();
+    let req = request();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        chrono::Utc::now(),
+        &day,
+        Some(squad_agents::context::estimate_request(&req)),
+        1_000_000,
+    )
+    .unwrap();
+    let run = RunBudget::open_in(&tx, "competing-native", Some(1_000_000)).unwrap();
+    tx.commit().unwrap();
+    let owner = AdmissionOwner::new(store, policy);
+    let sender: std::sync::Arc<dyn NativeGenerationSender> = owner.native_generation_sender(run);
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string("data: {\"id\":\"competing-result\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":18,\"completion_tokens\":1,\"cost\":0.000001}}\n\ndata: [DONE]\n\n")
+            .set_delay(std::time::Duration::from_millis(100)))
+        .mount(&server).await;
+    let client =
+        OpenRouterClient::new(&format!("{}/competing/api/v1/", server.uri()), "fixture").unwrap();
+    let cancel = CancellationToken::new();
+    let pair = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        tokio::join!(
+            sender
+                .stream(
+                    client.clone(),
+                    req.clone(),
+                    grant.clone(),
+                    cancel.clone(),
+                    None
+                )
+                .collect::<Vec<_>>(),
+            sender
+                .stream(client, req, grant.clone(), cancel, None)
+                .collect::<Vec<_>>(),
+        )
+    })
+    .await
+    .unwrap();
+    owner.flush_cleanup().unwrap();
+    let events = pair.0.iter().chain(&pair.1);
+    assert_eq!(
+        events
+            .clone()
+            .filter(|e| matches!(e, StreamEvent::Complete { .. }))
+            .count(),
+        1,
+        "{pair:?}"
+    );
+    assert_eq!(
+        events
+            .filter(|e| matches!(e, StreamEvent::AttemptFailed { .. }))
+            .count(),
+        1,
+        "{pair:?}"
+    );
+    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    let daily = squad_store::accounting::daily(&db, &day).unwrap();
+    let only_next_generation: i64 = db
+        .query_row(
+            "SELECT amount_micros FROM reservations WHERE reservation_id=? AND attempt IS NULL",
+            [format!("dispatch:{}", grant.work.work_id)],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(daily.reserved_micros, only_next_generation);
+    assert_eq!((daily.spent_micros, daily.unknown_calls), (1, 0));
+
+    // The room's terminal result releases the future logical-generation pool.
+    let tx = db.transaction().unwrap();
+    let event = tx
+        .query_row("SELECT MAX(seq) FROM events", [], |row| row.get(0))
+        .unwrap();
+    squad_store::work::finish(
+        &tx,
+        grant.work.work_id,
+        WorkStatus::Completed,
+        Cursor::new(event).unwrap(),
+    )
+    .unwrap();
+    tx.commit().unwrap();
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day)
+            .unwrap()
+            .reserved_micros,
+        0
+    );
+}
+
+#[tokio::test]
+async fn second_physical_send_timeout_holds_charge_and_refuses_automatic_resend() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent, TransportError};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    use std::time::Duration;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    let (_dir, store, mut db, mut grant) = fixture();
+    let req = request();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        chrono::Utc::now(),
+        &day,
+        Some(squad_agents::context::estimate_request(&req)),
+        1_000_000,
+    )
+    .unwrap();
+    let run = RunBudget::open_in(&tx, "second-physical-timeout", Some(1_000_000)).unwrap();
+    tx.commit().unwrap();
+    let owner = AdmissionOwner::new(store, policy);
+    let sender = owner.native_generation_sender(run);
+    let server = MockServer::start().await;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let counter = calls.clone();
+    Mock::given(method("POST"))
+        .respond_with(move |_: &wiremock::Request| {
+            if counter.fetch_add(1, Ordering::SeqCst) == 0 {
+                ResponseTemplate::new(429)
+                    .insert_header("retry-after", "0")
+                    .set_body_json(
+                        serde_json::json!({"error":{"code":429,"message":"rate limited"}}),
+                    )
+            } else {
+                ResponseTemplate::new(503).set_delay(Duration::from_secs(10))
+            }
+        })
+        .mount(&server)
+        .await;
+    let client = OpenRouterClient::new(
+        &format!("{}/second-timeout/api/v1/", server.uri()),
+        "fixture",
+    )
+    .unwrap();
+    let events = tokio::time::timeout(
+        Duration::from_secs(8),
+        sender
+            .stream(
+                client,
+                req.clone(),
+                grant.clone(),
+                CancellationToken::new(),
+                Some(tokio::time::Instant::now() + Duration::from_secs(3)),
+            )
+            .collect::<Vec<_>>(),
+    )
+    .await
+    .unwrap();
+    owner.flush_cleanup().unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, StreamEvent::AttemptFailed {
+        error: TransportError::AdmissionRefused {message, ..}, ..
+    } if message.contains("outcome is unknown"))),
+        "{events:?}"
+    );
+    let physical = |db: &Connection| {
+        db.prepare("SELECT state,generation_no_charge,provider_request_id FROM admission_starts ORDER BY attempt_no")
+            .unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,bool>(1)?,r.get::<_,Option<String>>(2)?)))
+            .unwrap().collect::<rusqlite::Result<Vec<_>>>().unwrap()
+    };
+    assert_eq!(
+        physical(&db),
+        vec![
+            ("settled".into(), true, None),
+            ("unknown".into(), false, None)
+        ]
+    );
+    let daily = squad_store::accounting::daily(&db, &day).unwrap();
+    assert!(daily.reserved_micros > 0);
+    assert_eq!(daily.unknown_calls, 1);
+    assert_eq!(daily.spent_micros, 0);
+    assert_eq!(restore_admission(&mut db).unwrap().len(), 1);
+    assert_eq!(squad_store::accounting::daily(&db, &day).unwrap(), daily);
+    let tx = db.transaction().unwrap();
+    let policy = owner.policy_snapshot();
+    let mut run = RunBudget::open_in(&tx, "second-physical-timeout", Some(1_000_000)).unwrap();
+    assert!(matches!(
+        decide_native_send_in(&tx, &mut run, &grant, req.clone(), &policy, None),
+        NativeSendDecision::Refuse(_)
+    ));
+    tx.execute(
+        "UPDATE work SET attempt=2 WHERE work_id=?",
+        [grant.work.work_id.to_string()],
+    )
+    .unwrap();
+    grant.work.attempt = 2;
+    assert!(
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &day,
+            Some(squad_agents::context::estimate_request(&req)),
+            1_000_000,
+        )
+        .is_err()
+    );
+}
+
+#[tokio::test]
+async fn four_zero_rate_rejections_do_not_authorize_a_fifth_send_or_new_generation() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use std::time::Duration;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let (_dir, store, mut db, mut grant) = fixture();
+    let req = request();
+    let input = Some(squad_agents::context::estimate_request(&req));
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(&tx, &mut grant, chrono::Utc::now(), &day, input, 1_000_000)
+        .unwrap();
+    let mut run = RunBudget::open_in(&tx, "exhausted-native", Some(1_000_000)).unwrap();
+    let NativeSendDecision::Run(send) =
+        decide_native_send_in(&tx, &mut run, &grant, req.clone(), &policy, None)
+    else {
+        panic!("first native send");
+    };
+    tx.commit().unwrap();
+    let owner = AdmissionOwner::new(store, policy.clone());
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(429)
+                .insert_header("retry-after", "0")
+                .set_body_json(serde_json::json!({"error":{"code":429,"message":"rate limited"}})),
+        )
+        .mount(&server)
+        .await;
+    let client =
+        OpenRouterClient::new(&format!("{}/exhausted/api/v1/", server.uri()), "fixture").unwrap();
+    let events = tokio::time::timeout(
+        Duration::from_secs(15),
+        send.start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>(),
+    )
+    .await
+    .unwrap();
+    owner.flush_cleanup().unwrap();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event,StreamEvent::AttemptFailed{error,..}
+        if error.to_string().contains("Four provider sends were rejected"))),
+        "{events:?}"
+    );
+    assert_eq!(server.received_requests().await.unwrap().len(), 4);
+    let zeros:i64 = db.query_row("SELECT COUNT(*) FROM admission_starts WHERE state='settled' AND generation_no_charge=1 AND settled_cost_micros=0",[],|row|row.get(0)).unwrap();
+    assert_eq!(zeros, 4);
+    let daily = squad_store::accounting::daily(&db, &day).unwrap();
+    assert_eq!((daily.spent_micros, daily.unknown_calls), (0, 0));
+    let path = db.path().unwrap().to_owned();
+    drop(db);
+    let mut db = Connection::open(path).unwrap();
+    assert!(restore_admission(&mut db).unwrap().is_empty());
+    let tx = db.transaction().unwrap();
+    let now = chrono::Utc::now();
+    assert!(matches!(
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None),
+        NativeSendDecision::Refuse(_)
+    ));
+    squad_store::leases::recover(&tx, true, now).unwrap();
+    assert_eq!(
+        squad_store::accounting::daily(&tx, &day)
+            .unwrap()
+            .reserved_micros,
+        0
+    );
+    let record = squad_store::work::record(&tx, grant.work.work_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        record.attempt, 0,
+        "four sealed zeros consume no reply attempt"
+    );
+    assert_eq!(record.status, WorkStatus::Failed);
+    assert!(
+        squad_store::leases::claim(&tx, grant.work.work_id, &grant.owner, now, None)
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(server.received_requests().await.unwrap().len(), 4);
+}
+
+#[tokio::test]
+async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    for scenario in ["approved", "changed-mapping", "late-cost"] {
+        let (_dir, store, mut db, original) = fixture();
+        let work = original.work.work_id;
+        let contest = ContestId::new();
+        let plan = PlanId::new();
+        let receipt = EventId::new();
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let now = chrono::Utc::now();
+        let policy = AdmissionPolicy {
+            daily_limit_micros: 1_000_000,
+            confirmation_threshold_micros: 0,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        tx.execute(
+        "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json) VALUES (?,'tournament',1,1,'{}',1,?,?)",
+        params![contest.to_string(),plan.to_string(),serde_json::json!({"base":{"settings":{"remainingBudgetCapMicros":1000}}}).to_string()],
+    ).unwrap();
+        let mapping = serde_json::json!({"fixture/native:free":"fixture/native"});
+        tx.execute(
+            "INSERT INTO contest_private_maps VALUES (?,'quota.paid',?)",
+            params![contest.to_string(), mapping.to_string()],
+        )
+        .unwrap();
+        tx.execute("INSERT INTO contest_private_maps VALUES (?,?,?)",params![
+        contest.to_string(),format!("quota.paid.quote:{receipt}"),
+        serde_json::json!({"quoteId":receipt,"contestId":contest,"epoch":1,"mapping":mapping,"amountMicros":1000,"unitMicros":250,"used":true}).to_string(),
+    ]).unwrap();
+        squad_store::accounting::reserve(&tx, &format!("plan:{plan}"), None, &day, 1000, 1_000_000)
+            .unwrap();
+        tx.execute(
+            "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
+            params![
+                plan.to_string(),
+                contest.to_string(),
+                format!("plan:{plan}")
+            ],
+        )
+        .unwrap();
+        tx.execute("UPDATE work SET status='queued',attempt=0,lease_until=NULL,lease_owner=NULL,contest_id=?,scheduling_meta=json_set(scheduling_meta,'$.work.contestId',?,'$.binding.model','fixture/native:free','$.selectedPriceClass','free','$.planId',?,'$.attemptReservationMicros',250) WHERE work_id=?",
+        params![contest.to_string(),contest.to_string(),plan.to_string(),work.to_string()]).unwrap();
+        let mut grant = squad_store::leases::claim(&tx, work, &original.owner, now, None)
+            .unwrap()
+            .unwrap();
+        let req = request();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&req)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "already-approved-quota-contest", None).unwrap();
+        let decision = decide_native_send_in(&tx, &mut run, &grant, req, &policy, None);
+        let NativeSendDecision::Run(send) = decision else {
+            panic!("saved contest approval must admit the mapped seat: {decision:?}")
+        };
+        assert_eq!(grant.binding.model.as_str(), "fixture/native");
+        assert_eq!(
+            tx.query_row("SELECT COUNT(*) FROM admission_approvals", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        let stored_receipt: String = tx.query_row(
+        "SELECT json_extract(scheduling_meta,'$.nativeGenerations.\"1\".quotaPaidReceiptId') FROM work WHERE work_id=?",
+        [work.to_string()], |row| row.get(0),
+    ).unwrap();
+        assert_eq!(stored_receipt, receipt.to_string());
+        tx.commit().unwrap();
+        if scenario == "changed-mapping" {
+            db.execute(
+            "UPDATE contest_private_maps SET map_json='{}' WHERE contest_id=? AND scope_key='quota.paid'",
+            [contest.to_string()],
+        ).unwrap();
+        } else if scenario == "late-cost" {
+            db.execute(
+            "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved,contest_id,reported_cost_micros,settled_cost_micros)
+             VALUES (?,1,1,'payer','payer','fixture/native',?,?,'completed',0,?,950,950)",
+            params![WorkId::new().to_string(),day,now.to_rfc3339(),contest.to_string()],
+        ).unwrap();
+        }
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(200)
+        .insert_header("content-type","text/event-stream")
+        .set_body_string("data: {\"id\":\"quota-mapped-seat\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000001}}\n\ndata: [DONE]\n\n"))
+        .mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/quota-paid/api/v1/", server.uri()), "fixture")
+                .unwrap();
+        let owner = AdmissionOwner::new(store, policy);
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        if scenario != "approved" {
+            assert!(
+                server.received_requests().await.unwrap().is_empty(),
+                "{scenario}: {events:?}"
+            );
+            assert!(
+                events
+                    .iter()
+                    .any(|e| matches!(e, StreamEvent::AttemptFailed { .. })),
+                "{events:?}"
+            );
+            continue;
+        }
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, StreamEvent::Complete { .. })),
+            "{events:?}"
+        );
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 1);
+        let body: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
+        assert_eq!(body["model"], "fixture/native");
+    }
 }

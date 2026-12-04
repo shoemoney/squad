@@ -513,9 +513,16 @@ fn gate_start_in(
         )
         .map_err(storage)?;
     if native
-        && squad_store::accounting::validate_generation_send(tx, id, chrono::Utc::now()).is_err()
+        && let Err(error) =
+            squad_store::accounting::validate_generation_send(tx, id, chrono::Utc::now())
     {
-        return refusal(Refusal::StaleWork);
+        return refusal(
+            if error.domain_code() == Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED) {
+                Refusal::DailyLimitReached
+            } else {
+                Refusal::StaleWork
+            },
+        );
     }
     let current = match expected.rebuild(tx) {
         Ok(c) => c,
