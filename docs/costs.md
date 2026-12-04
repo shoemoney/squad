@@ -30,7 +30,32 @@ Both chains reached a saved PRD through Tournament, attack, Patch and Negative N
 
 Earlier versions used different rosters, output bounds and admission rules. Their reports remain under [reports](reports/), including [integration evidence](reports/v0.2.0-integration-step5/) and [receipt reconciliation](reports/v0.2.0-debug-reconciliation/). They are historical evidence, not estimates for the 1.0 guided chain.
 
-This page does not carry forward the old ordinary-chat or debate averages, a fixed Sonar tariff, or an unsourced guided-chain total. A historical roster cannot be scaled into a current price by multiplying by its member count. Read the source report when comparing dated measurements.
+The terminal help still displays these historical six-member observations. Keep
+this table alongside the newer guided-chain evidence so its numbers can be checked
+against the help implementation. Ranges summarize completed runs from the original
+study; single totals come from the v0.2.0 integration measurements. They are not
+current quotes, averages for the guided chain, or promises about another roster.
+
+| Mode | Historical paid observation shown in help |
+| --- | ---: |
+| Debate | $2.778–$2.845 |
+| Tournament | $1.707–$1.784 |
+| Grill | $0.897–$0.971 |
+| Census | $2.243–$2.418 |
+| Crosscheck | $2.516–$2.542 |
+| Survey | $1.500–$1.715 |
+| Probe | $0.854–$0.961 |
+| Forge | $0.441333 |
+| Forecast | $0.471815 |
+| Decide | $0.443567 |
+| Negotiate | $2.022003 |
+| Blow it up | $1.765600 |
+| Readback | $0.420513 |
+| Debug | $1.357046 |
+| Trace | $0.356130 |
+| Rank | $0.155734 |
+| Tune | $0.552148 |
+| Bass Ackwards PRD | $2.146136 |
 
 </details>
 
