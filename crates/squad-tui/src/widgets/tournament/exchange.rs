@@ -475,6 +475,15 @@ pub(crate) fn cards(
                 }
                 message
             }
+            EnvelopePayload::TournamentResult(result)
+                if !compact && let Some(critique) = &result.critique =>
+            {
+                card(
+                    event,
+                    squad_core::export::revision_feedback_label(result),
+                    critique,
+                )
+            }
             EnvelopePayload::TournamentChampion(champion) => {
                 let final_round = rankings
                     .iter()

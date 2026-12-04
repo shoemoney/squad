@@ -1007,15 +1007,29 @@ const PEER_COMMAND: &str = "@member0 @member1 @member2 @member3 $tournament Desi
 async fn disconnected_submission_keeps_its_checkpoint_after_reopen() {
     const PREFIX: &str = "A partial bridge plan from the disconnected fixture.";
     let f = Fixture::new().await;
-    let chunk = event(serde_json::json!({
-        "choices": [{"index": 0, "delta": {"content": PREFIX}, "finish_reason": null}]
-    }));
+    // The configured fixture credential and two recognized formats each
+    // straddle provider chunk boundaries. Each surrounding marker must stay.
+    let parts = [
+        PREFIX,
+        "\nconfigured=fake-",
+        "key\nopenai=sk-proj-12345678",
+        "87654321\ngithub=ghp_abcdefgh",
+        "ijklmnop\nend of interrupted text",
+    ];
+    let body = parts
+        .iter()
+        .map(|part| {
+            event(serde_json::json!({
+                "choices": [{"index": 0, "delta": {"content": part}, "finish_reason": null}]
+            }))
+        })
+        .collect::<String>();
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .and(wiremock::matchers::body_string_contains(
             "\"model\":\"fixture/member0\"",
         ))
-        .respond_with(raw_sse(chunk))
+        .respond_with(raw_sse(body))
         .with_priority(1)
         .mount(&f.fake.server)
         .await;
@@ -1052,7 +1066,20 @@ async fn disconnected_submission_keeps_its_checkpoint_after_reopen() {
         .unwrap();
     for text in [log, export] {
         assert!(text.contains(PREFIX));
-        assert!(text.contains("interrupted submission"));
+        assert!(text.contains("Interrupted submission"));
+        for label in ["configured", "openai", "github"] {
+            assert!(text.contains(&format!("{label}=[REDACTED]")));
+        }
+        assert!(text.contains("end of interrupted text"));
+        for fragment in parts
+            .iter()
+            .skip(1)
+            .flat_map(|part| part.split_whitespace())
+        {
+            assert!(
+                !text.contains(fragment) || fragment.len() < 5 || matches!(fragment, "interrupted")
+            );
+        }
     }
     room.shutdown().await.unwrap();
 }

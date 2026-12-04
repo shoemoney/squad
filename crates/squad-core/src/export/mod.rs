@@ -10,7 +10,7 @@ mod readable;
 pub mod result;
 pub mod survey;
 pub(crate) mod tournament;
-pub use tournament::{entry_diagnostics, entry_usage, rank_movement};
+pub use tournament::{entry_diagnostics, entry_usage, rank_movement, revision_feedback_label};
 pub mod tournament_votes;
 use crate::banner::{Banner, render_default};
 use squad_protocol::*;
@@ -176,7 +176,7 @@ pub fn export(
             readable::verbatim(&mut output, source);
         }
     }
-    Ok(output)
+    Ok(squad_protocol::config::redact_credentials(&output))
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.

@@ -1,5 +1,7 @@
 //! Append-only human transcript projected from the room's committed events.
-use crate::export::tournament::{embedded_ballot_evidence, evidence};
+use crate::export::tournament::{
+    embedded_ballot_evidence, evidence, interrupted_attempt, interrupted_evidence,
+};
 use squad_protocol::{SquadConfig, config::OpenRouterApiKey};
 use squad_store::{Result, Store, StoreError};
 use std::{
@@ -9,8 +11,8 @@ use std::{
     sync::LazyLock,
 };
 
-const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 2 -->\n";
-const FORMAT_LINE: &str = "<!-- squad-log-format: 2 -->\n";
+const TITLE: &str = "# Squad session log\n\n<!-- squad-log-format: 3 -->\n";
+const FORMAT_LINE: &str = "<!-- squad-log-format: 3 -->\n";
 const FRAME: &str = "<!-- squad-event ";
 const PAGE_SIZE: i64 = 256;
 
@@ -74,7 +76,10 @@ impl Log {
                 input.read_line(&mut format)?;
                 if format == FORMAT_LINE {
                     end = input.stream_position()?;
-                } else if format.starts_with("<!-- squad-log-format:") && format.ends_with('\n') {
+                } else if format != "<!-- squad-log-format: 2 -->\n"
+                    && format.starts_with("<!-- squad-log-format:")
+                    && format.ends_with('\n')
+                {
                     return Err(std::io::Error::other("Unrecognized session log format"));
                 }
                 // Version 1 predates complete control stripping. Rebuild this
@@ -148,18 +153,35 @@ impl Log {
             }
             for seq in sequences {
                 let event = squad_store::events::at(db, seq)?;
-                if let squad_protocol::EnvelopePayload::WorkState(work) = &event.content
-                    && (!matches!(work.status, squad_protocol::WorkStatus::Failed | squad_protocol::WorkStatus::Cancelled)
-                        || !db.query_row(
-                            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='contest.report' AND seq<? AND json_extract(payload,'$.data.tournamentEntryChunk.workId')=? AND json_extract(payload,'$.data.tournamentEntryChunk.attempt')=?)",
-                            rusqlite::params![seq, work.work_id.to_string(), work.attempt],
-                            |row| row.get::<_, bool>(0),
-                        )?)
-                {
-                    self.cursor = seq;
-                    continue;
-                }
                 let mut record = String::new();
+                if let Some((work, attempt, author)) = interrupted_attempt(&event) {
+                    let work = work.to_string();
+                    let already_written = db.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM events WHERE seq<? AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.attempt')=? AND ((kind='work.state' AND json_extract(payload,'$.status') IN ('failed','cancelled')) OR (kind='tournament.entry' AND json_extract(payload,'$.outcome.status')='forfeit')))",
+                        rusqlite::params![seq, work, attempt],
+                        |row| row.get::<_, bool>(0),
+                    )?;
+                    if !already_written {
+                        let mut chunks = db.prepare_cached(
+                            "SELECT json_extract(payload,'$.data.tournamentEntryChunk.text') FROM events WHERE kind='contest.report' AND seq<? AND json_extract(payload,'$.data.tournamentEntryChunk.workId')=? AND json_extract(payload,'$.data.tournamentEntryChunk.attempt')=? ORDER BY seq",
+                        )?;
+                        let parts = chunks
+                            .query_map(rusqlite::params![seq, work, attempt], |row| {
+                                row.get::<_, String>(0)
+                            })?;
+                        let mut body = String::new();
+                        for part in parts {
+                            body.push_str(&part?);
+                        }
+                        if !body.is_empty() {
+                            record.push_str(&interrupted_evidence(
+                                &author,
+                                attempt,
+                                &secret.redact(&plain(&body)),
+                            ));
+                        }
+                    }
+                }
                 if let squad_protocol::EnvelopePayload::TournamentRanking(rank) = &event.content
                     && rank.peer.is_some()
                 {
@@ -205,17 +227,13 @@ impl Log {
 }
 
 fn plain(text: &str) -> String {
-    static SECRETS: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(r"(?im)^(?:[ \t]*export[ \t]+)?[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|PASSWORD|SECRET|PRIVATE_KEY)[A-Z0-9_]*[ \t]*=.*$|\bsk-(?:or-v1-|proj-)?[0-9a-z_-]{16,}|\bBearer[ \t]+[0-9a-z._~+/-]{12,}|\b(?:gh[pousr]_|github_pat_|xox[baprs]-|AIza)[0-9a-z_-]{12,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")
-            .expect("constant credential expression")
-    });
     static PROVIDER_REJECTION: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r"(?im)(its provider rejected the request):[^\n]*")
             .expect("constant provider rejection expression")
     });
     let text = strip_controls(text);
     let text = PROVIDER_REJECTION.replace_all(&text, "$1");
-    SECRETS.replace_all(&text, "[REDACTED]").into_owned()
+    squad_protocol::config::redact_credentials(&text)
 }
 
 // Parse the ECMA-48 control grammar, including its UTF-8 encoded C1 forms.

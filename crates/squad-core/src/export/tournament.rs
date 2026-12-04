@@ -356,26 +356,6 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                 }
             }
         }
-        EnvelopePayload::ContestReport(report) if let Some(chunk) = report.entry_checkpoint() => {
-            let _ = writeln!(
-                out,
-                "## Round {} · {} · submission checkpoint · attempt {} · chunk {}\n",
-                chunk.round.unwrap_or_default(),
-                event.base.sender,
-                chunk.generation.attempt,
-                chunk.chunk_index,
-            );
-            super::readable::verbatim(&mut out, &chunk.text);
-        }
-        EnvelopePayload::WorkState(work)
-            if matches!(work.status, WorkStatus::Failed | WorkStatus::Cancelled) =>
-        {
-            let _ = writeln!(
-                out,
-                "Interrupted submission · {} · attempt {}\n",
-                work.target, work.attempt,
-            );
-        }
         EnvelopePayload::ContestReport(report) => {
             if let (Some(round), Some(ballot)) = (
                 report.data["round"].as_u64(),
@@ -434,12 +414,18 @@ pub(crate) fn evidence(event: &CommittedEnvelope) -> String {
                 let _ = writeln!(out, "Cut @{} · {reason}\n", cut.nick);
             }
         }
-        EnvelopePayload::TournamentResult(result) if !result.survived => {
-            let _ = writeln!(
-                out,
-                "Eliminated @{} · placement {}\n",
-                result.entrant, result.remaining_before
-            );
+        EnvelopePayload::TournamentResult(result) => {
+            if !result.survived {
+                let _ = writeln!(
+                    out,
+                    "Eliminated @{} · placement {}\n",
+                    result.entrant, result.remaining_before
+                );
+            }
+            if let Some(critique) = &result.critique {
+                let _ = writeln!(out, "## {}\n", revision_feedback_label(result));
+                super::readable::verbatim(&mut out, critique);
+            }
         }
         EnvelopePayload::TournamentChampion(champion) => {
             let _ = writeln!(
@@ -522,6 +508,40 @@ pub fn entry_usage(usage: &Usage) -> String {
     )
 }
 
+pub fn revision_feedback_label(result: &TournamentResult) -> String {
+    format!(
+        "Round {} · saved feedback for @{}",
+        result.round, result.entrant
+    )
+}
+
+pub(crate) fn interrupted_attempt(event: &CommittedEnvelope) -> Option<(WorkId, u32, String)> {
+    match &event.content {
+        EnvelopePayload::WorkState(work)
+            if work.contest_id.is_some()
+                && matches!(work.status, WorkStatus::Failed | WorkStatus::Cancelled) =>
+        {
+            Some((work.work_id, work.attempt, work.target.to_string()))
+        }
+        EnvelopePayload::TournamentEntry(entry)
+            if matches!(entry.outcome, DebateTurnOutcome::Forfeit { .. }) =>
+        {
+            Some((
+                entry.generation.work_id,
+                entry.generation.attempt,
+                entry.entrant.to_string(),
+            ))
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn interrupted_evidence(author: &str, attempt: u32, text: &str) -> String {
+    let mut out = format!("## Interrupted submission · {author} · attempt {attempt}\n\n");
+    super::readable::verbatim(&mut out, text);
+    out
+}
+
 pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> String {
     let mut events = events
         .iter()
@@ -535,21 +555,25 @@ pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> 
     let mut expected = BTreeMap::new();
     let mut roster_size = 0;
     let mut ranks = BTreeMap::new();
-    let mut checkpoints = std::collections::BTreeSet::new();
+    let mut checkpoints = BTreeMap::<(WorkId, u32), String>::new();
     let mut ballot_reports = std::collections::BTreeSet::new();
     for event in events {
-        match &event.content {
-            EnvelopePayload::ContestReport(report)
-                if let Some(chunk) = report.entry_checkpoint() =>
-            {
-                checkpoints.insert((chunk.generation.work_id, chunk.generation.attempt));
-            }
-            EnvelopePayload::WorkState(work)
-                if !checkpoints.contains(&(work.work_id, work.attempt)) =>
-            {
-                continue;
-            }
-            _ => {}
+        if let EnvelopePayload::ContestReport(report) = &event.content
+            && let Some(chunk) = report.entry_checkpoint()
+        {
+            checkpoints
+                .entry((chunk.generation.work_id, chunk.generation.attempt))
+                .or_default()
+                .push_str(&chunk.text);
+            continue;
+        }
+        if let Some((work, attempt, author)) = interrupted_attempt(event)
+            && let Some(body) = checkpoints.remove(&(work, attempt))
+        {
+            out.push_str(&interrupted_evidence(&author, attempt, &body));
+        }
+        if let EnvelopePayload::TournamentEntry(entry) = &event.content {
+            checkpoints.remove(&(entry.generation.work_id, entry.generation.attempt));
         }
         match &event.content {
             EnvelopePayload::ContestReport(report) => {

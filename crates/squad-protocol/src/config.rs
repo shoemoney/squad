@@ -42,15 +42,24 @@ pub struct PingConfig {
 /// Not serializable. Only the provider integration should request the secret.
 #[derive(Clone, PartialEq, Eq)]
 pub struct OpenRouterApiKey(String);
+/// Remove supported credential formats from an assembled output body.
+pub fn redact_credentials(text: &str) -> String {
+    static SECRETS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"(?im)^(?:[ \t]*export[ \t]+)?[A-Z0-9_]*(?:API_KEY|ACCESS_TOKEN|PASSWORD|SECRET|PRIVATE_KEY)[A-Z0-9_]*[ \t]*=.*$|\bsk-(?:or-v1-|proj-)?[0-9a-z_-]{16,}|\bBearer[ \t]+[0-9a-z._~+/-]{12,}|\b(?:gh[pousr]_|github_pat_|xox[baprs]-|AIza)[0-9a-z_-]{12,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")
+            .expect("constant credential expression")
+    });
+    SECRETS.replace_all(text, "[REDACTED]").into_owned()
+}
+
 impl OpenRouterApiKey {
     pub fn has_standard_prefix(&self) -> bool {
         self.0.starts_with("sk-or-")
     }
     pub fn redact(&self, text: &str) -> String {
         if self.0.is_empty() {
-            text.to_owned()
+            redact_credentials(text)
         } else {
-            text.replace(&self.0, "[REDACTED]")
+            redact_credentials(&text.replace(&self.0, "[REDACTED]"))
         }
     }
 

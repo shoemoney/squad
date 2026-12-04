@@ -2872,6 +2872,10 @@ impl App {
             path,
             through.get(),
             next_end,
+            self.tournament_archive
+                .as_ref()
+                .map(|page| page.total)
+                .filter(|_| next_end.is_some()),
             self.composed.viewport.width,
         ) {
             Ok(mut page) if !page.rows.is_empty() => {

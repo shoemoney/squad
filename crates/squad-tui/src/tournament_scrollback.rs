@@ -12,6 +12,7 @@ use std::{
 };
 
 pub(crate) const TOURNAMENT_SCROLLBACK_LINES: usize = 256;
+const SCROLLBACK_SEGMENT_BYTES: usize = 4096;
 
 /// The writer appends complete frames in commit order. Never evict evidence
 /// until the boundary event's complete frame is available on disk.
@@ -61,13 +62,14 @@ impl LogPage {
         path: &Path,
         through: i64,
         prior_end: Option<usize>,
+        known_total: Option<usize>,
         width: u16,
     ) -> io::Result<Self> {
         let mut reader = BufReader::new(File::open(path)?);
         let mut lines = VecDeque::new();
         let mut total = 0;
         let mut header = String::new();
-        while reader.read_line(&mut header)? != 0 {
+        'frames: while reader.read_line(&mut header)? != 0 {
             if let Some(frame) = header
                 .strip_prefix("<!-- squad-event ")
                 .and_then(|line| line.strip_suffix(" -->\n"))
@@ -83,20 +85,46 @@ impl LogPage {
                 let mut line = String::new();
                 let mut first = true;
                 while record.read_line(&mut line)? != 0 {
-                    if prior_end.is_none_or(|end| total < end) {
-                        if lines.len() == TOURNAMENT_SCROLLBACK_LINES {
-                            lines.pop_front();
+                    if first && !is_tournament_record(&line) {
+                        let remaining = record.limit();
+                        if record
+                            .get_mut()
+                            .seek_relative(i64::try_from(remaining).map_err(|_| invalid_frame())?)
+                            .is_err()
+                        {
+                            return Err(invalid_frame());
                         }
-                        if line.ends_with('\n') {
-                            line.pop();
-                        }
-                        let heading = first && line.starts_with("## ");
-                        lines.push_back((std::mem::take(&mut line), heading));
-                    } else {
-                        line.clear();
+                        record.set_limit(0);
+                        break;
                     }
-                    total += 1;
-                    first = false;
+                    if line.ends_with('\n') {
+                        line.pop();
+                    }
+                    let heading = first && line.starts_with("## ");
+                    let mut rest = line.as_str();
+                    loop {
+                        if prior_end.is_some_and(|end| total == end) && known_total.is_some() {
+                            break 'frames;
+                        }
+                        let mut split = rest.len().min(SCROLLBACK_SEGMENT_BYTES);
+                        while !rest.is_char_boundary(split) {
+                            split -= 1;
+                        }
+                        let (segment, next) = rest.split_at(split);
+                        if prior_end.is_none_or(|end| total < end) {
+                            if lines.len() == TOURNAMENT_SCROLLBACK_LINES {
+                                lines.pop_front();
+                            }
+                            lines.push_back((segment.to_owned(), heading && first));
+                        }
+                        total += 1;
+                        first = false;
+                        if next.is_empty() {
+                            break;
+                        }
+                        rest = next;
+                    }
+                    line.clear();
                 }
                 if record.limit() != 0 {
                     return Err(invalid_frame());
@@ -114,7 +142,7 @@ impl LogPage {
         let mut page = Self {
             first: end.saturating_sub(source.len()),
             end,
-            total,
+            total: known_total.unwrap_or(total),
             top: 0,
             source,
             headings,
@@ -149,6 +177,20 @@ impl LogPage {
         }
         self.top = self.top.min(self.rows.len().saturating_sub(1));
     }
+}
+
+fn is_tournament_record(line: &str) -> bool {
+    [
+        "## Tournament ·",
+        "## Round ",
+        "Round ",
+        "## Peer ballot ·",
+        "## Interrupted submission ·",
+        "## Champion @",
+        "Eliminated @",
+    ]
+    .iter()
+    .any(|prefix| line.starts_with(prefix))
 }
 
 fn invalid_frame() -> io::Error {
@@ -419,11 +461,12 @@ mod tests {
             archive_boundary = session.archived_tournament_through;
         }
         let before = archive_boundary.unwrap().get();
-        let mut page = LogPage::open(file.path(), before, None, 80).unwrap();
+        let mut page = LogPage::open(file.path(), before, None, None, 80).unwrap();
         assert!(page.first > 0);
         while page.first > 0 {
             assert!(page.source.len() <= TOURNAMENT_SCROLLBACK_LINES);
-            page = LogPage::open(file.path(), before, Some(page.first), 80).unwrap();
+            page =
+                LogPage::open(file.path(), before, Some(page.first), Some(page.total), 80).unwrap();
         }
         assert!(page.source.iter().any(|line| line == "Round 1 @member0"));
         assert!(page.source.iter().any(|line| line == "TAIL 1/member0"));

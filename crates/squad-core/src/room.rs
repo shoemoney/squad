@@ -972,7 +972,9 @@ impl RoomHandle {
         id: Option<ContestId>,
     ) -> Result<String, RoomError> {
         let _guard = self.gate.read().await;
-        crate::export::export(&self.store()?, scope, id).map_err(export_error)
+        crate::export::export(&self.store()?, scope, id)
+            .map(|markdown| self.ping_config.openrouter_api_key.redact(&markdown))
+            .map_err(export_error)
     }
     pub async fn shutdown(&self) -> Result<(), RoomError> {
         let _guard = self.gate.write().await;
