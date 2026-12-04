@@ -51478,6 +51478,12 @@
       "id": "2144a8d3f86f6570",
       "classification": "not a product claim",
       "rule": "historical-capture-locator"
+    },
+    {
+      "id": "9b81a7cb2eddcda1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "Cargo.toml:1-3, crates/squad-test-support/Cargo.toml:1"
     }
   ]
 }

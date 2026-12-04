@@ -31,7 +31,7 @@ The following contracts retain their named owners:
 
 The protocol references those contracts by name. It does not define alternate shapes or state machines. Contests (08) owns each mode’s typed payloads. Once a mode is built, its Rust types in `squad-protocol` are the normative contract. M1 implements core messaging, quotes, standalone cases, Work, generic contest carriers and tables, and debate typed payloads only. Grill, census, crosscheck, tournament, survey and probe typed payloads, statuses, tables, validators and visibility tests are added in that mode’s M5 phase. Future-mode definitions and schema extensions below describe those later contracts; they are not M1 deliverables.
 
-The workspace has six crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui` and `squad-cli`. `squad-agents` depends on `squad-protocol` and its reader and submission traits, never on `squad-store` or `rusqlite`. `squad-core` constructs context-bound capabilities and passes them to executors. Export, prompt rendering, banner text and embedded fonts live in `squad-core`.
+The workspace has six product crates plus `squad-test-support`. The product crates are: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui` and `squad-cli`. `squad-agents` depends on `squad-protocol` and its reader and submission traits, never on `squad-store` or `rusqlite`. `squad-core` constructs context-bound capabilities and passes them to executors. Export, prompt rendering, banner text and embedded fonts live in `squad-core`.
 
 ### Canonical numbers and configuration
 

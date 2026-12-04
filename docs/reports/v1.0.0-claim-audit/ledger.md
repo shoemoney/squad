@@ -6,13 +6,13 @@ Release snapshot `0dd4b95f5`. Historical statements are scoped to their recorded
 |:--|--:|
 | true on trunk | 3404 |
 | true only on a named unmerged branch | 51 |
-| false-fixed | 42 |
+| false-fixed | 43 |
 | cannot tell | 816 |
-| false — pending source review | 248 |
+| false — pending source review | 247 |
 | not a product claim | 6 |
 | reader wrong | 1 |
 
-Queue: 9,883 of 11,340 candidates disposed; 1,457 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
+Queue: 9,884 of 11,340 candidates disposed; 1,456 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
 
 | Quoted claim | Document line | Primary source | Verdict | Scope |
 |:--|:--|:--|:--|:--|
@@ -2530,7 +2530,7 @@ Queue: 9,883 of 11,340 candidates disposed; 1,457 remain. Structural disposition
 | There is no automatic retention or trimming in v1. Events, histories, contests, cases, round scores, receipts and terminal work records survive until `/clear`. Daily spending records survive `/clear`. | docs/prd/02-message-protocol-store-and-bus.md:3113 | crates/squad-store/src/events.rs:1, crates/squad-store/src/clear.rs:46; need retention coverage for each listed item. | cannot tell | Imported reader verdict. |
 | 4. Restores configured room-variable defaults and recomputes the daily spending projection under Cost guard without resetting actual spending or unknown-cost counts. | docs/prd/02-message-protocol-store-and-bus.md:3120 | crates/squad-store/src/clear.rs:46, crates/squad-store/tests/clear.rs:7, crates/squad-core/tests/room_clear.rs:130 | true on trunk | Imported reader verdict. |
 | The protocol references those contracts by name. It does not define alternate shapes or state machines. Contests (08) owns each mode’s typed payloads. Once a mode is built, its Rust types in `squad-protocol` are the normative contract. M1 implements core messaging, quotes, standalone cases, Work, generic contest carriers and tables, and debate typed payloads only. Grill, census, crosscheck, tournament, survey and probe typed payloads, statuses, tables, validators and visibility tests are added in that mode’s M5 phase. Future-mode definitions and schema extensions below describe those later contracts; they are not M1 deliverables. | docs/prd/02-message-protocol-store-and-bus.md:32 | crates/squad-protocol/src/census.rs:1, crates/squad-protocol/src/envelopes.rs:361-385 | false — pending source review | Imported reader verdict. |
-| The workspace has six crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui` and `squad-cli`. `squad-agents` depends on `squad-protocol` and its reader and submission traits, never on `squad-store` or `rusqlite`. `squad-core` constructs context-bound capabilities and passes them to executors. Export, prompt rendering, banner text and embedded fonts live in `squad-core`. | docs/prd/02-message-protocol-store-and-bus.md:34 | Cargo.toml:1-3, crates/squad-test-support/Cargo.toml:1 | false — pending source review | Imported reader verdict. |
+| The workspace has six crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui` and `squad-cli`. `squad-agents` depends on `squad-protocol` and its reader and submission traits, never on `squad-store` or `rusqlite`. `squad-core` constructs context-bound capabilities and passes them to executors. Export, prompt rendering, banner text and embedded fonts live in `squad-core`. | docs/prd/02-message-protocol-store-and-bus.md:34 | Cargo.toml:1-3, crates/squad-test-support/Cargo.toml:1 | false-fixed | Verified the seven workspace manifests and wildcard membership. |
 | &#124; Members &#124; 1 to 12; nick pattern `^&#91;a-z&#93;&#91;a-z0-9_&#93;{0,31}$`; reserved `me`, `all`, `judge`, `system`, `squad` &#124; | docs/prd/02-message-protocol-store-and-bus.md:40 | crates/squad-protocol/src/constants.rs:9-10, crates/squad-protocol/src/config.rs:82-112 | true on trunk | Imported reader verdict. |
 | &#124; `ROUNDS` &#124; Default 10, min 1, max 20 &#124; | docs/prd/02-message-protocol-store-and-bus.md:41 | crates/squad-protocol/src/constants.rs:16-22, crates/squad-protocol/src/parser/parser_tests.rs:178 | true on trunk | Imported reader verdict. |
 | &#124; `GRILL_ROUNDS` &#124; Default 2, min 1, max 10 &#124; | docs/prd/02-message-protocol-store-and-bus.md:42 | crates/squad-protocol/src/constants.rs:25-31, crates/squad-cli/src/env-help.md:36 | true on trunk | Imported reader verdict. |
