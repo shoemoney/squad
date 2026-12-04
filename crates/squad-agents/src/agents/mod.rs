@@ -713,7 +713,7 @@ pub fn bare_executor_request(
         response_format: None,
         policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Executor),
     };
-    request.body()?;
+    request.output_reservation()?;
     Ok(request)
 }
 #[derive(Debug, Clone, PartialEq, Eq)]

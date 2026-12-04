@@ -329,7 +329,10 @@ pub async fn check(
     check_impl(client, config, snapshot, store, progress, false).await
 }
 
-fn check_retired_snapshot(snapshot: &ResolutionSnapshot) -> Result<(), RoomError> {
+fn check_retired_snapshot(
+    snapshot: &ResolutionSnapshot,
+    client: Option<&OpenRouterClient>,
+) -> Result<(), RoomError> {
     for seat in snapshot
         .members
         .iter()
@@ -339,7 +342,9 @@ fn check_retired_snapshot(snapshot: &ResolutionSnapshot) -> Result<(), RoomError
             .model
             .as_ref()
             .map_or(seat.configured.as_str(), |model| model.id.as_str());
-        if let Some(reason) = squad_agents::catalog::retirement::reason(id) {
+        if !client.is_some_and(|client| client.retired_models_for_run().contains(id))
+            && let Some(reason) = squad_agents::catalog::retirement::reason(id)
+        {
             return Err(RoomError::new(
                 ErrorCode::MODEL_UNAVAILABLE,
                 squad_agents::catalog::retirement::message(
@@ -361,7 +366,7 @@ async fn check_impl(
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
     approved_paid: bool,
 ) -> Result<PingReport, RoomError> {
-    check_retired_snapshot(snapshot)?;
+    check_retired_snapshot(snapshot, Some(client))?;
     if !config.ping.enabled {
         let models = snapshot
             .members
@@ -369,7 +374,16 @@ async fn check_impl(
             .chain(std::iter::once(&snapshot.judge))
             .map(|seat| {
                 let mut update = seat.clone();
-                update.error = Some("check skipped".into());
+                let detail = if seat
+                    .model
+                    .as_ref()
+                    .is_some_and(|model| client.retired_models_for_run().contains(&model.id))
+                {
+                    "retired model kept for this run; startup checks skipped"
+                } else {
+                    "check skipped"
+                };
+                update.error = Some(detail.into());
                 progress(&update);
                 PingResult {
                     nick: seat.nick.clone(),
@@ -380,7 +394,7 @@ async fn check_impl(
                     free: seat.free,
                     price_known: seat.model.is_some(),
                     ok: true,
-                    detail: "check skipped".into(),
+                    detail: detail.into(),
                     response: None,
                     latency_ms: 0,
                     cached_age_seconds: None,
@@ -487,6 +501,11 @@ async fn check_model(
         cached_age_seconds: None,
         readiness: None,
     };
+    if client.retired_models_for_run().contains(&result.model) {
+        result.ok = true;
+        result.detail = "retired model kept for this run; startup checks skipped".into();
+        return Ok(result);
+    }
     let now = chrono::Utc::now().timestamp();
     let endpoint = cache_scope(config);
     let id = result.model.clone();
@@ -771,7 +790,7 @@ pub async fn diagnose_snapshot_with_progress(
     snapshot: &ResolutionSnapshot,
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
 ) -> Result<PingReport, RoomError> {
-    check_retired_snapshot(snapshot)?;
+    check_retired_snapshot(snapshot, None)?;
     crate::room::check_data_dir(&config.data_dir)?;
     let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
         .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;

@@ -95,6 +95,18 @@ pub struct RoomError {
     pub message: String,
 }
 impl RoomError {
+    /// Identify the shared built-in retirement notice without parsing provider errors.
+    pub fn retired_model(&self) -> Option<&str> {
+        if self.code != ErrorCode::MODEL_UNAVAILABLE {
+            return None;
+        }
+        let (id, _) = self
+            .message
+            .strip_prefix("MODEL_RETIRED: ")?
+            .split_once(" was retired from the built-in list:")?;
+        squad_agents::catalog::retirement::reason(id).map(|_| id)
+    }
+
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         Self {
             code,
@@ -409,7 +421,9 @@ impl RoomHandle {
             .map(|member| member.model.as_str())
             .chain(std::iter::once(config.judge.model.as_str()))
             .find_map(|id| {
-                squad_agents::catalog::retirement::reason(id).map(|reason| (id, reason))
+                squad_agents::catalog::retirement::reason(id)
+                    .filter(|_| !client.retired_models_for_run().contains(id))
+                    .map(|reason| (id, reason))
             });
         if let Some((id, reason)) = retired {
             let inventory = client
@@ -440,24 +454,32 @@ impl RoomHandle {
             };
             RoomError::new(code, e.to_string())
         })?;
-        // Alias cache entries and fresh probe responses can resolve to a
-        // retired concrete ID even when the configured alias itself is valid.
-        // Keep that identity visible and stop before any health/runtime call.
-        if let Some((model, reason)) = resolution
+        // A Keep pins the exact id for this run. If it disappears between
+        // verification and reopening, offer the same choices again.
+        if let Some((id, reason)) = resolution
             .members
             .iter()
             .chain(std::iter::once(&resolution.judge))
-            .filter_map(|seat| seat.model.as_ref())
-            .find_map(|model| {
-                squad_agents::catalog::retirement::reason(&model.id).map(|reason| (model, reason))
+            .map(|seat| {
+                seat.model
+                    .as_ref()
+                    .map_or(seat.configured.as_str(), |model| model.id.as_str())
+            })
+            .find_map(|id| {
+                squad_agents::catalog::retirement::reason(id)
+                    .filter(|_| {
+                        !client.retired_models_for_run().contains(id)
+                            || !resolution.catalog.models.contains_key(id)
+                    })
+                    .map(|reason| (id, reason))
             })
         {
             return Err(RoomError::new(
                 ErrorCode::MODEL_UNAVAILABLE,
                 squad_agents::catalog::retirement::message(
-                    &model.id,
+                    id,
                     &reason,
-                    resolution.catalog.models.contains_key(&model.id),
+                    resolution.catalog.models.contains_key(id),
                 ),
             ));
         }
@@ -556,6 +578,7 @@ impl RoomHandle {
             .collect();
         let mut router = Router::new(store.clone(), roster.clone(), bindings, daily_max)?
             .with_confirmation_threshold(config.budget.debate_confirm_usd)?;
+        router.retired_for_run = client.retired_models_for_run().clone();
         router.variable_defaults = (&config.defaults).into();
         router.engine_config = Some(config.clone());
         if mode == OpenMode::OneShot {

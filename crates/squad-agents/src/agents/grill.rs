@@ -63,9 +63,11 @@ impl WorkExecutor for GrillExecutor {
                     rendered["user"].as_str().ok_or(ReaderError::NotRunnable)?
                 ),
             });
-            let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
-                .as_u64()
-                .ok_or(ReaderError::NotRunnable)?;
+            let reservation = u64::from(
+                request
+                    .output_reservation()
+                    .map_err(|_| ReaderError::NotRunnable)?,
+            );
             if crate::context::estimate(&request.messages)
                 > crate::context::input_budget(self.context_length, reservation)
             {

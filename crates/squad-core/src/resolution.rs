@@ -7,6 +7,16 @@ use squad_protocol::*;
 use squad_store::{Store, StoreError};
 use std::collections::BTreeMap;
 
+// The cache schema reserves ~ keys. Keep the legacy wire selection and saved
+// roster untouched, and give its free-only cache a separate internal namespace.
+fn alias_storage_key(alias: &str) -> String {
+    if alias.starts_with('~') {
+        alias.into()
+    } else {
+        format!("~legacy-free:{alias}")
+    }
+}
+
 pub(crate) struct ResolutionPersistence {
     store: Store,
     max: i64,
@@ -79,7 +89,7 @@ impl ResolutionStore for ResolutionPersistence {
         alias: &str,
     ) -> squad_store::Result<Option<AliasCacheEntry>> {
         let provider = provider.to_owned();
-        let alias = alias.to_owned();
+        let alias = alias_storage_key(alias);
         self.store.call(move |db| {
             let row: Option<(String, i64)> = db
                 .query_row(
@@ -104,7 +114,7 @@ impl ResolutionStore for ResolutionPersistence {
         entry: &AliasCacheEntry,
     ) -> squad_store::Result<()> {
         let provider = provider.to_owned();
-        let alias = alias.to_owned();
+        let alias = alias_storage_key(alias);
         let json = serde_json::to_string(&entry.model)?;
         let resolved_at = i64::try_from(entry.resolved_at).map_err(|_| StoreError::Unavailable)?;
         self.store.call(move |db| {
@@ -114,7 +124,7 @@ impl ResolutionStore for ResolutionPersistence {
     }
     fn remove_alias(&mut self, provider: &str, alias: &str) -> squad_store::Result<()> {
         let provider = provider.to_owned();
-        let alias = alias.to_owned();
+        let alias = alias_storage_key(alias);
         self.store.call(move |db| {
             db.execute(
                 "DELETE FROM alias_cache WHERE provider=? AND alias=?",
@@ -194,6 +204,9 @@ impl ResolutionStore for ResolutionPersistence {
                     let supported=serde_json::from_str::<Vec<String>>(&supported)?;
                     squad_store::accounting::CatalogPrices::for_model(&model,&price,&supported)?.cost(if nick.starts_with("contest-") { u64::from(squad_agents::readiness::INPUT_TOKENS) } else { 32 },u64::from(max_tokens))
                 }
+                // The transport caps legacy identity discovery at zero; this
+                // is an admission ceiling, not an invented catalog price.
+                None if !model.starts_with('~') && model.ends_with("-latest") => 0.0,
                 None => 0.01, // A conservative provisional hold while an alias identity is unknown.
             };
             let reserve = squad_store::accounting::reservation_micros(amount).map_err(|_| StoreError::Unavailable)?;

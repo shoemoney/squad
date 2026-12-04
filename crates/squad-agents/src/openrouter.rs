@@ -178,7 +178,7 @@ impl ChatRequest {
         self.body_for_allowed_model()
     }
 
-    fn body_for_allowed_model(&self) -> Result<Value, TransportError> {
+    fn token_limits(&self) -> Result<(u32, u32), TransportError> {
         if self.model.is_empty()
             || self.model.starts_with('~')
             || !self.model.contains('/')
@@ -204,6 +204,18 @@ impl ChatRequest {
         if visible == 0 || self.visible_ceiling > limits::PRD_VISIBLE_TOKENS {
             return Err(TransportError::OutputLimit);
         }
+        Ok((visible, reservation))
+    }
+
+    /// Validate the output/reasoning allocation without forming a wire body.
+    /// This does not authorize a retired model; the client owns that gate.
+    pub fn output_reservation(&self) -> Result<u32, TransportError> {
+        let (visible, reservation) = self.token_limits()?;
+        Ok(visible + reservation)
+    }
+
+    fn body_for_allowed_model(&self) -> Result<Value, TransportError> {
+        let (visible, reservation) = self.token_limits()?;
         // Disable account-default web plugins explicitly. No tools, search
         // options, provider search settings or online suffix are admitted here.
         // https://openrouter.ai/docs/guides/features/plugins/overview
@@ -528,6 +540,11 @@ impl fmt::Debug for OpenRouterClient {
 pub type EventStream = Pin<Box<dyn Stream<Item = StreamEvent> + Send>>;
 
 impl OpenRouterClient {
+    /// Exact ids verified by an explicit Keep decision, owned by this run.
+    pub fn retired_models_for_run(&self) -> &std::collections::BTreeSet<String> {
+        &self.retired_for_run
+    }
+
     pub fn check_model_retirement(&self, id: &str) -> Result<(), TransportError> {
         crate::catalog::retirement::check(
             id,
@@ -709,13 +726,18 @@ impl OpenRouterClient {
     ) -> Result<Value, TransportError> {
         self.check_model_retirement(alias)?;
         if alias.split(':').any(|v| v == "online")
-            || !alias.starts_with('~')
+            || !(alias.starts_with('~') || alias.ends_with("-latest"))
             || !alias.contains('/')
             || !matches!(max_tokens, 16 | 2048)
         {
             return Err(TransportError::InvalidModel);
         }
         let mut body = json!({"model": alias, "messages": [{"role": "user", "content": "Reply OK."}], "stream": false, "max_tokens": max_tokens, "plugins": [{"id":"web","enabled":false}]});
+        // Legacy unlisted -latest selections may discover only a free target.
+        // No alias price or model qualification is invented from its name.
+        if !alias.starts_with('~') {
+            body["provider"] = json!({"max_price":{"prompt":0,"completion":0,"request":0}});
+        }
         if let Some(effort) = effort {
             body["reasoning"] = json!({"effort": effort});
         }

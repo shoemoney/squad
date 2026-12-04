@@ -114,9 +114,11 @@ pub async fn execute(
         );
         request
     };
-    let max = request.body().map_err(ExecutionError::Transport)?["max_tokens"]
-        .as_u64()
-        .ok_or(ReaderError::NotRunnable)?;
+    let max = u64::from(
+        request
+            .output_reservation()
+            .map_err(ExecutionError::Transport)?,
+    );
     if squad_agents::context::estimate(&request.messages)
         > squad_agents::context::input_budget(u64::from(model.context_length), max)
     {

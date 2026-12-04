@@ -51,7 +51,7 @@ impl WorkExecutor for MemberExecutor {
                 return None;
             }
             let request = self.shaped(grant);
-            let reservation = request.body().ok()?["max_tokens"].as_u64()?;
+            let reservation = u64::from(request.output_reservation().ok()?);
             let messages = member_messages_with_visible_limit(
                 context,
                 grant,
@@ -94,10 +94,7 @@ impl WorkExecutor for MemberExecutor {
                         return Err(ReaderError::StaleWork);
                     }
                     let mut request = self.shaped(&grant);
-                    let body = request.body().map_err(|_| ReaderError::NotRunnable)?;
-                    let reservation = body["max_tokens"]
-                        .as_u64()
-                        .ok_or(ReaderError::NotRunnable)?;
+                    let reservation = u64::from(request.output_reservation().map_err(|_| ReaderError::NotRunnable)?);
                     request.messages = match crate::context::member_messages_with_feedback_limit(
                         context,
                         &grant,

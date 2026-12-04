@@ -48,6 +48,7 @@ pub struct Router {
     roster: Vec<MemberNick>,
     bindings: BTreeMap<String, ExecutorBinding>,
     pub(crate) daily_max: i64,
+    pub(crate) retired_for_run: std::collections::BTreeSet<String>,
     pub variable_defaults: squad_store::clear::Defaults,
     confirmation_threshold: f64,
     pub ephemeral: ephemeral::Ephemeral,
@@ -234,6 +235,7 @@ impl Router {
             roster,
             bindings,
             daily_max,
+            retired_for_run: Default::default(),
             variable_defaults: Default::default(),
             confirmation_threshold: constants::DEFAULT_DEBATE_CONFIRM_USD,
             ephemeral: Default::default(),
@@ -977,6 +979,7 @@ impl Router {
                     input_tokens,
                     max,
                     day: self.accounting_day.map(|day| day.to_string()),
+                    retired_for_run: self.retired_for_run.clone(),
                 },
             ),
             ExecutorRequest::ProviderStatus {

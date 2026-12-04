@@ -193,7 +193,7 @@ impl<'a> Registry<'a> {
             request.visible_ceiling = grant.work.max_output_tokens.unwrap_or(visible);
         }
         request.policy = ExecutionPolicy::SingleAttempt(deadline);
-        request.body()?;
+        request.output_reservation()?;
         Ok(request)
     }
     /// Builds the transport request with the startup-pinned concrete identity.
@@ -268,7 +268,7 @@ impl<'a> Registry<'a> {
             response_format: None,
             policy,
         };
-        request.body()?;
+        request.output_reservation()?;
         Ok(request)
     }
 }

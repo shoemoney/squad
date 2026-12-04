@@ -217,3 +217,121 @@ async fn cached_alias_retirement_stops_before_health_or_runtime_calls() {
 async fn newly_probed_alias_retirement_stops_before_health_or_runtime_calls() {
     retired_alias(false).await;
 }
+
+#[tokio::test]
+async fn explicitly_kept_retirement_opens_without_health_or_readiness_requests() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    Mock::given(method("GET")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{"id":"openrouter/free","context_length":200000,"pricing":{"prompt":"0","completion":"0"}}]}))).mount(&server).await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let mut cfg = config(root.path());
+    cfg.ping.enabled = true;
+    for member in &mut cfg.agents {
+        member.model = "openrouter/free".into();
+    }
+    cfg.judge.model = "openrouter/free".into();
+    let permitted = client(&server)
+        .with_retired_model_for_run("openrouter/free")
+        .await
+        .unwrap();
+    let room = RoomHandle::open_with_launcher(
+        cfg.clone(),
+        "main",
+        OpenMode::OneShot,
+        permitted,
+        &Launcher::default(),
+    )
+    .await
+    .unwrap();
+    assert!(
+        room.startup_checks()
+            .models
+            .iter()
+            .all(|seat| seat.ok && seat.readiness.is_none() && seat.detail.contains("kept"))
+    );
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|request| request.method == "GET")
+    );
+    room.shutdown().await.unwrap();
+    assert!(
+        RoomHandle::open_with_launcher(
+            cfg,
+            "main",
+            OpenMode::OneShot,
+            client(&server),
+            &Launcher::default()
+        )
+        .await
+        .is_err(),
+        "the Keep decision leaked to a new run"
+    );
+}
+
+#[tokio::test]
+async fn verified_keep_allows_only_explicit_work_after_open() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    Mock::given(method("GET")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{"id":"openrouter/free","context_length":200000,"pricing":{"prompt":"0","completion":"0"}}]}))).mount(&server).await;
+    let sse = concat!(
+        "data: {\"id\":\"fixture\",\"model\":\"openrouter/free\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"OK\"},\"finish_reason\":null}]}\n\n",
+        "data: {\"id\":\"fixture\",\"model\":\"openrouter/free\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1,\"total_tokens\":2,\"cost\":0}}\n\n",
+        "data: [DONE]\n\n"
+    );
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("content-type", "text/event-stream")
+                .set_body_string(sse),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let mut cfg = config(root.path());
+    cfg.openrouter_base_url = format!("{}/", server.uri());
+    cfg.ping.enabled = false;
+    cfg.budget.daily_max_usd = 0.;
+    for member in &mut cfg.agents {
+        member.model = "openrouter/free".into();
+    }
+    cfg.judge.model = "openrouter/free".into();
+    let permitted = client(&server)
+        .with_retired_model_for_run("openrouter/free")
+        .await
+        .unwrap();
+    let database = cfg.data_dir.join("squad.db");
+    let room = RoomHandle::open_with_client(cfg, "main", OpenMode::OneShot, permitted)
+        .await
+        .unwrap();
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|request| request.method == "GET")
+    );
+    let _ = room
+        .submit(message(
+            "@a explicitly kept work",
+            squad_protocol::EventId::new(),
+        ))
+        .await;
+    tokio::time::timeout(std::time::Duration::from_secs(10),async {
+        loop {
+            let db = rusqlite::Connection::open(&database).unwrap();
+            let completed:bool = db.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE outcome='completed' AND context_id NOT LIKE 'probe:%')",[],|row| row.get(0)).unwrap();
+            if completed { break; }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    }).await.expect("explicitly kept work never reached a completed provider attempt");
+    room.shutdown().await.unwrap();
+}

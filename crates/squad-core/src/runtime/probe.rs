@@ -120,9 +120,11 @@ async fn run(
     request.response_format = Some(
         serde_json::json!({"type":"json_schema","json_schema":{"name":"probe","strict":true,"schema":schema}}),
     );
-    let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
-        .as_u64()
-        .ok_or(ReaderError::NotRunnable)?;
+    let reservation = u64::from(
+        request
+            .output_reservation()
+            .map_err(|_| ReaderError::NotRunnable)?,
+    );
     if squad_agents::context::estimate(&request.messages)
         > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
     {

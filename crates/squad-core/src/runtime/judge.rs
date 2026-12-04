@@ -371,9 +371,11 @@ impl Runner {
                     squad_agents::openrouter::DeadlineClass::TournamentJudge,
                 ),
             };
-            let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
-                .as_u64()
-                .ok_or(ReaderError::NotRunnable)?;
+            let reservation = u64::from(
+                request
+                    .output_reservation()
+                    .map_err(|_| ReaderError::NotRunnable)?,
+            );
             if squad_agents::context::estimate(&request.messages)
                 > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
             {
@@ -387,9 +389,11 @@ impl Runner {
             .map_err(|_| ReaderError::NotRunnable)?;
             let invocation = serde_json::from_value(state["judgeInvocationId"].clone())
                 .map_err(|_| ReaderError::NotRunnable)?;
-            let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
-                .as_u64()
-                .ok_or(ReaderError::NotRunnable)?;
+            let reservation = u64::from(
+                request
+                    .output_reservation()
+                    .map_err(|_| ReaderError::NotRunnable)?,
+            );
             if squad_agents::context::estimate(&request.messages)
                 > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
             {
@@ -551,9 +555,11 @@ impl Runner {
             tracing::error!(composition=%id,error=?e,"Judge composition failed");
             e
         })?;
-        let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
-            .as_u64()
-            .ok_or(ReaderError::NotRunnable)?;
+        let reservation = u64::from(
+            request
+                .output_reservation()
+                .map_err(|_| ReaderError::NotRunnable)?,
+        );
         if squad_agents::context::estimate(&request.messages)
             > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
         {

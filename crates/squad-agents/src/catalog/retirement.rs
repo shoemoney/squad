@@ -54,6 +54,17 @@ pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String
         return Err(notice);
     }
     eprintln!("{notice}");
+    if let Some(model) = inventory.get(id) {
+        eprintln!(
+            "Current provider price: {} [{}]",
+            model.pricing,
+            if model.is_free() {
+                "FREE"
+            } else {
+                "PAID/unknown"
+            }
+        );
+    }
     eprint!("Choice [1]: ");
     let _ = std::io::stderr().flush();
     let mut choice = String::new();
@@ -63,10 +74,13 @@ pub fn choose(id: &str, inventory: &Catalog, interactive: bool) -> Result<String
     match choice.trim() {
         "2" => decide(id, inventory, None, true),
         "" | "1" => {
-            let candidates: Vec<_> = inventory
+            let mut candidates: Vec<_> = inventory
                 .values()
                 .filter(|m| self::reason(&m.id).is_none())
                 .collect();
+            // The recommended action never preselects a paid replacement for
+            // a free seat. Selecting a model always requires another answer.
+            candidates.sort_by(|a, b| (!a.is_free(), &a.id).cmp(&(!b.is_free(), &b.id)));
             for (index, model) in candidates.iter().enumerate() {
                 eprintln!(
                     "{}. {} [{}; provider pricing {}]",

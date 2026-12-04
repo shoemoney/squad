@@ -423,6 +423,7 @@ pub fn start(
             input_tokens,
             max,
             day: None,
+            retired_for_run: Default::default(),
         },
     )
 }
@@ -431,6 +432,7 @@ pub(crate) struct StartBudget {
     pub input_tokens: Option<u64>,
     pub max: i64,
     pub day: Option<String>,
+    pub retired_for_run: std::collections::BTreeSet<String>,
 }
 
 pub(crate) fn start_with_budget(
@@ -445,6 +447,7 @@ pub(crate) fn start_with_budget(
         input_tokens,
         max,
         day,
+        retired_for_run,
     } = budget;
     let id = EventId::new();
     store.commit(id, serde_json::to_string(&owner)?, squad_store::commit::digest(&(work_id, attempt, fence))?, move |tx, group| {
@@ -464,7 +467,8 @@ pub(crate) fn start_with_budget(
         }
         let mut work = squad_store::work::check_fence(tx, work_id, &owner, record.attempt, fence, epoch as u64, group.accepted_at)?;
         let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
-        if let Some(reason) = squad_agents::catalog::retirement::reason(binding.model.as_str()) {
+        if !retired_for_run.contains(binding.model.as_str())
+            && let Some(reason) = squad_agents::catalog::retirement::reason(binding.model.as_str()) {
             let listed: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM catalog WHERE slug=?)", params![binding.model.as_str()], |row| row.get(0))?;
             let mut failure = error(ErrorCode::MODEL_UNAVAILABLE,
                 squad_agents::catalog::retirement::message(binding.model.as_str(), &reason, listed));

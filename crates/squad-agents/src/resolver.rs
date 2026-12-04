@@ -344,6 +344,10 @@ pub async fn acquire_catalog(
     unreachable!()
 }
 
+fn alias_selection(id: &str, catalog: &Catalog) -> bool {
+    id.starts_with('~') || (id.ends_with("-latest") && !catalog.contains_key(id))
+}
+
 async fn pin<S: ResolutionStore>(
     client: &OpenRouterClient,
     catalog: &Catalog,
@@ -352,7 +356,7 @@ async fn pin<S: ResolutionStore>(
     variable: &str,
     store: &mut S,
 ) -> Result<PinnedModel, ResolutionError> {
-    if !configured.starts_with('~') {
+    if !alias_selection(configured, catalog) {
         let Some(model) = catalog.get(configured).filter(|m| !m.id.starts_with('~')) else {
             return Ok(PinnedModel {
                 nick: nick.into(),
@@ -410,6 +414,7 @@ async fn pin<S: ResolutionStore>(
         .and_then(Value::as_str)
         .filter(|id| !id.starts_with('~'))
         .and_then(|id| catalog.get(id))
+        .filter(|model| configured.starts_with('~') || model.is_free())
         .cloned();
     let error = model.is_none().then(|| format!("MODEL_RESOLUTION_FAILED {variable}: alias {configured} has no validated concrete target"));
     Ok(PinnedModel {
@@ -431,7 +436,7 @@ async fn pin_cached<S: ResolutionStore>(
 ) -> Result<PinnedModel, ResolutionError> {
     let (nick, configured, variable) = selection;
     let (provider, now, ttl) = policy;
-    if configured.starts_with('~') {
+    if alias_selection(configured, catalog) {
         let cached = store
             .cached_alias(provider, configured)
             .map_err(|_| ResolutionError::Persistence)?;
@@ -445,6 +450,7 @@ async fn pin_cached<S: ResolutionStore>(
                         .is_some_and(|age| age < ttl)
             })
             .and_then(|entry| catalog.get(&entry.model.id).cloned())
+            .filter(|model| configured.starts_with('~') || model.is_free())
         {
             return Ok(PinnedModel {
                 nick: nick.into(),
@@ -457,7 +463,7 @@ async fn pin_cached<S: ResolutionStore>(
         }
     }
     let pinned = pin(client, catalog, nick, configured, variable, store).await?;
-    if configured.starts_with('~') {
+    if alias_selection(configured, catalog) {
         if let Some(model) = &pinned.model {
             store
                 .save_alias(
@@ -495,7 +501,7 @@ pub async fn refresh_failed_alias<S: ResolutionStore>(
         .map(|a| (a.nick.as_str(), a.model.as_str()))
         .chain(std::iter::once(("judge", config.judge.model.as_str())))
     {
-        if !alias.starts_with('~') || !aliases.insert(alias) {
+        if !(alias.starts_with('~') || alias.ends_with("-latest")) || !aliases.insert(alias) {
             continue;
         }
         let entry = store
@@ -612,7 +618,9 @@ async fn resolve_inner<S: ResolutionStore>(
                 config.judge.model.as_str(),
             )))
         {
-            if !selection.starts_with('~') && !catalog.models.contains_key(selection) {
+            if !alias_selection(selection, &catalog.models)
+                && !catalog.models.contains_key(selection)
+            {
                 return Err(ResolutionError::Configuration(ConfigError::UnknownModel {
                     variable,
                     slug: selection.into(),
@@ -641,7 +649,7 @@ async fn resolve_inner<S: ResolutionStore>(
     // cache entry, as they did in the serial path. TTL zero explicitly probes.
     let alias_locks: BTreeMap<_, _> = selections
         .iter()
-        .filter(|(_, model, _)| model.starts_with('~'))
+        .filter(|(_, model, _)| alias_selection(model, &catalog.models))
         .map(|(_, model, _)| (*model, tokio::sync::Mutex::new(())))
         .collect();
     // join_all drains all dispatched probes even if a persistence hook fails,
@@ -690,7 +698,7 @@ async fn resolve_inner<S: ResolutionStore>(
         diagnostics.push(format!(
             "{} selection={} concrete={} catalog_at={} cached={}{}",
             pinned.nick,
-            if pinned.configured.starts_with('~') {
+            if alias_selection(&pinned.configured, &catalog.models) {
                 "alias"
             } else {
                 "concrete"
