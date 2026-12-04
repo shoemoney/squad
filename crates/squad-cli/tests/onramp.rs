@@ -984,6 +984,7 @@ async fn review_mcp_starts_with_survivors_and_rejects_named_unavailable_member()
         participants: Some(vec!["member0".into()]),
         request_id: None,
         confirm: false,
+        max_usd: None,
     };
     assert!(backend.ask(request).await.is_err());
     assert!(backend.list_runs().await.is_ok());

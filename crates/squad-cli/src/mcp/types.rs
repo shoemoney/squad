@@ -70,9 +70,12 @@ pub struct AskArgs {
     pub participants: Option<Vec<String>>,
     /// Optional UUID used to retry the same start operation.
     pub request_id: Option<String>,
-    /// Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.
+    /// Accept the one quote returned for this question if the server allows self-confirmation.
     #[serde(default)]
     pub confirm: bool,
+    /// Hard USD ceiling for this question, including retries. The daily limit also applies.
+    #[schemars(range(min = 0))]
+    pub max_usd: Option<f64>,
 }
 
 #[derive(Clone, Debug, Deserialize, JsonSchema)]

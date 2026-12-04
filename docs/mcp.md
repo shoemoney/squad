@@ -222,7 +222,7 @@ WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-res
 | Tool | Arguments | Result |
 | --- | --- | --- |
 | `squad_roster` | `{}` | Configured roster to use when selecting entrants. |
-| `squad_ask` | `prompt`, optional `participants`, `request_id`, and `confirm` | Ask chosen members (at least one), or all members. No judging or elimination. Returns a durable `runId`. |
+| `squad_ask` | `prompt`, optional `participants`, `request_id`, `max_usd`, and `confirm` | Ask chosen members (at least one), or all members. No judging or elimination. Returns a durable `runId`. |
 | `squad_tournament_start` | Required `prompt`; optional `participants`, `request_id`, `confirm`, `jury`, and `entry_tokens` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
 | `squad_contest_confirm` | `run_id`, `confirm` | Approves (`true`, requires `--allow-self-confirm`) or declines (`false`) a pending estimate. |
 | `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |
@@ -261,10 +261,15 @@ question’s work and keeps charges for calls already started. Previews, request
 receipts, replies and cancellation survive server restart. Clearing the room
 removes question history while preserving billing.
 
-The normal confirmation threshold applies. MCP approval requires
-`--allow-self-confirm`; enable it only when the operator authorizes the client
-to approve paid work. Question previews are approved through MCP, while their
-started replies appear in the ordinary room transcript. The review tools below add direct contest calls; modes with distinct human-input contracts retain their terminal interfaces.
+For ordinary questions, `max_usd` is an optional hard ceiling for the entire
+run, including retries. Squad rounds the ceiling down to whole microdollars.
+The daily limit also applies. Above-threshold questions return
+`status: "pending_confirmation"`, the exact `quote`, its expiry in `review`,
+and the next call. The review itself sends no generation requests.
+When the operator enables `--allow-self-confirm`, `confirm: true` accepts
+that question's exact quote once. Otherwise the threshold still applies.
+If the review expires or changes, request a fresh quote. The run reports
+`approvedQuote` after explicit approval and `charge` for recorded usage.
 
 The shared ask/start fields are shown below. `squad_tournament_start` additionally accepts `entry_tokens` (256–8192) and `jury` (`judge` or `peers`); `squad_ask` rejects those fields:
 

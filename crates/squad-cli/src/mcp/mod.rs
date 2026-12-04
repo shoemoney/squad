@@ -350,7 +350,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. The normal cost confirmation threshold, --allow-self-confirm policy and hard daily budget apply. Reuse request_id for retries. Calls reserve their complete bounded costs before starting; a run can stop at the daily cap.",
+        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. Above-threshold work returns its exact quote and next approval call before generation. With --allow-self-confirm, confirm=true accepts that one quote once. max_usd is an optional hard ceiling for the whole question, rounded down to microdollars. The daily cap also applies. Reuse request_id for retries.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

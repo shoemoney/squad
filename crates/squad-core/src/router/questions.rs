@@ -244,7 +244,9 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
     let mut paused = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
     let now = chrono::Utc::now();
     {
-        let mut q = db.prepare(&(cte.clone()+"SELECT work_id,run_id,target FROM owned WHERE status='queued'"))?;
+        let mut q = db.prepare(
+            &(cte.clone() + "SELECT work_id,run_id,target FROM owned WHERE status='queued'"),
+        )?;
         for row in q.query_map([&id], |r| {
             Ok((
                 r.get::<_, String>(0)?,

@@ -239,10 +239,6 @@ impl Backend {
         )
     }
 
-    // Paid admission integration point: ask, tournament start and direct
-    // reviews need one shared read-only whole-run quote adapter here.
-    // Core preparation currently exposes first requests or a planning result,
-    // and room submission cannot bind its Work to the quoted RunBudget.
     fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {
         if confirm && !self.allow_self_confirm {
             return Err(BackendError::new(
@@ -457,7 +453,15 @@ impl Backend {
     }
 
     pub async fn ask(&self, args: AskArgs) -> Result<Value, BackendError> {
-        self.check_confirmation(args.confirm)?;
+        let ceiling_micros = args
+            .max_usd
+            .map(squad_core::admission::ceiling_from_usd)
+            .transpose()
+            .map_err(|_| BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "max_usd must be finite, nonnegative and within the supported range. No work started.",
+            ))?;
+        let self_confirm = args.confirm && self.allow_self_confirm;
         let raw = room_command(&args.prompt, args.participants.as_deref(), false)?;
         let id = match args.request_id.as_deref() {
             Some(key) => {
@@ -486,7 +490,7 @@ impl Backend {
             ));
         }
         let Request::UserMessage { input, parsed, .. } =
-            Request::from_parsed_with_context(id, parsed, &meta, &context, args.confirm)
+            Request::from_parsed_with_context(id, parsed, &meta, &context, false)
                 .map_err(|e| BackendError::new(e.code, "Invalid ordinary question."))?
         else {
             return Err(BackendError::new(
@@ -495,16 +499,26 @@ impl Backend {
             ));
         };
         check_submission(
-            room.submit(Request::QuestionStart {
-                input,
-                parsed,
-                preconfirmed: args.confirm,
-            })
+            room.submit_bounded_question(
+                Request::QuestionStart {
+                    input,
+                    parsed,
+                    preconfirmed: false,
+                },
+                squad_core::room::QuestionAdmissionOptions {
+                    ceiling_micros,
+                    force_review: self_confirm,
+                },
+            )
             .await,
         )?;
-        question(room, id)
+        let summary = question(room, id)
             .await?
-            .ok_or_else(BackendError::not_found)
+            .ok_or_else(BackendError::not_found)?;
+        if self_confirm && summary["status"] == "pending_confirmation" {
+            return confirm_question(room, id, true).await;
+        }
+        Ok(summary)
     }
 
     pub async fn start_tournament(&self, args: StartArgs) -> Result<Value, BackendError> {
@@ -554,22 +568,7 @@ impl Backend {
         let slot = self.room().await?;
         let room = slot.handle();
         if question(room, id).await?.is_some() {
-            let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
-            check_submission(
-                room.submit(Request::QuestionConfirm {
-                    request_id,
-                    run_id: id,
-                    confirm: args.confirm,
-                })
-                .await,
-            )?;
-            let summary = question(room, id)
-                .await?
-                .ok_or_else(BackendError::not_found)?;
-            if summary["status"] == "expired" {
-                return Err(BackendError::expired());
-            }
-            return Ok(summary);
+            return confirm_question(room, id, args.confirm).await;
         }
         let state = expire_and_read_state(room).await?;
         let runs = project_runs(&state.events);
@@ -1160,11 +1159,53 @@ fn project_runs(events: &[CommittedEnvelope]) -> BTreeMap<ContestId, Run<'_>> {
     runs
 }
 
+async fn confirm_question(
+    room: &RoomHandle,
+    id: EventId,
+    confirm: bool,
+) -> Result<Value, BackendError> {
+    let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
+    check_submission(
+        room.submit(Request::QuestionConfirm {
+            request_id,
+            run_id: id,
+            confirm,
+        })
+        .await,
+    )?;
+    let summary = question(room, id)
+        .await?
+        .ok_or_else(BackendError::not_found)?;
+    if summary["status"] == "expired" {
+        return Err(BackendError::expired());
+    }
+    Ok(summary)
+}
+
 async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, BackendError> {
-    room.mcp_questions_bounded(Some(id), MAX_HISTORY_BYTES)
+    let mut rows = room
+        .mcp_questions_bounded(Some(id), MAX_HISTORY_BYTES)
         .await
-        .map(|mut values| values.pop())
-        .map_err(|e| BackendError::new(e.code, "Could not read question."))
+        .map_err(|e| BackendError::new(e.code, "Could not read question."))?;
+    if let Some(summary) = rows.last_mut() {
+        summary["charge"] = summary["usage"].clone();
+        if let Some(quote) = summary.pointer("/review/quote").cloned() {
+            summary["quote"] = quote.clone();
+            if summary["status"] == "pending_confirmation" {
+                summary["next_call"] = json!({
+                    "name": "squad_contest_confirm",
+                    "arguments": {"run_id": id, "confirm": true},
+                });
+            } else if summary
+                .pointer("/review/workIds")
+                .and_then(Value::as_array)
+                .is_some_and(|ids| !ids.is_empty())
+            {
+                summary["approvedQuote"] = quote;
+            }
+        }
+    }
+    Ok(rows.pop())
 }
 
 pub(super) fn annotate_quota(value: &mut Value, reset: Option<DateTime>) {

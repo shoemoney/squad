@@ -114,6 +114,9 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Ordinary questions show the exact price before approval and honor an optional spending limit across retries.
+
+
 - **Fixed:** Failed background tool calls expose their cause and recovery choices through task errors.
 
 - **Fixed:** State when rejected requests started no review work or generation charges.
