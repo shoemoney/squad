@@ -144,6 +144,8 @@ pub fn recover_deletion(
     match choice {
         DeletionRecoveryChoice::RestoreSession => {
             std::fs::remove_file(dir.join(".deleted"))?;
+            #[cfg(feature = "crash-tests")]
+            crate::crash_checkpoint("restore:receipt-unlinked");
             crate::document::sync_parent(&dir.join(".deleted"))
         }
         DeletionRecoveryChoice::FinishDeleting => {
@@ -228,7 +230,13 @@ pub fn rename(db: &Connection, name: &str) -> rusqlite::Result<()> {
 /// provider receipts, daily totals and the tombstone. These tables contain no
 /// prompt or response text; the conversation/work tables are still scrubbed.
 pub fn delete(db: &mut Connection) -> rusqlite::Result<()> {
-    delete_with(db, |_| Ok(()))
+    delete_with(db, |stage| {
+        #[cfg(feature = "crash-tests")]
+        crate::crash_checkpoint(&format!("sql:{stage}"));
+        #[cfg(not(feature = "crash-tests"))]
+        let _ = stage;
+        Ok(())
+    })
 }
 fn delete_with(
     db: &mut Connection,

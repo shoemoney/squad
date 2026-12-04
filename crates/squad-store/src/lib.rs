@@ -72,3 +72,9 @@ pub mod model_ping;
 pub mod session_lifecycle;
 
 pub mod document;
+
+// Opt-in test instrumentation; absent from production default builds.
+#[cfg(feature = "crash-tests")]
+mod test_crash;
+#[cfg(feature = "crash-tests")]
+pub use test_crash::checkpoint as crash_checkpoint;

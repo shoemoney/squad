@@ -6,7 +6,16 @@ use std::{
 };
 
 pub fn write_private(path: &Path, bytes: &[u8], replace: bool) -> io::Result<()> {
-    write_with(path, bytes, replace, |_| Ok(()))
+    write_with(path, bytes, replace, |stage| {
+        #[cfg(feature = "crash-tests")]
+        crate::crash_checkpoint(&format!(
+            "document:{}:{stage}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        ));
+        #[cfg(not(feature = "crash-tests"))]
+        let _ = stage;
+        Ok(())
+    })
 }
 
 /// Persist the namespace change before acknowledging publication (Linux/macOS).
