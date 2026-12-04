@@ -254,9 +254,10 @@ fn live_unknown(
     });
     if let Some(evidence) = evidence {
         failure.text = Text::diagnostic(format!(
-            "{}{}",
+            "{}{} Incomplete reply: {}",
             failure.text,
-            squad_agents::prd_rejections::disclosure(&evidence)
+            squad_agents::prd_rejections::disclosure(&evidence),
+            evidence["rules"].as_str().unwrap_or_default()
         ));
         if let Some(recovery) = &mut failure.recovery {
             recovery.details["prdRejectionEvidence"] = evidence;

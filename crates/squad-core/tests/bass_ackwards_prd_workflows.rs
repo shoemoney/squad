@@ -3907,7 +3907,15 @@ async fn finalization_transport_eof_keeps_exact_partial_reply_private() {
     h.pump_until(Some(BassAckwardsPrdStatus::Finalizing)).await;
     h.advance_once();
     let wid = *h.assigned_work().values().next().unwrap();
-    h.execute_work(wid).await;
+    assert!(
+        matches!(
+            h.execute_work_result(wid).await,
+            Err(squad_agents::agents::ExecutionError::Reader(
+                ReaderError::NotRunnable
+            ))
+        ),
+        "a lost result pauses the executor rather than supplying unusable output"
+    );
     let files = std::fs::read_dir(f.config.data_dir.join("rejections/prd"))
         .unwrap()
         .map(|entry| entry.unwrap().path())

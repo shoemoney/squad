@@ -148,7 +148,11 @@ async fn reconcile_with_wait_notice(
     client: &OpenRouterClient,
     cancel: &CancellationToken,
 ) {
+    // Unknown-result accounting already retired this lease and published its
+    // recovery. Reconcile the charge without emitting notices on that old fence.
     let visible = account.needs_reconciliation()
+        && account.record.provider_metadata.get("resultUnknown")
+            != Some(&serde_json::Value::Bool(true))
         && matches!(
             grant.work.kind.new_mode_kind(),
             Some(ContestKind::BassAckwardsPrd | ContestKind::NegativeNancy)

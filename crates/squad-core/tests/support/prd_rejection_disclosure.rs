@@ -43,7 +43,15 @@ async fn merge_eof_disclosure(block_archive: bool) {
             std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
     }
-    h.execute_work(wid).await;
+    assert!(
+        matches!(
+            h.execute_work_result(wid).await,
+            Err(squad_agents::agents::ExecutionError::Reader(
+                ReaderError::NotRunnable
+            ))
+        ),
+        "an incomplete sent merge is unknown, never automatically repeated"
+    );
     let live=h.store.call(move |db| {
         let mut q=db.prepare("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='PROVIDER_RETRY'")?;
         Ok(q.query_map([wid.to_string()],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?.join("\n"))
@@ -61,7 +69,12 @@ async fn merge_eof_disclosure(block_archive: bool) {
         }),
         "immediate notice names the saved path or archive failure: {live}"
     );
-    h.pump().await;
+    h.advance_once();
+    assert_eq!(
+        h.state().state,
+        BassAckwardsPrdStatus::Merging,
+        "a stale callback must leave the unknown merge paused"
+    );
     let errors=h.store.call(move |db| {
         assert!(squad_store::bass_ackwards_prd::optional::<Value>(db,contest,"document")?.is_none(),"no partial PRD can disclose this early failure for us");
         let mut q=db.prepare("SELECT payload FROM events WHERE kind='work.state' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.error') IS NOT NULL ORDER BY seq")?;
@@ -70,7 +83,26 @@ async fn merge_eof_disclosure(block_archive: bool) {
     }).unwrap();
     let error: ErrorPayload =
         serde_json::from_value(errors.last().expect("durable failure").clone()).unwrap();
-    assert_eq!(error.code, ErrorCode::PROVIDER_ERROR);
+    assert_eq!(error.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    assert_eq!(
+        error.recovery.as_ref().unwrap().details["resultUnknown"],
+        true
+    );
+    let posts = f
+        .fake
+        .captured_bodies()
+        .await
+        .into_iter()
+        .filter(|body| {
+            body["response_format"]["json_schema"]["schema"]["properties"]
+                .get("milestones")
+                .is_some()
+        })
+        .count();
+    assert_eq!(
+        posts, 1,
+        "an unknown merge cannot buy an alternate or repair POST"
+    );
     assert!(
         !serde_json::to_string(&error)
             .unwrap()

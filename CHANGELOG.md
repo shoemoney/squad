@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Unknown PRD responses show the original transport cause and continue receipt reconciliation without publishing notices on a retired lease.
+
 - **Fixed:** Lost PRD finalizer responses remain unknown, with possible charges counted and private evidence retained; stale callbacks cannot label them unusable build specifications.
 - **Fixed:** Show recovery choices for work-scoped unknown results; Enter keeps the newer draft without retrying, and model changes require Stop first.
 - **Fixed:** Show the chain ceiling on guided context-repair choices so a checked free repair needs one confirmation; paid or unpriced work retains financial review.
