@@ -51496,6 +51496,18 @@
       "classification": "claim",
       "verdict": "false-fixed",
       "source": "crates/squad-protocol/src/config.rs:427\u2013487,1072"
+    },
+    {
+      "id": "48d3f90ce23358d1",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`setup.sh:17-18`, `setup.sh:32-33`, `setup.sh:145`"
+    },
+    {
+      "id": "8be350e0b5169bfb",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "`crates/squad-cli/src/export.rs:19`, `crates/squad-core/src/room.rs:965`, `crates/squad-core/src/room.rs:1118`"
     }
   ]
 }

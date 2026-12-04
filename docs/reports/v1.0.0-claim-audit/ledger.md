@@ -6,13 +6,13 @@ Release snapshot `0dd4b95f5`. Historical statements are scoped to their recorded
 |:--|--:|
 | true on trunk | 3404 |
 | true only on a named unmerged branch | 51 |
-| false-fixed | 45 |
+| false-fixed | 47 |
 | cannot tell | 816 |
-| false — pending source review | 245 |
+| false — pending source review | 243 |
 | not a product claim | 6 |
 | reader wrong | 1 |
 
-Queue: 9,886 of 11,340 candidates disposed; 1,454 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
+Queue: 9,888 of 11,340 candidates disposed; 1,452 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
 
 | Quoted claim | Document line | Primary source | Verdict | Scope |
 |:--|:--|:--|:--|:--|
@@ -2860,7 +2860,7 @@ Queue: 9,886 of 11,340 candidates disposed; 1,454 remain. Structural disposition
 | &#124; Invalid census passes &#124; `SQUAD_CENSUS_PASSES must be an integer from 1 to 5.` &#124; | docs/prd/05-foundations-room-api-and-cli.md:369 | `crates/squad-protocol/src/config.rs:349-351` | true on trunk | Imported reader verdict. |
 | Offline markdown export loads only the settings needed to locate and read the database. It does not require a credential or online model resolution. `squad doctor` reports missing or invalid settings and continues independent checks. | docs/prd/05-foundations-room-api-and-cli.md:373 | crates/squad-cli/src/export.rs:19 confirms offline export call; need doctor check independence | cannot tell | Imported reader verdict. |
 | squad doctor --env | docs/prd/05-foundations-room-api-and-cli.md:414 | 0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:323 (--env) | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
-| &#124; Development tools &#124; Install `cargo-nextest` and `cargo-insta` unless `--runtime-only` is set &#124; | docs/prd/05-foundations-room-api-and-cli.md:427 | `setup.sh:17-18`, `setup.sh:32-33`, `setup.sh:145` | false — pending source review | Imported reader verdict. |
+| &#124; Development tools &#124; Install `cargo-nextest` and `cargo-insta` unless `--runtime-only` is set &#124; | docs/prd/05-foundations-room-api-and-cli.md:427 | `setup.sh:17-18`, `setup.sh:32-33`, `setup.sh:145` | false-fixed | Verified the setup flag parser and development-tool installation branch. |
 | &#124; `--yes` &#124; Noninteractive operation; permits unattended privilege escalation after printing its exact command &#124; | docs/prd/05-foundations-room-api-and-cli.md:436 | `setup.sh:30-36`, `setup.sh:44-60` | true on trunk | Imported reader verdict. |
 | &#124; `--runtime-only` &#124; Skip `cargo-nextest` and `cargo-insta` &#124; | docs/prd/05-foundations-room-api-and-cli.md:437 | `setup.sh:17`, `setup.sh:32`, `setup.sh:145` | true on trunk | Imported reader verdict. |
 | &#124; `--no-build` &#124; Skip the release build and built-binary diagnostics; report those skipped steps &#124; | docs/prd/05-foundations-room-api-and-cli.md:438 | `setup.sh:20`, `setup.sh:35`, `setup.sh:209` | true on trunk | Imported reader verdict. |
@@ -2923,7 +2923,7 @@ Queue: 9,886 of 11,340 candidates disposed; 1,454 remain. Structural disposition
 | squad export | docs/prd/05-foundations-room-api-and-cli.md:829 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
 | Pin the toolchain in `rust-toolchain.toml`, including `clippy` and `rustfmt`. Commit `Cargo.lock`. CI builds and tests with `--locked`. | docs/prd/05-foundations-room-api-and-cli.md:83 | `rust-toolchain.toml:2-3`, `Cargo.lock:1`, `.github/workflows/ci.yml:114-145`, `.github/workflows/mac-perf.yml:45-47` | true on trunk | Imported reader verdict. |
 | squad export room&#124;debate&#124;tournament&#124;grill&#124;census&#124;crosscheck&#124;survey&#124;probe &#91;id&#93; &#91;-o file&#93; | docs/prd/05-foundations-room-api-and-cli.md:832 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
-| The CLI delegates rendering to `squad-core::export::export_offline`. TUI export uses `RoomHandle::export`; both paths share the same renderer. | docs/prd/05-foundations-room-api-and-cli.md:844 | `crates/squad-cli/src/export.rs:19`, `crates/squad-core/src/room.rs:965`, `crates/squad-core/src/room.rs:1118` | false — pending source review | Imported reader verdict. |
+| The CLI delegates rendering to `squad-core::export::export_offline`. TUI export uses `RoomHandle::export`; both paths share the same renderer. | docs/prd/05-foundations-room-api-and-cli.md:844 | `crates/squad-cli/src/export.rs:19`, `crates/squad-core/src/room.rs:965`, `crates/squad-core/src/room.rs:1118` | false-fixed | Verified the offline adapter and RoomHandle entry points. |
 | Include committed round scores, their reasons and tallies, unscored markers, and final verdict fields `roundTally` and `tallyOverrideReason`. Derive banners from committed `debate.state` transitions using the TUI boundary rules: `OPENING`, `ROUND n`, `FINAL ROUND`, and `VERDICT`. Render each banner as a fenced code block using the embedded default FIGlet font in `squad-core`, regardless of `SQUAD_BANNERS`, `SQUAD_FX`, or terminal width. Banners are derived presentation and create no additional events. | docs/prd/05-foundations-room-api-and-cli.md:848 | Need export assertions for round scores reasons tallies and unscored markers | cannot tell | Imported reader verdict. |
 | Census export includes the plan versions and pass boundaries, ranked confirmed-gap ledger with finder counts, lenses and consequences, highlighted singletons, covered items with citations, the human-visible member-by-gap table, and the discovery curve across passes. Preserve the committed estimate range and the caveat that models share blind spots and the true unseen count is at least the estimate. Include the headline `Found {n}; estimated {lo} to {hi} still unfound.`, the committed quiet-stop result, and the hint to send singletons to `$grill`. Export does not calculate a new estimate. | docs/prd/05-foundations-room-api-and-cli.md:852 | crates/squad-core/tests/census_export.rs:10 covers the report. Need all listed fields and pass boundaries verified. | cannot tell | Imported reader verdict. |
 | squad sessions | docs/prd/05-foundations-room-api-and-cli.md:859 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |

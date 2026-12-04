@@ -424,7 +424,7 @@ The repository ships one idempotent Bash script, `./setup.sh`, for macOS arm64 a
 | Platform detection | Detect OS, architecture, and `brew`, `apt-get`, or `dnf`; exit with a clear message for unsupported combinations |
 | Build prerequisites | Ensure a C toolchain, `pkg-config`, `git`, and `curl`; use Xcode Command Line Tools on macOS, `build-essential` on Debian/Ubuntu, or equivalent Fedora packages |
 | Rust | Install `rustup` if missing, then install the toolchain from `rust-toolchain.toml` with `clippy` and `rustfmt` |
-| Development tools | Install `cargo-nextest` and `cargo-insta` unless `--runtime-only` is set |
+| Development tools | Install `cargo-nextest` and `cargo-insta` with `--dev-tools`. Runtime-only is the default. |
 | Configuration | Copy `.env.example` to `.env` with mode `0600` only when `.env` is absent |
 | Credential guidance | If the effective key is missing, say that `OPENROUTER_API_KEY` must be added to `.env` or the process environment; never echo it |
 | Build and diagnostics | Run `cargo build --release`, run the built binary’s `doctor` command, print its result, and show `./target/release/squad` as the next command |
@@ -841,7 +841,7 @@ Read SQLite without opening the room runtime. This command is allowed while the 
 
 With `-o`, write UTF-8 markdown to that path and print the resulting path. Without `-o`, write markdown to standard output. Report failures on standard error.
 
-The CLI delegates rendering to `squad-core::export::export_offline`. TUI export uses `RoomHandle::export`; both paths share the same renderer.
+The CLI delegates rendering to `squad_core::room::export_offline`. TUI export uses `RoomHandle::export`; both paths share the same renderer.
 
 Export only committed human-visible content. Preserve attribution, contest structure, verdicts, and supersession labels. Exclude reasoning text, credentials, internal prompts, work records, diagnostic records, and the blind-judge label map. Use a consistent read snapshot.
 

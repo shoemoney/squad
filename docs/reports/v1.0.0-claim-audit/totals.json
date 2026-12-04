@@ -4,17 +4,17 @@
   "verdicts": {
     "true on trunk": 3404,
     "true only on a named unmerged branch": 51,
-    "false-fixed": 45,
+    "false-fixed": 47,
     "cannot tell": 816,
-    "false \u2014 pending source review": 245,
+    "false \u2014 pending source review": 243,
     "not a product claim": 6,
     "reader wrong": 1
   },
   "candidate_pages": 867,
   "candidate_lines": 12203,
-  "candidate_lines_without_disposition": 1454,
+  "candidate_lines_without_disposition": 1452,
   "note": "Review queue, not counts of false claims. Narrow flag-spelling rows do not certify their whole capture context.",
   "queue_document_revision": "93a71f277",
   "queue_candidates": 11340,
-  "queue_disposed": 9886
+  "queue_disposed": 9888
 }
