@@ -2013,12 +2013,11 @@
 2026-12-02T11:53:02.3845081Z OS config file: /tmp/tmp.l9wRbRehR8/config/squad/.env
 2026-12-02T11:53:02.3845256Z --env-file: /tmp/tmp.l9wRbRehR8/config/squad/.env
 2026-12-02T11:53:02.3845424Z Setup file: /tmp/tmp.l9wRbRehR8/config/squad/.env
-2026-12-02T11:53:02.3845701Z Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
-2026-12-02T11:53:02.3846099Z KEY='your-key-here'
-2026-12-02T11:53:02.3846227Z K='/tmp/tmp.l9wRbRehR8/config/squad/.env'
-2026-12-02T11:53:02.3846389Z mkdir -p '/tmp/tmp.l9wRbRehR8/config/squad'
-2026-12-02T11:53:02.3846663Z if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
-2026-12-02T11:53:02.3847007Z Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+2026-12-02T11:53:02.3845701Z [Historical credential-entry recipe replaced; run results below are unchanged.]
+Recommended: squad setup (masked input; private save when you finish).
+Session only: use the hidden prompt in docs/getting-started.md#-keep-your-key-out-of-shell-history.
+Private settings file: squad setup --env-file /absolute/private/squad.conf.
+
 2026-12-02T11:53:02.3847291Z Check: squad doctor --env-file '/tmp/tmp.l9wRbRehR8/config/squad/.env'
 2026-12-02T11:53:02.3847485Z Credential presence: missing
 2026-12-02T11:53:02.3847623Z Online checks not run (use --online).
@@ -2064,12 +2063,11 @@
 2026-12-02T11:53:02.8565998Z OS config file: /tmp/tmp.l9wRbRehR8/config/squad/.env
 2026-12-02T11:53:02.8566339Z --env-file: /tmp/tmp.l9wRbRehR8/config/squad/.env
 2026-12-02T11:53:02.8566514Z Setup file: /tmp/tmp.l9wRbRehR8/config/squad/.env
-2026-12-02T11:53:02.8566781Z Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
-2026-12-02T11:53:02.8567047Z KEY='your-key-here'
-2026-12-02T11:53:02.8567177Z K='/tmp/tmp.l9wRbRehR8/config/squad/.env'
-2026-12-02T11:53:02.8567343Z mkdir -p '/tmp/tmp.l9wRbRehR8/config/squad'
-2026-12-02T11:53:02.8567617Z if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
-2026-12-02T11:53:02.8567958Z Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+2026-12-02T11:53:02.8566781Z [Historical credential-entry recipe replaced; run results below are unchanged.]
+Recommended: squad setup (masked input; private save when you finish).
+Session only: use the hidden prompt in docs/getting-started.md#-keep-your-key-out-of-shell-history.
+Private settings file: squad setup --env-file /absolute/private/squad.conf.
+
 2026-12-02T11:53:02.8568238Z Check: squad doctor --env-file '/tmp/tmp.l9wRbRehR8/config/squad/.env'
 2026-12-02T11:53:02.8568436Z Credential presence: missing
 2026-12-02T11:53:02.8568577Z Online checks not run (use --online).

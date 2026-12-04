@@ -63,6 +63,12 @@ squad
 
 > 👀 **You should see:** the installer prints `Checksum verified.` then `Installed squad … to ~/.local/bin/squad` (and tells you how to add `~/.local/bin` to your PATH if it is not there). `squad --version` prints the v0.8.0 version. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
 
+🔐 **Choose a safe key-entry route:**
+
+1. **Recommended:** `squad setup` uses masked entry and saves privately when you finish.
+2. **Session only:** use the [hidden prompt](docs/getting-started.md#-keep-your-key-out-of-shell-history), never a key pasted into a command.
+3. **Private settings file:** create it through `squad setup --env-file /absolute/private/squad.conf`; reuse the path, not the key, in client commands.
+
 **Your first plan:** choose **Build a plan**, pick **Tournament**, type a question, choose participants, read the checked summary and press Enter. The reader shows the saved file name. `/save [path]` saves the result somewhere you choose; a finished PRD gets a `-prd.md` name. Sessions live under `~/.local/share/squad` on Linux and `~/Library/Application Support/squad` on macOS. `squad -r` resumes the newest session; a bare `squad` starts a new one. [Walkthrough](docs/getting-started.md)
 
 | 📥 Other ways to install | Command or page |

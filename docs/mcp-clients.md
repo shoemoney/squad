@@ -4,8 +4,10 @@ Replace every `/absolute/path/...` placeholder before use. Configuration-file
 blocks are complete entries to paste into the named file; shell blocks run in a terminal. The offline protocol matrix uses Inspector and the official Python
 and TypeScript SDKs; it does not launch the Claude Code, Codex or Cursor UIs.
 
-First configure Squad's roster and provider credentials in a private configuration
-file outside your project. Pin explicit model IDs. Give each stdio subprocess
+First configure Squad's roster and provider credentials with masked `squad setup`
+(recommended), a [hidden prompt](getting-started.md#-keep-your-key-out-of-shell-history),
+or a private file created by `squad setup --env-file /absolute/private/squad.conf`.
+Keep that file outside your project; setup writes owner-only permissions. Pin explicit model IDs. Give each stdio subprocess
 its own room; several clients can instead share one authenticated HTTP server.
 
 ## 📚 A fixed working directory for stdio

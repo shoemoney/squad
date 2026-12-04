@@ -32,12 +32,11 @@ Get a key: https://openrouter.ai/keys
 OS config file: /tmp/tmp.Z4kXflF3sM/config/squad/.env
 --env-file: /tmp/tmp.Z4kXflF3sM/config/squad/.env
 Setup file: /tmp/tmp.Z4kXflF3sM/config/squad/.env
-Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
-KEY='your-key-here'
-K='/tmp/tmp.Z4kXflF3sM/config/squad/.env'
-mkdir -p '/tmp/tmp.Z4kXflF3sM/config/squad'
-if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
-Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+[Historical credential-entry recipe replaced; run results below are unchanged.]
+Recommended: squad setup (masked input; private save when you finish).
+Session only: use the hidden prompt in docs/getting-started.md#-keep-your-key-out-of-shell-history.
+Private settings file: squad setup --env-file /absolute/private/squad.conf.
+
 Check: squad doctor --env-file '/tmp/tmp.Z4kXflF3sM/config/squad/.env'
 Credential presence: missing
 Online checks not run (use --online).
@@ -83,12 +82,11 @@ Get a key: https://openrouter.ai/keys
 OS config file: /tmp/tmp.Z4kXflF3sM/config/squad/.env
 --env-file: /tmp/tmp.Z4kXflF3sM/config/squad/.env
 Setup file: /tmp/tmp.Z4kXflF3sM/config/squad/.env
-Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
-KEY='your-key-here'
-K='/tmp/tmp.Z4kXflF3sM/config/squad/.env'
-mkdir -p '/tmp/tmp.Z4kXflF3sM/config/squad'
-if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
-Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+[Historical credential-entry recipe replaced; run results below are unchanged.]
+Recommended: squad setup (masked input; private save when you finish).
+Session only: use the hidden prompt in docs/getting-started.md#-keep-your-key-out-of-shell-history.
+Private settings file: squad setup --env-file /absolute/private/squad.conf.
+
 Check: squad doctor --env-file '/tmp/tmp.Z4kXflF3sM/config/squad/.env'
 Credential presence: missing
 Online checks not run (use --online).

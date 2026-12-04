@@ -1,8 +1,8 @@
 # Squad install walkthrough (README). Record with: vhs docs/demo/install.tape inside a mount namespace that binds a scratch dir at /home/demo
 # (see docs/demo/new/record-all.sh), so the path shown is the neutral /home/demo
 # Downloads the PUBLISHED release archive for Linux x64 into a throwaway HOME, verifies the
-# checksum, installs the binary, then runs `squad --version` and `squad doctor`.
-# The key shown is a placeholder, not a credential. Nothing here touches the network after the download.
+# checksum, installs the binary, then runs `squad --version` and opens masked setup.
+# The tape stops before key entry; no credential or key placeholder is part of a command.
 
 Output docs/media/install.gif
 
@@ -42,8 +42,9 @@ Sleep 500ms
 Type "squad --version"
 Enter
 Sleep 2s
-Type "OPENROUTER_API_KEY=your-key-here squad doctor | grep -E '^(Config|Cred|Data dir|Overall)' | cut -c1-100"
+# Use the app’s masked key entry; never place a provider key in a tape.
+Type "squad setup"
 Enter
 Sleep 2s
-Screenshot docs/media/doctor-pass.png
+Screenshot docs/media/setup-key-entry.png
 Sleep 2s

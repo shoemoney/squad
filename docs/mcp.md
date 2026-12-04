@@ -10,6 +10,12 @@ For the legacy ask/start workflow, MCP clients cannot approve pending estimates 
 
 Use absolute paths for the binary, env file, and room directory so the client can launch Squad from any working directory. The env file holds `OPENROUTER_API_KEY` and any roster or budget overrides. Keep the file private. See [Squad's environment variables](../crates/squad-cli/src/env-help.md).
 
+🔐 **Choose how to supply the key:**
+
+1. **Recommended — masked setup:** `squad setup` keeps typed key text off the command line.
+2. **Hidden prompt — one launch:** use the [no-echo Bash recipe](getting-started.md#-keep-your-key-out-of-shell-history) for an environment-only key.
+3. **Private settings file — client subprocesses:** run `squad setup --env-file /absolute/private/squad.conf`, then pass that path with `--env-file`; setup saves it with owner-only permissions. Never put the key in the client registration command or print the file.
+
 **Claude Code**
 
 ```sh

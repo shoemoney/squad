@@ -2,6 +2,12 @@
 
 [Full walkthrough](getting-started.md) · [Install](install.md) · [Recovery](troubleshooting.md)
 
+## 🔐 Choose a key-entry route
+
+1. **Recommended:** `squad setup` uses masked key entry and saves privately when you finish.
+2. **Session only:** use the [hidden prompt](getting-started.md#-keep-your-key-out-of-shell-history); never paste the key into a command.
+3. **Private settings file:** use `squad setup --env-file /absolute/private/squad.conf` and reuse the path, not the key, in client commands.
+
 ## 🧰 Prerequisites
 
 - 📦 A supported binary and the [platform prerequisites](install.md#-before-you-start).

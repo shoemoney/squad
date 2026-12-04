@@ -507,10 +507,13 @@ main() {
 
   say ""
   say "${BOLD}Next:${RESET}"
-  say "  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in"
-  say "     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS."
-  say "  2. Run: squad doctor     (it checks your setup and says what to fix)"
-  say "  3. Run: squad            (opens the room)"
+  say "  Choose a key-entry route (get a key at https://openrouter.ai/keys):"
+  say "  1. Recommended: squad setup (masked entry; finish to save privately)."
+  say "  2. Session only: use a hidden Bash prompt, never a key pasted into a command."
+  say "  3. Private settings file: squad setup --env-file /absolute/private/squad.conf"
+  say "     Setup writes owner-only permissions; reuse --env-file with that path."
+  say "  Hidden-prompt recipe: https://github.com/$REPO/blob/main/docs/getting-started.md#-keep-your-key-out-of-shell-history"
+  say "  Do not print the key or settings file. Then run squad doctor and squad."
   say ""
   local removal quoted_dir quoted_version
   printf -v quoted_dir '%q' "$dir"

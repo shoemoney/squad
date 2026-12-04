@@ -26,6 +26,21 @@ scripts/offline-room.sh --scenario happy
 The fixture supplies its own fake key and isolated settings; it does not validate
 an OpenRouter key or demonstrate real model quality.
 
+## 🔐 Keep your key out of shell history
+
+Choose one route; never paste the key into a shell command or print it for checking.
+
+1. **Recommended — masked setup:** run `squad setup` in a terminal, paste into its masked key field, choose your models and finish to save privately. Setup writes the settings file with owner-only permissions (`0600` on Unix).
+2. **Session only — hidden prompt:** use Bash to read the key without echo, then pass it through the environment for that launch. The key is not part of the command saved in history; it leaves this subshell when Squad exits.
+
+   ```bash
+   bash -c 'set +x; IFS= read -r -s -p "OpenRouter key (hidden): " OPENROUTER_API_KEY </dev/tty || exit; printf "\n" >/dev/tty; export OPENROUTER_API_KEY; squad'
+   ```
+
+3. **Private settings file — useful for MCP:** choose an absolute path in a private directory and run `squad setup --env-file /absolute/private/squad.conf`. Setup saves the file privately after you finish. Reuse it with `squad --env-file /absolute/private/squad.conf mcp`; client arguments contain the file path, never the key. Keep the file out of version control and do not display its contents.
+
+If an older setup screen fails, use the hidden prompt or a supported newer setup build; do not replace a key placeholder in a command line. `squad doctor` can check credential presence without displaying the key. Do not use shell tracing while handling credentials.
+
 ## 🧭 The first-run decision tree
 
 ```mermaid

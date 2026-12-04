@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Record the mode tapes (v0.2.1 release binary), cut the README GIFs and scan them for private strings.
 #
-# usage: OPENROUTER_API_KEY=... docs/demo/new/record-all.sh /path/to/squad [mode ...]
+# usage: docs/demo/new/record-all.sh /path/to/squad [mode ...]
+# Recommended: configure the app with squad setup. For this legacy environment-only
+# recorder, use the hidden-prompt route in docs/getting-started.md with this recorder
+# as the final command instead of squad; do not type a key assignment.
 #
 # For each mode this writes
 #   docs/media/full/<mode>.mp4 (VHS) and .gif   the raw, full-length recording
@@ -32,7 +35,7 @@ HEAD=8
 TAIL=9
 
 usage() {
-  echo "usage: OPENROUTER_API_KEY=... $0 /path/to/squad [mode ...]" >&2
+  echo "usage: $0 /path/to/squad [mode ...] (supply an inherited key via a hidden prompt; never in command arguments)" >&2
   exit 2
 }
 

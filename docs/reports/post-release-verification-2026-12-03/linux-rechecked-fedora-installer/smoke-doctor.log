@@ -5,12 +5,11 @@ Run `squad setup` in an interactive terminal for guided setup.
 Get a key: https://openrouter.ai/keys
 OS config file: /repo/.release-sandboxes/squad-release-x2ih547h/home/.config/squad/.env
 Setup file: /repo/.release-sandboxes/squad-release-x2ih547h/home/.config/squad/.env
-Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
-KEY='your-key-here'
-K='/repo/.release-sandboxes/squad-release-x2ih547h/home/.config/squad/.env'
-mkdir -p '/repo/.release-sandboxes/squad-release-x2ih547h/home/.config/squad'
-if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
-Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+[Historical credential-entry recipe replaced; run results below are unchanged.]
+Recommended: squad setup (masked input; private save when you finish).
+Session only: use the hidden prompt in docs/getting-started.md#-keep-your-key-out-of-shell-history.
+Private settings file: squad setup --env-file /absolute/private/squad.conf.
+
 Check: squad doctor
 Credential presence: missing
 Online checks not run (use --online).
