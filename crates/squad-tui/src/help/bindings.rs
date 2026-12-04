@@ -185,7 +185,13 @@ pub const BINDINGS: &[Binding] = &[
         "Back one step; press twice to stop a contest"
     ),
     b!("F6", KeyCode::F(6), M::NONE, Focus, "Focus"),
-    b!("F8", KeyCode::F(8), M::NONE, Participants, "Models"),
+    b!(
+        "F8",
+        KeyCode::F(8),
+        M::NONE,
+        Participants,
+        "Models: identity and usage"
+    ),
     b!("F7", KeyCode::F(7), M::NONE, Detail, "Details"),
     b!("F5", KeyCode::F(5), M::NONE, Grid, "Grid"),
     b!("F9", KeyCode::F(9), M::NONE, Trace, "Trace claim"),

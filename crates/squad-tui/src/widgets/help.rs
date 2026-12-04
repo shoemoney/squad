@@ -666,8 +666,11 @@ impl HelpState {
         if !query.is_empty() {
             topics.sort_by_key(|c| {
                 let t = help::topic(*c);
-                if t.id.eq_ignore_ascii_case(&query) {
+                if t.title.eq_ignore_ascii_case(&query) {
                     return 0;
+                }
+                if t.id.eq_ignore_ascii_case(&query) || t.title.to_lowercase().starts_with(&query) {
+                    return 1;
                 }
                 let exact = |s: &str| s.eq_ignore_ascii_case(&query);
                 if bindings::BINDINGS
@@ -677,16 +680,13 @@ impl HelpState {
                     || (*c == HelpContext::Composer
                         && bindings::composer_rows().any(|b| exact(b.key)))
                 {
-                    return 1;
+                    return 2;
                 }
                 if t.commands.iter().any(|(command, _)| {
                     command
                         .split_whitespace()
                         .any(|token| exact(token) || exact(token.trim_start_matches(['/', '$'])))
                 }) {
-                    return 2;
-                }
-                if t.title.eq_ignore_ascii_case(&query) {
                     return 3;
                 }
                 4
@@ -938,7 +938,9 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         Line::styled("What can I do here?", theme.chrome()),
     ];
     let mut details = Vec::new();
-    if let Some(notice) = &state.notice {
+    if state.display_context() != HelpContext::ResultReader
+        && let Some(notice) = &state.notice
+    {
         let mut notice_lines = notice.lines().peekable();
         while let Some(line) = notice_lines.next() {
             if state.context == HelpContext::HumanStep
@@ -1019,6 +1021,27 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             .map(|line| Line::raw(line.to_owned())),
     );
     lines.extend(details);
+    if state.display_context() == HelpContext::ResultReader
+        && let Some(notice) = &state.notice
+        && !notice.trim().is_empty()
+    {
+        lines.push(Line::styled(
+            "After returning to result options",
+            theme.chrome(),
+        ));
+        lines.push(Line::raw("Close help, then Esc returns to the menu. These actions belong to that menu; their keys do not run them in the reader."));
+        // The app supplies the live menu inventory. Its menu-only introduction
+        // must not suggest that those shortcuts act in this reader.
+        lines.extend(
+            notice
+                .lines()
+                .filter(|line| {
+                    !line.trim().is_empty()
+                        && !line.starts_with("Tab expands or folds More actions.")
+                })
+                .map(|line| Line::raw(line.to_owned())),
+        );
+    }
     lines.push(Line::styled("Related topics", theme.chrome()));
     for related in t.see_also {
         lines.push(Line::raw(format!(
