@@ -4,7 +4,7 @@ Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client conf
 
 `squad mcp` gives a coding agent direct contest review tools, ordinary questions and a durable tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
 
-For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. Question previews require MCP approval: the operator must authorize restarting `squad mcp` with `--allow-self-confirm`, then the caller can use `squad_contest_confirm`. The terminal app has no ordinary-question approval control. A human can approve tournament previews in the TUI after stopping MCP to release the room lock, or authorize MCP self-confirmation for them. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
+Ordinary questions use the `SQUAD_CONFIRM_USD` threshold (default **$2**) and accept an optional `max_usd` ceiling. Passing `confirm: true` to `squad_ask` only requests a preview. Once the caller has received the preview, it can send the returned `squad_contest_confirm` call with the run ID if the operator enabled `--allow-self-confirm`. Tournament starts use their separate `SQUAD_DEBATE_CONFIRM_USD` threshold (default **$2**) and approval flow. A human can approve a saved tournament preview in the terminal after stopping MCP to release the room lock. The daily limit `SQUAD_DAILY_MAX_USD` (default **$150 per day**) applies to every run. The five direct review tools below require an explicit cap for paid work.
 
 ## Local clients over stdio
 
@@ -266,8 +266,9 @@ run, including retries. Squad rounds the ceiling down to whole microdollars.
 The daily limit also applies. Above-threshold questions return
 `status: "pending_confirmation"`, the exact `quote`, its expiry in `review`,
 and the next call. The review itself sends no generation requests.
-When the operator enables `--allow-self-confirm`, `confirm: true` accepts
-that question's exact quote once. Otherwise the threshold still applies.
+Passing `confirm: true` to `squad_ask` requests a preview even below the
+threshold. With `--allow-self-confirm`, send the returned
+`squad_contest_confirm` call to approve that run's exact quote once.
 If the review expires or changes, request a fresh quote. The run reports
 `approvedQuote` after explicit approval and `charge` for recorded usage.
 

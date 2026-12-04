@@ -1268,16 +1268,13 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
     let mut command = configured_squad_with_policy(root.path(), &provider, false);
     command.env("SQUAD_CONFIRM_USD", "0");
     let mut session = StdioMcp::start(&mut command).await;
-    session
-        .assert_tool_error(
+    let pending = session
+        .tool(
             "squad_ask",
-            json!({"prompt":"Plan","confirm":true}),
-            "INVALID_COMMAND",
+            json!({"prompt":"Plan","participants":["a"],"confirm":true}),
         )
         .await;
-    let pending = session
-        .tool("squad_ask", json!({"prompt":"Plan","participants":["a"]}))
-        .await;
+    assert_eq!(pending["status"], "pending_confirmation");
     session
         .assert_tool_error(
             "squad_contest_confirm",
@@ -3884,12 +3881,9 @@ async fn legacy_paid_starts_return_exact_approval_calls_without_generation() {
         for (allow, confirm) in [(false, false), (false, true), (true, false)] {
             let root = tempfile::tempdir().unwrap();
             let provider = tournament_provider().await;
-            let mut session = StdioMcp::start(&mut configured_squad_with_policy(
-                root.path(),
-                &provider,
-                allow,
-            ))
-            .await;
+            let mut command = configured_squad_with_policy(root.path(), &provider, allow);
+            command.env("SQUAD_CONFIRM_USD", "0");
+            let mut session = StdioMcp::start(&mut command).await;
             session.tool("squad_roster", json!({})).await;
             let before = provider.server.received_requests().await.unwrap().len();
             let start = session
@@ -3958,14 +3952,24 @@ async fn ask_confirm_without_a_returned_quote_starts_no_generation() {
         "max_usd": 100.0,
         "request_id": "019a0000-0000-7000-8000-000000000024"
     });
-    for _ in 0..2 {
-        let preview = session.tool("squad_ask", args.clone()).await;
-        assert_eq!(preview["status"], "pending_confirmation", "{preview}");
-        assert!(preview["quote"]["upperBoundMicros"].as_u64().is_some_and(|n| n > 0));
-        assert_eq!(preview["approvedQuote"], Value::Null);
-        assert_eq!(preview["charge"]["calls"], 0);
-        assert!(provider.captured_bodies().await.is_empty());
-    }
+    let preview = session.tool("squad_ask", args.clone()).await;
+    assert_eq!(preview["status"], "pending_confirmation", "{preview}");
+    assert!(
+        preview["quote"]["upperBoundMicros"]
+            .as_u64()
+            .is_some_and(|n| n > 0)
+    );
+    assert_eq!(preview["review"]["reason"], "requested");
+    assert_eq!(preview["approvedQuote"], Value::Null);
+    assert_eq!(preview["charge"]["calls"], 0);
+    assert!(provider.captured_bodies().await.is_empty());
+
+    let retry = session.tool("squad_ask", args).await;
+    assert_eq!(retry["status"], "pending_confirmation", "{retry}");
+    assert_eq!(retry["runId"], preview["runId"]);
+    assert_eq!(retry["quote"], preview["quote"]);
+    assert_eq!(retry["next_call"], preview["next_call"]);
+    assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;
 }
 
@@ -3975,12 +3979,26 @@ async fn legacy_self_confirmation_records_exact_quote_and_charge() {
         let root = tempfile::tempdir().unwrap();
         let provider = tournament_provider().await;
         let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
-        let start = session
+        let first = session
             .tool(
                 name,
                 json!({"prompt":"Admission test", "confirm":true, "max_usd":100.0}),
             )
             .await;
+        let start = if name == "squad_ask" {
+            assert_eq!(first["status"], "pending_confirmation", "{first}");
+            assert!(provider.captured_bodies().await.is_empty());
+            let approved = session
+                .tool(
+                    "squad_contest_confirm",
+                    first["next_call"]["arguments"].clone(),
+                )
+                .await;
+            assert_eq!(approved["approvedQuote"], first["quote"], "{approved}");
+            approved
+        } else {
+            first
+        };
         assert_eq!(start["approvedQuote"], start["quote"], "{start}");
         assert!(
             start["approvedQuote"]["upperBoundMicros"]

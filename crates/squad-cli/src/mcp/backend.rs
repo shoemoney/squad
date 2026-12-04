@@ -461,7 +461,6 @@ impl Backend {
                 ErrorCode::INVALID_COMMAND,
                 "max_usd must be finite, nonnegative and within the supported range. No work started.",
             ))?;
-        let self_confirm = args.confirm && self.allow_self_confirm;
         let raw = room_command(&args.prompt, args.participants.as_deref(), false)?;
         let id = match args.request_id.as_deref() {
             Some(key) => {
@@ -507,18 +506,14 @@ impl Backend {
                 },
                 squad_core::room::QuestionAdmissionOptions {
                     ceiling_micros,
-                    force_review: self_confirm,
+                    force_review: args.confirm,
                 },
             )
             .await,
         )?;
-        let summary = question(room, id)
+        question(room, id)
             .await?
-            .ok_or_else(BackendError::not_found)?;
-        if self_confirm && summary["status"] == "pending_confirmation" {
-            return confirm_question(room, id, true).await;
-        }
-        Ok(summary)
+            .ok_or_else(BackendError::not_found)
     }
 
     pub async fn start_tournament(&self, args: StartArgs) -> Result<Value, BackendError> {

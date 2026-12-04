@@ -350,7 +350,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. Work above SQUAD_CONFIRM_USD returns its exact quote and next approval call before generation. With --allow-self-confirm, confirm=true accepts that one quote once. max_usd is an optional hard ceiling for the whole question, rounded down to microdollars. The daily cap also applies. Reuse request_id for retries.",
+        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. Work above SQUAD_CONFIRM_USD returns its exact quote and next approval call before generation. Use confirm=true to request a preview without starting generation. With --allow-self-confirm, the returned squad_contest_confirm call accepts the exact saved quote once. max_usd is an optional hard ceiling for the whole question, rounded down to microdollars. The daily cap also applies. Reuse request_id for retries.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

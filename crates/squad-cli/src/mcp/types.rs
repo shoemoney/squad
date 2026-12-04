@@ -70,7 +70,7 @@ pub struct AskArgs {
     pub participants: Option<Vec<String>>,
     /// Optional UUID used to retry the same start operation.
     pub request_id: Option<String>,
-    /// Accept the one quote returned for this question if the server allows self-confirmation.
+    /// Request an exact preview without starting generation. Approve it separately using the returned run ID.
     #[serde(default)]
     pub confirm: bool,
     /// Hard USD ceiling for this question, including retries. The daily limit also applies.
