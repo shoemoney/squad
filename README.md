@@ -137,7 +137,7 @@ mindmap
 The tournament starts blind. Later rounds deliberately share anonymous critiques. Other modes have their own visibility rules.
 
 ```mermaid
-flowchart LR
+flowchart TD
     Q([Your question]) --> D[Independent drafts]
     D --> B[Blind ranking]
     B --> W{{Champion}}
@@ -297,13 +297,12 @@ The saved document leads with the answer. Supporting evidence and Run details st
 🆕 Money rules the app enforces on the 1.0 candidate:
 
 ```mermaid
-flowchart TD
-    S[A paid step is next] --> Q[Quote: likely price and maximum price]
-    Q --> L{Maximum fits your limit?}
-    L -->|Yes| E[Enter runs the step]
-    L -->|No| X[Enter does not approve it]
-    X --> C[You choose: smaller work, a hard remaining-budget ceiling, or a different class]
-    E --> K[Price class stays what you picked]
+flowchart LR
+    S[Paid step next] --> Q[Quote shown:<br/>likely and maximum]
+    Q --> L{Maximum fits<br/>your limit?}
+    L -->|Yes| E[Enter runs it,<br/>class unchanged]
+    L -->|No| X[Enter does<br/>not approve]
+    X --> C[You choose:<br/>smaller work, a hard<br/>ceiling, or another class]
 ```
 
 | 🔒 Rule | What it means |
