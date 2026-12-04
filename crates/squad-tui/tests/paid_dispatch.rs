@@ -116,10 +116,20 @@ fn pending_confirmation_notice_agrees_with_selected_default() {
 
 #[test]
 fn preflight_enter_owns_stale_transcript_focus() {
+    preflight_focus_after_draw(2.0, true);
+}
+
+#[test]
+fn preflight_enter_above_limit_cancels_with_stale_transcript_focus() {
+    preflight_focus_after_draw(0.01, false);
+}
+
+fn preflight_focus_after_draw(limit: f64, runs: bool) {
     for size in [(80, 24), (120, 36)] {
         let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
         a.guided.screen = None;
-        a.confirmation_limit_usd = 2.0;
+        a.confirmation_limit_usd = limit;
+        a.attach_input();
         a.session.snapshot.context.roster =
             ["grok", "gemini"].map(|nick| nick.parse().unwrap()).into();
         a.input
@@ -133,18 +143,62 @@ fn preflight_enter_owns_stale_transcript_focus() {
             std::time::Duration::ZERO,
         );
         assert!(!a.focus_input);
+        let plan = debate(3, true, false, false, 10);
+        let plan_id = plan.plan_id();
         a.acknowledge(RequestResult::PendingConfirmation {
             request_id,
-            preflight: debate(3, true, false, false, 10).plan,
+            preflight: plan.plan,
             cursor: Cursor::new(1).unwrap(),
         });
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut a, frame, std::time::Duration::ZERO))
+            .unwrap();
+        a.input_frame_shown();
+        let visible = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        let money = visible
+            .split_whitespace()
+            .filter_map(|word| word.strip_prefix('$')?.parse::<f64>().ok())
+            .collect::<Vec<_>>();
+        for amount in [0.1234, 0.5, 20.0] {
+            assert!(
+                money.contains(&amount),
+                "complete quote amount {amount} absent at {size:?}: {visible}"
+            );
+        }
+        assert!(
+            visible.contains("10 calls")
+                && visible.contains("grok vs gemini")
+                && visible.contains("3 rounds"),
+            "quote body clipped at {size:?}: {visible}"
+        );
+        assert!(
+            visible.contains(if runs {
+                "Run (recommended)"
+            } else {
+                "Back (recommended)"
+            }),
+            "visible default disagrees at {size:?}: {visible}"
+        );
         a.handle(
             Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
             std::time::Duration::ZERO,
         );
         assert!(
-            matches!(a.pending, Some(Request::DebateConfirm { .. })),
-            "transcript stole Enter at {size:?}"
+            if runs {
+                matches!(a.pending, Some(Request::DebateConfirm { plan_id: found, .. }) if found == plan_id)
+            } else {
+                matches!(a.pending, Some(Request::DebateCancel { plan_id: found, .. }) if found == plan_id)
+            },
+            "transcript stole Enter or changed the plan at {size:?}, limit {limit}: {:?}",
+            a.pending
         );
         assert!(!a.action_menu);
     }
