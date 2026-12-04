@@ -93,3 +93,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-catalog-2.md | model catalog and retired models, second read | b3e6e16af |
 | fix-check-core-unit-2.md | quota pause/resume and paid-tournament core unit, second read | 63199e255 |
 | fix-check-words-5.md | terminal money words checkpoint: shared formatter, replaced seats | 9ceb72473 |
+| fix-check-held-work-core.md | held free-allowance work in core: per-job paid quote, cancel, facts for the screen | 63199e255..26bc366b5 |
