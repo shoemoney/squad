@@ -32,6 +32,7 @@ case "$name" in
             -s) printf "%s\n" "${TEST_OS:-Linux}" ;;
             -m) printf "%s\n" "${TEST_ARCH:-x86_64}" ;;
         esac ;;
+    ldd) printf "ldd (GNU libc) 2.43\n" ;;
     id) printf "%s\n" "${TEST_UID:-1000}" ;;
     sudo)
         printf "EXEC sudo %s\n" "$*"
@@ -90,7 +91,7 @@ INSTALL
 esac
 MOCK
 chmod +x "$fixture/bin/mock"
-for tool in uname id sudo cargo pinned-cargo rustup cc make pkg-config git curl brew xcode-select apt-get; do
+for tool in uname ldd id sudo cargo pinned-cargo rustup cc make pkg-config git curl brew xcode-select apt-get; do
     ln -s mock "$fixture/bin/$tool"
 done
 # Mock Cargo writes only the fixture's target/release directory. A runner's

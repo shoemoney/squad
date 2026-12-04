@@ -77,13 +77,28 @@ case "$os/$arch" in
         command -v brew >/dev/null || die 'Install Homebrew (https://brew.sh), then re-run setup.'
         ;;
     Linux/x86_64)
-        for setup_loader in /lib/ld-musl-*; do
-            [[ ! -e $setup_loader ]] || unsupported_setup
-        done
+        # A separately installed musl loader does not change a glibc host.
+        # Use the same PATH-overridable running-tool probe as the installer.
+        setup_libc=""; setup_libc_rc=0
         if command -v ldd >/dev/null; then
-            setup_libc=$(ldd --version 2>&1 || true)
-            case "$setup_libc" in *musl*|*Musl*) unsupported_setup ;; esac
+            setup_libc=$(ldd --version 2>&1) || setup_libc_rc=$?
+        else
+            setup_libc_rc=127
         fi
+        setup_libc=${setup_libc%%$'\n'*}
+        case "$setup_libc" in
+            *"GNU libc"*|*"GNU C Library"*|*GLIBC*|*glibc*)
+                [[ $setup_libc_rc == 0 ]] || die "Cannot determine the running C library: ldd --version failed.
+A — Restore the system ldd and retry (recommended).
+B — Use a supported glibc machine.
+C — Cancel; nothing installed."
+                ;;
+            musl*|Musl*) unsupported_setup ;;
+            *) die "Cannot determine the running C library from ldd --version.
+A — Restore the system ldd and retry (recommended).
+B — Use a supported glibc machine.
+C — Cancel; nothing installed." ;;
+        esac
         if command -v apt-get >/dev/null; then
             manager=apt-get
         elif command -v dnf >/dev/null; then

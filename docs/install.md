@@ -266,3 +266,14 @@ PATH advice offers a manual export, explicit profile-edit opt-in, or the full
 executable path. Package-owned copies are managed through `brew`, not by deleting
 links. A POSIX-shell invocation prints a shell-quoted Bash retry with the original
 arguments before doing any work.
+
+
+### Linux C library detection
+
+The installer and setup helper inspect `ldd --version` through PATH. A GNU/glibc
+runtime remains supported when musl compatibility tools or loader files are also
+installed. True musl systems retain the no-verified-build refusal; musl support
+is planned for 2.0. If the runtime cannot be identified, installation stops
+without guessing: check PATH and `ldd --version`, restore the system libc tools,
+or use a supported machine. The release installer still requires glibc 2.35 or
+newer and refuses an unreadable glibc version.

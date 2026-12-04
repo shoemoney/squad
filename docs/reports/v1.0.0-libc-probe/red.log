@@ -1,0 +1,142 @@
+{"case": "F1-manual-checksum", "choices_ok": true, "choices_required": true, "exit": 1, "expected_exit": 1, "pass": true, "requests": ["/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz", "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"], "state_ok": true}
+{"case": "F1-manual-download", "choices_ok": true, "choices_required": true, "exit": 22, "expected_exit": 22, "pass": true, "requests": ["/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz"], "state_ok": true}
+{"case": "F9-http-cut-after-main", "choices_ok": true, "choices_required": true, "exit": 2, "expected_exit": 2, "pass": true, "requests": ["/cut/install.sh"], "state_ok": true}
+TOTAL 3 PASS 3 FAIL 0
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/curl
+PASS preflight/sha256sum
+SKIP preflight/ldd: skipped on macOS: needs ldd
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/macos-system-tar-no-xz
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+SKIP platform/musl: skipped on macOS: needs ldd
+SKIP platform/old-glibc: skipped on macOS: needs ldd
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+PASS F5/setup-musl-with-package-manager
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+PASS N2/force-requires-cli-directory
+PASS F4/aliased-target-parent
+PASS N1/manual-success-retains-path
+PASS F7/missing-default-origin-advice
+PASS retry/token-and-temporary-environment
+Wrapped retry credential forms: 5; captured-log token matches: 0; POSIX guard exercised: True
+PASS retry/wrapped-token-log-zero-matches
+PASS libc/glibc-only
+PASS libc/musl-only
+FAIL libc/glibc-with-stray-musl-loader: expected successful install
+This looks like a musl system (for example Alpine). The Squad release is built
+for glibc and will not run here, so it was not installed.
+
+There is no verified musl build; Linux ARM64 and musl are planned for 2.0.
+A — Use a supported glibc distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
+
+FAIL libc/neither-detectable: unknown/musl runtime installed anyway
+could not read the glibc version; continuing (Squad needs glibc 2.35 or newer).
+Installing squad v99.88.77 for x86_64-unknown-linux-gnu
+Checksum verified.
+Installed squad 99.88.77 to /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-installer-unit-bu0i8ov0/install/squad
+Run squad --version and squad --help for this version; read documentation at its release tag.
+
+/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-installer-unit-bu0i8ov0/install is not on your PATH.
+A — Add this line to /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-installer-unit-bu0i8ov0/home/.bashrc, then open a new terminal (recommended):
+
+  export PATH=/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-installer-unit-bu0i8ov0/install:"$PATH"
+
+B — Repeat with SQUAD_MODIFY_PATH=1 to add it automatically.
+C — Leave PATH unchanged and run /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-installer-unit-bu0i8ov0/install/squad directly.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove this copy (your config and sessions are kept):
+  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-installer-unit-bu0i8ov0/install --version v99.88.77
+
+PASS setup-libc/glibc-only
+PASS setup-libc/musl-only
+FAIL setup-libc/glibc-with-stray-musl-loader: glibc setup did not reach the mocked package manager
+Setup: Unsupported platform: Linux/x86_64. There is no verified setup/build route here.
+Linux ARM64 and musl builds are planned for 2.0. Intel Mac and Windows/Git Bash remain unverified.
+A — Use macOS arm64 or a supported glibc Linux x64 distribution (recommended).
+B — Advanced manual source compilation is unverified; read docs/install.md prerequisites. This setup helper cannot support this platform.
+C — Cancel; nothing installed.
+
+FAIL setup-libc/neither-detectable: unsupported setup ran package manager
+Platform: Linux/x86_64; package manager: apt-get
+Running: apt-get update
+
+
+Offline installer contracts: 87 passed, 4 failed, 3 skipped

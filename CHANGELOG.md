@@ -131,6 +131,8 @@ Changes since v0.9.0-beta.1.
 
 ### Install and platforms
 
+- **Fixed:** Detect the running Linux C library through ldd; a separately installed musl loader no longer blocks glibc installation, and an unknown runtime fails with explicit next steps.
+
 - **Fixed:** Preserve shipping nonpassing observations during development proofs, mask wrapped retry credentials, bind inventory pins to final binary bytes/version, and require both native acceptance jobs before publication.
 
 - **Fixed:** Harden installer staging and recovery messages, support stock-machine Bash/PATH combinations, and diagnose demo prerequisites before starting work.

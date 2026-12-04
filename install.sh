@@ -322,14 +322,25 @@ EOF
 }
 
 check_linux_libc() {
-  local out ver="" major minor loader musl=0 rest version_pattern='[0-9]+\.[0-9]+'
-  for loader in /lib/ld-musl-*; do [ ! -e "$loader" ] || musl=1; done
-  if [ "$musl" = 0 ]; then
-    need ldd
-    out=$(ldd --version 2>&1 || true)
-    out=${out%%$'\n'*}
-    case "$out" in *musl*|*Musl*) musl=1 ;; esac
-  fi
+  local out ver="" major minor musl=0 probe_rc=0 rest version_pattern='[0-9]+\.[0-9]+'
+  # Inspect the running tool, not optional compatibility loaders on disk.
+  # PATH is deliberately honored so restricted-machine fixtures use this probe.
+  need ldd
+  out=$(ldd --version 2>&1) || probe_rc=$?
+  out=${out%%$'\n'*}
+  case "$out" in
+    *"GNU libc"*|*"GNU C Library"*|*GLIBC*|*glibc*)
+      [ "$probe_rc" = 0 ] || die "Cannot determine the running C library: ldd --version failed; nothing installed.
+A — Restore the system ldd and retry (recommended).
+B — Use a supported glibc machine.
+C — Cancel; keep existing installations."
+      ;;
+    musl*|Musl*) musl=1 ;;
+    *) die "Cannot determine the running C library from ldd --version; nothing installed.
+A — Restore the system ldd and retry (recommended).
+B — Use a supported glibc machine.
+C — Cancel; keep existing installations." ;;
+  esac
   if [ "$musl" = 1 ]; then
     lines >&2 <<EOF
 This looks like a musl system (for example Alpine). The Squad release is built
@@ -349,8 +360,10 @@ EOF
     rest=${rest#*"$ver"}
   done
   if [ -z "$ver" ]; then
-    warn "could not read the glibc version; continuing (Squad needs glibc $MIN_GLIBC or newer)."
-    return 0
+    die "Cannot determine the running glibc version; Squad needs glibc $MIN_GLIBC or newer. Nothing installed.
+A — Restore the system ldd and retry (recommended).
+B — Use a supported glibc machine.
+C — Cancel; keep existing installations."
   fi
   major=${ver%%.*}
   minor=${ver#*.}

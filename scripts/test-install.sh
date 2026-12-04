@@ -117,6 +117,16 @@ docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
   " >>"$log" 2>&1
     rc=$?
   fi
+  if [ "$rc" -eq 0 ] && [ "$expect" = ok ]; then
+    # The supported glibc images must still install when musl tooling is present.
+    # This file is inside this owned throwaway container, never the host /lib.
+    docker exec "$ACTIVE_CONTAINER" sh -c '
+      set -e
+      test -e /lib/ld-musl-x86_64.so.1 || test -L /lib/ld-musl-x86_64.so.1 || : > /lib/ld-musl-x86_64.so.1
+      echo "Fixture: supported glibc runtime with a stray musl loader file"
+    ' >>"$log" 2>&1
+    rc=$?
+  fi
   if [ "$rc" -eq 0 ]; then
     docker exec --user 1000:1000 --workdir /home/tester "$ACTIVE_CONTAINER" env -i HOME=/home/tester PATH=/usr/local/bin:/usr/bin:/bin TERM=xterm bash -c "
     set -e

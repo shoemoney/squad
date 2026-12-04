@@ -735,6 +735,49 @@ def wrapped_retry_tokens(case):
     print('Wrapped retry credential forms: 5; captured-log token matches: 0; POSIX guard exercised: '+str(bool(shutil.which('dash'))))
 test('retry/wrapped-token-log-zero-matches',wrapped_retry_tokens)
 
+def libc_fixture(case, family, stray=False, setup=False):
+    script(case.bin/'uname','case "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n')
+    outputs={'glibc':'ldd (GNU libc) 2.43','musl':'musl libc (x86_64)\nVersion 1.2.5','unknown':'ldd: runtime library unknown'}
+    script(case.bin/'ldd','printf probe >> "$HOME/libc-probes"\nprintf "%s\\n" '+shlex.quote(outputs[family])+'\n')
+    fixture_lib=case.root/'lib';fixture_lib.mkdir()
+    if stray:(fixture_lib/'ld-musl-x86_64.so.1').write_text('unrelated installed musl loader')
+    # Virtualize the old hardcoded /lib access to reproduce it on any host,
+    # without writing to this machine's /lib. The new PATH-only probe needs
+    # no substitution; its actual release script is otherwise unchanged.
+    source=ROOT/('setup.sh' if setup else 'install.sh')
+    text=source.read_text().replace('/lib/ld-musl-*',shlex.quote(str(fixture_lib))+'/ld-musl-*')
+    selected=case.root/source.name;selected.write_text(text)
+    if setup:
+        (case.bin/'dirname').symlink_to(shutil.which('dirname'))
+        script(case.bin/'id','echo 0\n')
+        script(case.bin/'apt-get','printf reached > "$HOME/package-called"; exit 42\n')
+        args=['--yes','--no-build']
+    else:
+        target='x86_64-unknown-linux-gnu';name='squad-cli-'+target+'.tar.xz'
+        payload=b'#!'+os.fsencode(BASH)+b"\nprintf 'squad 99.88.77\\n'\n"
+        with tarfile.open(case.mirror/name,'w:xz') as archive:
+            member=tarfile.TarInfo('squad-cli-'+target+'/squad');member.size=len(payload);member.mode=0o755
+            archive.addfile(member,io.BytesIO(payload))
+        digest=hashlib.sha256((case.mirror/name).read_bytes()).hexdigest()
+        (case.mirror/(name+'.sha256')).write_text(digest+'  '+name+'\n')
+        args=['--dir',str(case.dest)]
+    case.result=subprocess.run([BASH,str(selected),*args],env=case.env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=15)
+    if family=='glibc':
+        if setup:case.check(case.result.returncode==42 and (case.home/'package-called').exists(),'glibc setup did not reach the mocked package manager')
+        else:case.installed()
+    else:
+        case.check(case.result.returncode!=0 and not (case.dest/'squad').exists(),'unknown/musl runtime installed anyway')
+        case.check(not (case.home/'package-called').exists(),'unsupported setup ran package manager')
+        case.no_downloads()
+        if family=='musl':case.check('musl' in case.result.stdout and '2.0' in case.result.stdout,'true musl refusal lost its plain explanation')
+        else:case.check('cannot determine' in case.result.stdout.lower() and 'recommended' in case.result.stdout,'unknown runtime guessed or lacked next steps')
+    case.check((case.home/'libc-probes').exists(),'PATH ldd probe was bypassed by host filesystem inspection')
+
+for setup in (False,True):
+    prefix='setup-libc/' if setup else 'libc/'
+    for label,family,stray in [('glibc-only','glibc',False),('musl-only','musl',False),('glibc-with-stray-musl-loader','glibc',True),('neither-detectable','unknown',False)]:
+        test(prefix+label,lambda c,f=family,s=stray,z=setup:libc_fixture(c,f,s,z))
+
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)
 PY
