@@ -4028,3 +4028,163 @@ async fn shipped_task_argument_failure_has_failed_status_and_error() {
     assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;
 }
+
+const PRIVATE_ATTEMPT_CANARY: &str = "REJECTED_PRIVATE_ATTEMPT_CANARY_8d70c2";
+
+fn assert_no_private_attempt_material(response: &Value) {
+    // Check the entire client envelope, including both MCP result mirrors,
+    // task error/result objects and exported Markdown strings.
+    let wire = response.to_string();
+    assert!(
+        !wire.contains(PRIVATE_ATTEMPT_CANARY),
+        "private rejected output reached client"
+    );
+    assert!(
+        !wire.contains("privateAttemptResults"),
+        "private proof field reached client"
+    );
+}
+
+fn seed_private_attempt_material(root: &Path) -> usize {
+    let selected = squad_cli::sessions::select(&root.join("room"), Some(""), false).unwrap();
+    let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+    db.busy_timeout(Duration::from_secs(2)).unwrap();
+    let proof = json!({"attempt1":{"rejectedOutput":PRIVATE_ATTEMPT_CANARY,"facts":{"privateFact":PRIVATE_ATTEMPT_CANARY}}});
+    let changed=db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.privateAttemptResults',json(?))",[proof.to_string()]).unwrap();
+    let stored:i64=db.query_row("SELECT COUNT(*) FROM work WHERE json_extract(scheduling_meta,'$.privateAttemptResults.attempt1.rejectedOutput')=?",[PRIVATE_ATTEMPT_CANARY],|row|row.get(0)).unwrap();
+    assert_eq!(
+        changed as i64, stored,
+        "fixture must actually seed the private work metadata"
+    );
+    usize::try_from(stored).unwrap()
+}
+
+enum PrivateProofClient {
+    Stdio(StdioMcp),
+    Http(ConformanceHttp),
+}
+impl PrivateProofClient {
+    async fn call(&mut self, method: &str, mut params: Value) -> Value {
+        if method.starts_with("tasks/") {
+            params["_meta"] = json!({"io.modelcontextprotocol/clientCapabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}}}});
+        }
+        let response = match self {
+            Self::Stdio(client) => client.call(method, params).await,
+            Self::Http(client) => client.call(method, params).await,
+        };
+        assert_no_private_attempt_material(&response);
+        response
+    }
+    async fn tool(&mut self, name: &str, args: Value) -> Value {
+        let response = self
+            .call("tools/call", json!({"name":name,"arguments":args}))
+            .await;
+        assert_ne!(response["isError"], true, "{name}: {response}");
+        response["structuredContent"].clone()
+    }
+    async fn finish(self) {
+        match self {
+            Self::Stdio(client) => client.finish().await,
+            Self::Http(client) => client.finish().await,
+        }
+    }
+}
+
+#[tokio::test]
+async fn private_attempt_proofs_never_leave_status_result_summary_or_task_cache() {
+    for http in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = offline::OfflineServer::start("happy", 0, 80).await.unwrap();
+        let mut client = if http {
+            PrivateProofClient::Http(ConformanceHttp::start(root.path(), &provider, "10000").await)
+        } else {
+            let mut init = initialize_params();
+            init["capabilities"] = json!({"extensions":{"io.modelcontextprotocol/tasks":{}}});
+            PrivateProofClient::Stdio(
+                StdioMcp::start_params(&mut offline_squad(root.path(), &provider), init).await,
+            )
+        };
+        let mut runs = vec![];
+        for tool in ["squad_ask", "squad_tournament_start"] {
+            let args = json!({"prompt":"Public plan for privacy regression","request_id":uuid::Uuid::new_v4().to_string()});
+            let start = client.tool(tool, args.clone()).await;
+            let run = run_args(&start);
+            squad_test_support::timeout(
+                Duration::from_secs(30),
+                "private proof legacy completion",
+                async {
+                    loop {
+                        let state = client.tool("squad_contest_status", run.clone()).await;
+                        if state["status"] == "complete" {
+                            break;
+                        }
+                        assert_eq!(state["status"], "running", "{state}");
+                        sleep(Duration::from_millis(20)).await;
+                    }
+                },
+            )
+            .await
+            .unwrap();
+            assert!(seed_private_attempt_material(root.path()) > 0);
+            // Retry the start as well: it returns the saved run summary.
+            client.tool(tool, args).await;
+            for tool in [
+                "squad_contest_status",
+                "squad_contest_result",
+                "squad_contest_cancel",
+            ] {
+                client.tool(tool, run.clone()).await;
+            }
+            client.call("tools/call",json!({"name":"squad_contest_confirm","arguments":{"run_id":run["run_id"],"confirm":true}})).await;
+            runs.push(run);
+        }
+        client.tool("squad_contests_list", json!({})).await;
+        client.tool("squad_roster", json!({})).await;
+        // Seed while the direct worker runs, before the task hub caches its
+        // report. Keep seeding newly allocated steps until the task completes.
+        let legacy_rows = seed_private_attempt_material(root.path());
+        let task = client
+            .call(
+                "tools/call",
+                task_mode_call(
+                    "squad_negative_nancy",
+                    json!({"subject":"Public plan","rounds":1,"max_usd":100}),
+                ),
+            )
+            .await;
+        assert_eq!(task["resultType"], "task", "{task}");
+        let id = task["taskId"].clone();
+        let completed = squad_test_support::timeout(
+            Duration::from_secs(30),
+            "private proof task completion",
+            async {
+                loop {
+                    assert!(seed_private_attempt_material(root.path()) > 0);
+                    let state = client.call("tasks/get", json!({"taskId":id})).await;
+                    if state["status"] == "completed" {
+                        break state;
+                    }
+                    assert_eq!(state["status"], "working", "{state}");
+                    sleep(Duration::from_millis(20)).await;
+                }
+            },
+        )
+        .await
+        .unwrap();
+        assert_review(root.path(), &completed["result"]);
+        assert!(
+            seed_private_attempt_material(root.path()) > legacy_rows,
+            "task fixture must seed new review work too"
+        );
+        client.call("tasks/get", json!({"taskId":id})).await;
+        client
+            .call("tasks/update", json!({"taskId":id,"inputResponses":{}}))
+            .await;
+        client.call("tasks/cancel", json!({"taskId":id})).await;
+        client.tool("squad_contests_list", json!({})).await;
+        for run in runs {
+            client.tool("squad_contest_result", run).await;
+        }
+        client.finish().await;
+    }
+}
