@@ -1495,23 +1495,6 @@ fn settle_usage(
         response_model: None,
         day,
     };
-    let managed: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM work WHERE work_id=?1 AND json_type(scheduling_meta,?2)='object')",
-        rusqlite::params![work.work_id.to_string(), format!("$.nativeGenerations.\"{}\"", work.attempt)],
-        |row| row.get(0),
-    )?;
-    if managed {
-        // The native sender and Account already settled the physical receipt.
-        // A Result contains only logical usage and carries no physical identity.
-        let saved = executor::stored_usage(tx, record)?;
-        if saved.outcome != UsageOutcome::Completed {
-            return Err(StoreError::Domain(
-                ErrorCode::INVALID_STATE_TRANSITION,
-                "Result requires a committed native completion receipt",
-            ));
-        }
-        return Ok(saved);
-    }
     squad_store::accounting::reconcile(tx, &record)?;
     Ok(record)
 }
