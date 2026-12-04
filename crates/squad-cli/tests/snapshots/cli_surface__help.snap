@@ -7,7 +7,7 @@ Chat with a team of models, or manage saved sessions
 Usage: squad [OPTIONS] [COMMAND]
 
 Commands:
-  completions  Print a shell completion script without loading configuration
+  completions  Generate a shell completion script without configuration or provider calls
   man          Print the squad manual page in roff format
   modes        List available modes without configuration or provider calls
   run          Create a plan without opening the interactive screen

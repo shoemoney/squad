@@ -16,7 +16,7 @@ Chat with a team of models, or manage saved sessions
 Usage: squad [OPTIONS] [COMMAND]
 
 Commands:
-  completions  Print a shell completion script without loading configuration
+  completions  Generate a shell completion script without configuration or provider calls
   man          Print the squad manual page in roff format
   modes        List available modes without configuration or provider calls
   run          Create a plan without opening the interactive screen
@@ -64,12 +64,12 @@ Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials;
 ## `squad completions`
 
 ```text
-Print a shell completion script without loading configuration
+Generate a shell completion script without configuration or provider calls
 
 Usage: squad completions [OPTIONS] <SHELL>
 
 Arguments:
-  <SHELL>  Shell to generate completions for [possible values: bash, zsh, fish]
+  <SHELL>  Shell whose completion script will be printed [possible values: bash, elvish, fish, powershell, zsh]
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
@@ -92,7 +92,6 @@ Options:
 Examples:
   squad completions bash > squad.bash
   squad completions zsh > _squad
-  squad completions fish > squad.fish
 ```
 
 ## `squad man`
@@ -1675,7 +1674,7 @@ Chat with a team of models, or manage saved sessions
 Usage: squad [OPTIONS] [COMMAND]
 
 Commands:
-  completions  Print a shell completion script without loading configuration
+  completions  Generate a shell completion script without configuration or provider calls
   man          Print the squad manual page in roff format
   modes        List available modes without configuration or provider calls
   run          Create a plan without opening the interactive screen

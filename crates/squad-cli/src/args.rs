@@ -234,23 +234,16 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
     false
 }
 
-#[derive(Debug, Clone, Copy, clap::ValueEnum)]
-pub enum CompletionShell {
-    Bash,
-    Zsh,
-    Fish,
-}
-
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Print a shell completion script without loading configuration
+    /// Generate a shell completion script without configuration or provider calls
     #[command(
-        after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad\n  squad completions fish > squad.fish"
+        after_help = "Examples:\n  squad completions bash > squad.bash\n  squad completions zsh > _squad"
     )]
     Completions {
-        /// Shell to generate completions for
+        /// Shell whose completion script will be printed
         #[arg(value_enum)]
-        shell: CompletionShell,
+        shell: clap_complete::Shell,
     },
     /// Print the squad manual page in roff format
     #[command(after_help = "Examples:\n  squad man > squad.1")]
