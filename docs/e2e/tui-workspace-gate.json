@@ -18,16 +18,16 @@
     "CARGO_BUILD_JOBS": "8",
     "CARGO_INCREMENTAL": "0"
   },
-  "workspace_revision": "de01a74a41864fdd847e07dd5ad35988187e6318",
+  "workspace_revision": "ee86c2464b05d3a44eb56117fd5c2676cd3fe45b",
   "host": {
     "system": "Darwin",
     "machine": "arm64"
   },
-  "started_utc": "20261204T002930Z",
-  "seconds": 1770.648,
-  "exit_code": 101,
-  "log": "/tmp/squad-tui-workspace-gate-20261204T002930Z.log",
-  "log_sha256": "546dfe7dd76bd2d26032f93f0c048154c5ce1641d641bee9d65b3c870d0db18b",
+  "started_utc": "20261204T010404Z",
+  "seconds": 578.16,
+  "exit_code": -15,
+  "log": "/tmp/squad-tui-workspace-gate-20261204T010404Z.log",
+  "log_sha256": "399bc0f7103e2f0e34fa0d117ecb7b0d1f0b7ffde350e35e0c90ae545760cca0",
   "attempts": [
     {
       "command": [
@@ -139,7 +139,39 @@
       "log": "/tmp/squad-tui-workspace-gate-20261204T002930Z.log",
       "log_sha256": "546dfe7dd76bd2d26032f93f0c048154c5ce1641d641bee9d65b3c870d0db18b",
       "verification_note": "Diagnostic run began at f96eea7f9. New requested copy fixes arrived during this attempt; the working tree changed. Its red result is retained and is not release proof."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "ee86c2464b05d3a44eb56117fd5c2676cd3fe45b",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T010404Z",
+      "seconds": 578.16,
+      "exit_code": -15,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T010404Z.log",
+      "log_sha256": "399bc0f7103e2f0e34fa0d117ecb7b0d1f0b7ffde350e35e0c90ae545760cca0",
+      "verification_note": "Stopped the diagnostic gate after two concrete PTY readiness failures so their tests could be repaired before a fresh complete gate. No test is waived; the final command will run every workspace target."
     }
   ],
-  "verification_note": "Diagnostic run began at f96eea7f9. New requested copy fixes arrived during this attempt; the working tree changed. Its red result is retained and is not release proof."
+  "verification_note": "Stopped the diagnostic gate after two concrete PTY readiness failures so their tests could be repaired before a fresh complete gate. No test is waived; the final command will run every workspace target."
 }

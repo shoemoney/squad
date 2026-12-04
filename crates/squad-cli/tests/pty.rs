@@ -1333,6 +1333,13 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     resumed.wait_for("recovered signal reply", |s| {
         s.contains("RECOVERED_SIGNAL_REPLY")
     });
+    resumed.wait_for("recovered billing work committed and idle", |screen| {
+        work_statuses(root.path())
+            .iter()
+            .all(|(_, status)| status == "completed")
+            && screen.contains("Ctrl+C quit")
+            && !screen.contains("Ctrl+C stop")
+    });
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);
     let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
@@ -1371,18 +1378,23 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
 mod onramp_provider;
 
 fn finish_recognized_populated_setup_key_check(pty: &mut Pty) {
+    let observed = std::cell::RefCell::new(None);
     pty.wait_for(
         "recognized populated-key check or next setup step",
         |screen| {
-            screen.contains("Choose models")
+            let ready = screen.contains("Choose models")
                 || screen.contains("Free scan: $0.00")
                 || (screen.contains("Check this key")
                     && screen.contains("•••")
                     && !screen.contains("Checking your key")
-                    && !screen.contains("Checking saved key"))
+                    && !screen.contains("Checking saved key"));
+            if ready {
+                observed.replace(Some(screen.to_owned()));
+            }
+            ready
         },
     );
-    let screen = pty.contents();
+    let screen = observed.into_inner().expect("accepted setup frame");
     if screen.contains("Check this key")
         && !screen.contains("Free scan: $0.00")
         && !screen.contains("Choose models")
