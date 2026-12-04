@@ -102,3 +102,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-one-admission-3.md | shared admission function, second revision | ce3f072c6 |
 | fix-check-never-guess-3.md | terminal app "never guess" lane, third read (delta) | 51516d880..7cac09580 |
 | fix-check-markdown-zero-width.md | zero-width characters in wrapped Markdown rows | 84e200624 |
+| fix-check-store-3.md | store crate delta, third read | a263ffe40 |
