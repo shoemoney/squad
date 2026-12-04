@@ -79,7 +79,11 @@ impl WorkExecutor for CensusExecutor {
                     content: rendered.user,
                 },
             ];
-            let reservation = u64::from(request.output_reservation().map_err(|_| ReaderError::NotRunnable)?);
+            let reservation = u64::from(
+                request
+                    .output_reservation()
+                    .map_err(|_| ReaderError::NotRunnable)?,
+            );
             if crate::context::estimate_request(&request)
                 > crate::context::input_budget(self.context_length, reservation)
             {

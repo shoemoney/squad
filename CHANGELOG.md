@@ -144,6 +144,8 @@ Changes since v0.9.0-beta.1.
 
 ### Model catalog
 
+- **Changed:** Route explicit retirement Keep proofs and automatic alias repair through typed durable admission permits. Retain one caller ceiling per proof run, require matching settled provider receipts, and preserve unknown starts without automatic replay. Catalog proof maximum validation exposes a typed cause.
+
 - **Fixed:** Preserve unknown saved roster bindings during recovery and provide labelled replacement, retry and cancel steps. Restore exact Keep pins before installing automatic alias recovery and before public preflight resolution.
 - **Changed:** Generate built-in selectors, notes, replacement suggestions and search-billing selectors from packaged catalog policy; derive fallback free labels from the generated numeric snapshot.
 

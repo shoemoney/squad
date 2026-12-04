@@ -286,7 +286,7 @@ async fn pending_forged_and_wrong_scope_receipts_never_authorize_but_committed_p
             .unwrap()
             .is_empty()
     );
-    let row=store.call(|db|Ok(db.query_row("SELECT COUNT(*),SUM(reported_cost_micros),SUM(unresolved) FROM attempts WHERE target LIKE 'contest-proof:%'",[],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,i64>(1)?,r.get::<_,i64>(2)?)))?)).unwrap();
+    let row=store.call(|db|Ok(db.query_row("SELECT COUNT(*),SUM(settled_cost_micros),SUM(state='unknown') FROM admission_starts WHERE start_id IN (SELECT value FROM retirement_proofs,json_each(attempts_json))",[],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,i64>(1)?,r.get::<_,i64>(2)?)))?)).unwrap();
     assert_eq!(row, (4, 40, 0));
     let direct = RoomHandle::open_with_launcher(
         cfg.clone(),
@@ -371,6 +371,17 @@ async fn failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_fo
             explicitly_approved_keep(&cfg, 0.006144).await.is_err(),
             "{failure}"
         );
+        let diagnostics = squad_store::Store::open(cfg.data_dir.join("squad.db"))
+            .unwrap()
+            .call(|db| {
+                Ok(db
+                    .prepare("SELECT ceiling_micros,debited_micros FROM admission_runs")?
+                    .query_map([], |r| {
+                        Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, i64>(1)?))
+                    })?
+                    .collect::<Result<Vec<_>, _>>()?)
+            })
+            .unwrap();
         assert_eq!(
             server
                 .received_requests()
@@ -379,7 +390,8 @@ async fn failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_fo
                 .iter()
                 .filter(|r| r.method == "POST")
                 .count(),
-            1
+            1,
+            "{failure}; native ceiling/debit: {diagnostics:?}"
         );
         let store = squad_store::Store::open(cfg.data_dir.join("squad.db")).unwrap();
         let catalog = squad_agents::resolver::normalize_catalog(inventory(

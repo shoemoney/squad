@@ -589,8 +589,12 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
             else {
                 return;
             };
-            let Ok(raw) = client.fetch_catalog().await else {
-                return;
+            let raw = match client.fetch_catalog().await {
+                Ok(raw) => raw,
+                Err(error) => {
+                    tracing::warn!(%error,"Alias repair catalog fetch failed");
+                    return;
+                }
             };
             let Ok(catalog) = squad_agents::resolver::normalize_catalog(raw) else {
                 return;
@@ -620,9 +624,13 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
                     continue;
                 };
                 let metadata = metadata.clone();
-                if self.store.call(move |db| {
+                let saved = self.store.call(move |db| {
                     db.execute("INSERT INTO catalog VALUES (?,?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET context_length=excluded.context_length,max_output=excluded.max_output,pricing_json=excluded.pricing_json,supported_params_json=excluded.supported_params_json,fetched_at=excluded.fetched_at",params![metadata.id,metadata.context_length,metadata.output_limit,metadata.pricing.to_string(),serde_json::to_string(&metadata.supported_parameters)?,chrono::Utc::now().to_rfc3339()])?;Ok(())
-                }).is_err(){continue;}
+                });
+                if let Err(error) = saved {
+                    tracing::warn!(%error,"Alias repair could not save priced metadata");
+                    continue;
+                }
                 let Ok(request) = squad_agents::openrouter::ProbeRequest::alias(
                     &alias,
                     16,
@@ -638,15 +646,20 @@ impl squad_agents::openrouter::ModelRecovery for AliasRecovery {
                     alias,
                     model
                 );
-                let Ok(mut job) = crate::retirement_admission::ProbeJob::fund(
+                let job = crate::retirement_admission::ProbeJob::fund(
                     self.store.clone(),
                     &self.config,
                     run,
                     0.,
                     vec![request],
                     None,
-                ) else {
-                    continue;
+                );
+                let mut job = match job {
+                    Ok(job) => job,
+                    Err(error) => {
+                        tracing::warn!(reason=%error,"Alias repair admission refused; cached binding retained");
+                        continue;
+                    }
                 };
                 let Ok(reply) = job.send(0, &client).await else {
                     continue;

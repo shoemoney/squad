@@ -338,7 +338,13 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     model_ids,
                     *max_usd,
                     !cli.quiet && !cli.json,
-                ))?;
+                ))
+                .map_err(|cause| match cause {
+                    squad_cli::catalog::ProofError::InvalidMaximum => {
+                        CliFailure::config(cause.to_string())
+                    }
+                    other => CliFailure::from(other.to_string()),
+                })?;
             let human = output
                 .split("\nRFC 7396 JSON merge patch for catalog.json:")
                 .next()

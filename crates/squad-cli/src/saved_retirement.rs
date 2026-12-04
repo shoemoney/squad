@@ -135,7 +135,7 @@ async fn open_with_choice(
                 &persisted,
                 &id,
                 squad_core::retirement::RetiredProofStart {
-            run_id: squad_protocol::WorkId::new().to_string(),
+                    run_id: squad_protocol::WorkId::new().to_string(),
                     caller_ceiling_usd: maximum,
                     approval: None,
                 },

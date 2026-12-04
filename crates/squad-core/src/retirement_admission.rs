@@ -71,7 +71,7 @@ impl ProbeJob {
                     })
                     .collect::<Result<Vec<_>, _>>()?;
                 let contract = JobContract::build(calls.clone()).map_err(error)?;
-                permit(decide_admission(
+                let _funding = permit(decide_admission(
                     db,
                     &mut run,
                     AdmissionRequest::Job(contract),

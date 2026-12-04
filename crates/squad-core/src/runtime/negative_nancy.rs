@@ -86,7 +86,11 @@ pub async fn execute(
             visible_tokens: grant.work.max_output_tokens.unwrap_or(2048),
         }),
     };
-    let reservation = u64::from(request.output_reservation().map_err(ExecutionError::Transport)?);
+    let reservation = u64::from(
+        request
+            .output_reservation()
+            .map_err(ExecutionError::Transport)?,
+    );
     if squad_agents::context::estimate_request(&request)
         > squad_agents::context::input_budget(
             frozen["contextLength"]

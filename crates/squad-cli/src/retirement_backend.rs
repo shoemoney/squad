@@ -192,7 +192,7 @@ impl RetirementBackend for Backend {
                 config,
                 model,
                 squad_core::retirement::RetiredProofStart {
-            run_id: squad_protocol::WorkId::new().to_string(),
+                    run_id: squad_protocol::WorkId::new().to_string(),
                     caller_ceiling_usd: max_usd,
                     approval: None,
                 },

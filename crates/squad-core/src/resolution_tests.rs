@@ -123,7 +123,7 @@ async fn configured_ttl_zero_refreshes_and_provider_endpoints_are_isolated() {
 }
 
 #[tokio::test]
-async fn missing_cached_slug_repairs_once_and_preserves_frozen_work() {
+async fn missing_cached_paid_slug_refuses_probe_and_preserves_frozen_work() {
     for failure in [
         ResponseTemplate::new(404),
         provider_error(404),
@@ -137,13 +137,8 @@ async fn missing_cached_slug_repairs_once_and_preserves_frozen_work() {
         replacement["id"] = serde_json::json!("fixture/replacement");
         data["data"].as_array_mut().unwrap().push(replacement);
         fake.catalog(data).await;
-        fake.completions(vec![
-            alias_probe(MODEL),
-            failure.clone(),
-            alias_probe("fixture/replacement"),
-            failure,
-        ])
-        .await;
+        fake.completions(vec![alias_probe(MODEL), failure.clone(), failure])
+            .await;
         let dir = tempfile::tempdir().unwrap();
         let mut cfg = config(dir.path(), &fake.base_url());
         cfg.judge.model = MODEL.into();
@@ -175,24 +170,16 @@ async fn missing_cached_slug_repairs_once_and_preserves_frozen_work() {
             }
             assert!(failed);
         }
-        let next = resolve_persisted(
-            &client,
-            &cfg,
-            chrono::Utc::now().timestamp() as u64,
-            &mut persistence,
-        )
-        .await
-        .unwrap();
-        assert_eq!(
-            next.members[0].model.as_ref().unwrap().id,
-            "fixture/replacement"
-        );
-        assert!(next.members[0].probes.is_empty());
+        let retained = persistence
+            .cached_alias(&cfg.openrouter_base_url, &cfg.agents[0].model)
+            .unwrap()
+            .unwrap();
+        assert_eq!(retained.model.id, MODEL);
+        assert_eq!(retained.resolved_at, 100);
         let bodies = fake.captured_bodies().await;
-        assert_eq!(bodies.len(), 4);
+        assert_eq!(bodies.len(), 3);
         assert_eq!(bodies[1]["model"], MODEL);
-        assert_eq!(bodies[2]["model"], "~fixture/member-latest");
-        assert_eq!(bodies[3]["model"], MODEL);
+        assert_eq!(bodies[2]["model"], MODEL);
         assert_eq!(request.model, MODEL);
     }
 }
@@ -822,11 +809,7 @@ async fn known_id_probe_without_receipt_finalizes_after_grace_and_recovers_actua
 #[tokio::test]
 async fn automatic_alias_repair_without_a_price_bound_forms_no_request() {
     let fake = FakeOpenRouter::start().await;
-    let mut inventory=catalog();
-    let mut alias=inventory["data"][0].clone();
-    alias["id"]=serde_json::json!("~fixture/member-latest");
-    inventory["data"].as_array_mut().unwrap().push(alias);
-    fake.catalog(inventory).await;
+    fake.catalog(catalog()).await;
     wiremock::Mock::given(wiremock::matchers::method("POST"))
         .respond_with(alias_probe(MODEL))
         .expect(0)
@@ -866,4 +849,75 @@ async fn automatic_alias_repair_without_a_price_bound_forms_no_request() {
             .unwrap()
             .is_some()
     );
+    let runs = store
+        .call(|db| {
+            Ok(db.query_row(
+                "SELECT COUNT(*) FROM admission_runs WHERE ceiling_micros=0",
+                [],
+                |row| row.get::<_, i64>(0),
+            )?)
+        })
+        .unwrap();
+    assert_eq!(
+        runs, 1,
+        "the refusal must reach native admission, not fail fixture normalization"
+    );
+}
+
+#[tokio::test]
+async fn priced_free_alias_repair_uses_one_native_start_and_matching_receipt() {
+    let fake = FakeOpenRouter::start().await;
+    let mut raw = fake::catalog();
+    let old = normalize_catalog(raw.clone())
+        .unwrap()
+        .remove(MODEL)
+        .unwrap();
+    for id in ["~fixture/member-latest", "fixture/repaired-free"] {
+        let mut row = raw["data"][0].clone();
+        row["id"] = serde_json::json!(id);
+        row["pricing"] = serde_json::json!({"prompt":"0","completion":"0"});
+        raw["data"].as_array_mut().unwrap().push(row);
+    }
+    fake.catalog(raw).await;
+    fake.completions(vec![ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"gen-free-repair","model":"fixture/repaired-free","usage":{"cost":0},"choices":[{"message":{"content":"OK"}}]}))]).await;
+    let root = tempfile::tempdir().unwrap();
+    let cfg = config(root.path(), &fake.base_url());
+    let store = Store::open(root.path().join("repair.db")).unwrap();
+    let mut persistence = ResolutionPersistence::new(store.clone(), 1_000_000).unwrap();
+    persistence
+        .save_alias(
+            &cfg.openrouter_base_url,
+            &cfg.agents[0].model,
+            &AliasCacheEntry {
+                model: old,
+                resolved_at: 0,
+            },
+        )
+        .unwrap();
+    let recovery = AliasRecovery {
+        store: store.clone(),
+        config: cfg.clone(),
+        max: 1_000_000,
+        refreshed: Default::default(),
+    };
+    for _ in 0..2 {
+        recovery
+            .recover(
+                OpenRouterClient::new(&fake.base_url(), "fixture-key").unwrap(),
+                MODEL.into(),
+            )
+            .await;
+    }
+    assert_eq!(fake.captured_bodies().await.len(), 1);
+    assert_eq!(
+        persistence
+            .cached_alias(&cfg.openrouter_base_url, &cfg.agents[0].model)
+            .unwrap()
+            .unwrap()
+            .model
+            .id,
+        "fixture/repaired-free"
+    );
+    let state=store.call(|db|Ok(db.query_row("SELECT COUNT(*),SUM(settled_cost_micros) FROM admission_starts WHERE state='settled' AND provider_request_id='gen-free-repair'",[],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,i64>(1)?)))?)).unwrap();
+    assert_eq!(state, (1, 0));
 }

@@ -24,7 +24,11 @@ impl MemberExecutor {
         let mut next = grant.clone();
         next.work.attempt += 1;
         let mut request = self.shaped(&next);
-        let reservation = u64::from(request.output_reservation().map_err(|_| ReaderError::NotRunnable)?);
+        let reservation = u64::from(
+            request
+                .output_reservation()
+                .map_err(|_| ReaderError::NotRunnable)?,
+        );
         let prepared = async {
             let mut messages = crate::context::member_messages_with_feedback_limit(
                 context,
