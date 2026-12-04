@@ -1153,7 +1153,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         bindings::ENTER => {
                             if include_paid
                                 && let Some(admission) = &mut paid_admission
-                                && !admission.start_key(KeyCode::Enter)?
+                                && !admission.start_event(event)?
                             {
                                 validated = false;
                                 continue 'setup;
@@ -1162,7 +1162,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                         }
                         bindings::APPROVE_PAID => {
                             if let Some(admission) = &mut paid_admission
-                                && !admission.start_key(KeyCode::Char('a'))?
+                                && !admission.start_event(event)?
                             {
                                 continue;
                             }
@@ -4270,25 +4270,76 @@ mod session_c_judge_tests {
         let plan = scan_plan::ScanPlan::build(snapshot, &[], "fixture/paid", true);
         let mut gate = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
         assert!(gate.requires_approval());
+        let quoted = gate.quote_text().unwrap();
+        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        db.execute(
+            "UPDATE catalog SET pricing_json=?",
+            [r#"{"prompt":"0","completion":"0","request":"0.2"}"#],
+        )
+        .unwrap();
+        assert_eq!(
+            gate.quote_text().unwrap(),
+            quoted,
+            "display must retain the accepted review"
+        );
         for (width, height) in [(80, 24), (120, 36)] {
             let area = ratatui::layout::Rect::new(0, 0, width, height);
             let mut buffer = ratatui::buffer::Buffer::empty(area);
-            scan_admission::render_review(
-                &setup_theme(None),
-                area,
-                &mut buffer,
-                &gate.quote_text().unwrap(),
-            );
+            gate.render(&setup_theme(None), area, &mut buffer, true)
+                .unwrap();
             let screen = buffer
                 .content
                 .iter()
                 .map(|c| c.symbol())
                 .collect::<String>();
             assert!(screen.contains("Back (recommended)"), "{screen}");
-            assert!(!gate.start_key(KeyCode::Enter).unwrap());
+            assert!(screen.contains("$0.300000"), "{screen}");
+            use crossterm::event::{KeyEvent, KeyModifiers};
+            for code in [KeyCode::Char('a'), KeyCode::Enter] {
+                for modifiers in [
+                    KeyModifiers::SHIFT,
+                    KeyModifiers::CONTROL,
+                    KeyModifiers::ALT,
+                    KeyModifiers::SUPER,
+                    KeyModifiers::HYPER,
+                    KeyModifiers::META,
+                ] {
+                    assert!(!gate.start_event(KeyEvent::new(code, modifiers)).unwrap());
+                }
+                for kind in [KeyEventKind::Repeat, KeyEventKind::Release] {
+                    assert!(
+                        !gate
+                            .start_event(KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind))
+                            .unwrap()
+                    );
+                }
+            }
+            for code in [
+                KeyCode::Char('y'),
+                KeyCode::Char('Y'),
+                KeyCode::Char('A'),
+                KeyCode::Char(' '),
+            ] {
+                assert!(
+                    !gate
+                        .start_event(KeyEvent::new(code, KeyModifiers::NONE))
+                        .unwrap()
+                );
+            }
+            assert!(
+                !gate
+                    .start_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE))
+                    .unwrap()
+            );
             assert!(gate.run(&config, &|_| {}).await.is_err());
             assert!(server.received_requests().await.unwrap().is_empty());
         }
+        db.execute(
+            "UPDATE catalog SET pricing_json=?",
+            [r#"{"prompt":"0","completion":"0","request":"0.1"}"#],
+        )
+        .unwrap();
+        drop(db);
         assert!(gate.start_key(KeyCode::Char('a')).unwrap());
         gate.run(&config, &|_| {}).await.unwrap();
         assert_eq!(server.received_requests().await.unwrap().len(), 3);
@@ -4320,6 +4371,90 @@ mod session_c_judge_tests {
             .unwrap();
         assert_eq!(held, 0, "Back/drop must release unused funding");
         drop(db);
+        // Force each adapter error edge after authority has been funded.
+        config.ping.force = true;
+        for step in 1..=6 {
+            let mut faulted =
+                scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+            faulted.fault = Some(step);
+            assert!(faulted.run(&config, &|_| {}).await.is_err());
+            drop(faulted);
+            let mut db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+            squad_core::admission::restore_admission(&mut db).unwrap();
+            let held: i64 = db
+                .query_row(
+                    "SELECT COALESCE(SUM(held_micros),0) FROM admission_jobs",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            let prepared: i64 = db
+                .query_row(
+                    "SELECT COUNT(*) FROM admission_starts WHERE state='prepared'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!((held, prepared), (0, 0), "fault step {step}");
+        }
+        // A failed Drop write must be repaired by exclusive reopen restoration.
+        let mut faulted = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        faulted.fault = Some(1);
+        assert!(faulted.run(&config, &|_| {}).await.is_err());
+        let mut db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        db.execute_batch("BEGIN EXCLUSIVE").unwrap();
+        drop(faulted);
+        db.execute_batch("ROLLBACK").unwrap();
+        squad_core::admission::restore_admission(&mut db).unwrap();
+        let held: i64 = db
+            .query_row(
+                "SELECT COALESCE(SUM(held_micros),0) FROM admission_jobs",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let prepared: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM admission_starts WHERE state='prepared'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!((held, prepared), (0, 0));
+        drop(db);
+        // Cancel an unpolled scan, then a scan whose provider send is in flight.
+        let mut unpolled = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        drop(unpolled.run(&config, &|_| {}));
+        drop(unpolled);
+        server.reset().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(200).set_delay(std::time::Duration::from_secs(5)))
+            .mount(&server)
+            .await;
+        let mut sending = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(
+            tokio::time::timeout(
+                std::time::Duration::from_millis(500),
+                sending.run(&config, &|_| {})
+            )
+            .await
+            .is_err()
+        );
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        drop(sending);
+        let mut db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        let unknown = squad_core::admission::restore_admission(&mut db).unwrap();
+        assert_eq!(unknown.len(), 1, "possibly sent exposure must be retained");
+        let prepared: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM admission_starts WHERE state='prepared'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(prepared, 0);
+        drop(db);
+        let sent_before_refusal = server.received_requests().await.unwrap().len();
         config.budget.daily_max_usd = 0.;
         let mut refused = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
         assert!(refused.refused());
@@ -4345,7 +4480,10 @@ mod session_c_judge_tests {
                 "{screen}"
             );
         }
-        assert_eq!(server.received_requests().await.unwrap().len(), 3);
+        assert_eq!(
+            server.received_requests().await.unwrap().len(),
+            sent_before_refusal
+        );
     }
     #[test]
     fn empty_judge_menu_names_its_real_enter_action() {

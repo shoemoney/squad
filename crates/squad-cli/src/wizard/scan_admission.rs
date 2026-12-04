@@ -25,6 +25,8 @@ pub(super) struct ScanAdmission {
     refusal: Option<String>,
     _lock: Option<squad_store::room_lock::RoomLock>,
     snapshot: ResolutionSnapshot,
+    #[cfg(test)]
+    pub fault: Option<u8>,
 }
 fn error(value: impl std::fmt::Display) -> String {
     value.to_string()
@@ -114,6 +116,8 @@ impl ScanAdmission {
             refusal: None,
             _lock: Some(lock),
             snapshot: snapshot.clone(),
+            #[cfg(test)]
+            fault: None,
         };
         scan.evaluate(None)?;
         Ok(scan)
@@ -147,8 +151,14 @@ impl ScanAdmission {
         self.review.is_some() || self.refusal.is_some()
     }
     pub fn quote_text(&self) -> Result<String, String> {
-        let quote = quote_only(&self.db, &AdmissionRequest::Job(self.job.clone()))
-            .map_err(|e| e.message().to_owned())?;
+        let fallback;
+        let quote = if let Some(review) = &self.review {
+            review.quote()
+        } else {
+            fallback = quote_only(&self.db, &AdmissionRequest::Job(self.job.clone()))
+                .map_err(|e| e.message().to_owned())?;
+            &fallback
+        };
         Ok(format!(
             "{}Exact scan maximum: ${:.6}. Includes each separately quoted ping and up to two ballot checks per role; unused checks are released. Daily budget: ${:.2}.",
             self.refusal
@@ -237,6 +247,22 @@ impl ScanAdmission {
             .transpose()
             .map_err(|e| e.message().to_owned())?;
         self.evaluate(token)
+    }
+    pub fn start_event(&mut self, event: crossterm::event::KeyEvent) -> Result<bool, String> {
+        if event.kind != crossterm::event::KeyEventKind::Press || !event.modifiers.is_empty() {
+            return Ok(false);
+        }
+        self.start_key(event.code)
+    }
+    #[cfg(test)]
+    fn checkpoint(&self, step: u8) -> Result<(), RoomError> {
+        if self.fault == Some(step) {
+            return Err(RoomError::new(
+                ErrorCode::UNAVAILABLE,
+                "Injected setup fault",
+            ));
+        }
+        Ok(())
     }
     pub async fn run(
         &mut self,
@@ -356,6 +382,8 @@ impl ScanAdmission {
                     }
                     // Retain the identity before creating an unpolled future. Drop of
                     // the scan abandons every definitely-unsent start and unused hold.
+                    #[cfg(test)]
+                    self.checkpoint(1)?;
                     let response = permit
                         .start_nonstreaming(
                             &owner,
@@ -364,6 +392,8 @@ impl ScanAdmission {
                             Duration::from_secs(config.ping.timeout_seconds),
                         )
                         .await;
+                    #[cfg(test)]
+                    self.checkpoint(2)?;
                     match response {
                         Err(e) => {
                             result.ok = false;
@@ -409,6 +439,8 @@ impl ScanAdmission {
                     }
                 }
             }
+            #[cfg(test)]
+            self.checkpoint(3)?;
             let now = chrono::Utc::now().timestamp();
             if result.ok
                 && let Some(response) = &result.response
@@ -436,6 +468,8 @@ impl ScanAdmission {
             progress(&completed);
             results.push(result);
         }
+        #[cfg(test)]
+        self.checkpoint(4)?;
         owner
             .flush_cleanup()
             .map_err(|e| fail(e.message().into()))?;
@@ -446,6 +480,8 @@ impl ScanAdmission {
             (seat.nick.clone(),serde_json::json!({seat.configured.clone():seat.model.as_ref().is_some_and(|model|!model.is_free())}))
         }).collect::<serde_json::Map<_,_>>();
         snapshot["roomProbeChoices"] = choices.into();
+        #[cfg(test)]
+        self.checkpoint(5)?;
         self.db.execute_batch("CREATE TABLE IF NOT EXISTS startup_resolution (id INTEGER PRIMARY KEY CHECK(id=1), snapshot_json TEXT NOT NULL CHECK(json_valid(snapshot_json))) STRICT").map_err(|e|fail(e.to_string()))?;
         self.db
             .execute(
@@ -453,6 +489,8 @@ impl ScanAdmission {
                 [snapshot.to_string()],
             )
             .map_err(|e| fail(e.to_string()))?;
+        #[cfg(test)]
+        self.checkpoint(6)?;
         abandon_job(&mut self.db, &self.id, &self.id).map_err(|e| fail(e.message().into()))?;
         self._lock.take();
         self.ready = false;
@@ -508,9 +546,7 @@ fn probe_failure(error: &ProviderStartError) -> String {
             match kind {
                 Kind::RateLimited | Kind::FreeQuotaExhausted | Kind::InFlightBudget => {
                     let mut text = "rate limited".to_owned();
-                    if matches!(kind, Kind::FreeQuotaExhausted)
-                        || reason.is_some_and(squad_protocol::free_quota::is_daily_identifier)
-                    {
+                    if reason.is_some_and(squad_protocol::free_quota::is_daily_identifier) {
                         text.push_str("; free-models-per-day account quota reached");
                         if let Some(reset) = reason
                             .and_then(|text| text.rsplit_once("[free-quota-reset-ms="))
@@ -571,5 +607,27 @@ pub(super) fn unavailable_report(
     PingReport {
         models,
         notice: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn daily_kind_requires_a_real_identifier() {
+        use squad_agents::openrouter::{ProviderFailureKind, TransportError};
+        for reason in [
+            "",
+            "free-models-per-min",
+            "free-models-per-day-high-balance-preview",
+        ] {
+            let error = ProviderStartError::Transport(TransportError::Failure {
+                kind: ProviderFailureKind::FreeQuotaExhausted,
+                status: Some(429),
+                message: reason.into(),
+                raw: String::new(),
+            });
+            assert!(!probe_failure(&error).contains("free-models-per-day"));
+        }
     }
 }
