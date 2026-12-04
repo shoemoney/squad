@@ -42,8 +42,11 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             for n in &s.skipped_members {
                 block(out, "Skipped member", n.as_str());
             }
-            for id in &s.skipped_work_ids {
-                paragraph(out, &format!("Skipped work: {id}"));
+            if !s.skipped_work_ids.is_empty() {
+                paragraph(
+                    out,
+                    &format!("Unavailable work assignments: {}", s.skipped_work_ids.len()),
+                );
             }
         }
         EnvelopePayload::ProbeExplanation(s) => {

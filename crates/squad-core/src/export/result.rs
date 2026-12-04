@@ -1141,24 +1141,13 @@ fn probe(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             .and_then(|l| l.lines().next().map(|f| format!(" {f}.")))
             .unwrap_or_default()
     );
-    let mut appendix = String::new();
-    for name in [
-        "Diagnostic brief",
-        "Ruled out",
-        "Inspectable resources",
-        "Explainers",
-        "Checkers",
-    ] {
-        if let Some(s) = doc.find(name) {
-            appendix.push_str(&sec_md(s, 0));
-        }
-    }
-    for s in doc.secs[..tree]
+    // Accepted source fields are separate nested sections (procedures, outcome
+    // definitions, assumptions and safety notes), not just item title sections.
+    let appendix = doc.secs[..tree]
         .iter()
-        .filter(|s| s.title.starts_with("Explanation ") || s.title.starts_with("Check "))
-    {
-        appendix.push_str(&sec_md(s, 0));
-    }
+        .filter(|section| !matches!(section.title.as_str(), "Squad transcript" | "Probe"))
+        .map(|section| sec_md(section, 0))
+        .collect();
     Some(Parts {
         summary,
         body,

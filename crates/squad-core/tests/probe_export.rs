@@ -256,6 +256,9 @@ fn committed_probe_export_snapshot_and_scope_matching() {
         }
     }
     let rendered = render(&long_labels, ExportScope::Probe, Some(contest)).unwrap();
+    assert!(rendered.contains("Detailed cause Detailed cause Detailed cause Detailed cause …"));
+    assert!(!rendered.contains("caus…") && !rendered.contains("chec…"));
+
     for heading in rendered.lines().filter(|line| line.starts_with("## ")) {
         assert!(
             heading.chars().count() <= 100,
@@ -271,4 +274,36 @@ fn committed_probe_export_snapshot_and_scope_matching() {
         render(&snapshot, ExportScope::Probe, None),
         Err(ExportError::ContestIdRequired)
     );
+}
+
+fn paid_document(raw: &str, kind: squad_protocol::ContestKind) -> String {
+    squad_core::export::result::render(
+        raw,
+        kind,
+        &squad_core::export::result::ResultMeta {
+            label: squad_protocol::human::label(&kind),
+            topic: "Paid evidence regression".into(),
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn probe_keeps_nested_check_definitions_procedures_outcomes_and_caveats() {
+    // This fixture has the same accepted explanation/check events as the paid
+    // case, including separate nested heading sections rather than one body.
+    let raw = include_str!("fixtures/results/probe.healthy.md");
+    let saved = paid_document(raw, squad_protocol::ContestKind::Probe);
+    for text in [
+        "The component can move",
+        "Unverified",
+        "Observe without touching",
+        "Light color",
+        "Red light",
+        "Green light",
+        "One minute",
+        "Do not open the case",
+    ] {
+        assert!(saved.contains(text), "missing {text}\n{saved}");
+    }
 }
